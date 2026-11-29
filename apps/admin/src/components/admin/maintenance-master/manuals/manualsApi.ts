@@ -18,12 +18,26 @@ async function readError(res: Response): Promise<string> {
   return body.error || body.message || "That didn't work. Please try again.";
 }
 
+/** A server refusal that keeps the server's own `code` ("READER_OFF", "STORAGE_OFF") beside its plain message. */
+export class ApiError extends Error {
+  code: string | null;
+  status: number;
+  constructor(message: string, code: string | null, status: number) {
+    super(message);
+    this.code = code;
+    this.status = status;
+  }
+}
+
 async function call<T>(token: string, path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${OPS}${path}`, {
     ...init,
     headers: headers(token, init.body != null),
   });
-  if (!res.ok) throw new Error(await readError(res));
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string; message?: string; code?: string };
+    throw new ApiError(body.error || body.message || "That didn't work. Please try again.", body.code ?? null, res.status);
+  }
   return (await res.json()) as T;
 }
 
@@ -135,10 +149,20 @@ export type LibraryModel = {
   document_platform_ids: string[];
   documents: LibraryDocument[];
 };
+/** A car the car-match worker could not match to its books after 5 tries (newer server, BU-ENG-16). */
+export type LibraryStalledCar = {
+  car_id: string;
+  label: string;
+  attempts: number;
+  last_error: string | null;
+  queued_at: string;
+};
 export type LibraryResponse = {
   totals: { makers: number; models: number; versions: number; models_with_document: number; documents: number };
   makers: LibraryMaker[];
   models?: LibraryModel[];
+  /** Cars whose books could not be matched to them, so the owner sees it here, not only in the worker's log. */
+  stalled_cars?: LibraryStalledCar[];
 };
 
 export function getLibrary(token: string, make?: string): Promise<LibraryResponse> {
@@ -203,6 +227,9 @@ export type SpecRow = {
   status: string;
   confidence: string | null;
   draft_note: string | null;
+  /** Why the value was set aside (status "rejected"): kept in the book as evidence, written to no car. */
+  reject_reason?: string | null;
+  set_aside_kind?: SetAsideKind | null;
   evidence_page: number | null;
   printed_page: number | null;
   /** What the catalogue holds today, per version. */
@@ -241,7 +268,7 @@ export type ManualDetail = {
   /** Per waiting value: the cars a newer edition already gives this figure for (not offered on this book). */
   superseded?: Record<string, { title: string; cars: string[] }>;
   /** Every version of the book's make and model (one scope); the shared placement rule ticks them. */
-  versions?: Array<{ id: string; label: string; drivetrain?: string | null; engine_code?: string | null; engine_type?: string | null; transmission?: string | null; market?: string | null; added_from?: { id: string; title: string; market: string | null } | null }>;
+  versions?: Array<{ id: string; label: string; drivetrain?: string | null; engine_code?: string | null; engine_type?: string | null; transmission?: string | null; fuel_type?: string | null; fuel_category?: string | null; market?: string | null; added_from?: { id: string; title: string; market: string | null } | null }>;
   /** The other families of the same car (the Roomy 4WD M910 for the 2WD M900), and whether they have this document. */
   sibling_families?: Array<{ platform_id: string; name: string; drivetrain: string | null; has_document: boolean }>;
   /** Vehicles the book describes that the catalogue is missing (the manual is the law), ready to add. */
@@ -317,7 +344,15 @@ export type IdentifyResult = {
   /** The engine codes the book prints, in words, and the model's own engines to choose from (review 2.2). */
   engine_codes?: string[];
   engine?: string | null;
-  engines?: Array<{ code: string; type: string | null; cars: number }>;
+  /**
+   * The book's own words say it is written for petrol and hybrid cars alike, and it prints no specifications page
+   * (型式) and no engine code: it covers every engine it names, so the engine is answered, never asked (BU-ENG-05).
+   * The browser works this out from the book's pages it already holds (`coversEveryEngine`, identifyFile.ts); the
+   * server never sends it.
+   */
+  engine_covers_every?: boolean;
+  /** `models`: the model codes ("MAXH10") of the cars with that engine. Older servers send none. */
+  engines?: Array<{ code: string; type: string | null; cars: number; litres?: number | null; fuel?: string | null; models?: string[] }>;
   /** The model year the manual prints, and the country it was written for ("Japan"). Older servers send neither. */
   model_year?: number | null;
   country?: string | null;
@@ -325,6 +360,18 @@ export type IdentifyResult = {
   match_problem?: "not_in_catalogue" | "several_generations" | null;
   /** Every catalogue family the document fits (Roomy 2WD and 4WD both). Empty: the car is not in the catalogue. */
   families: Array<{
+    platform_id: string;
+    name: string;
+    label: string | null;
+    make: string;
+    model: string;
+    years: Array<{ from: number | null; to: number | null }>;
+  }>;
+  /**
+   * When nothing settled (BU-ENG-06): the families nearest the book's own name and codes, for the owner to pick
+   * one in the row. Empty when a family matched. Older servers send none.
+   */
+  close_families?: Array<{
     platform_id: string;
     name: string;
     label: string | null;
@@ -437,14 +484,18 @@ export function yearsLabel(y: { from: number | null; to: number | null }): strin
 /** An older server sends one `family` plus `close_families` instead of `families`. Read both shapes. */
 export function withFamilies(res: IdentifyResult): IdentifyResult {
   const raw = res as IdentifyResult & OldIdentifyShape;
-  if (Array.isArray(raw.families)) return res;
+  if (Array.isArray(raw.families)) {
+    // New shape: `close_families` stays beside `families` (the row's picks when the car did not settle).
+    return { ...res, close_families: Array.isArray(res.close_families) ? res.close_families : [] };
+  }
   const close = raw.close_families ?? [];
   const families: Family[] = close.length
     ? close
     : raw.family
       ? [{ ...raw.family, label: raw.family.label ?? null }]
       : [];
-  return { ...res, families };
+  // The old shape used close_families AS the families; there is nothing left to offer as picks.
+  return { ...res, families, close_families: [] };
 }
 
 export function approveSpec(token: string, specId: string, versionIds: string[]): Promise<{ message?: string }> {
@@ -543,8 +594,11 @@ export function patchSpec(token: string, specId: string, body: Record<string, un
   return call(token, `/maintenance-manual-spec-rows/${specId}`, { method: "PATCH", body: JSON.stringify(body) });
 }
 
-export function rejectSpec(token: string, specId: string, reason: string): Promise<unknown> {
-  return call(token, `/maintenance-manual-spec-rows/${specId}/reject`, { method: "POST", body: JSON.stringify({ reason }) });
+/** Why a value is set aside: "no_car" / "newer_edition" come back on their own when a fitting car is added. */
+export type SetAsideKind = "no_car" | "newer_edition" | "not_printed" | "other";
+
+export function rejectSpec(token: string, specId: string, reason: string, kind: SetAsideKind = "other"): Promise<unknown> {
+  return call(token, `/maintenance-manual-spec-rows/${specId}/reject`, { method: "POST", body: JSON.stringify({ reason, kind }) });
 }
 
 export type VehicleMakerSpecs = {
@@ -557,20 +611,61 @@ export function getVehicleMakerSpecs(token: string, vehicleCatalogId: string): P
   return call(token, `/maintenance-manuals/vehicle-specs/${encodeURIComponent(vehicleCatalogId)}`);
 }
 
+/**
+ * One PDF is one book (bulk upload, finding 5): what a file already in the library is, as the library row holds it.
+ * Exactly the fields an `/Already in library/` row draws — country chip, kind chip, built run, added date.
+ */
+export type OnFileManual = {
+  id: string;
+  title: string;
+  status: string;
+  /**
+   * True when the book exists only because an earlier upload stopped before its file arrived (a row still
+   * "reading" with no page job). `upload-url` reuses that row, so this is not "already in library" (P-1).
+   */
+  unfinished?: boolean;
+  uploaded_at: string | null;
+  make: string | null;
+  model: string | null;
+  market: string | null;
+  doc_type: DocType | string | null;
+  year_from: number | null;
+  year_to: number | null;
+  month_from: number | null;
+  month_to: number | null;
+};
+
+export type OnFileAnswer = { file_sha256: string; manual: OnFileManual | null };
+
+/**
+ * Which of these files are already in the library (bulk upload, finding 2 step 3): one answer per hash, before any
+ * page text or AI read. One indexed read on the server, no writes.
+ */
+export function manualsOnFile(token: string, hashes: string[]): Promise<{ items: OnFileAnswer[] }> {
+  return call(token, "/maintenance-manuals/on-file", {
+    method: "POST",
+    body: JSON.stringify({ file_sha256: hashes }),
+  });
+}
+
 export async function uploadManual(
   token: string,
   start: UploadStart,
   file: File,
   onStage: (stage: "starting" | "sending" | "queueing") => void,
-): Promise<{ manualId: string | null }> {
+): Promise<{ manualId: string | null; alreadyOnFile: boolean; existing: OnFileManual | null }> {
   onStage("starting");
   const res = await fetch(`${OPS}/maintenance-manuals/upload-url`, {
     method: "POST",
     headers: headers(token, true),
     body: JSON.stringify(start),
   });
-  // The same file is already on file for this family: nothing to send, the family is covered.
-  if (res.status === 409) return { manualId: null };
+  // The same file is already in the library (one PDF is one book). Nothing to send; `error` is the older client's
+  // message, and `manual` is the book, so a race still lands on the right row.
+  if (res.status === 409) {
+    const body = (await res.json().catch(() => ({}))) as { manual?: OnFileManual | null };
+    return { manualId: null, alreadyOnFile: true, existing: body.manual ?? null };
+  }
   if (!res.ok) throw new Error(await readError(res));
   const begun = (await res.json()) as { manual: { id: string }; upload_url: string };
   onStage("sending");
@@ -584,7 +679,7 @@ export async function uploadManual(
   }
   onStage("queueing");
   await call(token, `/maintenance-manuals/${begun.manual.id}/uploaded`, { method: "POST", body: "{}" });
-  return { manualId: begun.manual.id };
+  return { manualId: begun.manual.id, alreadyOnFile: false, existing: null };
 }
 
 export function patchManualRow(token: string, ruleId: string, body: Record<string, unknown>): Promise<unknown> {
@@ -617,6 +712,99 @@ export type CarScope = {
   engine: { engine_family_id: string; name: string; cars: number } | null;
 };
 
+/**
+ * "6AA-MAXH10-AHXEX" → ["6AA", "MAXH10", "AHXEX"]: the parts a printed model code is made of. Read through NFKC,
+ * like the server's own matcher, so a full-width code (ＮＣＰ５８Ｇ) is the catalogue's NCP58G.
+ */
+function modelCodeParts(code: string): string[] {
+  return String(code ?? "").normalize("NFKC").toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+}
+
+/**
+ * The engines of the model codes the book prints, or null when they do not settle it: no codes, an offered engine
+ * without model codes (older server), or a printed code that none of the offered cars has.
+ */
+function enginesOfModelCodes(modelCodes: string[], offered: NonNullable<IdentifyResult["engines"]>): string[] | null {
+  const printed = modelCodes.map((code) => modelCodeParts(code)).filter((parts) => parts.length);
+  if (!printed.length) return null;
+  if (offered.some((engine) => !Array.isArray(engine.models))) return null;
+  const picked = new Set<string>();
+  for (const parts of printed) {
+    const hits = offered.filter((engine) =>
+      (engine.models ?? []).some((model) => parts.includes(String(model).normalize("NFKC").toUpperCase())),
+    );
+    if (!hits.length) return null;
+    for (const engine of hits) picked.add(engine.code);
+  }
+  return offered.filter((engine) => picked.has(engine.code)).map((engine) => engine.code);
+}
+
 export function getCarScope(token: string, vehicleCatalogId: string): Promise<CarScope> {
   return call(token, `/admin/maintenance/car-scope?vehicle_catalog_id=${encodeURIComponent(vehicleCatalogId)}`);
+}
+
+/**
+ * The engine the book is for, worked out from the book so the owner does not have to know engines (29 Nov):
+ * 1. engine codes the book prints that its cars offer: they decide. When the model codes also settle something, the
+ *    two are intersected; an empty intersection is the printed engine codes (BU-ENG-17: a one-engine book whose
+ *    型式 table lists its whole line must not keep the line's other engines);
+ * 2. else the model codes the book prints ("MAXH10 · NGX10"): every engine of those codes, when each code is a car
+ *    the book was offered. A book for two model codes is for both engines; its words ("2.0 hybrid") never drop one;
+ * 3. else one offered engine only;
+ * 4. else a book that says it is written for petrol and hybrid cars alike and prints no specifications page or
+ *    engine code (`engine_covers_every`): every engine it names, i.e. [] — the book answers itself, no question
+ *    (BU-ENG-05: a C-HR multimedia book was offered four engines and asked for one it never prints);
+ * 5. else the book's words ("hybrid", "turbo", "diesel", "2.0") when they fit exactly one offered engine.
+ *    Nothing fits: null, and the owner is asked.
+ */
+export function pickBookEngine(
+  result: Pick<IdentifyResult, "engine" | "engine_codes" | "engines"> &
+    Partial<Pick<IdentifyResult, "model_codes" | "engine_covers_every">>,
+): string[] | null {
+  const offered = result.engines ?? [];
+  if (!offered.length) return null;
+  const byModel = enginesOfModelCodes(result.model_codes ?? [], offered);
+  const codes = (result.engine_codes ?? []).map((c) => c.toUpperCase());
+  const byCode = offered.filter((e) => codes.includes(e.code.toUpperCase())).map((e) => e.code);
+  // The book's own engine codes decide when its cars offer them: the model codes narrow them, and if the two
+  // disagree, the printed engine codes stand (the book is more specific than the chassis list).
+  if (byCode.length) {
+    if (!byModel) return byCode;
+    const both = byModel.filter((code) => byCode.includes(code));
+    return both.length ? both : byCode;
+  }
+  if (byModel) return byModel;
+  if (offered.length === 1) return [offered[0].code];
+  // The book says it is for petrol and hybrid cars alike and never prints its own 型式 page or an engine code:
+  // it is not a one-engine book, so "every engine it names" is the answer, not a question (BU-ENG-05).
+  if (result.engine_covers_every) return [];
+  const words = [result.engine ?? "", ...(result.engine_codes ?? [])].join(" ").toLowerCase();
+  if (!words.trim()) return null;
+  const kinds: Array<[RegExp, RegExp]> = [
+    [/hybrid|ハイブリッド/, /hybrid/],
+    [/turbo|ターボ/, /turbo/],
+    [/diesel|ディーゼル/, /diesel/],
+    [/electric|\bev\b|電気自動車/, /electric|\bev\b/],
+  ];
+  let pool = offered;
+  let narrowed = false;
+  for (const [inBook, inEngine] of kinds) {
+    if (!inBook.test(words)) continue;
+    pool = pool.filter((e) => inEngine.test(String(e.type ?? "").toLowerCase()));
+    narrowed = true;
+  }
+  const size = words.match(/(\d\.\d)\s*l?\b/)?.[1];
+  if (size) {
+    // The size is matched against the car's own `litres`, never the free-text type ("Hybrid" has no size in it).
+    // Older answers (and older servers) carry no litres: only then is the type text used, as before.
+    const withLitres = pool.filter((e) => e.litres != null && Number.isFinite(Number(e.litres)));
+    const bySize = withLitres.length
+      ? pool.filter((e) => e.litres != null && Math.abs(Number(e.litres) - Number(size)) < 0.05)
+      : pool.filter((e) => String(e.type ?? "").includes(size));
+    if (bySize.length) {
+      pool = bySize;
+      narrowed = true;
+    }
+  }
+  return narrowed && pool.length === 1 ? [pool[0].code] : null;
 }

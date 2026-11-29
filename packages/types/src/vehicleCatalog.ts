@@ -160,6 +160,12 @@ export interface VehicleCatalogRecord {
   import_batch_id?: string | null;
   /** How the row entered the catalog. */
   source?: "manual" | "csv_import" | "pending_approve" | null;
+  /** The market this car is proven for (JP, EU, US, GCC, AU, GEN, JM). */
+  market?: string | null;
+  /** Where the proof came from: `manual` (a book page) or `jp_type_code`. */
+  market_source?: string | null;
+  /** The book and page the market proof is on. */
+  market_evidence?: string | null;
   created_at: string;
   updated_at: string;
 }

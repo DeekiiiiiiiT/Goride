@@ -12,7 +12,7 @@ import {
   tickWholeBook,
   toMarket,
 } from "./manualPlacement.ts";
-import { CHR, CHR_ALL, CHR_BOOKS, CHR_HYBRID_18_IDS, CHR_TURBO_IDS, ROOMY } from "./manualPlacement.fixtures.ts";
+import { CHR, CHR_ALL, CHR_BOOKS, CHR_FUEL, CHR_HYBRID_18_IDS, CHR_TURBO_IDS, HIACE, HIACE_BOOK, PROBOX, PROBOX_BOOK, PROBOX_PETROL_IDS, ROOMY } from "./manualPlacement.fixtures.ts";
 
 describe("markets", () => {
   it("seven codes; OTHER is retired", () => {
@@ -247,5 +247,47 @@ describe("the market release (gate ON): only proven cars of the book's own marke
   it("'Except EU area' in a European book ticks European cars only, never Japan", () => {
     const mixed = [{ ...CHR.NGX10_CBA, market: "JP" }, { ...CHR.NGX10_3BA, id: "eu", market: "EU" }];
     expect(tickVersions("Except EU area", mixed, { engineCodes: ["8NR-FTS"], market: "EU", marketGate: true }).ids).toEqual(["eu"]);
+  });
+});
+
+describe("fuel words (BU-ENG-21): a value for CNG / diesel / petrol / hybrid cars narrows to them", () => {
+  it("the Probox CNG note goes on the CNG van only (NCP52V)", () => {
+    // The books print ガソリン車 and ＣＮＧ車 side by side (PDF p. 331 / 351 / 339), and NCP52V · 1NZ-FNE（1.5L CNG）
+    // in their 型式 table. The stored note the reader wrote is "CNG vehicles".
+    for (const note of ["CNG vehicles", "ＣＮＧ車", "CNG車", "圧縮天然ガス", "1NZ-FNE（1.5L CNG）"]) {
+      expect(tickVersions(note, PROBOX, PROBOX_BOOK).ids, note).toEqual(["ncp52v"]);
+    }
+    // The other line of the same table is for the petrol vans, never the CNG van.
+    expect(tickVersions("Gasoline vehicles", PROBOX, PROBOX_BOOK).ids).toEqual(PROBOX_PETROL_IDS);
+  });
+
+  it("a fuel word with no matching car stays waiting, never every car", () => {
+    // The 2013 book's saved engine answer is 1NZ-FE + 2NZ-FE, so its CNG van is another engine: no car, a reason.
+    const t = tickVersions("CNG vehicles", PROBOX, { engineCodes: ["1NZ-FE", "2NZ-FE"], market: "JP", marketGate: true });
+    expect(t).toMatchObject({ ids: [], resolved: false, refused: ["ncp52v"] });
+    expect(tickNote(t, "CNG vehicles")).toMatch(/none of these cars/);
+    // A petrol note in a diesel-only scope is no car either.
+    const p = tickVersions("Gasoline vehicles", HIACE.filter((c) => c.id !== "trh200v"), HIACE_BOOK);
+    expect(p.ids).toEqual([]);
+    expect(tickNote(p, "Gasoline vehicles")).toBeTruthy();
+  });
+
+  it("diesel and petrol notes on the HiAce go on their own engines", () => {
+    expect(tickVersions("Diesel vehicles, 2WD", HIACE, HIACE_BOOK).ids).toEqual(["kdh201v", "gdh201v"]);
+    expect(tickVersions("Diesel vehicles", HIACE, HIACE_BOOK).ids).toEqual(["kdh201v", "gdh201v"]);
+    expect(tickVersions("Diesel", HIACE, HIACE_BOOK).ids).toEqual(["kdh201v", "gdh201v"]);
+    expect(tickVersions("Gasoline vehicles, 2WD", HIACE, HIACE_BOOK).ids).toEqual(["trh200v"]);
+    expect(tickVersions("ガソリン車", HIACE, HIACE_BOOK).ids).toEqual(["trh200v"]);
+  });
+
+  it("a hybrid book's ガソリン line keeps its hybrid car", () => {
+    // 2ZR-FXE（1.8L ガソリン）: the hybrid's engine is petrol, so the fuel word includes the hybrid car (ZYX11).
+    expect(tickVersions("2ZR-FXE（1.8L ガソリン）", CHR_FUEL, { engineCodes: ["2ZR-FXE", "8NR-FTS"], market: "JP", marketGate: true }).ids).toEqual(["zyx11"]);
+    expect(tickVersions("ガソリン車", CHR_FUEL, { engineCodes: ["2ZR-FXE"], market: "JP", marketGate: true }).ids).toEqual(["zyx11"]);
+    // A book written for petrol and hybrid alike (BU-ENG-05's both-fuel note) is every car it covers, never none.
+    expect(tickVersions("ハイブリッド車特有の語句はガソリン車特有の語句の後ろに書かれています", CHR_FUEL, { engineCodes: [], market: "JP", marketGate: true }).ids)
+      .toEqual(["zyx11", "ngx10"]);
+    // "Hybrid system" is a part of the car, not a fuel: the part rule still ticks the hybrid car.
+    expect(tickVersions("Hybrid system", CHR_FUEL, { engineCodes: [], market: "JP", marketGate: true }).ids).toEqual(["zyx11"]);
   });
 });

@@ -56,6 +56,9 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
   const m = detail.manual;
   const offset = Number(m.page_offset ?? 0);
   const specs = useMemo(() => (detail.specs ?? []).filter((s) => s.status !== "rejected"), [detail.specs]);
+  // Values Roam read but that were set aside (a person or a rule rejected them, with a reason): shown apart, so a
+  // book whose values all went aside never looks like Roam found nothing.
+  const setAside = useMemo(() => (detail.specs ?? []).filter((s) => s.status === "rejected"), [detail.specs]);
   // A book can cover several families (2WD + 4WD): list the cars grouped by drivetrain, then by name.
   const versions = useMemo(
     () =>
@@ -68,7 +71,8 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
     const listed = (m.pages ?? []).length ? (m.pages as number[]) : specs.map((s) => s.evidence_page ?? 0).filter(Boolean);
     return [...new Set(listed)].sort((a, b) => a - b);
   }, [m.pages, specs]);
-  const firstWithSpecs = specs.find((s) => s.evidence_page)?.evidence_page ?? pdfPages[0] ?? 1;
+  const firstWithSpecs =
+    specs.find((s) => s.evidence_page)?.evidence_page ?? setAside.find((s) => s.evidence_page)?.evidence_page ?? pdfPages[0] ?? 1;
   const [page, setPage] = useState<number>(firstWithSpecs);
   const [ticks, setTicks] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
@@ -186,6 +190,8 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
   const printed = (pdf: number) => (pdf - offset >= 1 ? String(pdf - offset) : `Front page ${pdf}`);
   const onPage = specs.filter((s) => s.evidence_page === page);
   const shown = onPage.length ? onPage : specs;
+  const asideOnPage = setAside.filter((s) => s.evidence_page === page);
+  const asideShown = asideOnPage.length ? asideOnPage : setAside;
 
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true);
@@ -453,14 +459,32 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
           </section>
         ) : null}
 
-        <PagePicker pages={pdfPages} page={page} hasValues={(p) => specs.some((s) => s.evidence_page === p)} label={printed} onPick={setPage} />
+        <PagePicker
+          pages={pdfPages}
+          page={page}
+          hasValues={(p) => specs.some((s) => s.evidence_page === p) || setAside.some((s) => s.evidence_page === p)}
+          label={printed}
+          onPick={setPage}
+        />
 
         <div className="grid gap-6 lg:grid-cols-[45fr_55fr]">
           <PagePanel token={token} manualId={m.id} page={page} pages={pdfPages} label={printed} onPick={setPage} />
 
           <section className="space-y-6">
             {!onPage.length && specs.length ? <p className={`text-[13px] ${SOFT}`}>No specs on this page. Showing every spec found.</p> : null}
-            {!specs.length ? <div className={`${GLASS_SOFT} p-6 text-[14px] ${SOFT}`}>Roam found no specs in this manual yet.</div> : null}
+            {!specs.length && !setAside.length ? <div className={`${GLASS_SOFT} p-6 text-[14px] ${SOFT}`}>Roam found no specs in this manual yet.</div> : null}
+            {!specs.length && setAside.length ? (
+              <div className={`${GLASS_SOFT} space-y-2 border-l-4 border-[#a855f7] p-6 text-[14px]`} data-testid="mm-specs-all-set-aside">
+                <p className={`${HEAD} flex items-center gap-3 text-[18px] font-bold`}>
+                  <IconBlob icon="inventory_2" from="#a855f7" to="#6d4aff" />
+                  Roam found {setAside.length} spec{setAside.length === 1 ? "" : "s"} in this book, all set aside
+                </p>
+                <p className={SOFT}>
+                  None of them goes on a car yet. They stay in the book as evidence. Each one below says why it was set aside,
+                  and those set aside only because no car fitted come back on their own when one is added.
+                </p>
+              </div>
+            ) : null}
             {SPEC_GROUPS.map((g) => {
               const rows = shown.filter((s) => s.kind === g.kind);
               if (!rows.length) return null;
@@ -545,7 +569,7 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
                                     disabled={busy}
                                     onClick={() =>
                                       void run(
-                                        () => rejectSpec(token, s.id, `Left out: the catalogue has no ${gap.title} built ${gap.built}.`),
+                                        () => rejectSpec(token, s.id, `Left out: the catalogue has no ${gap.title} built ${gap.built}.`, "no_car"),
                                         "Left out.",
                                       )
                                     }
@@ -587,7 +611,7 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
                                     disabled={busy}
                                     onClick={() =>
                                       void run(
-                                        () => rejectSpec(token, s.id, `The manual gives this for ${missing} cars; it is used on the ${missing} family, not this one.`),
+                                        () => rejectSpec(token, s.id, `The manual gives this for ${missing} cars; it is used on the ${missing} family, not this one.`, "no_car"),
                                         "Left for the " + missing + " family.",
                                       )
                                     }
@@ -611,7 +635,7 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
                                   type="button"
                                   className={BTN_GLASS}
                                   disabled={busy}
-                                  onClick={() => void run(() => rejectSpec(token, s.id, `Already given by the newer edition: ${newerOf(s)}.`), "Left out.")}
+                                  onClick={() => void run(() => rejectSpec(token, s.id, `Already given by the newer edition: ${newerOf(s)}.`, "newer_edition"), "Left out.")}
                                   data-testid="mm-spec-newer-leave-out"
                                 >
                                   Leave it out
@@ -755,6 +779,45 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
                 </div>
               );
             })}
+
+            {setAside.length ? (
+              <div className="space-y-3" data-testid="mm-specs-set-aside">
+                <p className={`${HEAD} flex items-center gap-3 text-[20px] font-bold`}>
+                  <IconBlob icon="inventory_2" from="#a855f7" to="#6d4aff" />
+                  Set aside
+                  <Chip tone="lilac">{setAside.length}</Chip>
+                </p>
+                {!asideOnPage.length ? <p className={`text-[13px] ${SOFT}`}>None set aside on this page. Showing every one.</p> : null}
+                <ul className="space-y-3">
+                  {asideShown.map((s) => (
+                    <li key={s.id} className={`${GLASS_SOFT} border-l-4 border-[#c4b5fd] p-5`} data-testid="mm-spec-set-aside-row">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className={`${HEAD} text-[17px] font-bold`}>{specLabel(s)}</p>
+                          {s.applies_to ? <p className={`text-[13px] ${SOFT}`}>As printed: {s.applies_to}</p> : null}
+                        </div>
+                        <Chip tone="lilac" icon="inventory_2">Set aside</Chip>
+                      </div>
+                      <p className="mt-3 flex items-start gap-2 rounded-2xl bg-[#f3e8ff] px-4 py-3 text-[14px] text-[#6b21a8]">
+                        <LIcon name="info" className="text-[18px]" />
+                        {s.reject_reason || "Set aside, with no reason recorded."}
+                      </p>
+                      <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-[#f6f2ff] px-4 py-3">
+                        <span className={`text-[12px] font-bold uppercase tracking-wider ${SOFT}`}>Manual</span>
+                        <b className={`${HEAD} text-[18px] text-[#5427e6]`}>{specValueText(s)}</b>
+                        <span className={`ml-auto text-[13px] ${SOFT}`}>Written to no car</span>
+                      </div>
+                      <p className={`mt-4 text-[13px] ${SOFT}`}>
+                        Found on page {s.printed_page ?? "—"} ·{" "}
+                        {s.set_aside_kind === "no_car" || s.set_aside_kind === "newer_edition"
+                          ? "Comes back on its own when a car it fits is added to the catalogue."
+                          : "Stays set aside."}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </section>
         </div>
 

@@ -262,7 +262,7 @@ export function createManualJobDb(supabase: SupabaseClient): ManualJobDb {
       // family — the C-HR's 7 flat families included — and the placement gate (manual_placement.ts) decides per car.
       // Only a book with no make/model on record falls back to its families. No silent cap: read page by page.
       const COLUMNS =
-        "id, make, model, production_start_year, production_end_year, production_start_month, production_end_month, drivetrain, engine_type, engine_code, catalog_trim, full_model_code, transmission, market";
+        "id, make, model, production_start_year, production_end_year, production_start_month, production_end_month, drivetrain, engine_type, engine_code, catalog_trim, full_model_code, transmission, market, fuel_type, fuel_category";
       const make = String(only?.make ?? "").trim();
       const model = String(only?.model ?? "").trim();
       let platformIds: string[] = [];
@@ -312,6 +312,9 @@ export function createManualJobDb(supabase: SupabaseClient): ManualJobDb {
           engineCode: row.engine_code == null ? null : String(row.engine_code),
           trim: row.catalog_trim == null ? null : String(row.catalog_trim),
           transmission: row.transmission == null ? null : String(row.transmission),
+          // The car's own fuel, so a value printed for CNG / diesel / petrol / hybrid cars narrows to them (BU-ENG-21).
+          fuelType: row.fuel_type == null ? null : String(row.fuel_type),
+          fuelCategory: row.fuel_category == null ? null : String(row.fuel_category),
           market: row.market == null ? null : String(row.market),
         };
       });

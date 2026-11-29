@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { nowText, pageListText, specLabel, specValueText, ticksFromLabel } from "./specsFormat";
-import { pageChips, parsePrintedPages } from "./UploadManualDialog";
+import { pageChips, parsePrintedPages } from "./identifyFile";
 
 describe("pages are shown as the numbers printed in the book (DOC-03/04)", () => {
   it("the Roomy owner's manual: printed = PDF − 4, front memo page has no printed number", () => {

@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "error-container": "#ffdad6",
+          "background": "#fdf8ff",
+          "primary": "#5341cd",
+          "on-primary-fixed": "#160066",
+          "on-primary-container": "#faf6ff",
+          "secondary": "#a83639",
+          "surface": "#fdf8ff",
+          "on-tertiary": "#ffffff",
+          "tertiary-fixed-dim": "#2edcd7",
+          "tertiary-container": "#007f7c",
+          "on-secondary-fixed": "#410006",
+          "surface-container-lowest": "#ffffff",
+          "on-secondary-fixed-variant": "#881d24",
+          "on-primary": "#ffffff",
+          "surface-container-highest": "#e6defc",
+          "on-tertiary-fixed": "#00201f",
+          "on-primary-fixed-variant": "#4029ba",
+          "surface-dim": "#ded6f3",
+          "on-background": "#1d192e",
+          "surface-tint": "#5847d2",
+          "on-error": "#ffffff",
+          "secondary-fixed": "#ffdad8",
+          "inverse-on-surface": "#f4eeff",
+          "tertiary-fixed": "#5af9f3",
+          "on-error-container": "#93000a",
+          "on-surface-variant": "#474554",
+          "surface-container-high": "#ece4ff",
+          "secondary-container": "#ff7675",
+          "error": "#ba1a1a",
+          "outline": "#787586",
+          "inverse-surface": "#322d44",
+          "surface-container": "#f2ebff",
+          "tertiary": "#006461",
+          "on-secondary": "#ffffff",
+          "on-surface": "#1d192e",
+          "primary-fixed": "#e4dfff",
+          "secondary-fixed-dim": "#ffb3b0",
+          "surface-bright": "#fdf8ff",
+          "primary-fixed-dim": "#c6bfff",
+          "surface-variant": "#e6defc",
+          "on-secondary-container": "#720b16",
+          "surface-container-low": "#f7f1ff",
+          "on-tertiary-fixed-variant": "#00504e",
+          "outline-variant": "#c8c4d7",
+          "primary-container": "#6c5ce7",
+          "inverse-primary": "#c6bfff",
+          "on-tertiary-container": "#d9fffc"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "margin": "2.5rem",
+          "space-xl": "2.5rem",
+          "space-sm": "0.5rem",
+          "gutter": "1.5rem",
+          "space-xs": "0.25rem",
+          "space-md": "1rem",
+          "space-lg": "1.5rem"
+        },
+        "fontFamily": {
+          "headline-lg-mobile": [
+            "Plus Jakarta Sans"
+          ],
+          "headline-sm": [
+            "Plus Jakarta Sans"
+          ],
+          "body-sm": [
+            "Inter"
+          ],
+          "body-md": [
+            "Inter"
+          ],
+          "display-lg-mobile": [
+            "Plus Jakarta Sans"
+          ],
+          "label-md": [
+            "Plus Jakarta Sans"
+          ],
+          "headline-md": [
+            "Plus Jakarta Sans"
+          ],
+          "label-lg": [
+            "Plus Jakarta Sans"
+          ],
+          "body-lg": [
+            "Inter"
+          ],
+          "display-lg": [
+            "Plus Jakarta Sans"
+          ],
+          "label-sm": [
+            "Plus Jakarta Sans"
+          ],
+          "headline-lg": [
+            "Plus Jakarta Sans"
+          ]
+        },
+        "fontSize": {
+          "headline-lg-mobile": [
+            "24px",
+            {
+              "lineHeight": "32px",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "headline-sm": [
+            "18px",
+            {
+              "lineHeight": "26px",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-sm": [
+            "12px",
+            {
+              "lineHeight": "18px",
+              "letterSpacing": "0.01em",
+              "fontWeight": "400"
+            }
+          ],
+          "body-md": [
+            "14px",
+            {
+              "lineHeight": "22px",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "display-lg-mobile": [
+            "30px",
+            {
+              "lineHeight": "38px",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "label-md": [
+            "12px",
+            {
+              "lineHeight": "16px",
+              "letterSpacing": "0.03em",
+              "fontWeight": "600"
+            }
+          ],
+          "headline-md": [
+            "22px",
+            {
+              "lineHeight": "30px",
+              "letterSpacing": "-0.015em",
+              "fontWeight": "600"
+            }
+          ],
+          "label-lg": [
+            "14px",
+            {
+              "lineHeight": "20px",
+              "letterSpacing": "0.02em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-lg": [
+            "16px",
+            {
+              "lineHeight": "26px",
+              "letterSpacing": "-0.005em",
+              "fontWeight": "400"
+            }
+          ],
+          "display-lg": [
+            "40px",
+            {
+              "lineHeight": "48px",
+              "letterSpacing": "-0.03em",
+              "fontWeight": "700"
+            }
+          ],
+          "label-sm": [
+            "10px",
+            {
+              "lineHeight": "14px",
+              "letterSpacing": "0.05em",
+              "fontWeight": "700"
+            }
+          ],
+          "headline-lg": [
+            "32px",
+            {
+              "lineHeight": "40px",
+              "letterSpacing": "-0.025em",
+              "fontWeight": "700"
+            }
+          ]
+        }
+      },
+    },
+  }</script></head><body class="min-h-screen bg-gradient-to-br from-[#f4f1ff] to-[#fff4ec] text-on-surface antialiased relative selection:bg-primary-fixed selection:text-on-primary-fixed"><div class="pointer-events-none fixed inset-0 z-0 overflow-hidden"><div class="absolute -left-[10%] top-[-8%] w-[680px] h-[680px] rounded-full bg-[#7c5cff]/[0.12] blur-[130px]"></div><div class="absolute right-[8%] top-[12%] w-[580px] h-[580px] rounded-full bg-[#ff7a59]/[0.10] blur-[140px]"></div><div class="absolute left-[28%] bottom-[-10%] w-[640px] h-[640px] rounded-full bg-[#22d3ee]/[0.10] blur-[150px]"></div></div><aside class="fixed left-0 top-0 h-full w-72 bg-white/90 backdrop-blur-[20px] border-r border-white/60 z-50 flex flex-col shadow-[0_8px_32px_-4px_rgba(108,92,231,0.06)]"><div class="h-20 px-space-lg flex items-center gap-space-sm"><div class="w-10 h-10 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shadow-[0_4px_14px_rgba(108,92,231,0.35)]"><span class="material-symbols-outlined text-[22px]">directions_car</span></div><div class="flex flex-col"><span class="font-headline-sm text-headline-sm tracking-tight text-on-surface">Roam Dominion</span><span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Document Console</span></div></div><div class="px-space-md py-space-sm flex-1 overflow-y-auto"><div class="px-space-sm pb-space-xs"><span class="font-label-sm text-label-sm uppercase tracking-widest text-outline">Catalog &amp; Fleet</span></div><nav class="space-y-1.5" data-active-classes="bg-primary-container text-on-primary shadow-[0_4px_14px_rgba(108,92,231,0.30)] font-label-lg rounded-xl"><a class="flex items-center gap-space-sm px-space-md py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="vehicles" href="#"><span class="material-symbols-outlined text-[20px]">garage_home</span><span class="font-label-lg text-label-lg">Vehicles</span></a><a class="flex items-center gap-space-sm px-space-md py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="part-schedules" href="#"><span class="material-symbols-outlined text-[20px]">calendar_month</span><span class="font-label-lg text-label-lg">Part schedules</span></a><a class="flex items-center gap-space-sm px-space-md py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="documents" href="#"><span class="material-symbols-outlined text-[20px]">menu_book</span><span class="font-label-lg text-label-lg">Documents</span></a><a class="flex items-center gap-space-sm px-space-md py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="fleet" href="#"><span class="material-symbols-outlined text-[20px]">departure_board</span><span class="font-label-lg text-label-lg">Fleet</span></a><a class="flex items-center gap-space-sm px-space-md py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="analytics" href="#"><span class="material-symbols-outlined text-[20px]">insights</span><span class="font-label-lg text-label-lg">Analytics</span></a><a class="flex items-center gap-space-sm px-space-md py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="settings" href="#"><span class="material-symbols-outlined text-[20px]">tune</span><span class="font-label-lg text-label-lg">Settings</span></a></nav></div><div class="p-space-md m-space-md rounded-xl bg-surface-container-low/70 backdrop-blur-md border border-white/80"><div class="flex items-center justify-between"><span class="font-label-md text-label-md text-on-surface">Library Cloud</span><span class="flex h-2 w-2 relative"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-tertiary-fixed opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-tertiary-container shadow-[0_0_12px_rgba(0,127,124,0.6)]"></span></span></div><p class="font-body-sm text-body-sm text-on-surface-variant mt-1">2.4 GB synced • Live OCR</p></div></aside><div class="pl-72 relative z-10"><header class="fixed top-0 left-72 right-0 h-20 bg-white/85 backdrop-blur-[24px] border-b border-white/70 z-40 px-space-margin flex items-center justify-between gap-space-lg shadow-[0_4px_24px_-2px_rgba(108,92,231,0.04)]"><div class="flex-1 max-w-xl"><div class="relative flex items-center"><span class="material-symbols-outlined absolute left-4 text-outline text-[20px]">search</span><input class="w-full h-11 pl-11 pr-4 rounded-full bg-white/70 backdrop-blur-md border border-white/90 text-on-surface placeholder:text-outline font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary/25 focus:bg-white transition-all shadow-[inset_0_1px_3px_rgba(0,0,0,0.02)]" placeholder="Search anything…" type="text"/></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-1 bg-surface-container-low/80 p-1 rounded-full border border-white/60"><button class="h-9 px-3.5 rounded-full bg-white/80 hover:bg-white text-on-surface transition-all flex items-center gap-1.5 shadow-[0_2px_8px_rgba(0,0,0,0.04)]" type="button"><span class="material-symbols-outlined text-[18px] text-primary">add_box</span><span class="font-label-md text-label-md">Quick Action</span></button><button class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/80 transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">dark_mode</span></button></div><div class="h-9 pl-3 pr-2 py-1 rounded-full bg-white/80 border border-white flex items-center gap-space-sm shadow-[0_2px_10px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-2"><span class="font-label-md text-label-md text-on-surface font-bold">DT</span><span class="text-outline font-body-sm text-body-sm">•</span><span class="font-label-md text-label-md text-on-surface">Deeki T</span><span class="text-outline font-body-sm text-body-sm">•</span><span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm uppercase">Owner</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><div class="pt-20 px-space-margin"><div class="pt-space-md pb-space-sm"><nav class="flex items-center gap-2 overflow-x-auto pb-1" data-active-classes="bg-primary-container text-on-primary shadow-[0_4px_16px_rgba(108,92,231,0.35)]"><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="part-schedules" href="#">Part schedules <span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm">23</span></a><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="documents" href="#">Manuals <span class="px-2 py-0.5 rounded-full bg-primary/20 text-on-surface font-label-sm text-label-sm">5</span></a><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="service-packages" href="#">Service packages <span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm">5</span></a><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="jobs" href="#">Jobs <span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm">181</span></a><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="supplies" href="#">Supplies <span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm">57</span></a><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="review-list" href="#">Review list <span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">8</span></a><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="history" href="#">History</a></nav></div><main class="w-full py-space-md min-h-[calc(100vh-148px)]"><div class="flex flex-col w-full relative">
+<!-- Dimmed, blurred background simulation representing the underlying automotive library -->
+<div class="absolute inset-0 -mx-margin -my-space-md pointer-events-none overflow-hidden select-none opacity-40 blur-md">
+<div class="grid grid-cols-4 gap-6 p-10 transform scale-95 opacity-50">
+<div class="h-64 rounded-2xl bg-surface-container-high shadow-lg"></div>
+<div class="h-64 rounded-2xl bg-surface-container shadow-lg"></div>
+<div class="h-64 rounded-2xl bg-surface-container-high shadow-lg"></div>
+<div class="h-64 rounded-2xl bg-surface-container shadow-lg"></div>
+<div class="h-64 rounded-2xl bg-surface-container shadow-lg"></div>
+<div class="h-64 rounded-2xl bg-surface-container-high shadow-lg"></div>
+<div class="h-64 rounded-2xl bg-surface-container shadow-lg"></div>
+<div class="h-64 rounded-2xl bg-surface-container-high shadow-lg"></div>
+</div>
+</div>
+<!-- Primary Modal Glass Wrapper (Centered 960px) -->
+<div class="relative z-10 w-full max-w-[960px] mx-auto my-4 bg-white/85 backdrop-blur-[36px] rounded-[32px] p-10 shadow-[0_30px_80px_-20px_rgba(109,74,255,0.45)] transition-all">
+<!-- Top Right Round Close Button -->
+<button aria-label="Close summary modal" class="absolute top-8 right-8 w-11 h-11 rounded-full bg-white/90 shadow-[0_4px_16px_rgba(83,65,205,0.12)] flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-white hover:scale-105 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+<!-- Header Section -->
+<div class="flex flex-col items-center text-center">
+<!-- 72px Mint Tick Badge with Soft Aura -->
+<div class="relative flex items-center justify-center w-[72px] h-[72px] rounded-full bg-gradient-to-tr from-[#10b981] to-[#059669] shadow-[0_0_36px_rgba(16,185,129,0.55)]">
+<span class="material-symbols-outlined text-white text-[38px] font-bold" style="font-variation-settings: 'wght' 700;">check</span>
+</div>
+<!-- Main Heading & Subtitle -->
+<h1 class="mt-5 font-headline-lg text-headline-lg text-[#1d1b3a] tracking-tight">4 uploaded</h1>
+<p class="mt-1.5 font-body-lg text-body-lg text-on-surface-variant">Roam is reading them now. You can leave this open.</p>
+<!-- Batch Status Metric Strip -->
+<div class="mt-6 inline-flex flex-wrap items-center justify-center gap-y-2 gap-x-5 px-6 py-2.5 rounded-full bg-surface-container-low/75 backdrop-blur-md shadow-[0_2px_12px_rgba(83,65,205,0.05)]">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#10b981] shadow-[0_0_10px_#10b981]"></span>
+<span class="font-label-md text-label-md text-on-surface">4 uploaded</span>
+</div>
+<span class="text-outline-variant font-label-sm">•</span>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b] shadow-[0_0_10px_#f59e0b]"></span>
+<span class="font-label-md text-label-md text-on-surface">2 need you</span>
+</div>
+<span class="text-outline-variant font-label-sm">•</span>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#64748b] shadow-[0_0_8px_#64748b]"></span>
+<span class="font-label-md text-label-md text-on-surface-variant">2 already in library</span>
+</div>
+<span class="text-outline-variant font-label-sm">•</span>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#ff7675] shadow-[0_0_10px_#ff7675]"></span>
+<span class="font-label-md text-label-md text-on-surface-variant">1 not in catalogue</span>
+</div>
+<span class="text-outline-variant font-label-sm">•</span>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#ff7675] shadow-[0_0_10px_#ff7675]"></span>
+<span class="font-label-md text-label-md text-on-surface-variant">1 could not read</span>
+</div>
+</div>
+</div>
+<!-- Uploaded Documents Rows List -->
+<div class="mt-8 space-y-3">
+<!-- Item 1: Toyota Roomy 2019 Owner's Manual -->
+<div class="relative overflow-hidden flex items-center justify-between p-5 rounded-[24px] bg-white/70 backdrop-blur-xl shadow-[0_4px_20px_-2px_rgba(83,65,205,0.06)] hover:shadow-[0_8px_28px_-4px_rgba(83,65,205,0.12)] hover:bg-white/90 transition-all group">
+<!-- Brand Spine Accent Glow Strip -->
+<div class="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-[#ff7675] via-[#f59e0b] to-[#ff7675] shadow-[0_0_12px_rgba(255,118,117,0.7)]"></div>
+<div class="flex items-center gap-5 min-w-0 pl-1.5">
+<!-- 3:4 Book/Page Cover Thumbnail -->
+<div class="relative w-14 h-[75px] rounded-lg overflow-hidden shrink-0 shadow-md bg-surface-container-high">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Cover of a 2019 Toyota Roomy Japanese vehicle owner's manual featuring technical schematics and automotive branding in clean studio lighting with warm coral undertones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBD9a-yYCsho8V3PjbjCDmJqx8jn1nAZLa6UyJxjJUlWgaCUoYYrTqe_DxG24sjg1hNHpW7nq23GTMd4RErTl4uhXu3GNhj5kEIcNz_NKt2MtgfW7Lmn0UTWbNcpyYlpgO8C1SbmZ5FX9x-Bx3g5TGe-3_fa6700uVbUKai_Smn60iVuzOpss1cHWaZS_d1BR5qF6r--KZiN5ql0JxbhuIyzE4ggy8XXzA02N6JLw"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent"></div>
+<span class="absolute bottom-1 right-1 px-1 py-0.2 rounded bg-black/60 text-white font-label-sm text-[9px] uppercase tracking-wider">PDF</span>
+</div>
+<!-- Document Metas -->
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2.5 flex-wrap">
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Toyota Roomy 2019 owner's manual</h2>
+<!-- Reading Now Chip with Shimmer Animation -->
+<span class="relative inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#006461]/10 text-tertiary font-label-sm text-label-sm uppercase tracking-wider overflow-hidden">
+<span class="absolute inset-0 bg-gradient-to-r from-transparent via-[#2edcd7]/40 to-transparent -translate-x-full animate-[pulse_2.2s_cubic-bezier(0.4,0,0.6,1)_infinite]"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-[#007f7c] shadow-[0_0_8px_#2edcd7]"></span>
+                Reading now
+              </span>
+</div>
+<div class="flex items-center gap-2 mt-1.5 flex-wrap font-body-sm text-body-sm text-on-surface-variant">
+<span class="px-2 py-0.5 rounded-md bg-surface-container font-label-sm text-label-sm text-on-surface">Owner's manual</span>
+<span>•</span>
+<span class="flex items-center gap-1">🇯🇵 Japan</span>
+<span>•</span>
+<span>1.5 petrol</span>
+<span>•</span>
+<span class="font-medium text-primary">8 of 484 pages to read</span>
+</div>
+</div>
+</div>
+<!-- Processing Wave / Quick Visual Metric -->
+<div class="hidden sm:flex items-center gap-3 shrink-0 ml-4">
+<div class="w-32 bg-surface-container rounded-full h-2 overflow-hidden shadow-inner">
+<div class="bg-gradient-to-r from-primary to-primary-container h-full rounded-full w-[24%] animate-pulse"></div>
+</div>
+<span class="font-label-sm text-label-sm text-outline">OCR Live</span>
+</div>
+</div>
+<!-- Item 2: Toyota Roomy Maintenance List (June 2021) -->
+<div class="relative overflow-hidden flex items-center justify-between p-5 rounded-[24px] bg-white/70 backdrop-blur-xl shadow-[0_4px_20px_-2px_rgba(83,65,205,0.06)] hover:shadow-[0_8px_28px_-4px_rgba(83,65,205,0.12)] hover:bg-white/90 transition-all group">
+<div class="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-[#ff7675] via-[#f59e0b] to-[#ff7675] shadow-[0_0_12px_rgba(255,118,117,0.7)]"></div>
+<div class="flex items-center gap-5 min-w-0 pl-1.5">
+<div class="relative w-14 h-[75px] rounded-lg overflow-hidden shrink-0 shadow-md bg-surface-container-high">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Official Toyota Roomy periodic inspection and maintenance checklist sheet document with tabular log entries and Japanese stamps." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAoRk0LdIZ4cZOQ5zV1sdRKkErIRRwUh8zf9Mw7i_uRoj8ASxx8jvPGQY0xwUkBeMu6nsbP-5MPiqmgApvIMfVaRyZD1syFaakCvv_KRG_wPZ_MFOygrdo9mmD2UAhAi9A_icLkVDzmQyz0SVqmsA4GB6-D933UA4hL5gsKg9ZMs-PVYiBjhhpncBYtrbsfYxz_G0Ls34wdw-hBWQlqmnTpuJeyFPbVBCuwhHJiQA"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent"></div>
+<span class="absolute bottom-1 right-1 px-1 py-0.2 rounded bg-black/60 text-white font-label-sm text-[9px] uppercase tracking-wider">DOC</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2.5 flex-wrap">
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Toyota Roomy maintenance list (June 2021)</h2>
+<span class="relative inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#006461]/10 text-tertiary font-label-sm text-label-sm uppercase tracking-wider overflow-hidden">
+<span class="absolute inset-0 bg-gradient-to-r from-transparent via-[#2edcd7]/40 to-transparent -translate-x-full animate-[pulse_2.2s_cubic-bezier(0.4,0,0.6,1)_infinite]"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-[#007f7c] shadow-[0_0_8px_#2edcd7]"></span>
+                Reading now
+              </span>
+</div>
+<div class="flex items-center gap-2 mt-1.5 flex-wrap font-body-sm text-body-sm text-on-surface-variant">
+<span class="px-2 py-0.5 rounded-md bg-surface-container font-label-sm text-label-sm text-on-surface">Maintenance note</span>
+<span>•</span>
+<span class="flex items-center gap-1">🇯🇵 Japan</span>
+<span>•</span>
+<span class="font-medium text-primary">1 of 5 pages to read</span>
+</div>
+</div>
+</div>
+<div class="hidden sm:flex items-center gap-3 shrink-0 ml-4">
+<div class="w-32 bg-surface-container rounded-full h-2 overflow-hidden shadow-inner">
+<div class="bg-gradient-to-r from-primary to-primary-container h-full rounded-full w-[45%] animate-pulse"></div>
+</div>
+<span class="font-label-sm text-label-sm text-outline">OCR Live</span>
+</div>
+</div>
+<!-- Item 3: Toyota Roomy 2021 Owner's Manual -->
+<div class="relative overflow-hidden flex items-center justify-between p-5 rounded-[24px] bg-white/70 backdrop-blur-xl shadow-[0_4px_20px_-2px_rgba(83,65,205,0.06)] hover:shadow-[0_8px_28px_-4px_rgba(83,65,205,0.12)] hover:bg-white/90 transition-all group">
+<div class="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-[#ff7675] via-[#f59e0b] to-[#ff7675] shadow-[0_0_12px_rgba(255,118,117,0.7)]"></div>
+<div class="flex items-center gap-5 min-w-0 pl-1.5">
+<div class="relative w-14 h-[75px] rounded-lg overflow-hidden shrink-0 shadow-md bg-surface-container-high">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Detailed cover art of the revised 2021 Toyota Roomy vehicle user manual showing modern cockpit controls and hybrid powertrain diagrams." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBo0i0HzOJVIDT7waWKud20VnLR8Z8ANkM0vCDkSormXftmr7rGymtKi_tbFVtWFnZ-x_J087SnHL-SWtrHWid_vh9O1vy9DoOlMs_r6LWze0GZ50M9TTcC-pQ3PeUoWByKXae5TIcuzHavE0P1UzMtxo_mLGoOX9_6yILqqsV86XPPEh-oEh8B8NX5uRKBIw-a-3UYQdFkfo6aHk70_LaqH3HnzJJiyhd-jkZKvw"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent"></div>
+<span class="absolute bottom-1 right-1 px-1 py-0.2 rounded bg-black/60 text-white font-label-sm text-[9px] uppercase tracking-wider">PDF</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2.5 flex-wrap">
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Toyota Roomy 2021 owner's manual</h2>
+<span class="relative inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#006461]/10 text-tertiary font-label-sm text-label-sm uppercase tracking-wider overflow-hidden">
+<span class="absolute inset-0 bg-gradient-to-r from-transparent via-[#2edcd7]/40 to-transparent -translate-x-full animate-[pulse_2.2s_cubic-bezier(0.4,0,0.6,1)_infinite]"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-[#007f7c] shadow-[0_0_8px_#2edcd7]"></span>
+                Reading now
+              </span>
+</div>
+<div class="flex items-center gap-2 mt-1.5 flex-wrap font-body-sm text-body-sm text-on-surface-variant">
+<span class="px-2 py-0.5 rounded-md bg-surface-container font-label-sm text-label-sm text-on-surface">Owner's manual</span>
+<span>•</span>
+<span class="flex items-center gap-1">🇯🇵 Japan</span>
+<span>•</span>
+<span class="font-medium text-primary">8 of 568 pages to read</span>
+</div>
+</div>
+</div>
+<div class="hidden sm:flex items-center gap-3 shrink-0 ml-4">
+<div class="w-32 bg-surface-container rounded-full h-2 overflow-hidden shadow-inner">
+<div class="bg-gradient-to-r from-primary to-primary-container h-full rounded-full w-[16%] animate-pulse"></div>
+</div>
+<span class="font-label-sm text-label-sm text-outline">OCR Live</span>
+</div>
+</div>
+<!-- Item 4: Honda Fit Maintenance Booklet (2017) -->
+<div class="relative overflow-hidden flex items-center justify-between p-5 rounded-[24px] bg-white/70 backdrop-blur-xl shadow-[0_4px_20px_-2px_rgba(83,65,205,0.06)] hover:shadow-[0_8px_28px_-4px_rgba(83,65,205,0.12)] hover:bg-white/90 transition-all group">
+<!-- Honda Blue to Violet Spine Glow -->
+<div class="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-[#3b82f6] to-[#6c5ce7] shadow-[0_0_12px_rgba(59,130,246,0.7)]"></div>
+<div class="flex items-center gap-5 min-w-0 pl-1.5">
+<div class="relative w-14 h-[75px] rounded-lg overflow-hidden shrink-0 shadow-md bg-surface-container-high">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Cover of Honda Fit Jazz maintenance booklet with blue graphic lines, technical Japanese service documentation, and Honda emblem." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDEw36QKHq7K5kXdyatcI1FjCd-SoVQaO6ZR-ZLR64r-MZabB8_kBVr-jr8JiYYl6hPnb1sNBLO1GqMoYI42PJWgkBjnO61jbm7MLaifWq6P4lCIIH4fUEvUvvwQHyH4DHnM327G-BMV1yPfWHm2tvWbFttLtVzLetNJpmrwvFrr87inG6Dw8t4NgH6xggDm5K7p98paDZrB0a-s_tWeWN2oAEVClPCocVuw8LNTg"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent"></div>
+<span class="absolute bottom-1 right-1 px-1 py-0.2 rounded bg-black/60 text-white font-label-sm text-[9px] uppercase tracking-wider">BOOK</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2.5 flex-wrap">
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Honda Fit maintenance booklet (2017)</h2>
+<span class="relative inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#006461]/10 text-tertiary font-label-sm text-label-sm uppercase tracking-wider overflow-hidden">
+<span class="absolute inset-0 bg-gradient-to-r from-transparent via-[#2edcd7]/40 to-transparent -translate-x-full animate-[pulse_2.2s_cubic-bezier(0.4,0,0.6,1)_infinite]"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-[#007f7c] shadow-[0_0_8px_#2edcd7]"></span>
+                Reading now
+              </span>
+</div>
+<div class="flex items-center gap-2 mt-1.5 flex-wrap font-body-sm text-body-sm text-on-surface-variant">
+<span class="px-2 py-0.5 rounded-md bg-surface-container font-label-sm text-label-sm text-on-surface">Maintenance note</span>
+<span>•</span>
+<span class="flex items-center gap-1">🇯🇵 Japan</span>
+<span>•</span>
+<span class="font-medium text-primary">6 of 96 pages to read</span>
+</div>
+</div>
+</div>
+<div class="hidden sm:flex items-center gap-3 shrink-0 ml-4">
+<div class="w-32 bg-surface-container rounded-full h-2 overflow-hidden shadow-inner">
+<div class="bg-gradient-to-r from-primary to-primary-container h-full rounded-full w-[32%] animate-pulse"></div>
+</div>
+<span class="font-label-sm text-label-sm text-outline">OCR Live</span>
+</div>
+</div>
+</div>
+<!-- Warm Amber Attention Card -->
+<div class="mt-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 p-5 rounded-[24px] bg-[#fffbf0]/90 backdrop-blur-md shadow-[0_4px_24px_rgba(245,158,11,0.08)]">
+<div class="flex items-start gap-4">
+<!-- Attention Icon Badge -->
+<div class="w-10 h-10 rounded-full bg-[#fef3c7] flex items-center justify-center shrink-0 shadow-[0_0_14px_rgba(245,158,11,0.35)] text-[#d97706] mt-0.5">
+<span class="material-symbols-outlined text-[22px]">warning</span>
+</div>
+<div class="flex flex-col">
+<p class="font-body-md text-body-md text-[#78350f] leading-relaxed">
+<span class="font-bold text-[#b45309]">2 still need you:</span> Nissan Note 2020 owner's manual and Nissan Note 2018 owner's manual. Open them from the list again to answer their question.
+          </p>
+</div>
+</div>
+<!-- Action Button "Show me" -->
+<button class="shrink-0 h-11 px-5 rounded-[14px] bg-white/90 hover:bg-white text-primary font-label-lg text-label-lg shadow-[0_2px_12px_rgba(83,65,205,0.08)] hover:shadow-[0_4px_16px_rgba(83,65,205,0.18)] transition-all flex items-center gap-1.5 self-end md:self-auto" type="button">
+<span>Show me</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+<!-- Footer Controls -->
+<div class="mt-8 pt-6 flex items-center justify-between">
+<!-- Left Secondary Action -->
+<button class="h-11 px-6 rounded-[14px] bg-white/70 hover:bg-white text-primary font-label-lg text-label-lg shadow-[0_2px_12px_rgba(83,65,205,0.08)] hover:shadow-[0_4px_18px_rgba(83,65,205,0.16)] transition-all flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[20px]">upload_file</span>
+<span>Add more files</span>
+</button>
+<!-- Right Main Violet Gradient CTA -->
+<button class="h-12 px-8 rounded-[14px] bg-gradient-to-r from-[#6d4aff] to-[#a855f7] hover:brightness-110 text-white font-label-lg text-label-lg shadow-[0_4px_20px_rgba(109,74,255,0.40)] hover:shadow-[0_6px_28px_rgba(109,74,255,0.55)] transition-all flex items-center gap-2.5" type="button">
+<span>Done</span>
+<span class="material-symbols-outlined text-[20px]">check</span>
+</button>
+</div>
+</div>
+</div></main></div></div></body></html>

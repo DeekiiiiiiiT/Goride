@@ -26,6 +26,7 @@ import {
 } from "../_fleet-server/maintenance_manual_reader.ts";
 import { loadManualSettings } from "../_fleet-server/maintenance_manual_settings.ts";
 import { runMaintenanceManualWorker } from "../_fleet-server/maintenance_manual_worker.ts";
+import { runCarMatchQueue } from "../_fleet-server/maintenance_manual_car_match.ts";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -88,7 +89,19 @@ Deno.serve(async (req) => {
         }),
     );
 
-    return json({ success: true, reader: settings.manual_reader, ...result });
+    // A car added or changed in the catalogue picks up the books that cover it. Its own try: a car problem never
+    // hides the pages' result, and a page problem never stops the cars.
+    let cars: Awaited<ReturnType<typeof runCarMatchQueue>> | { error: string } | null = null;
+    try {
+      cars = await runCarMatchQueue(supabase, { limit: 20, budgetMs: 30_000 });
+      // `retrying` cars stay queued for the next minute (a failed write is never dropped, BU-ENG-16).
+      if (cars.cars || cars.failed || cars.retrying) console.log("[maintenance-manual-worker] cars " + JSON.stringify(cars));
+    } catch (err) {
+      console.error("[maintenance-manual-worker] car match failed", err);
+      cars = { error: err instanceof Error ? err.message : String(err) };
+    }
+
+    return json({ success: true, reader: settings.manual_reader, ...result, cars });
   } catch (err) {
     console.error("[maintenance-manual-worker] run failed", err);
     return json({ error: err instanceof Error ? err.message : String(err) }, 500);

@@ -59,6 +59,21 @@ function validateEngineType(raw: unknown): string | null {
   return null;
 }
 
+/** The seven catalogue markets, and the proof a client may claim for one (BU-ENG-20). */
+const CATALOG_MARKETS = new Set(["JP", "EU", "US", "GCC", "AU", "GEN", "JM"]);
+
+function validateCatalogMarket(body: Record<string, unknown>): string | null {
+  const raw = body.market;
+  if (raw === undefined || raw === null || raw === "") return null;
+  const market = String(raw).trim().toUpperCase();
+  if (!CATALOG_MARKETS.has(market)) return "market must be one of JP, EU, US, GCC, AU, GEN, JM";
+  if (String(body.market_source ?? "").trim() !== "manual") {
+    return "market_source must be manual when market is set";
+  }
+  if (!String(body.market_evidence ?? "").trim()) return "market_evidence is required when market is set";
+  return null;
+}
+
 function parseOptionalProductionMonth(
   raw: unknown,
   label: string,
@@ -107,6 +122,20 @@ function pickVehicleCatalogRow(raw: Record<string, unknown>, partial: boolean): 
       /** Omit nulls on create so PostgREST does not require columns that are absent on older DBs. */
       if (v === null) continue;
       if (v === "" && k !== "make" && k !== "model") continue;
+      out[k] = v;
+    }
+  }
+  // The market proof is written only by the Add vehicle form (BU-ENG-20), so it is handled here rather than
+  // widening the shared CSV / pending-approve allowlist.
+  for (const k of ["market", "market_source", "market_evidence"] as const) {
+    if (!(k in raw)) continue;
+    const v = raw[k];
+    if (v === undefined) continue;
+    if (partial) {
+      if (v === "") continue;
+      out[k] = v;
+    } else {
+      if (v === null || v === "") continue;
       out[k] = v;
     }
   }
@@ -452,6 +481,8 @@ route.post("/make-server-37f42386/admin/vehicle-catalog", requireAuth(), async (
     }
     const eiErr = validateEngineType(body.engine_type);
     if (eiErr) return c.json({ error: eiErr }, 400);
+    const marketErr = validateCatalogMarket(body);
+    if (marketErr) return c.json({ error: marketErr }, 400);
     const row = pickVehicleCatalogRow(
       {
         ...body,
@@ -466,6 +497,13 @@ route.post("/make-server-37f42386/admin/vehicle-catalog", requireAuth(), async (
     );
     if (row.engine_type !== undefined && row.engine_type !== null && row.engine_type !== "") {
       row.engine_type = String(row.engine_type).trim();
+    }
+    if (row.market != null) row.market = String(row.market).trim().toUpperCase();
+    if (row.market_source != null) row.market_source = String(row.market_source).trim();
+    if (row.market_evidence != null) row.market_evidence = String(row.market_evidence).trim();
+    if (row.market != null) {
+      row.market_set_at = new Date().toISOString();
+      row.market_set_by = vehicleCatalogActorId(c);
     }
     if (
       row.chassis_code != null &&
@@ -545,7 +583,16 @@ route.patch("/make-server-37f42386/admin/vehicle-catalog/:id", requireAuth(), as
         body.production_end_month = null;
       }
     }
+    const marketErr = validateCatalogMarket(body);
+    if (marketErr) return c.json({ error: marketErr }, 400);
     const row = pickVehicleCatalogRow(body, true);
+    if (row.market != null) row.market = String(row.market).trim().toUpperCase();
+    if (row.market_source != null) row.market_source = String(row.market_source).trim();
+    if (row.market_evidence != null) row.market_evidence = String(row.market_evidence).trim();
+    if (row.market != null) {
+      row.market_set_at = new Date().toISOString();
+      row.market_set_by = vehicleCatalogActorId(c);
+    }
     if (row.production_start_year !== undefined) {
       const y = Number(row.production_start_year);
       if (!Number.isFinite(y) || y < 1900 || y > 2100) {

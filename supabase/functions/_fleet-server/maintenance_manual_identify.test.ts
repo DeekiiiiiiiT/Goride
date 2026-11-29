@@ -27,6 +27,7 @@ import {
   DEEPSEEK_API_BASE,
   type CatalogueFamily,
   IDENTIFY_ROUTE,
+  carByModelName,
   matchCatalogueFamily,
   parseIdentifyAnswer,
   offsetFromPageHeads,
@@ -551,6 +552,202 @@ Deno.test("a manual is never put on the wrong car: the chassis code picks the fa
   assertEquals(matchCatalogueFamily(COROLLAS, "Toyota", "Corolla", ["ZRE21"]).families, []);
 });
 
+// ---------------------------------------------------------------------------
+// BU-ENG-06: the owner's 2010 Probox Van & Wagon book
+// ---------------------------------------------------------------------------
+
+/**
+ * The real 型式 table of the owner's book, read with pdf.js and the repo's CJK cmaps from
+ * C:/Users/deeki/Documents/My vechile/Owner Manual/probox/probox_201006.pdf, PDF page 333 (printed 331), copied
+ * exactly as the text layer gives it: full-width letters, the engine table and the six model codes.
+ */
+const PROBOX_2010_SPEC_PAGE =
+  "1ＮＺ－ＦＥ （1.5Ｌガソリン） 331 メンテナンスデータ メ ン テ ナ ン ス エンジン 名称 プロボックス ワ ゴ ン バ ン 型式 " +
+  "ＮＣＰ58Ｇ ＮＣＰ59Ｇ ＮＣＰ50Ｖ ＦＦ （前輪駆動） ＦＦ （前輪駆動） 4ＷＤ （4輪駆動） 4ＷＤ （4輪駆動） Ｆ Ｆ ＤＸ ＧＬ " +
+  "1ＮＺ－ＦＥ （1.5Ｌガソリン） 2ＮＺ－ＦＥ （1.3Ｌガソリン） 駆動方式 グレード ＮＣＰ55Ｖ ＤＸ ＧＬ ＮＣＰ51Ｖ ＮＣＰ52Ｖ ＤＸ ＧＬ " +
+  "1ＮＺ－ＦＥ （1.5Ｌガソリン） 1ＮＺ－ＦＮＥ （1.5Ｌ ＣＮＧ） ■車両仕様";
+
+/** The model codes the book prints, read the way the reader reads them (full-width letters are letters). */
+function printedModelCodes(page: string): string[] {
+  return [...new Set(page.normalize("NFKC").match(/\b(?:NCP|NLP)\d{2}[A-Z]\b/g) ?? [])].sort();
+}
+
+/** The catalogue rows of the Probox / Succeed families (live, 29 Nov 2026), with each car's own chassis code. */
+const PROBOX_FAMILIES: CatalogueFamily[] = [
+  {
+    platform_id: "ncp50v", name: "Toyota Probox", make: "Toyota", model: "Probox", label: "NCP50V — Toyota Probox",
+    years: [{ from: 2002, to: 2014, fromMonth: 7, toMonth: 8 }],
+    cars: [{ make: "Toyota", model: "Probox", chassis_code: "NCP50V", years: [{ from: 2002, to: 2014, fromMonth: 7, toMonth: 8 }] }],
+  },
+  {
+    platform_id: "ncp51v", name: "Toyota Probox", make: "Toyota", model: "Probox", label: "NCP51V — Toyota Probox, Toyota Succeed",
+    years: [{ from: 2002, to: 2014, fromMonth: 7, toMonth: 8 }],
+    cars: [
+      { make: "Toyota", model: "Probox", chassis_code: "NCP51V", years: [{ from: 2002, to: 2014, fromMonth: 7, toMonth: 8 }] },
+      { make: "Toyota", model: "Succeed", chassis_code: "NCP51V", years: [{ from: 2002, to: 2014, fromMonth: null, toMonth: null }] },
+    ],
+  },
+  {
+    platform_id: "ncp55v", name: "Toyota Probox", make: "Toyota", model: "Probox", label: "NCP55V — Toyota Probox",
+    years: [{ from: 2002, to: 2014, fromMonth: 7, toMonth: 8 }],
+    cars: [{ make: "Toyota", model: "Probox", chassis_code: "NCP55V", years: [{ from: 2002, to: 2014, fromMonth: 7, toMonth: 8 }] }],
+  },
+  {
+    platform_id: "nlp51v", name: "Toyota Probox", make: "Toyota", model: "Probox", label: "NLP51V — Toyota Probox",
+    years: [{ from: 2002, to: 2007, fromMonth: 7, toMonth: 8 }],
+    cars: [{ make: "Toyota", model: "Probox", chassis_code: "NLP51V", years: [{ from: 2002, to: 2007, fromMonth: 7, toMonth: 8 }] }],
+  },
+  {
+    platform_id: "ncp58g", name: "Toyota Succeed", make: "Toyota", model: "Succeed", label: "NCP58G — Toyota Succeed",
+    years: [{ from: 2002, to: 2014 }],
+    cars: [{ make: "Toyota", model: "Succeed", chassis_code: "NCP58G", years: [{ from: 2002, to: 2014 }] }],
+  },
+];
+
+Deno.test("BU-ENG-06: the Probox Van & Wagon book lands on its Probox families (real 型式 page)", () => {
+  const codes = printedModelCodes(PROBOX_2010_SPEC_PAGE);
+  // The book prints six codes; NCP52V (the CNG van) and NCP59G (the 4WD wagon) are not in the catalogue.
+  assertEquals(codes, ["NCP50V", "NCP51V", "NCP52V", "NCP55V", "NCP58G", "NCP59G"]);
+
+  const match = matchCatalogueFamily(PROBOX_FAMILIES, "Toyota", "Probox Van & Wagon", codes, 2010);
+  // The catalogue's model is "Probox": the book's body words never stop the match, and the Wagon codes settle the
+  // Succeed family (the catalogue keeps the Probox wagon there). NLP51V (diesel, to 2007) is not this 2010 book.
+  assertEquals(ids(match), ["ncp50v", "ncp51v", "ncp55v", "ncp58g"]);
+  assertEquals(match.problem, null);
+  assertEquals(match.family, null); // four families: the file is saved once for each
+
+  // With the first edition the book prints (June 2010), the run starts at the book, not at 2002. The Succeed row
+  // has no months, so it must not stretch the end past the vans' 2014-08 (BU-ENG-13: it used to end "2014").
+  const dated = matchCatalogueFamily(PROBOX_FAMILIES, "Toyota", "Probox Van & Wagon", codes, 2010, { year: 2010, month: 6 });
+  assertEquals(ids(dated), ["ncp50v", "ncp51v", "ncp55v", "ncp58g"]);
+  assertEquals(dated.run, { from_year: 2010, from_month: 6, to_year: 2014, to_month: 8 });
+});
+
+/** A book's family with the given version spans, for the BU-ENG-13 run-month cases. */
+function probeFamily(
+  spans: Array<{ from: number | null; to: number | null; fromMonth?: number | null; toMonth?: number | null }>,
+): CatalogueFamily[] {
+  return [{
+    platform_id: "probe",
+    name: "Toyota Probox",
+    make: "Toyota",
+    model: "Probox",
+    label: "Probox",
+    years: spans,
+    cars: [{ make: "Toyota", model: "Probox", chassis_code: "NCP50V", years: spans }],
+  }];
+}
+
+Deno.test("BU-ENG-13: a version with no months never stretches the run past one that has them", () => {
+  // The live shape (BU-ENG-12): the three 1st-gen Probox vans end 2014-08; the Succeed NCP58G row is 2002 → 2014
+  // with no months. The 2010 book's run was saved as "2014" (December), so it reached the 2nd-gen Probox (2014-09).
+  const dated = matchCatalogueFamily(PROBOX_FAMILIES, "Toyota", "Probox Van & Wagon", printedModelCodes(PROBOX_2010_SPEC_PAGE), 2010, { year: 2010, month: 6 });
+  assertEquals(dated.run, { from_year: 2010, from_month: 6, to_year: 2014, to_month: 8 });
+
+  // No version ending in 2014 gives a month: the run keeps no end month, as today (the gate reads December).
+  assertEquals(matchCatalogueFamily(probeFamily([{ from: 2002, to: 2014 }]), "Toyota", "Probox", [], 2010).run, {
+    from_year: 2002, from_month: null, to_year: 2014, to_month: null,
+  });
+
+  // A version still in production keeps the run open, whatever its sister versions say.
+  assertEquals(
+    matchCatalogueFamily(probeFamily([{ from: 2002, to: 2014, fromMonth: 7, toMonth: 8 }, { from: 2002, to: null }]), "Toyota", "Probox", [], 2010).run,
+    { from_year: 2002, from_month: 7, to_year: null, to_month: null },
+  );
+
+  // A month given by a version ending in an earlier year does not end the run at that year: the rule is the last
+  // year's own months. The 2014 row has none, so the end month stays unknown (null), exactly as before.
+  assertEquals(
+    matchCatalogueFamily(probeFamily([{ from: 2002, to: 2014 }, { from: 2002, to: 2007, fromMonth: 7, toMonth: 8 }]), "Toyota", "Probox", [], 2005).run,
+    { from_year: 2002, from_month: 7, to_year: 2014, to_month: null },
+  );
+});
+
+Deno.test("BU-ENG-13: the same rule for the start, never later than the book's own first edition", () => {
+  const mixed = [{ from: 2002, to: 2014 }, { from: 2002, to: 2014, fromMonth: 7, toMonth: 8 }];
+  // One version starts in July 2002 and one gives no month: the run starts in July, not January (and ends in Aug).
+  assertEquals(matchCatalogueFamily(probeFamily(mixed), "Toyota", "Probox", [], 2010).run, {
+    from_year: 2002, from_month: 7, to_year: 2014, to_month: 8,
+  });
+  // A book printed in May 2002 (inside the printed-early allowance) proves the cars from May: its own date stands,
+  // the row with no month is not evidence to start the run later.
+  assertEquals(matchCatalogueFamily(probeFamily(mixed), "Toyota", "Probox", [], null, { year: 2002, month: 5 }).run, {
+    from_year: 2002, from_month: 5, to_year: 2014, to_month: 8,
+  });
+  // A book printed after its first car still starts from the printing, as today.
+  assertEquals(matchCatalogueFamily(probeFamily(mixed), "Toyota", "Probox", [], null, { year: 2005, month: 4 }).run, {
+    from_year: 2005, from_month: 4, to_year: 2014, to_month: 8,
+  });
+});
+
+Deno.test("BU-ENG-06: the exact name wins; body words are dropped only when no car has the exact name", () => {
+  // The live catalogue keeps Suzuki "Every" (the van) and "Every Wagon" as separate cars.
+  const every: CatalogueFamily[] = [
+    { platform_id: "da17v", name: "Suzuki Every", make: "Suzuki", model: "Every", label: "DA17V — Suzuki Every", years: [{ from: 2015, to: null }],
+      cars: [{ make: "Suzuki", model: "Every", chassis_code: "DA17V", years: [{ from: 2015, to: null }] }] },
+    { platform_id: "da17w", name: "Suzuki Every Wagon", make: "Suzuki", model: "Every Wagon", label: "DA17W — Suzuki Every Wagon", years: [{ from: 2015, to: null }],
+      cars: [{ make: "Suzuki", model: "Every Wagon", chassis_code: "DA17W", years: [{ from: 2015, to: null }] }] },
+  ];
+  assertEquals(ids(matchCatalogueFamily(every, "Suzuki", "Every Wagon", [], 2018)), ["da17w"]);
+  assertEquals(ids(matchCatalogueFamily(every, "Suzuki", "Every", [], 2018)), ["da17v"]);
+  // No exact name in the catalogue ("Every Van" is not a car there): the body word is dropped and the van matches.
+  assertEquals(ids(matchCatalogueFamily(every, "Suzuki", "Every Van", [], 2018)), ["da17v"]);
+});
+
+// ---------------------------------------------------------------------------
+// BU-ENG-16 (code review, 29 Nov): a model name made only of body words (live: Aixam "Coupe", "Crossover")
+// ---------------------------------------------------------------------------
+
+/** Two live catalogue families whose whole model name is a body word: there is no body-word-free core to compare. */
+const AIXAM: CatalogueFamily[] = [
+  { platform_id: "aixam-coupe", name: "Aixam Coupe", make: "Aixam", model: "Coupe", label: "Aixam · Coupe", years: [{ from: 2005, to: null }],
+    cars: [{ make: "Aixam", model: "Coupe", chassis_code: null, years: [{ from: 2005, to: null }] }] },
+  { platform_id: "aixam-crossover", name: "Aixam Crossover", make: "Aixam", model: "Crossover", label: "Aixam · Crossover", years: [{ from: 2012, to: null }],
+    cars: [{ make: "Aixam", model: "Crossover", chassis_code: null, years: [{ from: 2012, to: null }] }] },
+];
+
+Deno.test("BU-ENG-16: a model that is only a body word still matches — Coupe is never the Crossover", () => {
+  // Both names are body words, so dropping body words leaves nothing: the exact name is what has to count.
+  assertEquals(ids(matchCatalogueFamily(AIXAM, "Aixam", "Coupe", [], 2010)), ["aixam-coupe"]);
+  assertEquals(ids(matchCatalogueFamily(AIXAM, "Aixam", "Crossover", [], 2015)), ["aixam-crossover"]);
+  assertEquals(matchCatalogueFamily(AIXAM, "Aixam", "Coupe", [], 2010).problem, null);
+  // The exact name is not a free pass: a year outside the catalogue's run is still refused.
+  assertEquals(matchCatalogueFamily(AIXAM, "Aixam", "Coupe", [], 1998).problem, "not_in_catalogue");
+  // A book Roam cannot place still offers the family whose name it printed first, not the other body word.
+  const close = matchCatalogueFamily(AIXAM, "Aixam", "Coupe", [], 1998).close.map((f) => f.platform_id);
+  assertEquals(close, ["aixam-coupe"]);
+  // The upload's own car lookup agrees: "Coupe" is the Coupe, never the Crossover.
+  assertEquals(carByModelName(AIXAM.flatMap((f) => f.cars ?? []), "Coupe")?.model, "Coupe");
+  assertEquals(carByModelName(AIXAM.flatMap((f) => f.cars ?? []), "Crossover")?.model, "Crossover");
+  // No name at all is still "not in catalogue".
+  assertEquals(matchCatalogueFamily(AIXAM, "Aixam", "", [], 2010).problem, "not_in_catalogue");
+});
+
+Deno.test("BU-ENG-06: body words never stop a match, but a model word is never dropped", () => {
+  // "Van", "Wagon", "Van & Wagon", "Hatchback", "Sedan" are the shape of the car, not another model.
+  for (const model of ["Probox Wagon", "Probox Van", "Probox Van & Wagon", "Probox Hatchback", "Probox Sedan"]) {
+    assertEquals(ids(matchCatalogueFamily(PROBOX_FAMILIES, "Toyota", model, [], 2010)).slice(0, 3), ["ncp50v", "ncp51v", "ncp55v"], model);
+  }
+  // "Axio" is a model, not a body: a Corolla Axio book is the Axio only — the body word is what was dropped.
+  assertEquals(ids(matchCatalogueFamily(COROLLAS, "Toyota", "Corolla Axio Hatchback", [], 2015)), ["axio"]);
+  assertEquals(ids(matchCatalogueFamily(COROLLAS, "Toyota", "Corolla Sedan", [], 2020)), ["zre210", "zre212"]);
+  // A near name is still not a match: the Corolla Cross is not the Corolla, and picking one is the owner's call.
+  const cross = matchCatalogueFamily(COROLLAS, "Toyota", "Corolla Cross", [], 2020);
+  assertEquals(cross.problem, "not_in_catalogue");
+  assertEquals(cross.families, []);
+  assertEquals(cross.close.map((f) => f.platform_id), ["zre142", "zre172", "zre210", "zre212", "zze122"]);
+});
+
+Deno.test("BU-ENG-06: a printed code adds the family the catalogue files it under, never a different maker", () => {
+  // A Wagon-only book (no Probox name) is settled by its own code: NCP58G is Succeed in the catalogue.
+  assertEquals(ids(matchCatalogueFamily(PROBOX_FAMILIES, "Toyota", "Unknown Wagon", ["NCP58G"], 2010)), ["ncp58g"]);
+  // A code is the car's own, whole: a hand-written NCP58 is not NCP58G, and another maker's family is never added.
+  assertEquals(matchCatalogueFamily(PROBOX_FAMILIES, "Toyota", "Unknown Wagon", ["NCP58"], 2010).families, []);
+  assertEquals(matchCatalogueFamily(PROBOX_FAMILIES, "Daihatsu", "Unknown Wagon", ["NCP58G"], 2010).families, []);
+  // A code that only one generation covers still does not make two generations one.
+  assertEquals(matchCatalogueFamily(COROLLAS, "Toyota", "Corolla", ["DBA-ZRE212"]).families.map((f) => f.platform_id), ["zre212"]);
+});
+
 Deno.test("the Roomy manual goes on both Roomy families, 2WD and 4WD, and only those", () => {
   const roomy: CatalogueFamily[] = [
     {
@@ -626,4 +823,18 @@ Deno.test("identify: the book's engine codes are read, never a fuel standard (re
   assertEquals(answer.engine_codes, ["8NR-FTS", "2ZR-FXE"]);
   assertEquals(answer.engine, "1.2 L turbo");
   assertEquals(parseIdentifyAnswer({ make: "Toyota", model: "C-HR" }, 400).engine_codes, []);
+});
+
+Deno.test("BU-ENG-07: the upload finds the book's car by the same name rule as the match", () => {
+  const cars = [
+    { make: "Toyota", model: "Probox" },
+    { make: "Toyota", model: "Succeed" },
+  ];
+  // The 2010 book's title: refused at upload before ("Roam could not tell which vehicle this book is for").
+  assertEquals(carByModelName(cars, "Probox Van & Wagon")?.model, "Probox");
+  assertEquals(carByModelName(cars, "Probox")?.model, "Probox");
+  assertEquals(carByModelName(cars, "Corolla"), undefined);
+  const suzuki = [{ make: "Suzuki", model: "Every" }, { make: "Suzuki", model: "Every Wagon" }];
+  assertEquals(carByModelName(suzuki, "Every Wagon")?.model, "Every Wagon");
+  assertEquals(carByModelName(suzuki, "Every Van")?.model, "Every");
 });

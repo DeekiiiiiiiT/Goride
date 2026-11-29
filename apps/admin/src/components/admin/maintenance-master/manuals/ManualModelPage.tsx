@@ -12,7 +12,7 @@ import type { ModelRef } from "./ManualsTab";
 import { getManual, listModelFamilies, rereadPages, stopManual, type ManualDetail, type ManualSummary, type ModelFamilyRow } from "./manualsApi";
 import { dateText } from "./manualsUi";
 import { pageListText } from "./specsFormat";
-import { CoveragePanel } from "./library/Coverage";
+import { CoverageLegend } from "./library/Coverage";
 import { ModelSpecsPanel, ModelTabBar, type ModelTab } from "./library/ModelSpecsPanel";
 import {
   assignShelves,
@@ -490,7 +490,7 @@ export function ManualModelPage({ token, model, rules, categories, canEdit, canA
 
       {pageTab === "documents" ? (
       <>
-      <CoveragePanel segments={segments} canEdit={canEdit} onAdd={() => onUpload(firstFamily, name)} />
+      <CoverageLegend />
 
       {!loaded ? (
         <p className={`text-[14px] ${SOFT}`}>Loading this model…</p>
