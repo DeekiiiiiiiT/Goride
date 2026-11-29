@@ -8,7 +8,6 @@ import "./maintenanceMasterTheme.css";
 import {
   createMaintenanceRule,
   fetchAllMaintenanceCategories,
-  fetchGlobalPackages,
   fetchMaintenanceGovernanceFlag,
   fetchMaintenanceHistory,
   fetchMaintenanceRules,
@@ -30,12 +29,10 @@ import {
   type PreviewScheduleResponse,
 } from "./maintenanceMasterApi";
 import { MaintenanceMasterImpactDialog } from "./MaintenanceMasterImpactDialog";
-import { MaintenanceMasterPackageDrawer } from "./MaintenanceMasterPackageDrawer";
 import { MaintenanceMasterPreviewPanel } from "./MaintenanceMasterPreviewPanel";
 import { MaintenanceMasterScheduleDrawer, SAVE_ERROR } from "./MaintenanceMasterScheduleDrawer";
 import { NIGHTLY_COPY } from "./maintenanceMasterFormat";
 import { HistoryTab } from "./HistoryTab";
-import { PackagesTab } from "./PackagesTab";
 import { PartScheduleLadderView } from "./PartScheduleLadderView";
 import { PartSchedulesTab } from "./PartSchedulesTab";
 import { JobsTab } from "./jobs/JobsTab";
@@ -45,7 +42,7 @@ import { ReviewTab } from "./ReviewTab";
 import { ManualsTab } from "./manuals/ManualsTab";
 import { HardUseRuleCard } from "./HardUseRuleCard";
 
-type Tab = "schedules" | "manuals" | "packages" | "jobs" | "supplies" | "review" | "history";
+type Tab = "schedules" | "manuals" | "jobs" | "supplies" | "review" | "history";
 
 const WRITE_ROLES = new Set(["platform_owner", "platform_support", "platform_catalog_editor"]);
 
@@ -63,7 +60,6 @@ export function MaintenanceMasterPage() {
   const [summary, setSummary] = useState<MaintenanceSummary | null>(null);
   const [rules, setRules] = useState<MaintenanceRule[]>([]);
   const [indexRows, setIndexRows] = useState<PartScheduleIndexRow[]>([]);
-  const [packages, setPackages] = useState<Record<string, unknown>[]>([]);
   const [categories, setCategories] = useState<MaintenanceServiceCategory[]>([]);
   const [catalog, setCatalog] = useState<VehicleCatalogRecord[]>([]);
   const [review, setReview] = useState<{ conflicts: Record<string, unknown>[]; proposals: Record<string, unknown>[] }>({
@@ -83,8 +79,6 @@ export function MaintenanceMasterPage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingRule, setEditingRule] = useState<MaintenanceRule | null>(null);
   const [drawerComponentPreset, setDrawerComponentPreset] = useState<string | undefined>();
-  const [packageDrawerOpen, setPackageDrawerOpen] = useState(false);
-  const [editingPackage, setEditingPackage] = useState<Record<string, unknown> | null>(null);
 
   const [impactOpen, setImpactOpen] = useState(false);
   const [impactMode, setImpactMode] = useState<"confirm" | "draft_preview">("confirm");
@@ -127,12 +121,11 @@ export function MaintenanceMasterPage() {
     if (!token) return;
     setLoadError("");
     try {
-      const [flag, sum, ruleList, idx, pkgList, cats, catList, rev, hist] = await Promise.all([
+      const [flag, sum, ruleList, idx, cats, catList, rev, hist] = await Promise.all([
         fetchMaintenanceGovernanceFlag(token),
         fetchMaintenanceSummary(token).catch(() => null),
         fetchMaintenanceRules(token),
         fetchPartSchedulesIndex(token),
-        fetchGlobalPackages(token),
         fetchAllMaintenanceCategories(token),
         listVehicleCatalogPicker(token),
         fetchReviewList(token),
@@ -142,7 +135,6 @@ export function MaintenanceMasterPage() {
       setSummary(sum);
       setRules(ruleList);
       setIndexRows(idx);
-      setPackages(pkgList);
       setCategories(cats as unknown as MaintenanceServiceCategory[]);
       setCatalog(catList.items);
       setReview(rev);
@@ -264,7 +256,6 @@ export function MaintenanceMasterPage() {
   const tabs: { id: Tab; label: string; badge?: number }[] = [
     { id: "schedules", label: "Part schedules", badge: indexRows.filter((r) => !r.as_needed).length },
     { id: "manuals", label: "Manuals", badge: manualCount ?? undefined },
-    { id: "packages", label: "Service packages", badge: packages.length },
     { id: "jobs", label: "Jobs", badge: jobCounts?.jobs },
     { id: "supplies", label: "Supplies", badge: jobCounts?.supplies },
     { id: "review", label: "Review list", badge: reviewBadge || summary?.reviewCount },
@@ -293,17 +284,8 @@ export function MaintenanceMasterPage() {
     <div
       className="maintenance-master-stitch font-body text-on-surface antialiased bg-surface-container-low w-full px-4 py-6 md:px-8 md:py-8 min-h-[70vh]"
     >
-      <nav className="font-code text-[11px] uppercase tracking-widest text-on-surface-variant">
-        DOMINION › MASTER DATA › VEHICLES › MAINTENANCE TEMPLATES
-      </nav>
-      <div className="mt-2 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div>
-          <h1 className="font-headline text-headline-lg text-on-surface">Maintenance templates</h1>
-          <p className="mt-1 text-sm text-on-surface-variant">
-            How often each part is serviced, for which cars, and why.
-          </p>
-        </div>
-      </div>
+      {/* Owner, 28 Nov 2026: no page title or breadcrumb line here; the tabs below start the page. */}
+      <h1 className="sr-only">Maintenance templates</h1>
 
       {analystReadOnly ? (
         <p className="mt-4 rounded-lg border border-secondary-container bg-secondary-container/40 px-3 py-2 text-sm text-on-secondary-container">
@@ -316,7 +298,7 @@ export function MaintenanceMasterPage() {
       ) : null}
 
       {!detailCategory ? (
-        <nav className="mt-6 flex items-center gap-2 overflow-x-auto pb-2" aria-label="Maintenance templates sections">
+        <nav className="flex items-center gap-2 overflow-x-auto pb-2" aria-label="Maintenance templates sections">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -415,22 +397,6 @@ export function MaintenanceMasterPage() {
         />
       ) : null}
 
-      {!detailCategory && tab === "packages" ? (
-        <PackagesTab
-          token={token}
-          packages={packages as Parameters<typeof PackagesTab>[0]["packages"]}
-          partRulesByComponent={partRulesByComponent}
-          canWrite={canWrite && !analystReadOnly}
-          onEditPackage={(pkg) => {
-            setEditingPackage(pkg);
-            setPackageDrawerOpen(true);
-          }}
-          onNewPackage={() => {
-            setEditingPackage(null);
-            setPackageDrawerOpen(true);
-          }}
-        />
-      ) : null}
 
       {!detailCategory && tab === "jobs" ? (
         <JobsTab token={token} canWrite={canWrite && !analystReadOnly} onCountsChanged={() => void loadJobCounts()} />
@@ -501,19 +467,6 @@ export function MaintenanceMasterPage() {
         }}
       />
 
-      <MaintenanceMasterPackageDrawer
-        open={packageDrawerOpen}
-        token={token}
-        canWrite={canWrite && !analystReadOnly}
-        pkg={editingPackage as { id: string; task_name: string } | null}
-        otherPackageNames={packages
-          .filter((p) => p.id !== (editingPackage as { id?: string } | null)?.id)
-          .map((p) => String(p.task_name ?? ""))}
-        categories={categories.filter((c) => c.kind === "component")}
-        partRulesByComponent={partRulesByComponent}
-        onClose={() => setPackageDrawerOpen(false)}
-        onSaved={() => void reload()}
-      />
 
       <MaintenanceMasterImpactDialog
         open={impactOpen}

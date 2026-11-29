@@ -2002,27 +2002,9 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
           };
         }
 
-        // Step 15 (MER-22): Dominion's service packages, so Log service offers every active package (new ones
-        // too), not only one already attached to this car. They carry no due date: a package never decides when
-        // a part is due. Kept apart from `schedule` so nothing counts them as schedule rows.
-        const { data: globalPkgs } = await supabase
-          .from("maintenance_task_templates")
-          .select("*")
-          .eq("template_scope", "global")
-          .is("component_id", null)
-          .eq("status", "active")
-          .is("archived_at", null)
-          .order("sort_order", { ascending: true })
-          .order("task_name", { ascending: true });
-        const onCar = new Set(templateIds);
-        const extraPkgs = (globalPkgs || []).filter((t: { id: string }) => !onCar.has(String(t.id)));
-        const extraCats = await loadCategoriesForTemplateIds(supabase, extraPkgs.map((t: { id: string }) => String(t.id)));
-        const packages = extraPkgs
-          .map((t: Record<string, unknown>) => ({
-            template_id: String(t.id),
-            template: { ...t, categories: extraCats.get(String(t.id)) || [] },
-          }))
-          .filter((p: { template: { categories: unknown[] } }) => p.template.categories.length > 0);
+        // Service packages were removed (28 Nov): the maker’s maintenance note and the part schedules cover every
+        // job, so Log service is offered no packages.
+        const packages: unknown[] = [];
 
         const today = todayIso();
         const enriched = (scheduleRows || []).map((row: Record<string, unknown>) => {

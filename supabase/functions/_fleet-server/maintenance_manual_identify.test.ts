@@ -135,7 +135,8 @@ Deno.test("the sheet's identify answer fills the form: Toyota, Roomy, JP, schedu
   // The sheet prints no page numbers, so printed page = PDF page.
   assertEquals(answer.pages.map((p) => p.printed_page), [1, 5]);
   // Nothing was unsure, so the screen shows no "check this" line.
-  assertEquals(Object.values(answer.fields).filter((f) => !f.sure).length, 0);
+  // (The engine is asked on the form when the sheet names none, so it is not counted here.)
+  assertEquals(Object.entries(answer.fields).filter(([k, f]) => k !== "engine" && !f.sure).length, 0);
 });
 
 Deno.test("a June 2021 sheet covers the 2020-on cars, never the 2016-2020 ones", () => {
@@ -270,7 +271,7 @@ Deno.test("the make and model pick the catalogue family", () => {
 
   const match = matchCatalogueFamily(families, "Toyota", "Roomy");
   assertEquals(match.family?.platform_id, ROOMY.platform_id);
-  assertEquals(match.closeNames, []);
+  assertEquals(match.families.map((f) => f.platform_id), [ROOMY.platform_id]);
 
   // The document says "Roomy (Japan)"; the catalogue says "Roomy".
   assertEquals(matchCatalogueFamily(families, "toyota", "Roomy (Japan)").family?.platform_id, ROOMY.platform_id);
@@ -316,16 +317,33 @@ Deno.test("a run of pages comes back as every page in it, and the page headers r
   assertEquals(prompt.includes("524: 520 8-1. 仕様一覧"), true);
 });
 
-Deno.test("two families that fit equally well are a question, not a guess", () => {
+Deno.test("a document that fits two families belongs to both, unless its chassis codes name one", () => {
   const families: CatalogueFamily[] = [
-    { platform_id: "a", name: "Toyota Roomy", make: "Toyota", model: "Roomy", years: [] },
-    { platform_id: "b", name: "Toyota Roomy Japan", make: "Toyota", model: "Roomy", years: [] },
+    { platform_id: "m900", name: "Toyota Roomy", make: "Toyota", model: "Roomy", years: [{ from: 2016, to: null }], label: "Roomy / Tank / Thor / Justy · 2WD (M900)" },
+    { platform_id: "m910", name: "Toyota Roomy", make: "Toyota", model: "Roomy", years: [{ from: 2016, to: null }], label: "Roomy / Tank / Thor / Justy · 4WD (M910)" },
+    { platform_id: "fit", name: "Honda Fit", make: "Honda", model: "Fit", years: [], label: "Fit · GK3" },
   ];
-  const match = matchCatalogueFamily(families, "Toyota", "Roomy");
-  assertEquals(match.family, null);
-  assertEquals(match.closeNames.length, 2);
-  // The form shows both as choices (Roomy 2WD M900 and 4WD M910 is the live case).
-  assertEquals(match.closeFamilies.map((f) => f.platform_id).sort(), ["a", "b"]);
+  // No codes, or codes for both: the manual goes to both families, nobody picks.
+  assertEquals(matchCatalogueFamily(families, "Toyota", "Roomy").families.map((f) => f.platform_id), ["m900", "m910"]);
+  assertEquals(matchCatalogueFamily(families, "Toyota", "Roomy").family, null);
+  assertEquals(
+    matchCatalogueFamily(families, "Toyota", "Roomy", ["M900A", "M910A"]).families.map((f) => f.platform_id),
+    ["m900", "m910"],
+  );
+  // The book prints only the 4WD code: only the 4WD family.
+  assertEquals(matchCatalogueFamily(families, "Toyota", "Roomy", ["DBA-M910A"]).families.map((f) => f.platform_id), ["m910"]);
+  // A code no family carries is a car that is not in the catalogue: nothing is matched.
+  assertEquals(matchCatalogueFamily(families, "Toyota", "Roomy", ["XYZ123"]).families, []);
+  // Not in the catalogue: nothing, never a guess.
+  assertEquals(matchCatalogueFamily(families, "Suzuki", "Swift").families, []);
+});
+
+Deno.test("the reader's chassis codes are kept, and the prompt asks for them", () => {
+  assertEquals(parseIdentifyAnswer({ model_codes: ["M900A", "M910A", "M900A", "none"] }).model_codes, ["M900A", "M910A"]);
+  assertEquals(parseIdentifyAnswer({ model_codes: "M900A, M910A" }).model_codes, ["M900A", "M910A"]);
+  assertEquals(parseIdentifyAnswer({}).model_codes, []);
+  const prompt = buildIdentifyPrompt({ fileName: "roomy.pdf", pageCount: 10, pages: [{ pdf_page: 1, text: "x" }] });
+  assertEquals(prompt.includes('"model_codes"'), true);
 });
 
 // ---------------------------------------------------------------------------
@@ -440,6 +458,10 @@ Deno.test("a date, a market and a document type are read the way people write th
   assertEquals(toMarket("JP"), "JP");
   assertEquals(toMarket("Jamaica"), "JM");
   assertEquals(toMarket("export"), "GEN");
+  assertEquals(toMarket("Europe"), "EU");
+  assertEquals(toMarket("GCC"), "GCC");
+  assertEquals(toMarket("United States"), "US");
+  assertEquals(toMarket("OTHER"), null);
   assertEquals(toMarket(""), null);
 
   assertEquals(toDocType("owner's manual"), "owners_manual");
@@ -475,4 +497,133 @@ Deno.test("the page offset is counted from the numbers printed in the book, not 
 
   // A sheet with no printed numbers: the reader's answer stands.
   assertEquals(offsetFromPageHeads([{ pdf_page: 1, text: "メンテナンスリスト" }]), null);
+});
+
+Deno.test("identify: model year and country come from the manual", () => {
+  const answer = parseIdentifyAnswer({ make: "Toyota", model: "Roomy", model_year: "2019年", country: "Japan" }, 484);
+  assertEquals(answer.model_year, 2019);
+  assertEquals(answer.country, "Japan");
+  assertEquals(answer.market, "JP");
+  const other = parseIdentifyAnswer({ make: "Toyota", model: "Corolla", country: "Australia", printed_date: "2020-03-01" }, 400);
+  assertEquals(other.model_year, 2020);
+  assertEquals(other.market, "AU");
+  // A country Roam has no market for is left blank (the form asks), never a catch-all.
+  assertEquals(parseIdentifyAnswer({ make: "Toyota", model: "Corolla", country: "Canada" }, 400).market, null);
+  assertEquals(parseIdentifyAnswer({ model_year: "about 1820" }, 10).model_year, null);
+});
+
+// The real catalogue's Corolla families (28 Nov 2026): one model name over many generations, and look-alikes.
+const COROLLAS: CatalogueFamily[] = [
+  { platform_id: "zze122", name: "Toyota Corolla", make: "Toyota", model: "Corolla", label: "Toyota · ZZE122", years: [{ from: 2000, to: 2006 }] },
+  { platform_id: "zre142", name: "Toyota Corolla", make: "Toyota", model: "Corolla", label: "Toyota · ZRE142", years: [{ from: 2006, to: 2013 }] },
+  { platform_id: "zre172", name: "Toyota Corolla", make: "Toyota", model: "Corolla", label: "Toyota · ZRE172", years: [{ from: 2013, to: 2019 }] },
+  { platform_id: "zre210", name: "Toyota Corolla", make: "Toyota", model: "Corolla", label: "Toyota · ZRE210", years: [{ from: 2019, to: null }] },
+  { platform_id: "zre212", name: "Toyota Corolla", make: "Toyota", model: "Corolla", label: "Toyota · ZRE212", years: [{ from: 2019, to: null }] },
+  { platform_id: "axio", name: "Toyota Corolla Axio", make: "Toyota", model: "Corolla Axio", label: "NZE164 — Toyota Corolla Axio", years: [{ from: 2012, to: null }] },
+  { platform_id: "fielder", name: "Toyota Corolla Fielder", make: "Toyota", model: "Corolla Fielder", label: "NZE164G — Toyota Corolla Fielder", years: [{ from: 2012, to: null }] },
+];
+const ids = (m: { families: CatalogueFamily[] }) => m.families.map((f) => f.platform_id);
+
+Deno.test("a manual is never put on the wrong car: the model is word for word", () => {
+  // A Corolla Axio manual is the Axio only, never the Corolla sedan or the Fielder.
+  assertEquals(ids(matchCatalogueFamily(COROLLAS, "Toyota", "Corolla Axio", [], 2015)), ["axio"]);
+  // A Corolla Touring is not in the catalogue: never the nearest Corolla.
+  assertEquals(matchCatalogueFamily(COROLLAS, "Toyota", "Corolla Touring", [], 2020).problem, "not_in_catalogue");
+  // No make: nothing is guessed.
+  assertEquals(matchCatalogueFamily(COROLLAS, null, "Corolla", [], 2020).families, []);
+});
+
+Deno.test("a manual is never put on the wrong car: the model year picks the generation", () => {
+  // A 2020 Corolla manual is the 2019-on Corollas only, never the 2000 or 2013 ones.
+  assertEquals(ids(matchCatalogueFamily(COROLLAS, "Toyota", "Corolla", [], 2020)), ["zre210", "zre212"]);
+  assertEquals(ids(matchCatalogueFamily(COROLLAS, "Toyota", "Corolla", [], 2004)), ["zze122"]);
+  // A year no Corolla in the catalogue covers: not in the catalogue.
+  assertEquals(matchCatalogueFamily(COROLLAS, "Toyota", "Corolla", [], 1995).problem, "not_in_catalogue");
+  // No year and no code: several generations, Roam can't tell which, nothing is matched.
+  const unsure = matchCatalogueFamily(COROLLAS, "Toyota", "Corolla");
+  assertEquals(unsure.families, []);
+  assertEquals(unsure.problem, "several_generations");
+});
+
+Deno.test("a manual is never put on the wrong car: the chassis code picks the family", () => {
+  assertEquals(ids(matchCatalogueFamily(COROLLAS, "Toyota", "Corolla", ["DBA-ZRE212"])), ["zre212"]);
+  // M900A is M900; ZRE21 is not ZRE210 or ZRE212 (a different digit is a different car).
+  assertEquals(matchCatalogueFamily(COROLLAS, "Toyota", "Corolla", ["ZRE21"]).families, []);
+});
+
+Deno.test("the Roomy manual goes on both Roomy families, 2WD and 4WD, and only those", () => {
+  const roomy: CatalogueFamily[] = [
+    {
+      platform_id: "m900", name: "Toyota Roomy", make: "Toyota", model: "Roomy", label: "Roomy / Tank / Thor / Justy · 2WD (M900)",
+      years: [{ from: 2016, to: null }, { from: 2016, to: 2020 }],
+      cars: [{ make: "Toyota", model: "Roomy", years: [{ from: 2016, to: null }] }, { make: "Toyota", model: "Tank", years: [{ from: 2016, to: 2020 }] }],
+    },
+    {
+      platform_id: "m910", name: "Toyota Roomy", make: "Toyota", model: "Roomy", label: "Roomy / Tank / Thor / Justy · 4WD (M910)",
+      years: [{ from: 2016, to: null }, { from: 2016, to: 2022 }],
+      cars: [{ make: "Toyota", model: "Roomy", years: [{ from: 2016, to: null }] }, { make: "Toyota", model: "Tank", years: [{ from: 2016, to: 2022 }] }],
+    },
+    ...COROLLAS,
+  ];
+  assertEquals(ids(matchCatalogueFamily(roomy, "Toyota", "Roomy", ["M900A", "M910A"], 2019)), ["m900", "m910"]);
+  assertEquals(ids(matchCatalogueFamily(roomy, "Toyota", "Roomy", [], 2019)), ["m900", "m910"]);
+  assertEquals(ids(matchCatalogueFamily(roomy, "Toyota", "Roomy", ["5BA-M900A"], 2019)), ["m900"]);
+  // A Tank manual from 2021: the Tank ended in 2020 in the 2WD family, so only the 4WD family still has it.
+  assertEquals(ids(matchCatalogueFamily(roomy, "Toyota", "Tank", [], 2021)), ["m910"]);
+});
+
+Deno.test("a typed book whose back cover is a picture: the text and the pictures both reach the reader", () => {
+  const prompt = buildIdentifyPrompt({
+    fileName: "2019 Toyota Roomy.pdf",
+    pageCount: 484,
+    pages: [{ pdf_page: 13, text: "はじめに ルーミー 取扱書" }],
+    hasImages: true,
+    imagePages: [1, 484, 483, 482],
+  });
+  assertEquals(prompt.includes("--- PDF PAGE 13 ---"), true);
+  assertEquals(prompt.includes("PDF pages 1, 484, 483, 482, in that order"), true);
+  assertEquals(prompt.includes("3版"), true);
+  assertEquals(parseIdentifyAnswer({ make: "Toyota", model: "Roomy", model_year: 2019 }, 484).model_year, 2019);
+});
+
+Deno.test("the Roomy book (first edition Nov 2018) is for cars built Nov 2018 – Aug 2020, never the Sep 2020 Roomy", () => {
+  const before = { from: 2016, to: 2020, fromMonth: 11, toMonth: 8 };
+  const after = { from: 2020, to: null, fromMonth: 9, toMonth: null };
+  const fam = (id: string, code: string): CatalogueFamily => ({
+    platform_id: id, name: "Toyota Roomy", make: "Toyota", model: "Roomy", label: `M${code}A — Toyota Roomy`,
+    years: [before, after], cars: [{ make: "Toyota", model: "Roomy", years: [before, after] }],
+  });
+  const families = [fam("m900", "900"), fam("m910", "910")];
+  const m = matchCatalogueFamily(families, "Toyota", "Roomy", ["M900A", "M910A"], 2019, { year: 2018, month: 11 });
+  assertEquals(ids(m), ["m900", "m910"]);
+  assertEquals(m.run, { from_year: 2018, from_month: 11, to_year: 2020, to_month: 8 });
+  // A Dec 2020 book: the updated Roomy only, still in production.
+  assertEquals(matchCatalogueFamily(families, "Toyota", "Roomy", [], null, { year: 2020, month: 12 }).run, {
+    from_year: 2020, from_month: 12, to_year: null, to_month: null,
+  });
+  // Printed a month before the first car (Oct 2016): the run starts with the car, Nov 2016.
+  assertEquals(matchCatalogueFamily(families, "Toyota", "Roomy", [], null, { year: 2016, month: 10 }).run?.from_month, 11);
+  // Printed long before any Roomy: not in the catalogue.
+  assertEquals(matchCatalogueFamily(families, "Toyota", "Roomy", [], null, { year: 2015, month: 1 }).problem, "not_in_catalogue");
+  // The reader's answer carries the first edition.
+  assertEquals(parseIdentifyAnswer({ first_edition_date: "2018年11月1日" }, 484).first_edition_date, "2018-11-01");
+});
+
+Deno.test("a sister car's years never stretch the run (the 4WD family's Tank runs to 2022; the Roomy ends Aug 2020)", () => {
+  const roomy = [{ from: 2016, to: 2020, fromMonth: 11, toMonth: 8 }, { from: 2020, to: null, fromMonth: 9, toMonth: null }];
+  const tank = [{ from: 2016, to: 2022, fromMonth: null, toMonth: null }];
+  const m910: CatalogueFamily = {
+    platform_id: "m910", name: "Toyota Roomy", make: "Toyota", model: "Roomy", label: "M910A — Toyota Roomy",
+    years: [...roomy, ...tank],
+    cars: [{ make: "Toyota", model: "Roomy", years: roomy }, { make: "Toyota", model: "Tank", years: tank }],
+  };
+  const m = matchCatalogueFamily([m910], "Toyota", "Roomy", ["M910A"], 2019, { year: 2018, month: 11 });
+  assertEquals(m.run, { from_year: 2018, from_month: 11, to_year: 2020, to_month: 8 });
+});
+
+Deno.test("identify: the book's engine codes are read, never a fuel standard (review 2.2)", () => {
+  const answer = parseIdentifyAnswer({ make: "Toyota", model: "C-HR", engine_codes: ["8NR-FTS", "en228", "2zr-fxe"], engine: "1.2 L turbo" }, 400);
+  assertEquals(answer.engine_codes, ["8NR-FTS", "2ZR-FXE"]);
+  assertEquals(answer.engine, "1.2 L turbo");
+  assertEquals(parseIdentifyAnswer({ make: "Toyota", model: "C-HR" }, 400).engine_codes, []);
 });

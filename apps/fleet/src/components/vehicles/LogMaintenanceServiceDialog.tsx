@@ -2399,7 +2399,7 @@ export function LogMaintenanceServiceDialog({
           )}
           {step === "whatWasDone" && (
             <LogServiceWhatWasDoneStep
-              packages={addMode ? [] : packageChoicesForStep}
+              packages={[]}
               quickJobs={quickJobs}
               allJobs={allComponents}
               allSystems={allSystems}
@@ -2450,7 +2450,7 @@ export function LogMaintenanceServiceDialog({
                   jobs={allComponents}
                   systems={allSystems}
                   pickableGroups={quickJobs}
-                  packages={packageChoicesForStep}
+                  packages={[]}
                   suggestedOperations={logServiceContext?.suggestedOperations}
                   sectionNameByJob={sectionNameByJob}
                   jobFit={jobFit}

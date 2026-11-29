@@ -99,7 +99,6 @@ export function PartSchedulesTab({
           {/* Step 15 (MER-24): the inert "How this works" button is gone; its three lines are the panel. */}
           <ul className="space-y-0.5">
             <li>Part schedules decide how often a part is due.</li>
-            <li>Service packages only group parts for one garage visit.</li>
             <li>Due is whichever comes first: the km or the months.</li>
           </ul>
           <button type="button" className="text-on-surface-variant" onClick={onDismissBanner} aria-label="Dismiss">
@@ -232,7 +231,6 @@ export function PartSchedulesTab({
               <th className="px-4 py-3">More specific</th>
               <th className="px-4 py-3">Source</th>
               <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">In packages</th>
               <th className="px-4 py-3 w-8" />
             </tr>
           </thead>
@@ -240,7 +238,7 @@ export function PartSchedulesTab({
             {filteredAreas.map((area) => (
               <Fragment key={area.areaId}>
                 <tr className="bg-surface-container-low/80">
-                  <td colSpan={7} className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
+                  <td colSpan={6} className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
                     {area.areaName}
                   </td>
                 </tr>
@@ -301,18 +299,6 @@ export function PartSchedulesTab({
                           <MmStatusChip status={idx?.status} />
                         )}
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-1">
-                          {(idx?.package_names ?? []).slice(0, 3).map((p) => (
-                            <span
-                              key={p}
-                              className="rounded-full bg-surface-container px-2 py-0.5 text-[10px] text-on-surface-variant"
-                            >
-                              {p.split(" ")[0]}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
                       <td className="px-4 py-3 text-on-surface-variant">
                         <span className="material-symbols-outlined text-[20px]">chevron_right</span>
                       </td>
@@ -328,8 +314,8 @@ export function PartSchedulesTab({
       <div className="grid gap-3 md:grid-cols-3 max-md:hidden">
         {[
           {
-            title: "Part schedule vs package",
-            body: "Changing a package does not change when a part is due. Edit the part schedule for that.",
+            title: "Whichever comes first",
+            body: "A part is due at the km or the months, whichever the car reaches first.",
           },
           {
             title: "More specific wins",

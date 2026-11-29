@@ -49,7 +49,7 @@ class FakeDb implements ManualJobDb {
   finished: Array<{ id: string; status: string; rows: number | null; error: string | null; reader: string | null }> =
     [];
   replaced: Array<{ manualId: string; pageNo: number; rows: DraftRuleRow[] }> = [];
-  requeued: Array<{ id: string; gaveBack: boolean }> = [];
+  requeued: Array<{ id: string; gaveBack: boolean; reason?: string | null }> = [];
   leaseAcquired = true;
 
   constructor(pages: number[]) {
@@ -87,8 +87,8 @@ class FakeDb implements ManualJobDb {
     this.calls.push({ name: "attempt", args: [jobId] });
     return 1;
   }
-  async requeue(jobId: string) {
-    this.requeued.push({ id: jobId, gaveBack: false });
+  async requeue(jobId: string, _next?: string, reason?: string | null) {
+    this.requeued.push({ id: jobId, gaveBack: false, reason: reason ?? null });
   }
   async requeueGiveBack(jobId: string) {
     this.requeued.push({ id: jobId, gaveBack: true });
@@ -308,4 +308,39 @@ Deno.test("the page job records which reader produced its rows (a DeepSeek fallb
   });
 
   assertEquals(db.finished.map((f) => f.reader), ["deepseek", "gemini"]);
+});
+
+Deno.test("a page tried again keeps the real reason, also for a database error (not an Error object)", async () => {
+  const db = new FakeDb([5]);
+  db.manuals.set(MANUAL_ID, manual());
+  const pdf = await madeUpPdf(6);
+  const time = clock();
+
+  await runMaintenanceManualWorker({
+    now: time.now,
+    jobDb: db,
+    store: { read: async () => pdf, put: async () => {} },
+    readPage: async () => ONE_ROW_ANSWER,
+    checkGuards: async () => {},
+    model: "test-model",
+    maxAttempts: 3,
+  });
+  // The read worked; now make the save fail the way supabase-js does: a plain object with a message.
+  const db2 = new FakeDb([5]);
+  db2.manuals.set(MANUAL_ID, manual());
+  db2.replacePageDrafts = async () => {
+    throw { message: 'duplicate key value violates unique constraint "mtt_platform_task_code_unique"', code: "23505" };
+  };
+  await runMaintenanceManualWorker({
+    now: time.now,
+    jobDb: db2,
+    store: { read: async () => pdf, put: async () => {} },
+    readPage: async () => ONE_ROW_ANSWER,
+    checkGuards: async () => {},
+    model: "test-model",
+    maxAttempts: 3,
+  });
+  const retry = db2.requeued.find((r) => !r.gaveBack);
+  if (!retry?.reason?.includes("clash with rules already saved")) throw new Error(`expected the reason on the retry, got ${retry?.reason}`);
+  if (!retry.reason.includes("duplicate key")) throw new Error("the database's own words must be kept too");
 });

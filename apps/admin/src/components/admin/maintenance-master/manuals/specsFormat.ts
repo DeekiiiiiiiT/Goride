@@ -1,4 +1,5 @@
 /** Plain words for owner's-manual specs (build step 6b). Pure, so it is tested without a screen. */
+import { placeRow, tickNote, tickVersions, type PlaceBook, type PlaceCar, type Tick } from "@roam/vehicle-catalog-core";
 import type { SpecRow } from "./manualsApi";
 
 const KEY_LABELS: Record<string, string> = {
@@ -74,7 +75,66 @@ export function specValueText(row: Pick<SpecRow, "kind" | "value">): string {
   return `${value}${withFilter}${also}`;
 }
 
-/** "Now 3.2 L → Manual 2.9 L" parts for one spec over the ticked versions. */
+/** A catalogue version as the check screen lists it (the server sends these names). */
+export type TickVersion = {
+  id: string;
+  label: string;
+  drivetrain?: string | null;
+  engine_code?: string | null;
+  engine_type?: string | null;
+  /** The catalogue's gearbox as written ("CVT", "6MT/CVT", "eCVT"). */
+  transmission?: string | null;
+  /** The car's proven market, when known. */
+  market?: string | null;
+};
+
+/** The book as the placement rule reads it: its confirmed engine (null = not answered) and its market. */
+export function placeBookOf(manual: { engine_codes?: string[] | null; market?: string | null }): PlaceBook {
+  // The market release (29 Nov): only proven cars of the book's own market are filled.
+  return { engineCodes: Array.isArray(manual.engine_codes) ? manual.engine_codes : null, market: manual.market ?? null, marketGate: true };
+}
+
+function toPlaceCar(v: TickVersion): PlaceCar {
+  return {
+    id: v.id,
+    label: v.label,
+    drivetrain: v.drivetrain ?? null,
+    engineCode: v.engine_code ?? null,
+    engineType: v.engine_type ?? null,
+    transmission: v.transmission ?? null,
+    market: v.market ?? null,
+  };
+}
+
+export type ScreenTick = Tick & { why: string | null };
+
+/**
+ * Which cars a waiting value goes on — the ONE rule the server also uses (@roam/vehicle-catalog-core, fail-closed).
+ * Tyres and bulbs take the book's cars; everything else the page's own remark, after the book's engine.
+ */
+export function placeSpec(
+  row: Pick<SpecRow, "kind" | "key" | "applies_to" | "value">,
+  versions: TickVersion[],
+  book: PlaceBook | null,
+): ScreenTick {
+  const t = placeRow({ kind: row.kind, key: row.key, appliesTo: row.applies_to ?? null, value: row.value }, versions.map(toPlaceCar), book);
+  return { ...t, why: tickNote(t, row.applies_to ?? null) };
+}
+
+/**
+ * The versions the manual's own remark names (kept for older callers): null when the page prints no remark.
+ * Same rule as placeSpec, for a remark alone.
+ */
+export function ticksFromLabel(
+  appliesTo: string | null | undefined,
+  versions: TickVersion[],
+  book: PlaceBook | null = null,
+): ScreenTick | null {
+  if (!String(appliesTo ?? "").trim() || !versions.length) return null;
+  const t = tickVersions(String(appliesTo), versions.map(toPlaceCar), book);
+  return { ...t, why: tickNote(t, String(appliesTo)) };
+}
+
 export function nowText(row: Pick<SpecRow, "now" | "version_ids">): string {
   const values = [
     ...new Set(row.now.filter((n) => row.version_ids.includes(n.vehicle_catalog_id)).map((n) => n.value.trim()).filter(Boolean)),

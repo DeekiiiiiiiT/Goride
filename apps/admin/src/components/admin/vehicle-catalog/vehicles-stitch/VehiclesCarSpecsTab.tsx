@@ -13,6 +13,7 @@ import { D_CARD, D_MONO, D_MUTED, D_TXT, DIcon } from "../../parts-database/add-
 import { RePill } from "../../research-engine/ReKit";
 import { specSourceLine } from "../../research-engine/researchModel";
 import { VEHICLE_SPEC_GROUP_DEFS } from "./vehiclesSpecGroups";
+import { manualFigure, useManualVerification } from "./manualVerification";
 
 type SpecKey = { key: string; label: string; unit?: string | null };
 type SpecRow = { specKey?: string; label?: string; value?: string | null; reach?: string | null; unit?: string | null };
@@ -109,6 +110,9 @@ export function VehiclesCarSpecsTab({ car, specKeys, specs, onAddSpec, onEditSpe
   }, [load]);
 
   const rows = useMemo(() => buildSpecTableRows(car, specKeys, specs, cov?.allSpecs ?? []), [car, specKeys, specs, cov]);
+  // Which figures a maker's manual stands behind; the rest is placeholder data (Dominion only).
+  const verification = useManualVerification(token, [car.id]).get(car.id);
+  const fromManual = rows.filter((r) => r.value && manualFigure(verification, r.key)).length;
   const confirmed = rows.filter((r) => r.trust === "confirmed").length;
 
   async function run(fn: () => Promise<unknown>, msg: string) {
@@ -140,6 +144,12 @@ export function VehiclesCarSpecsTab({ car, specKeys, specs, onAddSpec, onEditSpe
               <span className="h-1.5 w-1.5 rounded-full bg-[#0153dc]" />
               {confirmed} of {rows.length} specs confirmed
             </span>
+            {verification ? (
+              <span className="inline-flex items-center gap-1.5 text-[#006e31] dark:text-[#4ade80]" data-testid="specs-from-manual">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#006e31]" />
+                {fromManual} from a maker&apos;s manual
+              </span>
+            ) : null}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -200,6 +210,20 @@ export function VehiclesCarSpecsTab({ car, specKeys, specs, onAddSpec, onEditSpe
                     <span className={`text-[13px] ${r.value ? D_TXT : "italic text-[#737686]"}`} data-testid="spec-source">
                       {r.value ? r.source : "No source has recorded this"}
                     </span>
+                    {r.value && verification ? (() => {
+                      const m = manualFigure(verification, r.key);
+                      return m ? (
+                        <span className="mt-1 flex items-center gap-1 text-[12px] font-semibold text-[#006e31] dark:text-[#4ade80]" data-testid="spec-from-manual">
+                          <DIcon name="verified" className="text-[14px]" />
+                          From {m.title}{m.printed_page != null ? `, page ${m.printed_page}` : ""}
+                        </span>
+                      ) : (
+                        <span className="mt-1 flex items-center gap-1 text-[12px] font-semibold text-[#8a5a00] dark:text-[#fbbf24]" data-testid="spec-placeholder">
+                          <DIcon name="help_outline" className="text-[14px]" />
+                          Placeholder: not from a manual yet
+                        </span>
+                      );
+                    })() : null}
                   </td>
                   <td className="px-6 py-4 text-right align-top">
                     <div className="flex items-center justify-end gap-1.5">

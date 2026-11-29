@@ -194,23 +194,9 @@ export function PartScheduleLadderView({
         </ol>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="mm-light-card rounded-2xl border border-outline-variant/30 bg-white p-4 text-sm">
-          <p className="font-medium text-on-surface">Used by</p>
-          <p className="mt-2 text-on-surface-variant">
-            {(indexRow?.package_names ?? []).length
-              ? `${indexRow?.package_names.length} service package(s)`
-              : "Not in a service package"}
-          </p>
-        </div>
-        <div className="mm-light-card rounded-2xl border border-outline-variant/30 bg-white p-4 text-sm">
-          <p className="font-medium text-on-surface">Linked packages</p>
-          <p className="mt-2 text-on-surface-variant">{(indexRow?.package_names ?? []).join(" · ") || "—"}</p>
-          {indexRow?.last_changed_at ? (
-            <p className="mt-2 text-xs text-on-surface-variant">Last changed {String(indexRow.last_changed_at).slice(0, 10)}</p>
-          ) : null}
-        </div>
-      </div>
+      {indexRow?.last_changed_at ? (
+        <p className="text-xs text-on-surface-variant">Last changed {String(indexRow.last_changed_at).slice(0, 10)}</p>
+      ) : null}
     </div>
   );
 }

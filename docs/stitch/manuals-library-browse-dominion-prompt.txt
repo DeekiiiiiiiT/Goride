@@ -1,0 +1,129 @@
+ROAM DOMINION — MANUALS LIBRARY: BROWSE BY MAKER FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- Paste into the SAME Stitch project as the first Manuals library screens (the "Atmospheric Glass Library" project), so the look matches.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, then Screen 5).
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE"). It is build notes for Claude.
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Manuals library, browse the whole catalogue by maker:
+
+This continues the Manuals library already designed in this project (lavender-to-peach gradient canvas, white glass panels, a colour world per car maker, standing 3D book covers on frosted shelves, glowing status colours). Today the library's main page only shows the few models that already have a document, so it looks empty. Redesign the main page as the WHOLE library of the vehicle catalogue: every car maker in the catalogue is a shelf you can walk into (119 makers, 1,225 models). Click a maker to see all its models as books, those with documents as colourful covers and those without as empty dashed books waiting to be filled. Click a model to open its shelf (already designed). It should feel like walking into a big, beautiful, well-organised bookshop: easy to browse, easy to jump to a letter, and it always shows at a glance how much of the library is filled. Desktop web, 1440 px wide, light mode. Each screen is one full page, tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY
+- Same look as the earlier Manuals library screens in this project:
+  - Canvas: soft gradient from lavender #f4f1ff (top left) to warm peach #fff4ec (bottom right) with large blurred glows (violet #7c5cff 12%, coral #ff7a59 10%, aqua #22d3ee 10%).
+  - Main colour violet #6d4aff (gradient #6d4aff → #8127cf for main buttons and selected pills); headings deep ink #1a1837; body soft ink #484556; glass panels white at 80% with a 20 px blur, 24 px rounded, soft violet shadow.
+  - Headings "Plus Jakarta Sans" (page title 40 px extra bold, section 22 px bold, card 17 px bold); body "Inter" 15 px.
+  - Maker colour worlds: Toyota coral #ff5f6d → amber #ffc371; Honda blue #4776e6 → violet #8e54e9; Nissan teal #11998e → mint #38ef7d; Mazda pink #ff5fa2 → orange #ffb86b; Suzuki sky #38bdf8 → indigo #6366f1; Mitsubishi red #ef4444 → pink #f472b6; Subaru blue #2563eb → aqua #22d3ee; Isuzu orange #f97316 → yellow #facc15; any other maker one of pink → orange or sky → indigo.
+  - Status colours: Reading electric blue #3b82f6 (shimmering bar); Waiting for you sunshine #ffb020 on #fff3d6 with a warm glow; Checked mint #10b981 on #dcfce7; No document yet dashed lilac #c4b5fd on a faint lilac fill.
+  - Book covers: portrait 3:4, rounded, a darker spine strip on the left, a glossy diagonal highlight, a shadow tinted by the maker's colour; the maker name small in capitals at the top, the model name large in capitals, "Owner's manual" or "Maintenance note" and the year at the bottom, all inside the cover. A model with no document is a lilac dashed cover with a car outline and the model name.
+  - Buttons: main = violet gradient, white text, 14 px rounded, 48 px tall; secondary = white glass with violet text and a thin violet border. Every action is a visible button, never a text link.
+- Keep the current Dominion app frame around the page: dark navy sidebar (Dominion / Roam Admin Console; MASTER DATA with Vehicles selected; ENGINES; DISTRIBUTION; PLATFORM; BACK OFFICE), a white top bar with "Search entities, engines, routes…", a moon icon and the avatar "DT · Deeki T · Owner", and above the canvas the page title "Maintenance templates" with its tab row: Part schedules 23 · Manuals 2 (selected) · Service packages 5 · Jobs 181 · Supplies 57 · Review list 8 · History.
+- Sample data (use these exact values):
+  - The catalogue: 119 makers, 1,225 models, 2,679 car versions.
+  - With a document: 2 models (Toyota C-HR, Toyota Roomy), 4 documents. Being read: 1 (Toyota C-HR owner's manual). Waiting for you: 2 (Toyota Roomy 2019 owner's manual, Toyota Roomy 2021 owner's manual). Checked: 1 (Toyota Roomy maintenance list, June 2021). On Roam policy (no document yet): 1,199 model families.
+  - Makers with their model counts: Toyota 71 (2 with a document), Mazda 37, Nissan 35, Mitsubishi 34, Suzuki 24, Isuzu 23, Subaru 23, Peugeot 22, Ford 20, Honda 20, Citroën 19, Audi 19, Mercedes-Benz 18, Hyundai 18, Lexus 17, BMW 17, Kia 17, Daihatsu 15, Volkswagen 14, MG 13.
+  - Toyota models (name · built · versions): Glanza · 2019 – now · 15; Highlander · 2000 – 2022 · 14; Crown · 2008 – now · 9; Fortuner · 2005 – now · 9; Noah · 2001 – now · 9; Voxy · 2001 – now · 9; Yaris · 2005 – now · 9; C-HR · 2016 – now · 8 (1 document, reading); Corolla · 2000 – now · 8; Probox · 2002 – now · 8; Yaris Cross · 2020 – now · 8; Corolla Fielder · 2006 – now · 7; Vitz · 1999 – 2020 · 7; Corolla Axio · 2006 – now · 6; RAV4 · 2005 – now · 6; Roomy · 2016 – now · 5 (3 documents: 2 waiting for you, 1 checked; also sold as Toyota Tank, Daihatsu Thor, Subaru Justy).
+
+DESIGN PRINCIPLES
+- The main page is the whole library: every maker is there, even with no documents yet. Empty is shown as "waiting to be filled", never hidden.
+- Three levels, always the same way down: Library (all makers) → one maker (all its models) → one model (its shelf, already designed). A breadcrumb row "Library › Toyota › Roomy" shows where you are, each part a small glass pill button.
+- Each maker and each model shows how full it is: a small progress ring or bar ("2 of 71 models have a document").
+- The status pills (Waiting for you, Reading, Checked) are a different view: a list of documents to act on. "All" is the library itself.
+- Big friendly covers and tiles, generous space, A–Z jumping for long lists, plain words, touch targets at least 44 px.
+
+
+SCREEN 1 — The library: every maker (main page, "All" selected)
+The Dominion app frame described above with the Manuals tab selected; inside it the lavender-to-peach gradient canvas with soft glows. Full page, tall enough, no inner scrolling.
+- Hero glass panel: title "Your car library", line "Every car maker and model in your catalogue. Add an owner's manual or maintenance note once, and every car of that model uses it.", main button "+ Add a document", and on the right a tall colourful bookcase illustration: three short rows of standing book spines in coral, blue, teal, pink and lilac, a few spines dashed lilac (empty).
+- A library fill panel (wide glass): big text "2 of 1,225 models have a document", a thin full-width bar where a tiny violet part is filled and the rest is dashed lilac, and three small stats beside it: "119 makers", "1,225 models", "4 documents".
+- Four stat tiles in a row (same style as before, gradient icon circles): "2 models with a document" (Toyota C-HR, Toyota Roomy); "1 being read" (Toyota C-HR owner's manual, shimmering blue line); "2 waiting for you" (amber glow, small button "Show them"); "1,199 on Roam policy" (No document yet. Roam's own rule is used.).
+- "Continue where you left off" row: two wide glass cards, each with a small Toyota coral cover, the title, an amber chip "Waiting for you" and the main button "Check specs →": "Toyota Roomy 2019 owner's manual" and "Toyota Roomy 2021 owner's manual".
+- Toolbar glass bar: a large search "Search a maker or model…", view pills "All" (selected, the library) · "Waiting for you 2" · "Reading 1" · "Checked 1", a kind switch "All kinds / Owner's manuals / Maintenance notes", and a sort menu button "Sort: Most models".
+- A–Z bar: a row of round letter buttons A B C D … Z; letters with no maker are faded.
+- Section title "All makers" with "119 makers" in soft text.
+- Maker grid, 4 columns, 20 tiles visible (the 20 makers in the sample data, in that order). Each maker tile is a glass card with: a short shelf of 3 small standing book spines at the top in the maker's gradient (dashed lilac spines for makers with no document), the maker's initial in a white circle on its colour ribbon, the maker name (bold), "71 models" and a small ring showing how many have a document. Toyota's tile is brighter, with a coral glow, a mint-and-amber ring, "71 models · 2 with a document", and two tiny real covers (C-HR, ROOMY) among its spines. Every other tile shows "37 models · none yet" style text with an empty lilac ring.
+- Below the grid: soft text "Showing 20 of 119 makers" and the secondary button "Show more makers".
+
+
+SCREEN 2 — One maker: Toyota (all its models)
+The Dominion app frame described above with the Manuals tab selected; inside it the gradient canvas with soft glows. Full page, tall enough, no inner scrolling.
+- Breadcrumb pills: "Library" › "Toyota".
+- Maker hero in the Toyota colour world: a wide panel with a coral #ff5f6d → amber #ffc371 gradient, the maker's initial "T" in a big white circle, title "Toyota" (40 px extra bold, white), line "71 models · 236 car versions in your catalogue", white glass pills "2 models with a document", "4 documents", "1 waiting for you", a white ring showing 2 of 71 filled, and the white button with coral text "+ Add a document".
+- Toolbar: search "Search Toyota models…", pills "All models 71" (selected) · "With a document 2" · "No document yet 69", sort button "Sort: A–Z", and an A–Z letter row (C, F, G, H, N, P, R, V, Y bright; others faded).
+- "With a document" shelf first (title with a mint dot, "2 models"): two big standing books on a frosted shelf board:
+  - Toyota C-HR: coral cover "TOYOTA C-HR Owner's manual 2016"; under it "Toyota C-HR", "Built 2016 – now · 8 versions", a thin coverage bar (dashed lilac 2016–19, blue 2019–23), chip "1 reading", buttons "Open" (secondary).
+  - Toyota Roomy: a fanned stack of 3 coral covers with a "3" badge; under it "Toyota Roomy", "Also sold as Tank, Thor, Justy", "Built 2016 – now · 5 versions", coverage bar (dashed lilac 2016–18, amber 2018–20, mint 2020–now), chips "2 waiting", "1 checked", buttons "Check specs" (main) and "Open" (secondary).
+- "No document yet" shelves, grouped by first letter with a big soft letter on the left of each row (C, F, G, H, N, …), each row a frosted shelf with dashed lilac books standing on it, 6 per row. Each empty book shows the model name on its cover, and under it the name, "Built … · N versions", and a small main button "+ Add". Show these rows:
+  - C: Corolla (2000 – now · 8), Corolla Axio (2006 – now · 6), Corolla Fielder (2006 – now · 7), Crown (2008 – now · 9).
+  - F: Fortuner (2005 – now · 9).
+  - G: Glanza (2019 – now · 15).
+  - H: Highlander (2000 – 2022 · 14).
+  - N: Noah (2001 – now · 9).
+  - P: Probox (2002 – now · 8).
+  - R: RAV4 (2005 – now · 6).
+- Below: soft text "Showing 14 of 71 models" and the secondary button "Show more Toyota models".
+
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — One model with no document yet: Toyota Corolla
+Same Dominion app frame, Manuals tab and gradient canvas as the earlier screens in this project. Full page, tall enough, no inner scrolling.
+- Breadcrumb pills: "Library" › "Toyota" › "Corolla".
+- Model hero in the Toyota colour world (coral → amber gradient): on the left one large dashed white-outline empty book with a car drawing and "COROLLA"; on the right in white: title "Toyota Corolla", line "8 versions in your catalogue", white glass pills for the versions "ZZE122", "NZE120", "ZRE142", "ZRE172", "ZRE210", "ZRE212", and the white button with coral text "+ Add a document".
+- Lilac notice pill: shield icon, "Every Toyota Corolla uses Roam policy until you add its owner's manual or maintenance note."
+- Coverage panel "Which build years have a document": one thick ribbon from 2000 to now, all dashed lilac, in three parts labelled "2000 – 2006", "2006 – 2013", "2013 – now", each with the small secondary button "Add for these years".
+- Three empty shelves, newest first, each a section title with a lilac dot and a lilac chip "No document yet": "Built 2019 – now", "Built 2013 – 2019", "Built 2000 – 2013". Each shelf shows one empty dashed book slot with a friendly car-and-book drawing, the line "No owner's manual or maintenance note for cars built 2019 – now yet. Roam's own rule is used." (with that shelf's years), and the main button "+ Add a document".
+
+
+SCREEN 4 — Documents waiting for you (the "Waiting for you" pill selected)
+Same Dominion app frame, Manuals tab and gradient canvas as the earlier screens in this project. Full page, tall enough, no inner scrolling.
+- Same toolbar as the library home, with the pill "Waiting for you 2" selected (violet gradient) and "All" no longer selected.
+- Title "Waiting for you" (40 px) with the line "Roam has read these documents. Check the numbers against the pages, then approve."
+- Grouped by maker with the Toyota colour ribbon ("Toyota · 2 documents"), then two large document cards side by side, each a glass card with a soft amber glow:
+  - Cover "TOYOTA ROOMY Owner's manual 2018"; chips "Owner's manual", "🇯🇵 Japan", "Waiting for you"; title "Toyota Roomy 2019 owner's manual"; lines "Fits 2WD and 4WD", "Built November 2018 – August 2020", "484 pages · 8 pages read"; a sunny note "Specs found. Check them against the pages, then approve."; buttons "Check specs →" (main) and "Open the model" (secondary).
+  - Cover "TOYOTA ROOMY Owner's manual 2020"; chips "Owner's manual", "🇯🇵 Japan", "Waiting for you"; title "Toyota Roomy 2021 owner's manual"; lines "Fits 2WD", "Built September 2020 – now", "568 pages · pages 520–526"; a sunny note "37 specs found. Check them against the pages, then approve."; buttons "Check specs →" (main) and "Open the model" (secondary).
+- Under them a soft line "When you approve, every car of that model uses the numbers." and the secondary button "Back to the library".
+
+
+SCREEN 5 — Search across the library: "toy"
+Same Dominion app frame, Manuals tab and gradient canvas as the earlier screens in this project. Full page, tall enough, no inner scrolling.
+- Toolbar: the search box reads "toy" with a round "×" clear button inside it; "All" pill selected.
+- Soft line: "1 maker and 3 models match “toy”."
+- Section "Makers": one Toyota maker tile (as on the library home: coral ribbon, spines with the C-HR and ROOMY covers, "71 models · 2 with a document", ring) with the secondary button "Open Toyota".
+- Section "Models": three model books in a row: "Toyota Roomy" (fanned covers, chips "2 waiting", "1 checked", button "Open"), "Toyota C-HR" (coral cover, chip "1 reading", button "Open"), "Toyota Corolla" (dashed empty book, lilac chip "Roam policy", main button "+ Add a document"). Each shows its maker in small text above the name.
+- At the bottom a friendly glass card for when nothing matches (example): a magnifier over an empty pastel shelf, "No maker or model matches that. Try the make or the model name.", and the secondary button "Clear search".
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+ADDITIONAL UI COMPONENTS
+- MakerTile: maker ribbon + initial, mini spine shelf (3 spines; real covers for the maker's newest documents, dashed lilac otherwise), name, model count, fill ring (models with a document / models).
+- LibraryFill: "X of Y models have a document" + bar; makers / models / documents counts.
+- AlphabetBar: A–Z buttons; a letter with no maker (or model, on the maker page) is disabled.
+- Breadcrumb: Library › Maker › Model, glass pill buttons.
+- ModelBook (maker page): reuse the library's FannedStack/BookCover for models with documents and EmptyCover for the rest; letter-grouped shelf rows.
+- DocumentCard (status views): the model page's DocCard plus "Open the model".
+
+INTERACTIONS / DATA
+- New view state in ManualsTab: library (all makers) → maker → model → document; breadcrumb and back buttons move up one level.
+- The library needs the catalogue's makers with counts, not only families that have a manual. Add a server route (fleet-ops, maintenance_manual_routes.ts), e.g. GET /maintenance-manuals/makers → [{ make, models, versions, models_with_document, documents, newest_documents[] }], counted in the database (group by make on vehicle_catalog + maintenance_manual join), one call, no per-maker loops.
+- Maker page: GET /maintenance-manuals?make=Toyota (new `make` filter on the existing list; page size 25 → enough for one maker or add paging), grouped with groupLibrary into one book per model. Models with a document first, then the rest A–Z by first letter.
+- Sort on the library: Most models (default) / A–Z / Most documents. Sort on the maker page: A–Z (default) / Newest / Most versions.
+- "Waiting for you" / "Reading" / "Checked" pills switch to the document list view (screen 4), grouped by maker; "All" returns to the library. "Show them" on the stat tile = the "Waiting for you" pill.
+- Search: matches makers (name) and models (make + model, the existing search); shows both sections (screen 5).
+- Fill counts are by model (make + model), matching the library's "one book per model" rule, not by platform family. The "on Roam policy" tile stays by family (today's number).
+
+Spec screens / Area
+| Screen | Area | Code |
+|---|---|---|
+| 1 The library: every maker | Manuals tab home ("All") | ManualsTab.tsx (library view) + new makers route |
+| 2 One maker: Toyota | Maker page (new view) | new ManualMakerPage.tsx + list `make` filter |
+| 3 One model with no document | Model page, empty state | ManualModelPage.tsx |
+| 4 Documents waiting for you | Status view (pill) | ManualsTab.tsx (documents view) |
+| 5 Search across the library | Search results | ManualsTab.tsx search |

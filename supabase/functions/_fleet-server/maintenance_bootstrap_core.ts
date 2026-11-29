@@ -76,6 +76,27 @@ export async function executeMaintenanceBootstrap(args: {
 }): Promise<BootstrapRunResult> {
   const sb = args.supabase;
 
+  // Part schedules come from the part rules (and the maker’s maintenance note). Service packages were removed
+  // (28 Nov), so this no longer waits for a package template before setting up the car’s part schedules.
+  if (await isMaintenanceMasterGovernanceEnabled(sb)) {
+    const { error: recomputeErr } = await sb.rpc("recompute_component_schedules_for_car", {
+      p_org: args.organizationId,
+      p_vehicle_id: args.vehicleId,
+    });
+    if (recomputeErr) {
+      return { ok: false, error: recomputeErr.message, catalogId: args.catalogId };
+    }
+    return {
+      ok: true,
+      emptyTemplates: false,
+      catalogId: args.catalogId,
+      created: 0,
+      globalApplied: 0,
+      catalogApplied: 0,
+      skippedDuplicates: 0,
+    };
+  }
+
   const { data: catalogMeta, error: catalogMetaErr } = await sb
     .from("vehicle_catalog")
     .select("vehicle_class")
@@ -99,7 +120,8 @@ export async function executeMaintenanceBootstrap(args: {
         .from("maintenance_task_templates")
         .select("*")
         .in("id", ids)
-        .is("component_id", null);
+        .is("component_id", null)
+        .is("archived_at", null);
       if (rowErr) throw rowErr;
       templates = filterMaintenancePackageTemplates((rows || []) as MaintenanceTemplateRow[]);
       catalogOverridesGlobal = templates.filter((t) => String(t.template_scope) !== "global").length;
@@ -109,7 +131,8 @@ export async function executeMaintenanceBootstrap(args: {
       .from("maintenance_task_templates")
       .select("*")
       .eq("template_scope", "global")
-      .is("component_id", null);
+      .is("component_id", null)
+      .is("archived_at", null);
     if (gErr) throw gErr;
     const globalTemplates = ((globalTemplatesRaw || []) as MaintenanceTemplateRow[]).filter((t) => {
       const classes = Array.isArray(t.applicable_vehicle_classes)
@@ -122,7 +145,8 @@ export async function executeMaintenanceBootstrap(args: {
       .select("*")
       .eq("vehicle_catalog_id", args.catalogId)
       .in("template_scope", ["variant"])
-      .is("component_id", null);
+      .is("component_id", null)
+      .is("archived_at", null);
     if (cErr) throw cErr;
     const merged = mergeGlobalAndCatalogTemplates(globalTemplates, (catalogTemplates || []) as MaintenanceTemplateRow[]);
     templates = merged.merged;
@@ -135,25 +159,6 @@ export async function executeMaintenanceBootstrap(args: {
       ok: true,
       emptyTemplates: true,
       catalogId: args.catalogId,
-    };
-  }
-
-  if (await isMaintenanceMasterGovernanceEnabled(sb)) {
-    const { error: recomputeErr } = await sb.rpc("recompute_component_schedules_for_car", {
-      p_org: args.organizationId,
-      p_vehicle_id: args.vehicleId,
-    });
-    if (recomputeErr) {
-      return { ok: false, error: recomputeErr.message, catalogId: args.catalogId };
-    }
-    return {
-      ok: true,
-      emptyTemplates: false,
-      catalogId: args.catalogId,
-      created: 0,
-      globalApplied: templates.filter((t) => String(t.template_scope ?? "") === "global").length,
-      catalogApplied: templates.filter((t) => String(t.template_scope ?? "") === "variant").length,
-      skippedDuplicates: catalogOverridesGlobal,
     };
   }
 

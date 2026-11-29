@@ -40,6 +40,11 @@ import {
   sha256OfBytes,
 } from "./maintenance_manual_storage.ts";
 import { assertPlatformStaffResponse, requireAuth } from "./rbac_middleware.ts";
+import { createManualJobDb } from "./maintenance_manual_job_db.ts";
+import { placeRow, tickNote, versionsInYears, type PlaceBook, type SpecVersion } from "./maintenance_manual_specs_prompt.ts";
+import { toMarket } from "./manual_placement.ts";
+import { buildMissingVehicle, findMissingVehicles, ruleRemark, type CatalogCar, type MissingVehicle } from "./maintenance_manual_missing.ts";
+import { invalidateCatalogExistenceCache, stampCatalogProvenance } from "./vehicle_catalog_enterprise.ts";
 
 type RouteApp = {
   get: (path: string, ...handlers: unknown[]) => void;
@@ -47,7 +52,7 @@ type RouteApp = {
   patch: (path: string, ...handlers: unknown[]) => void;
 };
 
-const MARKETS = ["JM", "GEN", "JP", "OTHER"];
+const MARKETS = ["JP", "EU", "US", "GCC", "AU", "GEN", "JM"];
 const PAGE_SIZE = 25;
 const MAX_TITLE = 200;
 const MAX_REASON = 500;
@@ -55,7 +60,7 @@ const MAX_REASON = 500;
 const MAX_IDENTIFY_BODY_CHARS = 120_000;
 
 const MANUAL_COLUMNS =
-  "id, platform_id, market, title, file_key, file_sha256, page_count, page_from, page_to, pages, doc_type, page_offset, year_from, year_to, printed_date, status, progress_page, uploaded_by, uploaded_at, checked_by, checked_at, reject_reason, stop_reason, created_at, updated_at";
+  "id, platform_id, extra_platform_ids, make, model, market, engine_codes, engine_note, country, title, file_key, file_sha256, page_count, page_from, page_to, pages, doc_type, page_offset, year_from, year_to, month_from, month_to, printed_date, status, progress_page, uploaded_by, uploaded_at, checked_by, checked_at, reject_reason, stop_reason, created_at, updated_at";
 
 const DRAFT_COLUMNS =
   "id, manual_id, evidence_page, component_id, task_name, task_code, interval_km, interval_months, severe_interval_km, severe_interval_months, severe_same_as_normal, first_interval_km, first_interval_months, year_from, year_to, status, source_type, confidence, draft_note, verified_at, updated_at";
@@ -141,9 +146,12 @@ export function plainVersionLabel(row: Record<string, unknown>): string {
   const driveRaw = String(row.drivetrain ?? "").toUpperCase();
   const drive = driveRaw.match(/\b(2WD|4WD|AWD|FWD|RWD)\b/)?.[1] ?? "";
   const words = `${String(row.engine_type ?? "")} ${String(row.catalog_trim ?? "")} ${String(row.trim_series ?? "")}`;
-  const turbo = /turbo|\bVET\b|-T\b|\bG-T\b/i.test(words);
+  // The engine type wins over a grade name: the C-HR hybrid carries the "G-T" grade (28 Nov) but is not a turbo.
+  const hybrid = /hybrid/i.test(String(row.engine_type ?? ""));
+  const turbo = !hybrid && /turbo|\bVET\b|-T\b|\bG-T\b/i.test(words);
   const size = row.engine_displacement_l ? Number(row.engine_displacement_l).toFixed(1) : "";
-  const engine = size ? `${size} ${turbo ? "turbo" : "petrol"}` : turbo ? "turbo" : "";
+  const kind = hybrid ? "hybrid" : turbo ? "turbo" : "petrol";
+  const engine = size ? `${size} ${kind}` : hybrid || turbo ? kind : "";
   // One family holds several models (Roomy, Tank, Thor, Justy): the model name keeps two "2016–2020 · 2WD" apart.
   const model = String(row.model ?? "").trim();
   return [model, years, drive, engine].filter(Boolean).join(" · ") || "This version";
@@ -151,20 +159,413 @@ export function plainVersionLabel(row: Record<string, unknown>): string {
 
 async function plainFamilyVersions(
   supabase: SupabaseClient,
-  platformId: string,
-): Promise<Array<{ id: string; label: string }>> {
-  if (!isUuid(platformId)) return [];
-  const { data: kids, error: kidError } = await supabase.from("vehicle_platform").select("id").eq("parent_id", platformId);
+  families: string | string[],
+  only?: { make?: unknown; model?: unknown },
+): Promise<Array<{ id: string; label: string; drivetrain: string | null; engine_code: string | null; engine_type: string | null; transmission: string | null; market: string | null; added_from: { id: string; title: string; market: string | null } | null }>> {
+  const familyIds = [...new Set((Array.isArray(families) ? families : [families]).filter(isUuid))];
+  const make = String(only?.make ?? "").trim();
+  const model = String(only?.model ?? "").trim();
+  if (!familyIds.length && !(make && model)) return [];
+  // One scope (review §3.1): every version of the book's make + model, across all its families.
+  let ids: string[] = [];
+  if (!(make && model)) {
+    const { data: kids, error: kidError } = await supabase.from("vehicle_platform").select("id").in("parent_id", familyIds);
+    if (kidError) throw kidError;
+    ids = [...familyIds, ...((kids ?? []) as Array<{ id: string }>).map((k) => String(k.id))];
+  }
+  const data: Array<Record<string, unknown>> = [];
+  for (let from = 0; ; from += 500) {
+    let query = supabase
+      .from("vehicle_catalog")
+      .select("id, make, model, production_start_year, production_end_year, drivetrain, engine_type, engine_code, catalog_trim, trim_series, engine_displacement_l, transmission, market, added_from_manual_id");
+    query = make && model ? query.ilike("make", make).ilike("model", model) : query.in("platform_id", ids);
+    const { data: page, error } = await query
+      .order("production_start_year", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + 499);
+    if (error) throw error;
+    data.push(...((page ?? []) as Array<Record<string, unknown>>));
+    if (!page || page.length < 500) break;
+  }
+  // Only the book's own vehicle: a badge twin in the same family has its own book.
+  const same = (a: unknown, b: unknown) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
+  const own = ((data ?? []) as Array<Record<string, unknown>>).filter((r) =>
+    !only?.make || (same(r.make, only.make) && same(r.model, only.model)));
+  // The book a car was added from (its own market is the likely answer when the car's market is asked).
+  const fromIds = [...new Set(own.map((r) => r.added_from_manual_id).filter((v): v is string => isUuid(String(v ?? ""))).map(String))];
+  const fromBooks = new Map<string, { id: string; title: string; market: string | null }>();
+  if (fromIds.length) {
+    const { data: books, error: bookError } = await supabase.from("maintenance_manual").select("id, title, market").in("id", fromIds);
+    if (bookError) throw bookError;
+    for (const b of (books ?? []) as Array<{ id: string; title: string; market: string | null }>) {
+      fromBooks.set(String(b.id), { id: String(b.id), title: String(b.title ?? ""), market: b.market ?? null });
+    }
+  }
+  return own.map((r) => ({
+    id: String(r.id),
+    label: plainVersionLabel(r),
+    added_from: r.added_from_manual_id ? fromBooks.get(String(r.added_from_manual_id)) ?? null : null,
+    drivetrain: r.drivetrain == null ? null : String(r.drivetrain),
+    engine_code: r.engine_code == null ? null : String(r.engine_code),
+    engine_type: r.engine_type == null ? null : String(r.engine_type),
+    transmission: r.transmission == null ? null : String(r.transmission),
+    market: r.market == null ? null : String(r.market),
+  }));
+}
+
+/**
+ * The make and model a book is for, in the catalogue's words. The book's own make and model when a car of those
+ * families has them (case does not matter); with none given, the main car of the first family. Null when the book
+ * names a vehicle none of the families has.
+ */
+async function bookVehicle(
+  supabase: SupabaseClient,
+  families: string[],
+  make: unknown,
+  model: unknown,
+): Promise<{ make: string; model: string } | null> {
+  const ids = [...new Set(families.filter(isUuid))];
+  if (!ids.length) return null;
+  const { data: kids, error: kidError } = await supabase.from("vehicle_platform").select("id").in("parent_id", ids);
   if (kidError) throw kidError;
-  const ids = [platformId, ...((kids ?? []) as Array<{ id: string }>).map((k) => String(k.id))];
-  const { data, error } = await supabase
-    .from("vehicle_catalog")
-    .select("id, model, production_start_year, production_end_year, drivetrain, engine_type, catalog_trim, trim_series, engine_displacement_l")
-    .in("platform_id", ids)
-    .order("production_start_year", { ascending: true })
-    .limit(200);
+  const all = [...ids, ...((kids ?? []) as Array<{ id: string }>).map((k) => String(k.id))];
+  const { data: cars, error } = await supabase.from("vehicle_catalog").select("make, model").in("platform_id", all).limit(500);
   if (error) throw error;
-  return ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({ id: String(r.id), label: plainVersionLabel(r) }));
+  const list = ((cars ?? []) as Array<{ make: string | null; model: string | null }>).filter((c) => c.make && c.model);
+  const low = (v: unknown) => String(v ?? "").trim().toLowerCase();
+  if (low(make) && low(model)) {
+    const hit = list.find((c) => low(c.make) === low(make) && low(c.model) === low(model));
+    return hit ? { make: String(hit.make), model: String(hit.model) } : null;
+  }
+  const main = (await familyNames(supabase, [ids[0]])).get(ids[0]);
+  return main?.make && main.model ? { make: main.make, model: main.model } : null;
+}
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function monthYear(y: number | null, m: number | null): string {
+  if (y == null) return "now";
+  return m != null && m >= 1 && m <= 12 ? `${MONTH_NAMES[m - 1]} ${y}` : String(y);
+}
+
+function toSpecVersion(car: Record<string, unknown>): SpecVersion {
+  const n = (v: unknown) => (v == null ? null : Number(v));
+  const t = (v: unknown) => (v == null ? null : String(v));
+  return {
+    id: String(car.id),
+    label: [car.model, car.drivetrain, car.engine_type, car.engine_code].filter(Boolean).join(" "),
+    yearFrom: n(car.production_start_year),
+    yearTo: n(car.production_end_year),
+    monthFrom: n(car.production_start_month),
+    monthTo: n(car.production_end_month),
+    drivetrain: t(car.drivetrain),
+    engineType: t(car.engine_type),
+    engineCode: t(car.engine_code),
+    trim: t(car.catalog_trim),
+    transmission: t(car.transmission),
+    market: t(car.market),
+  };
+}
+
+/** Per waiting value of a book: the cars a newer edition (same market) already gives that figure for, and its title. */
+async function supersededOf(supabase: SupabaseClient, manualId: string): Promise<Record<string, { title: string; cars: string[] }>> {
+  const { data, error } = await supabase.rpc("mm_superseded_cars", { p_manual_id: manualId });
+  if (error) throw error;
+  const out: Record<string, { title: string; cars: string[] }> = {};
+  for (const r of (data ?? []) as Array<{ spec_id: string; car_id: string; newer_title: string }>) {
+    const cur = out[String(r.spec_id)] ?? { title: String(r.newer_title), cars: [] };
+    cur.cars.push(String(r.car_id));
+    out[String(r.spec_id)] = cur;
+  }
+  return out;
+}
+
+/** The engines a model's cars have (code, words, how many cars), for the upload form's engine question. */
+async function modelEngines(
+  supabase: SupabaseClient,
+  family: { platform_id: string; make?: string | null; model?: string | null } | null,
+): Promise<Array<{ code: string; type: string | null; cars: number }>> {
+  if (!family?.make || !family?.model) return [];
+  const cars = await createManualJobDb(supabase).loadVersions([family.platform_id], { make: family.make, model: family.model });
+  const out = new Map<string, { code: string; type: string | null; cars: number }>();
+  for (const v of cars) {
+    const code = String(v.engineCode ?? "").trim();
+    if (!code) continue;
+    const cur = out.get(code.toUpperCase()) ?? { code, type: v.engineType ?? null, cars: 0 };
+    cur.cars += 1;
+    out.set(code.toUpperCase(), cur);
+  }
+  return [...out.values()].sort((a, b) => a.code.localeCompare(b.code));
+}
+
+/** The book as the placement rule reads it: its confirmed engine (null = not answered) and its market. */
+function placeBookOf(row: Record<string, unknown>): PlaceBook {
+  return {
+    engineCodes: Array.isArray(row.engine_codes) ? (row.engine_codes as unknown[]).map(String) : null,
+    market: row.market == null ? null : String(row.market),
+    // The market release (29 Nov): only proven cars of the book's own market are filled.
+    marketGate: true,
+  };
+}
+
+/** The cars the book may fill: every version of its make + model (one scope), inside the book's dates. */
+async function placeCarsOf(supabase: SupabaseClient, row: Record<string, unknown>): Promise<SpecVersion[]> {
+  const all = await createManualJobDb(supabase).loadVersions(familiesOf(row), {
+    make: row.make == null ? null : String(row.make),
+    model: row.model == null ? null : String(row.model),
+  });
+  const num = (v: unknown) => (v == null ? null : Number(v));
+  return versionsInYears(all, num(row.year_from), num(row.year_to), num(row.month_from), num(row.month_to));
+}
+
+/** Notes on a waiting value that are not about which cars (kept when the value is placed again — review 7.5). */
+function keptNotes(note: string | null): string[] {
+  const text = String(note ?? "");
+  return [
+    /The page was hard to read - check this value\./.exec(text)?.[0],
+    /Read again: [^]*?Approve it to use the new figure\./.exec(text)?.[0],
+  ].filter((s): s is string => Boolean(s));
+}
+
+/**
+ * Places every waiting value of a book again by the one rule (fail-closed). Used when the book's engine is answered,
+ * a family is linked or a car is added. A value Roam can no longer prove loses its cars and says why.
+ */
+async function retickDrafts(supabase: SupabaseClient, row: Record<string, unknown>): Promise<number> {
+  const versions = await placeCarsOf(supabase, row);
+  const book = placeBookOf(row);
+  const { data: drafts, error: draftError } = await supabase
+    .from("maintenance_manual_spec_row")
+    .select("id, kind, key, value, applies_to, draft_note, version_ids, confidence")
+    .eq("manual_id", String(row.id))
+    .eq("status", "draft");
+  if (draftError) throw draftError;
+  let changed = 0;
+  type Draft = { id: string; kind: string; key: string; value: unknown; applies_to: string | null; draft_note: string | null; version_ids: string[] | null; confidence: string | null };
+  for (const d of (drafts ?? []) as Draft[]) {
+    // Cars the owner chose by hand are theirs: never re-placed (code review 29 Nov).
+    if (d.confidence === "confirmed") continue;
+    const tick = placeRow({ kind: d.kind, key: d.key, appliesTo: d.applies_to, value: d.value }, versions, book);
+    const why = tickNote(tick, d.applies_to);
+    const notes = [...(why ? [why] : []), ...keptNotes(d.draft_note)];
+    const hardToRead = /hard to read/.test(String(d.draft_note ?? ""));
+    const next = {
+      version_ids: tick.ids,
+      confidence: tick.resolved && !hardToRead ? "likely" : "uncertain",
+      draft_note: notes.length ? notes.join(" ") : null,
+    };
+    const same = JSON.stringify([...(d.version_ids ?? [])].sort()) === JSON.stringify([...next.version_ids].sort()) &&
+      d.confidence === next.confidence && (d.draft_note ?? null) === next.draft_note;
+    if (same) continue;
+    const { error: tickError } = await supabase
+      .from("maintenance_manual_spec_row")
+      .update({ ...next, updated_at: new Date().toISOString() })
+      .eq("id", d.id)
+      .eq("status", "draft");
+    if (tickError) throw tickError;
+    changed += 1;
+  }
+  return changed;
+}
+
+/** Every catalogue car of the book's make and model, and the ones built inside the book's dates. */
+async function bookCars(
+  supabase: SupabaseClient,
+  row: Record<string, unknown>,
+): Promise<{ all: CatalogCar[]; inRun: CatalogCar[] }> {
+  if (!row.make || !row.model) return { all: [], inRun: [] };
+  // No silent cap (review 3.6): read page by page.
+  const all: CatalogCar[] = [];
+  const same = (a: unknown, b: unknown) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
+  for (let from = 0; ; from += 500) {
+    const { data, error } = await supabase
+      .from("vehicle_catalog")
+      .select("*")
+      .ilike("make", String(row.make))
+      .ilike("model", String(row.model))
+      .order("production_start_year", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + 499);
+    if (error) throw error;
+    all.push(...((data ?? []) as CatalogCar[]).filter((car) => same(car.make, row.make) && same(car.model, row.model)));
+    if (!data || data.length < 500) break;
+  }
+  const num = (v: unknown) => (v == null ? null : Number(v));
+  const inRunIds = new Set(versionsInYears(all.map(toSpecVersion), num(row.year_from), num(row.year_to), num(row.month_from), num(row.month_to)).map((v) => v.id));
+  // versionsInYears keeps everything when nothing overlaps; a book's dates that match no car keep none here.
+  const at = (y: number, m: number | null, end: boolean) => y * 12 + ((m != null && m >= 1 && m <= 12 ? m : end ? 12 : 1) - 1);
+  const overlaps = (car: CatalogCar) => {
+    if (row.year_from == null) return true;
+    const start = at(Number(car.production_start_year ?? 0), num(car.production_start_month), false);
+    const end = car.production_end_year == null ? Infinity : at(Number(car.production_end_year), num(car.production_end_month), true);
+    const docStart = at(Number(row.year_from), num(row.month_from), false);
+    const docEnd = row.year_to == null ? Infinity : at(Number(row.year_to), num(row.month_to), true);
+    return start <= docEnd && end >= docStart;
+  };
+  return { all, inRun: all.filter((car) => inRunIds.has(String(car.id)) && overlaps(car)) };
+}
+
+type MissingProposal = MissingVehicle & {
+  title: string;
+  built: string;
+  preview: Record<string, unknown>;
+  platform_id: string | null;
+  based_on: string | null;
+  engine_from: string | null;
+};
+
+/** The vehicles this book describes that the catalogue is missing, each with the new version ready to add. */
+async function missingVehiclesOf(supabase: SupabaseClient, row: Record<string, unknown>): Promise<MissingProposal[]> {
+  if (!row.make || !row.model || row.year_from == null) return [];
+  const { data: specs, error } = await supabase
+    .from("maintenance_manual_spec_row")
+    .select("id, key, kind, value, applies_to, status, evidence_page")
+    .eq("manual_id", String(row.id));
+  if (error) throw error;
+  // A maintenance note's schedule rules name versions too ("Engine oil (Turbo)").
+  const { data: rules, error: ruleError } = await supabase
+    .from("maintenance_task_templates")
+    .select("id, task_code, task_name, status, evidence_page, applies_to")
+    .eq("manual_id", String(row.id))
+    .is("archived_at", null)
+    .in("status", ["draft", "needs_checking", "active"]);
+  if (ruleError) throw ruleError;
+  const ruleRows = ((rules ?? []) as Array<{ id: string; task_code: string | null; task_name: string; status: string; evidence_page: number | null; applies_to: string | null }>)
+    .map((r) => ({
+      id: r.id,
+      key: String(r.task_code ?? r.task_name),
+      kind: "rule",
+      // The remark in its own column (10.6); rules saved before 29 Nov keep it in brackets in the name.
+      applies_to: r.applies_to ?? ruleRemark(r.task_name),
+      status: r.status === "needs_checking" ? "draft" : r.status,
+      evidence_page: r.evidence_page,
+    }));
+  const cars = await bookCars(supabase, row);
+  const gaps = findMissingVehicles(
+    [
+      ...((specs ?? []) as Array<{ id: string; key: string; kind: string; value: unknown; applies_to: string | null; status: string; evidence_page: number | null }>),
+      ...ruleRows,
+    ],
+    cars.inRun.map(toSpecVersion),
+    placeBookOf(row),
+  );
+  if (!gaps.length) return [];
+  const siblings = await siblingFamilies(supabase, String(row.platform_id ?? ""), String(row.file_sha256 ?? ""), familiesOf(row)).catch(() => []);
+  const run = {
+    year_from: Number(row.year_from),
+    month_from: row.month_from == null ? null : Number(row.month_from),
+    year_to: row.year_to == null ? null : Number(row.year_to),
+    month_to: row.month_to == null ? null : Number(row.month_to),
+  };
+  return gaps.map((gap) => {
+    const family = gap.kind === "drivetrain"
+      ? siblings.find((f) => String(f.drivetrain ?? "").toUpperCase() === gap.key)?.platform_id ?? null
+      : null;
+    const built = buildMissingVehicle({
+      missing: gap,
+      make: String(row.make),
+      model: String(row.model),
+      run,
+      inRun: cars.inRun,
+      allOfModel: cars.all,
+      drivetrainFamily: family,
+      bookEngineCodes: placeBookOf(row).engineCodes,
+    });
+    return {
+      ...gap,
+      title: gap.kind === "gearbox"
+        ? `${row.make} ${row.model} with a ${gap.key === "CVT" ? "CVT" : gap.key.toLowerCase()}`
+        : `${row.make} ${row.model} ${gap.kind === "turbo" ? "turbo" : gap.key}`,
+      built: `${monthYear(run.year_from, run.month_from)} – ${monthYear(run.year_to, run.month_to)}`,
+      preview: built.row,
+      platform_id: built.platform_id,
+      based_on: built.based_on,
+      engine_from: built.engine_from,
+    };
+  });
+}
+
+/**
+ * A book waiting for the owner with nothing left to decide (no value or rule waiting, no page being read, something
+ * approved) is checked. Approving specs never moved it on before, so a fully approved book still said "waiting".
+ */
+async function finishIfDone(supabase: SupabaseClient, manualId: string, actor: string | null): Promise<boolean> {
+  if (!isUuid(manualId)) return false;
+  const count = async (q: PromiseLike<{ count: number | null; error: unknown }>) => {
+    const { count: n, error } = await q;
+    if (error) throw error;
+    return n ?? 0;
+  };
+  const [specsLeft, rulesLeft, pagesOpen, specsDone, rulesDone] = await Promise.all([
+    count(supabase.from("maintenance_manual_spec_row").select("id", { count: "exact", head: true }).eq("manual_id", manualId).eq("status", "draft")),
+    count(supabase.from("maintenance_task_templates").select("id", { count: "exact", head: true }).eq("manual_id", manualId).is("archived_at", null).in("status", ["draft", "needs_checking"])),
+    count(supabase.from("maintenance_manual_page_job").select("id", { count: "exact", head: true }).eq("manual_id", manualId).in("status", ["queued", "reading"])),
+    count(supabase.from("maintenance_manual_spec_row").select("id", { count: "exact", head: true }).eq("manual_id", manualId).eq("status", "active")),
+    count(supabase.from("maintenance_task_templates").select("id", { count: "exact", head: true }).eq("manual_id", manualId).is("archived_at", null).eq("status", "active")),
+  ]);
+  if (specsLeft || rulesLeft || pagesOpen || !(specsDone + rulesDone)) return false;
+  const { data, error } = await supabase
+    .from("maintenance_manual")
+    .update({ status: "checked", checked_by: actor && isUuid(actor) ? actor : null, checked_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq("id", manualId)
+    .eq("status", "waiting_check")
+    .select("id");
+  if (error) throw error;
+  return (data ?? []).length > 0;
+}
+
+/** The families one book covers: its main family first, then the others it was linked to. */
+function familiesOf(row: Record<string, unknown>): string[] {
+  const extra = Array.isArray(row.extra_platform_ids) ? (row.extra_platform_ids as unknown[]).map(String) : [];
+  return [...new Set([String(row.platform_id ?? ""), ...extra].filter(isUuid))];
+}
+
+/**
+ * The other model families of the same car (the Roomy 2WD M900 has the 4WD M910). The manual is the law: a 4WD figure
+ * in a 2WD family is not wrong, the document belongs on the 4WD family too. Each one says whether it already has
+ * this document (same file).
+ */
+async function siblingFamilies(
+  supabase: SupabaseClient,
+  platformId: string,
+  fileSha: string,
+  linked: string[] = [],
+): Promise<Array<{ platform_id: string; name: string; drivetrain: string | null; has_document: boolean }>> {
+  if (!isUuid(platformId)) return [];
+  const own = (await familyNames(supabase, [platformId])).get(platformId);
+  if (!own?.make || !own.model) return [];
+  const { data: cars, error } = await supabase
+    .from("vehicle_catalog")
+    .select("platform_id")
+    .eq("make", own.make)
+    .eq("model", own.model)
+    .not("platform_id", "is", null)
+    .limit(500);
+  if (error) throw error;
+  const platformIds = [...new Set(((cars ?? []) as Array<{ platform_id: string }>).map((c) => String(c.platform_id)))];
+  if (!platformIds.length) return [];
+  const { data: plats, error: platError } = await supabase.from("vehicle_platform").select("id, parent_id").in("id", platformIds);
+  if (platError) throw platError;
+  const familyIds = [...new Set(((plats ?? []) as Array<{ id: string; parent_id: string | null }>).map((x) => String(x.parent_id ?? x.id)))]
+    .filter((id) => id !== platformId);
+  if (!familyIds.length) return [];
+  const names = await familyNames(supabase, familyIds);
+  const { data: copies } = await supabase
+    .from("maintenance_manual")
+    .select("platform_id")
+    .eq("file_sha256", fileSha)
+    .in("platform_id", familyIds);
+  // A family has the document when the book is linked to it, or (before one book, one check) holds its own copy.
+  const has = new Set([...linked, ...((copies ?? []) as Array<{ platform_id: string }>).map((c) => String(c.platform_id))]);
+  return familyIds
+    // Only families whose main car is this model (a Corolla car in the Axio family does not make it a Corolla family).
+    .filter((id) => names.get(id)?.make === own.make && names.get(id)?.model === own.model)
+    .map((id) => ({
+      platform_id: id,
+      name: names.get(id)?.name ?? "",
+      drivetrain: names.get(id)?.drivetrain ?? null,
+      has_document: has.has(id),
+    }));
 }
 
 /** The PDF page a row carries, as the page number printed on it. */
@@ -179,6 +580,9 @@ function withPrintedPage<T extends { evidence_page?: number | null }>(row: T, of
  * Every model family in the catalogue, with the years every version under it covers. One read, so identifying a
  * document does not walk the catalogue twice.
  */
+/** One catalogue car's production run, with months when the catalogue has them. */
+type CatalogueSpan = { from: number | null; to: number | null; fromMonth: number | null; toMonth: number | null };
+
 async function loadCatalogueFamilies(
   supabase: SupabaseClient,
 ): Promise<Array<{
@@ -186,9 +590,9 @@ async function loadCatalogueFamilies(
   name: string;
   make: string | null;
   model: string | null;
-  years: Array<{ from: number | null; to: number | null }>;
+  years: Array<CatalogueSpan>;
   label: string | null;
-  cars: Array<{ make: string | null; model: string | null }>;
+  cars: Array<{ make: string | null; model: string | null; years: Array<CatalogueSpan> }>;
 }>> {
   const { data: platforms, error: platformError } = await supabase
     .from("vehicle_platform")
@@ -215,7 +619,7 @@ async function loadCatalogueFamilies(
 
   const { data: cars, error: carError } = await supabase
     .from("vehicle_catalog")
-    .select("platform_id, make, model, production_start_year, production_end_year")
+    .select("platform_id, make, model, production_start_year, production_end_year, production_start_month, production_end_month")
     .not("platform_id", "is", null)
     .limit(5000);
   if (carError) throw carError;
@@ -226,9 +630,9 @@ async function loadCatalogueFamilies(
     make: string | null;
     label: string | null;
     model: string | null;
-    years: Array<{ from: number | null; to: number | null }>;
+    years: Array<CatalogueSpan>;
     models: Map<string, number>;
-    cars: Map<string, { make: string | null; model: string | null }>;
+    cars: Map<string, { make: string | null; model: string | null; years: Array<CatalogueSpan> }>;
   };
 
   const built = new Map<string, Built>();
@@ -251,14 +655,22 @@ async function loadCatalogueFamilies(
     const familyId = familyOf.get(String(car.platform_id ?? ""));
     const family = familyId ? built.get(familyId) : null;
     if (!family) continue;
-    family.years.push({
+    const span = {
       from: car.production_start_year == null ? null : Number(car.production_start_year),
       to: car.production_end_year == null ? null : Number(car.production_end_year),
-    });
+      fromMonth: car.production_start_month == null ? null : Number(car.production_start_month),
+      toMonth: car.production_end_month == null ? null : Number(car.production_end_month),
+    };
+    family.years.push(span);
     const model = String(car.model ?? "").trim();
     if (model) family.models.set(model, (family.models.get(model) ?? 0) + 1);
     const carMake = String(car.make ?? "").trim();
-    if (model || carMake) family.cars.set(`${carMake}|${model}`, { make: carMake || null, model: model || null });
+    if (model || carMake) {
+      const key = `${carMake}|${model}`;
+      const known = family.cars.get(key) ?? { make: carMake || null, model: model || null, years: [] };
+      known.years.push(span);
+      family.cars.set(key, known);
+    }
   }
 
   return [...built.values()].map((family) => {
@@ -352,6 +764,10 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         pages,
         pageHeads,
         pageImages: images,
+        imagePages: (Array.isArray(body.page_images_pages) ? body.page_images_pages : [])
+          .map(Number)
+          .filter((n: number) => Number.isInteger(n) && n >= 1 && n <= (pageCount.value ?? 0))
+          .slice(0, images.length),
         imagesMimeType: String(body.page_images_type ?? "image/jpeg"),
       });
 
@@ -360,8 +776,17 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
 
       // Which catalogue family this is, and the years the printed date covers.
       const families = await loadCatalogueFamilies(supabase);
-      const match = matchCatalogueFamily(families, answer.make, answer.model);
-      const years = chooseYears(answer.printed_date, match.family?.years ?? []);
+      const match = matchCatalogueFamily(
+        families,
+        answer.make,
+        answer.model,
+        answer.model_codes,
+        answer.model_year,
+        answer.first_edition_date
+          ? { year: Number(answer.first_edition_date.slice(0, 4)), month: Number(answer.first_edition_date.slice(5, 7)) || null }
+          : null,
+      );
+      const years = chooseYears(answer.model_year ? String(answer.model_year) : answer.printed_date, match.families.flatMap((f) => f.years));
 
       const pagesOut = answer.pages.map((page) => ({
         pdf_page: page.pdf_page,
@@ -379,22 +804,21 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         title: answer.title,
         doc_type: answer.doc_type,
         market: answer.market,
+        country: answer.country,
+        model_year: answer.model_year,
         printed_date: answer.printed_date,
         page_offset: answer.page_offset,
         page_count: pageCount.value,
         pages: pagesOut,
         pages_to_read: pagesOut.length,
-        family: match.family
-          ? {
-            platform_id: match.family.platform_id,
-            name: match.family.name,
-            make: match.family.make,
-            model: match.family.model,
-            years: match.family.years,
-            close_names: match.closeNames,
-          }
-          : null,
-        close_families: match.closeFamilies.map((f) => ({
+        model_codes: answer.model_codes,
+        // The engine the book says it is for, and the model's own engines to choose from (review 2.2).
+        engine_codes: answer.engine_codes,
+        engine: answer.engine,
+        engines: await modelEngines(supabase, match.families[0] ?? null),
+        match_problem: match.problem,
+        // Every catalogue family the document fits. The manual is saved once for each; none means no upload.
+        families: match.families.map((f) => ({
           platform_id: f.platform_id,
           name: f.name,
           label: f.label ?? null,
@@ -402,14 +826,20 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
           model: f.model,
           years: f.years,
         })),
-        year_from: years.year_from,
-        year_to: years.year_to,
-        years_from_printed_date: years.fromPrintedDate,
+        // The build run (first edition to the end of the catalogue version) beats the printed-date years.
+        year_from: match.run ? match.run.from_year : years.year_from,
+        year_to: match.run ? match.run.to_year : years.year_to,
+        month_from: match.run?.from_month ?? null,
+        month_to: match.run?.to_month ?? null,
+        first_edition_date: answer.first_edition_date,
+        years_from_printed_date: match.run ? false : years.fromPrintedDate,
         fields: answer.fields,
         unsure,
-        message: match.family
-          ? `Roam read this as ${match.family.name}, ${answer.doc_type === "owners_manual" ? "owner's manual" : "service schedule"}${pagesOut.length ? `, ${pagesOut.length} pages to read` : ""}. Check it before uploading.`
-          : "Roam read the document but could not place the car in the catalogue. Choose the model family.",
+        message: match.families.length
+          ? `Roam read this as ${match.families.map((f) => f.label || f.name).join(" and ")}, ${answer.doc_type === "owners_manual" ? "owner's manual" : "service schedule"}${pagesOut.length ? `, ${pagesOut.length} pages to read` : ""}. Check it before uploading.`
+          : match.problem === "several_generations"
+          ? "This model is in the catalogue more than once, and the document does not say which years or chassis code it is for."
+          : "This car is not in the catalogue. Add it to the catalogue first, then upload the document.",
       });
     } catch (err) {
       console.error("[maintenance-manuals] identify failed", err);
@@ -434,7 +864,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
 
       const market = String(body.market ?? "").trim().toUpperCase();
       if (!MARKETS.includes(market)) {
-        return c.json({ error: "Choose the market: JM (Jamaica), GEN (export), JP (Japan) or OTHER." }, 400);
+        return c.json({ error: "Choose the market the book is written for: Japan, Europe, United States, Gulf, Australia, General export or Jamaica." }, 400);
       }
 
       const title = String(body.title ?? "").trim().slice(0, MAX_TITLE);
@@ -500,6 +930,14 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         return c.json({ error: "The first model year must not be after the last model year." }, 400);
       }
 
+      const monthFromInput = intBetween(body.month_from, "The first build month", 1, 12);
+      if (!monthFromInput.ok) return c.json({ error: monthFromInput.error }, 400);
+      const monthToInput = intBetween(body.month_to, "The last build month", 1, 12);
+      if (!monthToInput.ok) return c.json({ error: monthToInput.error }, 400);
+      // A month only means something beside its year.
+      const monthFrom = yearFromInput.value != null ? monthFromInput.value : null;
+      const monthTo = yearToInput.value != null ? monthToInput.value : null;
+
       const printedDateInput = parseDateOnly(body.printed_date);
       if (!printedDateInput.ok) return c.json({ error: printedDateInput.error }, 400);
 
@@ -525,6 +963,37 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         return c.json({ error: "That model family was not found." }, 404);
       }
 
+      // One book, one check: the other families the same book covers (Roomy 2WD + 4WD), read and checked once.
+      const extraIds = [...new Set((Array.isArray(body.extra_platform_ids) ? body.extra_platform_ids : []).map((v) => String(v ?? "").trim()))]
+        .filter((v) => isUuid(v) && v !== platformId);
+      if (extraIds.length) {
+        const { data: extraRows, error: extraError } = await supabase.from("vehicle_platform").select("id").in("id", extraIds);
+        if (extraError) throw extraError;
+        if ((extraRows ?? []).length !== extraIds.length) {
+          return c.json({ error: "One of the other model families was not found." }, 404);
+        }
+      }
+
+      // The vehicle the book is for, in the catalogue's own words: only those cars are ever filled from it, never
+      // a badge twin in the same family. Taken from the book; without one, the main car of the main family.
+      const ownCar = await bookVehicle(supabase, [platformId, ...extraIds], body.make, body.model);
+      if (!ownCar) {
+        return c.json({ error: "Roam could not tell which vehicle this book is for. Upload it again so Roam can read its cover." }, 400);
+      }
+
+      // The engine the book is for (review 3a): the owner's choice from the model's own engines, or the whole line ([]).
+      // Not sent = not answered: placement waits for it (the check screen asks).
+      let engineCodes: string[] | null = null;
+      if (Array.isArray(body.engine_codes)) {
+        const cars = await createManualJobDb(supabase).loadVersions([platformId, ...extraIds], { make: ownCar.make, model: ownCar.model });
+        const known = new Map(cars.filter((v) => v.engineCode).map((v) => [String(v.engineCode).toUpperCase(), String(v.engineCode)]));
+        const wanted = [...new Set((body.engine_codes as unknown[]).map((v) => String(v ?? "").trim().toUpperCase()).filter(Boolean))];
+        const missing = wanted.filter((code) => !known.has(code));
+        if (missing.length) return c.json({ error: `None of the ${ownCar.make} ${ownCar.model} cars has the engine ${missing.join(", ")}.` }, 400);
+        engineCodes = wanted.map((code) => known.get(code) as string);
+      }
+      const country = body.country == null ? null : String(body.country).trim().slice(0, 60) || null;
+
       const id = crypto.randomUUID();
       const actor = catalogActorId(c);
       const { data: inserted, error: insertError } = await supabase
@@ -532,7 +1001,12 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         .insert({
           id,
           platform_id: platformId,
+          extra_platform_ids: extraIds,
+          make: ownCar.make,
+          model: ownCar.model,
           market,
+          engine_codes: engineCodes,
+          country,
           title,
           file_key: manualFileKey(id),
           file_sha256: fileSha,
@@ -545,6 +1019,8 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
           page_offset: pageOffset,
           year_from: yearFromInput.value,
           year_to: yearToInput.value,
+          month_from: monthFrom,
+          month_to: monthTo,
           printed_date: printedDateInput.date,
           status: "reading",
           progress_page: 0,
@@ -561,7 +1037,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
           const { data: earlier, error: earlierError } = await supabase
             .from("maintenance_manual")
             .select("id, status")
-            .eq("platform_id", platformId)
+            // One PDF is one book (one_plan_schema): the earlier upload is found by the file alone.
             .eq("file_sha256", fileSha)
             .maybeSingle();
           if (earlierError) throw earlierError;
@@ -577,6 +1053,8 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
                 .from("maintenance_manual")
                 .update({
                   market,
+                  engine_codes: engineCodes,
+                  country,
                   title,
                   page_count: pageCount.value,
                   pages,
@@ -586,6 +1064,8 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
                   page_offset: pageOffset,
                   year_from: yearFromInput.value,
                   year_to: yearToInput.value,
+                  month_from: monthFrom,
+                  month_to: monthTo,
                   printed_date: printedDateInput.date,
                   progress_page: 0,
                   uploaded_by: actor,
@@ -809,6 +1289,214 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
   // -------------------------------------------------------------------------
   // 3. The model list, with each family's manual state (Dominion data only)
   // -------------------------------------------------------------------------
+  // The whole library (Manuals tab "All"): every maker and model in the catalogue, with how many have a document.
+  // Built from the catalogue, not from the family list, so models with no document are there too. With ?make=
+  // the maker's models come back as well. A family's documents belong to its main car (most catalogue rows),
+  // so the Roomy family's manuals count for the Roomy, not for the Tank sold under the same family.
+  route.get("/maintenance-manuals/library", requireAuth(), async (c: Context) => {
+    const denied = assertPlatformStaffResponse(c);
+    if (denied) return denied;
+    try {
+      const wantMake = String(c.req.query("make") ?? "").trim().toLowerCase();
+
+      // The server may cap one read at 1,000 rows; read the catalogue and the platforms page by page.
+      const readAll = async (table: string, cols: string) => {
+        const rows: Array<Record<string, unknown>> = [];
+        for (let from = 0; from < 50000; from += 1000) {
+          const { data, error } = await supabase.from(table).select(cols).order("id", { ascending: true }).range(from, from + 999);
+          if (error) return { data: null, error };
+          rows.push(...((data ?? []) as unknown as Array<Record<string, unknown>>));
+          if (!data || data.length < 1000) break;
+        }
+        return { data: rows, error: null };
+      };
+      const [carRes, platRes, manualRes] = await Promise.all([
+        readAll("vehicle_catalog", "id, make, model, platform_id, production_start_year, production_end_year, production_start_month, production_end_month"),
+        readAll("vehicle_platform", "id, parent_id"),
+        supabase
+          .from("maintenance_manual")
+          .select("id, platform_id, extra_platform_ids, title, status, doc_type, market, file_sha256, year_from, year_to, month_from, month_to, uploaded_at, created_at")
+          .order("created_at", { ascending: false })
+          .limit(5000),
+      ]);
+      if (carRes.error) throw carRes.error;
+      if (platRes.error) throw platRes.error;
+      if (manualRes.error) throw manualRes.error;
+
+      const familyOf = new Map<string, string>();
+      for (const p of (platRes.data ?? []) as unknown as Array<{ id: string; parent_id: string | null }>) {
+        familyOf.set(String(p.id), String(p.parent_id ?? p.id));
+      }
+
+      type Period = { from_year: number | null; from_month: number | null; to_year: number | null; to_month: number | null };
+      type ModelAcc = { make: string; model: string; versions: number; from: number | null; to: number | null; open: boolean; families: Set<string>; periods: Map<string, Period> };
+      const models = new Map<string, ModelAcc>();
+      const familyCars = new Map<string, Map<string, number>>();
+      for (const car of (carRes.data ?? []) as Array<Record<string, unknown>>) {
+        const make = String(car.make ?? "").trim();
+        const model = String(car.model ?? "").trim();
+        if (!make || !model) continue;
+        const key = `${make.toLowerCase()}|${model.toLowerCase()}`;
+        const m = models.get(key) ?? { make, model, versions: 0, from: null, to: null, open: false, families: new Set<string>(), periods: new Map<string, Period>() };
+        m.versions += 1;
+        const y0 = car.production_start_year == null ? null : Number(car.production_start_year);
+        const y1 = car.production_end_year == null ? null : Number(car.production_end_year);
+        if (y0 && (m.from == null || y0 < m.from)) m.from = y0;
+        if (y1 == null) m.open = true;
+        else if (m.to == null || y1 > m.to) m.to = y1;
+        // The model's build periods with months (the shelves and the coverage ribbon use these).
+        const period: Period = {
+          from_year: y0,
+          from_month: car.production_start_month == null ? null : Number(car.production_start_month),
+          to_year: y1,
+          to_month: car.production_end_month == null ? null : Number(car.production_end_month),
+        };
+        if (period.from_year) m.periods.set(`${period.from_year}-${period.from_month}-${period.to_year}-${period.to_month}`, period);
+        const fam = car.platform_id ? familyOf.get(String(car.platform_id)) : undefined;
+        if (fam) {
+          m.families.add(fam);
+          const counts = familyCars.get(fam) ?? new Map<string, number>();
+          counts.set(key, (counts.get(key) ?? 0) + 1);
+          familyCars.set(fam, counts);
+        }
+        models.set(key, m);
+      }
+
+      // The main car of each family: most catalogue rows, then by name (the same rule as the plain family names).
+      const mainOf = new Map<string, string>();
+      for (const [fam, counts] of familyCars) {
+        const best = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+        if (best) mainOf.set(fam, best[0]);
+      }
+
+      // Documents per model: one per PDF (copies saved to several families share a fingerprint).
+      type Doc = {
+        key: string;
+        ids: string[];
+        /** The copies waiting to be checked (Check specs opens the first). */
+        waiting_ids: string[];
+        platform_ids: string[];
+        title: string;
+        doc_type: string | null;
+        status: string;
+        market: string;
+        year_from: number | null;
+        year_to: number | null;
+        month_from: number | null;
+        month_to: number | null;
+        uploaded_at: unknown;
+      };
+      const RANK: Record<string, number> = { reading: 0, waiting_check: 1, stopped: 2, rejected: 3, checked: 4 };
+      const num = (v: unknown) => (v == null ? null : Number(v));
+      const docsOf = new Map<string, Map<string, Doc>>();
+      const mainFamilies = new Map<string, Set<string>>();
+      // One book can cover several families (one book, one check): it shows on each of them.
+      const placements = ((manualRes.data ?? []) as Array<Record<string, unknown>>).flatMap((man) =>
+        familiesOf(man).map((pid) => ({ man, pid })));
+      for (const { man, pid } of placements) {
+        const fam = familyOf.get(pid) ?? pid;
+        const owner = mainOf.get(fam);
+        if (!owner) continue;
+        const fams = mainFamilies.get(owner) ?? new Set<string>();
+        fams.add(fam);
+        mainFamilies.set(owner, fams);
+        const byKey = docsOf.get(owner) ?? new Map<string, Doc>();
+        const dk = String(man.file_sha256 ?? man.id);
+        const status = String(man.status ?? "");
+        const cur = byKey.get(dk);
+        if (cur) {
+          if (!cur.ids.includes(String(man.id))) cur.ids.push(String(man.id));
+          if (status === "waiting_check" && !cur.waiting_ids.includes(String(man.id))) cur.waiting_ids.push(String(man.id));
+          if (!cur.platform_ids.includes(fam)) cur.platform_ids.push(fam);
+          if ((RANK[status] ?? 0) < (RANK[cur.status] ?? 0)) cur.status = status;
+        } else {
+          byKey.set(dk, {
+            key: dk,
+            ids: [String(man.id)],
+            waiting_ids: status === "waiting_check" ? [String(man.id)] : [],
+            platform_ids: [fam],
+            title: String(man.title ?? ""),
+            doc_type: man.doc_type == null ? null : String(man.doc_type),
+            status,
+            market: String(man.market ?? ""),
+            year_from: num(man.year_from),
+            year_to: num(man.year_to),
+            month_from: num(man.month_from),
+            month_to: num(man.month_to),
+            uploaded_at: man.uploaded_at ?? man.created_at ?? null,
+          });
+        }
+        docsOf.set(owner, byKey);
+      }
+
+      type Maker = {
+        make: string;
+        models: number;
+        versions: number;
+        models_with_document: number;
+        documents: number;
+        covers: Array<{ model: string; doc_type: string | null; year: number | null }>;
+      };
+      const makers = new Map<string, Maker>();
+      for (const [key, m] of models) {
+        const mk = makers.get(m.make.toLowerCase()) ?? { make: m.make, models: 0, versions: 0, models_with_document: 0, documents: 0, covers: [] };
+        mk.models += 1;
+        mk.versions += m.versions;
+        const docs = [...(docsOf.get(key)?.values() ?? [])];
+        if (docs.length) {
+          mk.models_with_document += 1;
+          mk.documents += docs.length;
+        }
+        makers.set(m.make.toLowerCase(), mk);
+      }
+      // Up to three covers per maker: one per model first (C-HR and Roomy), then more of the same model.
+      for (const round of [0, 1, 2]) {
+        for (const [key, m] of models) {
+          const mk = makers.get(m.make.toLowerCase());
+          const d = [...(docsOf.get(key)?.values() ?? [])][round];
+          const titleYear = d?.title.match(/\b(19[5-9]\d|20\d\d)\b/);
+          if (mk && d && mk.covers.length < 3) mk.covers.push({ model: m.model, doc_type: d.doc_type, year: titleYear ? Number(titleYear[1]) : d.year_from });
+        }
+      }
+      const makerList = [...makers.values()];
+
+      const out: Record<string, unknown> = {
+        totals: {
+          makers: makerList.length,
+          models: models.size,
+          versions: makerList.reduce((n, m) => n + m.versions, 0),
+          models_with_document: makerList.reduce((n, m) => n + m.models_with_document, 0),
+          documents: makerList.reduce((n, m) => n + m.documents, 0),
+        },
+        makers: makerList,
+      };
+      if (wantMake) {
+        out.models = [...models.entries()]
+          .filter(([, m]) => m.make.toLowerCase() === wantMake)
+          .map(([key, m]) => ({
+            make: m.make,
+            model: m.model,
+            versions: m.versions,
+            year_from: m.from,
+            year_to: m.open ? null : m.to,
+            periods: [...m.periods.values()].sort(
+              (a, b) => (a.from_year ?? 0) * 12 + (a.from_month ?? 1) - ((b.from_year ?? 0) * 12 + (b.from_month ?? 1)),
+            ),
+            // Families the model's cars sit in (to add a document), and those whose documents are this model's.
+            platform_ids: [...m.families],
+            // Families whose main car is this model (a Corolla car can also sit in the Corolla Axio family).
+            main_platform_ids: [...m.families].filter((f) => mainOf.get(f) === key),
+            document_platform_ids: [...(mainFamilies.get(key) ?? [])],
+            documents: [...(docsOf.get(key)?.values() ?? [])],
+          }));
+      }
+      return c.json(out);
+    } catch (err) {
+      console.error("[maintenance-manuals] library failed", err);
+      return c.json({ error: "The library could not be loaded." }, 500);
+    }
+  });
+
   route.get("/maintenance-manuals", requireAuth(), async (c: Context) => {
     const denied = assertPlatformStaffResponse(c);
     if (denied) return denied;
@@ -823,11 +1511,12 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       if (hasManualRaw === "true" || hasManualRaw === "false") {
         const { data: manualRows, error: manualError } = await supabase
           .from("maintenance_manual")
-          .select("platform_id");
+          .select("platform_id, extra_platform_ids");
         if (manualError) throw manualError;
         for (const row of (manualRows ?? []) as Array<Record<string, unknown>>) {
-          const pid = String(row.platform_id ?? "");
-          if (pid && !manualPlatformIds.includes(pid)) manualPlatformIds.push(pid);
+          for (const pid of familiesOf(row)) {
+            if (!manualPlatformIds.includes(pid)) manualPlatformIds.push(pid);
+          }
         }
       }
 
@@ -881,14 +1570,16 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         const { data: manuals, error: manualError } = await supabase
           .from("maintenance_manual")
           .select(MANUAL_COLUMNS)
-          .in("platform_id", ids)
+          .or(`platform_id.in.(${ids.join(",")}),extra_platform_ids.ov.{${ids.join(",")}}`)
           .order("created_at", { ascending: false });
         if (manualError) throw manualError;
+        // A book that covers several families is listed under each of them.
         for (const manual of (manuals ?? []) as Array<Record<string, unknown>>) {
-          const pid = String(manual.platform_id ?? "");
-          const list = manualsByPlatform.get(pid) ?? [];
-          list.push(manual);
-          manualsByPlatform.set(pid, list);
+          for (const pid of familiesOf(manual).filter((f) => ids.includes(f))) {
+            const list = manualsByPlatform.get(pid) ?? [];
+            list.push(manual);
+            manualsByPlatform.set(pid, list);
+          }
         }
       }
 
@@ -907,6 +1598,11 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
           name: plainName?.name ?? null,
           also_sold_as: plainName?.also ?? [],
           catalogue_cars: plainName?.cars ?? 0,
+          // For the library: the main car word for word, its drivetrain and its build periods with months.
+          make: plainName?.make ?? null,
+          model: plainName?.model ?? null,
+          drivetrain: plainName?.drivetrain ?? null,
+          periods: plainName?.periods ?? [],
           manual_status: manuals.length ? String(manuals[0].status ?? "") : "none",
           manuals: manuals.map((manual) => ({
             id: String(manual.id),
@@ -918,6 +1614,17 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
             page_count: Number(manual.page_count ?? 0),
             progress_page: manual.progress_page == null ? null : Number(manual.progress_page),
             created_at: manual.created_at ?? null,
+            doc_type: manual.doc_type == null ? null : String(manual.doc_type),
+            file_sha256: manual.file_sha256 == null ? null : String(manual.file_sha256),
+            pages_count: Array.isArray(manual.pages) ? (manual.pages as unknown[]).length : null,
+            year_from: manual.year_from == null ? null : Number(manual.year_from),
+            year_to: manual.year_to == null ? null : Number(manual.year_to),
+            month_from: manual.month_from == null ? null : Number(manual.month_from),
+            month_to: manual.month_to == null ? null : Number(manual.month_to),
+            printed_date: manual.printed_date ?? null,
+            uploaded_at: manual.uploaded_at ?? null,
+            checked_at: manual.checked_at ?? null,
+            engine_codes: Array.isArray(manual.engine_codes) ? (manual.engine_codes as unknown[]).map(String) : null,
           })),
         };
       });
@@ -932,6 +1639,351 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
   // -------------------------------------------------------------------------
   // 4. One manual: progress, its pages, and the draft rows by page
   // -------------------------------------------------------------------------
+  /**
+   * The owner's one answer for the cars of this book whose market is not proven (market design §7). Only cars with
+   * no market are set (never an owner answer or a type-code proof), who/when/why is kept, and the book's waiting
+   * values are placed again. `car_ids` narrows it to some of those cars; otherwise every unproven car of the book.
+   */
+  route.post("/maintenance-manuals/:id/cars-market", requireAuth(), async (c: Context) => {
+    const denied = assertCatalogWriteResponse(c);
+    if (denied) return denied;
+    const id = String(c.req.param("id") ?? "").trim();
+    if (!isUuid(id)) return c.json({ error: "That manual was not found." }, 404);
+    try {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+      const market = toMarket(body.market);
+      if (!market) return c.json({ error: "Choose the market these cars were sold in." }, 400);
+      const { data: manual, error: manualError } = await supabase.from("maintenance_manual").select(MANUAL_COLUMNS).eq("id", id).maybeSingle();
+      if (manualError) throw manualError;
+      if (!manual) return c.json({ error: "That manual was not found." }, 404);
+      const row = manual as Record<string, unknown>;
+      const cars = await createManualJobDb(supabase).loadVersions(familiesOf(row), {
+        make: row.make == null ? null : String(row.make),
+        model: row.model == null ? null : String(row.model),
+      });
+      const wanted = Array.isArray(body.car_ids) ? new Set((body.car_ids as unknown[]).map(String).filter(isUuid)) : null;
+      const unknown = cars.filter((v) => !toMarket(v.market) && (!wanted || wanted.has(v.id))).map((v) => v.id);
+      if (!unknown.length) return c.json({ manual: row, message: "Every car of this book already has its market." });
+      const { data: done, error: setError } = await supabase.rpc("mm_set_cars_market", {
+        p_car_ids: unknown,
+        p_market: market,
+        p_actor: isUuid(String(catalogActorId(c) ?? "")) ? catalogActorId(c) : null,
+        p_reason: `Owner answer on ${String(row.title ?? "a manual")}`,
+      });
+      if (setError) throw setError;
+      const changed = await retickDrafts(supabase, row);
+      const n = Number(done ?? 0);
+      return c.json({
+        manual: row,
+        message: `${n} car${n === 1 ? " is" : "s are"} now recorded as ${market}. ${changed} waiting value${changed === 1 ? " was" : "s were"} placed again.`,
+      });
+    } catch (err) {
+      console.error("[maintenance-manuals] cars-market failed", err);
+      return c.json({ error: plain(err) }, 500);
+    }
+  });
+
+  /** The book's own market, corrected (market design §9 item 7: the European C-HR book was filed GEN). */
+  route.patch("/maintenance-manuals/:id/market", requireAuth(), async (c: Context) => {
+    const denied = assertCatalogGovernResponse(c);
+    if (denied) return denied;
+    const id = String(c.req.param("id") ?? "").trim();
+    if (!isUuid(id)) return c.json({ error: "That manual was not found." }, 404);
+    try {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+      const market = toMarket(body.market);
+      if (!market) return c.json({ error: "Choose the market the book is written for." }, 400);
+      const { data: manual, error: manualError } = await supabase.from("maintenance_manual").select(MANUAL_COLUMNS).eq("id", id).maybeSingle();
+      if (manualError) throw manualError;
+      if (!manual) return c.json({ error: "That manual was not found." }, 404);
+      const row = manual as Record<string, unknown>;
+      const { error: saveError } = await supabase
+        .from("maintenance_manual")
+        .update({ market, updated_at: new Date().toISOString() })
+        .eq("id", id);
+      if (saveError) throw saveError;
+      await supabase.from("dominion_audit_log").insert({
+        actor: isUuid(String(catalogActorId(c) ?? "")) ? catalogActorId(c) : null,
+        action: "manual_market_set",
+        table_name: "maintenance_manual",
+        row_id: id,
+        before: { market: row.market ?? null },
+        after: { market },
+      });
+      const changed = await retickDrafts(supabase, { ...row, market });
+      return c.json({
+        manual: { ...row, market },
+        message: `This book is now recorded as written for ${market}. ${changed} waiting value${changed === 1 ? " was" : "s were"} placed again; approved values were not changed.`,
+      });
+    } catch (err) {
+      console.error("[maintenance-manuals] market failed", err);
+      return c.json({ error: plain(err) }, 500);
+    }
+  });
+
+  /**
+   * The owner says which engine the book is for (review 3a): one answer per book. `engine_codes: []` = the whole
+   * line. Every waiting value is then placed again by the one rule; approved values are never touched.
+   */
+  route.post("/maintenance-manuals/:id/engine", requireAuth(), async (c: Context) => {
+    const denied = assertCatalogWriteResponse(c);
+    if (denied) return denied;
+    const id = String(c.req.param("id") ?? "").trim();
+    if (!isUuid(id)) return c.json({ error: "That manual was not found." }, 404);
+    try {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+      if (!Array.isArray(body.engine_codes)) return c.json({ error: "Choose the engine this book is for, or the whole line." }, 400);
+      const { data: manual, error: manualError } = await supabase.from("maintenance_manual").select(MANUAL_COLUMNS).eq("id", id).maybeSingle();
+      if (manualError) throw manualError;
+      if (!manual) return c.json({ error: "That manual was not found." }, 404);
+      const row = manual as Record<string, unknown>;
+      if (String(row.status) === "rejected") return c.json({ error: "This manual was rejected, so nothing is placed from it." }, 409);
+
+      // Only engines the book's own cars have: the answer is a choice from the catalogue, never free text.
+      const cars = await createManualJobDb(supabase).loadVersions(familiesOf(row), {
+        make: row.make == null ? null : String(row.make),
+        model: row.model == null ? null : String(row.model),
+      });
+      const known = new Map(cars.filter((v) => v.engineCode).map((v) => [String(v.engineCode).toUpperCase(), String(v.engineCode)]));
+      const wanted = [...new Set((body.engine_codes as unknown[]).map((v) => String(v ?? "").trim().toUpperCase()).filter(Boolean))];
+      const unknown = wanted.filter((code) => !known.has(code));
+      if (unknown.length) return c.json({ error: `None of this book's cars has the engine ${unknown.join(", ")}.` }, 400);
+      const codes = wanted.map((code) => known.get(code) as string);
+      const note = String(body.engine_note ?? "").trim().slice(0, 120) || null;
+
+      const { error: saveError } = await supabase
+        .from("maintenance_manual")
+        .update({ engine_codes: codes, engine_note: note, updated_at: new Date().toISOString() })
+        .eq("id", id);
+      if (saveError) throw saveError;
+      const changed = await retickDrafts(supabase, { ...row, engine_codes: codes });
+      return c.json({
+        manual: { ...row, engine_codes: codes, engine_note: note },
+        message: `${codes.length ? `This book is now for the ${codes.join(", ")}.` : "This book is now for the whole line."} ${changed} waiting value${changed === 1 ? " was" : "s were"} placed again; approved values were not changed.`,
+      });
+    } catch (err) {
+      console.error("[maintenance-manuals] engine failed", err);
+      return c.json({ error: plain(err) }, 500);
+    }
+  });
+
+  route.post("/maintenance-manuals/:id/add-to-family", requireAuth(), async (c: Context) => {
+    const denied = assertCatalogWriteResponse(c);
+    if (denied) return denied;
+    const id = String(c.req.param("id") ?? "").trim();
+    if (!isUuid(id)) return c.json({ error: "That manual was not found." }, 404);
+    try {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+      const target = String(body.platform_id ?? "").trim();
+      if (!isUuid(target)) return c.json({ error: "Choose the family to add the document to." }, 400);
+
+      const { data: manual, error: manualError } = await supabase.from("maintenance_manual").select(MANUAL_COLUMNS).eq("id", id).maybeSingle();
+      if (manualError) throw manualError;
+      if (!manual) return c.json({ error: "That manual was not found." }, 404);
+      const row = manual as Record<string, unknown>;
+      if (String(row.status) === "rejected") return c.json({ error: "This manual was rejected, so it is not added anywhere." }, 409);
+
+      // Only a family of the same car (same make and model as its main car).
+      const siblings = await siblingFamilies(supabase, String(row.platform_id ?? ""), String(row.file_sha256 ?? ""), familiesOf(row));
+      const sibling = siblings.find((f) => f.platform_id === target);
+      if (!sibling) return c.json({ error: "That family is not the same car, so this document cannot be added to it." }, 400);
+      if (sibling.has_document) return c.json({ error: "That family already has this document." }, 409);
+
+      // One book, one check: the family is linked to this same book (no second copy, no second read).
+      const families = [...familiesOf(row), target];
+      const extra = families.filter((f) => f !== String(row.platform_id));
+      const { error: linkError } = await supabase
+        .from("maintenance_manual")
+        .update({ extra_platform_ids: extra, updated_at: new Date().toISOString() })
+        .eq("id", id);
+      if (linkError) throw linkError;
+      // A note's approved schedule rules go to the new family's cars they fit.
+      const { error: shareError } = await supabase.rpc("maintenance_manual_share_rules", { p_manual_id: id });
+      if (shareError) console.error("[maintenance-manuals] share rules after link failed", shareError);
+      // Never silent (review 12.2): a family that did not get the book's rules is named in the answer.
+      const shareProblem = shareError ? ` The book's schedule rules could not be shared with ${sibling.name || "that family"}: ${plain(shareError)}.` : "";
+
+      // Values still waiting are placed again by the one rule, across every car of the book.
+      const reticked = await retickDrafts(supabase, { ...row, extra_platform_ids: extra });
+      return c.json({
+        manual: { ...row, extra_platform_ids: extra },
+        message: `${sibling.name || "That family"} now uses this document. ${reticked} waiting value${reticked === 1 ? " was" : "s were"} ticked again for its cars; values approved before stay on the cars they were approved for.${shareProblem}`,
+      });
+    } catch (err) {
+      console.error("[maintenance-manuals] add-to-family failed", err);
+      return c.json({ error: plain(err) }, 500);
+    }
+  });
+
+  // Verified vs unverified catalogue (owner, 28 Nov 2026): the catalogue is AI placeholder data until a maker's
+  // manual stands behind it. Per car: its status, the manuals behind it and the figures they wrote.
+  route.get("/maintenance-manuals/verification", requireAuth(), async (c: Context) => {
+    const denied = assertPlatformStaffResponse(c);
+    if (denied) return denied;
+    try {
+      const ids = [...new Set(String(c.req.query("ids") ?? "").split(",").map((v) => v.trim()).filter(isUuid))].slice(0, 500);
+      if (!ids.length) return c.json({ items: {} });
+      const { data, error } = await supabase.rpc("catalog_verification", { p_ids: ids });
+      if (error) throw error;
+      const { data: counts, error: countError } = await supabase.rpc("catalog_note_rule_counts", { p_ids: ids });
+      if (countError) throw countError;
+      const noteRules = new Map(((counts ?? []) as Array<{ vehicle_catalog_id: string; note_rules: number }>).map((r) => [String(r.vehicle_catalog_id), Number(r.note_rules ?? 0)]));
+      const items: Record<string, unknown> = {};
+      for (const row of (data ?? []) as Array<{ vehicle_catalog_id: string; status: string; manuals: unknown; fields: unknown }>) {
+        items[String(row.vehicle_catalog_id)] = {
+          status: row.status,
+          manuals: row.manuals ?? [],
+          fields: row.fields ?? [],
+          note_rules: noteRules.get(String(row.vehicle_catalog_id)) ?? 0,
+        };
+      }
+      return c.json({ items });
+    } catch (err) {
+      console.error("[maintenance-manuals] verification failed", err);
+      return c.json({ error: plain(err) }, 500);
+    }
+  });
+
+  route.get("/maintenance-manuals/verification/summary", requireAuth(), async (c: Context) => {
+    const denied = assertPlatformStaffResponse(c);
+    if (denied) return denied;
+    try {
+      const { data, error } = await supabase.rpc("catalog_verification_summary");
+      if (error) throw error;
+      const row = ((data ?? []) as Array<Record<string, unknown>>)[0] ?? {};
+      return c.json({
+        models_total: Number(row.models_total ?? 0),
+        models_verified: Number(row.models_verified ?? 0),
+        versions_total: Number(row.versions_total ?? 0),
+        versions_verified: Number(row.versions_verified ?? 0),
+        versions_with_note: Number(row.versions_with_note ?? 0),
+      });
+    } catch (err) {
+      console.error("[maintenance-manuals] verification summary failed", err);
+      return c.json({ error: plain(err) }, 500);
+    }
+  });
+
+  route.get("/maintenance-manuals/schedule/:carId", requireAuth(), async (c: Context) => {
+    const denied = assertPlatformStaffResponse(c);
+    if (denied) return denied;
+    const carId = String(c.req.param("carId") ?? "").trim();
+    if (!isUuid(carId)) return c.json({ error: "That car was not found." }, 404);
+    try {
+      const { data, error } = await supabase.rpc("catalog_schedule_sources", { p_catalog_id: carId });
+      if (error) throw error;
+      return c.json({ items: data ?? [] });
+    } catch (err) {
+      console.error("[maintenance-manuals] schedule sources failed", err);
+      return c.json({ error: plain(err) }, 500);
+    }
+  });
+
+  route.post("/maintenance-manuals/:id/add-missing-vehicle", requireAuth(), async (c: Context) => {
+    const denied = assertCatalogWriteResponse(c);
+    if (denied) return denied;
+    const id = String(c.req.param("id") ?? "").trim();
+    if (!isUuid(id)) return c.json({ error: "That manual was not found." }, 404);
+    try {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+      const key = String(body.key ?? "").trim().toUpperCase();
+      const { data: manual, error: manualError } = await supabase.from("maintenance_manual").select(MANUAL_COLUMNS).eq("id", id).maybeSingle();
+      if (manualError) throw manualError;
+      if (!manual) return c.json({ error: "That manual was not found." }, 404);
+      const row = manual as Record<string, unknown>;
+      if (String(row.status) === "rejected") return c.json({ error: "This manual was rejected, so nothing is added from it." }, 409);
+
+      const proposal = (await missingVehiclesOf(supabase, row)).find((m) => m.key === key);
+      if (!proposal) return c.json({ error: "Your catalogue already has this vehicle, or the book does not describe it." }, 409);
+      if (!proposal.platform_id) return c.json({ error: "Roam could not tell which model family the vehicle belongs to." }, 409);
+
+      // 1. The new catalogue version, from the book.
+      // A vehicle created from a manual is verified from the start.
+      const carRow: Record<string, unknown> = { ...proposal.preview, platform_id: proposal.platform_id, added_from_manual_id: id };
+      // The car the book describes is sold in the book's market (market design §6, review 7.1).
+      const bookMarket = toMarket(row.market);
+      if (bookMarket) {
+        carRow.market = bookMarket;
+        carRow.market_source = "manual";
+        carRow.market_evidence = `Added from ${String(row.title ?? "the manual")}`;
+        carRow.market_set_by = catalogActorId(c);
+        carRow.market_set_at = new Date().toISOString();
+      }
+      stampCatalogProvenance(carRow, { userId: catalogActorId(c), source: "manual", isCreate: true });
+      carRow.updated_at = new Date().toISOString();
+      const { data: inserted, error: insertError } = await supabase.from("vehicle_catalog").insert(carRow).select("id").single();
+      if (insertError) throw insertError;
+      const carId = String((inserted as { id: string }).id);
+      invalidateCatalogExistenceCache(carId);
+      await supabase.rpc("apply_vehicle_catalog_links", { p_vehicle_id: carId });
+
+      // A new family for a missing drivetrain is covered by the book too.
+      if (!familiesOf(row).includes(proposal.platform_id)) {
+        const { data: fam } = await supabase.from("vehicle_platform").select("id, parent_id").eq("id", proposal.platform_id).maybeSingle();
+        const familyId = String((fam as { parent_id?: string | null; id?: string } | null)?.parent_id ?? proposal.platform_id);
+        if (!familiesOf(row).includes(familyId)) {
+          const extra = [...familiesOf(row).filter((f) => f !== String(row.platform_id)), familyId];
+          await supabase.from("maintenance_manual").update({ extra_platform_ids: extra }).eq("id", id);
+        }
+      }
+
+      // 2. The book's values that fit the new car go on it: the ones that named it, and the ones with no remark.
+      const newVersion = toSpecVersion({ ...proposal.preview, id: carId });
+      const cars = await bookCars(supabase, row);
+      const versions = [...cars.inRun.filter((car) => String(car.id) !== carId).map(toSpecVersion), newVersion];
+      const { data: specs, error: specError } = await supabase
+        .from("maintenance_manual_spec_row")
+        .select("id, kind, key, value, applies_to, status, version_ids, verified_by, draft_note")
+        .eq("manual_id", id)
+        .in("status", ["draft", "active"]);
+      if (specError) throw specError;
+      let waiting = 0;
+      let written = 0;
+      const failures: string[] = [];
+      for (const s of (specs ?? []) as Array<{ id: string; kind: string; key: string; value: unknown; applies_to: string | null; status: string; version_ids: string[] | null; verified_by: string | null; draft_note: string | null }>) {
+        const tick = placeRow({ kind: s.kind, key: s.key, appliesTo: s.applies_to, value: s.value }, versions, placeBookOf(row));
+        if (!tick.ids.includes(carId)) continue;
+        const ids = [...new Set([...(s.version_ids ?? []), carId])];
+        if (s.status === "draft") {
+          // The car the value was waiting for now exists: it is placed by the page's own words, so it is sure and
+          // its "this family has no … version" note no longer applies (other notes stay — review 7.5).
+          const kept = keptNotes(s.draft_note);
+          const settle = tick.resolved ? { confidence: "likely", draft_note: kept.length ? kept.join(" ") : null } : {};
+          const { error: e } = await supabase.from("maintenance_manual_spec_row").update({ version_ids: ids, ...settle }).eq("id", s.id).eq("status", "draft");
+          if (e) failures.push(plain(e));
+          else waiting += 1;
+          continue;
+        }
+        // Approved before: the owner already confirmed the reading, so it is written to the new car as well.
+        const { error: back } = await supabase.from("maintenance_manual_spec_row").update({ status: "draft" }).eq("id", s.id).eq("status", "active");
+        if (back) {
+          failures.push(plain(back));
+          continue;
+        }
+        const { error: approveError } = await supabase.rpc("maintenance_manual_spec_approve", {
+          p_spec_id: s.id,
+          p_version_ids: [carId],
+          p_actor: s.verified_by ?? catalogActorId(c),
+        });
+        if (approveError) {
+          await supabase.from("maintenance_manual_spec_row").update({ status: "active" }).eq("id", s.id);
+          failures.push(plain(approveError));
+          continue;
+        }
+        await supabase.from("maintenance_manual_spec_row").update({ version_ids: ids }).eq("id", s.id);
+        written += 1;
+      }
+      return c.json({
+        vehicle_id: carId,
+        failures,
+        message: `Added ${proposal.title} (built ${proposal.built}) to the catalogue. ${written} approved value${written === 1 ? " was" : "s were"} written to it${waiting ? ` and ${waiting} waiting value${waiting === 1 ? " is" : "s are"} ticked on it` : ""}.`,
+      });
+    } catch (err) {
+      console.error("[maintenance-manuals] add-missing-vehicle failed", err);
+      return c.json({ error: plain(err) }, 500);
+    }
+  });
+
   route.get("/maintenance-manuals/:id", requireAuth(), async (c: Context) => {
     const denied = assertPlatformStaffResponse(c);
     if (denied) return denied;
@@ -949,6 +2001,9 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       if (!manual) return c.json({ error: "That manual was not found." }, 404);
 
       const row = manual as Record<string, unknown>;
+      if (String(row.status) === "waiting_check" && await finishIfDone(supabase, id, null).catch(() => false)) {
+        row.status = "checked";
+      }
       const { data: platform } = await supabase
         .from("vehicle_platform")
         .select("id, code, maker, label")
@@ -966,6 +2021,10 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         .from("maintenance_task_templates")
         .select(DRAFT_COLUMNS)
         .eq("manual_id", id)
+        // A retired rule (archived) is not part of the check any more.
+        .is("archived_at", null)
+        // Copies shared with the other families the book covers are the same rules: the check lists each once.
+        .eq("platform_id", String(row.platform_id ?? ""))
         .in("status", ["draft", "needs_checking", "active"])
         .order("evidence_page", { ascending: true });
       if (draftsError) throw draftsError;
@@ -989,7 +2048,21 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       const countBy = (status: string) => pageRows.filter((p) => String(p.status) === status).length;
       const offset = Number(row.page_offset ?? 0);
       // The family's catalogue versions in plain words, for the check screen's tick boxes (DOC-10). No codes.
-      const versions = await plainFamilyVersions(supabase, String(row.platform_id ?? ""));
+      // Only the cars the book covers: its own make and model, built inside its dates (the 2019 Roomy book never
+      // offers the Sep 2020 facelift).
+      const ownCars = await plainFamilyVersions(supabase, familiesOf(row), { make: row.make, model: row.model });
+      const inRun = new Set(versionsInYears(
+        await createManualJobDb(supabase).loadVersions(familiesOf(row), {
+          make: row.make == null ? null : String(row.make),
+          model: row.model == null ? null : String(row.model),
+        }),
+        row.year_from == null ? null : Number(row.year_from),
+        row.year_to == null ? null : Number(row.year_to),
+        row.month_from == null ? null : Number(row.month_from),
+        row.month_to == null ? null : Number(row.month_to),
+      ).map((v) => v.id));
+      const versions = ownCars.filter((v) => inRun.has(v.id));
+      const siblings = await siblingFamilies(supabase, String(row.platform_id ?? ""), String(row.file_sha256 ?? ""), familiesOf(row)).catch(() => []);
       const listedPages = Array.isArray(row.pages)
         ? (row.pages as unknown[]).map((p) => Number(p)).filter((p) => Number.isInteger(p) && p >= 1)
         : [];
@@ -1030,6 +2103,16 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         },
         platform: platform ?? null,
         versions,
+        sibling_families: siblings,
+        missing_vehicles: await missingVehiclesOf(supabase, row).catch((err) => {
+          console.error("[maintenance-manuals] missing vehicles failed", err);
+          return [];
+        }),
+        // Per waiting value: the cars a NEWER edition already gives this figure for (they are not offered).
+        superseded: await supersededOf(supabase, id).catch((err) => {
+          console.error("[maintenance-manuals] superseded failed", err);
+          return {};
+        }),
         progress: {
           page_from: pageFrom,
           page_to: pageTo,
@@ -1562,6 +2645,8 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
           return c.json({ error: "Tick at least one version this value applies to." }, 400);
         }
         patch.version_ids = ids;
+        // The owner chose these cars: the placement rule never re-places this value again (retickDrafts skips it).
+        patch.confidence = "confirmed";
       }
 
       if (body.draft_note !== undefined) {
@@ -1634,6 +2719,8 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         .select(SPEC_COLUMNS)
         .eq("id", specId)
         .maybeSingle();
+      const ownerManual = (refreshed as { manual_id?: string } | null)?.manual_id;
+      if (ownerManual) await finishIfDone(supabase, ownerManual, catalogActorId(c)).catch(() => false);
 
       return c.json({
         approved: rows.length,
@@ -1661,10 +2748,14 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
     try {
       const { data: manual } = await supabase
         .from("maintenance_manual")
-        .select("id, title")
+        .select(MANUAL_COLUMNS)
         .eq("id", id)
         .maybeSingle();
       if (!manual) return c.json({ error: "That manual was not found." }, 404);
+
+      // Never trust ticks stored by an older rule: every waiting value is placed again by the one rule first, so a
+      // value Roam cannot prove (wrong engine, unknown engine, unplaceable remark) has no car and is left alone.
+      await retickDrafts(supabase, manual as Record<string, unknown>);
 
       const { data: drafts, error: draftError } = await supabase
         .from("maintenance_manual_spec_row")
@@ -1673,7 +2764,13 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         .eq("status", "draft");
       if (draftError) throw draftError;
 
-      const all = (drafts ?? []) as Array<Record<string, unknown>>;
+      // Cars a newer edition already covers are left out, so "approve all" never asks for a refused write.
+      const superseded = await supersededOf(supabase, id);
+      const all = ((drafts ?? []) as Array<Record<string, unknown>>).map((row) => {
+        const newer = superseded[String(row.id)];
+        if (!newer || !Array.isArray(row.version_ids)) return row;
+        return { ...row, version_ids: (row.version_ids as string[]).filter((car) => !newer.cars.includes(car)) };
+      });
       const ready = all.filter(
         (row) =>
           String(row.confidence ?? "") !== "uncertain" &&
@@ -1705,6 +2802,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         else approved += 1;
       }
 
+      await finishIfDone(supabase, id, catalogActorId(c)).catch(() => false);
       const messages = [`${approved} value${approved === 1 ? "" : "s"} written.`];
       if (skipped) messages.push(`${skipped} left for a person.`);
       if (failures.length) messages.push(`${failures.length} could not be written: ${failures[0]}`);
@@ -1757,6 +2855,8 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         .eq("id", specId)
         .maybeSingle();
 
+      const ownerOfRejected = (refreshed as { manual_id?: string } | null)?.manual_id;
+      if (ownerOfRejected) await finishIfDone(supabase, ownerOfRejected, catalogActorId(c)).catch(() => false);
       return c.json({ spec: refreshed ?? null, message: "Value rejected." });
     } catch (err) {
       console.error("[maintenance-manual-spec-rows] reject failed", err);

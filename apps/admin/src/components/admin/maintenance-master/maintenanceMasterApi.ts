@@ -122,22 +122,6 @@ export async function fetchAllMaintenanceCategories(token: string) {
   return fetchMaintenanceCategories(token);
 }
 
-export async function fetchGlobalPackages(token: string) {
-  const res = await fetch(`${OPS}/admin/maintenance-templates/global`, { headers: headers(token, false) });
-  if (!res.ok) throw new Error(await parseErr(res));
-  const body = (await res.json()) as { items?: Record<string, unknown>[] };
-  return (body.items || []).filter((t) => !t.component_id);
-}
-
-export async function fetchPackageCategories(token: string, templateId: string) {
-  const res = await fetch(`${OPS}/admin/maintenance-templates/${templateId}/categories`, {
-    headers: headers(token, false),
-  });
-  if (!res.ok) throw new Error(await parseErr(res));
-  const body = (await res.json()) as { items?: Record<string, unknown>[] };
-  return body.items || [];
-}
-
 export async function fetchReviewList(token: string) {
   const res = await fetch(`${OPS}/admin/maintenance/review-list`, { headers: headers(token, false) });
   if (!res.ok) throw new Error(await parseErr(res));

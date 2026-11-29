@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"on-primary":"#ffffff","surface-container":"#f0ebff","on-secondary":"#ffffff","error":"#ba1a1a","inverse-on-surface":"#f3eeff","surface-container-highest":"#e3dfff","primary":"#5427e6","tertiary-fixed":"#ffdad2","surface-container-lowest":"#ffffff","surface-container-low":"#f6f2ff","error-container":"#ffdad6","inverse-surface":"#2f2d4d","primary-container":"#6d4aff","inverse-primary":"#c9bfff","on-error-container":"#93000a","on-tertiary-container":"#ffede9","outline":"#797588","on-primary-fixed":"#1b0063","surface-tint":"#5d36ef","on-error":"#ffffff","secondary-fixed":"#f0dbff","surface-variant":"#e3dfff","outline-variant":"#c9c4d9","surface":"#fcf8ff","background":"#fcf8ff","surface-dim":"#dad6ff","tertiary":"#9a3016","secondary-container":"#9c48ea","secondary":"#8127cf","on-tertiary-fixed":"#3c0700","on-primary-container":"#f4eeff","on-secondary-container":"#fffbff","on-surface-variant":"#484556","on-tertiary-fixed-variant":"#862208","surface-container-high":"#e9e5ff","on-surface":"#1a1837","secondary-fixed-dim":"#ddb7ff","surface-bright":"#fcf8ff","tertiary-fixed-dim":"#ffb4a2","on-primary-fixed-variant":"#4500d8","primary-fixed-dim":"#c9bfff","on-secondary-fixed-variant":"#6900b3","primary-fixed":"#e5deff","tertiary-container":"#bb482b","on-secondary-fixed":"#2c0051","on-background":"#1a1837","on-tertiary":"#ffffff"},borderRadius:{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},spacing:{"space-md":"1rem","space-xs":"0.25rem","margin":"2.5rem","margin-compact":"1.5rem","space-sm":"0.5rem","gutter-shelf":"2rem","space-lg":"1.5rem","space-xl":"2.25rem","gutter":"1.5rem"},fontFamily:{"label-sm":["Plus Jakarta Sans"],"headline-hero":["Plus Jakarta Sans"],"label-badge":["Plus Jakarta Sans"],"headline-lg":["Plus Jakarta Sans"],"body-default":["Inter"],"body-sm":["Inter"],"headline-section":["Plus Jakarta Sans"],"label-md":["Plus Jakarta Sans"],"body-lg":["Inter"],"headline-card":["Plus Jakarta Sans"]},fontSize:{"label-sm":["12px",{lineHeight:"16px",letterSpacing:"0.03em",fontWeight:"700"}],"headline-hero":["40px",{lineHeight:"48px",letterSpacing:"-0.03em",fontWeight:"800"}],"label-badge":["11px",{lineHeight:"14px",letterSpacing:"0.04em",fontWeight:"700"}],"headline-lg":["28px",{lineHeight:"36px",letterSpacing:"-0.02em",fontWeight:"700"}],"body-default":["15px",{lineHeight:"22px",fontWeight:"400"}],"body-sm":["13px",{lineHeight:"18px",fontWeight:"400"}],"headline-section":["22px",{lineHeight:"28px",letterSpacing:"-0.015em",fontWeight:"700"}],"label-md":["14px",{lineHeight:"20px",letterSpacing:"0.01em",fontWeight:"600"}],"body-lg":["16px",{lineHeight:"24px",fontWeight:"400"}],"headline-card":["17px",{lineHeight:"24px",letterSpacing:"-0.01em",fontWeight:"700"}]}}}}</script></head><body class="bg-surface font-body-default text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed"><div class="fixed inset-0 pointer-events-none -z-10 overflow-hidden"><div class="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-primary-fixed-dim/40 blur-3xl"></div><div class="absolute top-1/4 right-0 w-[500px] h-[500px] rounded-full bg-tertiary-fixed/30 blur-3xl"></div><div class="absolute -bottom-24 left-1/3 w-[600px] h-[600px] rounded-full bg-secondary-fixed/40 blur-3xl"></div></div><aside class="fixed left-6 top-6 bottom-6 w-64 bg-inverse-surface text-inverse-on-surface rounded-xl z-50 flex flex-col shadow-[0_20px_40px_-12px_rgba(109,74,255,0.18)] overflow-hidden"><div class="p-space-lg bg-inverse-surface/80 flex items-center gap-3"><div class="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center shadow-lg shadow-primary/30"><span class="material-symbols-outlined text-on-primary-container text-[22px]">directions_car</span></div><div class="flex flex-col"><span class="font-headline-card text-headline-card leading-none text-inverse-on-surface tracking-tight">Dominion</span><span class="font-label-badge text-label-badge text-outline-variant tracking-wider uppercase mt-1">Automotive Core</span></div></div><div class="flex-1 overflow-y-auto px-space-sm py-space-sm space-y-space-md"><div class="space-y-space-xs"><p class="px-space-sm font-label-badge text-label-badge uppercase tracking-wider text-outline-variant">Master Data</p><nav class="space-y-1" data-active-classes="bg-primary-container text-on-primary-container font-label-md text-label-md rounded-lg shadow-md shadow-primary/20"><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-outline-variant hover:bg-surface-variant/10 hover:text-inverse-on-surface transition-all font-label-md text-label-md" data-path="overview" href="#"><span class="material-symbols-outlined text-[18px]">space_dashboard</span><span>Overview</span></a><a aria-current="page" class="flex items-center gap-3 px-space-sm py-2 transition-all bg-primary-container text-on-primary-container font-label-md text-label-md rounded-lg shadow-md shadow-primary/20" data-path="vehicles" href="#"><span class="material-symbols-outlined text-[18px]">commute</span><span>Vehicles</span></a><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-outline-variant hover:bg-surface-variant/10 hover:text-inverse-on-surface transition-all font-label-md text-label-md" data-path="places-and-maps" href="#"><span class="material-symbols-outlined text-[18px]">map</span><span>Places and Maps</span></a><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-outline-variant hover:bg-surface-variant/10 hover:text-inverse-on-surface transition-all font-label-md text-label-md" data-path="fuel" href="#"><span class="material-symbols-outlined text-[18px]">local_gas_station</span><span>Fuel</span></a><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-outline-variant hover:bg-surface-variant/10 hover:text-inverse-on-surface transition-all font-label-md text-label-md" data-path="tolls" href="#"><span class="material-symbols-outlined text-[18px]">toll</span><span>Tolls</span></a><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-outline-variant hover:bg-surface-variant/10 hover:text-inverse-on-surface transition-all font-label-md text-label-md" data-path="tax-and-vendors" href="#"><span class="material-symbols-outlined text-[18px]">receipt_long</span><span>Tax and Vendors</span></a></nav></div><div class="space-y-space-xs"><p class="px-space-sm font-label-badge text-label-badge uppercase tracking-wider text-outline-variant">Engines</p><nav class="space-y-1" data-active-classes="bg-primary-container text-on-primary-container font-label-md text-label-md rounded-lg shadow-md shadow-primary/20"><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-outline-variant hover:bg-surface-variant/10 hover:text-inverse-on-surface transition-all font-label-md text-label-md" data-path="fuel-brain" href="#"><span class="material-symbols-outlined text-[18px]">memory</span><span>Fuel Brain</span></a><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-outline-variant hover:bg-surface-variant/10 hover:text-inverse-on-surface transition-all font-label-md text-label-md" data-path="toll-brain" href="#"><span class="material-symbols-outlined text-[18px]">psychology</span><span>Toll Brain</span></a><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-outline-variant hover:bg-surface-variant/10 hover:text-inverse-on-surface transition-all font-label-md text-label-md" data-path="matching-brain" href="#"><span class="material-symbols-outlined text-[18px]">hub</span><span>Matching Brain</span></a></nav></div><div class="space-y-space-xs"><p class="px-space-sm font-label-badge text-label-badge uppercase tracking-wider text-outline-variant">Distribution</p><nav class="space-y-1" data-active-classes="bg-primary-container text-on-primary-container font-label-md text-label-md rounded-lg shadow-md shadow-primary/20"><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-outline-variant hover:bg-surface-variant/10 hover:text-inverse-on-surface transition-all font-label-md text-label-md" data-path="apps" href="#"><span class="material-symbols-outlined text-[18px]">apps</span><span>Apps</span></a><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-outline-variant hover:bg-surface-variant/10 hover:text-inverse-on-surface transition-all font-label-md text-label-md" data-path="data-api" href="#"><span class="material-symbols-outlined text-[18px]">api</span><span>Data API</span></a><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-outline-variant hover:bg-surface-variant/10 hover:text-inverse-on-surface transition-all font-label-md text-label-md" data-path="change-requests" href="#"><span class="material-symbols-outlined text-[18px]">sync_alt</span><span>Change requests</span></a></nav></div><div class="space-y-space-xs"><p class="px-space-sm font-label-badge text-label-badge uppercase tracking-wider text-outline-variant">Platform</p><nav class="space-y-1" data-active-classes="bg-primary-container text-on-primary-container font-label-md text-label-md rounded-lg shadow-md shadow-primary/20"><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-outline-variant hover:bg-surface-variant/10 hover:text-inverse-on-surface transition-all font-label-md text-label-md" data-path="staff-and-roles" href="#"><span class="material-symbols-outlined text-[18px]">badge</span><span>Staff and roles</span></a><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-outline-variant hover:bg-surface-variant/10 hover:text-inverse-on-surface transition-all font-label-md text-label-md" data-path="activity-log" href="#"><span class="material-symbols-outlined text-[18px]">history_edu</span><span>Activity log</span></a><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-outline-variant hover:bg-surface-variant/10 hover:text-inverse-on-surface transition-all font-label-md text-label-md" data-path="platform-ops" href="#"><span class="material-symbols-outlined text-[18px]">terminal</span><span>Platform Ops</span></a><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-outline-variant hover:bg-surface-variant/10 hover:text-inverse-on-surface transition-all font-label-md text-label-md" data-path="global-settings" href="#"><span class="material-symbols-outlined text-[18px]">settings</span><span>Global settings</span></a></nav></div><div class="space-y-space-xs"><p class="px-space-sm font-label-badge text-label-badge uppercase tracking-wider text-outline-variant">Back Office</p><nav class="space-y-1" data-active-classes="bg-primary-container text-on-primary-container font-label-md text-label-md rounded-lg shadow-md shadow-primary/20"><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-outline-variant hover:bg-surface-variant/10 hover:text-inverse-on-surface transition-all font-label-md text-label-md" data-path="gct-registrations" href="#"><span class="material-symbols-outlined text-[18px]">assignment</span><span>GCT registrations</span></a><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-outline-variant hover:bg-surface-variant/10 hover:text-inverse-on-surface transition-all font-label-md text-label-md" data-path="ledger" href="#"><span class="material-symbols-outlined text-[18px]">account_balance</span><span>Ledger</span></a><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-outline-variant hover:bg-surface-variant/10 hover:text-inverse-on-surface transition-all font-label-md text-label-md" data-path="remittance" href="#"><span class="material-symbols-outlined text-[18px]">payments</span><span>Remittance</span></a></nav></div></div><div class="p-space-sm bg-inverse-surface/60"><div class="flex items-center justify-between px-space-sm py-2 text-outline-variant"><span class="font-label-badge text-label-badge">DOMINION v2.4</span><span class="w-2 h-2 rounded-full bg-primary-container"></span></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface/75 backdrop-blur-xl z-40 shadow-[0_1px_8px_rgba(0,0,0,0.04)] px-8 flex items-center justify-between"><div class="flex items-center gap-4 flex-1 max-w-xl"><div class="relative w-full"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-primary text-[20px]">search</span><input class="w-full h-10 pl-10 pr-4 rounded-full bg-surface-container-lowest/80 border-none font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/20 shadow-sm transition-all" placeholder="Search entities, engines, routes…" type="text"/></div></div><div class="flex items-center gap-4"><button class="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">dark_mode</span></button><button class="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span></button><div class="h-6 w-px bg-outline-variant/40 mx-1"></div><div class="flex items-center gap-3 pl-2"><div class="flex flex-col text-right"><span class="font-label-md text-label-md text-on-surface leading-tight">Deeki T</span><span class="font-label-badge text-label-badge text-on-surface-variant">Owner · DT</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="relative pt-16 min-h-screen bg-transparent px-8 pb-12"><div class="flex flex-col w-full space-y-space-xl">
+<!-- 1. HERO GLASS PANEL -->
+<section class="relative w-full rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] shadow-[0_20px_40px_-12px_rgba(109,74,255,0.14)] p-8 lg:p-10 overflow-hidden">
+<!-- Atmospheric Ambient Glows Inside Hero Container -->
+<div class="absolute -right-16 -top-24 w-96 h-96 rounded-full bg-secondary-fixed/40 blur-3xl pointer-events-none -z-10"></div>
+<div class="absolute right-1/3 -bottom-20 w-80 h-80 rounded-full bg-tertiary-fixed/30 blur-3xl pointer-events-none -z-10"></div>
+<div class="flex flex-col lg:flex-row items-center justify-between gap-8">
+<!-- Left Content -->
+<div class="flex-1 max-w-2xl space-y-4">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-badge text-label-badge uppercase tracking-wider">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+          Central Vehicular Repository
+        </div>
+<h1 class="font-headline-hero text-headline-hero text-on-surface tracking-tight">
+          Your car library
+        </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-xl">
+          Every car maker and model in your catalogue. Add an owner’s manual or maintenance note once, and every car of that model uses it.
+        </p>
+<div class="pt-2">
+<button class="inline-flex items-center justify-center gap-2.5 h-12 px-6 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-md text-label-md shadow-[0_8px_24px_-4px_rgba(109,74,255,0.40)] hover:shadow-[0_12px_28px_-4px_rgba(109,74,255,0.50)] transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>Add a document</span>
+</button>
+</div>
+</div>
+<!-- Right Graphic: 3D Bookcase Spines -->
+<div class="w-full lg:w-80 h-64 rounded-2xl bg-surface-container-low/70 backdrop-blur-md p-5 flex flex-col justify-between shadow-inner relative select-none">
+<div class="flex items-center justify-between">
+<span class="font-label-badge text-label-badge text-outline uppercase tracking-widest">Archive Shelves</span>
+<div class="flex gap-1">
+<span class="w-2 h-2 rounded-full bg-primary-container/40"></span>
+<span class="w-2 h-2 rounded-full bg-tertiary-container/40"></span>
+<span class="w-2 h-2 rounded-full bg-secondary-container/40"></span>
+</div>
+</div>
+<!-- Shelf Row 1 -->
+<div class="relative">
+<div class="flex items-end gap-2.5 h-14 pb-1 pl-2">
+<!-- Coral Book -->
+<div class="w-5 h-12 rounded-t-sm bg-gradient-to-r from-tertiary to-tertiary-container shadow-[2px_4px_8px_rgba(0,0,0,0.15)] flex flex-col justify-end p-0.5">
+<div class="w-full h-1 bg-white/40 mb-1"></div>
+</div>
+<!-- Lilac Active Book -->
+<div class="w-6 h-14 rounded-t-sm bg-gradient-to-r from-primary-container to-secondary-container shadow-[2px_4px_8px_rgba(0,0,0,0.18)] flex flex-col justify-end p-0.5">
+<div class="w-full h-1.5 bg-white/50 mb-1.5"></div>
+</div>
+<!-- Teal Book -->
+<div class="w-4 h-11 rounded-t-sm bg-gradient-to-r from-teal-600 to-teal-400 shadow-[2px_4px_8px_rgba(0,0,0,0.12)]"></div>
+<!-- Pink Book -->
+<div class="w-5 h-13 rounded-t-sm bg-gradient-to-r from-pink-500 to-rose-400 shadow-[2px_4px_8px_rgba(0,0,0,0.14)]"></div>
+<!-- Dashed Lilac (Empty slot) -->
+<div class="w-6 h-12 rounded-t-sm bg-surface-container-high/60 flex items-center justify-center">
+<span class="w-1.5 h-1.5 rounded-full bg-outline-variant"></span>
+</div>
+<!-- Dashed Empty slot -->
+<div class="w-5 h-12 rounded-t-sm bg-surface-container-high/40"></div>
+</div>
+<!-- Shelf Board -->
+<div class="w-full h-2 rounded-full bg-surface-container-highest shadow-sm"></div>
+</div>
+<!-- Shelf Row 2 -->
+<div class="relative">
+<div class="flex items-end gap-2.5 h-14 pb-1 pl-2">
+<!-- Blue Book -->
+<div class="w-5 h-13 rounded-t-sm bg-gradient-to-r from-blue-600 to-cyan-400 shadow-[2px_4px_8px_rgba(0,0,0,0.15)]"></div>
+<!-- Coral Book -->
+<div class="w-6 h-11 rounded-t-sm bg-gradient-to-r from-tertiary-container to-amber-500 shadow-[2px_4px_8px_rgba(0,0,0,0.14)] flex flex-col justify-end p-0.5">
+<div class="w-full h-1 bg-white/40 mb-1"></div>
+</div>
+<!-- Empty slot -->
+<div class="w-6 h-12 rounded-t-sm bg-surface-container-high/50 flex items-center justify-center">
+<span class="w-1.5 h-1.5 rounded-full bg-outline-variant"></span>
+</div>
+<!-- Lilac Spine -->
+<div class="w-4 h-14 rounded-t-sm bg-gradient-to-r from-primary to-secondary shadow-[2px_4px_8px_rgba(0,0,0,0.18)]"></div>
+<!-- Cyan Book -->
+<div class="w-5 h-12 rounded-t-sm bg-gradient-to-r from-cyan-600 to-teal-300 shadow-[2px_4px_8px_rgba(0,0,0,0.12)]"></div>
+</div>
+<!-- Shelf Board -->
+<div class="w-full h-2 rounded-full bg-surface-container-highest shadow-sm"></div>
+</div>
+</div>
+</div>
+</section>
+<!-- 2. LIBRARY FILL PROGRESS PANEL -->
+<section class="w-full rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] shadow-[0_20px_40px_-12px_rgba(109,74,255,0.10)] p-6 lg:p-7 space-y-4">
+<div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">auto_stories</span>
+</div>
+<h2 class="font-headline-card text-headline-card text-on-surface">
+          2 of 1,225 models have a document
+        </h2>
+</div>
+<!-- Inline Metric Stats -->
+<div class="flex items-center gap-3 text-on-surface-variant font-label-md text-label-md">
+<span class="font-semibold text-on-surface">119 makers</span>
+<span class="w-1 h-1 rounded-full bg-outline-variant"></span>
+<span class="font-semibold text-on-surface">1,225 models</span>
+<span class="w-1 h-1 rounded-full bg-outline-variant"></span>
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-label-badge font-bold">4 documents</span>
+</div>
+</div>
+<!-- Full-width Progress Bar -->
+<div class="w-full h-3 rounded-full bg-surface-container-high overflow-hidden flex items-center p-0.5">
+<!-- 0.16% filled portion with vibrant violet glow -->
+<div class="h-full w-[2.8%] min-w-[14px] rounded-full bg-gradient-to-r from-primary to-secondary shadow-[0_0_12px_rgba(109,74,255,0.8)]"></div>
+<!-- Remaining 99.8% faint lilac bar with micro pattern -->
+<div class="h-full flex-1 ml-1 rounded-full bg-surface-container opacity-60"></div>
+</div>
+</section>
+<!-- 3. FOUR BRIGHT STAT TILES -->
+<section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+<!-- Tile 1 -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] p-5 flex flex-col justify-between h-40">
+<div class="flex items-start justify-between">
+<div class="space-y-1">
+<span class="font-headline-hero text-[30px] leading-tight text-on-surface">2</span>
+<p class="font-label-md text-label-md text-on-surface">models with a document</p>
+</div>
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-primary-fixed to-secondary-fixed flex items-center justify-center text-primary shadow-sm">
+<span class="material-symbols-outlined text-[22px]">menu_book</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">
+        Toyota C-HR, Toyota Roomy
+      </p>
+</div>
+<!-- Tile 2 -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] p-5 flex flex-col justify-between h-40">
+<div class="flex items-start justify-between">
+<div class="space-y-1">
+<span class="font-headline-hero text-[30px] leading-tight text-on-surface">1</span>
+<p class="font-label-md text-label-md text-on-surface">being read</p>
+</div>
+<div class="w-11 h-11 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shadow-sm">
+<span class="material-symbols-outlined text-[22px] animate-spin" style="animation-duration: 4s;">sync</span>
+</div>
+</div>
+<div class="space-y-2">
+<div class="w-full h-1.5 rounded-full bg-blue-100 overflow-hidden">
+<div class="w-2/3 h-full bg-blue-500 rounded-full shadow-[0_0_8px_#3b82f6]"></div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">
+          Toyota C-HR owner's manual
+        </p>
+</div>
+</div>
+<!-- Tile 3 -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] p-5 flex flex-col justify-between h-40 relative">
+<div class="flex items-start justify-between">
+<div class="space-y-1">
+<span class="font-headline-hero text-[30px] leading-tight text-on-surface">2</span>
+<p class="font-label-md text-label-md text-on-surface">waiting for you</p>
+</div>
+<div class="w-11 h-11 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 shadow-[0_0_16px_rgba(255,176,32,0.35)]">
+<span class="material-symbols-outlined text-[22px]">pending_actions</span>
+</div>
+</div>
+<div class="flex items-center justify-between gap-2">
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">
+          Toyota Roomy 2019 &amp; 2021
+        </p>
+<button class="shrink-0 px-3 py-1 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-label-badge text-label-badge transition-colors shadow-sm cursor-pointer" type="button">
+          Show them
+        </button>
+</div>
+</div>
+<!-- Tile 4 -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] p-5 flex flex-col justify-between h-40">
+<div class="flex items-start justify-between">
+<div class="space-y-1">
+<span class="font-headline-hero text-[30px] leading-tight text-on-surface">1,199</span>
+<p class="font-label-md text-label-md text-on-surface">on Roam policy</p>
+</div>
+<div class="w-11 h-11 rounded-full bg-surface-container-high flex items-center justify-center text-outline shadow-sm">
+<span class="material-symbols-outlined text-[22px]">verified_user</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">
+        No document yet. Roam's own rule is used.
+      </p>
+</div>
+</section>
+<!-- 4. CONTINUE WHERE YOU LEFT OFF SECTION -->
+<section class="space-y-4">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-[0_0_8px_#f59e0b] animate-ping"></span>
+<h3 class="font-headline-section text-headline-section text-on-surface">
+        Continue where you left off
+      </h3>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+<!-- Card 1 -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] shadow-[0_20px_40px_-12px_rgba(109,74,255,0.12)] p-5 flex items-center gap-5 group hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.22)] transition-all">
+<!-- 3D Book Cover Miniature -->
+<div class="relative w-20 h-28 rounded-lg overflow-hidden shrink-0 shadow-[6px_10px_20px_rgba(29,27,58,0.25)] bg-gradient-to-br from-tertiary-container to-amber-600 flex flex-col justify-between p-2 transform group-hover:scale-105 group-hover:-rotate-1 transition-transform">
+<!-- Book Spine Ridge Illusion -->
+<div class="absolute left-0 top-0 bottom-0 w-3 bg-gradient-to-r from-black/25 via-white/20 to-transparent"></div>
+<div class="absolute inset-0 bg-gradient-to-br from-white/30 via-transparent to-transparent pointer-events-none"></div>
+<span class="font-label-badge text-[9px] uppercase tracking-wider text-white/90 pl-2">Toyota</span>
+<div class="pl-2">
+<p class="font-headline-card text-[11px] leading-tight text-white font-bold">ROOMY</p>
+<span class="font-label-badge text-[9px] text-white/70">2019</span>
+</div>
+</div>
+<div class="flex-1 min-w-0 space-y-2">
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#fff3d6] text-[#b45309] font-label-badge text-label-badge font-bold">
+<span class="w-1.5 h-1.5 rounded-full bg-[#b45309]"></span>
+              Waiting for you
+            </span>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface truncate">
+            Toyota Roomy 2019 owner's manual
+          </h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            8 pages indexed · spec review needed
+          </p>
+<div class="pt-1">
+<button class="inline-flex items-center gap-2 h-9 px-4 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-md text-label-md shadow-sm hover:shadow-[0_6px_16px_rgba(109,74,255,0.35)] transition-all cursor-pointer" type="button">
+<span>Check specs</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] shadow-[0_20px_40px_-12px_rgba(109,74,255,0.12)] p-5 flex items-center gap-5 group hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.22)] transition-all">
+<!-- 3D Book Cover Miniature -->
+<div class="relative w-20 h-28 rounded-lg overflow-hidden shrink-0 shadow-[6px_10px_20px_rgba(29,27,58,0.25)] bg-gradient-to-br from-tertiary-container to-rose-600 flex flex-col justify-between p-2 transform group-hover:scale-105 group-hover:-rotate-1 transition-transform">
+<!-- Book Spine Ridge Illusion -->
+<div class="absolute left-0 top-0 bottom-0 w-3 bg-gradient-to-r from-black/25 via-white/20 to-transparent"></div>
+<div class="absolute inset-0 bg-gradient-to-br from-white/30 via-transparent to-transparent pointer-events-none"></div>
+<span class="font-label-badge text-[9px] uppercase tracking-wider text-white/90 pl-2">Toyota</span>
+<div class="pl-2">
+<p class="font-headline-card text-[11px] leading-tight text-white font-bold">ROOMY</p>
+<span class="font-label-badge text-[9px] text-white/70">2021</span>
+</div>
+</div>
+<div class="flex-1 min-w-0 space-y-2">
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#fff3d6] text-[#b45309] font-label-badge text-label-badge font-bold">
+<span class="w-1.5 h-1.5 rounded-full bg-[#b45309]"></span>
+              Waiting for you
+            </span>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface truncate">
+            Toyota Roomy 2021 owner's manual
+          </h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            37 specs found · approval required
+          </p>
+<div class="pt-1">
+<button class="inline-flex items-center gap-2 h-9 px-4 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-md text-label-md shadow-sm hover:shadow-[0_6px_16px_rgba(109,74,255,0.35)] transition-all cursor-pointer" type="button">
+<span>Check specs</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 5. TOOLBAR GLASS BAR -->
+<section class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] p-4 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-4">
+<!-- Search Bar -->
+<div class="relative flex-1 min-w-[280px]">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-primary text-[22px]">search</span>
+<input class="w-full h-11 pl-11 pr-4 rounded-full bg-surface-container-low font-body-default text-body-default text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary shadow-sm transition-all" placeholder="Search a maker or model…" type="text"/>
+</div>
+<!-- Filter Elements Container -->
+<div class="flex flex-wrap items-center gap-3">
+<!-- Status View Pills -->
+<div class="flex items-center gap-1 bg-surface-container-low p-1 rounded-full">
+<button class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-primary to-secondary text-on-primary font-label-md text-label-md shadow-sm cursor-pointer" type="button">
+          All <span class="text-[11px] opacity-80">(the library)</span>
+</button>
+<button class="px-3 py-1.5 rounded-full hover:bg-surface-container-high text-on-surface-variant font-label-md text-label-md transition-colors cursor-pointer flex items-center gap-1.5" type="button">
+<span>Waiting for you</span>
+<span class="px-1.5 py-0.2 rounded-full bg-amber-100 text-[#b45309] font-label-badge text-label-badge font-bold">2</span>
+</button>
+<button class="px-3 py-1.5 rounded-full hover:bg-surface-container-high text-on-surface-variant font-label-md text-label-md transition-colors cursor-pointer flex items-center gap-1.5" type="button">
+<span>Reading</span>
+<span class="px-1.5 py-0.2 rounded-full bg-blue-100 text-blue-700 font-label-badge text-label-badge font-bold">1</span>
+</button>
+<button class="px-3 py-1.5 rounded-full hover:bg-surface-container-high text-on-surface-variant font-label-md text-label-md transition-colors cursor-pointer flex items-center gap-1.5" type="button">
+<span>Checked</span>
+<span class="px-1.5 py-0.2 rounded-full bg-[#dcfce7] text-[#047857] font-label-badge text-label-badge font-bold">1</span>
+</button>
+</div>
+<!-- Kind Switch -->
+<div class="flex items-center bg-surface-container-low p-1 rounded-full">
+<button class="px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface font-label-badge text-label-badge shadow-sm cursor-pointer" type="button">All kinds</button>
+<button class="px-3 py-1 rounded-full text-on-surface-variant hover:text-on-surface font-label-badge text-label-badge transition-colors cursor-pointer" type="button">Owner's manuals</button>
+<button class="px-3 py-1 rounded-full text-on-surface-variant hover:text-on-surface font-label-badge text-label-badge transition-colors cursor-pointer" type="button">Maintenance notes</button>
+</div>
+<!-- Sort Dropdown Button -->
+<button class="flex items-center gap-2 h-10 px-4 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md transition-colors cursor-pointer" type="button">
+<span>Sort: Most models</span>
+<span class="material-symbols-outlined text-[18px]">expand_more</span>
+</button>
+</div>
+</section>
+<!-- 6. A–Z BAR -->
+<section class="w-full rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] shadow-[0_20px_40px_-12px_rgba(109,74,255,0.06)] px-4 py-3 overflow-x-auto">
+<div class="flex items-center justify-between min-w-[720px] gap-1">
+<!-- Letters with Makers (Active) vs Translucent -->
+<!-- A -->
+<button class="w-8 h-8 rounded-full bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container text-on-surface font-label-badge text-label-badge flex items-center justify-center transition-colors" type="button">A</button>
+<!-- B -->
+<button class="w-8 h-8 rounded-full bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container text-on-surface font-label-badge text-label-badge flex items-center justify-center transition-colors" type="button">B</button>
+<!-- C -->
+<button class="w-8 h-8 rounded-full bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container text-on-surface font-label-badge text-label-badge flex items-center justify-center transition-colors" type="button">C</button>
+<!-- D -->
+<button class="w-8 h-8 rounded-full bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container text-on-surface font-label-badge text-label-badge flex items-center justify-center transition-colors" type="button">D</button>
+<!-- E -->
+<button class="w-8 h-8 rounded-full text-outline-variant/40 font-label-badge text-label-badge flex items-center justify-center cursor-default" type="button">E</button>
+<!-- F -->
+<button class="w-8 h-8 rounded-full bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container text-on-surface font-label-badge text-label-badge flex items-center justify-center transition-colors" type="button">F</button>
+<!-- G -->
+<button class="w-8 h-8 rounded-full text-outline-variant/40 font-label-badge text-label-badge flex items-center justify-center cursor-default" type="button">G</button>
+<!-- H -->
+<button class="w-8 h-8 rounded-full bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container text-on-surface font-label-badge text-label-badge flex items-center justify-center transition-colors" type="button">H</button>
+<!-- I -->
+<button class="w-8 h-8 rounded-full bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container text-on-surface font-label-badge text-label-badge flex items-center justify-center transition-colors" type="button">I</button>
+<!-- J -->
+<button class="w-8 h-8 rounded-full text-outline-variant/40 font-label-badge text-label-badge flex items-center justify-center cursor-default" type="button">J</button>
+<!-- K -->
+<button class="w-8 h-8 rounded-full bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container text-on-surface font-label-badge text-label-badge flex items-center justify-center transition-colors" type="button">K</button>
+<!-- L -->
+<button class="w-8 h-8 rounded-full bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container text-on-surface font-label-badge text-label-badge flex items-center justify-center transition-colors" type="button">L</button>
+<!-- M -->
+<button class="w-8 h-8 rounded-full bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container text-on-surface font-label-badge text-label-badge flex items-center justify-center transition-colors" type="button">M</button>
+<!-- N -->
+<button class="w-8 h-8 rounded-full bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container text-on-surface font-label-badge text-label-badge flex items-center justify-center transition-colors" type="button">N</button>
+<!-- O -->
+<button class="w-8 h-8 rounded-full text-outline-variant/40 font-label-badge text-label-badge flex items-center justify-center cursor-default" type="button">O</button>
+<!-- P -->
+<button class="w-8 h-8 rounded-full bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container text-on-surface font-label-badge text-label-badge flex items-center justify-center transition-colors" type="button">P</button>
+<!-- Q -->
+<button class="w-8 h-8 rounded-full text-outline-variant/40 font-label-badge text-label-badge flex items-center justify-center cursor-default" type="button">Q</button>
+<!-- R -->
+<button class="w-8 h-8 rounded-full text-outline-variant/40 font-label-badge text-label-badge flex items-center justify-center cursor-default" type="button">R</button>
+<!-- S -->
+<button class="w-8 h-8 rounded-full bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container text-on-surface font-label-badge text-label-badge flex items-center justify-center transition-colors" type="button">S</button>
+<!-- T -->
+<button class="w-8 h-8 rounded-full bg-primary text-on-primary font-label-badge text-label-badge flex items-center justify-center shadow-md" type="button">T</button>
+<!-- U -->
+<button class="w-8 h-8 rounded-full text-outline-variant/40 font-label-badge text-label-badge flex items-center justify-center cursor-default" type="button">U</button>
+<!-- V -->
+<button class="w-8 h-8 rounded-full bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container text-on-surface font-label-badge text-label-badge flex items-center justify-center transition-colors" type="button">V</button>
+<!-- W -->
+<button class="w-8 h-8 rounded-full text-outline-variant/40 font-label-badge text-label-badge flex items-center justify-center cursor-default" type="button">W</button>
+<!-- X -->
+<button class="w-8 h-8 rounded-full text-outline-variant/40 font-label-badge text-label-badge flex items-center justify-center cursor-default" type="button">X</button>
+<!-- Y -->
+<button class="w-8 h-8 rounded-full text-outline-variant/40 font-label-badge text-label-badge flex items-center justify-center cursor-default" type="button">Y</button>
+<!-- Z -->
+<button class="w-8 h-8 rounded-full text-outline-variant/40 font-label-badge text-label-badge flex items-center justify-center cursor-default" type="button">Z</button>
+</div>
+</section>
+<!-- 7. SECTION TITLE -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<h3 class="font-headline-section text-headline-section text-on-surface">All makers</h3>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-badge text-label-badge">119 makers</span>
+</div>
+<span class="font-label-badge text-label-badge text-outline uppercase tracking-wider">Sorted by volume</span>
+</div>
+<!-- 8. MAKER GRID (4 Columns, 20 Exact Maker Cards) -->
+<section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+<!-- 1. TOYOTA (Highlighted) -->
+<div class="relative rounded-[24px] bg-surface-container-lowest/90 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(255,95,109,0.22)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(255,95,109,0.35)] transition-all">
+<!-- Glow Underlay -->
+<div class="absolute inset-0 rounded-[24px] bg-gradient-to-br from-[#ff5f6d]/10 via-[#ffc371]/10 to-transparent pointer-events-none"></div>
+<!-- Top Shelf with Two Tiny 3D Real Covers -->
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-3 overflow-hidden">
+<!-- Tiny C-HR 3D Cover (Coral) -->
+<div class="relative w-12 h-16 rounded bg-gradient-to-br from-[#ff5f6d] to-[#ffc371] shadow-[4px_6px_12px_rgba(29,27,58,0.28)] flex flex-col justify-between p-1 transform group-hover:scale-110 group-hover:-rotate-2 transition-transform">
+<div class="absolute left-0 top-0 bottom-0 w-1.5 bg-black/20"></div>
+<span class="text-[7px] text-white/90 font-bold uppercase pl-1">C-HR</span>
+<span class="material-symbols-outlined text-[10px] text-white self-end">check_circle</span>
+</div>
+<!-- Tiny ROOMY 3D Cover (White/Coral) -->
+<div class="relative w-12 h-18 rounded bg-gradient-to-br from-white via-rose-50 to-[#ffc371] shadow-[4px_6px_12px_rgba(29,27,58,0.28)] flex flex-col justify-between p-1 transform group-hover:scale-110 group-hover:rotate-2 transition-transform">
+<div class="absolute left-0 top-0 bottom-0 w-1.5 bg-tertiary/20"></div>
+<span class="text-[7px] text-on-surface font-bold uppercase pl-1">ROOMY</span>
+<span class="w-2 h-2 rounded-full bg-amber-500 self-end"></span>
+</div>
+<!-- Shelf Plank -->
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-[#ff5f6d] to-[#ffc371]"></div>
+</div>
+<!-- Maker Details -->
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-[#ff5f6d] to-[#ffc371] p-0.5 shadow-md flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-[#ff5f6d]">T</span>
+</div>
+</div>
+<div>
+<h4 class="font-headline-card text-headline-card text-on-surface">Toyota</h4>
+<span class="font-label-badge text-label-badge text-emerald-700 bg-[#dcfce7] px-2 py-0.2 rounded-full">Active</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">71 models · 2 with a document</span>
+<!-- Mint & Amber Status Ring -->
+<div class="w-6 h-6 rounded-full bg-[#dcfce7] flex items-center justify-center p-0.5 shadow-sm">
+<div class="w-2.5 h-2.5 rounded-full bg-amber-500"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- 2. MAZDA -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.18)] transition-all">
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-2 overflow-hidden">
+<div class="w-4 h-12 rounded-t-sm bg-surface-container-high/60"></div>
+<div class="w-4 h-14 rounded-t-sm bg-surface-container-high/40"></div>
+<div class="w-4 h-10 rounded-t-sm bg-surface-container-high/50"></div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-[#ff5fa2] to-[#ffb86b]"></div>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-[#ff5fa2] to-[#ffb86b] p-0.5 shadow-sm flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-[#ff5fa2]">M</span>
+</div>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface">Mazda</h4>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm">37 models · none yet</span>
+<div class="w-5 h-5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+<!-- 3. NISSAN -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.18)] transition-all">
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-2 overflow-hidden">
+<div class="w-4 h-11 rounded-t-sm bg-surface-container-high/50"></div>
+<div class="w-4 h-13 rounded-t-sm bg-surface-container-high/60"></div>
+<div class="w-4 h-9 rounded-t-sm bg-surface-container-high/40"></div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-[#11998e] to-[#38ef7d]"></div>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-[#11998e] to-[#38ef7d] p-0.5 shadow-sm flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-[#11998e]">N</span>
+</div>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface">Nissan</h4>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm">35 models · none yet</span>
+<div class="w-5 h-5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+<!-- 4. MITSUBISHI -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.18)] transition-all">
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-2 overflow-hidden">
+<div class="w-4 h-12 rounded-t-sm bg-surface-container-high/60"></div>
+<div class="w-4 h-14 rounded-t-sm bg-surface-container-high/40"></div>
+<div class="w-4 h-10 rounded-t-sm bg-surface-container-high/50"></div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-red-500 to-pink-400"></div>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-red-500 to-pink-400 p-0.5 shadow-sm flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-red-500">M</span>
+</div>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface">Mitsubishi</h4>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm">34 models · none yet</span>
+<div class="w-5 h-5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+<!-- 5. SUZUKI -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.18)] transition-all">
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-2 overflow-hidden">
+<div class="w-4 h-10 rounded-t-sm bg-surface-container-high/50"></div>
+<div class="w-4 h-13 rounded-t-sm bg-surface-container-high/60"></div>
+<div class="w-4 h-11 rounded-t-sm bg-surface-container-high/40"></div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-400 to-indigo-500"></div>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-sky-400 to-indigo-500 p-0.5 shadow-sm flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-sky-600">S</span>
+</div>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface">Suzuki</h4>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm">24 models · none yet</span>
+<div class="w-5 h-5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+<!-- 6. ISUZU -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.18)] transition-all">
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-2 overflow-hidden">
+<div class="w-4 h-12 rounded-t-sm bg-surface-container-high/50"></div>
+<div class="w-4 h-14 rounded-t-sm bg-surface-container-high/60"></div>
+<div class="w-4 h-8 rounded-t-sm bg-surface-container-high/40"></div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-orange-500 to-yellow-400"></div>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-orange-500 to-yellow-400 p-0.5 shadow-sm flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-orange-600">I</span>
+</div>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface">Isuzu</h4>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm">23 models · none yet</span>
+<div class="w-5 h-5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+<!-- 7. SUBARU -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.18)] transition-all">
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-2 overflow-hidden">
+<div class="w-4 h-13 rounded-t-sm bg-surface-container-high/60"></div>
+<div class="w-4 h-11 rounded-t-sm bg-surface-container-high/40"></div>
+<div class="w-4 h-9 rounded-t-sm bg-surface-container-high/50"></div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 to-cyan-400"></div>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-cyan-400 p-0.5 shadow-sm flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-blue-600">S</span>
+</div>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface">Subaru</h4>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm">23 models · none yet</span>
+<div class="w-5 h-5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+<!-- 8. PEUGEOT -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.18)] transition-all">
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-2 overflow-hidden">
+<div class="w-4 h-12 rounded-t-sm bg-surface-container-high/40"></div>
+<div class="w-4 h-14 rounded-t-sm bg-surface-container-high/60"></div>
+<div class="w-4 h-10 rounded-t-sm bg-surface-container-high/50"></div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-pink-500 to-orange-400"></div>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-pink-500 to-orange-400 p-0.5 shadow-sm flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-pink-600">P</span>
+</div>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface">Peugeot</h4>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm">22 models · none yet</span>
+<div class="w-5 h-5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+<!-- 9. FORD -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.18)] transition-all">
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-2 overflow-hidden">
+<div class="w-4 h-10 rounded-t-sm bg-surface-container-high/50"></div>
+<div class="w-4 h-13 rounded-t-sm bg-surface-container-high/60"></div>
+<div class="w-4 h-12 rounded-t-sm bg-surface-container-high/40"></div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-400 to-indigo-500"></div>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-sky-400 to-indigo-500 p-0.5 shadow-sm flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-sky-600">F</span>
+</div>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface">Ford</h4>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm">20 models · none yet</span>
+<div class="w-5 h-5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+<!-- 10. HONDA -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.18)] transition-all">
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-2 overflow-hidden">
+<div class="w-4 h-11 rounded-t-sm bg-surface-container-high/60"></div>
+<div class="w-4 h-14 rounded-t-sm bg-surface-container-high/40"></div>
+<div class="w-4 h-9 rounded-t-sm bg-surface-container-high/50"></div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-[#4776e6] to-[#8e54e9]"></div>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-[#4776e6] to-[#8e54e9] p-0.5 shadow-sm flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-[#4776e6]">H</span>
+</div>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface">Honda</h4>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm">20 models · none yet</span>
+<div class="w-5 h-5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+<!-- 11. CITROËN -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.18)] transition-all">
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-2 overflow-hidden">
+<div class="w-4 h-13 rounded-t-sm bg-surface-container-high/50"></div>
+<div class="w-4 h-10 rounded-t-sm bg-surface-container-high/60"></div>
+<div class="w-4 h-8 rounded-t-sm bg-surface-container-high/40"></div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-pink-500 to-orange-400"></div>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-pink-500 to-orange-400 p-0.5 shadow-sm flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-pink-600">C</span>
+</div>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface">Citroën</h4>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm">19 models · none yet</span>
+<div class="w-5 h-5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+<!-- 12. AUDI -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.18)] transition-all">
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-2 overflow-hidden">
+<div class="w-4 h-12 rounded-t-sm bg-surface-container-high/50"></div>
+<div class="w-4 h-14 rounded-t-sm bg-surface-container-high/40"></div>
+<div class="w-4 h-11 rounded-t-sm bg-surface-container-high/60"></div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-400 to-indigo-500"></div>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-sky-400 to-indigo-500 p-0.5 shadow-sm flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-indigo-600">A</span>
+</div>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface">Audi</h4>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm">19 models · none yet</span>
+<div class="w-5 h-5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+<!-- 13. MERCEDES-BENZ -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.18)] transition-all">
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-2 overflow-hidden">
+<div class="w-4 h-14 rounded-t-sm bg-surface-container-high/60"></div>
+<div class="w-4 h-10 rounded-t-sm bg-surface-container-high/40"></div>
+<div class="w-4 h-12 rounded-t-sm bg-surface-container-high/50"></div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-400 to-indigo-500"></div>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-sky-400 to-indigo-500 p-0.5 shadow-sm flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-indigo-600">M</span>
+</div>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface truncate">Mercedes-Benz</h4>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm">18 models · none yet</span>
+<div class="w-5 h-5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+<!-- 14. HYUNDAI -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.18)] transition-all">
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-2 overflow-hidden">
+<div class="w-4 h-11 rounded-t-sm bg-surface-container-high/40"></div>
+<div class="w-4 h-13 rounded-t-sm bg-surface-container-high/60"></div>
+<div class="w-4 h-9 rounded-t-sm bg-surface-container-high/50"></div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-teal-500 to-emerald-400"></div>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-teal-500 to-emerald-400 p-0.5 shadow-sm flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-teal-600">H</span>
+</div>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface">Hyundai</h4>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm">18 models · none yet</span>
+<div class="w-5 h-5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+<!-- 15. LEXUS -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.18)] transition-all">
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-2 overflow-hidden">
+<div class="w-4 h-14 rounded-t-sm bg-surface-container-high/50"></div>
+<div class="w-4 h-10 rounded-t-sm bg-surface-container-high/60"></div>
+<div class="w-4 h-12 rounded-t-sm bg-surface-container-high/40"></div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-[#ff5f6d] to-[#ffc371]"></div>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-[#ff5f6d] to-[#ffc371] p-0.5 shadow-sm flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-amber-600">L</span>
+</div>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface">Lexus</h4>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm">17 models · none yet</span>
+<div class="w-5 h-5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+<!-- 16. BMW -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.18)] transition-all">
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-2 overflow-hidden">
+<div class="w-4 h-12 rounded-t-sm bg-surface-container-high/60"></div>
+<div class="w-4 h-13 rounded-t-sm bg-surface-container-high/40"></div>
+<div class="w-4 h-9 rounded-t-sm bg-surface-container-high/50"></div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 to-indigo-500"></div>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 p-0.5 shadow-sm flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-blue-600">B</span>
+</div>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface">BMW</h4>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm">17 models · none yet</span>
+<div class="w-5 h-5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+<!-- 17. KIA -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.18)] transition-all">
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-2 overflow-hidden">
+<div class="w-4 h-10 rounded-t-sm bg-surface-container-high/50"></div>
+<div class="w-4 h-14 rounded-t-sm bg-surface-container-high/60"></div>
+<div class="w-4 h-11 rounded-t-sm bg-surface-container-high/40"></div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-pink-500 to-orange-400"></div>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-pink-500 to-orange-400 p-0.5 shadow-sm flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-pink-600">K</span>
+</div>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface">Kia</h4>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm">17 models · none yet</span>
+<div class="w-5 h-5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+<!-- 18. DAIHATSU -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.18)] transition-all">
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-2 overflow-hidden">
+<div class="w-4 h-13 rounded-t-sm bg-surface-container-high/60"></div>
+<div class="w-4 h-9 rounded-t-sm bg-surface-container-high/40"></div>
+<div class="w-4 h-12 rounded-t-sm bg-surface-container-high/50"></div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-orange-500 to-yellow-400"></div>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-orange-500 to-yellow-400 p-0.5 shadow-sm flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-orange-600">D</span>
+</div>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface">Daihatsu</h4>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm">15 models · none yet</span>
+<div class="w-5 h-5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+<!-- 19. VOLKSWAGEN -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.18)] transition-all">
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-2 overflow-hidden">
+<div class="w-4 h-14 rounded-t-sm bg-surface-container-high/50"></div>
+<div class="w-4 h-11 rounded-t-sm bg-surface-container-high/60"></div>
+<div class="w-4 h-8 rounded-t-sm bg-surface-container-high/40"></div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-400 to-indigo-500"></div>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-sky-400 to-indigo-500 p-0.5 shadow-sm flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-indigo-600">V</span>
+</div>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface">Volkswagen</h4>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm">14 models · none yet</span>
+<div class="w-5 h-5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+<!-- 20. MG -->
+<div class="rounded-[24px] bg-surface-container-lowest/80 backdrop-blur-[20px] p-5 shadow-[0_20px_40px_-12px_rgba(109,74,255,0.08)] flex flex-col justify-between h-80 group cursor-pointer hover:shadow-[0_28px_56px_-16px_rgba(109,74,255,0.18)] transition-all">
+<div class="relative w-full h-28 bg-surface-container-low/60 rounded-xl p-2 flex items-end justify-center gap-2 overflow-hidden">
+<div class="w-4 h-12 rounded-t-sm bg-surface-container-high/60"></div>
+<div class="w-4 h-13 rounded-t-sm bg-surface-container-high/40"></div>
+<div class="w-4 h-10 rounded-t-sm bg-surface-container-high/50"></div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-red-500 to-pink-500"></div>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-red-500 to-pink-500 p-0.5 shadow-sm flex items-center justify-center">
+<div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+<span class="font-headline-card text-headline-card text-red-500">M</span>
+</div>
+</div>
+<h4 class="font-headline-card text-headline-card text-on-surface">MG</h4>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span class="font-body-sm text-body-sm">13 models · none yet</span>
+<div class="w-5 h-5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+</section>
+<!-- 9. FOOTER NAVIGATION -->
+<section class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 pb-2">
+<span class="font-body-default text-body-default text-on-surface-variant">
+      Showing 20 of 119 makers
+    </span>
+<button class="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-surface-container-lowest/80 backdrop-blur-md text-on-surface font-label-md text-label-md shadow-[0_4px_12px_rgba(29,27,58,0.06)] hover:bg-surface-container-low transition-all cursor-pointer" type="button">
+<span>Show more makers</span>
+<span class="material-symbols-outlined text-[18px]">expand_more</span>
+</button>
+</section>
+</div></main></div></body></html>

@@ -1,0 +1,186 @@
+ROAM DOMINION — MANUALS LIBRARY: CHECKING AND UPLOADING FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- Paste into the SAME Stitch project as the earlier Manuals library screens (the "Atmospheric Glass Library" project), so the look matches.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then 4, … up to 11).
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE"). It is build notes for Claude.
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Manuals library, checking what Roam read, and adding a document:
+
+This continues the Manuals library already designed in this project (lavender-to-peach gradient canvas, white glass panels, a colour world per car maker, 3D book covers, glowing status colours). After Roam reads an owner's manual or a maintenance note, the owner checks what it found before any car uses it: the specs of an owner's manual (oil, fuel, tyres, battery, bulbs) and the service intervals of a maintenance note. These screens are the checking desk: the book's page on one side, what Roam read from that page on the other, so checking feels quick, calm and trustworthy, like proof-reading in a beautiful reading app, never like a spreadsheet. The same project also needs the first and the waiting steps of adding a document. Desktop web, 1440 px wide, light mode. Each screen is one full page, tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY
+- Same look as the earlier Manuals library screens in this project:
+  - Canvas: soft gradient from lavender #f4f1ff (top left) to warm peach #fff4ec (bottom right) with large blurred glows (violet #7c5cff 12%, coral #ff7a59 10%, aqua #22d3ee 10%).
+  - Main colour violet #6d4aff (gradient #6d4aff → #8127cf for main buttons and selected pills); headings deep ink #1a1837; body soft ink #484556; glass panels white at 80% with a 20 px blur, 24 px rounded, soft violet shadow.
+  - Headings "Plus Jakarta Sans" (page title 40 px extra bold, section 22 px bold, card 17 px bold); body "Inter" 15 px; values from the book in a clean semibold, never monospace.
+  - Maker colour worlds: Toyota coral #ff5f6d → amber #ffc371 (used for the small cover in the page header and the page thumbnails' frame).
+  - Status colours: Approved / Matches mint #10b981 on #dcfce7; Needs checking sunshine #ffb020 on #fff3d6 with a warm glow; Reading electric blue #3b82f6; Rejected coral #f43f5e on #ffe4e6.
+  - Buttons: main = violet gradient, white text, 14 px rounded, 48 px tall; secondary = white glass with violet text and a thin violet border; destructive = soft rose fill #fff1f2 with coral #e11d48 text. Every action is a visible button, never a text link.
+  - Dialogs: centred white glass panel, 28 px rounded, soft violet glow behind it, a round "×" close button; the page behind blurred and dimmed.
+- Keep the current Dominion app frame around the page: dark navy sidebar (Dominion / Roam Admin Console; MASTER DATA with Vehicles selected; ENGINES; DISTRIBUTION; PLATFORM; BACK OFFICE), a white top bar with "Search entities, engines, routes…", a moon icon and the avatar "DT · Deeki T · Owner", and above the canvas the page title "Maintenance templates" with its tab row: Part schedules 23 · Manuals 5 (selected) · Service packages 5 · Jobs 181 · Supplies 57 · Review list 8 · History.
+- Sample data (use these exact values):
+  - Owner's manual: "Toyota C-HR owner's manual", Export market, 16 pages to check: front page 1 and printed pages 827–841. 41 specs found, 0 checked, 34 sure and 7 that need checking. Version: "C-HR · 2016–2019 · 4WD · 1.2 turbo".
+  - Page 831 (Specifications) shows Fuel (E5, E10 labels; Research Octane Number 95 or higher; fuel tank 50 L) and Lubrication system (oil capacity with filter 4.0 L, without filter 3.7 L).
+  - Specs on page 831:
+    - Fluids · "Engine oil capacity with filter": now — → 4 L.
+    - Fluids · "Engine oil capacity": now 3.2 → 3.7 L.
+    - Fuel · "Fuel", as printed "EU area", Needs checking, note "The page says “EU area”. Roam could not tell which versions that is, so every version is ticked.", now — → "Unleaded petrol to European standard EN228 only".
+    - Fuel · "Research octane number": now — → "95 or higher".
+    - Fuel · "Fuel tank capacity": now 50 L → Matches.
+  - Maintenance note: "Toyota Roomy maintenance list (June 2021)", Japan, 1 page (page 5). 9 numbers found, 0 checked, 8 sure, 1 needs checking. Rows:
+    - Engine oil (As printed: エンジンオイル) · Normal driving: every 15,000 km or 12 months · Harder driving: every 7,500 km or 6 months.
+    - Oil filter · Normal: every 30,000 km or 24 months · Harder: every 15,000 km or 12 months.
+    - Brake fluid · Normal: every 24 months · Harder: same as normal (the manual gives one figure).
+    - Air cleaner element · Normal: every 30,000 km · Harder: every 15,000 km · Needs checking, note "The page prints two figures for this part; Roam took the first."
+    - Engine coolant · Normal: first at 160,000 km or 7 years, then every 80,000 km or 4 years.
+
+DESIGN PRINCIPLES
+- The book's page and what Roam read from it sit side by side, always the same page: pick a page at the top and both sides change.
+- Every value shows what each car has NOW and what the book SAYS, with an arrow between them, or a mint "Matches" when they are the same.
+- Values Roam is unsure of glow sunshine and say why in one plain line; they are never approved by "Approve all".
+- One main action at the bottom of the page (Approve all …), with "Save and finish later" next to it; small Approve / Edit / Reject buttons on each value.
+- Plain words, generous space, touch targets at least 44 px.
+
+
+SCREEN 1 — Check the specs (owner's manual)
+The Dominion app frame described above with the Manuals tab selected; inside it the lavender-to-peach gradient canvas with soft glows. Full page, tall enough, no inner scrolling.
+- Breadcrumb pills: "Library" › "Toyota" › "C-HR" › "Check the specs".
+- Header glass panel: a small Toyota coral book cover "TOYOTA C-HR Owner's manual", title "Check the specs" (40 px), line "Toyota C-HR owner's manual · 🌐 Export · 16 pages", and on the right a progress ring "0 / 41" with the text "0 of 41 checked · 7 need checking".
+- Page picker strip (glass bar): label "Pages", then round page pills "Front 1", "827", "828" … "841"; "831" selected (violet gradient); pages that have specs are bright, pages with none are faded.
+- Two columns:
+  - Left (45%): glass panel titled "Page 831" with a book icon, a large clean page image of a specifications page (white page with a "Fuel" table and a "Lubrication system" table), soft shadow, and under it small arrows "‹ Page 830" and "Page 832 ›".
+  - Right (55%): groups with a small gradient icon and a count: "Fluids 2" (water drop, aqua), "Fuel 3" (fuel pump, amber). Each spec is a glass card:
+    - Title "Engine oil capacity with filter"; a soft comparison strip "Now —" → big "4 L"; "Apply to versions" with one ticked violet chip "C-HR · 2016–2019 · 4WD · 1.2 turbo"; "Found on page 831"; buttons "Edit" (secondary), "Reject" (destructive), "Approve" (main, small, with a tick).
+    - "Engine oil capacity": strip "Now 3.2" → "3.7 L"; same version chip and buttons.
+    - "Fuel" with "As printed: EU area" and a sunshine chip "Needs checking"; the card glows sunshine; a sunny note "The page says “EU area”. Roam could not tell which versions that is, so every version is ticked."; strip "Now —" → "Unleaded petrol to European standard EN228 only"; version chip; buttons.
+    - "Research octane number": "Now —" → "95 or higher"; buttons.
+    - "Fuel tank capacity": strip "Now 50 L" with a mint chip "Matches"; buttons.
+- Sticky bottom glass bar: info icon and "Approved specs replace what Roam has for the ticked versions. The old value is kept in History."; secondary "Save and finish later"; main "Approve all 34 →".
+
+
+SCREEN 2 — Check the numbers (maintenance note)
+The Dominion app frame described above with the Manuals tab selected; inside it the gradient canvas with soft glows. Full page, tall enough, no inner scrolling.
+- Breadcrumb pills: "Library" › "Toyota" › "Roomy" › "Check the numbers".
+- Header glass panel: a small Toyota coral cover "TOYOTA ROOMY Maintenance note", title "Check the numbers", line "Toyota Roomy maintenance list (June 2021) · 🇯🇵 Japan · page 5", and a progress ring "0 / 9" with "0 of 9 checked · 1 needs checking".
+- Page picker strip: "Pages" with one selected pill "5".
+- Two columns:
+  - Left: glass panel "Page 5" with a large page image of a Japanese maintenance table (rows of parts, columns of km and months, small Japanese text), soft shadow.
+  - Right: one glass card per row:
+    - "Engine oil" with "As printed: エンジンオイル"; two soft tiles side by side: "Normal driving · Every 15,000 km or 12 months" and "Harder driving · Every 7,500 km or 6 months"; "Found on page 5"; buttons "Edit" (secondary) and "Approve" (main, small).
+    - "Oil filter": tiles "Every 30,000 km or 24 months" / "Every 15,000 km or 12 months".
+    - "Brake fluid": tiles "Every 24 months" / "Same as normal (the manual gives one figure)".
+    - "Air cleaner element" with a sunshine chip "Needs checking", sunshine glow, note "The page prints two figures for this part; Roam took the first.", tiles "Every 30,000 km" / "Every 15,000 km".
+    - "Engine coolant": tile "First at 160,000 km or 7 years, then every 80,000 km or 4 years".
+- Sticky bottom glass bar: "Approved numbers replace Roam policy for every Toyota Roomy right away."; destructive "Reject this manual"; secondary "Save and finish later"; main "Approve all 8 left →".
+
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — The specs, already checked (read only)
+Same Dominion app frame, Manuals tab and gradient canvas as the earlier screens in this project. Full page, tall enough, no inner scrolling.
+- Breadcrumb pills: "Library" › "Toyota" › "C-HR" › "The specs".
+- Header glass panel: small Toyota coral cover, title "The specs", line "Toyota C-HR owner's manual · 🌐 Export · checked Fri 27 Nov 2026, 4:12 pm", a full mint ring "41 / 41" and a mint chip "All checked".
+- Page picker strip as in a two-column checking page, "831" selected.
+- Left: glass panel "Page 831" with the page image.
+- Right: the same spec cards as when checking, each with a mint chip "Approved" in the top right and no buttons: "Engine oil capacity with filter · 4 L", "Engine oil capacity · 3.7 L", "Fuel · Unleaded petrol to European standard EN228 only", "Research octane number · 95 or higher", "Fuel tank capacity · 50 L". Each shows its version chip "C-HR · 2016–2019 · 4WD · 1.2 turbo" (not clickable) and "Found on page 831".
+- Bottom glass bar: "Every C-HR 2016–2019 uses these specs." and the secondary button "Read again".
+
+
+SCREEN 4 — Approve all specs (confirm dialog)
+Same Dominion app frame and Manuals tab as the earlier screens in this project. Behind, the "Check the specs" page (book page on the left, spec cards on the right), blurred and dimmed. Full page, tall enough, no inner scrolling.
+- Centred dialog (560 px, white glass, 28 px rounded, violet glow, round "×"): a mint gradient badge with a double tick; title "Approve 34 specs?"; line "Each one is written to the versions it is ticked for. Every Toyota C-HR 2016–2019 switches to them now."; a sunny note "7 that need checking are left for you."; a small summary list with gradient icons: "Fluids 9", "Fuel 3", "Tyres 8", "Battery 2", "Bulbs 12".
+- Buttons: secondary "Cancel" on the left, main "Approve 34" on the right.
+
+
+SCREEN 5 — Edit a spec value (dialog)
+Same Dominion app frame and Manuals tab as the earlier screens in this project. Behind, the "Check the specs" page, blurred and dimmed. Full page, tall enough, no inner scrolling.
+- Centred dialog (560 px): title "Engine oil capacity"; line "Page 831. Type the value as the manual prints it."; a small thumbnail of page 831 with the "Lubrication system" table circled in violet; a large rounded input labelled "Value" containing "3.7 L"; the comparison strip "Now 3.2 → 3.7 L".
+- Buttons: secondary "Cancel", main "Save".
+
+
+SCREEN 6 — Reject a spec (dialog)
+Same Dominion app frame and Manuals tab as the earlier screens in this project. Behind, the "Check the specs" page, blurred and dimmed. Full page, tall enough, no inner scrolling.
+- Centred dialog (560 px): a rose gradient badge with a block icon; title "Reject Fuel?"; line "This value will not be used. What Roam has now stays."; a rounded text box labelled "Why?" with the placeholder "For example: this is the turbo figure"; small soft line "At least 10 characters."
+- Buttons: secondary "Keep it", destructive "Reject".
+
+
+SCREEN 7 — Edit a number (side panel)
+Same Dominion app frame and Manuals tab as the earlier screens in this project. Behind, the "Check the numbers" page, dimmed. A tall white glass side panel slides in from the right (520 px wide, 28 px rounded on the left). Full page, tall enough, no inner scrolling.
+- Panel header: title "Engine oil", line "Page 5 · As printed: エンジンオイル", round "×" close button.
+- "Which part is this?": a rounded select showing "Engine oil" with a gradient oil-drop icon.
+- "Normal driving" card: "Every" [15,000] "km or" [12] "months"; a small toggle "Different first time" (off).
+- "Harder driving (taxis, heavy traffic)" card: a toggle "The manual gives one figure" (off); "Every" [7,500] "km or" [6] "months".
+- Soft line: "Due is whichever comes first."
+- Panel footer: secondary "Cancel", secondary "Save", main "Save and approve".
+
+
+SCREEN 8 — Reject this manual (dialog)
+Same Dominion app frame and Manuals tab as the earlier screens in this project. Behind, the "Check the numbers" page, blurred and dimmed. Full page, tall enough, no inner scrolling.
+- Centred dialog (560 px): a rose gradient badge; a small Toyota coral cover "ROOMY Maintenance note"; title "Reject this manual?"; line "None of its numbers will be used. Every Toyota Roomy keeps what it has now."; text box "Why?" with the placeholder "For example: wrong car, these are the Japan figures"; soft line "At least 10 characters."
+- Buttons: secondary "Keep it", destructive "Reject".
+
+
+SCREEN 9 — Add a document: drop the PDF (dialog, first step)
+Same Dominion app frame and Manuals tab as the earlier screens in this project. Behind, the library page (maker tiles with book spines), blurred and dimmed. Full page, tall enough, no inner scrolling.
+- Centred dialog (760 px, white glass, 28 px rounded, violet glow, round "×"): title "Add a car document" (28 px); line "Drop in a maintenance sheet, a maintenance booklet or an owner's manual. Roam fills in the rest."
+- A big friendly drop zone (dashed violet border, faint lilac fill, 28 px rounded, about 260 px tall): an illustration of a PDF file floating into an open book with a sparkle, "Drop the PDF here", soft "or", the secondary button "Choose a PDF", soft "Up to 100 MB".
+- Three small colourful tiles under it, each with a gradient icon: "Maintenance sheet or booklet — when each part is changed" (aqua calendar), "Owner's manual — oil, tyres, battery and bulbs" (violet book), "Japanese or English" (coral translate icon).
+- Footer: destructive "Cancel".
+
+
+SCREEN 10 — Add a document: reading the pages (dialog, waiting step)
+Same Dominion app frame and Manuals tab as the earlier screens in this project. Behind, the library page, blurred and dimmed. Full page, tall enough, no inner scrolling.
+- Centred dialog (760 px): in the middle a large animated-looking scene: an open book with pages lifting, a soft blue shimmer moving across them, and a small magnifier; under it "Reading the pages…" (24 px bold) and the file name "2019 Toyota Roomy.pdf" in soft text; a thin shimmering blue progress line; three small steps with icons, the first done and the second in progress: "Opening the PDF ✓", "Finding the car, the country and the years…", "Choosing the pages to read".
+- No buttons except the round "×" close button.
+
+
+SCREEN 11 — Add a document: this one can't be added (dialog)
+Same Dominion app frame and Manuals tab as the earlier screens in this project. Behind, the library page, blurred and dimmed. Full page, tall enough, no inner scrolling.
+- Centred dialog (760 px), title "Roam found some of this", line "Check it, then press Add to library."
+- File strip: small cover of the first page, "Corolla manual.pdf", "6.1 MB · 520 pages", secondary button "Choose another file".
+- "What is it?": the two choice tiles, "Owner's manual" selected.
+- "Vehicle": a soft rose panel with a car-and-question-mark illustration: "Toyota Corolla is in your catalogue more than once, for different years. This manual prints no model year or chassis code, so Roam can't tell which one it is for, and it is not added." and the secondary button "Choose another file".
+- "Country": a row card with a globe icon "🇯🇵 Japan" / "Japanese language, Toyota Japan dealers", mint tick.
+- Footer: destructive "Cancel" on the left; the main button "Add to library" faded (disabled) on the right, with soft text under it "Roam can't tell which Corolla this is."
+- Under the dialog title area, no other content.
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+ADDITIONAL UI COMPONENTS
+- CheckHeader: small maker cover + title + document line + progress ring (checked / total) + "need checking" count. Shared by Screens 1–3.
+- PagePicker: round page pills; selected = violet gradient; pages without values faded. Shared by CheckSpecsView and CheckNumbersPage.
+- PagePanel: PdfPagePreview inside a glass panel, plus previous/next page buttons.
+- ValueCard: title, "As printed", needs-checking chip + glow + note, Now → Book strip (or Matches), version chips (ticked = violet), "Found on page N", Edit / Reject / Approve.
+- IntervalCard: part name, "As printed", Normal / Harder tiles (everyText), first-at line, Edit / Approve.
+- BottomBar: sticky glass bar with the rule line and the actions.
+- Library dialogs: one GlassDialog (badge, title, line, body, footer) for Screens 4, 5, 6, 8; GlassDrawer for Screen 7.
+
+INTERACTIONS (all existing; restyle only)
+- CheckSpecsView.tsx (Screens 1, 3, 4, 5, 6): page pills, page preview, version ticks per spec, approve one, edit (dialog, "Saved."), reject (dialog, reason ≥ 10 characters, "Value rejected."), approve all sure ones (dialog, "Specs approved."), save and finish later. Read-only when the manual is checked (Screen 3): no buttons, Approved chips; "Read again" = the model page's reread of the listed pages.
+- CheckNumbersPage.tsx (Screens 2, 8): rows per page, approve one, Edit → EditManualRowDrawer (Screen 7), approve all certain ones (same dialog as Screen 4, wording "Approve N numbers? Every <model> switches to them now."), Reject this manual (Screen 8, reason ≥ 10), save and finish later. "The numbers" read-only variant follows Screen 3.
+- EditManualRowDrawer.tsx (Screen 7): part select, normal km/months, "Different first time" + first km/months, harder km/months or "The manual gives one figure", validation messages, Cancel / Save / Save and approve.
+- UploadManualDialog.tsx: Screen 9 = step "choose", Screen 10 = step "reading", Screen 11 = the "found" step's blocked states (several_generations shown; the same panel carries "not in your catalogue", "This document is for <car>, not <preset>", and "Roam could not find which country").
+- Breadcrumb: Library › Make › Model › Check the specs / Check the numbers / The specs. The check pages need make + model from the ModelRef.
+- Remove the old look completely from these files when ported (no fallback).
+
+Spec screens / Area
+| Screen | Area | Code |
+|---|---|---|
+| 1 Check the specs | Owner's manual check | CheckSpecsView.tsx |
+| 2 Check the numbers | Maintenance note check | CheckNumbersPage.tsx |
+| 3 The specs, checked | Read-only view | CheckSpecsView.tsx (readOnly) |
+| 4 Approve all specs | Confirm dialog | CheckSpecsView.tsx (+ CheckNumbersPage approve-all) |
+| 5 Edit a spec value | Dialog | CheckSpecsView.tsx |
+| 6 Reject a spec | Dialog | CheckSpecsView.tsx |
+| 7 Edit a number | Side panel | EditManualRowDrawer.tsx |
+| 8 Reject this manual | Dialog | CheckNumbersPage.tsx |
+| 9 Drop the PDF | Upload step 1 | UploadManualDialog.tsx (choose) |
+| 10 Reading the pages | Upload step 2 | UploadManualDialog.tsx (reading) |
+| 11 Can't be added | Upload blocked states | UploadManualDialog.tsx (found, blocked) |

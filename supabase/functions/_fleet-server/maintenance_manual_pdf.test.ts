@@ -70,3 +70,29 @@ Deno.test("an empty file is refused", async () => {
   }
   if (!message) throw new Error("an empty file must be refused");
 });
+
+Deno.test("a locked manual (opens with no password, like the 2019 Roomy book) is cut with its page content, never blank", async () => {
+  const cantoo = await import("npm:@cantoo/pdf-lib@2.11.1");
+  const doc = await cantoo.PDFDocument.create();
+  const font = await doc.embedFont(cantoo.StandardFonts.Helvetica);
+  for (let i = 1; i <= 3; i++) doc.addPage([420, 595]).drawText(`Specifications page ${i}`, { x: 40, y: 520, size: 14, font });
+  doc.encrypt({ userPassword: "", ownerPassword: "maker-only", permissions: { modifying: false } });
+  const locked = await doc.save();
+
+  // Plain pdf-lib sees it as locked: this is the file kind that used to come out blank.
+  const plain = await PDFDocument.load(locked, { ignoreEncryption: true });
+  assertEquals(plain.isEncrypted, true);
+
+  const page2 = await extractPdfPage(locked, 2);
+  assertEquals(await countPdfPages(page2), 1);
+  // The cut page is a normal, unlocked PDF whose drawing instructions can be read again.
+  const cut = await cantoo.PDFDocument.load(page2);
+  assertEquals(cut.isEncrypted, false);
+  const contents = cut.getPage(0).node.Contents();
+  const stream = contents && "get" in contents && typeof (contents as { size?: () => number }).size === "function"
+    ? (contents as unknown as { get: (i: number) => unknown }).get(0)
+    : contents;
+  const raw = cut.context.lookup(stream as never) as never;
+  const text = new TextDecoder("latin1").decode(cantoo.decodePDFRawStream(raw).decode());
+  if (!/T[jJ]/.test(text)) throw new Error("the cut page lost its text drawing: " + text.slice(0, 120));
+});
