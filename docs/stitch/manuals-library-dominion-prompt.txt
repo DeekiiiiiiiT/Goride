@@ -1,0 +1,157 @@
+ROAM DOMINION — MANUALS LIBRARY FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project for this file. Do not reuse the old Dominion project: its saved design system is the old look.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, then Screen 5).
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE"). It is build notes for Claude.
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Manuals library (a new look for Dominion, starting here):
+
+Dominion is Roam's console for car data. This section is a digital library of car documents: car makers' owner's manuals and maintenance notes / maintenance booklets. Each document belongs to one car model and to the build months it was printed for (for example "Toyota Roomy, built November 2018 – August 2020"). Design it as a joyful, colourful, premium digital library in the spirit of Apple Books, Spotify and modern reading apps: big beautiful book covers standing on shelves, each car maker with its own colour world, glowing status colours, soft glass panels and smooth gradients. It must feel modern, bright and alive, never like an admin table or a spreadsheet. This is the first section of a brand new Dominion look, so do not copy any older Dominion style. Desktop web, 1440 px wide, light mode. Each screen is one full page, tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY
+- Canvas: a soft, bright gradient background from lavender #f4f1ff (top left) to warm peach #fff4ec (bottom right), with two or three large blurred colour glows (violet #7c5cff at 12% opacity, coral #ff7a59 at 10%, aqua #22d3ee at 10%) floating behind the content.
+- Main colours: violet #6d4aff (main actions, selected states), deep ink #1d1b3a (headings), soft ink #5e5b7a (body text), white glass panels rgba(255,255,255,0.72) with a 20 px background blur and a 1 px white border at 60%.
+- Car maker colour worlds (used for shelf ribbons, cover frames, glows and timeline accents):
+  - Toyota: sunset gradient coral #ff5f6d → amber #ffc371.
+  - Honda: electric gradient blue #4776e6 → violet #8e54e9.
+  - Nissan: fresh gradient teal #11998e → mint #38ef7d.
+  - Any other maker: a gradient picked from pink #ff5fa2 → orange #ffb86b, or sky #38bdf8 → indigo #6366f1.
+- Status colours, bright and glowing:
+  - Reading: electric blue #3b82f6 with a moving shimmer stripe on its progress bar.
+  - Waiting for you: sunshine #ffb020 on a warm #fff3d6 chip, with a soft amber glow around the card.
+  - Checked: mint #10b981 on a #dcfce7 chip, with a small tick.
+  - Stopped: slate #94a3b8. Rejected: coral #f43f5e on #ffe4e6.
+  - No document yet: a dashed lilac #c4b5fd outline with a faint lilac fill.
+- Type: headings in "Plus Jakarta Sans" (page title 40 px extra bold, section titles 22 px bold, card titles 17 px bold); body in "Inter" 15 px; small print 13 px. No monospace anywhere except page numbers.
+- Book covers: the hero of every screen. A cover is a portrait card (3:4), 16 px rounded, with a slight 3D feel: a thin darker spine strip on the left edge, a glossy diagonal highlight, and a soft coloured shadow underneath tinted by the car maker's colour. A model with several documents shows them as a fanned stack of 2–3 covers. A model with no document shows a lilac dashed cover with a friendly car outline drawing.
+- Shelves: each car maker is a shelf. A row of standing book covers sits on a soft glass shelf board (a frosted strip with a gentle shadow beneath), with the maker's gradient as a ribbon on the shelf's left end holding the maker's logo in a white circle.
+- Panels and cards: 24 px rounded glass panels, generous 32 px padding, colourful soft shadows (0 20px 40px -12px rgba(109,74,255,0.18)).
+- Chips: fully rounded pills, 13 px semibold, bright fills as above; country chips show a flag and the country ("🇯🇵 Japan"); kind chips: "Owner's manual" (book icon, violet tint #ede9fe) and "Maintenance note" (calendar icon, aqua tint #cffafe).
+- Buttons: main = violet gradient #6d4aff → #a855f7, white text, 14 px rounded, 48 px tall, soft violet glow; secondary = white glass with a violet text and a thin violet border; destructive = white with coral #f43f5e text and border. Every action is a visible button, never a text link.
+- Icons: rounded, filled, two-tone (Material Symbols Rounded), often inside small gradient circles.
+- Left navigation, redrawn in the new style: a white glass sidebar with rounded 16 px item pills. Top: a violet gradient logo tile and "Dominion". Groups (small caps, soft ink): MASTER DATA (Overview, Vehicles — selected, violet pill with white text —, Places and Maps, Fuel, Tolls, Tax and Vendors), ENGINES (Fuel Brain, Toll Brain, Matching Brain), DISTRIBUTION (Apps, Data API, Change requests), PLATFORM (Staff and roles, Activity log, Platform Ops, Global settings), BACK OFFICE (GCT registrations, Ledger, Remittance). Top bar: a rounded glass search "Search anything…", a moon icon, and the avatar "DT · Deeki T · Owner".
+- Section tabs above the page (white glass pill bar, selected tab = violet gradient pill): Part schedules 23 · Manuals 5 (selected) · Service packages 5 · Jobs 181 · Supplies 57 · Review list 8 · History.
+- Sample data (use these exact values):
+  - Toyota Roomy (also sold as Toyota Tank, Daihatsu Thor, Subaru Justy). Versions: 2WD (M900A), 4WD (M910A). Build periods: November 2016 – August 2020, and September 2020 – now.
+  - "Toyota Roomy 2019 owner's manual": owner's manual, Japan, built November 2018 – August 2020, fits 2WD and 4WD, 484 pages, reading 8 pages (front page 1, 446–451, 480), Reading, 0 of 8 pages done, uploaded Sat 28 Nov 2026, 10:43 am. Cover: white with "取扱書" and "ROOMY" and a Toyota logo, a silver light-streak photo on the top half.
+  - "Toyota Roomy 2021 owner's manual": owner's manual, Japan, built September 2020 – now, 568 pages, pages 520–526, Waiting for you, "37 specs found", uploaded Fri 27 Nov 2026, 3:49 pm.
+  - "Toyota Roomy maintenance list (June 2021)": maintenance note, Japan, built September 2020 – now, 5 pages, page 5, Checked, "Used first", checked Fri 27 Nov 2026, 1:14 pm.
+  - Honda Fit (GK3, GK5): "Honda Fit maintenance booklet (2017)", maintenance note, Japan, built June 2017 – October 2020, Checked.
+  - Nissan Note (E12): "Nissan Note 2018 owner's manual", owner's manual, Japan, built July 2016 – November 2020, Waiting for you, "22 specs found".
+  - Totals: 3 models with a document, 5 documents, 1 being read, 2 waiting for you, 1,202 models on Roam policy (no document yet).
+
+DESIGN PRINCIPLES
+- It is a library, not a list: covers first, words second. The more documents are added, the fuller and more beautiful the shelves look, never longer rows of repeated text.
+- One book per car model on the maker's shelf. Versions (2WD M900A, 4WD M910A) and sister names (Tank, Thor, Justy) are small text inside the model, never separate books with the same title.
+- Inside a model, documents stand on one shelf per build period ("November 2016 – August 2020"), so it is obvious which build years are covered and which are still empty.
+- Colour carries meaning: the maker's gradient says whose car it is; the status colour says what to do next.
+- Each document shows, in this order: cover, title, kind, country, built months, versions it fits, status, one main button. The main button depends on the status: Reading → "See progress"; Waiting for you → "Check specs" (main violet button); Checked → "See the numbers"; Stopped or Rejected → "Read again".
+- Plain words, big type, lots of air (8 px grid), touch targets at least 44 px, nothing crowded.
+
+
+SCREEN 1 — The library (home)
+Same new Roam Dominion frame described above: lavender-to-peach gradient canvas with soft colour glows, white glass sidebar with Vehicles selected, glass top bar, section tabs with Manuals selected. Full page, tall enough, no inner scrolling.
+- Hero panel (wide glass panel with a violet-to-pink gradient glow on the right): big title "Your car library", line "Owner's manuals and maintenance notes for every car model. Upload once, and every car of that model uses it.", the main button "+ Add a document", and on the right an illustration of a colourful fanned stack of book covers (coral, blue, teal) with a small sparkle.
+- Four bright stat tiles in a row, each a glass tile with a gradient icon circle and a big number: "3 models with a document" (violet book icon) "Toyota Roomy, Honda Fit, Nissan Note"; "1 being read" (blue sync icon, thin shimmering progress line) "Toyota Roomy 2019 owner's manual"; "2 waiting for you" (sunshine amber icon, soft amber glow) with a small secondary button "Show them"; "1,202 on Roam policy" (lilac shield icon) "No document yet. Roam's own rule is used."
+- "Continue where you left off" row: two wide glass cards side by side, each with a small cover on the left:
+  - "Toyota Roomy 2021 owner's manual" · amber chip "Waiting for you" · "37 specs found" · main button "Check specs →".
+  - "Nissan Note 2018 owner's manual" · amber chip "Waiting for you" · "22 specs found" · main button "Check specs →".
+- Toolbar: a large rounded glass search box "Search a make or model…", filter pills "All 5" (selected violet), "Waiting for you 2", "Reading 1", "Checked 2", and a two-option pill switch "Owner's manuals" / "Maintenance notes" with "All kinds" selected.
+- Shelf "Toyota" (coral-to-amber ribbon with the Toyota logo in a white circle, "1 model · 3 documents"): on the frosted shelf board stands the Toyota Roomy book: a fanned stack of 3 covers (the white "取扱書 ROOMY" cover in front) with a coral glow underneath. Under the book: "Toyota Roomy" (bold), "Also sold as Tank, Thor, Justy", a thin colourful coverage ribbon (grey dashed "2016–18", blue "2018–20", mint "2020–now"), and chips "1 reading", "1 waiting", "1 checked". Next to it on the same shelf, an empty dashed lilac slot "Add another Toyota model".
+- Shelf "Honda" (blue-to-violet ribbon, Honda logo, "1 model · 1 document"): the Honda Fit book, a deep-blue booklet cover with a white "Fit" wordmark and a blue glow; under it "Honda Fit", "GK3 · GK5", coverage ribbon mint "2017–20", mint chip "Checked".
+- Shelf "Nissan" (teal-to-mint ribbon, Nissan logo, "1 model · 1 document"): the Nissan Note book, a teal cover with "NOTE" and a mint glow; under it "Nissan Note", "E12", coverage ribbon amber "2016–20", amber chip "Waiting for you".
+- Footer: "Showing 3 of 3 models" with "Previous" and "Next" glass buttons (both disabled).
+
+
+SCREEN 2 — One model: Toyota Roomy
+Same new Roam Dominion frame described above: gradient canvas with soft colour glows, white glass sidebar with Vehicles selected, glass top bar, section tabs with Manuals selected. Full page, tall enough, no inner scrolling.
+- Hero panel in the Toyota colour world: a wide panel with a coral #ff5f6d → amber #ffc371 gradient background, a secondary glass button "← Library" top left, the fanned stack of three Roomy covers on the left (large, with a warm shadow), and on the right in white: title "Toyota Roomy" (40 px extra bold), "Also sold as Toyota Tank, Daihatsu Thor, Subaru Justy", white glass pills "2WD · M900A" and "4WD · M910A", "3 documents", and a white main button with coral text "+ Add a document".
+- Mint notice pill under the hero: tick icon, "Every Toyota Roomy built September 2020 – now uses its checked documents."
+- Coverage panel titled "Which build years have a document": a thick rounded ribbon from 2016 to now, in three parts with labels above and below:
+  - "Nov 2016 – Oct 2018": dashed lilac, label "No document yet", small secondary button "Add for these years".
+  - "Nov 2018 – Aug 2020": electric blue with a moving shimmer, label "2019 owner's manual · reading".
+  - "Sep 2020 – now": mint, label "2 documents · 1 checked, 1 waiting".
+- Shelf "Built September 2020 – now" (mint dot, "2 documents"): two document books standing on a frosted shelf board, each a large cover with its details on a glass card beside it:
+  - Toyota Roomy 2021 owner's manual: violet chip "Owner's manual", chips "🇯🇵 Japan" and amber "Waiting for you" (the card has a soft amber glow); "Fits 2WD and 4WD"; "568 pages · reading pages 520–526"; "Uploaded Fri 27 Nov 2026, 3:49 pm"; a sunny note "37 specs found. Check them against the pages, then approve."; main button "Check specs →".
+  - Toyota Roomy maintenance list (June 2021): cover of a one-page table on cream paper; aqua chip "Maintenance note", chips "🇯🇵 Japan", mint "Checked", violet "Used first"; "Fits 2WD and 4WD"; "5 pages · page 5"; "Checked Fri 27 Nov 2026, 1:14 pm"; secondary buttons "See the numbers" and "Read again".
+- Shelf "Built November 2018 – August 2020" (blue dot, "1 document"): the 2019 owner's manual book: violet chip "Owner's manual", chips "🇯🇵 Japan" and blue "Reading"; "Fits 2WD and 4WD"; "484 pages · reading 8 pages"; "Uploaded Sat 28 Nov 2026, 10:43 am"; a shimmering blue progress bar "0 of 8 pages done"; secondary button "See progress" and destructive button "Stop reading".
+- Shelf "Built November 2016 – October 2018" (lilac dot, "No document yet"): an empty dashed lilac book slot with a friendly car-and-book drawing, "No owner's manual or maintenance note for these build years yet. Roam's own rule is used.", and the main button "+ Add a document".
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — One document: Toyota Roomy 2019 owner's manual (being read)
+Same new Roam Dominion frame as the earlier screens in this project: lavender-to-peach gradient canvas with soft colour glows, white glass sidebar with Vehicles selected, glass top bar, section tabs with Manuals selected. Full page, tall enough, no inner scrolling.
+- A glass button "← Toyota Roomy" top left. Big title "Toyota Roomy 2019 owner's manual" with chips: violet "Owner's manual", "🇯🇵 Japan", electric-blue "Reading".
+- Left column (one third): the book's cover, large (about 320 px wide), 3D with spine strip, glossy highlight and a warm coral shadow (the white "取扱書 ROOMY" cover with the silver light-streak photo). Under it a glass facts panel of six rows, each with a gradient icon circle, a bold value and a soft line:
+  - Vehicle: "Toyota Roomy · 2WD and 4WD" / "M900A · M910A".
+  - Built: "November 2018 – August 2020" / "From the first edition to the end of this version in your catalogue".
+  - Country: "Japan" / "Japanese language, Toyota Japan dealers".
+  - Edition: "3rd edition, 3 July 2019" / "First edition 1 November 2018".
+  - File: "2019 Toyota Roomy.pdf" / "7.9 MB · 484 pages".
+  - Added: "Sat 28 Nov 2026, 10:43 am" / "by Deeki T".
+- Right column (two thirds):
+  - Reading panel: a large progress ring in electric blue showing "0 / 8" in the middle, title "Waiting to start reading", line "Roam reads 8 of 484 pages", then a grid of 8 page tiles (rounded 16 px glass tiles, each with a tiny page picture, the page number and a status icon): "Front page 1", "446", "447", "448", "449", "450", "451", "480", all with a soft hourglass. Below: an info line "You can leave this page. Roam carries on and lets you know when it's ready to check." and the destructive button "Stop reading".
+  - "Pages Roam reads" panel: violet chips "Front page 1", "446–451", "480" and the secondary button "Choose different pages". Soft line: "Page numbers are the ones printed in the book."
+  - "What Roam takes from this book" panel: four colourful tiles in a row, each with a big gradient icon and a dash for "not yet": "Engine oil" (amber oil drop), "Tyres" (violet tyre), "Battery" (mint battery), "Bulbs" (sky bulb), with the soft line "Filled in when reading is done."
+
+
+SCREEN 4 — Add a document (dialog over the library)
+Same new Roam Dominion frame as the earlier screens in this project. The background is the library home (maker shelves with standing book covers), blurred and dimmed behind a centred dialog. Full page, tall enough, no inner scrolling.
+- Dialog: 760 px wide white glass panel, 28 px rounded, a soft violet glow behind it, round close "×" button top right. A mint gradient tick badge and the title "Roam found this" (28 px bold), line "Check it, then press Add to library."
+- File strip: a small cover of the PDF's first page, "2019 Toyota Roomy.pdf", "7.9 MB · 484 pages", secondary button "Choose another file".
+- "What is it?": two big choice tiles side by side. "Service schedule / When each part is changed" (aqua calendar icon, not selected). "Owner's manual / Oil, tyres, battery and bulbs" (violet book icon, selected: violet gradient border, violet tick, faint violet fill).
+- "Vehicle": two glass row cards with a coral car icon circle, bold title, soft line and a mint tick: "Toyota Roomy 2019" / "2WD · M900A"; "Toyota Roomy 2019" / "4WD · M910A". A third row card with a blue calendar icon: "Built November 2018 – August 2020" / "From the first edition to the end of this version in your catalogue", mint tick.
+- "Country": one row card with a globe icon: "🇯🇵 Japan" / "Japanese language, Toyota Japan dealers", mint tick.
+- "Name": "Toyota Roomy 2019 owner's manual" in bold.
+- "Pages to read": violet chips "Front page 1 ×", "446–451 ×", "480 ×", a rounded input "e.g. 402–407" and the secondary button "+ Add pages"; three small page pictures labelled "Front page 1", "446", "480"; mint line "8 pages to read instead of 484 — the specifications chapter".
+- Footer: destructive "Cancel" on the left, main violet gradient button "Add to library" (upload icon) on the right.
+
+
+SCREEN 5 — Search: models with no document yet
+Same new Roam Dominion frame as the earlier screens in this project: gradient canvas with soft colour glows, white glass sidebar with Vehicles selected, glass top bar, section tabs with Manuals selected. Full page, tall enough, no inner scrolling.
+- The same four bright stat tiles as the library home: "3 models with a document", "1 being read", "2 waiting for you", "1,202 on Roam policy".
+- Toolbar: the big search box now reads "corolla", filter pill "All" selected, main button "+ Add a document".
+- Soft line: "4 models match “corolla”. None has a document yet."
+- Shelf "Toyota" (coral-to-amber ribbon, Toyota logo, "4 models · no documents yet"): four empty book slots standing on the frosted shelf, each a dashed lilac cover with a friendly car outline, and under each a title, a soft line, a lilac chip "Roam policy" and a small main button "+ Add a document":
+  - "Toyota Corolla" / "Built 2019 – now · ZRE210, ZRE212".
+  - "Toyota Corolla Axio" / "Built 2012 – now · NZE164, NKE165, NRE161".
+  - "Toyota Corolla Fielder" / "Built 2012 – now · NZE164G, NKE165G, NRE161G".
+  - "Toyota Corolla Cross" / "Built 2021 – now · ZVG11, ZVG13, MXGA10".
+- Below, a friendly empty-state glass card (for a search that matches nothing): an illustration of a magnifier over an empty pastel shelf, "No model matches that. Try the make or the model name.", and the secondary button "Clear search".
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+ADDITIONAL UI COMPONENTS
+- New look tokens for this section (owner, 28 Nov 2026: "truly colourful and modern, we don't have to stick to the current colours"): gradient canvas, glass panels, maker colour worlds, glowing status colours, Plus Jakarta Sans headings. Scope them to the Manuals section (a wrapper class) so other Dominion pages don't change until the owner redesigns them. The redrawn sidebar in the screens is the owner's future look; port it only when the owner says.
+- MakerShelf: maker ribbon (gradient by make; unknown makes pick from the two fallback gradients by a stable hash of the make), logo, counts, standing ModelBooks on a shelf board.
+- ModelBook: fanned covers (up to 3 newest documents), title, sister names, coverage ribbon, status chips.
+- CoverageRibbon: segments from the catalogue's build periods (production_start/end year + month), split by each document's built run (maintenance_manual year_from/month_from → year_to/month_to). Mint = has a checked document; blue = only reading; amber = only waiting; dashed lilac = none.
+- BuildPeriodShelf + DocumentBook: one shelf per catalogue build period; documents placed by overlap of their built run.
+- Cover: page 1 of the stored PDF rendered as a thumbnail (cache it). Fallback: dashed lilac cover with car outline.
+- Page tiles: keep the existing states (queued / reading / done / failed) from ManualModelPage, restyled.
+
+INTERACTIONS
+- Library home groups today's model rows by make → model. Today one row per platform family appears, so the Roomy shows twice (M900 and M910, one marked Roam policy). Families that share make + model (and sister names) become one ModelBook; families become the version line.
+- The same PDF saved to two families (2WD + 4WD copies, same file_sha256) is ONE document with "Fits 2WD and 4WD"; its status is the least finished of the copies (reading beats waiting beats checked).
+- "Continue where you left off" = documents waiting for you (newest first, max 2); falls back to reading ones; hidden when none.
+- Stat tiles: same numbers as today's summary cards. "Show them" sets the "Waiting for you" filter.
+- Filter pills filter documents by status; the kind switch filters by doc_type (owners_manual / schedule). Search stays the existing make/model search and includes models with no document (Screen 5).
+- Buttons keep today's behaviour: Check specs → CheckSpecsView; See the numbers → CheckNumbersPage; See progress → the document page (Screen 3, new view; today the progress sits in the model page card); Read again / Stop reading / Choose different pages → the existing handlers in ManualModelPage.
+- "+ Add a document" opens the existing UploadManualDialog (Screen 4 = that dialog restyled; logic unchanged; "Upload and read" becomes "Add to library"). From a model page it opens preset to that model; "Add for these years" opens it preset to the model (the manual still decides the years).
+- Edition row on Screen 3 needs printed_date (newest edition) and first_edition_date; the first edition is not stored today (only year_from/month_from). Decide when porting.
+
+Spec screens / Area
+| Screen | Area | Existing code it replaces / restyles |
+|---|---|---|
+| 1 The library (home) | Manuals tab home | ManualsTab.tsx (model list, summary cards, search, filter) |
+| 2 One model: Toyota Roomy | Model page | ManualModelPage.tsx (manual cards, banner, upload) |
+| 3 One document (being read) | Document page (new view) | ManualModelPage.tsx progress block, PdfPagePreview.tsx |
+| 4 Add a document | Upload dialog | UploadManualDialog.tsx (look only) |
+| 5 Search, no document yet | Search results + empty states | ManualsTab.tsx search / empty states |

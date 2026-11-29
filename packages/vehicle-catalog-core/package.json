@@ -7,7 +7,8 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./versionDifferenceLabel": "./src/versionDifferenceLabel.ts"
+    "./versionDifferenceLabel": "./src/versionDifferenceLabel.ts",
+    "./manualPlacement": "./src/manualPlacement.ts"
   },
   "scripts": {
     "test": "vitest run",

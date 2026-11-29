@@ -6,11 +6,13 @@ import type { VehicleCatalogRecord } from "../../../../types/vehicleCatalog";
 import { PartsButton } from "../../parts-database/PartsButton";
 import { MakerLogo } from "../MakerLogo";
 import type { SisterVehicleRow } from "../vehiclesCatalogApi";
-import { factValue } from "./vehiclesStitchShared";
+import { factValue, productionRunLabel } from "./vehiclesStitchShared";
 import { versionYearsLabel } from "@roam/vehicle-catalog-core";
 import { D_CARD, D_MONO, D_MUTED, D_TXT, DIcon } from "../../parts-database/add-parts/catalog/dominionKit";
 import { PowertrainCard } from "./PowertrainCard";
 import { MakerSpecsCards } from "./MakerSpecsCards";
+import { useManualVerification, verificationLine, VerifiedPill } from "./manualVerification";
+import { ScheduleSourcesCard } from "./ScheduleSourcesCard";
 
 type SpecRow = { specKey?: string; value?: string | null };
 type JobRow = { status?: string; section?: string };
@@ -30,8 +32,9 @@ type Props = {
 };
 
 export function VehiclesOverviewTab({ car, specs, jobs, sisters, logoByMake, items, onOpenCar, onTabParts, onAddFact, token, onPowertrainSaved }: Props) {
+  const verification = useManualVerification(token, [car.id]).get(car.id);
   const facts: Array<{ label: string; value: string | null; icon: string }> = [
-    { label: "Years", value: versionYearsLabel(car.production_start_year, car.production_end_year), icon: "calendar_month" },
+    { label: "Production", value: productionRunLabel(car) || versionYearsLabel(car.production_start_year, car.production_end_year), icon: "calendar_month" },
     { label: "Body", value: factValue(car.body_type), icon: "directions_car" },
     { label: "Drive", value: factValue(car.drivetrain), icon: "swap_driving_apps_wheel" },
     { label: "Engine", value: factValue(car.engine_code), icon: "settings" },
@@ -65,8 +68,17 @@ export function VehiclesOverviewTab({ car, specs, jobs, sisters, logoByMake, ite
         {/* key = id + status so a confirm elsewhere resets the card. */}
         <PowertrainCard key={`${car.id}-${car.powertrain_status}`} car={car} token={token} canWrite onSaved={onPowertrainSaved} />
       <section className={`${D_CARD} p-6`}>
-        <h2 className={`text-[18px] font-semibold ${D_TXT}`}>Facts</h2>
-        <p className={`mb-4 text-[14px] ${D_MUTED}`}>What this version is, from the car&apos;s own record.</p>
+        <h2 className={`flex flex-wrap items-center gap-2 text-[18px] font-semibold ${D_TXT}`}>
+          Facts <VerifiedPill v={verification} />
+        </h2>
+        <p className={`mb-1 text-[14px] ${D_MUTED}`}>What this version is, from the car&apos;s own record.</p>
+        {verification ? (
+          <p className={`mb-4 text-[13px] ${verification.status === "unverified" ? "text-[#8a5a00] dark:text-[#fbbf24]" : "text-[#006e31] dark:text-[#4ade80]"}`} data-testid="car-verification-line">
+            {verificationLine(verification)}
+          </p>
+        ) : (
+          <div className="mb-4" />
+        )}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {facts.map((f) => (
             <div key={f.label} className="flex items-start gap-3 rounded-xl bg-[#f3f4fb] px-4 py-3 dark:bg-[#0b1220]">
@@ -88,6 +100,7 @@ export function VehiclesOverviewTab({ car, specs, jobs, sisters, logoByMake, ite
           ))}
         </div>
       </section>
+      <ScheduleSourcesCard token={token} vehicleCatalogId={car.id} />
       </div>
 
       <aside className={`${D_CARD} flex h-fit flex-col gap-5 p-6`}>

@@ -15,6 +15,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   buildSpecDraftRows,
+  placingRemark,
   buildSpecsPagePrompt,
   MAX_SPEC_ROWS_PER_PAGE,
   parseSpecsPage,
@@ -301,25 +302,29 @@ const VERSIONS: SpecVersion[] = [
   { id: "v-turbo", label: "2020– · 2WD · 1KR-VET Turbo", drivetrain: "2WD", engineType: "1KR-VET Turbo" },
 ];
 
+/** The owner said this book is for the whole line (both engines). */
+const WHOLE_LINE = { engineCodes: [] as string[] };
+
 Deno.test("the page's own remark ticks the versions it fits", () => {
-  assertEquals(tickVersions("4WD", VERSIONS), { ids: ["v-4wd"], resolved: true });
-  assertEquals(tickVersions("2WD", VERSIONS), { ids: ["v-2wd", "v-turbo"], resolved: true });
-  assertEquals(tickVersions("Turbo", VERSIONS), { ids: ["v-turbo"], resolved: true });
-  assertEquals(tickVersions("Except turbo", VERSIONS), { ids: ["v-2wd", "v-4wd"], resolved: true });
+  assertEquals(tickVersions("4WD", VERSIONS, WHOLE_LINE), { ids: ["v-4wd"], resolved: true });
+  assertEquals(tickVersions("2WD", VERSIONS, WHOLE_LINE), { ids: ["v-2wd", "v-turbo"], resolved: true });
+  assertEquals(tickVersions("Turbo", VERSIONS, WHOLE_LINE), { ids: ["v-turbo"], resolved: true });
+  assertEquals(tickVersions("Except turbo", VERSIONS, WHOLE_LINE), { ids: ["v-2wd", "v-4wd"], resolved: true });
   assertEquals(tickVersions("1KR-VET", VERSIONS), { ids: ["v-turbo"], resolved: true });
-  // No remark: the value fits every version of the family.
-  assertEquals(tickVersions(null, VERSIONS), { ids: ["v-2wd", "v-4wd", "v-turbo"], resolved: true });
+  // No remark: the value fits every car the book covers.
+  assertEquals(tickVersions(null, VERSIONS, WHOLE_LINE), { ids: ["v-2wd", "v-4wd", "v-turbo"], resolved: true });
+  // ...but only once Roam knows which engine the book is for (these cars have no engine on record).
+  assertEquals(tickVersions(null, VERSIONS), { ids: [], resolved: false, ask: "engine" });
 });
 
-Deno.test("a remark Roam cannot place ticks everything and says it was unsure", () => {
-  const tick = tickVersions("with the electric parking brake", VERSIONS);
-  assertEquals(tick.resolved, false);
-  assertEquals(tick.ids.length, 3);
+Deno.test("a remark Roam cannot place ticks NO car and says so (fail-closed, review 5.1)", () => {
+  const tick = tickVersions("with the electric parking brake", VERSIONS, WHOLE_LINE);
+  assertEquals(tick, { ids: [], resolved: false, ask: "remark" });
 });
 
 Deno.test("a draft row carries its versions and a plain note when a person must decide", () => {
   const parsed = parseSpecsPage(PAGE_ANSWER);
-  const built = buildSpecDraftRows({ parsed: parsed.rows, versions: VERSIONS });
+  const built = buildSpecDraftRows({ parsed: parsed.rows, versions: VERSIONS, book: WHOLE_LINE });
 
   const tank4wd = built.find((row) => row.key === "fuel_tank_capacity" && row.appliesTo === "4WD")!;
   assertEquals(tank4wd.version_ids, ["v-4wd"]);
@@ -389,4 +394,119 @@ Deno.test("a 2021 book (2020 onward) pre-ticks only the cars that start in 2020 
   // A document with no years, or years that fit nothing: every version stays for the owner to narrow.
   assertEquals(versionsInYears(all, null, null).length, 4);
   assertEquals(versionsInYears(all, 2030, null).length, 4);
+});
+
+Deno.test("a book known to the month ticks the versions built in its run (Nov 2018 – Aug 2020 is not the Sep 2020 Roomy)", () => {
+  const v = (id: string, yearFrom: number, monthFrom: number, yearTo: number | null, monthTo: number | null) =>
+    ({ id, label: id, yearFrom, monthFrom, yearTo, monthTo });
+  const all = [v("roomy-2016", 2016, 11, 2020, 8), v("roomy-2020", 2020, 9, null, null)];
+  assertEquals(versionsInYears(all, 2018, 2020, 11, 8).map((x) => x.id), ["roomy-2016"]);
+  assertEquals(versionsInYears(all, 2020, null, 12, null).map((x) => x.id), ["roomy-2020"]);
+});
+
+// The Roomy 2021 book's real family (2WD M900): two 2020-on versions, one per engine, no 4WD.
+const ROOMY_2WD = [
+  { id: "petrol", label: "Roomy · 2020– · 2WD · 1.0 petrol", drivetrain: "2WD", engineType: "1.0 petrol", engineCode: "1KR-FE" },
+  { id: "turbo", label: "Roomy · 2020– · 2WD · 1.0 turbo", drivetrain: "2WD", engineType: "1.0 turbo", engineCode: "1KR-VET" },
+];
+
+Deno.test("the manual's engine code picks the engine: 1KR-FE is never the turbo, 1KR-VET is never the 1.0 petrol", () => {
+  assertEquals(tickVersions("1KR-FE", ROOMY_2WD), { ids: ["petrol"], resolved: true });
+  assertEquals(tickVersions("1KR-VET", ROOMY_2WD), { ids: ["turbo"], resolved: true });
+  assertEquals(tickVersions("1KRVET", ROOMY_2WD), { ids: ["turbo"], resolved: true });
+});
+
+Deno.test("a 4WD figure in a 2WD family ticks no car and says the 4WD family is missing (the manual is the law)", () => {
+  assertEquals(tickVersions("4WD", ROOMY_2WD), { ids: [], resolved: false, missing: "4WD" });
+  const built = buildSpecDraftRows({
+    parsed: [{ kind: "fuel", key: "fuel_tank_capacity", appliesTo: "4WD", value: { value: "38" }, confidence: "high", page: 524 } as never],
+    versions: ROOMY_2WD,
+  });
+  assertEquals(built[0].version_ids, []);
+  if (!String(built[0].draft_note).includes("no 4WD version")) throw new Error("the note must say what is missing");
+});
+
+Deno.test("an engine code no car in the family has ticks nothing (manual is law)", () => {
+  const fourWd = [
+    { id: "a", label: "Roomy 4WD", drivetrain: "4WD", engineCode: "1KR-FE" },
+    { id: "b", label: "Tank 4WD", drivetrain: "4WD", engineCode: "1KR-FE" },
+  ];
+  assertEquals(tickVersions("1KR-VET", fourWd), { ids: [], resolved: false, missing: "1KR-VET" });
+  assertEquals(tickVersions("1KR-FE", fourWd), { ids: ["a", "b"], resolved: true });
+});
+
+Deno.test("a fuel standard is not an engine: the C-HR's 'EU area: EN228' points at no missing vehicle (28 Nov)", () => {
+  const chr = [
+    { id: "a", label: "C-HR 2WD", drivetrain: "2WD", engineCode: "8NR-FTS" },
+    { id: "b", label: "C-HR 4WD", drivetrain: "4WD", engineCode: "8NR-FTS" },
+    { id: "c", label: "C-HR 2WD", drivetrain: "2WD", engineCode: "M20A-FXS" },
+  ];
+  const tick = tickVersions("EU area: EN228; Except EU area: unleaded gasoline only", chr);
+  assertEquals(tick.missing, undefined);
+  // Short codes stay engines (Subaru EN07), and a missing engine is named by its code only.
+  assertEquals(tickVersions("EN07", chr).missing, "EN07");
+  assertEquals(tickVersions("Vehicles with 2ZR-FXE engine", chr).missing, "2ZR-FXE");
+});
+
+// The C-HR book (28 Nov): 1.2 turbo, CVT ("Multidrive") in the catalogue; the book also prints manual-gearbox figures.
+const CHR_CVT = [
+  { id: "f2", label: "C-HR 2WD", drivetrain: "2WD", engineCode: "8NR-FTS", transmission: "CVT" },
+  { id: "n2", label: "C-HR 2WD", drivetrain: "2WD", engineCode: "8NR-FTS", transmission: "CVT" },
+  { id: "f4", label: "C-HR 4WD", drivetrain: "4WD", engineCode: "8NR-FTS", transmission: "CVT" },
+];
+
+Deno.test("a gearbox remark ticks only the cars with that gearbox (C-HR Multidrive, 28 Nov)", () => {
+  assertEquals(tickVersions("Vehicles with a Multidrive", CHR_CVT), { ids: ["f2", "n2", "f4"], resolved: true });
+  const mixed = [...CHR_CVT, { id: "mt", label: "C-HR 2WD", drivetrain: "2WD", engineCode: "8NR-FTS", transmission: "6MT" }];
+  assertEquals(tickVersions("Vehicles with a manual transmission", mixed), { ids: ["mt"], resolved: true });
+  assertEquals(tickVersions("Vehicles with a Multidrive", mixed).ids, ["f2", "n2", "f4"]);
+  // "6MT/CVT" offers both; a hybrid's e-CVT is not a CVT.
+  const both = [{ id: "x", label: "x", transmission: "6MT/CVT" }, { id: "h", label: "h", transmission: "eCVT" }];
+  assertEquals(tickVersions("CVT", both, WHOLE_LINE).ids, ["x"]);
+  assertEquals(tickVersions("M/T", both, WHOLE_LINE).ids, ["x"]);
+  // Gearbox and drivetrain together narrow both ways.
+  assertEquals(tickVersions("4WD Multidrive", CHR_CVT), { ids: ["f4"], resolved: true });
+});
+
+Deno.test("a manual-gearbox figure with no manual car points at a missing vehicle, named plainly", () => {
+  assertEquals(tickVersions("Manual transmission", CHR_CVT), { ids: [], resolved: false, missing: "MANUAL GEARBOX" });
+  // An unknown gearbox on any car: unsure, every car ticked, nothing invented.
+  assertEquals(tickVersions("Manual transmission", [...CHR_CVT, { id: "u", label: "u", transmission: null }]).resolved, false);
+});
+
+Deno.test("a market remark is read against the book's own market; Except EU area is Europe, never Japan (owner, 28 Nov)", () => {
+  const eu = { market: "EU" };
+  assertEquals(tickVersions("Except EU area", CHR_CVT, eu), { ids: ["f2", "n2", "f4"], resolved: true });
+  assertEquals(tickVersions("Except EU area, 4WD", CHR_CVT, eu), { ids: ["f4"], resolved: true });
+  // Two markets in one line: the reader merged two printed rows, so nothing is ticked.
+  assertEquals(tickVersions("EU area: EN228; Except EU area: unleaded gasoline only", CHR_CVT, eu), { ids: [], resolved: false, ask: "merged" });
+  // A European line in a book that is not the European edition belongs to another edition.
+  assertEquals(tickVersions("EU area", CHR_CVT, { market: "JP" }), { ids: [], resolved: true, otherMarket: "Europe" });
+  assertEquals(tickVersions("Except EU area", CHR_CVT, { market: "GEN" }), { ids: [], resolved: true, otherMarket: "Europe" });
+  const rows = buildSpecDraftRows({
+    parsed: [{ kind: "fuel", key: "fuel_grade", value: { value: "RON 95" }, appliesTo: "EU area", confidence: "high" } as never],
+    versions: CHR_CVT,
+    book: { market: "JP" },
+  });
+  assertEquals(rows[0].version_ids, []);
+  if (!String(rows[0].draft_note).includes("not for this book")) throw new Error("the note must say it is another edition");
+});
+
+Deno.test("a gearbox fluid that names its gearbox is for that gearbox even without the table heading (C-HR p.835)", () => {
+  const cars = [
+    { id: "cvt", label: "C-HR 2WD", drivetrain: "2WD", engineCode: "8NR-FTS", transmission: "CVT" },
+    { id: "mt", label: "C-HR 2WD", drivetrain: "2WD", engineCode: "8NR-FTS", transmission: "MT" },
+  ];
+  assertEquals(placingRemark("fluid", "transmission_fluid", null, { value: "Toyota Genuine CVT Fluid FE" }), "Multidrive");
+  assertEquals(
+    tickVersions(placingRemark("fluid", "transmission_fluid", null, { value: "Toyota Genuine CVT Fluid FE" }), cars).ids,
+    ["cvt"],
+  );
+  assertEquals(
+    placingRemark("fluid", "transmission_fluid", "2WD", { value: "TOYOTA Genuine Manual Transmission Gear Oil LV GL-4 75W" }),
+    "Manual transmission, 2WD",
+  );
+  // Other values and remarks that already name a gearbox are left alone.
+  assertEquals(placingRemark("fluid", "coolant_type", null, { value: "CVT" }), null);
+  assertEquals(placingRemark("fluid", "transmission_fluid", "Multidrive", { value: "CVT Fluid FE" }), "Multidrive");
 });

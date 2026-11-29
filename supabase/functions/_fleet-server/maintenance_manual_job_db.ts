@@ -15,7 +15,7 @@ export const MANUAL_PAGE_JOB_COLUMNS =
   "id, manual_id, page_no, status, attempts, error, rows_found, reader, lease_until, next_attempt_at, started_at, finished_at";
 
 export const MANUAL_COLUMNS =
-  "id, platform_id, market, title, file_key, file_sha256, page_count, page_from, page_to, pages, doc_type, page_offset, year_from, year_to, printed_date, status, progress_page, reject_reason, stop_reason";
+  "id, platform_id, market, title, file_key, file_sha256, page_count, page_from, page_to, pages, doc_type, page_offset, year_from, year_to, month_from, month_to, printed_date, status, progress_page, reject_reason, stop_reason, extra_platform_ids, make, model, engine_codes";
 
 export type PageJobStatus = "queued" | "reading" | "done" | "failed" | "skipped";
 
@@ -38,6 +38,13 @@ export type PageJobRow = {
 export type ManualRow = {
   id: string;
   platform_id: string;
+  /** The other model families this one book covers (one book, one check). */
+  extra_platform_ids?: string[];
+  /** The make and model the book is for (catalogue words). Only those cars are filled, never badge twins. */
+  make?: string | null;
+  model?: string | null;
+  /** The engines the book is for (owner-confirmed). Null = not answered: nothing Roam cannot prove is ticked. */
+  engine_codes?: string[] | null;
   market: string;
   title: string;
   file_key: string;
@@ -53,6 +60,8 @@ export type ManualRow = {
   page_offset: number;
   year_from: number | null;
   year_to: number | null;
+  month_from?: number | null;
+  month_to?: number | null;
   printed_date: string | null;
   status: "reading" | "waiting_check" | "checked" | "rejected" | "stopped";
   progress_page: number | null;
@@ -72,7 +81,8 @@ export type ManualJobDb = {
   claimPages(limit: number, leaseSeconds: number): Promise<PageJobRow[]>;
   sweepStuck(): Promise<number>;
   incrementAttempts(jobId: string): Promise<number>;
-  requeue(jobId: string, nextAttemptIso: string): Promise<void>;
+  /** Back to the queue. `error` = why this try failed (kept on the page so the screen can say). */
+  requeue(jobId: string, nextAttemptIso: string, error?: string | null): Promise<void>;
   requeueGiveBack(jobId: string, nextAttemptIso: string): Promise<void>;
   finishPage(
     jobId: string,
@@ -85,8 +95,8 @@ export type ManualJobDb = {
   replacePageDrafts(manualId: string, pageNo: number, rows: DraftRuleRow[]): Promise<number>;
   replacePageSpecs(manualId: string, pageNo: number, rows: DraftSpecRow[]): Promise<number>;
   loadCategories(): Promise<CategoryRow[]>;
-  /** The catalogue versions of a model family, for pre-ticking a spec row's "applies to". */
-  loadVersions(platformId: string): Promise<SpecVersion[]>;
+  /** The catalogue versions of the families a book covers, for pre-ticking a spec row's "applies to". */
+  loadVersions(platformIds: string | string[], only?: { make?: string | null; model?: string | null }): Promise<SpecVersion[]>;
 };
 
 function textOrNull(value: unknown): string | null {
@@ -117,6 +127,10 @@ function mapManual(data: Record<string, unknown>): ManualRow {
   return {
     id: String(data.id),
     platform_id: String(data.platform_id),
+    extra_platform_ids: Array.isArray(data.extra_platform_ids) ? (data.extra_platform_ids as unknown[]).map(String) : [],
+    make: textOrNull(data.make),
+    model: textOrNull(data.model),
+    engine_codes: Array.isArray(data.engine_codes) ? (data.engine_codes as unknown[]).map(String) : null,
     market: String(data.market ?? ""),
     title: String(data.title ?? ""),
     file_key: String(data.file_key ?? ""),
@@ -129,6 +143,8 @@ function mapManual(data: Record<string, unknown>): ManualRow {
     page_offset: Number(data.page_offset ?? 0),
     year_from: data.year_from == null ? null : Number(data.year_from),
     year_to: data.year_to == null ? null : Number(data.year_to),
+    month_from: data.month_from == null ? null : Number(data.month_from),
+    month_to: data.month_to == null ? null : Number(data.month_to),
     printed_date: data.printed_date == null ? null : String(data.printed_date),
     status: String(data.status ?? "reading") as ManualRow["status"],
     progress_page: data.progress_page == null ? null : Number(data.progress_page),
@@ -174,11 +190,12 @@ export function createManualJobDb(supabase: SupabaseClient): ManualJobDb {
       return Number(data ?? 0);
     },
 
-    async requeue(jobId, nextAttemptIso) {
-      const { error } = await supabase.rpc("maintenance_manual_page_requeue", {
-        p_id: jobId,
-        p_next_attempt_at: nextAttemptIso,
-      });
+    async requeue(jobId, nextAttemptIso, reason) {
+      // With a reason, the three-argument version keeps it on the page; without one, nothing is overwritten.
+      const { error } = await supabase.rpc(
+        "maintenance_manual_page_requeue",
+        reason ? { p_id: jobId, p_next_attempt_at: nextAttemptIso, p_error: reason } : { p_id: jobId, p_next_attempt_at: nextAttemptIso },
+      );
       if (error) throw error;
     },
 
@@ -240,25 +257,43 @@ export function createManualJobDb(supabase: SupabaseClient): ManualJobDb {
       return Number(data ?? 0);
     },
 
-    async loadVersions(platformId) {
-      // The family's own row plus every platform under it, the same reach the catalogue screens use.
-      const { data: children, error: childError } = await supabase
-        .from("vehicle_platform")
-        .select("id, parent_id")
-        .eq("parent_id", platformId);
-      if (childError) throw childError;
+    async loadVersions(families, only) {
+      // One scope (review §3.1/3.2): a book's cars are EVERY catalogue version of its make and model, across every
+      // family — the C-HR's 7 flat families included — and the placement gate (manual_placement.ts) decides per car.
+      // Only a book with no make/model on record falls back to its families. No silent cap: read page by page.
+      const COLUMNS =
+        "id, make, model, production_start_year, production_end_year, production_start_month, production_end_month, drivetrain, engine_type, engine_code, catalog_trim, full_model_code, transmission, market";
+      const make = String(only?.make ?? "").trim();
+      const model = String(only?.model ?? "").trim();
+      let platformIds: string[] = [];
+      if (!make || !model) {
+        const familyIds = [...new Set((Array.isArray(families) ? families : [families]).filter(Boolean))];
+        const { data: children, error: childError } = await supabase
+          .from("vehicle_platform")
+          .select("id, parent_id")
+          .in("parent_id", familyIds);
+        if (childError) throw childError;
+        platformIds = [...familyIds, ...((children ?? []) as Array<{ id: string }>).map((c) => String(c.id))];
+      }
+      const PAGE = 500;
+      const data: Array<Record<string, unknown>> = [];
+      for (let from = 0; ; from += PAGE) {
+        let query = supabase.from("vehicle_catalog").select(COLUMNS);
+        query = make && model ? query.ilike("make", make).ilike("model", model) : query.in("platform_id", platformIds);
+        const { data: page, error } = await query
+          .order("production_start_year", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, from + PAGE - 1);
+        if (error) throw error;
+        data.push(...((page ?? []) as Array<Record<string, unknown>>));
+        if (!page || page.length < PAGE) break;
+      }
 
-      const platformIds = [platformId, ...((children ?? []) as Array<{ id: string }>).map((c) => String(c.id))];
-
-      const { data, error } = await supabase
-        .from("vehicle_catalog")
-        .select("id, production_start_year, production_end_year, drivetrain, engine_type, catalog_trim, full_model_code")
-        .in("platform_id", platformIds)
-        .order("production_start_year", { ascending: true })
-        .limit(200);
-      if (error) throw error;
-
-      return ((data ?? []) as Array<Record<string, unknown>>).map((row) => {
+      // Only the book's own vehicle: a badge twin (Tank, Thor, Justy for the Roomy) has its own book. ilike is a
+      // pattern match, so the exact words are checked again here ("C-HR" must not match "C_HR").
+      const same = (a: unknown, b: unknown) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
+      const rows = data.filter((row) => !make || (same(row.make, make) && same(row.model, model)));
+      return rows.map((row) => {
         const from = row.production_start_year == null ? null : Number(row.production_start_year);
         const to = row.production_end_year == null ? null : Number(row.production_end_year);
         const years = from ? `${from}–${to ?? ""}`.replace(/–$/, "–") : "";
@@ -270,9 +305,14 @@ export function createManualJobDb(supabase: SupabaseClient): ManualJobDb {
           label: bits.join(" · "),
           yearFrom: from,
           yearTo: to,
+          monthFrom: row.production_start_month == null ? null : Number(row.production_start_month),
+          monthTo: row.production_end_month == null ? null : Number(row.production_end_month),
           drivetrain: row.drivetrain == null ? null : String(row.drivetrain),
           engineType: row.engine_type == null ? null : String(row.engine_type),
+          engineCode: row.engine_code == null ? null : String(row.engine_code),
           trim: row.catalog_trim == null ? null : String(row.catalog_trim),
+          transmission: row.transmission == null ? null : String(row.transmission),
+          market: row.market == null ? null : String(row.market),
         };
       });
     },

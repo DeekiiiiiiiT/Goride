@@ -3,12 +3,12 @@ import { marketLabel } from "./manualsApi";
 
 /** Stitch "Calm modern workspace" pieces for the Manuals screens (exact colours: Dominion runs dark too). */
 export const BTN_PRIMARY =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-[#0153dc] px-5 text-[15px] font-semibold text-white hover:bg-[#0047c0] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-[#0153dc] px-5 text-[15px] font-semibold text-[#ffffff] hover:bg-[#0047c0] disabled:cursor-not-allowed disabled:opacity-50";
 export const BTN_SECONDARY =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-[10px] border border-[#c5c6d0] bg-white px-4 text-[15px] font-medium text-[#30323b] hover:bg-[#f3f4fb] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-[10px] border border-[#c5c6d0] bg-[#ffffff] px-4 text-[15px] font-medium text-[#30323b] hover:bg-[#f3f4fb] disabled:cursor-not-allowed disabled:opacity-50";
 export const BTN_DANGER =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-[10px] border border-[#a83836] bg-white px-4 text-[15px] font-medium text-[#a83836] hover:bg-[#fdecec] disabled:cursor-not-allowed disabled:opacity-50";
-export const CARD = "rounded-2xl border border-[#e6e7ee] bg-white shadow-[0_4px_16px_rgba(1,83,220,0.04)]";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-[10px] border border-[#a83836] bg-[#ffffff] px-4 text-[15px] font-medium text-[#a83836] hover:bg-[#fdecec] disabled:cursor-not-allowed disabled:opacity-50";
+export const CARD = "rounded-2xl border border-[#e6e7ee] bg-[#ffffff] shadow-[0_4px_16px_rgba(1,83,220,0.04)]";
 
 export function Icon({ name, className = "" }: { name: string; className?: string }) {
   return <span className={`material-symbols-outlined ${className}`}>{name}</span>;

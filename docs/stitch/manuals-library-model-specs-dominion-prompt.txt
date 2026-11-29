@@ -1,0 +1,165 @@
+ROAM DOMINION — MANUALS LIBRARY: MODEL PAGE TABS, SPECS AND SERVICE SCHEDULE OVERLAYS (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- Paste into the SAME Stitch project as the earlier Manuals library screens (the "Atmospheric Glass Library" project), so the look matches.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then 4, … up to 8).
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE"). It is build notes for Claude.
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Manuals library, one model's page with tabs, and the specs and service schedule shown per car version in overlays:
+
+This continues the Manuals library already designed in this project (lavender-to-peach gradient canvas, white glass panels, a colour world per car maker, 3D book covers, glowing status colours). Today one model's page (Toyota Roomy) stacks everything on one very long page: the build-period shelves of documents, every spec from every book in two long lists, and the whole service schedule, so the owner scrolls for a long time and the same value shows twice. The new page is calm and short: three tabs at the top (Documents, Specs, Service schedule). The Specs and Service schedule tabs show one car version at a time (picked with chips) as a grid of big colourful icon tiles; clicking a tile opens a glass overlay with just that group for that version, each value showing which book and page it came from. It should feel like a beautiful car-spec app, never like a spreadsheet. Desktop web, 1440 px wide, light mode. Each screen is one full page, tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY
+- Same look as the earlier Manuals library screens in this project:
+  - Canvas: soft gradient from lavender #f4f1ff (top left) to warm peach #fff4ec (bottom right) with large blurred glows (violet #7c5cff 12%, coral #ff7a59 10%, aqua #22d3ee 10%).
+  - Main colour violet #6d4aff (gradient #6d4aff → #8127cf for main buttons, selected tabs and selected chips); headings deep ink #1a1837; body soft ink #484556; glass panels white at 80% with a 20 px blur, 24 px rounded, soft violet shadow.
+  - Headings "Plus Jakarta Sans" (page title 40 px extra bold, section 22 px bold, card 17 px bold); body "Inter" 15 px; values in a clean semibold, never monospace.
+  - Maker colour world: Toyota coral #ff5f6d → amber #ffc371 (the 3D book covers and the model header).
+  - Group tile colours (gradient icon blobs): Fluids aqua #22d3ee → #0ea5e9 (water drop); Fuel amber #ffb020 → #f97316 (fuel pump); Tyres slate #64748b → #334155 (tyre); Bulbs sunshine #facc15 → #f59e0b (light bulb); Battery mint #10b981 → #059669 (battery). Service groups: Engine coral #ff5f6d → #f43f5e (engine); Transmission violet #8b5cf6 → #6d4aff (gears); Brakes rose #fb7185 → #e11d48 (brake disc); Cooling aqua #22d3ee → #0284c7 (snowflake/thermometer); Fuel system amber (fuel filter); Ignition sunshine (spark plug); Air mint (air filter).
+  - Status colours: "From the manual" / "From the maintenance note" mint #10b981 on #dcfce7 with a small verified tick; "Roam default" sunshine #b45309 on #fff3d6 with a small question mark; "Not printed" soft grey #6b6a7a on #f1f0f7.
+  - Buttons: main = violet gradient, white text, 14 px rounded, 48 px tall; secondary = white glass with violet text and a thin violet border. Every action is a visible button, never a text link.
+  - Overlays: a centred white glass panel 760 px wide, 28 px rounded, soft violet glow behind it, a round "×" close button top right; the model page behind it blurred and dimmed.
+- Keep the current Dominion app frame around the page: dark navy sidebar (Dominion / Roam Admin Console; MASTER DATA with Vehicles selected; ENGINES; DISTRIBUTION; PLATFORM; BACK OFFICE), a white top bar with "Search entities, engines, routes…", a moon icon and the avatar "DT · Deeki T · Owner", and above the canvas the page title "Maintenance templates" with its tab row: Part schedules 23 · Manuals 5 (selected) · Service packages 5 · Jobs 181 · Supplies 57 · Review list 0 · History.
+- Sample data (use these exact values):
+  - Model: Toyota Roomy, built November 2016 – today, 6 versions, also sold as Toyota Tank, Daihatsu Thor, Subaru Justy (those twins have their own books).
+  - The 6 versions (chips): "2016–2020 · 2WD · 1.0 petrol", "2016–2020 · 4WD · 1.0 petrol", "2018–2020 · 2WD · 1.0 turbo", "2020 on · 2WD · 1.0 petrol", "2020 on · 2WD · 1.0 turbo", "2020 on · 4WD · 1.0 petrol".
+  - Documents: "Toyota Roomy 2019 owner's manual" (Japan, Checked, built November 2018 – August 2020, pages 446–451 and 480); "Toyota Roomy 2021 owner's manual" (Japan, Checked, built September 2020 – now, pages 520–526); "Toyota Roomy — Maintenance list (Japan, June 2021)" (Maintenance note, Checked, built September 2020 – now, page 5).
+  - Specs for "2016–2020 · 2WD · 1.0 petrol" (all from the 2019 owner's manual):
+    - Fluids: Engine oil capacity 2.9 L (p. 447); with filter 3.1 L (p. 447); Engine oil grade 0W-20, also 5W-30 (p. 447); Coolant capacity 4.4 L (p. 449); Coolant Toyota Super Long Life Coolant (p. 449); Transmission fluid Toyota Genuine CVT Fluid FE (p. 449); Transmission fluid capacity 5.8 L (p. 449); Brake fluid Toyota Genuine Brake Fluid 2500H-A (p. 450); Washer fluid 2 L (p. 450).
+    - Fuel: Fuel tank 36 L (p. 446); Fuel: regular unleaded petrol (p. 446).
+    - Tyres: front and rear 165/65R14 79S, 260 kPa (p. 450); option 175/55R15 77V, 250 kPa (p. 450); spare T115/70D14 88M, 420 kPa (p. 450).
+    - Bulbs: Headlamp (halogen) H4 60/55 W (p. 451); 9 more lamps where the book prints no bulb number (turn signals front/rear/side, back-up lamp, licence plate lamp, room lamp, front personal lamp, luggage room lamp, deck side lamps).
+  - Service schedule for "2020 on · 2WD · 1.0 turbo" (from the maintenance note, page 5, unless marked):
+    - Engine: Engine oil (Turbo) every 10,000 km or 12 months, harder driving every 5,000 km; Oil filter (Turbo) every 10,000 km, harder driving every 5,000 km; Timing belt every 100,000 km; Air cleaner element every 50,000 km, harder driving every 25,000 km.
+    - Transmission: CVT fluid (turbo) no scheduled change under normal driving, harder driving every 100,000 km.
+    - Brakes: Brake fluid first at 36 months, then every 24 months; Brake hose every 200,000 km or 15 years.
+    - Cooling: Coolant first at 160,000 km or 7 years, then every 80,000 km or 4 years.
+    - Fuel system: Fuel filter every 100,000 km.
+    - Ignition: Spark plugs (platinum / iridium) every 200,000 km.
+    - Roam defaults still used (no line in the note): Tyre rotation every 10,000 km; Wiper blades every 12 months.
+
+DESIGN PRINCIPLES
+- Three tabs, one thing at a time: Documents (the build-period shelves), Specs, Service schedule. Nothing else on the page scrolls for long.
+- Specs and Service schedule always show ONE car version, picked with chips at the top; changing the chip changes every tile.
+- Tiles are big, colourful and countable ("Fuel · 2 values"); a click opens the overlay for that group and that version only.
+- In an overlay each value appears once, with its source on the right ("2019 owner's manual · p. 446"); lamps with no printed bulb are folded into one line, not repeated.
+- Mint means a maker's book stands behind it; sunshine means Roam's default (still unverified). Plain words, generous space, touch targets at least 44 px.
+
+
+SCREEN 1 — Model page, Documents tab
+The Dominion app frame described above with the Manuals tab selected; inside it the lavender-to-peach gradient canvas with soft glows. Full page, tall enough, no inner scrolling.
+- Breadcrumb pills: "Library" › "Toyota" › "Roomy".
+- Model header glass panel: a Toyota coral 3D book stack, title "Toyota Roomy" (40 px), line "Built November 2016 – today · 6 versions · also sold as Toyota Tank, Daihatsu Thor, Subaru Justy (their own books)", a mint chip "6 of 6 versions verified by a manual", and a main button "+ Add a document".
+- Tab bar (large glass segmented control, 56 px tall): "Documents 3" (selected, violet gradient), "Specs" (fuel-drop icon), "Service schedule" (wrench icon).
+- A slim coverage ribbon "Which build years have a document": three mint segments "Nov 2016 – Oct 2018 · 1 document", "Nov 2018 – Aug 2020 · 1 document", "Sep 2020 – now · 2 documents".
+- Two shelf rows (compact, one row each, no long text):
+  - "Built September 2020 – now · 2 documents": two book cards side by side — "Toyota Roomy 2021 owner's manual" (Owner's manual, Japan, Checked, "Fits 2WD and 4WD", buttons "See the specs" and "Read again") and "Toyota Roomy — Maintenance list (Japan, June 2021)" (Maintenance note, Japan, Checked, "Fits 2WD and 4WD", buttons "See the schedule" and "Read again").
+  - "Built November 2016 – August 2020 · 1 document": "Toyota Roomy 2019 owner's manual" (Owner's manual, Japan, Checked, "Used first", "Fits 2WD and 4WD · covers cars built Nov 2018 – Aug 2020", buttons "See the specs" and "Read again").
+
+SCREEN 2 — Model page, Specs tab
+The same model page (breadcrumb, Toyota Roomy header, tab bar) with the "Specs" tab selected. Full page, tall enough, no inner scrolling.
+- Version picker glass bar: label "Car version", six chips (exact text from the sample data), "2016–2020 · 2WD · 1.0 petrol" selected (violet gradient); each chip has a tiny mint tick (all six are verified).
+- A line under it: "From the Toyota Roomy 2019 owner's manual · 24 values · checked 28 Nov 2026".
+- A grid of five big glass tiles (two rows, 3 + 2), each with its gradient icon blob, a title, a count and a one-line preview:
+  - Fluids · 9 values · "Engine oil 2.9 L · 0W-20 · CVT Fluid FE"
+  - Fuel · 2 values · "36 L tank · regular unleaded"
+  - Tyres · 3 sizes · "165/65R14 · 260 kPa"
+  - Bulbs · 10 lamps · "Headlamp H4 · 9 not printed"
+  - Battery · faded tile, grey chip "Not in this book"
+- Each active tile has a small "Open ›" secondary button; the Fuel tile shows a soft hover glow as if the mouse is over it.
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — Fuel overlay (one version)
+Same Roam Dominion app frame, colours, glass panels and style as the earlier screens in this project. Full page, tall enough, no inner scrolling.
+- Background: the Toyota Roomy model page on its Specs tab with the version "2016–2020 · 2WD · 1.0 petrol" selected and five group tiles, blurred and dimmed.
+- Centred glass overlay (760 px): the amber fuel-pump icon blob, title "Fuel", subtitle chip "2016–2020 · 2WD · 1.0 petrol", round "×" close button.
+- Two value rows, each a wide soft row with the value large on the left and its source on the right:
+  - "Fuel tank" — "36 L" — mint chip "From the manual" and "2019 owner's manual · p. 446"; small line under it "The book prints 38 L for 4WD cars."
+  - "Fuel" — "Regular unleaded petrol" — mint chip "From the manual" and "2019 owner's manual · p. 446".
+- Footer of the overlay: secondary button "See page 446" (opens the page picture), main button "Done".
+
+SCREEN 4 — Fluids overlay (one version)
+Same Roam Dominion app frame, colours, glass panels and style as the earlier screens in this project. Full page, tall enough, no inner scrolling.
+- Background: the Toyota Roomy model page on its Specs tab, blurred and dimmed.
+- Centred glass overlay (760 px): the aqua water-drop icon blob, title "Fluids", subtitle chip "2016–2020 · 2WD · 1.0 petrol", round "×".
+- Values grouped under small headings, each value once, source on the right ("2019 owner's manual · p. …"), every row with a mint "From the manual" chip:
+  - Engine oil: Capacity 2.9 L (p. 447) · With filter 3.1 L (p. 447) · Grade 0W-20, also 5W-30 (p. 447).
+  - Coolant: Capacity 4.4 L (p. 449) · Type Toyota Super Long Life Coolant (p. 449).
+  - Transmission: Fluid Toyota Genuine CVT Fluid FE (p. 449) · Capacity 5.8 L (p. 449).
+  - Brakes: Fluid Toyota Genuine Brake Fluid 2500H-A (p. 450).
+  - Washer: Capacity 2 L (p. 450).
+- Footer: main button "Done".
+
+SCREEN 5 — Bulbs overlay (one version)
+Same Roam Dominion app frame, colours, glass panels and style as the earlier screens in this project. Full page, tall enough, no inner scrolling.
+- Background: the Toyota Roomy model page on its Specs tab, blurred and dimmed.
+- Centred glass overlay (760 px): the sunshine light-bulb icon blob, title "Bulbs", subtitle chip "2016–2020 · 2WD · 1.0 petrol", round "×".
+- One highlighted row: "Headlamp (halogen)" — "H4 · 60/55 W" — mint chip "From the manual" — "2019 owner's manual · p. 451".
+- One folded grey panel: "9 lamps — the book prints no bulb number" with the names as small grey chips: Front turn signal · Rear turn signal · Side turn signal · Back-up lamp · Licence plate lamp · Room lamp · Front personal lamp · Luggage room lamp · Deck side lamps.
+- Footer: main button "Done".
+
+SCREEN 6 — Model page, Service schedule tab
+Same Roam Dominion app frame, colours, glass panels and style as the earlier screens in this project. Full page, tall enough, no inner scrolling.
+- The Toyota Roomy model page (breadcrumb, header, tab bar) with the "Service schedule" tab selected.
+- Version picker bar with the same six chips; "2020 on · 2WD · 1.0 turbo" selected.
+- A line: "10 of 12 service items from the Toyota Roomy maintenance list (June 2021) · the rest are Roam's defaults".
+- A grid of seven glass tiles, each with its gradient icon blob, a title, counts and a one-line preview:
+  - Engine · 4 from the note · "Oil every 10,000 km · timing belt 100,000 km"
+  - Transmission · 1 from the note · "CVT: no scheduled change (harder: 100,000 km)"
+  - Brakes · 2 from the note · "Fluid every 24 months"
+  - Cooling · 1 from the note · "Coolant first at 7 years"
+  - Fuel system · 1 from the note · "Fuel filter every 100,000 km"
+  - Ignition · 1 from the note · "Spark plugs every 200,000 km"
+  - Roam defaults · 2 · sunshine tile "Tyre rotation · wiper blades — no line in the note"
+
+SCREEN 7 — Engine service overlay (one version)
+Same Roam Dominion app frame, colours, glass panels and style as the earlier screens in this project. Full page, tall enough, no inner scrolling.
+- Background: the Toyota Roomy model page on its Service schedule tab with "2020 on · 2WD · 1.0 turbo" selected, blurred and dimmed.
+- Centred glass overlay (760 px): the coral engine icon blob, title "Engine", subtitle chip "2020 on · 2WD · 1.0 turbo", round "×".
+- Four rows, each with the part name, a two-part interval block ("Normal driving" / "Harder driving"), a mint chip "From the maintenance note" and "Maintenance list (June 2021) · p. 5":
+  - Engine oil (Turbo) — Normal: every 10,000 km or 12 months — Harder: every 5,000 km.
+  - Oil filter (Turbo) — Normal: every 10,000 km — Harder: every 5,000 km.
+  - Air cleaner element — Normal: every 50,000 km — Harder: every 25,000 km.
+  - Timing belt — Normal: every 100,000 km — Harder: same as normal.
+- A soft line at the bottom: "Turbo lines only. The non-turbo Roomy uses every 15,000 km for oil."
+- Footer: secondary button "See page 5", main button "Done".
+
+SCREEN 8 — Transmission overlay with a harder-driving-only rule
+Same Roam Dominion app frame, colours, glass panels and style as the earlier screens in this project. Full page, tall enough, no inner scrolling.
+- Background: the Toyota Roomy model page on its Service schedule tab with "2020 on · 2WD · 1.0 turbo" selected, blurred and dimmed.
+- Centred glass overlay (760 px): the violet gears icon blob, title "Transmission", subtitle chip "2020 on · 2WD · 1.0 turbo", round "×".
+- One row: "CVT fluid (turbo)" — Normal driving block shows "No scheduled change" in calm grey — Harder driving block "every 100,000 km" — mint chip "From the maintenance note" — "Maintenance list (June 2021) · p. 5".
+- A small explaining line under it: "The maker prints this change only for harder driving."
+- Footer: main button "Done".
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+ADDITIONAL UI COMPONENTS
+- Tab bar (Documents / Specs / Service schedule) replaces the long single page of ManualModelPage; the shelf rows stay on Documents. The "Specs from the owner's manual" and "What every … uses now" sections move to the Specs and Service schedule tabs.
+- Version chips: the model's catalogue versions (same make + model), each with the verified tick from catalog_verification.
+- Tiles: specs grouped by kind (fluid, fuel, tyre, bulb, battery) for the chosen version; service items grouped by system from the part type (maintenance_service_categories group).
+- Overlays: GlassDialog style (library/checkUi.tsx), one group, one version.
+
+INTERACTIONS / DATA
+- Specs per version: active maintenance_manual_spec_row whose version_ids include the chosen car, across every book of the model; show each (kind, key, remark, value) ONCE, listing every book/page as sources (today the same value shows twice: p. 447 and p. 521, two books). Not-printed bulbs fold into one row.
+- Service per version: catalog_schedule_sources(car) (source maker_note / roam_default, severe columns; "No scheduled change" when only harder-driving figures).
+- Bug to fix while porting: the coverage ribbon / shelves show "Built November 2018 – August 2020 · No document yet" although the 2019 book covers it (the 2018–2020 turbo version added a period; documents must be matched to periods by overlap, not equality).
+- Keep: Read again, See the specs / See the schedule (open the check pages), Add a document, Used first chip.
+
+Spec screens / Area
+| Screen | Area |
+| 1 | Model page — Documents tab |
+| 2 | Model page — Specs tab (version chips + group tiles) |
+| 3 | Fuel overlay |
+| 4 | Fluids overlay |
+| 5 | Bulbs overlay |
+| 6 | Model page — Service schedule tab |
+| 7 | Engine service overlay |
+| 8 | Transmission overlay (harder-driving only) |

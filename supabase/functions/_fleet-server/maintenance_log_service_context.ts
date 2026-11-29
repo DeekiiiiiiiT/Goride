@@ -25,21 +25,6 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function kmLabelForSchedule(
-  status: "overdue" | "due_soon" | "ok",
-  currentOdo: number,
-  nextMiles: number | null,
-  kmOverdue: number | null,
-): string | null {
-  if (status === "overdue" && kmOverdue != null && kmOverdue > 0) {
-    return `+${Math.round(kmOverdue).toLocaleString()} km past`;
-  }
-  if (status === "due_soon" && nextMiles != null && currentOdo > 0 && nextMiles > currentOdo) {
-    return `In ${Math.round(nextMiles - currentOdo).toLocaleString()} km`;
-  }
-  return null;
-}
-
 export async function buildLogServiceContext(args: {
   supabase: SupabaseClient;
   c: Context;
@@ -60,79 +45,9 @@ export async function buildLogServiceContext(args: {
   const today = todayIso();
   const { dueSoonKm, dueSoonDays } = await loadOrgDueSoonSettings(orgId);
 
-  const { data: schedules } = await supabase
-    .from("vehicle_maintenance_schedule")
-    .select("template_id, next_due_miles, next_due_miles_max, next_due_date, schedule_status")
-    .eq("organization_id", orgId)
-    .eq("vehicle_id", vehicleId);
-
-  const templateIds = [
-    ...new Set((schedules || []).map((s) => s.template_id).filter(Boolean)),
-  ] as string[];
-
-  const { data: tplRows } = templateIds.length
-    ? await supabase
-      .from("maintenance_task_templates")
-      .select("id, task_name, is_mandatory")
-      .in("id", templateIds)
-    : { data: [] as Record<string, unknown>[] };
-
-  const tplById = new Map<string, Record<string, unknown>>();
-  for (const t of tplRows || []) tplById.set(String(t.id), t as Record<string, unknown>);
-
+  // Service packages were removed (28 Nov): the maker’s maintenance note and the part schedules cover every
+  // job, so Log a service offers no package cards.
   const packages: LogServicePackageCard[] = [];
-  for (const row of schedules || []) {
-    const tid = String(row.template_id ?? "");
-    if (!tid) continue;
-    const tpl = tplById.get(tid);
-    const label = String(tpl?.task_name ?? "").trim() || "Service";
-    const intervalText: string | null = null;
-
-    const nextMiles = row.next_due_miles != null ? Number(row.next_due_miles) : null;
-    const nextMax = row.next_due_miles_max != null ? Number(row.next_due_miles_max) : null;
-    const nextDate = row.next_due_date != null ? String(row.next_due_date).slice(0, 10) : null;
-    const schSt = row.schedule_status != null ? String(row.schedule_status) : "active";
-    const analysis = analyzeMaintenanceScheduleRow(
-      odo,
-      today,
-      nextMiles,
-      nextMax,
-      nextDate,
-      schSt,
-      { dueSoonKm, dueSoonDays },
-    );
-
-    const mandatory = tpl?.is_mandatory === true;
-    let cardStatus: LogServicePackageCard["status"] = "ok";
-    if (mandatory) cardStatus = "mandatory";
-    else if (analysis.status === "overdue") cardStatus = "overdue";
-    else if (analysis.status === "pending") cardStatus = "due_soon";
-
-    const kmLabel = kmLabelForSchedule(
-      analysis.status === "overdue" ? "overdue" : analysis.status === "pending" ? "due_soon" : "ok",
-      odo,
-      nextMiles,
-      analysis.kmOverdue,
-    );
-
-    const sortScore =
-      analysis.status === "overdue"
-        ? 1_000_000 + (analysis.kmOverdue ?? 0)
-        : analysis.status === "pending"
-        ? 100_000 - (nextMiles != null && odo > 0 ? Math.max(0, nextMiles - odo) : 0)
-        : 0;
-
-    packages.push({
-      templateId: tid,
-      label,
-      intervalText,
-      status: cardStatus,
-      kmLabel,
-      sortScore,
-    });
-  }
-
-  packages.sort((a, b) => b.sortScore - a.sortScore);
 
   const { data: compRows } = await supabase
     .from("vehicle_component_schedule")

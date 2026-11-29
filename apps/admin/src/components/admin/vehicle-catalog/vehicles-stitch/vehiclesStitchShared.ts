@@ -1,5 +1,24 @@
-import type { VehicleCatalogRecord } from "../../../../types/vehicleCatalog";
+import { formatCatalogMonthEnglish, type VehicleCatalogRecord } from "../../../../types/vehicleCatalog";
 import { versionDifferenceLabel, versionYearsLabel } from "@roam/vehicle-catalog-core";
+
+/**
+ * The full production run from the car's own columns: "November 2016 – August 2020", "September 2020 – now".
+ * A side with no month shows its year only. No years: blank.
+ */
+export function productionRunLabel(
+  car: Pick<VehicleCatalogRecord, "production_start_year" | "production_end_year" | "production_start_month" | "production_end_month">,
+): string {
+  const side = (year: number | null | undefined, month: number | null | undefined) => {
+    if (!year) return "";
+    const m = month != null && month >= 1 && month <= 12 ? formatCatalogMonthEnglish(month) : "";
+    return m ? `${m} ${year}` : String(year);
+  };
+  const start = side(car.production_start_year, car.production_start_month);
+  if (!start) return "";
+  const endYear = car.production_end_year && car.production_end_year < 9999 ? car.production_end_year : null;
+  const end = endYear ? side(endYear, car.production_end_month) : "now";
+  return start === end ? start : `${start} – ${end}`;
+}
 
 export function factValue(v: unknown): string | null {
   if (v == null || v === "") return null;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nowText, pageListText, specLabel, specValueText } from "./specsFormat";
+import { nowText, pageListText, specLabel, specValueText, ticksFromLabel } from "./specsFormat";
 import { pageChips, parsePrintedPages } from "./UploadManualDialog";
 
 describe("pages are shown as the numbers printed in the book (DOC-03/04)", () => {
@@ -46,5 +46,64 @@ describe("specs in plain words (DOC-06)", () => {
     ];
     expect(nowText({ now, version_ids: ["b"] })).toBe("36 L");
     expect(nowText({ now, version_ids: [] })).toBe("—");
+  });
+});
+
+describe("ticksFromLabel (the shared, fail-closed rule — the manual's own remark decides the versions)", () => {
+  const versions = [
+    { id: "fe", label: "Roomy G 1.0", drivetrain: "2WD", engine_code: "1KR-FE" },
+    { id: "vet", label: "Roomy Custom G-T 1.0 turbo", drivetrain: "2WD", engine_code: "1KR-VET" },
+  ];
+  const wholeLine = { engineCodes: [] as string[] };
+  it("ticks only the versions with the printed engine code", () => {
+    expect(ticksFromLabel("1KR-VET", versions)?.ids).toEqual(["vet"]);
+    expect(ticksFromLabel("1KR-FE", versions)?.ids).toEqual(["fe"]);
+  });
+  it("says 4WD is missing when the family is 2WD only, and ticks nothing", () => {
+    const t = ticksFromLabel("4WD", versions);
+    expect(t?.ids).toEqual([]);
+    expect(t?.missing).toBe("4WD");
+  });
+  it("2WD is two engines: it waits for the book's engine, then ticks both", () => {
+    expect(ticksFromLabel("2WD", versions)).toMatchObject({ ids: [], ask: "engine" });
+    expect(ticksFromLabel("2WD", versions, wholeLine)?.ids).toEqual(["fe", "vet"]);
+  });
+  it("a remark Roam cannot place ticks no car and asks", () => {
+    expect(ticksFromLabel("All models", versions, wholeLine)).toMatchObject({ ids: [], ask: "remark" });
+    expect(ticksFromLabel("", versions)).toBeNull();
+  });
+});
+
+describe("ticksFromLabel: engines, gearboxes, markets (same as the server)", () => {
+  it("ticks nothing for 1KR-VET when every car is 1KR-FE (the 4WD Roomy)", () => {
+    const fourWd = [
+      { id: "a", label: "Roomy 4WD", drivetrain: "4WD", engine_code: "1KR-FE" },
+      { id: "b", label: "Tank 4WD", drivetrain: "4WD", engine_code: "1KR-FE" },
+    ];
+    expect(ticksFromLabel("1KR-VET", fourWd)).toMatchObject({ ids: [], missing: "1KR-VET" });
+  });
+  it("stays unsure when a car's engine is not known", () => {
+    expect(ticksFromLabel("1KR-VET", [{ id: "a", label: "Roomy", engine_code: null }])?.ids).toEqual([]);
+  });
+  it("reads gearbox and market remarks against the book (C-HR book)", () => {
+    const cvt = [
+      { id: "a", label: "C-HR 2WD", engine_code: "8NR-FTS", transmission: "CVT" },
+      { id: "b", label: "C-HR 4WD", drivetrain: "4WD", engine_code: "8NR-FTS", transmission: "CVT" },
+    ];
+    expect(ticksFromLabel("Vehicles with a Multidrive", cvt)?.ids).toEqual(["a", "b"]);
+    expect(ticksFromLabel("Manual transmission", cvt)?.missing).toBe("MANUAL GEARBOX");
+    expect(ticksFromLabel("Manual transmission", [...cvt, { id: "m", label: "C-HR", engine_code: "8NR-FTS", transmission: "6MT" }])?.ids).toEqual(["m"]);
+    // "Except EU area" in the European book is Europe outside the EU: the book's own cars, never Japan.
+    expect(ticksFromLabel("Except EU area", cvt, { market: "EU" })?.ids).toEqual(["a", "b"]);
+    expect(ticksFromLabel("EU area", cvt, { market: "JP" })).toMatchObject({ ids: [], otherMarket: "Europe" });
+    expect(ticksFromLabel("EU area: EN228; Except EU area: unleaded gasoline only", cvt, { market: "EU" })).toMatchObject({ ids: [], ask: "merged" });
+  });
+  it("never takes a fuel standard for an engine (EU area: EN228)", () => {
+    const chr = [
+      { id: "a", label: "C-HR 2WD", engine_code: "8NR-FTS" },
+      { id: "b", label: "C-HR 2WD", engine_code: "M20A-FXS" },
+    ];
+    expect(ticksFromLabel("EU area: EN228; Except EU area: unleaded gasoline only", chr)?.missing).toBeUndefined();
+    expect(ticksFromLabel("Vehicles with 2ZR-FXE engine", chr)?.missing).toBe("2ZR-FXE");
   });
 });

@@ -8,8 +8,9 @@ import type { SisterVehicleRow } from "../vehiclesCatalogApi";
 import { VehicleSpecificationSheet } from "../VehicleSpecificationSheet";
 import { rowFingerprint, versionHeaderLine } from "./vehiclesStitchShared";
 import { D_CARD, D_MONO, D_MUTED, D_TXT, DCode, DIcon, DPill } from "../../parts-database/add-parts/catalog/dominionKit";
+import { useManualVerification, VerifiedPill } from "./manualVerification";
 
-type FilterPill = "all" | "2wd" | "4wd" | "before" | "after";
+type FilterPill = "all" | "2wd" | "4wd" | "before" | "after" | "verified" | "unverified";
 type Props = {
   make: string;
   model: string;
@@ -23,6 +24,8 @@ type Props = {
   onBack: () => void;
   onOpenCar: (r: VehicleCatalogRecord) => void;
   onAddCar: () => void;
+  /** For the verified-by-manual badges (Dominion only). */
+  token?: string;
 };
 
 export function VehiclesModelScreen({
@@ -38,7 +41,13 @@ export function VehiclesModelScreen({
   onBack,
   onOpenCar,
   onAddCar,
+  token = "",
 }: Props) {
+  const verification = useManualVerification(token, versions.map((v) => v.id));
+  const isVerified = (id: string) => {
+    const st = verification.get(id)?.status;
+    return st === "verified" || st === "added_from_manual";
+  };
   const [filter, setFilter] = useState<FilterPill>("all");
   const [filterQ, setFilterQ] = useState("");
   const [viewRecord, setViewRecord] = useState<VehicleCatalogRecord | null>(null);
@@ -52,8 +61,16 @@ export function VehiclesModelScreen({
       { id: "4wd" as const, label: "4WD", count: versions.filter((v) => (v.drivetrain ?? "").toLowerCase().includes("4wd")).length },
       { id: "before" as const, label: "Before the update", count: before },
       { id: "after" as const, label: "After the update", count: after },
+      // The catalogue is placeholder data until a maker's manual stands behind a version.
+      ...(verification.size
+        ? [
+            { id: "verified" as const, label: "Verified by a manual", count: versions.filter((v) => isVerified(v.id)).length },
+            { id: "unverified" as const, label: "Unverified", count: versions.filter((v) => !isVerified(v.id)).length },
+          ]
+        : []),
     ];
-  }, [versions]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [versions, verification]);
 
   const filtered = useMemo(() => {
     let list = [...versions];
@@ -63,6 +80,8 @@ export function VehiclesModelScreen({
       list = list.filter((v) => (v.production_end_year ?? 9999) <= 2020 && v.production_start_year < 2020);
     }
     if (filter === "after") list = list.filter((v) => v.production_start_year >= 2020);
+    if (filter === "verified") list = list.filter((v) => isVerified(v.id));
+    if (filter === "unverified") list = list.filter((v) => !isVerified(v.id));
     const q = filterQ.trim().toLowerCase();
     if (q) {
       list = list.filter((v) => {
@@ -71,7 +90,8 @@ export function VehiclesModelScreen({
       });
     }
     return list;
-  }, [versions, filter, filterQ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [versions, filter, filterQ, verification]);
 
   const platformSisters = sisters.filter((s) => s.model !== model);
 
@@ -153,6 +173,12 @@ export function VehiclesModelScreen({
                 <p className={`flex flex-wrap items-center gap-2 text-[16px] font-semibold ${D_TXT}`}>
                   {versionYearsLabel(v.production_start_year, v.production_end_year)} · {versionDifferenceLabel(v)}
                   {dupe ? <DPill tone="amber" icon="warning">Looks like a duplicate</DPill> : null}
+                  <VerifiedPill v={verification.get(v.id)} />
+                  {verification.get(v.id)?.note_rules ? (
+                    <DPill tone="blue" icon="event_repeat">Service from a maker&apos;s note</DPill>
+                  ) : verification.size ? (
+                    <DPill tone="grey" icon="event_repeat">Service: Roam defaults</DPill>
+                  ) : null}
                 </p>
                 <p className="vehicles-version-row-codes mt-1 flex flex-wrap gap-1.5">
                   {v.chassis_code ? <DCode>{v.chassis_code}</DCode> : null}

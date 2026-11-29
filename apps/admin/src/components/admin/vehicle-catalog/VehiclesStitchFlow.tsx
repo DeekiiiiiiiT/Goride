@@ -498,6 +498,7 @@ export function VehiclesStitchFlow({
         onBack={() => setScreen("maker")}
         onOpenCar={(r) => openCar(r)}
         onAddCar={() => openAddCar(make, model)}
+        token={token}
       />
     );
   }

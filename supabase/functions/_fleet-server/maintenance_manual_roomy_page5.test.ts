@@ -207,6 +207,7 @@ const CATEGORIES: CategoryRow[] = [
   { id: "brake-hose", name: "Brake hose", code: "brake_hose" },
   { id: "brake-fluid", name: "Brake Fluid", code: "brake_fluid" },
   { id: "transmission", name: "Transmission Fluid", code: "transmission" },
+  { id: "transfer-oil", name: "Transfer oil", code: "transfer_oil" },
   { id: "engine-oil", name: "Engine oil", code: "oil" },
   { id: "oil-filter", name: "Oil filter", code: "oil_filter" },
   { id: "timing-belt", name: "Timing Belt", code: "timing_belt" },
@@ -306,10 +307,11 @@ function draftFor(name: string) {
 
 Deno.test("every printed row becomes a draft: none is dropped for sharing a part type", () => {
   const built = drafts();
-  assertEquals(built.rows.length, 15);
+  // 15 printed lines; "Transmission oil and transfer oil" names two parts, so it is two rules.
+  assertEquals(built.rows.length, 16);
   assertEquals(built.duplicates, 0);
   // The two engine-oil lines and the two oil-filter lines would have collided on a truncated task code.
-  assertEquals(new Set(built.rows.map((row) => row.task_code)).size, 15);
+  assertEquals(new Set(built.rows.map((row) => row.task_code)).size, 16);
 });
 
 Deno.test("a spark plug is Spark Plugs, never Spark Plug Wires", () => {
@@ -328,7 +330,12 @@ Deno.test("an air cleaner element is not an air cleaner hose: the part is left e
 });
 
 Deno.test("transmission oil is Transmission Fluid, never Engine oil", () => {
-  assertEquals(draftFor("Transmission oil and transfer oil").component_id, "transmission");
+  // One line, two parts: transfer oil for 4WD cars, plain transmission oil for manual gearboxes (the page prints the
+  // automatic one separately), both every 100,000 km and both sure.
+  const transfer = draftFor("Transfer oil (4WD)");
+  const manual = draftFor("Transmission oil (manual transmission)");
+  assertEquals([transfer.component_id, transfer.interval_km, transfer.confidence], ["transfer-oil", 100000, "likely"]);
+  assertEquals([manual.component_id, manual.interval_km, manual.confidence], ["transmission", 100000, "likely"]);
   assertEquals(draftFor("Automatic transmission oil (CVT, except turbo)").component_id, "transmission");
   assertEquals(draftFor("Automatic transmission oil (CVT, turbo)").component_id, "transmission");
 });
@@ -342,9 +349,9 @@ Deno.test("an oil cleaner is the oil filter, and it keeps the book's 15,000/7,50
   assertEquals([turbo.interval_km, turbo.severe_interval_km], [10000, 5000]);
 });
 
-Deno.test("a part the page splits by engine is never 'likely' (the owner picks the engine)", () => {
+Deno.test("a part the page splits by engine is not a choice any more: each line goes to its own cars", () => {
   for (const name of ["Engine oil (Except turbo)", "Engine oil (Turbo)", "Oil cleaner (Except turbo)", "Oil cleaner (Turbo)"]) {
-    assertEquals(draftFor(name).confidence, "uncertain");
+    assertEquals(draftFor(name).confidence, "likely");
   }
 });
 
@@ -461,4 +468,11 @@ Deno.test("an empty answer on a typed page is asked again, then the page falls b
   );
   if (!(err instanceof ManualReaderJsonError)) throw new Error(`expected a JSON problem, got ${err}`);
   assertEquals(calls.filter((c) => c.url === `${DEEPSEEK_API_BASE}/chat/completions`).length, 2);
+});
+
+Deno.test("a line with only the harder-driving figure is a full rule: no scheduled change under normal driving", () => {
+  const cvtTurbo = draftFor("Automatic transmission oil (CVT, turbo)");
+  assertEquals([cvtTurbo.interval_km, cvtTurbo.interval_months, cvtTurbo.severe_interval_km], [null, null, 100000]);
+  assertEquals(cvtTurbo.confidence, "likely");
+  assertEquals(cvtTurbo.draft_note, null);
 });

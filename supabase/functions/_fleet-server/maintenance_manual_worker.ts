@@ -7,6 +7,23 @@
  */
 import { checkProviderGuards, ProviderBlockedError } from "./api_usage_logger.ts";
 import { cleanLastError } from "../_shared/vehiclePictures/lastError.ts";
+
+/**
+ * A failed try in plain words. A database error from supabase-js is a plain object, not an Error, so its message
+ * was lost before (every failure read "The page could not be read"). Known database refusals get plain words.
+ */
+export function pageErrorText(err: unknown): string {
+  const raw = err instanceof Error
+    ? err.message
+    : err && typeof err === "object" && "message" in err && typeof (err as { message: unknown }).message === "string"
+      ? String((err as { message: string }).message)
+      : "";
+  if (!raw.trim()) return "The page could not be read";
+  if (/duplicate key value violates unique constraint/i.test(raw)) {
+    return "The rows on this page clash with rules already saved for this car (same rule code). " + raw;
+  }
+  return raw;
+}
 import { buildDraftRows } from "./maintenance_manual_draft.ts";
 import type { ManualJobDb, ManualRow, PageJobRow } from "./maintenance_manual_job_db.ts";
 import type { CategoryRow } from "./maintenance_manual_match.ts";
@@ -271,13 +288,19 @@ async function processPage(
       });
       const writtenRules = await deps.jobDb.replacePageDrafts(manual.id, page.page_no, built.rows);
 
-      if (!cache.versions.has(manual.platform_id)) {
-        cache.versions.set(manual.platform_id, await deps.jobDb.loadVersions(manual.platform_id));
+      // One book, one check: the cars of every family the book covers, so "4WD" ticks the 4WD cars directly.
+      const families = [manual.platform_id, ...(manual.extra_platform_ids ?? [])];
+      // Only the book's own make and model: never a badge twin in the same family.
+      const versionKey = [families.join(","), manual.make ?? "", manual.model ?? ""].join("|");
+      if (!cache.versions.has(versionKey)) {
+        cache.versions.set(versionKey, await deps.jobDb.loadVersions(families, { make: manual.make ?? null, model: manual.model ?? null }));
       }
       const specRows = buildSpecDraftRows({
         parsed: parsed.rows,
         // Only the versions the document's years cover are pre-ticked; the owner can tick more.
-        versions: versionsInYears(cache.versions.get(manual.platform_id) ?? [], manual.year_from, manual.year_to),
+        versions: versionsInYears(cache.versions.get(versionKey) ?? [], manual.year_from, manual.year_to, manual.month_from ?? null, manual.month_to ?? null),
+        // The engine the owner confirmed for this book; until then Roam ticks only what the page itself proves.
+        book: { engineCodes: manual.engine_codes ?? null, market: manual.market, marketGate: true },
       });
       const writtenSpecs = await deps.jobDb.replacePageSpecs(manual.id, page.page_no, specRows);
 
@@ -304,13 +327,14 @@ async function processPage(
     }
 
     const max = deps.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
-    const message = cleanLastError(err instanceof Error ? err.message : "The page could not be read");
+    const message = cleanLastError(pageErrorText(err));
     if (attemptsAfter >= max) {
       await deps.jobDb.finishPage(page.id, "failed", null, message);
       return { read: false, failed: true, rows: 0, stopRun: false };
     }
     const backoffMs = Math.pow(2, attemptsAfter) * 60_000;
-    await deps.jobDb.requeue(page.id, new Date(deps.now().getTime() + backoffMs).toISOString());
+    // The reason stays on the page while it waits, so the screen can say why it is being tried again.
+    await deps.jobDb.requeue(page.id, new Date(deps.now().getTime() + backoffMs).toISOString(), message);
     return { read: false, failed: false, rows: 0, stopRun: false };
   }
 }

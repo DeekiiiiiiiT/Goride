@@ -55,7 +55,7 @@ export function PdfPagePreview({
 
   return (
     <div className="flex flex-col items-center gap-3" data-testid="mm-page-preview">
-      <div className="relative overflow-auto rounded-lg bg-white shadow-[0_4px_20px_rgba(15,23,42,0.12)]" style={{ maxWidth: width + 24 }}>
+      <div className="relative overflow-auto rounded-lg bg-[#ffffff] shadow-[0_4px_20px_rgba(15,23,42,0.12)]" style={{ maxWidth: width + 24 }}>
         {state === "loading" ? (
           <div className="flex items-center justify-center bg-[#f3f4fb]" style={{ width, height: Math.round(width * 1.35) }}>
             <span className="text-[14px] text-[#5d5f68]">Loading page {page}…</span>
@@ -77,7 +77,7 @@ export function PdfPagePreview({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#c5c6d0] bg-white hover:bg-[#f3f4fb] disabled:opacity-40"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#c5c6d0] bg-[#ffffff] hover:bg-[#f3f4fb] disabled:opacity-40"
             aria-label="Zoom out"
             disabled={zoom <= 1}
             onClick={() => setZoom((z) => Math.max(1, z - 0.5))}
@@ -86,7 +86,7 @@ export function PdfPagePreview({
           </button>
           <button
             type="button"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#c5c6d0] bg-white hover:bg-[#f3f4fb] disabled:opacity-40"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#c5c6d0] bg-[#ffffff] hover:bg-[#f3f4fb] disabled:opacity-40"
             aria-label="Zoom in"
             disabled={zoom >= 3}
             onClick={() => setZoom((z) => Math.min(3, z + 0.5))}

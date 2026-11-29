@@ -317,6 +317,9 @@ export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string
     "  objects with different applies_to.",
     '- applies_to is the page\'s remark in English and short: "2WD", "4WD", "1KR-FE", "1KR-VET", "Turbo",',
     '  "Except turbo", "with the electric parking brake". Use null when the row has no remark.',
+    "- A table printed under a heading that names a gearbox, drive or engine (\"Multidrive\", \"Manual transmission\",",
+    '  "Automatic transaxle", "4WD"): every row under it carries that heading in applies_to, together with the',
+    '  row\'s own remark ("Multidrive, 2WD"). The heading is the remark for the whole table.',
     "- A lamp position printed with NO bulb number (a dash or an empty cell): keep the row, with bulb_ref null",
     "  and is_led true, because on these pages an unlisted lamp is an LED. Do not drop the position.",
     '- A page that says every other lamp is LED: say so in the row\'s grade_note ("Any lamp not listed is LED").',
@@ -330,70 +333,27 @@ export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string
 }
 
 // ---------------------------------------------------------------------------
-// Which versions a value is pre-ticked for (DOC-10)
+// Which cars a value goes on: the ONE rule, shared with Dominion (manual_placement.ts mirrors
+// packages/vehicle-catalog-core/src/manualPlacement.ts). Fail-closed: what Roam cannot prove ticks no car.
 // ---------------------------------------------------------------------------
 
-export type SpecVersion = {
-  id: string;
-  /** The catalogue row in plain words, e.g. "2021-2024 · 2WD · 1KR-FE". */
-  label: string;
-  /** First and last model year of the version (null end = still made). */
-  yearFrom?: number | null;
-  yearTo?: number | null;
-  drivetrain?: string | null;
-  engineType?: string | null;
-  trim?: string | null;
-};
+import { placeRow, tickNote, type PlaceBook, type PlaceCar } from "./manual_placement.ts";
+export {
+  engineCodesIn,
+  GEARBOX_NAME,
+  gearboxOf,
+  hasGearbox,
+  placeRow,
+  placingRemark,
+  tickNote,
+  tickVersions,
+  type Gearbox,
+  type PlaceBook,
+  type Tick,
+} from "./manual_placement.ts";
 
-function flat(value: string | null | undefined): string {
-  return String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-}
-
-function wordsOf(version: SpecVersion): string {
-  return flat([version.label, version.drivetrain, version.engineType, version.trim].filter(Boolean).join(" "));
-}
-
-/**
- * The versions a printed remark points at, so the check screen opens with the right boxes ticked. A remark Roam
- * cannot place ticks every version of the family — the owner can always change it — and says it was unsure.
- */
-export function tickVersions(
-  appliesTo: string | null,
-  versions: SpecVersion[],
-): { ids: string[]; resolved: boolean } {
-  const all = versions.map((v) => v.id);
-  const note = flat(appliesTo);
-  if (!note) return { ids: all, resolved: true };
-  if (!versions.length) return { ids: [], resolved: false };
-
-  const matching = (test: (words: string) => boolean) =>
-    versions.filter((v) => test(wordsOf(v))).map((v) => v.id);
-
-  if (/\b4wd\b|\bawd\b|four wheel/.test(note)) {
-    const ids = matching((w) => /\b4wd\b|\bawd\b|four wheel/.test(w));
-    return ids.length ? { ids, resolved: true } : { ids: all, resolved: false };
-  }
-  if (/\b2wd\b|\bfwd\b|front wheel/.test(note)) {
-    const ids = matching((w) => /\b2wd\b|\bfwd\b|front wheel/.test(w));
-    return ids.length ? { ids, resolved: true } : { ids: all, resolved: false };
-  }
-
-  if (/turbo/.test(note)) {
-    const exceptTurbo = /except|without|non turbo|non-turbo/.test(note);
-    const ids = matching((w) => (/turbo/.test(w) ? !exceptTurbo : exceptTurbo));
-    return ids.length ? { ids, resolved: true } : { ids: all, resolved: false };
-  }
-
-  // An engine code or a trim the label already carries ("1KR-FE", "Facelift"). Every word of the remark has to
-  // be in the version's own words, so "1KR-VET" never ticks a 1KR-FE car just because both start with 1KR.
-  const noteWords = note.split(" ").filter((w) => w.length >= 3);
-  if (noteWords.length) {
-    const ids = matching((w) => noteWords.every((word) => w.includes(word)));
-    if (ids.length) return { ids, resolved: true };
-  }
-
-  return { ids: all, resolved: false };
-}
+/** A catalogue version as the placement rule reads it. */
+export type SpecVersion = PlaceCar;
 
 /**
  * The rows the page-spec writer stores: the parsed value, the versions pre-ticked from the page's own remark, and
@@ -403,6 +363,8 @@ export function tickVersions(
 export function buildSpecDraftRows(args: {
   parsed: ParsedSpecRow[];
   versions: SpecVersion[];
+  /** The book's confirmed engine (and, with the market release, its market). Omitted = not answered. */
+  book?: PlaceBook | null;
 }): Array<ParsedSpecRow & { version_ids: string[]; draft_note: string | null }> {
   const out: Array<ParsedSpecRow & { version_ids: string[]; draft_note: string | null }> = [];
   const seen = new Set<string>();
@@ -412,17 +374,11 @@ export function buildSpecDraftRows(args: {
     if (seen.has(fingerprint)) continue;
     seen.add(fingerprint);
 
-    // A tyre size and a lamp position belong to the whole family until the owner narrows them: the page's remark
-    // on those rows ("Standard tyre", "Halogen headlamp equipped vehicles") is information, not a version.
-    const tick = row.kind === "tyre" || row.kind === "bulb"
-      ? { ids: args.versions.map((v) => v.id), resolved: true }
-      : tickVersions(row.appliesTo, args.versions);
+    // Fail-closed: tyres and bulbs take the book's own cars; everything else its remark, after the gate.
+    const tick = placeRow(row, args.versions, args.book ?? null);
     const notes: string[] = [];
-    if (!tick.resolved) {
-      notes.push(
-        `The page says "${row.appliesTo}" - Roam could not tell which versions that is, so every version is ticked.`,
-      );
-    }
+    const why = tickNote(tick, row.appliesTo);
+    if (why) notes.push(why);
     if (row.confidence === "low") notes.push("The page was hard to read - check this value.");
 
     out.push({
@@ -442,8 +398,28 @@ export function buildSpecDraftRows(args: {
  * 2021 book (2020 onward) never ticks the 2016–2020 cars that merely end in 2020. No years on the document, or
  * nothing left after the filter: every version stays, and the owner narrows it on the check screen.
  */
-export function versionsInYears(versions: SpecVersion[], yearFrom: number | null, yearTo: number | null): SpecVersion[] {
+export function versionsInYears(
+  versions: SpecVersion[],
+  yearFrom: number | null,
+  yearTo: number | null,
+  monthFrom: number | null = null,
+  monthTo: number | null = null,
+): SpecVersion[] {
   if (yearFrom == null && yearTo == null) return versions;
+  // A document known to the month: a version is kept when the cars it was built for overlap the document's run
+  // (a Nov 2018 – Aug 2020 book is the Nov 2016 – Aug 2020 Roomy, never the Sep 2020 one).
+  if (yearFrom != null && monthFrom != null) {
+    const at = (y: number, m: number | null | undefined, end: boolean) => y * 12 + ((m != null && m >= 1 && m <= 12 ? m : end ? 12 : 1) - 1);
+    const docStart = at(yearFrom, monthFrom, false);
+    const docEnd = yearTo == null ? Infinity : at(yearTo, monthTo, true);
+    const overlap = versions.filter((v) => {
+      if (v.yearFrom == null) return true;
+      const start = at(v.yearFrom, v.monthFrom, false);
+      const end = v.yearTo == null ? Infinity : at(v.yearTo, v.monthTo, true);
+      return start <= docEnd && end >= docStart;
+    });
+    return overlap.length ? overlap : versions;
+  }
   const kept = versions.filter((v) => {
     if (v.yearFrom == null) return true;
     if (yearFrom != null && v.yearFrom < yearFrom) return false;

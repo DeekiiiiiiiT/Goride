@@ -27,8 +27,8 @@ const MANUAL_ID = "f1000000-0000-4000-8000-000000000001";
 const PLATFORM_ID = "f1000000-0000-4000-8000-000000000002";
 
 const VERSIONS: SpecVersion[] = [
-  { id: "f1000000-0000-4000-8000-00000000000a", label: "2016–2020 · 2WD", drivetrain: "2WD" },
-  { id: "f1000000-0000-4000-8000-00000000000b", label: "2016–2020 · 4WD", drivetrain: "4WD" },
+  { id: "f1000000-0000-4000-8000-00000000000a", label: "2016–2020 · 2WD", drivetrain: "2WD", engineCode: "1KR-FE", market: "JP" },
+  { id: "f1000000-0000-4000-8000-00000000000b", label: "2016–2020 · 4WD", drivetrain: "4WD", engineCode: "1KR-FE", market: "JP" },
 ];
 
 const CATEGORIES: CategoryRow[] = [
@@ -83,6 +83,8 @@ class FakeDb implements ManualJobDb {
   specs: Array<{ pageNo: number; rows: DraftSpecRow[] }> = [];
   finished: Array<{ status: string; rows: number | null; reader: string | null }> = [];
   versionsAsked = 0;
+  familiesAsked: string[][] = [];
+  onlyAsked: Array<{ make?: string | null; model?: string | null } | undefined> = [];
   private queue: PageJobRow[];
   private manual: ManualRow | null;
 
@@ -129,8 +131,10 @@ class FakeDb implements ManualJobDb {
   async loadCategories() {
     return CATEGORIES;
   }
-  async loadVersions() {
+  async loadVersions(families: string | string[], only?: { make?: string | null; model?: string | null }) {
     this.versionsAsked += 1;
+    this.onlyAsked.push(only);
+    this.familiesAsked.push(Array.isArray(families) ? families : [families]);
     return VERSIONS;
   }
 }
@@ -229,4 +233,17 @@ Deno.test("the versions are read once for the whole run, not once per page", asy
   );
   assertEquals(db.specs.length, 2);
   assertEquals(db.versionsAsked, 1);
+});
+
+Deno.test("one book, one check: a book that covers two families reads against the cars of both", async () => {
+  const other = "f2000000-0000-4000-8000-000000000001";
+  const db = new FakeDb([1], manualRow({ doc_type: "owners_manual", pages: [1], extra_platform_ids: [other] }));
+  await runMaintenanceManualWorker(deps(db, async () => ({ raw: SPECS_ANSWER, reader: "deepseek" })));
+  assertEquals(db.familiesAsked, [[PLATFORM_ID, other]]);
+});
+
+Deno.test("a book fills only its own make and model, never a badge twin in the same family", async () => {
+  const db = new FakeDb([1], manualRow({ doc_type: "owners_manual", pages: [1], make: "Toyota", model: "Roomy" }));
+  await runMaintenanceManualWorker(deps(db, async () => ({ raw: SPECS_ANSWER, reader: "deepseek" })));
+  assertEquals(db.onlyAsked, [{ make: "Toyota", model: "Roomy" }]);
 });

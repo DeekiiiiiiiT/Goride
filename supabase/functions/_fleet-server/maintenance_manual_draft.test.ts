@@ -136,15 +136,26 @@ Deno.test("a word several part types share is saved as needs checking with the p
   }
 });
 
-Deno.test("a row with no normal interval needs checking even when the part matched", () => {
+Deno.test("a row with only the harder-driving figure is sure: normal driving has no scheduled change", () => {
   const built = buildDraftRows({
     manualId: "0f0f0f0f-1111-4222-8333-444455556666",
     pageNo: 30,
     parsed: [row({ normalKm: null, normalMonths: null, severeKm: 5000, severeMonths: 6 })],
     categories: CATEGORIES,
   });
+  assertEquals(built.rows[0].confidence, "likely");
+  assertEquals(built.rows[0].draft_note, null);
+});
+
+Deno.test("a row with no interval at all needs checking", () => {
+  const built = buildDraftRows({
+    manualId: "0f0f0f0f-1111-4222-8333-444455556666",
+    pageNo: 30,
+    parsed: [row({ normalKm: null, normalMonths: null, severeKm: null, severeMonths: null })],
+    categories: CATEGORIES,
+  });
   assertEquals(built.rows[0].confidence, "uncertain");
-  if (!built.rows[0].draft_note?.includes("no normal interval")) {
+  if (!built.rows[0].draft_note?.includes("no interval")) {
     throw new Error(`expected the missing interval to be named, got ${built.rows[0].draft_note}`);
   }
 });
@@ -199,14 +210,12 @@ Deno.test("turbo and non-turbo keep two rows, named by their remark, and neither
   assertEquals(built.rows.length, 2);
   assertEquals(built.rows.map((r) => r.task_name), ["Engine oil (Except turbo)", "Engine oil (Turbo)"]);
   assertEquals(built.rows.map((r) => r.interval_km), [15000, 10000]);
-  assertEquals(built.rows.map((r) => r.confidence), ["uncertain", "uncertain"]);
+  // Each line goes only to the cars it names (turbo / except turbo), so neither is a choice for the owner.
+  assertEquals(built.rows.map((r) => r.confidence), ["likely", "likely"]);
   // Two different rows must never collapse onto one task code, however long their names are.
   assertEquals(new Set(built.rows.map((r) => r.task_code)).size, 2);
-  for (const draft of built.rows) {
-    if (!draft.draft_note?.includes("prints \"Engine oil\" twice")) {
-      throw new Error(`expected the engine split to be explained, got ${draft.draft_note}`);
-    }
-  }
+  // No warning note: the line is not a choice.
+  assertEquals(built.rows.map((r) => r.draft_note), [null, null]);
 });
 
 Deno.test("a long part name still gets its own task code (the 28-character slug used to collide)", () => {

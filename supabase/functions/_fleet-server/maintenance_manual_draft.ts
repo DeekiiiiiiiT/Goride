@@ -26,6 +26,8 @@ export type DraftRuleRow = {
   first_interval_months: number | null;
   confidence: "likely" | "uncertain";
   draft_note: string | null;
+  /** The remark the page printed ("4WD"), kept in its own column so it is never parsed out of the name (10.6). */
+  applies_to: string | null;
 };
 
 export type DraftBuildResult = {
@@ -76,13 +78,38 @@ export function draftTaskName(parsed: ParsedManualRow): string {
   return (remark ? `${parsed.partAsPrinted} (${remark})` : parsed.partAsPrinted).slice(0, 120);
 }
 
+/**
+ * A remark that names which cars a line is for (turbo / except turbo, 2WD / 4WD, CVT, an engine code). Since 28 Nov
+ * 2026 each rule only applies to the cars its remark names (maintenance_rule_fits_car), so a part printed once per
+ * kind of car is not a choice for the owner any more: each line goes to its own cars.
+ */
+export function isCarRemark(remark: string | null | undefined): boolean {
+  const r = String(remark ?? "").toLowerCase();
+  return /\bturbo\b|\b(2wd|4wd|awd|fwd|ff)\b|\bcvt\b|manual transmission|\b\d[a-z]{1,3}-[a-z]{2,4}\b/.test(r);
+}
+
+/**
+ * Lines on one part type told apart by which cars each is for (turbo / except turbo; manual gearbox / CVT): each
+ * line applies only to the cars its remark names, so none of them is a choice for the owner.
+ */
+function splitByCar(parsed: ParsedManualRow, others: Array<{ label: string; printed: string; remark?: string | null }>): boolean {
+  return others.length > 0 && isCarRemark(parsed.appliesTo) && others.every((o) => isCarRemark(o.remark ?? null));
+}
+
 function noteFor(
   parsed: ParsedManualRow,
   match: PartMatch,
   hasNormal: boolean,
-  others: Array<{ label: string; printed: string }>,
+  others: Array<{ label: string; printed: string; remark?: string | null }>,
 ): string | null {
   const printed = parsed.partAsPrinted;
+  if (splitByCar(parsed, others)) {
+    // Not a choice: this line is used only for the cars it names, the other line for its own cars.
+    if (!hasNormal && parsed.severeKm == null && parsed.severeMonths == null) {
+      return `The page prints no interval for "${printed}" (${parsed.appliesTo}) - check it.`;
+    }
+    return null;
+  }
   if (others.length) {
     const sameName = others.filter((other) => other.printed === printed).map((other) => other.label);
     const otherNames = others.filter((other) => other.printed !== printed).map((other) => other.label);
@@ -104,8 +131,8 @@ function noteFor(
     }
     return `No Roam part type matched "${printed}" - choose the right part.`;
   }
-  if (!hasNormal) {
-    return `The page prints no normal interval for "${printed}" - check it.`;
+  if (!hasNormal && parsed.severeKm == null && parsed.severeMonths == null) {
+    return `The page prints no interval for "${printed}" - check it.`;
   }
   if (parsed.confidence === "low") {
     return `The page was hard to read - check these numbers for "${printed}".`;
@@ -117,12 +144,52 @@ function draftConfidence(
   parsed: ParsedManualRow,
   match: PartMatch,
   hasNormal: boolean,
-  others: Array<{ label: string; printed: string }>,
+  others: Array<{ label: string; printed: string; remark?: string | null }>,
 ): "likely" | "uncertain" {
-  if (others.length) return "uncertain";
+  if (others.length && !splitByCar(parsed, others)) return "uncertain";
   const confidentMatch = match.kind === "exact" || match.kind === "near";
   const readWell: ManualRowConfidence = parsed.confidence;
-  return confidentMatch && hasNormal && readWell !== "low" ? "likely" : "uncertain";
+  // Only a harder-driving figure is printed (「100」): normal driving has no scheduled change. That is the book's
+  // answer, not a gap.
+  const hasInterval = hasNormal || parsed.severeKm != null || parsed.severeMonths != null;
+  return confidentMatch && hasInterval && readWell !== "low" ? "likely" : "uncertain";
+}
+
+/**
+ * A printed line that names two parts ("Transmission oil and transfer oil", 「トランスミッションオイル及びトランス
+ * ファオイル」) becomes one row per part, each with the line's numbers, when every part matches a part type of its own.
+ * A part only some cars have says so in its remark: transfer oil is for 4WD cars (only they have a transfer case);
+ * plain transmission oil on a page that also prints "automatic transmission oil" is for manual-gearbox cars.
+ */
+export function splitTwoPartLines(parsed: ParsedManualRow[], categories: CategoryRow[]): ParsedManualRow[] {
+  const pageHasAutomatic = parsed.some((r) => /automatic transmission|cvt fluid|atf/i.test(r.partAsPrinted));
+  const out: ParsedManualRow[] = [];
+  for (const row of parsed) {
+    const whole = matchPartType(categories, row.partAsPrinted);
+    const pieces = row.partAsPrinted.split(/\s+and\s+|\s*&\s*|及び|\s*\/\s*/i).map((x) => x.trim()).filter(Boolean);
+    if (whole.kind !== "none" || pieces.length < 2) {
+      out.push(row);
+      continue;
+    }
+    const matched = pieces.map((piece) => ({ piece, match: matchPartType(categories, piece) }));
+    const distinct = new Set(matched.map((m) => m.match.categoryId));
+    if (matched.some((m) => m.match.kind === "none" || !m.match.categoryId) || distinct.size !== matched.length) {
+      out.push(row);
+      continue;
+    }
+    for (const { piece, match } of matched) {
+      const code = String(categories.find((c) => c.id === match.categoryId)?.code ?? "").toLowerCase();
+      const name = piece.charAt(0).toUpperCase() + piece.slice(1);
+      const own = code === "transfer_oil"
+        ? "4WD"
+        : code === "transmission" && pageHasAutomatic && !/automatic|cvt/i.test(piece)
+          ? "manual transmission"
+          : null;
+      const remark = [row.appliesTo, own].filter(Boolean).join(", ") || null;
+      out.push({ ...row, partAsPrinted: name, appliesTo: remark });
+    }
+  }
+  return out;
 }
 
 export function buildDraftRows(args: {
@@ -144,7 +211,7 @@ export function buildDraftRows(args: {
     label: string;
     code: string;
   }> = [];
-  for (const parsed of args.parsed) {
+  for (const parsed of splitTwoPartLines(args.parsed, args.categories)) {
     const match = matchPartType(args.categories, parsed.partAsPrinted);
     const hasNormal = parsed.normalKm != null || parsed.normalMonths != null;
     const label = draftTaskName(parsed);
@@ -159,11 +226,11 @@ export function buildDraftRows(args: {
     prepared.push({ parsed, match, hasNormal, label, code });
   }
 
-  const byComponent = new Map<string, Array<{ label: string; printed: string }>>();
+  const byComponent = new Map<string, Array<{ label: string; printed: string; remark?: string | null }>>();
   for (const row of prepared) {
     if (!row.match.categoryId) continue;
     const list = byComponent.get(row.match.categoryId) ?? [];
-    list.push({ label: row.label, printed: row.parsed.partAsPrinted });
+    list.push({ label: row.label, printed: row.parsed.partAsPrinted, remark: row.parsed.appliesTo ?? null });
     byComponent.set(row.match.categoryId, list);
   }
 
@@ -191,6 +258,7 @@ export function buildDraftRows(args: {
       first_interval_months: row.parsed.firstMonths,
       confidence,
       draft_note: noteFor(row.parsed, row.match, row.hasNormal, others),
+      applies_to: String(row.parsed.appliesTo ?? "").trim() || null,
     });
   }
 

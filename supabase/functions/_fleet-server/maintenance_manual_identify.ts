@@ -29,7 +29,8 @@ export const DEEPSEEK_API_BASE = "https://api.deepseek.com";
 
 export const DOC_TYPES = ["schedule", "owners_manual"] as const;
 export type DocType = (typeof DOC_TYPES)[number];
-export const MARKETS = ["JM", "GEN", "JP", "OTHER"] as const;
+/** The seven markets (docs/catalogue-market-design.md §1). "OTHER" is retired. */
+export const MARKETS = ["JP", "EU", "US", "GCC", "AU", "GEN", "JM"] as const;
 export type Market = (typeof MARKETS)[number];
 
 export type IdentifyPageText = { pdf_page: number; text: string };
@@ -43,9 +44,21 @@ export type FieldConfidence = { sure: boolean; reason: string };
 export type IdentifyAnswer = {
   make: string | null;
   model: string | null;
+  /** Chassis / model codes the document prints (e.g. M900A, M910A). Tell two families of one model apart. */
+  model_codes: string[];
   /** The date printed on the document, YYYY-MM-DD, or null when it prints none. */
   printed_date: string | null;
+  /** The first-edition date the document prints (初版), YYYY-MM-DD: the first cars it speaks for were built then. */
+  first_edition_date: string | null;
+  /** The model year the document is for (the cover, or the edition / publication line), or null. */
+  model_year: number | null;
+  /** The country the document was written for, in plain words ("Japan", "Australia"), or null. */
+  country: string | null;
   market: Market | null;
+  /** The engine codes the book prints for the car it covers ("8NR-FTS"), or [] when it prints none (review 2.2). */
+  engine_codes: string[];
+  /** The engine as the book names it in words ("1.2 L turbo"), or null. */
+  engine: string | null;
   doc_type: DocType;
   title: string;
   /** printed page = PDF page - this. */
@@ -55,7 +68,9 @@ export type IdentifyAnswer = {
     make: FieldConfidence;
     model: FieldConfidence;
     printed_date: FieldConfidence;
+    model_year: FieldConfidence;
     market: FieldConfidence;
+    engine: FieldConfidence;
     doc_type: FieldConfidence;
     title: FieldConfidence;
     page_offset: FieldConfidence;
@@ -81,10 +96,23 @@ export function toMarket(value: unknown): Market | null {
   const t = text(value, 40).toLowerCase();
   if (!t) return null;
   if (/^(jp|japan|japanese)\b/.test(t) || t.includes("japan")) return "JP";
-  if (/^(jm|jamaica|jamaican)\b/.test(t) || t.includes("jamaica")) return "JM";
-  if (/^(gen|export|general|gcc|europe)\b/.test(t) || t.includes("export")) return "GEN";
-  if (/^(other|other market)\b/.test(t)) return "OTHER";
+  if (/^(jm|jamaica|jamaican)\b/.test(t) || t.includes("jamaica") || t.includes("caribbean")) return "JM";
+  // Europe and the Gulf are markets of their own, never "export" (the C-HR's European book was filed GEN).
+  if (/^(eu|europe|european)\b/.test(t) || /\b(europe|european union|united kingdom|germany|france)\b/.test(t)) return "EU";
+  if (/^(us|usa)\b/.test(t) || /\b(united states|north america)\b/.test(t)) return "US";
+  if (/^(gcc|gulf)\b/.test(t) || /\b(gulf|middle east|saudi|emirates|uae|qatar|kuwait|oman|bahrain)\b/.test(t)) return "GCC";
+  if (/^(au|australia|australian)\b/.test(t) || /\b(australia|new zealand)\b/.test(t)) return "AU";
+  if (/^(gen|export|general)\b/.test(t) || t.includes("export") || t.includes("general countries")) return "GEN";
+  // "OTHER" is retired: a market Roam cannot place is left blank, and the upload form asks.
   return null;
+}
+
+/** 2019, "2019", "2019年" → 2019. Anything outside 1950 … next year is not a model year. */
+export function toModelYear(value: unknown): number | null {
+  const m = String(value ?? "").match(/(19[5-9]\d|20\d\d)/);
+  if (!m) return null;
+  const y = Number(m[1]);
+  return y >= 1950 && y <= new Date().getUTCFullYear() + 1 ? y : null;
 }
 
 /** "owner's manual", "owners manual", "Owner manual" and "OM" all mean the owner's manual. */
@@ -229,12 +257,37 @@ export function parseIdentifyAnswer(raw: unknown, pageCount: number | null = nul
   const make = nullableText(obj.make ?? obj.manufacturer, 60);
   const model = nullableText(obj.model, 60);
   const title = text(obj.title, 200) || [make, model].filter(Boolean).join(" ") || "Car document";
+  const rawCodes = obj.model_codes ?? obj.modelCodes ?? obj.chassis_codes;
+  const model_codes = [...new Set(
+    (Array.isArray(rawCodes) ? rawCodes : typeof rawCodes === "string" ? rawCodes.split(/[,;/]+/) : [])
+      .map((code) => nullableText(code, 30))
+      .filter((code): code is string => !!code),
+  )].slice(0, 12);
 
+  const printed_date = toDate(obj.printed_date ?? obj.printedDate ?? obj.date);
+  const country = nullableText(obj.country, 60);
+  // Engine codes as printed ("8NR-FTS", "2ZR-FXE"): letters and digits, 4+ characters, never a fuel standard.
+  const rawEngines = obj.engine_codes ?? obj.engineCodes;
+  const engine_codes = [...new Set(
+    (Array.isArray(rawEngines) ? rawEngines : typeof rawEngines === "string" ? rawEngines.split(/[,;/]+/) : [])
+      .map((code) => String(nullableText(code, 20) ?? "").toUpperCase())
+      .filter((code) => {
+        const c = code.toLowerCase().replace(/[^a-z0-9]/g, "");
+        return c.length >= 4 && /[a-z]/.test(c) && /\d/.test(c) && !/^(en|iso|din|jis|sae|astm)\d/.test(c);
+      }),
+  )].slice(0, 6);
+  const first_edition_date = toDate(obj.first_edition_date ?? obj.firstEditionDate ?? obj.first_edition);
   return {
+    first_edition_date,
     make,
     model,
-    printed_date: toDate(obj.printed_date ?? obj.printedDate ?? obj.date),
-    market: toMarket(obj.market),
+    model_codes,
+    printed_date,
+    model_year: toModelYear(obj.model_year ?? obj.modelYear ?? obj.year) ?? (printed_date ? Number(printed_date.slice(0, 4)) : null),
+    country,
+    market: toMarket(obj.market) ?? (country ? toMarket(country) : null),
+    engine_codes,
+    engine: nullableText(obj.engine, 60),
     doc_type: docType,
     title,
     page_offset: pageOffset,
@@ -243,7 +296,9 @@ export function parseIdentifyAnswer(raw: unknown, pageCount: number | null = nul
       make: toConfidence(fields.make),
       model: toConfidence(fields.model),
       printed_date: toConfidence(fields.printed_date ?? fields.printedDate),
+      model_year: toConfidence(fields.model_year ?? fields.modelYear ?? fields.printed_date ?? fields.printedDate),
       market: toConfidence(fields.market),
+      engine: toConfidence(fields.engine ?? fields.engine_codes),
       doc_type: toConfidence(fields.doc_type ?? fields.docType),
       title: toConfidence(fields.title),
       page_offset: toConfidence(fields.page_offset ?? fields.pageOffset),
@@ -260,6 +315,8 @@ export function buildIdentifyPrompt(args: {
   /** One short line per PDF page (its running header), so pages deep in a thick book can be found. */
   pageHeads?: IdentifyPageText[];
   hasImages?: boolean;
+  /** The PDF page of each attached picture, in order (the cover and back pages of a book that prints them as pictures). */
+  imagePages?: number[];
 }): string {
   const name = text(args.fileName, 160) || "a car document";
   const pageLines = (Array.isArray(args.pages) ? args.pages : [])
@@ -274,24 +331,39 @@ export function buildIdentifyPrompt(args: {
     .join("\n");
 
   return [
-    `You are looking at the first pages of a car document: "${name}", ${args.pageCount} pages in the PDF.`,
+    `You are looking at the first and last pages of a car document: "${name}", ${args.pageCount} pages in the PDF.`,
     "Tell Roam what this document is, so the upload form can be filled in for the owner to check.",
     "",
     "Return JSON only, in this exact shape:",
-    '{"make":"<car maker>","model":"<model>","printed_date":"<YYYY-MM-DD or null>",',
-    '"market":"JM"|"GEN"|"JP"|"OTHER"|null,"doc_type":"schedule"|"owners_manual",',
+    '{"make":"<car maker>","model":"<model>","model_codes":["<code>"],"printed_date":"<YYYY-MM-DD or null>",',
+    '"first_edition_date":"<YYYY-MM-DD or null>","model_year":<year or null>,"country":"<country the document is written for, or null>",',
+    '"market":"JP"|"EU"|"US"|"GCC"|"AU"|"GEN"|"JM"|null,"engine_codes":["<engine code>"],"engine":"<engine in words, or null>",',
+    '"doc_type":"schedule"|"owners_manual",',
     '"title":"<short plain title>","page_offset":<whole number>,',
     '"pages":[{"pdf_page":<number>,"reason":"<why>"} or {"from":<pdf page>,"to":<pdf page>,"reason":"<why>"}],',
-    '"fields":{"make":{"sure":true|false,"reason":"<one line>"},"model":{...},"printed_date":{...},',
-    '"market":{...},"doc_type":{...},"title":{...},"page_offset":{...},"pages":{...}}}',
+    '"fields":{"make":{"sure":true|false,"reason":"<one line>"},"model":{...},"printed_date":{...},"model_year":{...},',
+    '"market":{...},"engine":{...},"doc_type":{...},"title":{...},"page_offset":{...},"pages":{...}}}',
     "",
     "Rules:",
     "- doc_type is \"schedule\" for a maintenance booklet, a maintenance sheet or an export manual's schedule",
     "  chapter: a document whose job is service intervals. It is \"owners_manual\" for the car maker's owner's",
     "  manual: the thick book whose specifications chapter gives fluids, tyres, battery and bulbs.",
+    "- model_codes is every chassis or model code the document prints for the car it covers (for example M900A,",
+    "  M910A, DBA-M900A). A book that covers 2WD and 4WD prints both. Answer [] when it prints none; never guess.",
     "- printed_date is the date PRINTED ON the document, not today's date and not the model year. A Japanese",
     "  sheet prints it in the header, for example 2021年6月1日. Answer null only when the document prints none.",
-    "- market is the market the document was written for: JM Jamaica, GEN export/general, JP Japan, OTHER.",
+    "- model_year is the year of the car the document is for: on the cover, or the edition / publication line",
+    "  (a Japanese book prints it on its back cover, for example 2018年11月1日 初版 then 2019年7月3日 3版: use the",
+    "  newest edition, here 2019). Answer null when none is printed.",
+    "- first_edition_date is the FIRST edition date the document prints (初版, \"first edition\", \"1st printing\"),",
+    "  for example 2018年11月1日 初版 is 2018-11-01. A later edition (3版) is not it. Answer null when none is printed.",
+    "- country is the country the document was written for, in plain words (Japan, Australia, United Kingdom),",
+    "  from what it prints: its language, its dealers, its regulations. Answer null when nothing says.",
+    "- market is the market the document was written for: JP Japan, EU Europe, US United States, GCC Gulf countries, AU Australia, GEN general export (the maker's general-countries edition), JM Jamaica. Unsure: null.",
+    "- engine_codes is every engine code the document says it is written for (for example 8NR-FTS, 2ZR-FXE,",
+    "  1KR-VET), from the page that names the engine or the specifications table. engine is that engine in",
+    "  words (\"1.2 L turbo\", \"1.8 L hybrid\"). A book that covers several engines lists them all. Answer []",
+    "  and null when the document names none; never guess from the model name.",
     "- page_offset makes a PDF page into the page number printed on it: printed = PDF page - page_offset.",
     "  This book's front matter is usually unnumbered, so the offset is the number of unnumbered pages before",
     "  printed page 1. Answer 0 when the document prints no page numbers.",
@@ -305,11 +377,14 @@ export function buildIdentifyPrompt(args: {
     "  (oil, tyre pressure): the same value from two pages is a duplicate. Use PDF page numbers.",
     "- For every field, sure is true only when the document says it plainly; otherwise false and say what is",
     "  missing in one line. Never guess a value to fill the form.",
-    "- Titles are plain words, never codes: \"Toyota Roomy 2021 owner's manual\", not \"OM-ROOMY-21\".",
+    "- title is make, model, model year and document type in plain words, never codes: \"Toyota Roomy 2021",
+    "  owner's manual\", not \"OM-ROOMY-21\".",
     "- Answer with the JSON object only: no prose, no markdown, no code fence.",
     "",
     args.hasImages
-      ? "The document has no text layer; its first pages are attached as pictures."
+      ? (pageLines
+        ? `Some pages print their words as pictures, so they are attached as pictures${args.imagePages?.length ? ` (PDF pages ${args.imagePages.join(", ")}, in that order)` : ""}: read them too. The back cover often prints the edition dates. A contents page lists each chapter with its printed page number: use it to find the WHOLE specifications chapter (仕様一覧, メンテナンスデータ) and give it as one run of PDF pages (PDF page = printed page + page_offset). The document's own text, page by page, is below.`
+        : "The document has no text layer; its first pages are attached as pictures.")
       : "The document's own text, page by page, is below.",
     pageLines,
     headLines ? `\n--- PAGE HEADERS (PDF page: first words on the page) ---\n${headLines}` : "",
@@ -330,6 +405,8 @@ export type IdentifyRequest = {
   pageHeads?: IdentifyPageText[];
   /** Base64 page pictures, for a document with no text layer. */
   pageImages?: string[];
+  /** The PDF page of each picture in pageImages. */
+  imagePages?: number[];
   imagesMimeType?: string;
 };
 
@@ -349,9 +426,11 @@ export function callDeepSeekIdentify(apiKey: string | undefined, deps: IdentifyR
     const prompt = buildIdentifyPrompt({
       fileName: input.fileName,
       pageCount: input.pageCount,
-      pages: images.length ? [] : input.pages,
+      // Text and pictures together: a typed book can still print its cover and back page as pictures.
+      pages: input.pages,
       pageHeads: input.pageHeads,
       hasImages: images.length > 0,
+      imagePages: input.imagePages,
     });
 
     const content: unknown = images.length
@@ -424,11 +503,11 @@ export type CatalogueFamily = {
   make: string | null;
   model: string | null;
   /** The catalogue years of every version under the family. Null end means "still in production". */
-  years: Array<{ from: number | null; to: number | null }>;
+  years: Array<{ from: number | null; to: number | null; fromMonth?: number | null; toMonth?: number | null }>;
   /** The platform row's own label, e.g. "Roomy / Tank / Thor / Justy · 2WD (M900)": tells two families apart. */
   label?: string | null;
   /** Every make + model of the catalogue cars under the family (one family can be sold by several makers). */
-  cars?: Array<{ make: string | null; model: string | null }>;
+  cars?: Array<{ make: string | null; model: string | null; years?: Array<{ from: number | null; to: number | null; fromMonth?: number | null; toMonth?: number | null }> }>;
 };
 
 /** Flattened words, so "Toyota" and "TOYOTA " are the same, and "Roomy" finds "Roomy (Japan)". */
@@ -436,55 +515,156 @@ function flat(value: string | null | undefined): string {
   return String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+/** A model name without its market note: "Roomy (Japan)" is "roomy". */
+function flatModel(value: string | null | undefined): string {
+  return flat(String(value ?? "").replace(/\([^)]*\)/g, " "));
+}
+
+/** Code-like words ("m900", "m910a"): letters and digits together. */
+function codeWords(value: string | null | undefined): string[] {
+  return flat(value).split(" ").filter((word) => /[a-z]/.test(word) && /\d/.test(word));
+}
+
+/** Two chassis codes are the same car when they are equal, or one only adds trailing letters (M900 / M900A). */
+function sameCode(a: string, b: string): boolean {
+  if (a === b) return true;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return long.startsWith(short) && /^[a-z]+$/.test(long.slice(short.length)) && /\d$/.test(short);
+}
+
+type Span = { from: number | null; to: number | null; fromMonth?: number | null; toMonth?: number | null };
+
+/** A year and month as one number of months, so Nov 2018 < Aug 2020. A missing month is Jan at a start, Dec at an end. */
+function monthIndex(year: number, month: number | null | undefined, end: boolean): number {
+  const m = month != null && month >= 1 && month <= 12 ? month : end ? 12 : 1;
+  return year * 12 + (m - 1);
+}
+
+/** A book is often printed a little before its cars: up to this many months early still counts. */
+const PRINTED_EARLY_MONTHS = 3;
+
+function spanHolds(span: Span, at: number): boolean {
+  if (span.from == null) return false;
+  const start = monthIndex(span.from, span.fromMonth, false) - PRINTED_EARLY_MONTHS;
+  const end = span.to == null ? Infinity : monthIndex(span.to, span.toMonth, true);
+  return at >= start && at <= end;
+}
+
+/** The cars a document speaks for, by build month: from its first edition to the end of the catalogue version. */
+export type BuiltRun = { from_year: number; from_month: number | null; to_year: number | null; to_month: number | null };
+
+function covers(spans: Span[], year: number): boolean {
+  return spans.some((y) => y.from != null && year >= y.from && year <= (y.to ?? 9999));
+}
+
+/** True when every family's years share at least one year (one generation, e.g. Roomy 2WD and 4WD). */
+function shareAYear(spansByFamily: Span[][]): boolean {
+  const known = spansByFamily.map((spans) => spans.filter((y) => y.from != null));
+  if (known.some((spans) => !spans.length)) return false;
+  const from = Math.max(...known.map((spans) => Math.min(...spans.map((y) => y.from as number))));
+  const to = Math.min(...known.map((spans) => Math.max(...spans.map((y) => y.to ?? 9999))));
+  return from <= to;
+}
+
+export type CatalogueMatch = {
+  family: CatalogueFamily | null;
+  families: CatalogueFamily[];
+  /** Why nothing matched: the car is not in the catalogue, or the document fits several generations of it. */
+  problem: "not_in_catalogue" | "several_generations" | null;
+  /** The build months the document speaks for, from its first edition and the catalogue. Null when unknown. */
+  run: BuiltRun | null;
+};
+
+/** The run of the versions kept: from the first edition (or the first version's start) to the last version's end. */
+function runOf(spans: Span[], builtFrom: { year: number; month: number | null } | null): BuiltRun | null {
+  const known = spans.filter((y) => y.from != null);
+  if (!known.length) return builtFrom ? { from_year: builtFrom.year, from_month: builtFrom.month, to_year: null, to_month: null } : null;
+  const first = known.reduce((a, b) => (monthIndex(b.from as number, b.fromMonth, false) < monthIndex(a.from as number, a.fromMonth, false) ? b : a));
+  const open = known.some((y) => y.to == null);
+  const last = open ? null : known.reduce((a, b) => (monthIndex(b.to as number, b.toMonth, true) > monthIndex(a.to as number, a.toMonth, true) ? b : a));
+  // A book printed before its first car starts from the car, not the printing.
+  const fromBook = builtFrom && monthIndex(builtFrom.year, builtFrom.month, false) > monthIndex(first.from as number, first.fromMonth, false);
+  return {
+    from_year: fromBook ? (builtFrom as { year: number }).year : (first.from as number),
+    from_month: fromBook ? (builtFrom as { month: number | null }).month : (first.fromMonth ?? null),
+    to_year: last ? (last.to as number) : null,
+    to_month: last ? (last.toMonth ?? null) : null,
+  };
+}
+
 /**
- * The catalogue family a document is about. The make must agree, and the model must be the catalogue's model or
- * a name that contains it (the catalogue calls a car "Roomy" where the document says "Roomy (Japan)").
- * Two families fit equally well only when nothing chooses between them — and then Roam says it is unsure
- * instead of picking one.
+ * Every catalogue family a document is for. Nothing is guessed, so a document is never put on the wrong car:
+ * - the make and the model must both be the catalogue's, word for word ("Roomy (Japan)" is "Roomy"). A Corolla
+ *   manual is never a Corolla Axio or Fielder one;
+ * - the chassis codes the document prints must be the family's (M910A is the 4WD family only). A code no
+ *   family carries means a car that is not in the catalogue;
+ * - the document's model year must fall inside the years of that car in the family. A 2020 Corolla manual is
+ *   never put on the 2000 Corolla;
+ * - families still left must be one generation (Roomy 2WD and 4WD); otherwise Roam can't tell which, and
+ *   nothing is matched.
  */
 export function matchCatalogueFamily(
   families: CatalogueFamily[],
   make: string | null,
   model: string | null,
-): { family: CatalogueFamily | null; closeNames: string[]; closeFamilies: CatalogueFamily[] } {
+  modelCodes: string[] = [],
+  modelYear: number | null = null,
+  /** The first-edition date: the cars it speaks for were built from then. Beats the model year when known. */
+  builtFrom: { year: number; month: number | null } | null = null,
+): CatalogueMatch {
+  const none = (problem: CatalogueMatch["problem"]): CatalogueMatch => ({ family: null, families: [], problem, run: null });
   const wantedMake = flat(make);
-  const wantedModel = flat(model);
-  if (!wantedModel) return { family: null, closeNames: [], closeFamilies: [] };
+  const wantedModel = flatModel(model);
+  if (!wantedMake || !wantedModel) return none("not_in_catalogue");
 
-  const scored: Array<{ family: CatalogueFamily; score: number }> = [];
+  // Make and model, word for word. The years kept are those of the cars that matched, not the whole family's.
+  let rows: Array<{ family: CatalogueFamily; years: Span[] }> = [];
   for (const family of families) {
-    const name = flat(family.name);
-    // A family is shared by several makes (Roomy, Tank, Thor, Justy): every catalogue car under it can match.
-    const candidates = [{ make: family.make, model: family.model }, ...(family.cars ?? [])];
-    let familyScore = 0;
-    for (const car of candidates) {
-      const carMake = flat(car.make);
-      const carModel = flat(car.model);
-      if (wantedMake && carMake && carMake !== wantedMake) continue;
+    // Each catalogue car with its OWN years. The family-wide years also hold its sister cars (the 4WD family's
+    // Tank runs to 2022), so they are used only for a family that lists no cars.
+    const candidates = family.cars?.length
+      ? family.cars.map((car) => ({ ...car, years: car.years ?? family.years }))
+      : [{ make: family.make, model: family.model, years: family.years }];
+    const hits = candidates.filter((car) => flat(car.make) === wantedMake && flatModel(car.model) === wantedModel);
+    if (hits.length) rows.push({ family, years: hits.flatMap((car) => car.years ?? []) });
+  }
+  if (!rows.length) return none("not_in_catalogue");
 
-      let score = 0;
-      if (carModel && carModel === wantedModel) score = 4;
-      else if (carModel && (carModel.includes(wantedModel) || wantedModel.includes(carModel))) score = 3;
-      else if (name.includes(wantedModel)) score = 2;
-      if (!score) continue;
-      if (wantedMake && carMake === wantedMake) score += 1;
-      familyScore = Math.max(familyScore, score);
-    }
-    if (familyScore) scored.push({ family, score: familyScore });
+  // Chassis codes printed in the document.
+  const docCodes = modelCodes.flatMap((code) => codeWords(code));
+  if (docCodes.length) {
+    const agree = rows.filter((row) => codeWords(row.family.label).some((fc) => docCodes.some((dc) => sameCode(fc, dc))));
+    // Families whose label carries no code can't be told apart by code; families with a different code are dropped.
+    rows = agree.length ? agree : rows.filter((row) => !codeWords(row.family.label).length);
+    if (!rows.length) return none("not_in_catalogue");
   }
 
-  if (!scored.length) return { family: null, closeNames: [], closeFamilies: [] };
-
-  const best = Math.max(...scored.map((row) => row.score));
-  const winners = scored.filter((row) => row.score === best);
-  if (winners.length > 1) {
-    return {
-      family: null,
-      closeNames: winners.map((row) => row.family.name).sort(),
-      closeFamilies: winners.map((row) => row.family),
-    };
+  // When the cars were built: the first-edition month when the book prints it, else the model year. Only the
+  // versions that hold it are kept (Nov 2018 is the Nov 2016 – Aug 2020 Roomy, never the Sep 2020 one).
+  if (builtFrom) {
+    const at = monthIndex(builtFrom.year, builtFrom.month, false);
+    rows = rows
+      .map((row) => ({ ...row, years: row.years.filter((span) => spanHolds(span, at)) }))
+      .filter((row) => row.years.length);
+    if (!rows.length) return none("not_in_catalogue");
+  } else if (modelYear != null) {
+    rows = rows
+      .map((row) => ({ ...row, years: row.years.filter((span) => covers([span], modelYear)) }))
+      .filter((row) => row.years.length);
+    if (!rows.length) return none("not_in_catalogue");
   }
-  return { family: winners[0].family, closeNames: [], closeFamilies: [] };
+
+  if (rows.length > 1 && !shareAYear(rows.map((row) => row.years))) return none("several_generations");
+
+  const winners = rows.map((row) => row.family)
+    .sort((a, b) => String(a.label ?? a.name).localeCompare(String(b.label ?? b.name)));
+  const kept = builtFrom || modelYear != null ? rows.flatMap((row) => row.years) : [];
+  return {
+    family: winners.length === 1 ? winners[0] : null,
+    families: winners,
+    problem: null,
+    run: kept.length || builtFrom ? runOf(kept, builtFrom) : null,
+  };
 }
 
 /**
