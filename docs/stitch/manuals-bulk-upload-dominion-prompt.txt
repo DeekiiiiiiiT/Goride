@@ -1,0 +1,242 @@
+ROAM DOMINION — MANUALS BULK UPLOAD FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project for this file, or continue the project that already has the Dominion Manuals library look.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, sample data, Screen 1).
+- Then paste ONE screen block at a time (Screen 2, 3, 4 …), in order.
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE"). It is build notes for Claude.
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion — Adding many car documents at once:
+
+Dominion is Roam's console for car data. This section is a digital library of car documents: car makers' owner's manuals and maintenance notes for car models. Today a person adds them one at a time; this flow adds a whole pile at once: choose many PDF files, watch each one being read, check them on one screen, then send them all. Design it as a joyful, colourful, premium reading app in the spirit of Apple Books and Spotify: big soft glass panels, bright gradients, glowing status colours, book-cover artwork. It must feel modern, bright and calm, never like a file manager, an admin table or a spreadsheet. Desktop web, 1440 px wide, light mode. Each screen is one full window with a dimmed, blurred library page behind the panel (or, on the last two screens, the library page itself). Tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY
+- Canvas behind the panel: the library's soft gradient, lavender #f4f1ff (top left) to warm peach #fff4ec (bottom right), with three large blurred glows behind the content — violet #7c5cff at 12%, coral #ff7a59 at 10%, aqua #22d3ee at 10%.
+- Main colours: violet #6d4aff for main actions and selected states, deep ink #1d1b3a for headings, soft ink #484556 for body text, white glass panels at 80–95% white with a 20 px blur and a 1 px white border at 60%.
+- Car maker colour worlds: Toyota coral #ff5f6d → amber #ffc371; Honda blue #4776e6 → violet #8e54e9; Nissan teal #11998e → mint #38ef7d; any other maker pink #ff5fa2 → orange #ffb86b.
+- Status colours, bright and glowing:
+  - Ready: mint #10b981 on a #dcfce7 chip, with a small tick.
+  - Needs you: sunshine #ffb020 on a #fff3d6 chip, with a soft amber glow around the row.
+  - Already in library: slate #475569 on a #f1f5f9 chip, with a small shield.
+  - Not in catalogue: coral #e11d48 on a #ffe4e6 chip.
+  - Wrong car: coral #e11d48 on a #fff1f2 chip with a no-entry icon.
+  - Could not read: rose #f43f5e on a #ffe4e6 chip with a warning icon.
+  - Reading now: electric blue #3b82f6 with a thin moving shimmer line.
+- Type: headings in "Plus Jakarta Sans" (overlay title 34 px extra bold, section titles 20 px bold, row titles 17 px bold); body in "Inter" 15 px; small print 13 px. Page numbers are the only monospace.
+- Book and page artwork: every row starts with a small portrait page picture (a 3:4 card, 12 px rounded, white paper with faint lines, a thin coloured spine on the left, a soft shadow tinted by the car maker's colour), so a pile of files looks like a pile of books, not a list of rows.
+- Panels: the overlay is one big white glass panel, 32 px rounded, 960 px wide, with a soft violet glow behind it (0 30px 80px -20px rgba(109,74,255,0.45)), 40 px padding, and a sticky footer bar across its bottom.
+- Rows: soft white cards, 24 px rounded, 20 px padding, 12 px gap between rows, a hairline #e3dfff border, generous space between the picture, the words and the status chip on the right.
+- Chips: fully rounded pills, 13 px semibold, bright fills as above; country chips show a flag and the country ("🇯🇵 Japan"); kind chips: "Owner's manual" (book icon, violet tint #ede9fe) and "Maintenance note" (calendar icon, aqua tint #cffafe).
+- Buttons: main = violet gradient #6d4aff → #a855f7, white text, 48 px tall, 14 px rounded, soft violet glow; secondary = white glass, violet text, thin violet border, 44 px tall; destructive = white with coral #f43f5e text and border. A disabled main button is pale violet with a soft grey label. Every action is a real button, never a text link.
+- Icons: rounded, filled, two-tone (Material Symbols Rounded), often inside small gradient circles.
+- Left navigation and top bar stay as in the library screens: white glass sidebar with rounded item pills (Vehicles selected), glass top bar with the search pill "Search anything…", the moon icon and "DT · Deeki T · Owner". Section tabs above the page: Part schedules 23 · Manuals 5 (selected violet pill) · Service packages 5 · Jobs 181 · Supplies 57 · Review list 8 · History.
+
+DESIGN PRINCIPLES
+- A pile of files, not a queue of dialogs: you see every file at once, and each one carries its own state.
+- Colour carries meaning: maker colours say whose car it is, the status colour says what to do next, so the eye finds the three rows that need a person without reading anything.
+- The person answers only what the machine truly cannot: the machine fills the car, the country, the years, the kind and the pages. One short question at most per row, in car words (1.8 hybrid), never in codes.
+- Big type, lots of air, 8 px grid, touch targets at least 44 px, one clear main action per screen (the footer), and nothing crowded.
+- Counts always match the rows: the header line, the filter pills and the footer button must describe exactly the rows drawn on that screen.
+
+SAMPLE DATA (use these exact values everywhere)
+- Ten files in this batch: 2019_toyota_roomy_om.pdf, roomy_maintenance_list_2106.pdf, roomy_2021_om.pdf, honda_fit_booklet_2017.pdf, nissan_note_2018_om.pdf, note_2020_om.pdf, chr_2018_om.pdf, roomy_2019_om_copy.pdf, corolla_2019_om.pdf, booklet_scan.jpg.
+- Toyota Roomy 2019 owner's manual — owner's manual, 🇯🇵 Japan, built November 2018 – August 2020, fits 2WD (M900A) and 4WD (M910A), 1.5 petrol, "8 of 484 pages to read", Ready.
+- Toyota Roomy maintenance list (June 2021) — maintenance note, 🇯🇵 Japan, built September 2020 – now, "1 of 5 pages to read", Ready.
+- Toyota Roomy 2021 owner's manual — owner's manual, 🇯🇵 Japan, built September 2020 – now, "8 of 568 pages to read", Ready.
+- Honda Fit maintenance booklet (2017) — maintenance note, 🇯🇵 Japan, built June 2017 – October 2020, "6 of 96 pages to read", Ready.
+- Nissan Note 2018 owner's manual — owner's manual, 🇯🇵 Japan, built July 2016 – November 2020, "9 of 412 pages to read", Needs you (the engine).
+- Nissan Note 2020 owner's manual — owner's manual, 🇯🇵 Japan, built February 2020 – now, "9 of 396 pages to read", Needs you (the engine: the book only says "hybrid", and both of its own engines are hybrid — a 1.2 and a 1.6 — with no size and no code printed).
+- Toyota C-HR 2018 owner's manual — Already in library, owner's manual, 🇯🇵 Japan, built November 2016 – November 2019, added Saturday 28 November 2026.
+- The same Roomy 2019 file again — Already in library, "The same file is already in this list."
+- Toyota Corolla 2019 owner's manual — Not in catalogue, "Toyota Corolla 2019 is not in your catalogue yet."
+- A scan named booklet_scan.jpg — Could not read, "This file is not a PDF."
+- The count line for this batch: "4 ready · 2 need you · 2 already in library · 1 not in catalogue · 1 could not read", and the footer button "Upload all ready (4)".
+
+
+SCREEN 1 — Add car documents: nothing chosen yet
+The library home is behind a dimmed, blurred wash of violet at 40%. Centred, a 960 px white glass panel, 32 px rounded, 40 px padding, a round white "×" close button top right with a thin violet border. Full window, tall enough, no inner scrolling.
+- Title "Add car documents" (34 px extra bold), line "Owner's manuals, maintenance notes and service schedules. Roam reads each one and fills in the details."
+- A big drop area: a tall rounded panel (about 300 px high) with a 2 px dashed lilac #c4b5fd border and a very soft lilac-to-white gradient inside. In its centre a white pill floating with a coral PDF page icon and a small amber sparkle at its corner, the words "Drop the PDFs here" (24 px bold), a small "or" between two soft lines, a secondary button "Choose PDFs", and the small print "PDF only · up to 100 MB each · up to 20 files · 500 MB in one batch".
+- Under the drop area, three small white cards in a row, each with a gradient icon circle and one line: "Maintenance note — when each part is changed" (aqua calendar), "Owner's manual — oil, tyres, battery and bulbs" (violet book), "Japanese or English" (coral globe).
+- Sticky footer: destructive button "Cancel" on the left; nothing else.
+
+END OF FIRST PASTE
+
+
+SCREEN 2 — The files are being read
+Same Dominion frame and the new Manuals look as the earlier screens in this project: the dimmed, blurred library page behind, one 960 px white glass panel with a sticky footer. Full window, tall enough, no inner scrolling.
+- Title "Reading 3 of 10" (34 px extra bold), line "Roam is reading each file. You can leave this open; it carries on. 2 files are already in your library, so they are not read again."
+- Ten rows in the order the files were chosen, each with its small portrait page picture on the left:
+  - 2019_toyota_roomy_om.pdf · "484 pages" · a mint chip "Ready" and the line "8 of 484 pages to read", with a secondary button "Open" and a small violet button "Upload this one".
+  - roomy_maintenance_list_2106.pdf · "5 pages" · a thin electric-blue shimmer line and "Reading page 1 of 1".
+  - roomy_2021_om.pdf · "568 pages" · "Reading page 3 of 8" with a thin electric-blue shimmer line.
+  - honda_fit_booklet_2017.pdf · "96 pages" · "Finding the pages…" with a small turning violet circle.
+  - nissan_note_2018_om.pdf · "412 pages" · "Waiting its turn" with a soft hourglass, the whole row at 70% strength.
+  - note_2020_om.pdf · "396 pages" · "Waiting its turn".
+  - chr_2018_om.pdf · "516 pages" · a slate chip "Already in library" and the line "Added Saturday 28 November 2026 — not read again.", with a small secondary "Remove".
+  - roomy_2019_om_copy.pdf · "484 pages" · a slate chip "Already in library" and the line "The same file is already in this list — not read again.", with a small secondary "Remove".
+  - corolla_2019_om.pdf · "402 pages" · "Waiting its turn".
+  - booklet_scan.jpg · "1.2 MB" · a rose chip "Could not read" and the line "This file is not a PDF.", with a secondary button "Try again" and a small destructive button "Remove".
+- Sticky footer: secondary "Add more files", the main violet gradient button "Upload all ready (1)" in full strength (one file is ready now, while the rest still read), destructive "Cancel".
+
+
+SCREEN 3 — The check list: ten files, mixed results
+Same Dominion frame and the new Manuals look as the earlier screens in this project: the dimmed, blurred library page behind, one 960 px white glass panel with a sticky footer. Full window, tall enough, no inner scrolling.
+- Title "Add car documents" (34 px extra bold). Under it, a soft glass strip with the count line in bold violet numbers: "4 ready · 2 need you · 2 already in library · 1 not in catalogue · 1 could not read".
+- Filter pills under the strip: "All 10" (selected, violet gradient pill), "Ready 4", "Needs you 2", "Already in library 2", "Problems 2".
+- Ten rows, each: page picture on the left; then the book's name (17 px bold); a line of chips (kind chip, country chip with flag); a soft line with the car and the versions it fits ("Toyota Roomy · 2WD M900A · 4WD M910A"); a second soft line with the built months and the pages ("Built November 2018 – August 2020 · 8 of 484 pages to read"); the engine in small words where there is one ("1.5 petrol"); on the right its status chip, and under it its row buttons.
+  - Row 1 Ready: "Toyota Roomy 2019 owner's manual" · Owner's manual · 🇯🇵 Japan · Built November 2018 – August 2020 · 1.5 petrol · 8 of 484 pages to read · mint chip "Ready" · secondary "Open" and "Upload this one".
+  - Row 2 Ready: "Toyota Roomy maintenance list (June 2021)" · Maintenance note · 🇯🇵 Japan · Built September 2020 – now · 1 of 5 pages to read · "Ready" · "Open", "Upload this one".
+  - Row 3 Ready: "Toyota Roomy 2021 owner's manual" · Owner's manual · 🇯🇵 Japan · Built September 2020 – now · 8 of 568 pages to read · "Ready" · "Open", "Upload this one".
+  - Row 4 Ready: "Honda Fit maintenance booklet (2017)" · Maintenance note · 🇯🇵 Japan · Built June 2017 – October 2020 · 6 of 96 pages to read · "Ready" · "Open", "Upload this one".
+  - Row 5 Needs you: "Nissan Note 2018 owner's manual" · Owner's manual · 🇯🇵 Japan · Built July 2016 – November 2020 · 9 of 412 pages to read · amber chip "Needs you" with a soft amber glow around the row · line "The book does not say which engine. Choose one." · main small violet button "Fix" and "Remove".
+  - Row 6 Needs you: "Nissan Note 2020 owner's manual" · Owner's manual · 🇯🇵 Japan · Built February 2020 – now · 9 of 396 pages to read · amber chip "Needs you" · line "The book only says hybrid, and both of its engines are hybrid." · "Fix", "Remove".
+  - Row 7 Already in library: "Toyota C-HR 2018 owner's manual" · Owner's manual · 🇯🇵 Japan · Built November 2016 – November 2019 · slate chip "Already in library" · line "Added Saturday 28 November 2026." · secondary "Open" and "Remove".
+  - Row 8 Already in library: "roomy_2019_om_copy.pdf" · slate chip "Already in library" · line "The same file is already in this list — see the first file." · "Remove" only.
+  - Row 9 Not in catalogue: "Toyota Corolla 2019 owner's manual" · Owner's manual · 🇯🇵 Japan · coral chip "Not in catalogue" · line "Toyota Corolla 2019 is not in your catalogue yet. Add it to the catalogue first." · "Remove" only.
+  - Row 10 Could not read: "booklet_scan.jpg" · rose chip "Could not read" · line "This file is not a PDF." · secondary "Try again" and "Remove".
+- Sticky footer: secondary "Add more files", the main violet gradient button "Upload all ready (4)" with an upload icon, destructive "Cancel".
+
+
+SCREEN 4 — One row opened: the engine question
+Same Dominion frame and the new Manuals look as the earlier screens in this project: the dimmed, blurred library page behind, one 960 px white glass panel with a sticky footer. This screen is the same check list as the previous screen, scrolled so that the sixth row is open in place, with a pale violet glass panel unfolding under its header. Full window, tall enough, no inner scrolling.
+- The open row header: "Nissan Note 2020 owner's manual" · Owner's manual · 🇯🇵 Japan · Built February 2020 – now · amber chip "Needs you".
+- Inside the unfolding panel, six labelled blocks with small bold labels above them:
+  - "What is it?" two tiles side by side: "Service schedule · When each part is changed" (aqua calendar, unselected white glass) and "Owner's manual · Oil, tyres, battery and bulbs" (violet book icon, selected: violet 2 px border, faint violet fill, violet tick top right).
+  - "Vehicle": two soft row cards, each with a coral car icon circle, a bold title and a tick: "Nissan Note 2020 · 2WD · E13" and "Nissan Note 2020 · 4WD · NE13"; then a row card with a blue calendar icon: "Built February 2020 – now · From the first edition to the end of this version in your catalogue".
+  - "Country": a row card with a globe icon, "🇯🇵 Japan · From the book", a mint tick, and a secondary button "Change country".
+  - "Engine" — the question, drawn clearly: the bold line "Which engine is this book for?", under it in soft italic "The book only says ハイブリッド (hybrid)." Then three wide choice cards in a row, none chosen yet: "1.2 hybrid · 3 cars" with the small print "HR12DE-EM57" (white glass, unselected, thin violet border), "1.6 hybrid · 2 cars" with "HR16DE-EM57" (white glass, unselected), and a wider white glass card "It covers every engine". Under the cards one soft line: "Choose one, then press Keep. Its values only go on cars with this engine."
+  - "Name": the name "Nissan Note 2020 owner's manual" as plain bold text.
+  - "Pages to read": violet chips with a small "×" — "Front page 1", "208–215" — a rounded input reading "e.g. 402–407" and a secondary button "+ Add pages"; then the mint line "9 pages to read instead of 396 — the specifications chapter".
+- At the bottom of the open panel, right-aligned: destructive "Remove file" on the left and the main violet gradient button "Keep" on the right, in its pale disabled state until an engine is chosen.
+- The other rows above and below stay as in the previous screen, dimmed slightly behind the open panel.
+
+
+SCREEN 5 — Uploading
+Same Dominion frame and the new Manuals look as the earlier screens in this project: the dimmed, blurred library page behind, one 960 px white glass panel with a sticky footer. Full window, tall enough, no inner scrolling.
+- Title "Uploading 2 of 4" (34 px extra bold), line "Sending two files at a time. This takes a moment."
+- The same count strip: "4 ready · 2 need you · 2 already in library · 1 not in catalogue · 1 could not read".
+- The four ready rows: row 1 and row 2 carry a thin violet progress line across the row's width and the line "Sending the PDF… 62%"; row 3 and row 4 say "Next" with a soft clock; the two "Needs you" rows, the two "Already in library" rows, the "Not in catalogue" row and the "Could not read" row are unchanged, quiet, and clearly not being sent.
+- Sticky footer: the main button now reads "Uploading…" in its pale disabled state; secondary "Add more files" disabled at 40%; a destructive "Close" button with the small print under it "Uploading 2 of 4 — this takes a moment."
+
+
+SCREEN 6 — After upload: the summary
+Same Dominion frame and the new Manuals look as the earlier screens in this project: the dimmed, blurred library page behind, one 960 px white glass panel with a sticky footer. Full window, tall enough, no inner scrolling.
+- A large mint gradient tick badge (72 px circle) and the title "4 uploaded" (34 px extra bold), line "Roam is reading them now. You can leave this open."
+- The count line in a soft glass strip: "4 uploaded · 2 need you · 2 already in library · 1 not in catalogue · 1 could not read".
+- A list of the four uploaded books, each a soft row card with its page picture and an electric-blue chip "Reading now": "Toyota Roomy 2019 owner's manual", "Toyota Roomy maintenance list (June 2021)", "Toyota Roomy 2021 owner's manual", "Honda Fit maintenance booklet (2017)".
+- Under it, a warm amber card with the two rows that need a person: "2 still need you: Nissan Note 2020 owner's manual and Nissan Note 2018 owner's manual. Open them from the list again to answer their question." with a secondary button "Show me".
+- Sticky footer: secondary "Add more files" on the left, main violet gradient button "Done" on the right.
+
+
+SCREEN 7 — The library after
+Same Dominion frame and the new Manuals look as the earlier screens in this project: no dimmed layer, the full library home page. Full page, tall enough, no inner scrolling.
+- The library hero unchanged: "Your car library", the line about adding a document once, the main button "+ Add a document".
+- A soft mint toast floating bottom right with a tick, the line "4 documents added. Roam is reading them now." and a small violet button "See them".
+- The four bright stat tiles, now reading: "3 models with a document" (violet book icon, "Toyota Roomy, Toyota C-HR, Honda Fit"), "4 being read" (blue sync icon with a thin shimmering line), "2 waiting for you" (amber, unchanged), "1,202 on Roam policy" (lilac).
+- Maker shelves, with the four new books standing on the frosted shelf boards, each with an electric-blue "Reading" chip and its pages ("8 of 484 pages to read"):
+  - Toyota (coral-to-amber ribbon, "2 models · 4 documents"): the Roomy book as a fanned stack of three covers with the white "取扱書 ROOMY" cover in front, and beside it the C-HR book, a deep-blue cover with "C-HR" and a blue glow.
+  - Honda (blue-to-violet ribbon, "1 model · 1 document"): the Fit booklet, a blue-grey cover with a white "Fit" wordmark.
+  - Nissan (teal-to-mint ribbon, "1 model · no document yet"): a dashed lilac empty slot with a friendly car-and-book drawing and the soft line "One book for this car is waiting for an answer."
+
+
+SCREEN 8 — Adding to one car: the wrong car
+Same Dominion frame and the new Manuals look as the earlier screens in this project: the dimmed, blurred page of the Toyota Roomy model behind, one 960 px white glass panel with a sticky footer. Full window, tall enough, no inner scrolling.
+- A small coral-to-amber gradient pill at the top of the panel with a white car icon and the words "Adding to Toyota Roomy", then the title "Add car documents" and the line "Only books for the Toyota Roomy can be added here."
+- The count line: "2 ready · 1 already in library · 1 wrong car".
+- Four rows: "Toyota Roomy 2019 owner's manual" (Ready), "Toyota Roomy 2021 owner's manual" (Ready), "roomy_2019_om_copy.pdf" (Already in library, "The same file is already in this list."), and "note_2020_om.pdf" with a coral chip "Wrong car" and the line "This is a Nissan Note book, not the Roomy. It will not be uploaded." — that row has a destructive "Remove" button only.
+- Sticky footer: secondary "Add more files", main violet gradient button "Upload all ready (2)", destructive "Cancel".
+
+
+SCREEN 9 — Roam's reader is off
+Same Dominion frame and the new Manuals look as the earlier screens in this project: the dimmed, blurred library page behind, one 960 px white glass panel with a sticky footer. Full window, tall enough, no inner scrolling.
+- A wide warm banner at the top of the panel, amber #fff3d6 background, a warning icon in a white circle, and two lines: "Roam's reader is switched off on this server." and "These files cannot be read right now. They are still here."
+- The title "Add car documents" under the banner, and the count line "0 ready · 7 waiting for the reader · 2 already in library · 1 could not read".
+- The ten rows dimmed: the 7 that need the reader carry a slate chip "Waiting for the reader" and no row buttons except a small secondary "Remove"; the 2 already-in-library rows keep their slate chip and date; the JPG keeps its rose "Could not read" chip with "Try again" and "Remove".
+- Sticky footer: secondary "Add more files", main violet gradient button "Try again", destructive "Close".
+
+
+SCREEN 10 — Nothing to upload
+Same Dominion frame and the new Manuals look as the earlier screens in this project: the dimmed, blurred library page behind, one 960 px white glass panel with a sticky footer. Full window, tall enough, no inner scrolling.
+- Title "Add car documents" (34 px extra bold), and the count line "0 ready · 2 need you · 1 not in catalogue" in a soft glass strip.
+- A friendly centred block: a large white circle with a violet question icon, the line "Two books need one answer each." and the soft line "Open a file and answer its question, or add more files."
+- The three rows below it: "Nissan Note 2018 owner's manual" and "Nissan Note 2020 owner's manual", each with an amber chip "Needs you" and its one-line reason ("the book does not say which engine" / "the book only says hybrid"), each with a main small violet button "Fix"; then "Toyota Corolla 2019 owner's manual" with a coral chip "Not in catalogue", the line "this car is not in your catalogue yet", and a destructive "Remove" only.
+- Sticky footer: secondary "Add more files" (drawn as the main action here), main violet gradient button "Upload all ready (0)" in its pale disabled state, destructive "Close".
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+What the builder must know that the pictures cannot show.
+
+Files
+- New overlay: `apps/admin/src/components/admin/maintenance-master/manuals/batch/AddManualsDialog.tsx` (the three steps and the row panel), `batch/batchFiles.ts` (accept, limits, hashing, in-batch dedupe), `batch/folderDrop.ts` (walks a dropped `DataTransferItem` tree with `webkitGetAsEntry()`), `batch/readQueue.ts` (3 at a time, one fixed order per file), `batch/uploadQueue.ts` (2 at a time, list order, runs while reads continue), `batch/rowStatus.ts` (the six statuses and their plain reasons), `batch/engineWords.ts` (`litres` + `fuel` → "1.8 hybrid", "1.2 turbo petrol").
+- Shared field panel: one component `manuals/ManualRowFields.tsx` used by the overlay's open row and, after this plan's build closes, by `UploadManualDialog.tsx` — the dialog keeps its exact behaviour until then.
+- API: `manualsApi.ts` gains `manualsOnFile(token, hashes)`, whose answer carries the saved book's title, make and model, `market`, `doc_type`, build years and months, status and `uploaded_at`; `uploadManual` returns `{ manualId, alreadyOnFile, existing }` on 409; and `pickBookEngine` matches a printed size against each engine's `litres` instead of the `type` text. Nothing else in the file changes.
+- Server: `POST /maintenance-manuals/on-file` in `maintenance_manual_routes.ts` next to the identify route; the 409 body of `upload-url` gains `code` and `manual`; the identify answer's `engines` gain `litres` and `fuel`, read from `vehicle_catalog.engine_displacement_l` and `fuel_type` and carried through `maintenance_manual_engines.ts`.
+- Database: one migration changing `maintenance_manual_claim_pages` to order by `m.created_at` then `j.page_no`; one data row `api_budget:deepseek` in `kv_store_37f42386`.
+- The library look is reused as-is: `library/libraryUi.tsx` (`GLASS`, `GLASS_SOFT`, `BTN_MAIN`, `BTN_GLASS`, `BTN_STOP`, `BookCover`, `Chip`, `CountryChip`, `KindChip`, `LIcon`, `HEAD`, `SOFT`). Do not invent a second set of glass styles.
+
+What each button does
+| Screen | Button | What it does |
+|---|---|---|
+| S1 | Drop zone / `Choose PDFs` | Opens the file picker with `multiple` (files only); a drop walks every folder with `webkitGetAsEntry()` and keeps the PDFs. Each accepted file becomes a row and enters the queue (3 at a time); anything skipped is named in the top line. |
+| S1 | `Cancel` | Closes the overlay; nothing is unsent at this point. |
+| S2 | `Upload all ready (N)` | Sends the rows that are `/Ready/` now, without waiting for the files still being read; disabled when N is 0. |
+| S2 | `Upload this one` (row) | Sends that one ready row, even while others are still reading. |
+| S2 | `Try again` (row) | Re-reads that one file only; the other rows are untouched. |
+| S2 | `Remove` (row) | Drops that row; its file is never sent. |
+| S2 | `Add more files` | Back to S1 with the existing rows kept; new files join the queue. |
+| S2/S3/S5 | `Cancel` / `Close` | In-app confirm that says how many rows are unsent; `Keep them` returns, `Close and lose N` closes. Disabled while a file is uploading. |
+| S3 | `Open` / `Fix` (row) | Unfolds the row's panel (the shared fields). |
+| S3 | `Upload this one` (row) | Sends that one row: `upload-url` → PUT → `/uploaded`. |
+| S3 | `Remove` (row) | Drops the row. |
+| S3 | Filter pills | Filter the list: `Ready`, `Needs you`, `Already in library`, `Problems` (not in catalogue + wrong car + could not read). |
+| S3 | `Upload all ready (N)` | Sends every `/Ready/` row, 2 at a time, in list order; never touches any other row. |
+| S4 | Doc-type tiles | Sets `doc_type` for that row. |
+| S4 | `Change country` | Opens the 7-market picker; sets the row's `market` (and `country` from `MARKETS`). |
+| S4 | Engine cards | Sets `engine_codes` to `[code]`; `It covers every engine` sets `[]`. |
+| S4 | `+ Add pages` / `×` chips | Adds or removes PDF pages through `parsePrintedPages` / `pageChips`, as today. |
+| S4 | `Keep` | Collapses the panel and recomputes the row's status. |
+| S4 | `Remove file` | Drops the row (danger). |
+| S5 | — | No action except `Cancel`/`Close`, which is disabled while a row is sending. |
+| S6 | `Show me` | Filters the list back to the `/Needs you/` rows (the overlay stays open on S3). |
+| S6 | `Add more files` | Back to S1, rows kept. |
+| S6 | `Done` | Closes the overlay; the library home refreshes (`refreshKey + 1` on `ManualsTab`). |
+| S7 | `See them` (toast) | Sets the library's status filter to `reading`. |
+| S9 | `Try again` | Runs the on-file check and the reads again for every row that never read. |
+| S10 | `Fix` (row) | Unfolds that row's panel. |
+
+Data each screen reads
+- S1: nothing.
+- S2: `readPdfFile` (open + SHA-256) → `manualsOnFile([hash])` → then `readPagesText` + `pageAsJpegBase64` + `identifyDocument`. A duplicate stops after the on-file answer and never calls identify; its row is drawn from that answer alone.
+- S3: each row's data is its own `identifyDocument` result, or — for an `/Already in library/` row — its `manualsOnFile` answer alone (title, make/model, `market`, `doc_type`, the build years and months, `uploaded_at`), which skips `pickBookEngine` and `identifyDocument` entirely. Its country chip, kind chip and built run come from the saved book through the same `marketLabel` / `KindChip` / `builtRunLabel({ year_from, month_from, year_to, month_to })` a read row uses, so both rows are drawn the same way; a read row also uses `pickBookEngine`, `manualName`, `manualYear`, `manualCountry`, `familyYears`.
+- S5/S6: `uploadManual` per row (which is `upload-url` → PUT → `/uploaded`), and `queued` from `/uploaded`.
+- S7: `getLibrary` + `listModelFamilies` (already loaded by `ManualsTab`).
+- S9: nothing new; the identify call's own error (`READER_OFF`, `STORAGE_OFF`, 503).
+
+Screens → areas
+| Screen | Area |
+|---|---|
+| S1 | overlay over the Manuals tab, any view (library, maker, model, document, preset) |
+| S2 | overlay, step "reading" |
+| S3 | overlay, step "list" |
+| S4 | overlay, step "list" with one row open |
+| S5 | overlay, step "list", upload in flight |
+| S6 | overlay, step "summary" |
+| S7 | Manuals tab home, after the overlay closes |
+| S8 | overlay opened from a model row (preset mode) |
+| S9 | overlay, batch-level error |
+| S10 | overlay, step "list", nothing ready |
+
+Behaviour the plan owns (the pictures cannot show it)
+- Per file the order is fixed: open the PDF → SHA-256 → in-batch duplicate check → `on-file` → page text, pictures, identify. A duplicate never reaches identify, so it never costs an AI read.
+- At most 3 files read at once; at most 3 identify calls in flight; each file's PDF is closed as soon as its own check is done.
+- At most 2 uploads at once, in list order; a row that is not `/Ready/` is never sent, and uploading runs while other files are still reading.
+- In-batch duplicates are caught by SHA-256 before any AI call; cross-batch duplicates are answered by `POST /maintenance-manuals/on-file` before any page is read, and the 409 stays as the final guard.
+- A dropped folder is walked with `webkitGetAsEntry()`; the picker stays files-only; everything skipped is named in one line.
+- The engine question is asked only when `pickBookEngine` answers null and the model offers more than one engine; only that book's engines are offered, named from `litres` and `fuel` with the code in small print.
+- Closing with unsent rows needs an explicit in-app confirmation that names the number.
+- No `alert`, no `confirm`, no `window.open` on this path.

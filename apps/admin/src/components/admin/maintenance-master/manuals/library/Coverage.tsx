@@ -1,6 +1,6 @@
 import type { BuildPeriod } from "../manualsApi";
 import { monthIndex, periodLabel, type CoverSegment } from "./libraryModel";
-import { BTN_GLASS, GLASS, HEAD, LIcon, SOFT, STATE_COLOUR } from "./libraryUi";
+import { SOFT, STATE_COLOUR } from "./libraryUi";
 
 function nowIndex(): number {
   const d = new Date();
@@ -30,6 +30,20 @@ function segStyle(state: string) {
     : { backgroundColor: c };
 }
 
+/** The colour key for the document states, shown on the model page. */
+export function CoverageLegend() {
+  return (
+    <div className={`flex flex-wrap items-center justify-end gap-4 text-[12px] font-semibold ${SOFT}`} data-testid="mlib-coverage-legend">
+      {(["checked", "reading", "waiting", "none"] as const).map((k) => (
+        <span key={k} className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: STATE_COLOUR[k] }} />
+          {STATE_WORD[k]}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /** The thin ribbon on a model card: one part per build period piece, coloured by what covers it. */
 export function CoverageBar({ segments }: { segments: CoverSegment[] }) {
   if (!segments.length) return null;
@@ -53,65 +67,5 @@ export function CoverageBar({ segments }: { segments: CoverSegment[] }) {
         ))}
       </div>
     </div>
-  );
-}
-
-/** The model page's panel: a thick ribbon with each part labelled, and an upload button on the empty parts. */
-export function CoveragePanel({
-  segments,
-  canEdit,
-  onAdd,
-}: {
-  segments: CoverSegment[];
-  canEdit: boolean;
-  onAdd: () => void;
-}) {
-  if (!segments.length) return null;
-  return (
-    <section className={`${GLASS} p-6 lg:p-8`} data-testid="mlib-coverage">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 className={`${HEAD} text-[22px] font-bold`}>Which build years have a document</h3>
-          <p className={`mt-1 text-[13px] ${SOFT}`}>From your catalogue&apos;s build periods for this model.</p>
-        </div>
-        <div className={`flex flex-wrap items-center gap-4 text-[12px] font-semibold ${SOFT}`}>
-          {(["checked", "reading", "waiting", "none"] as const).map((k) => (
-            <span key={k} className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: STATE_COLOUR[k] }} />
-              {STATE_WORD[k]}
-            </span>
-          ))}
-        </div>
-      </div>
-      <div className="mt-6 flex w-full gap-2">
-        {segments.map((s, i) => {
-          const docText = s.docs.length === 1 ? s.docs[0].title : s.docs.length ? `${s.docs.length} documents` : "No document yet";
-          const solid = s.state !== "none";
-          return (
-            <div
-              key={i}
-              className={`flex min-h-[72px] min-w-0 flex-col justify-center rounded-2xl px-4 py-3 ${solid ? "text-[#ffffff] shadow-[0_10px_20px_-10px_rgba(29,27,58,0.35)]" : "text-[#484556]"}`}
-              style={{ flexGrow: months(s.period), flexBasis: 0, ...segStyle(s.state), ...(solid ? {} : { backgroundColor: "#faf5ff" }) }}
-            >
-              <span className="flex items-center gap-1.5 text-[13px] font-bold">
-                {s.state === "reading" ? <LIcon name="sync" className="animate-spin text-[15px] [animation-duration:4s]" /> : null}
-                {s.state === "checked" ? <LIcon name="check_circle" className="text-[15px]" fill /> : null}
-                {periodLabel(s.period, true)}
-              </span>
-              <span className="mt-0.5 truncate text-[12px] font-medium opacity-90">
-                {docText}
-                {s.docs.length ? ` · ${STATE_WORD[s.state].toLowerCase()}` : ""}
-              </span>
-              {!solid && canEdit ? (
-                <button type="button" className={`${BTN_GLASS} mt-2 min-h-[36px] self-start px-3 py-1 text-[12px]`} onClick={onAdd}>
-                  <LIcon name="add" className="text-[16px]" />
-                  Add for these years
-                </button>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
-    </section>
   );
 }

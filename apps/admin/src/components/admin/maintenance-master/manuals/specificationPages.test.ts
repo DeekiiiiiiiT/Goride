@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { specificationPages } from "./identifyFile";
+
+// Text as pdf.js reads it (with the CJK cmaps) from the owner's Japanese C-HR books, 29 Nov (BU-ENG-02).
+const petrolOil = {
+  pdf_page: 462,
+  text: "460 8-1. 仕様一覧 メンテナンスデータ（指定燃料・オイル量など） 燃料 指定燃料 容量［L］ 50 エンジンオイル 指定銘柄 推奨： トヨタ純正モーターオイル SN PLUS 0W-20 API SN PLUS/RC, ILSAC GF-5, SAE 0W-20 8NR-FTS 3.7 4.0",
+};
+const petrolTable = {
+  pdf_page: 467,
+  text: "465 8-1. 仕様一覧 8 車両情報 タイヤ・ホイール 標準タイヤ 215/60R17 96H 17×6 1/2J 230（2.3） 応急用タイヤ T145/90D16 106M 電球（バルブ） 車両仕様 型式 エンジン 駆動方式 NGX10 8NR-FTS （1.2 L ガソリン） FF（前輪駆動） NGX50 4WD（4 輪駆動）",
+};
+const hybridTable = {
+  pdf_page: 492,
+  text: "490 8-1. 仕様一覧 タイヤ・ホイール 標準タイヤ 215/60R17 96H 電球（バルブ） 車両仕様 型式 エンジン 電動機型式 駆動方式 ZYX11 2ZR-FXE （1.8 L ガソリン） 1NM FF（前輪駆動）",
+};
+const feature = { pdf_page: 134, text: "132 2-1. 運転にあたって ターボ車の運転について エンジンを止める前に アイドリングしてください" };
+const tyres = { pdf_page: 300, text: "298 タイヤの空気圧 225/50R18 95V 18×7J 230（2.3）" };
+
+describe("specificationPages: the page that prints the book's model code and engine", () => {
+  it("picks the 車両仕様 型式 / エンジン page (petrol C-HR, p. 467); an oil page with only a code is not enough", () => {
+    expect(specificationPages([feature, petrolOil, tyres, petrolTable]).map((p) => p.pdf_page)).toEqual([467]);
+  });
+
+  it("finds the hybrid book's table (ZYX11 2ZR-FXE, p. 492)", () => {
+    expect(specificationPages([feature, tyres, hybridTable]).map((p) => p.pdf_page)).toEqual([492]);
+  });
+
+  it("keeps the whole page text, not a 100-character head", () => {
+    const [page] = specificationPages([hybridTable]);
+    expect(page.text).toContain("ZYX11 2ZR-FXE");
+  });
+
+  it("an English book: Specifications · Model code · Engine", () => {
+    const en = { pdf_page: 610, text: "Vehicle specifications Model code Engine NHP10 1NZ-FXE Drive FWD" };
+    expect(specificationPages([{ pdf_page: 12, text: "Introduction Reading this manual" }, en]).map((p) => p.pdf_page)).toEqual([610]);
+  });
+
+  it("no specifications page: nothing is added", () => {
+    expect(specificationPages([feature, tyres])).toEqual([]);
+  });
+
+  it("oil grades and tyre sizes are not engine codes", () => {
+    expect(specificationPages([{ pdf_page: 5, text: "SAE 0W-20 SN PLUS 215/60R17 T145/90D16" }])).toEqual([]);
+  });
+});

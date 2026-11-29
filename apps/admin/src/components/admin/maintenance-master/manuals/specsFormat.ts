@@ -84,6 +84,9 @@ export type TickVersion = {
   engine_type?: string | null;
   /** The catalogue's gearbox as written ("CVT", "6MT/CVT", "eCVT"). */
   transmission?: string | null;
+  /** The car's own fuel columns: a CNG / diesel / petrol / hybrid note narrows to them (BU-ENG-21). */
+  fuel_type?: string | null;
+  fuel_category?: string | null;
   /** The car's proven market, when known. */
   market?: string | null;
 };
@@ -102,6 +105,8 @@ function toPlaceCar(v: TickVersion): PlaceCar {
     engineCode: v.engine_code ?? null,
     engineType: v.engine_type ?? null,
     transmission: v.transmission ?? null,
+    fuelType: v.fuel_type ?? null,
+    fuelCategory: v.fuel_category ?? null,
     market: v.market ?? null,
   };
 }

@@ -173,6 +173,9 @@ export type PlaceCar = {
   trim?: string | null;
   /** The catalogue's gearbox as written ("CVT", "6MT/CVT", "eCVT"). */
   transmission?: string | null;
+  /** The car's own fuel columns (vehicle_catalog.fuel_type / fuel_category): "Petrol", "Diesel", "CNG", "Hybrid(petrol)". */
+  fuelType?: string | null;
+  fuelCategory?: string | null;
   /** The car's proven market (vehicle_catalog.market), null when not proven. */
   market?: string | null;
 };
@@ -366,9 +369,115 @@ function is4wd(car: PlaceCar): boolean {
   return /\b4wd\b|\bawd\b|four wheel/.test(carWords(car));
 }
 
-/** Whether what is left of a remark still names a version (drivetrain, engine, gearbox), not only filler words. */
+// ---------------------------------------------------------------------------
+// Fuel
+// ---------------------------------------------------------------------------
+
+export type FuelKind = "cng" | "diesel" | "petrol" | "hybrid";
+
+/**
+ * The fuel words a manual prints (owner rule, BU-ENG-21): CNG車 / ＣＮＧ車 / 圧縮天然ガス, ガソリン車, ディーゼル車,
+ * ハイブリッド車, and the English the reader writes ("CNG vehicles", "Diesel", "Gasoline", "Hybrid"). Read on flat
+ * lowercase words, so the caller turns the Japanese into these words first (canonicalFuelWords).
+ */
+export const FUEL_WORDS: Array<{ fuel: FuelKind; words: RegExp }> = [
+  { fuel: "cng", words: /\b(cng|compressed natural gas)\b/g },
+  { fuel: "diesel", words: /\bdiesel\b/g },
+  { fuel: "hybrid", words: /\bhybrid\b/g },
+  { fuel: "petrol", words: /\b(gasoline|petrol)\b/g },
+];
+
+/** "Except hybrid", "without diesel": a fuel word that takes the cars away, not toward. */
+const FUEL_EXCEPT = /\b(except|without|non|other than)( the)? (cng|diesel|hybrid|petrol|gasoline)\b/g;
+
+/** A "hybrid" that names a part ("hybrid system", "power control unit") is a part word, never a fuel (review §5.3). */
+const HYBRID_PART = /\b(power control unit|pcu|inverter( with converter)?|hybrid (system|transaxle|battery)|electric motor|motor generator)\b/i;
+
+/**
+ * The book's Japanese fuel words in the English the rule reads: ＣＮＧ車 → CNG, ガソリン車 → petrol, ハイブリッド車 →
+ * hybrid, ディーゼル車 → diesel, 圧縮天然ガス → CNG. NFKC turns the full-width ＣＮＧ into CNG first.
+ */
+export function canonicalFuelWords(printed: string | null | undefined): string {
+  return String(printed ?? "")
+    .normalize("NFKC")
+    .replace(/圧縮天然ガス|天然ガス/g, " CNG ")
+    .replace(/ハイブリッド/g, " hybrid ")
+    .replace(/ディーゼル/g, " diesel ")
+    .replace(/ガソリン/g, " petrol ");
+}
+
+/** The car's own fuel words: its fuel_type / fuel_category, never its name or label. */
+function fuelText(car: PlaceCar): string {
+  return flatWords([car.fuelType, car.fuelCategory].filter(Boolean).join(" "));
+}
+
+/** A CNG engine (Toyota's 1NZ-FNE) proves CNG when the row carries no fuel columns (the Probox van NCP52V). */
+function isCngEngineCode(car: PlaceCar): boolean {
+  return /fne$/.test(compactCode(car.engineCode));
+}
+
+export function isCngCar(car: PlaceCar): boolean {
+  const text = fuelText(car);
+  return /\b(cng|lng|compressed natural gas)\b/.test(text) || (!text && isCngEngineCode(car));
+}
+
+export function isDieselCar(car: PlaceCar): boolean {
+  const text = fuelText(car);
+  return /\bdiesel\b/.test(text) || (!text && /\bdiesel\b/.test(flatWords(car.engineType)));
+}
+
+/** A hybrid is its own fuel, but its engine is petrol: a "petrol" word keeps it (a hybrid book's ガソリン line). */
+export function isHybridCar(car: PlaceCar): boolean {
+  return isHybrid(car) || /\bhybrid\b|petrol electric/.test(fuelText(car));
+}
+
+function isElectricCar(car: PlaceCar): boolean {
+  return !isHybridCar(car) && /\belectric\b/.test(fuelText(car));
+}
+
+/** Petrol, and every car whose fuel columns do not prove another fuel (the hybrid's engine is petrol). */
+export function isPetrolCar(car: PlaceCar): boolean {
+  if (isCngCar(car) || isDieselCar(car) || isElectricCar(car)) return false;
+  return !/\b(hydrogen|fuel cell)\b/.test(fuelText(car));
+}
+
+function matchesFuel(car: PlaceCar, fuel: FuelKind): boolean {
+  if (fuel === "cng") return isCngCar(car);
+  if (fuel === "diesel") return isDieselCar(car);
+  if (fuel === "hybrid") return isHybridCar(car);
+  return isPetrolCar(car);
+}
+
+/**
+ * The fuels a printed remark names, the fuels it rules out ("except hybrid"), and what is left of it. A part word
+ * ("hybrid system", "power control unit") stays out of this: it belongs to remarkTargets. Read on the remark itself
+ * (after canonicalFuelWords), so a dash keeps an engine code whole when the rest is placed again.
+ */
+export function fuelsIn(printed: string): { fuels: FuelKind[]; except: FuelKind[]; rest: string } {
+  const asFuel = (word: string): FuelKind =>
+    word === "cng" ? "cng" : word === "diesel" ? "diesel" : word === "hybrid" ? "hybrid" : "petrol";
+  let rest = String(printed ?? "");
+  const except: FuelKind[] = [];
+  for (const m of rest.matchAll(new RegExp(FUEL_EXCEPT.source, "gi"))) except.push(asFuel(m[3].toLowerCase()));
+  rest = rest.replace(new RegExp(FUEL_EXCEPT.source, "gi"), " ");
+  const fuels: FuelKind[] = [];
+  const hybridIsPart = HYBRID_PART.test(rest);
+  for (const f of FUEL_WORDS) {
+    if (f.fuel === "hybrid" && hybridIsPart) continue;
+    const words = new RegExp(f.words.source, "gi");
+    if (words.test(rest)) {
+      fuels.push(f.fuel);
+      rest = rest.replace(words, " ");
+    }
+  }
+  return { fuels: [...new Set(fuels)], except: [...new Set(except)], rest: rest.replace(/\s+/g, " ").trim() };
+}
+
+
+/** Whether what is left of a remark still names a version (drivetrain, engine, gearbox, fuel), not only filler words. */
 function namesVersion(rest: string): boolean {
-  return /\b(2wd|4wd|awd|fwd|ff|turbo|hybrid|diesel|manual|automatic|cvt|multidrive)\b/.test(rest) || engineCodesIn(rest).length > 0;
+  return /\b(2wd|4wd|awd|fwd|ff|turbo|hybrid|diesel|cng|gasoline|petrol|manual|automatic|cvt|multidrive)\b/.test(rest) ||
+    engineCodesIn(rest).length > 0;
 }
 
 /** Words that say nothing about which car ("Vehicles with", "models", "type"). */
@@ -402,14 +511,16 @@ export function tickVersions(appliesTo: string | null, versions: PlaceCar[], boo
   const withRefused = (t: Tick): Tick => (refused.length ? { ...t, refused } : t);
   if (!versions.length) return { ids: [], resolved: false, ask: "none-in-scope" };
   if (!gated.length) return withRefused({ ids: [], resolved: false, ask: noneWhy(book, versions) });
-  const t = place(flatWords(appliesTo), String(appliesTo ?? ""), gated, book);
+  // The book prints its fuel words in Japanese: read them as the English the rule speaks (BU-ENG-21).
+  const printed = canonicalFuelWords(appliesTo);
+  const t = place(flatWords(printed), printed, gated, book);
   // The kind of car the page names exists, but the gate turned it away (another engine or market, or a market not
   // proven yet): it is another book's car, never a "missing vehicle" to add again (code review 29 Nov: the European
   // manual-gearbox C-HR seen from a Japanese book).
   const codes = engineCodesIn(appliesTo);
   if (t.missing) {
     const others = versions.filter((v) => !gated.includes(v));
-    const alt = others.length ? place(flatWords(appliesTo), String(appliesTo ?? ""), others, { ...book, marketGate: false }) : null;
+    const alt = others.length ? place(flatWords(printed), printed, others, { ...book, marketGate: false }) : null;
     if (alt && alt.ids.length) return withRefused({ ids: [], resolved: false, ask: noneWhy(book, others) });
   }
   return withRefused(engineProven(t, gated, book, codes.length > 0));
@@ -449,6 +560,23 @@ function place(note: string, printed: string, cars: PlaceCar[], book: PlaceBook 
     const fit = book?.marketGate ? cars.filter((v) => toMarket(v.market) === market.include[0]) : cars;
     if (!fit.length) return { ids: [], resolved: false, ask: "market" };
     return namesVersion(market.rest) ? place(market.rest, market.rest, fit, book) : wholeScope(fit);
+  }
+
+  // Fuel (owner rule, BU-ENG-21): a value printed for CNG / diesel / petrol / hybrid cars goes on the cars whose own
+  // fuel columns say that fuel — the same way a drive or gearbox word narrows it today. A fuel word only narrows:
+  // with no car of that fuel the value stays waiting, and its own reason says why. Petrol keeps hybrids (a hybrid's
+  // engine is petrol), so a hybrid book's "ガソリン" line never pushes its values off the hybrid cars.
+  const fuel = fuelsIn(printed);
+  if (fuel.fuels.length) {
+    const fit = cars.filter((v) => !fuel.except.some((f) => matchesFuel(v, f)) && fuel.fuels.some((f) => matchesFuel(v, f)));
+    if (!fit.length) return { ids: [], resolved: false, ask: "none-in-scope" };
+    // What is left still has to name the cars better than the fuel alone: a version word, an engine code, or a part.
+    const rest = flatWords(fuel.rest).replace(FILLER, " ").replace(/\s+/g, " ").trim();
+    if (!rest) return wholeScope(fit);
+    if (namesVersion(rest) || engineCodesIn(fuel.rest).length || remarkTargets(rest).parts.length) {
+      return place(rest, fuel.rest, fit, book);
+    }
+    return { ids: [], resolved: false, ask: "remark" };
   }
 
   // A gearbox the page names ("Vehicles with a manual transmission", "Multidrive", "Automatic transmission").

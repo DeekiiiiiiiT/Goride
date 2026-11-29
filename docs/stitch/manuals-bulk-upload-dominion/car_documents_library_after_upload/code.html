@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "error-container": "#ffdad6",
+          "background": "#fdf8ff",
+          "primary": "#5341cd",
+          "on-primary-fixed": "#160066",
+          "on-primary-container": "#faf6ff",
+          "secondary": "#a83639",
+          "surface": "#fdf8ff",
+          "on-tertiary": "#ffffff",
+          "tertiary-fixed-dim": "#2edcd7",
+          "tertiary-container": "#007f7c",
+          "on-secondary-fixed": "#410006",
+          "surface-container-lowest": "#ffffff",
+          "on-secondary-fixed-variant": "#881d24",
+          "on-primary": "#ffffff",
+          "surface-container-highest": "#e6defc",
+          "on-tertiary-fixed": "#00201f",
+          "on-primary-fixed-variant": "#4029ba",
+          "surface-dim": "#ded6f3",
+          "on-background": "#1d192e",
+          "surface-tint": "#5847d2",
+          "on-error": "#ffffff",
+          "secondary-fixed": "#ffdad8",
+          "inverse-on-surface": "#f4eeff",
+          "tertiary-fixed": "#5af9f3",
+          "on-error-container": "#93000a",
+          "on-surface-variant": "#474554",
+          "surface-container-high": "#ece4ff",
+          "secondary-container": "#ff7675",
+          "error": "#ba1a1a",
+          "outline": "#787586",
+          "inverse-surface": "#322d44",
+          "surface-container": "#f2ebff",
+          "tertiary": "#006461",
+          "on-secondary": "#ffffff",
+          "on-surface": "#1d192e",
+          "primary-fixed": "#e4dfff",
+          "secondary-fixed-dim": "#ffb3b0",
+          "surface-bright": "#fdf8ff",
+          "primary-fixed-dim": "#c6bfff",
+          "surface-variant": "#e6defc",
+          "on-secondary-container": "#720b16",
+          "surface-container-low": "#f7f1ff",
+          "on-tertiary-fixed-variant": "#00504e",
+          "outline-variant": "#c8c4d7",
+          "primary-container": "#6c5ce7",
+          "inverse-primary": "#c6bfff",
+          "on-tertiary-container": "#d9fffc"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "margin": "2.5rem",
+          "space-xl": "2.5rem",
+          "space-sm": "0.5rem",
+          "gutter": "1.5rem",
+          "space-xs": "0.25rem",
+          "space-md": "1rem",
+          "space-lg": "1.5rem"
+        },
+        "fontFamily": {
+          "headline-lg-mobile": [
+            "Plus Jakarta Sans"
+          ],
+          "headline-sm": [
+            "Plus Jakarta Sans"
+          ],
+          "body-sm": [
+            "Inter"
+          ],
+          "body-md": [
+            "Inter"
+          ],
+          "display-lg-mobile": [
+            "Plus Jakarta Sans"
+          ],
+          "label-md": [
+            "Plus Jakarta Sans"
+          ],
+          "headline-md": [
+            "Plus Jakarta Sans"
+          ],
+          "label-lg": [
+            "Plus Jakarta Sans"
+          ],
+          "body-lg": [
+            "Inter"
+          ],
+          "display-lg": [
+            "Plus Jakarta Sans"
+          ],
+          "label-sm": [
+            "Plus Jakarta Sans"
+          ],
+          "headline-lg": [
+            "Plus Jakarta Sans"
+          ]
+        },
+        "fontSize": {
+          "headline-lg-mobile": [
+            "24px",
+            {
+              "lineHeight": "32px",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "headline-sm": [
+            "18px",
+            {
+              "lineHeight": "26px",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-sm": [
+            "12px",
+            {
+              "lineHeight": "18px",
+              "letterSpacing": "0.01em",
+              "fontWeight": "400"
+            }
+          ],
+          "body-md": [
+            "14px",
+            {
+              "lineHeight": "22px",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "display-lg-mobile": [
+            "30px",
+            {
+              "lineHeight": "38px",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "label-md": [
+            "12px",
+            {
+              "lineHeight": "16px",
+              "letterSpacing": "0.03em",
+              "fontWeight": "600"
+            }
+          ],
+          "headline-md": [
+            "22px",
+            {
+              "lineHeight": "30px",
+              "letterSpacing": "-0.015em",
+              "fontWeight": "600"
+            }
+          ],
+          "label-lg": [
+            "14px",
+            {
+              "lineHeight": "20px",
+              "letterSpacing": "0.02em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-lg": [
+            "16px",
+            {
+              "lineHeight": "26px",
+              "letterSpacing": "-0.005em",
+              "fontWeight": "400"
+            }
+          ],
+          "display-lg": [
+            "40px",
+            {
+              "lineHeight": "48px",
+              "letterSpacing": "-0.03em",
+              "fontWeight": "700"
+            }
+          ],
+          "label-sm": [
+            "10px",
+            {
+              "lineHeight": "14px",
+              "letterSpacing": "0.05em",
+              "fontWeight": "700"
+            }
+          ],
+          "headline-lg": [
+            "32px",
+            {
+              "lineHeight": "40px",
+              "letterSpacing": "-0.025em",
+              "fontWeight": "700"
+            }
+          ]
+        }
+      },
+    },
+  }</script></head><body class="min-h-screen bg-gradient-to-br from-[#f4f1ff] to-[#fff4ec] text-on-surface antialiased relative selection:bg-primary-fixed selection:text-on-primary-fixed"><div class="pointer-events-none fixed inset-0 z-0 overflow-hidden"><div class="absolute -left-[10%] top-[-8%] w-[680px] h-[680px] rounded-full bg-[#7c5cff]/[0.12] blur-[130px]"></div><div class="absolute right-[8%] top-[12%] w-[580px] h-[580px] rounded-full bg-[#ff7a59]/[0.10] blur-[140px]"></div><div class="absolute left-[28%] bottom-[-10%] w-[640px] h-[640px] rounded-full bg-[#22d3ee]/[0.10] blur-[150px]"></div></div><aside class="fixed left-0 top-0 h-full w-72 bg-white/90 backdrop-blur-[20px] border-r border-white/60 z-50 flex flex-col shadow-[0_8px_32px_-4px_rgba(108,92,231,0.06)]"><div class="h-20 px-space-lg flex items-center gap-space-sm"><div class="w-10 h-10 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shadow-[0_4px_14px_rgba(108,92,231,0.35)]"><span class="material-symbols-outlined text-[22px]">directions_car</span></div><div class="flex flex-col"><span class="font-headline-sm text-headline-sm tracking-tight text-on-surface">Roam Dominion</span><span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Document Console</span></div></div><div class="px-space-md py-space-sm flex-1 overflow-y-auto"><div class="px-space-sm pb-space-xs"><span class="font-label-sm text-label-sm uppercase tracking-widest text-outline">Catalog &amp; Fleet</span></div><nav class="space-y-1.5" data-active-classes="bg-primary-container text-on-primary shadow-[0_4px_14px_rgba(108,92,231,0.30)] font-label-lg rounded-xl"><a class="flex items-center gap-space-sm px-space-md py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="vehicles" href="#"><span class="material-symbols-outlined text-[20px]">garage_home</span><span class="font-label-lg text-label-lg">Vehicles</span></a><a class="flex items-center gap-space-sm px-space-md py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="part-schedules" href="#"><span class="material-symbols-outlined text-[20px]">calendar_month</span><span class="font-label-lg text-label-lg">Part schedules</span></a><a class="flex items-center gap-space-sm px-space-md py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="documents" href="#"><span class="material-symbols-outlined text-[20px]">menu_book</span><span class="font-label-lg text-label-lg">Documents</span></a><a class="flex items-center gap-space-sm px-space-md py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="fleet" href="#"><span class="material-symbols-outlined text-[20px]">departure_board</span><span class="font-label-lg text-label-lg">Fleet</span></a><a class="flex items-center gap-space-sm px-space-md py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="analytics" href="#"><span class="material-symbols-outlined text-[20px]">insights</span><span class="font-label-lg text-label-lg">Analytics</span></a><a class="flex items-center gap-space-sm px-space-md py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="settings" href="#"><span class="material-symbols-outlined text-[20px]">tune</span><span class="font-label-lg text-label-lg">Settings</span></a></nav></div><div class="p-space-md m-space-md rounded-xl bg-surface-container-low/70 backdrop-blur-md border border-white/80"><div class="flex items-center justify-between"><span class="font-label-md text-label-md text-on-surface">Library Cloud</span><span class="flex h-2 w-2 relative"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-tertiary-fixed opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-tertiary-container shadow-[0_0_12px_rgba(0,127,124,0.6)]"></span></span></div><p class="font-body-sm text-body-sm text-on-surface-variant mt-1">2.4 GB synced • Live OCR</p></div></aside><div class="pl-72 relative z-10"><header class="fixed top-0 left-72 right-0 h-20 bg-white/85 backdrop-blur-[24px] border-b border-white/70 z-40 px-space-margin flex items-center justify-between gap-space-lg shadow-[0_4px_24px_-2px_rgba(108,92,231,0.04)]"><div class="flex-1 max-w-xl"><div class="relative flex items-center"><span class="material-symbols-outlined absolute left-4 text-outline text-[20px]">search</span><input class="w-full h-11 pl-11 pr-4 rounded-full bg-white/70 backdrop-blur-md border border-white/90 text-on-surface placeholder:text-outline font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary/25 focus:bg-white transition-all shadow-[inset_0_1px_3px_rgba(0,0,0,0.02)]" placeholder="Search anything…" type="text"/></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-1 bg-surface-container-low/80 p-1 rounded-full border border-white/60"><button class="h-9 px-3.5 rounded-full bg-white/80 hover:bg-white text-on-surface transition-all flex items-center gap-1.5 shadow-[0_2px_8px_rgba(0,0,0,0.04)]" type="button"><span class="material-symbols-outlined text-[18px] text-primary">add_box</span><span class="font-label-md text-label-md">Quick Action</span></button><button class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/80 transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">dark_mode</span></button></div><div class="h-9 pl-3 pr-2 py-1 rounded-full bg-white/80 border border-white flex items-center gap-space-sm shadow-[0_2px_10px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-2"><span class="font-label-md text-label-md text-on-surface font-bold">DT</span><span class="text-outline font-body-sm text-body-sm">•</span><span class="font-label-md text-label-md text-on-surface">Deeki T</span><span class="text-outline font-body-sm text-body-sm">•</span><span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm uppercase">Owner</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><div class="pt-20 px-space-margin"><div class="pt-space-md pb-space-sm"><nav class="flex items-center gap-2 overflow-x-auto pb-1" data-active-classes="bg-primary-container text-on-primary shadow-[0_4px_16px_rgba(108,92,231,0.35)]"><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="part-schedules" href="#">Part schedules <span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm">23</span></a><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="documents" href="#">Manuals <span class="px-2 py-0.5 rounded-full bg-primary/20 text-on-surface font-label-sm text-label-sm">5</span></a><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="service-packages" href="#">Service packages <span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm">5</span></a><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="jobs" href="#">Jobs <span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm">181</span></a><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="supplies" href="#">Supplies <span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm">57</span></a><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="review-list" href="#">Review list <span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">8</span></a><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="history" href="#">History</a></nav></div><main class="w-full py-space-md min-h-[calc(100vh-148px)]"><div class="flex flex-col w-full">
+<!-- Toast Floating Notification (Bottom Right) -->
+<div class="fixed bottom-8 right-8 z-50 flex items-center gap-4 px-5 py-4 rounded-[20px] bg-white/85 backdrop-blur-xl shadow-[0_16px_40px_-8px_rgba(0,127,124,0.18)] border border-tertiary-fixed/60 ring-1 ring-tertiary-fixed-dim/30 animate-bounce duration-1000">
+<div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-tertiary-container/15 text-tertiary shadow-[0_0_16px_rgba(0,200,150,0.35)]">
+<span class="material-symbols-outlined text-[20px] text-tertiary" style="font-variation-settings: 'wght' 700;">check_circle</span>
+</div>
+<div class="flex flex-col min-w-0 pr-1">
+<span class="font-label-lg text-label-lg text-on-surface font-semibold tracking-tight">4 documents added</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Roam is reading them now.</span>
+</div>
+<button class="ml-2 px-3.5 py-1.5 rounded-full bg-primary/10 hover:bg-primary-container text-primary hover:text-on-primary transition-all duration-200 font-label-md text-label-md flex items-center gap-1 shadow-sm" type="button">
+<span>See them</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+<!-- Library Header & Action Area -->
+<section class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-space-lg pt-space-xs">
+<div class="flex flex-col max-w-2xl">
+<div class="flex items-center gap-2 mb-2">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed/60 text-on-primary-fixed font-label-sm text-label-sm uppercase tracking-wider">
+<span class="h-1.5 w-1.5 rounded-full bg-primary animate-pulse"></span>
+          Live Ingestion Engine
+        </span>
+<span class="text-outline-variant font-body-sm text-body-sm">•</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Synchronized 1m ago</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg font-bold tracking-tight text-on-surface text-[34px] leading-[42px]">
+        Your car library
+      </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant mt-2 max-w-xl">
+        Owner's manuals, service ledgers and workshop notes across your active fleet.
+      </p>
+</div>
+<!-- Primary Action -->
+<div class="flex items-center gap-3">
+<button class="h-12 px-6 rounded-xl bg-gradient-to-r from-primary to-primary-container hover:from-primary-fixed-variant hover:to-primary text-on-primary font-label-lg text-label-lg font-semibold flex items-center gap-2.5 shadow-[0_8px_24px_rgba(108,92,231,0.38)] hover:shadow-[0_12px_28px_rgba(108,92,231,0.48)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer" type="button">
+<span class="material-symbols-outlined text-[22px]">add</span>
+<span>Add a document</span>
+</button>
+</div>
+</section>
+<!-- Four Bright Stat Tiles -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter mb-space-xl">
+<!-- Stat 1 -->
+<div class="relative overflow-hidden p-space-lg rounded-[24px] bg-white/70 backdrop-blur-xl shadow-[0_8px_32px_-4px_rgba(108,92,231,0.08)] flex flex-col justify-between group hover:shadow-[0_12px_36px_-2px_rgba(108,92,231,0.14)] hover:-translate-y-0.5 transition-all duration-300">
+<div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-primary/10 blur-2xl pointer-events-none"></div>
+<div class="flex items-center justify-between">
+<div class="w-11 h-11 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shadow-[0_4px_14px_rgba(108,92,231,0.18)]">
+<span class="material-symbols-outlined text-[24px]">auto_stories</span>
+</div>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Coverage</span>
+</div>
+<div class="mt-6">
+<div class="flex items-baseline gap-1">
+<span class="font-display-lg text-display-lg text-on-surface font-bold tracking-tight">3</span>
+<span class="font-headline-sm text-headline-sm text-on-surface-variant font-medium">models</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface font-semibold block mt-0.5">with a document</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2 truncate">Toyota Roomy, Toyota C-HR, Honda Fit</p>
+</div>
+</div>
+<!-- Stat 2 (Active reading pulse) -->
+<div class="relative overflow-hidden p-space-lg rounded-[24px] bg-white/70 backdrop-blur-xl shadow-[0_8px_32px_-4px_rgba(34,211,238,0.12)] flex flex-col justify-between group hover:shadow-[0_12px_36px_-2px_rgba(34,211,238,0.22)] hover:-translate-y-0.5 transition-all duration-300">
+<div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-tertiary-fixed/30 blur-2xl pointer-events-none"></div>
+<div class="flex items-center justify-between">
+<div class="w-11 h-11 rounded-2xl bg-tertiary-container/15 text-tertiary-container flex items-center justify-center shadow-[0_4px_14px_rgba(0,127,124,0.18)] relative">
+<span class="material-symbols-outlined text-[24px] animate-spin" style="animation-duration: 4s;">sync</span>
+<span class="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-tertiary-fixed shadow-[0_0_8px_#5af9f3]"></span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-tertiary-container/10 text-tertiary-container font-label-sm text-label-sm uppercase tracking-wider font-semibold">Active OCR</span>
+</div>
+<div class="mt-6">
+<div class="flex items-baseline gap-1">
+<span class="font-display-lg text-display-lg text-primary-container font-bold tracking-tight">4</span>
+<span class="font-headline-sm text-headline-sm text-primary-container font-semibold">reading</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface font-semibold block mt-0.5">Automated parsing</span>
+<!-- Shimmering reading progress line -->
+<div class="relative w-full h-1.5 rounded-full bg-surface-container-high mt-3.5 overflow-hidden">
+<div class="absolute top-0 bottom-0 left-0 w-2/3 bg-gradient-to-r from-primary via-tertiary-fixed to-primary-container rounded-full animate-pulse"></div>
+</div>
+</div>
+</div>
+<!-- Stat 3 (Sunshine Amber / Attention) -->
+<div class="relative overflow-hidden p-space-lg rounded-[24px] bg-white/70 backdrop-blur-xl shadow-[0_8px_32px_-4px_rgba(255,118,117,0.10)] flex flex-col justify-between group hover:shadow-[0_12px_36px_-2px_rgba(255,118,117,0.20)] hover:-translate-y-0.5 transition-all duration-300">
+<div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-secondary-container/20 blur-2xl pointer-events-none"></div>
+<div class="flex items-center justify-between">
+<div class="w-11 h-11 rounded-2xl bg-secondary-container/20 text-on-secondary-container flex items-center justify-center shadow-[0_4px_14px_rgba(255,118,117,0.25)]">
+<span class="material-symbols-outlined text-[24px]">flag</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm uppercase tracking-wider font-bold">Action Needed</span>
+</div>
+<div class="mt-6">
+<div class="flex items-baseline gap-1">
+<span class="font-display-lg text-display-lg text-on-surface font-bold tracking-tight">2</span>
+<span class="font-headline-sm text-headline-sm text-on-surface-variant font-medium">waiting</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface font-semibold block mt-0.5">Need your input</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2 truncate">Nissan Note 2018 &amp; 2020</p>
+</div>
+</div>
+<!-- Stat 4 -->
+<div class="relative overflow-hidden p-space-lg rounded-[24px] bg-white/70 backdrop-blur-xl shadow-[0_8px_32px_-4px_rgba(108,92,231,0.08)] flex flex-col justify-between group hover:shadow-[0_12px_36px_-2px_rgba(108,92,231,0.14)] hover:-translate-y-0.5 transition-all duration-300">
+<div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-primary-fixed-dim/40 blur-2xl pointer-events-none"></div>
+<div class="flex items-center justify-between">
+<div class="w-11 h-11 rounded-2xl bg-surface-container-high text-primary flex items-center justify-center shadow-[0_4px_14px_rgba(108,92,231,0.12)]">
+<span class="material-symbols-outlined text-[24px]">verified_user</span>
+</div>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Network</span>
+</div>
+<div class="mt-6">
+<div class="flex items-baseline gap-1">
+<span class="font-display-lg text-display-lg text-on-surface font-bold tracking-tight">1,202</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface font-semibold block mt-0.5">on Roam policy</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2 truncate">Global catalog index active</p>
+</div>
+</div>
+</section>
+<!-- Maker Shelves Section -->
+<section class="space-y-space-xl pb-16">
+<!-- Shelf 1: TOYOTA -->
+<div class="relative">
+<!-- Ribbon Header -->
+<div class="flex items-center justify-between mb-4">
+<div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-[#ff7675]/20 via-[#ff9f43]/15 to-[#ff7675]/10 backdrop-blur-md shadow-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-[#ff7675] shadow-[0_0_10px_rgba(255,118,117,0.8)]"></span>
+<span class="font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface text-[15px]">Toyota</span>
+<span class="text-outline-variant font-body-sm text-body-sm">•</span>
+<span class="font-label-md text-label-md text-on-surface-variant">2 models</span>
+<span class="text-outline-variant font-body-sm text-body-sm">•</span>
+<span class="font-label-md text-label-md text-on-surface-variant">4 documents</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer">
+<span class="font-label-md text-label-md">View maker notes</span>
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Frosted Shelf Board Container -->
+<div class="relative rounded-[28px] bg-white/55 backdrop-blur-[24px] p-6 lg:p-8 shadow-[0_12px_40px_-6px_rgba(108,92,231,0.06)]">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-end">
+<!-- Book 1: Roomy Stack (Fanned 3D stack of 3 manuals) -->
+<div class="flex flex-col group cursor-pointer">
+<div class="relative h-72 flex items-center justify-center perspective-[1000px] mb-4">
+<!-- Back Card Stack 3 -->
+<div class="absolute w-44 h-60 rounded-xl bg-surface-container-high/80 shadow-md transform translate-x-4 -translate-y-3 rotate-6 opacity-60 transition-transform group-hover:rotate-8 group-hover:translate-x-6"></div>
+<!-- Mid Card Stack 2 -->
+<div class="absolute w-44 h-60 rounded-xl bg-surface-container-highest/90 shadow-lg transform translate-x-2 -translate-y-1.5 rotate-3 opacity-80 transition-transform group-hover:rotate-4 group-hover:translate-x-3"></div>
+<!-- Front Hero Book Cover -->
+<div class="relative w-48 h-64 rounded-xl bg-gradient-to-br from-white via-surface-container-lowest to-surface-container-low shadow-[0_16px_36px_rgba(29,25,46,0.18)] p-4 flex flex-col justify-between overflow-hidden transition-all duration-300 group-hover:-translate-y-2 group-hover:shadow-[0_22px_44px_rgba(108,92,231,0.22)]">
+<!-- Book Spine Accent -->
+<div class="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-b from-[#ff7675] via-[#ff9f43] to-[#ff7675]/80"></div>
+<!-- Japanese Stamp & Model Wordmark -->
+<div class="pl-2 pt-1">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-widest text-outline">Toyota Fleet</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">M900A</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface mt-3">取扱書 ROOMY</h3>
+<p class="font-label-sm text-label-sm text-outline uppercase tracking-wider mt-0.5">Owner's Handbook 2024</p>
+</div>
+<!-- Book Center Graphical Motif -->
+<div class="pl-2 flex items-center justify-center my-auto">
+<div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-outline">
+<span class="material-symbols-outlined text-[32px] text-on-surface-variant">directions_car</span>
+</div>
+</div>
+<!-- Foot Spine Details -->
+<div class="pl-2 flex items-center justify-between pt-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-mono">PUB. OM-B102J</span>
+<span class="material-symbols-outlined text-[18px] text-tertiary-container">verified</span>
+</div>
+</div>
+</div>
+<!-- Meta & Progress Bar -->
+<div class="flex flex-col gap-1.5 px-2">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm font-semibold text-on-surface">Toyota Roomy</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary font-label-sm text-label-sm font-bold shadow-[0_0_12px_rgba(108,92,231,0.25)]">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-ping"></span>
+                  Reading
+                </span>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm">
+<span>8 of 484 pages to read</span>
+<span class="font-mono text-primary font-medium">1.6%</span>
+</div>
+<!-- Track -->
+<div class="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden mt-1">
+<div class="w-[1.6%] h-full bg-primary rounded-full"></div>
+</div>
+</div>
+</div>
+<!-- Book 2: C-HR Book (Deep Blue cover with cyan/blue glow) -->
+<div class="flex flex-col group cursor-pointer">
+<div class="relative h-72 flex items-center justify-center mb-4">
+<!-- Glow backer -->
+<div class="absolute w-44 h-60 rounded-xl bg-tertiary-fixed-dim/20 blur-xl"></div>
+<!-- Single Book Cover -->
+<div class="relative w-48 h-64 rounded-xl bg-gradient-to-br from-[#12162b] to-[#1f2648] text-white shadow-[0_16px_36px_rgba(18,22,43,0.30)] p-4 flex flex-col justify-between overflow-hidden transition-all duration-300 group-hover:-translate-y-2 group-hover:shadow-[0_22px_44px_rgba(0,127,124,0.30)]">
+<!-- Book Spine Accent -->
+<div class="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-b from-tertiary-fixed via-tertiary-container to-primary"></div>
+<div class="pl-2 pt-1">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-widest text-white/60">Hybrid Crossover</span>
+<span class="px-1.5 py-0.5 rounded bg-white/10 text-white/80 font-label-sm text-label-sm">AX10</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm font-bold text-white mt-3">C-HR</h3>
+<p class="font-label-sm text-label-sm text-white/50 uppercase tracking-wider mt-0.5">Service &amp; Warranty Manual</p>
+</div>
+<!-- Neon vector accent -->
+<div class="pl-2 flex items-center justify-center my-auto">
+<div class="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center text-tertiary-fixed shadow-[0_0_20px_rgba(90,249,243,0.3)]">
+<span class="material-symbols-outlined text-[32px]">electric_bolt</span>
+</div>
+</div>
+<div class="pl-2 flex items-center justify-between pt-2">
+<span class="font-label-sm text-label-sm text-white/60 font-mono">CHR-2026-EN</span>
+<span class="material-symbols-outlined text-[18px] text-tertiary-fixed">task_alt</span>
+</div>
+</div>
+</div>
+<!-- Meta & Badge -->
+<div class="flex flex-col gap-1.5 px-2">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm font-semibold text-on-surface">Toyota C-HR</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-tertiary-container/15 text-tertiary-container font-label-sm text-label-sm font-semibold">
+                  In library · Added 2026
+                </span>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm">
+<span>Fully indexed (368 pgs)</span>
+<span class="font-mono text-tertiary-container font-medium">100%</span>
+</div>
+<!-- Track Complete -->
+<div class="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden mt-1">
+<div class="w-full h-full bg-tertiary-container rounded-full"></div>
+</div>
+</div>
+</div>
+<!-- Quick Discovery Widget / Photo Teaser -->
+<div class="hidden lg:flex flex-col justify-between h-[340px] p-6 rounded-2xl bg-surface-container-low/70 backdrop-blur-md">
+<div>
+<span class="font-label-sm text-label-sm uppercase tracking-widest text-primary font-bold">Smart Indexing</span>
+<h4 class="font-headline-sm text-headline-sm font-bold text-on-surface mt-2">Instant Search in 484 Pages</h4>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1.5">
+                Roam uses vision models to transcribe Japanese diagrams, fuse box charts, and dashboard warning glyphs.
+              </p>
+</div>
+<div class="relative w-full h-32 rounded-xl overflow-hidden shadow-inner">
+<img class="w-full h-full object-cover" data-alt="A modern automotive dashboard engineering manual closeup with sharp technical blueprints, wiring schematics, and Japanese kanji typography, photographed under cool studio light with soft violet and amber reflections." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC26PYer0emCuZ4XsmiCb-MAOh5j9CeBPt2ljERthe8fGsPogalMqKHQ3Cku7C5k7PlRB1F5U8GRV-rhVn9sQieZ4XsLXzxLTH0nfRg8dkToHcf4uku3H_SxQzgL24JhZ9AiBJ6NK6jMzxkjj1pkUxi9f5mdfopusXVXMZ0PYRlQqHvi_cd3KdAus3nUljoxfh7Uq7cXKeBfrHk-jWuK5CWfNGHmMOHMCEYQIm5Gg"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent flex items-end p-3">
+<span class="text-white font-label-sm text-label-sm font-semibold flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-tertiary-fixed">image_search</span>
+                  OCR Diagram Recognition Ready
+                </span>
+</div>
+</div>
+</div>
+</div>
+<!-- Physical Shelf Board Foot Rim -->
+<div class="w-full h-2.5 rounded-full bg-gradient-to-r from-white/40 via-white/90 to-white/40 shadow-[0_4px_16px_rgba(108,92,231,0.06)] mt-8"></div>
+</div>
+</div>
+<!-- Shelf 2: HONDA -->
+<div class="relative">
+<!-- Ribbon Header -->
+<div class="flex items-center justify-between mb-4">
+<div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-primary-container/20 via-primary/15 to-primary-container/10 backdrop-blur-md shadow-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container shadow-[0_0_10px_rgba(108,92,231,0.8)]"></span>
+<span class="font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface text-[15px]">Honda</span>
+<span class="text-outline-variant font-body-sm text-body-sm">•</span>
+<span class="font-label-md text-label-md text-on-surface-variant">1 model</span>
+<span class="text-outline-variant font-body-sm text-body-sm">•</span>
+<span class="font-label-md text-label-md text-on-surface-variant">1 document</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer">
+<span class="font-label-md text-label-md">View maker notes</span>
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Frosted Shelf Board Container -->
+<div class="relative rounded-[28px] bg-white/55 backdrop-blur-[24px] p-6 lg:p-8 shadow-[0_12px_40px_-6px_rgba(108,92,231,0.06)]">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-end">
+<!-- Book: Honda Fit Booklet -->
+<div class="flex flex-col group cursor-pointer">
+<div class="relative h-72 flex items-center justify-center mb-4">
+<!-- Ambient Backer -->
+<div class="absolute w-44 h-60 rounded-xl bg-primary-fixed/30 blur-xl"></div>
+<!-- Fit Book Cover -->
+<div class="relative w-48 h-64 rounded-xl bg-gradient-to-br from-[#303948] via-[#242b38] to-[#1c222c] text-white shadow-[0_16px_36px_rgba(29,25,46,0.22)] p-4 flex flex-col justify-between overflow-hidden transition-all duration-300 group-hover:-translate-y-2 group-hover:shadow-[0_22px_44px_rgba(108,92,231,0.25)]">
+<!-- Book Spine Accent -->
+<div class="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-b from-primary via-primary-container to-tertiary-fixed"></div>
+<div class="pl-2 pt-1">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-widest text-white/50">Compact Hatch</span>
+<span class="px-1.5 py-0.5 rounded bg-white/10 text-white/80 font-label-sm text-label-sm">GR3</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm font-bold text-white mt-3 tracking-wide">Fit</h3>
+<p class="font-label-sm text-label-sm text-white/50 uppercase tracking-wider mt-0.5">Quick Reference Guide</p>
+</div>
+<div class="pl-2 flex items-center justify-center my-auto">
+<div class="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center text-primary-fixed shadow-[0_0_20px_rgba(198,191,255,0.2)]">
+<span class="material-symbols-outlined text-[32px]">menu_book</span>
+</div>
+</div>
+<div class="pl-2 flex items-center justify-between pt-2">
+<span class="font-label-sm text-label-sm text-white/60 font-mono">FIT-QRG-JP</span>
+<span class="material-symbols-outlined text-[18px] text-tertiary-fixed animate-pulse">sync</span>
+</div>
+</div>
+</div>
+<!-- Meta & Progress Bar -->
+<div class="flex flex-col gap-1.5 px-2">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm font-semibold text-on-surface">Honda Fit</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary font-label-sm text-label-sm font-bold shadow-[0_0_12px_rgba(108,92,231,0.25)]">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-ping"></span>
+                  Reading
+                </span>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm">
+<span>6 of 96 pages to read</span>
+<span class="font-mono text-primary font-medium">6.2%</span>
+</div>
+<!-- Track -->
+<div class="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden mt-1">
+<div class="w-[6.2%] h-full bg-primary rounded-full"></div>
+</div>
+</div>
+</div>
+<!-- Supplementary Honda Model Card (Fit Hybrid Booklet) -->
+<div class="relative h-72 flex items-center justify-center p-6 rounded-2xl bg-surface-container-low/40 backdrop-blur-md mb-4 hidden md:flex flex-col justify-center text-center">
+<div class="w-12 h-12 rounded-full bg-surface-container-high text-primary flex items-center justify-center mx-auto mb-3">
+<span class="material-symbols-outlined text-[24px]">bookmark_add</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Add Fit Navigation Guide</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 max-w-xs">
+              Connect the infotainment supplementary manual for full voice commands index.
+            </p>
+<button class="mt-4 px-4 py-2 rounded-full bg-white text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container transition shadow-sm" type="button">
+              Upload Addendum
+            </button>
+</div>
+<!-- Feature Tip -->
+<div class="hidden lg:flex flex-col justify-center h-72 p-6 rounded-2xl bg-surface-container-low/70 backdrop-blur-md mb-4">
+<div class="flex items-center gap-2 text-tertiary font-label-sm text-label-sm uppercase font-bold tracking-wider mb-2">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+              Automated Translation
+            </div>
+<p class="font-headline-sm text-headline-sm font-semibold text-on-surface">Original Japanese Manuals Converted Live</p>
+<p class="font-body-md text-body-md text-on-surface-variant mt-2">
+              Tap any page inside the reader drawer to view side-by-side English translations alongside original factory diagrams.
+            </p>
+</div>
+</div>
+<!-- Physical Shelf Board Foot Rim -->
+<div class="w-full h-2.5 rounded-full bg-gradient-to-r from-white/40 via-white/90 to-white/40 shadow-[0_4px_16px_rgba(108,92,231,0.06)] mt-8"></div>
+</div>
+</div>
+<!-- Shelf 3: NISSAN (Empty slot state) -->
+<div class="relative">
+<!-- Ribbon Header -->
+<div class="flex items-center justify-between mb-4">
+<div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-tertiary-container/20 via-tertiary/15 to-tertiary-container/10 backdrop-blur-md shadow-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary-container shadow-[0_0_10px_rgba(0,127,124,0.8)]"></span>
+<span class="font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface text-[15px]">Nissan</span>
+<span class="text-outline-variant font-body-sm text-body-sm">•</span>
+<span class="font-label-md text-label-md text-on-surface-variant">1 model</span>
+<span class="text-outline-variant font-body-sm text-body-sm">•</span>
+<span class="font-label-md text-label-md text-secondary font-semibold">no document yet</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer">
+<span class="font-label-md text-label-md">Catalog search</span>
+<span class="material-symbols-outlined text-[18px]">travel_explore</span>
+</div>
+</div>
+<!-- Frosted Shelf Board Container -->
+<div class="relative rounded-[28px] bg-white/55 backdrop-blur-[24px] p-6 lg:p-8 shadow-[0_12px_40px_-6px_rgba(108,92,231,0.06)]">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+<!-- Dashed lilac empty slot card -->
+<div class="col-span-1 md:col-span-2 lg:col-span-2 relative p-8 rounded-[24px] bg-surface-container-low/50 backdrop-blur-md flex flex-col sm:flex-row items-center gap-6 shadow-[inset_0_2px_8px_rgba(108,92,231,0.03)] group hover:bg-surface-container-low/80 transition-all duration-300">
+<!-- Vector Outline Illustration -->
+<div class="w-28 h-28 rounded-2xl bg-surface-container-high/60 flex items-center justify-center shrink-0 shadow-inner group-hover:scale-105 transition-transform duration-300">
+<div class="relative flex items-center justify-center">
+<span class="material-symbols-outlined text-[48px] text-primary/70">directions_car</span>
+<span class="material-symbols-outlined text-[28px] text-secondary absolute -bottom-1 -right-2 bg-surface-container-lowest rounded-full p-0.5 shadow-md">help</span>
+</div>
+</div>
+<div class="flex flex-col items-start justify-center flex-1 text-center sm:text-left">
+<div class="flex items-center gap-2 mb-1">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">Nissan Note (E12 / E13)</span>
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm font-bold">2 Pending Inquiries</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-md">
+                One book for this car is waiting for an answer. Confirm engine trim (e-POWER HR12DE vs standard) to match factory ledger.
+              </p>
+<div class="flex flex-wrap items-center gap-3 mt-4">
+<button class="h-10 px-5 rounded-full bg-secondary-container hover:bg-[#ff5e5d] text-on-secondary-container font-label-md text-label-md font-bold flex items-center gap-2 shadow-[0_4px_12px_rgba(255,118,117,0.30)] transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]">help_center</span>
+<span>Answer question</span>
+</button>
+<button class="h-10 px-4 rounded-full bg-white/80 hover:bg-white text-on-surface font-label-md text-label-md font-medium transition-all shadow-sm" type="button">
+                  Upload file manually
+                </button>
+</div>
+</div>
+</div>
+<!-- Nissan Fleet Status Card -->
+<div class="hidden lg:flex flex-col justify-between p-6 rounded-[24px] bg-white/70 backdrop-blur-md shadow-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Glovebox Sync</span>
+<span class="w-2 h-2 rounded-full bg-secondary shadow-[0_0_8px_#ff7675]"></span>
+</div>
+<div>
+<p class="font-headline-sm text-headline-sm font-bold text-on-surface">Nissan Note 2018</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">VIN detected: E12-684291</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Last known odometer: 42,180 km</p>
+</div>
+<div class="pt-2">
+<span class="font-label-sm text-label-sm text-primary font-semibold flex items-center gap-1 cursor-pointer hover:underline">
+                Inspect pending queue
+                <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</span>
+</div>
+</div>
+</div>
+<!-- Physical Shelf Board Foot Rim -->
+<div class="w-full h-2.5 rounded-full bg-gradient-to-r from-white/40 via-white/90 to-white/40 shadow-[0_4px_16px_rgba(108,92,231,0.06)] mt-8"></div>
+</div>
+</div>
+</section>
+<!-- Interactive script to handle micro-interactions -->
+<script>
+    // Smooth micro-click animation feedback on stat cards
+    document.querySelectorAll('section > div').forEach(card => {
+      card.addEventListener('mouseenter', () => {
+        card.style.transform = 'translateY(-2px)';
+      });
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = 'translateY(0)';
+      });
+    });
+  </script>
+</div></main></div></div></body></html>

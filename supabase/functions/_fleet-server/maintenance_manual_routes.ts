@@ -13,11 +13,13 @@
 import type { Context } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { familyNames } from "./maintenance_family_names.ts";
+import { bookEngines, engineCarFromRow, type EngineCar, type OfferedEngine } from "./maintenance_manual_engines.ts";
 import { assertCatalogGovernResponse, assertCatalogWriteResponse, catalogActorId } from "./catalog_access.ts";
 import { detectFileMagicBytes } from "../_shared/fileMagic.ts";
 import { countPdfPages, extractPdfPage, MAX_MANUAL_BYTES, PdfProblemError } from "./maintenance_manual_pdf.ts";
 import {
   callDeepSeekIdentify,
+  carByModelName,
   chooseYears,
   type IdentifyPageText,
   matchCatalogueFamily,
@@ -45,6 +47,7 @@ import { placeRow, tickNote, versionsInYears, type PlaceBook, type SpecVersion }
 import { toMarket } from "./manual_placement.ts";
 import { buildMissingVehicle, findMissingVehicles, ruleRemark, type CatalogCar, type MissingVehicle } from "./maintenance_manual_missing.ts";
 import { invalidateCatalogExistenceCache, stampCatalogProvenance } from "./vehicle_catalog_enterprise.ts";
+import { familiesOf, keptNotes, placeBookOf, placeCarsOf, retickDrafts, toSetAsideKind, toSpecVersion } from "./maintenance_manual_car_match.ts";
 
 type RouteApp = {
   get: (path: string, ...handlers: unknown[]) => void;
@@ -62,11 +65,21 @@ const MAX_IDENTIFY_BODY_CHARS = 120_000;
 const MANUAL_COLUMNS =
   "id, platform_id, extra_platform_ids, make, model, market, engine_codes, engine_note, country, title, file_key, file_sha256, page_count, page_from, page_to, pages, doc_type, page_offset, year_from, year_to, month_from, month_to, printed_date, status, progress_page, uploaded_by, uploaded_at, checked_by, checked_at, reject_reason, stop_reason, created_at, updated_at";
 
+/**
+ * The fields an "Already in library" row draws, and nothing else: country chip (`market`), kind chip (`doc_type`),
+ * built run (`year_from`/`month_from` – `year_to`/`month_to`) and the added date (`uploaded_at`). One row, one read.
+ */
+const ON_FILE_COLUMNS =
+  "id, file_sha256, title, status, uploaded_at, make, model, market, doc_type, year_from, year_to, month_from, month_to";
+
+/** The batch sends one hash per file; twenty files is the batch limit. */
+const MAX_ON_FILE_HASHES = 20;
+
 const DRAFT_COLUMNS =
   "id, manual_id, evidence_page, component_id, task_name, task_code, interval_km, interval_months, severe_interval_km, severe_interval_months, severe_same_as_normal, first_interval_km, first_interval_months, year_from, year_to, status, source_type, confidence, draft_note, verified_at, updated_at";
 
 const SPEC_COLUMNS =
-  "id, manual_id, evidence_page, kind, key, value, applies_to, version_ids, status, confidence, draft_note, reject_reason, verified_by, verified_at, created_at, updated_at";
+  "id, manual_id, evidence_page, kind, key, value, applies_to, version_ids, status, confidence, draft_note, reject_reason, set_aside_kind, verified_by, verified_at, created_at, updated_at";
 
 function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
@@ -161,7 +174,7 @@ async function plainFamilyVersions(
   supabase: SupabaseClient,
   families: string | string[],
   only?: { make?: unknown; model?: unknown },
-): Promise<Array<{ id: string; label: string; drivetrain: string | null; engine_code: string | null; engine_type: string | null; transmission: string | null; market: string | null; added_from: { id: string; title: string; market: string | null } | null }>> {
+): Promise<Array<{ id: string; label: string; drivetrain: string | null; engine_code: string | null; engine_type: string | null; transmission: string | null; fuel_type: string | null; fuel_category: string | null; market: string | null; added_from: { id: string; title: string; market: string | null } | null }>> {
   const familyIds = [...new Set((Array.isArray(families) ? families : [families]).filter(isUuid))];
   const make = String(only?.make ?? "").trim();
   const model = String(only?.model ?? "").trim();
@@ -177,7 +190,7 @@ async function plainFamilyVersions(
   for (let from = 0; ; from += 500) {
     let query = supabase
       .from("vehicle_catalog")
-      .select("id, make, model, production_start_year, production_end_year, drivetrain, engine_type, engine_code, catalog_trim, trim_series, engine_displacement_l, transmission, market, added_from_manual_id");
+      .select("id, make, model, production_start_year, production_end_year, drivetrain, engine_type, engine_code, catalog_trim, trim_series, engine_displacement_l, transmission, fuel_type, fuel_category, market, added_from_manual_id");
     query = make && model ? query.ilike("make", make).ilike("model", model) : query.in("platform_id", ids);
     const { data: page, error } = await query
       .order("production_start_year", { ascending: true })
@@ -209,6 +222,9 @@ async function plainFamilyVersions(
     engine_code: r.engine_code == null ? null : String(r.engine_code),
     engine_type: r.engine_type == null ? null : String(r.engine_type),
     transmission: r.transmission == null ? null : String(r.transmission),
+    // The car's own fuel, so the check screen reads a fuel note exactly as the server does (BU-ENG-21).
+    fuel_type: r.fuel_type == null ? null : String(r.fuel_type),
+    fuel_category: r.fuel_category == null ? null : String(r.fuel_category),
     market: r.market == null ? null : String(r.market),
   }));
 }
@@ -234,7 +250,8 @@ async function bookVehicle(
   const list = ((cars ?? []) as Array<{ make: string | null; model: string | null }>).filter((c) => c.make && c.model);
   const low = (v: unknown) => String(v ?? "").trim().toLowerCase();
   if (low(make) && low(model)) {
-    const hit = list.find((c) => low(c.make) === low(make) && low(c.model) === low(model));
+    // Same name rule as the family match (BU-ENG-07): "Probox Van & Wagon" is the catalogue's "Probox".
+    const hit = carByModelName(list.filter((c) => low(c.make) === low(make)), String(model));
     return hit ? { make: String(hit.make), model: String(hit.model) } : null;
   }
   const main = (await familyNames(supabase, [ids[0]])).get(ids[0]);
@@ -246,25 +263,6 @@ const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "Ju
 function monthYear(y: number | null, m: number | null): string {
   if (y == null) return "now";
   return m != null && m >= 1 && m <= 12 ? `${MONTH_NAMES[m - 1]} ${y}` : String(y);
-}
-
-function toSpecVersion(car: Record<string, unknown>): SpecVersion {
-  const n = (v: unknown) => (v == null ? null : Number(v));
-  const t = (v: unknown) => (v == null ? null : String(v));
-  return {
-    id: String(car.id),
-    label: [car.model, car.drivetrain, car.engine_type, car.engine_code].filter(Boolean).join(" "),
-    yearFrom: n(car.production_start_year),
-    yearTo: n(car.production_end_year),
-    monthFrom: n(car.production_start_month),
-    monthTo: n(car.production_end_month),
-    drivetrain: t(car.drivetrain),
-    engineType: t(car.engine_type),
-    engineCode: t(car.engine_code),
-    trim: t(car.catalog_trim),
-    transmission: t(car.transmission),
-    market: t(car.market),
-  };
 }
 
 /** Per waiting value of a book: the cars a newer edition (same market) already gives that figure for, and its title. */
@@ -280,92 +278,58 @@ async function supersededOf(supabase: SupabaseClient, manualId: string): Promise
   return out;
 }
 
-/** The engines a model's cars have (code, words, how many cars), for the upload form's engine question. */
-async function modelEngines(
+/**
+ * The engines the book's own cars have (code, words, size, fuel, how many cars), for the upload form's engine
+ * question: only the matched families, built inside the book's dates, sold in its country
+ * (maintenance_manual_engines.ts). Exported for its test: `litres` and `fuel` must come from the car.
+ */
+export async function modelEngines(
   supabase: SupabaseClient,
-  family: { platform_id: string; make?: string | null; model?: string | null } | null,
-): Promise<Array<{ code: string; type: string | null; cars: number }>> {
-  if (!family?.make || !family?.model) return [];
-  const cars = await createManualJobDb(supabase).loadVersions([family.platform_id], { make: family.make, model: family.model });
-  const out = new Map<string, { code: string; type: string | null; cars: number }>();
-  for (const v of cars) {
-    const code = String(v.engineCode ?? "").trim();
-    if (!code) continue;
-    const cur = out.get(code.toUpperCase()) ?? { code, type: v.engineType ?? null, cars: 0 };
-    cur.cars += 1;
-    out.set(code.toUpperCase(), cur);
+  families: Array<{ platform_id: string; make?: string | null; model?: string | null }>,
+  scope: { market: string | null; year_from: number | null; year_to: number | null; month_from: number | null; month_to: number | null },
+): Promise<OfferedEngine[]> {
+  const first = families[0];
+  if (!first?.make || !first?.model) return [];
+  const familyIds = [...new Set(families.map((f) => f.platform_id).filter(Boolean))];
+  const { data: children, error: childError } = await supabase.from("vehicle_platform").select("id").in("parent_id", familyIds);
+  if (childError) throw childError;
+  const platformIds = [...familyIds, ...((children ?? []) as Array<{ id: string }>).map((c) => String(c.id))];
+  const same = (a: unknown, b: unknown) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
+  const rows: Array<Record<string, unknown>> = [];
+  for (let from = 0; ; from += 500) {
+    const { data, error } = await supabase
+      .from("vehicle_catalog")
+      .select("id, make, model, platform_id, chassis_code, engine_code, engine_type, engine_displacement_l, fuel_type, market, production_start_year, production_end_year, production_start_month, production_end_month")
+      .ilike("make", String(first.make))
+      .ilike("model", String(first.model))
+      .order("id", { ascending: true })
+      .range(from, from + 499);
+    if (error) throw error;
+    rows.push(...((data ?? []) as Array<Record<string, unknown>>));
+    if (!data || data.length < 500) break;
   }
-  return [...out.values()].sort((a, b) => a.code.localeCompare(b.code));
-}
-
-/** The book as the placement rule reads it: its confirmed engine (null = not answered) and its market. */
-function placeBookOf(row: Record<string, unknown>): PlaceBook {
-  return {
-    engineCodes: Array.isArray(row.engine_codes) ? (row.engine_codes as unknown[]).map(String) : null,
-    market: row.market == null ? null : String(row.market),
-    // The market release (29 Nov): only proven cars of the book's own market are filled.
-    marketGate: true,
-  };
-}
-
-/** The cars the book may fill: every version of its make + model (one scope), inside the book's dates. */
-async function placeCarsOf(supabase: SupabaseClient, row: Record<string, unknown>): Promise<SpecVersion[]> {
-  const all = await createManualJobDb(supabase).loadVersions(familiesOf(row), {
-    make: row.make == null ? null : String(row.make),
-    model: row.model == null ? null : String(row.model),
+  const cars: EngineCar[] = rows
+    .filter((r) => same(r.make, first.make) && same(r.model, first.model))
+    .map(engineCarFromRow);
+  return bookEngines(cars, {
+    platformIds,
+    market: scope.market,
+    yearFrom: scope.year_from,
+    yearTo: scope.year_to,
+    monthFrom: scope.month_from,
+    monthTo: scope.month_to,
   });
-  const num = (v: unknown) => (v == null ? null : Number(v));
-  return versionsInYears(all, num(row.year_from), num(row.year_to), num(row.month_from), num(row.month_to));
-}
-
-/** Notes on a waiting value that are not about which cars (kept when the value is placed again — review 7.5). */
-function keptNotes(note: string | null): string[] {
-  const text = String(note ?? "");
-  return [
-    /The page was hard to read - check this value\./.exec(text)?.[0],
-    /Read again: [^]*?Approve it to use the new figure\./.exec(text)?.[0],
-  ].filter((s): s is string => Boolean(s));
 }
 
 /**
- * Places every waiting value of a book again by the one rule (fail-closed). Used when the book's engine is answered,
- * a family is linked or a car is added. A value Roam can no longer prove loses its cars and says why.
+ * The one engine every car of the book's own families offers, or null when they offer none or more than one
+ * (BU-ENG-22). One engine is settled by the cars themselves, so the book is saved with it even when the client
+ * did not send it. Placement reads a wider scope — every car of the make and model in the book's dates, where
+ * several engines can exist — and would otherwise wait for an answer the book already has.
  */
-async function retickDrafts(supabase: SupabaseClient, row: Record<string, unknown>): Promise<number> {
-  const versions = await placeCarsOf(supabase, row);
-  const book = placeBookOf(row);
-  const { data: drafts, error: draftError } = await supabase
-    .from("maintenance_manual_spec_row")
-    .select("id, kind, key, value, applies_to, draft_note, version_ids, confidence")
-    .eq("manual_id", String(row.id))
-    .eq("status", "draft");
-  if (draftError) throw draftError;
-  let changed = 0;
-  type Draft = { id: string; kind: string; key: string; value: unknown; applies_to: string | null; draft_note: string | null; version_ids: string[] | null; confidence: string | null };
-  for (const d of (drafts ?? []) as Draft[]) {
-    // Cars the owner chose by hand are theirs: never re-placed (code review 29 Nov).
-    if (d.confidence === "confirmed") continue;
-    const tick = placeRow({ kind: d.kind, key: d.key, appliesTo: d.applies_to, value: d.value }, versions, book);
-    const why = tickNote(tick, d.applies_to);
-    const notes = [...(why ? [why] : []), ...keptNotes(d.draft_note)];
-    const hardToRead = /hard to read/.test(String(d.draft_note ?? ""));
-    const next = {
-      version_ids: tick.ids,
-      confidence: tick.resolved && !hardToRead ? "likely" : "uncertain",
-      draft_note: notes.length ? notes.join(" ") : null,
-    };
-    const same = JSON.stringify([...(d.version_ids ?? [])].sort()) === JSON.stringify([...next.version_ids].sort()) &&
-      d.confidence === next.confidence && (d.draft_note ?? null) === next.draft_note;
-    if (same) continue;
-    const { error: tickError } = await supabase
-      .from("maintenance_manual_spec_row")
-      .update({ ...next, updated_at: new Date().toISOString() })
-      .eq("id", d.id)
-      .eq("status", "draft");
-    if (tickError) throw tickError;
-    changed += 1;
-  }
-  return changed;
+export function oneEngineOf(engines: Array<{ code?: string | null }>): string | null {
+  const codes = [...new Set(engines.map((engine) => String(engine.code ?? "").trim()).filter(Boolean))];
+  return codes.length === 1 ? codes[0] : null;
 }
 
 /** Every catalogue car of the book's make and model, and the ones built inside the book's dates. */
@@ -514,12 +478,6 @@ async function finishIfDone(supabase: SupabaseClient, manualId: string, actor: s
   return (data ?? []).length > 0;
 }
 
-/** The families one book covers: its main family first, then the others it was linked to. */
-function familiesOf(row: Record<string, unknown>): string[] {
-  const extra = Array.isArray(row.extra_platform_ids) ? (row.extra_platform_ids as unknown[]).map(String) : [];
-  return [...new Set([String(row.platform_id ?? ""), ...extra].filter(isUuid))];
-}
-
 /**
  * The other model families of the same car (the Roomy 2WD M900 has the 4WD M910). The manual is the law: a 4WD figure
  * in a 2WD family is not wrong, the document belongs on the 4WD family too. Each one says whether it already has
@@ -592,14 +550,23 @@ async function loadCatalogueFamilies(
   model: string | null;
   years: Array<CatalogueSpan>;
   label: string | null;
-  cars: Array<{ make: string | null; model: string | null; years: Array<CatalogueSpan> }>;
+  cars: Array<{ make: string | null; model: string | null; chassis_code?: string | null; years: Array<CatalogueSpan> }>;
 }>> {
-  const { data: platforms, error: platformError } = await supabase
-    .from("vehicle_platform")
-    .select("id, code, maker, label, parent_id")
-    .order("code", { ascending: true })
-    .limit(5000);
-  if (platformError) throw platformError;
+  // Page by page (BU-ENG-03, 29 Nov): the server caps one read at 1,000 rows (config.toml max_rows), and the
+  // catalogue has more (1,210 families, 1,918 cars). One `.limit(5000)` read silently stopped at family 1,000, so
+  // ZYX11 (no. 1,208 by code) was "not in your catalogue" though it is.
+  const platforms: Array<Record<string, unknown>> = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error: platformError } = await supabase
+      .from("vehicle_platform")
+      .select("id, code, maker, label, parent_id")
+      .order("code", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + 999);
+    if (platformError) throw platformError;
+    platforms.push(...((data ?? []) as Array<Record<string, unknown>>));
+    if (!data || data.length < 1000) break;
+  }
 
   const rows = (platforms ?? []) as Array<{
     id: string;
@@ -617,12 +584,19 @@ async function loadCatalogueFamilies(
     if (row.parent_id && familyOf.has(row.parent_id)) familyOf.set(row.id, row.parent_id);
   }
 
-  const { data: cars, error: carError } = await supabase
-    .from("vehicle_catalog")
-    .select("platform_id, make, model, production_start_year, production_end_year, production_start_month, production_end_month")
-    .not("platform_id", "is", null)
-    .limit(5000);
-  if (carError) throw carError;
+  const cars: Array<Record<string, unknown>> = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error: carError } = await supabase
+      .from("vehicle_catalog")
+      // chassis_code: the model code a book prints, so a book's codes can settle its family (BU-ENG-06).
+      .select("platform_id, make, model, chassis_code, production_start_year, production_end_year, production_start_month, production_end_month")
+      .not("platform_id", "is", null)
+      .order("id", { ascending: true })
+      .range(from, from + 999);
+    if (carError) throw carError;
+    cars.push(...((data ?? []) as Array<Record<string, unknown>>));
+    if (!data || data.length < 1000) break;
+  }
 
   type Built = {
     platform_id: string;
@@ -632,7 +606,7 @@ async function loadCatalogueFamilies(
     model: string | null;
     years: Array<CatalogueSpan>;
     models: Map<string, number>;
-    cars: Map<string, { make: string | null; model: string | null; years: Array<CatalogueSpan> }>;
+    cars: Map<string, { make: string | null; model: string | null; chassis_code: string | null; years: Array<CatalogueSpan> }>;
   };
 
   const built = new Map<string, Built>();
@@ -665,9 +639,11 @@ async function loadCatalogueFamilies(
     const model = String(car.model ?? "").trim();
     if (model) family.models.set(model, (family.models.get(model) ?? 0) + 1);
     const carMake = String(car.make ?? "").trim();
+    const chassis = String(car.chassis_code ?? "").trim();
     if (model || carMake) {
-      const key = `${carMake}|${model}`;
-      const known = family.cars.get(key) ?? { make: carMake || null, model: model || null, years: [] };
+      // One entry per catalogue car (its own code and years), so a code the book prints picks that car's family.
+      const key = `${carMake}|${model}|${chassis}`;
+      const known = family.cars.get(key) ?? { make: carMake || null, model: model || null, chassis_code: chassis || null, years: [] };
       known.years.push(span);
       family.cars.set(key, known);
     }
@@ -815,10 +791,26 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         // The engine the book says it is for, and the model's own engines to choose from (review 2.2).
         engine_codes: answer.engine_codes,
         engine: answer.engine,
-        engines: await modelEngines(supabase, match.families[0] ?? null),
+        engines: await modelEngines(supabase, match.families, {
+          market: answer.market,
+          year_from: match.run ? match.run.from_year : years.year_from,
+          year_to: match.run ? match.run.to_year : years.year_to,
+          month_from: match.run?.from_month ?? null,
+          month_to: match.run?.to_month ?? null,
+        }),
         match_problem: match.problem,
         // Every catalogue family the document fits. The manual is saved once for each; none means no upload.
         families: match.families.map((f) => ({
+          platform_id: f.platform_id,
+          name: f.name,
+          label: f.label ?? null,
+          make: f.make,
+          model: f.model,
+          years: f.years,
+        })),
+        // When nothing settled: the families nearest the book's own name and codes, so the owner can pick one in
+        // the upload row instead of being sent away (BU-ENG-06). Empty when a family matched.
+        close_families: match.close.map((f) => ({
           platform_id: f.platform_id,
           name: f.name,
           label: f.label ?? null,
@@ -843,6 +835,97 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       });
     } catch (err) {
       console.error("[maintenance-manuals] identify failed", err);
+      return c.json({ error: plain(err) }, 500);
+    }
+  });
+
+  // -------------------------------------------------------------------------
+  // 0b. On file: which of these files are already in the library? (bulk upload)
+  // -------------------------------------------------------------------------
+  route.post("/maintenance-manuals/on-file", requireAuth(), async (c: Context) => {
+    const denied = assertCatalogWriteResponse(c);
+    if (denied) return denied;
+
+    try {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+      const raw = body.file_sha256;
+      if (!Array.isArray(raw)) {
+        return c.json({ error: "Send the files' SHA-256 hashes as a list." }, 400);
+      }
+      if (raw.length < 1 || raw.length > MAX_ON_FILE_HASHES) {
+        return c.json({ error: `Send between 1 and ${MAX_ON_FILE_HASHES} files at a time.` }, 400);
+      }
+      const hashes = raw.map((hash) => String(hash ?? "").trim().toLowerCase());
+      if (hashes.some((hash) => !/^[0-9a-f]{64}$/.test(hash))) {
+        return c.json({ error: "One of the files' SHA-256 hashes is not a 64-character hash." }, 400);
+      }
+
+      // One read by the file's unique index, every field taken from that same row: no writes.
+      const unique = [...new Set(hashes)];
+      const { data, error } = await supabase
+        .from("maintenance_manual")
+        .select(ON_FILE_COLUMNS)
+        .in("file_sha256", unique);
+      if (error) throw error;
+      const byHash = new Map<string, Record<string, unknown>>();
+      for (const row of (data ?? []) as Array<Record<string, unknown>>) {
+        const sha = String(row.file_sha256 ?? "").trim().toLowerCase();
+        if (sha) byHash.set(sha, row);
+      }
+
+      // P-1: an earlier upload that never finished sending its file is a row still "reading" with no page job.
+      // upload-url reuses that row, so it must not be reported as a book already in the library. One extra read,
+      // only when a hit is still reading, counting its pages by `manual_id` (no select *).
+      const readingIds = [
+        ...new Set(
+          [...byHash.values()]
+            .filter((row) => String(row.status ?? "") === "reading")
+            .map((row) => String(row.id)),
+        ),
+      ];
+      const jobsByManual = new Map<string, number>();
+      if (readingIds.length) {
+        const { data: jobs, error: jobsError } = await supabase
+          .from("maintenance_manual_page_job")
+          .select("manual_id")
+          .in("manual_id", readingIds);
+        if (jobsError) throw jobsError;
+        for (const job of (jobs ?? []) as Array<{ manual_id: string }>) {
+          const manualId = String(job.manual_id);
+          jobsByManual.set(manualId, (jobsByManual.get(manualId) ?? 0) + 1);
+        }
+      }
+      const isUnfinished = (row: Record<string, unknown>): boolean =>
+        String(row.status ?? "") === "reading" && (jobsByManual.get(String(row.id)) ?? 0) === 0;
+
+      return c.json({
+        items: hashes.map((hash) => {
+          const row = byHash.get(hash);
+          return {
+            file_sha256: hash,
+            manual: row
+              ? {
+                id: String(row.id),
+                title: String(row.title ?? ""),
+                status: String(row.status ?? ""),
+                // True: the book exists only because an upload stopped before its file arrived. Read it again.
+                unfinished: isUnfinished(row),
+                uploaded_at: row.uploaded_at == null ? null : String(row.uploaded_at),
+                make: row.make == null ? null : String(row.make),
+                model: row.model == null ? null : String(row.model),
+                market: row.market == null ? null : String(row.market),
+                doc_type: row.doc_type == null ? null : String(row.doc_type),
+                year_from: row.year_from == null ? null : Number(row.year_from),
+                year_to: row.year_to == null ? null : Number(row.year_to),
+                month_from: row.month_from == null ? null : Number(row.month_from),
+                month_to: row.month_to == null ? null : Number(row.month_to),
+              }
+              : null,
+          };
+        }),
+      });
+    } catch (err) {
+      console.error("[maintenance-manuals] on-file failed", err);
       return c.json({ error: plain(err) }, 500);
     }
   });
@@ -982,7 +1065,9 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       }
 
       // The engine the book is for (review 3a): the owner's choice from the model's own engines, or the whole line ([]).
-      // Not sent = not answered: placement waits for it (the check screen asks).
+      // Not sent = not answered: placement waits for it (the check screen asks) — unless the book's own families
+      // offer exactly one engine, which settles it (BU-ENG-22). The client sends a settled answer whether the book's
+      // family offers one engine or several; this fill is the same rule for an older client, a retry or a re-used row.
       let engineCodes: string[] | null = null;
       if (Array.isArray(body.engine_codes)) {
         const cars = await createManualJobDb(supabase).loadVersions([platformId, ...extraIds], { make: ownCar.make, model: ownCar.model });
@@ -991,6 +1076,20 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         const missing = wanted.filter((code) => !known.has(code));
         if (missing.length) return c.json({ error: `None of the ${ownCar.make} ${ownCar.model} cars has the engine ${missing.join(", ")}.` }, 400);
         engineCodes = wanted.map((code) => known.get(code) as string);
+      } else {
+        const offered = await modelEngines(
+          supabase,
+          [platformId, ...extraIds].map((id) => ({ platform_id: id, make: ownCar.make, model: ownCar.model })),
+          {
+            market,
+            year_from: yearFromInput.value,
+            year_to: yearToInput.value,
+            month_from: monthFrom,
+            month_to: monthTo,
+          },
+        );
+        const settled = oneEngineOf(offered);
+        if (settled) engineCodes = [settled];
       }
       const country = body.country == null ? null : String(body.country).trim().slice(0, 60) || null;
 
@@ -1036,12 +1135,12 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
           // send it, so no page was ever queued), reuse that row instead of blocking the owner forever.
           const { data: earlier, error: earlierError } = await supabase
             .from("maintenance_manual")
-            .select("id, status")
+            .select("id, title, status, uploaded_at")
             // One PDF is one book (one_plan_schema): the earlier upload is found by the file alone.
             .eq("file_sha256", fileSha)
             .maybeSingle();
           if (earlierError) throw earlierError;
-          const earlierRow = earlier as { id: string; status: string } | null;
+          const earlierRow = earlier as { id: string; title: string | null; status: string; uploaded_at: string | null } | null;
           if (earlierRow && earlierRow.status === "reading") {
             const { count: jobCount, error: jobError } = await supabase
               .from("maintenance_manual_page_job")
@@ -1085,7 +1184,20 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
               });
             }
           }
-          return c.json({ error: "This exact file is already on file for this family." }, 409);
+          // One PDF is one book in the whole library. The body names the book it is already on, so a race (two
+          // people adding the same file) still lands on the right row; `error` stays what older clients read.
+          return c.json({
+            error: "This file is already in your library.",
+            code: "FILE_ALREADY_ON_FILE",
+            manual: earlierRow
+              ? {
+                id: earlierRow.id,
+                title: earlierRow.title,
+                status: earlierRow.status,
+                uploaded_at: earlierRow.uploaded_at,
+              }
+              : null,
+          }, 409);
         }
         throw insertError;
       }
@@ -1490,6 +1602,36 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
             documents: [...(docsOf.get(key)?.values() ?? [])],
           }));
       }
+      // Cars the worker could not match after 5 tries (BU-ENG-16): the owner sees them here, on the library, not only
+      // in the worker's log. Editing the car in the catalogue queues it again by itself.
+      const { data: stuckCars } = await supabase
+        .from("maintenance_manual_car_match")
+        .select("vehicle_catalog_id, attempts, last_error, queued_at")
+        .gte("attempts", 5)
+        .order("queued_at", { ascending: true })
+        .limit(50);
+      const stuck = (stuckCars ?? []) as Array<{ vehicle_catalog_id: string; attempts: number; last_error: string | null; queued_at: string }>;
+      let stalledCars: Array<{ car_id: string; label: string; attempts: number; last_error: string | null; queued_at: string }> = [];
+      if (stuck.length) {
+        const { data: stuckRows } = await supabase
+          .from("vehicle_catalog")
+          .select("id, make, model, chassis_code, engine_code")
+          .in("id", stuck.map((q) => q.vehicle_catalog_id));
+        const labelOf = new Map(
+          ((stuckRows ?? []) as Array<Record<string, unknown>>).map((car) => [
+            String(car.id),
+            [car.make, car.model, car.chassis_code, car.engine_code].filter(Boolean).join(" "),
+          ]),
+        );
+        stalledCars = stuck.map((q) => ({
+          car_id: q.vehicle_catalog_id,
+          label: labelOf.get(String(q.vehicle_catalog_id)) ?? "A car",
+          attempts: Number(q.attempts),
+          last_error: q.last_error ?? null,
+          queued_at: q.queued_at,
+        }));
+      }
+      out.stalled_cars = stalledCars;
       return c.json(out);
     } catch (err) {
       console.error("[maintenance-manuals] library failed", err);
@@ -2848,6 +2990,13 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         if (/at least 10 characters|no longer a draft/i.test(message)) return c.json({ error: message }, 400);
         throw error;
       }
+      // Why it was set aside, as a fixed type: "no_car" / "newer_edition" come back when a fitting car is added.
+      const { error: kindError } = await supabase
+        .from("maintenance_manual_spec_row")
+        .update({ set_aside_kind: toSetAsideKind(body.kind) })
+        .eq("id", specId)
+        .eq("status", "rejected");
+      if (kindError) throw kindError;
 
       const { data: refreshed } = await supabase
         .from("maintenance_manual_spec_row")

@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "error-container": "#ffdad6",
+          "background": "#fdf8ff",
+          "primary": "#5341cd",
+          "on-primary-fixed": "#160066",
+          "on-primary-container": "#faf6ff",
+          "secondary": "#a83639",
+          "surface": "#fdf8ff",
+          "on-tertiary": "#ffffff",
+          "tertiary-fixed-dim": "#2edcd7",
+          "tertiary-container": "#007f7c",
+          "on-secondary-fixed": "#410006",
+          "surface-container-lowest": "#ffffff",
+          "on-secondary-fixed-variant": "#881d24",
+          "on-primary": "#ffffff",
+          "surface-container-highest": "#e6defc",
+          "on-tertiary-fixed": "#00201f",
+          "on-primary-fixed-variant": "#4029ba",
+          "surface-dim": "#ded6f3",
+          "on-background": "#1d192e",
+          "surface-tint": "#5847d2",
+          "on-error": "#ffffff",
+          "secondary-fixed": "#ffdad8",
+          "inverse-on-surface": "#f4eeff",
+          "tertiary-fixed": "#5af9f3",
+          "on-error-container": "#93000a",
+          "on-surface-variant": "#474554",
+          "surface-container-high": "#ece4ff",
+          "secondary-container": "#ff7675",
+          "error": "#ba1a1a",
+          "outline": "#787586",
+          "inverse-surface": "#322d44",
+          "surface-container": "#f2ebff",
+          "tertiary": "#006461",
+          "on-secondary": "#ffffff",
+          "on-surface": "#1d192e",
+          "primary-fixed": "#e4dfff",
+          "secondary-fixed-dim": "#ffb3b0",
+          "surface-bright": "#fdf8ff",
+          "primary-fixed-dim": "#c6bfff",
+          "surface-variant": "#e6defc",
+          "on-secondary-container": "#720b16",
+          "surface-container-low": "#f7f1ff",
+          "on-tertiary-fixed-variant": "#00504e",
+          "outline-variant": "#c8c4d7",
+          "primary-container": "#6c5ce7",
+          "inverse-primary": "#c6bfff",
+          "on-tertiary-container": "#d9fffc"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "margin": "2.5rem",
+          "space-xl": "2.5rem",
+          "space-sm": "0.5rem",
+          "gutter": "1.5rem",
+          "space-xs": "0.25rem",
+          "space-md": "1rem",
+          "space-lg": "1.5rem"
+        },
+        "fontFamily": {
+          "headline-lg-mobile": [
+            "Plus Jakarta Sans"
+          ],
+          "headline-sm": [
+            "Plus Jakarta Sans"
+          ],
+          "body-sm": [
+            "Inter"
+          ],
+          "body-md": [
+            "Inter"
+          ],
+          "display-lg-mobile": [
+            "Plus Jakarta Sans"
+          ],
+          "label-md": [
+            "Plus Jakarta Sans"
+          ],
+          "headline-md": [
+            "Plus Jakarta Sans"
+          ],
+          "label-lg": [
+            "Plus Jakarta Sans"
+          ],
+          "body-lg": [
+            "Inter"
+          ],
+          "display-lg": [
+            "Plus Jakarta Sans"
+          ],
+          "label-sm": [
+            "Plus Jakarta Sans"
+          ],
+          "headline-lg": [
+            "Plus Jakarta Sans"
+          ]
+        },
+        "fontSize": {
+          "headline-lg-mobile": [
+            "24px",
+            {
+              "lineHeight": "32px",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "headline-sm": [
+            "18px",
+            {
+              "lineHeight": "26px",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-sm": [
+            "12px",
+            {
+              "lineHeight": "18px",
+              "letterSpacing": "0.01em",
+              "fontWeight": "400"
+            }
+          ],
+          "body-md": [
+            "14px",
+            {
+              "lineHeight": "22px",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "display-lg-mobile": [
+            "30px",
+            {
+              "lineHeight": "38px",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "label-md": [
+            "12px",
+            {
+              "lineHeight": "16px",
+              "letterSpacing": "0.03em",
+              "fontWeight": "600"
+            }
+          ],
+          "headline-md": [
+            "22px",
+            {
+              "lineHeight": "30px",
+              "letterSpacing": "-0.015em",
+              "fontWeight": "600"
+            }
+          ],
+          "label-lg": [
+            "14px",
+            {
+              "lineHeight": "20px",
+              "letterSpacing": "0.02em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-lg": [
+            "16px",
+            {
+              "lineHeight": "26px",
+              "letterSpacing": "-0.005em",
+              "fontWeight": "400"
+            }
+          ],
+          "display-lg": [
+            "40px",
+            {
+              "lineHeight": "48px",
+              "letterSpacing": "-0.03em",
+              "fontWeight": "700"
+            }
+          ],
+          "label-sm": [
+            "10px",
+            {
+              "lineHeight": "14px",
+              "letterSpacing": "0.05em",
+              "fontWeight": "700"
+            }
+          ],
+          "headline-lg": [
+            "32px",
+            {
+              "lineHeight": "40px",
+              "letterSpacing": "-0.025em",
+              "fontWeight": "700"
+            }
+          ]
+        }
+      },
+    },
+  }</script></head><body class="min-h-screen bg-gradient-to-br from-[#f4f1ff] to-[#fff4ec] text-on-surface antialiased relative selection:bg-primary-fixed selection:text-on-primary-fixed"><div class="pointer-events-none fixed inset-0 z-0 overflow-hidden"><div class="absolute -left-[10%] top-[-8%] w-[680px] h-[680px] rounded-full bg-[#7c5cff]/[0.12] blur-[130px]"></div><div class="absolute right-[8%] top-[12%] w-[580px] h-[580px] rounded-full bg-[#ff7a59]/[0.10] blur-[140px]"></div><div class="absolute left-[28%] bottom-[-10%] w-[640px] h-[640px] rounded-full bg-[#22d3ee]/[0.10] blur-[150px]"></div></div><aside class="fixed left-0 top-0 h-full w-72 bg-white/90 backdrop-blur-[20px] border-r border-white/60 z-50 flex flex-col shadow-[0_8px_32px_-4px_rgba(108,92,231,0.06)]"><div class="h-20 px-space-lg flex items-center gap-space-sm"><div class="w-10 h-10 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shadow-[0_4px_14px_rgba(108,92,231,0.35)]"><span class="material-symbols-outlined text-[22px]">directions_car</span></div><div class="flex flex-col"><span class="font-headline-sm text-headline-sm tracking-tight text-on-surface">Roam Dominion</span><span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Document Console</span></div></div><div class="px-space-md py-space-sm flex-1 overflow-y-auto"><div class="px-space-sm pb-space-xs"><span class="font-label-sm text-label-sm uppercase tracking-widest text-outline">Catalog &amp; Fleet</span></div><nav class="space-y-1.5" data-active-classes="bg-primary-container text-on-primary shadow-[0_4px_14px_rgba(108,92,231,0.30)] font-label-lg rounded-xl"><a class="flex items-center gap-space-sm px-space-md py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="vehicles" href="#"><span class="material-symbols-outlined text-[20px]">garage_home</span><span class="font-label-lg text-label-lg">Vehicles</span></a><a class="flex items-center gap-space-sm px-space-md py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="part-schedules" href="#"><span class="material-symbols-outlined text-[20px]">calendar_month</span><span class="font-label-lg text-label-lg">Part schedules</span></a><a class="flex items-center gap-space-sm px-space-md py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="documents" href="#"><span class="material-symbols-outlined text-[20px]">menu_book</span><span class="font-label-lg text-label-lg">Documents</span></a><a class="flex items-center gap-space-sm px-space-md py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="fleet" href="#"><span class="material-symbols-outlined text-[20px]">departure_board</span><span class="font-label-lg text-label-lg">Fleet</span></a><a class="flex items-center gap-space-sm px-space-md py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="analytics" href="#"><span class="material-symbols-outlined text-[20px]">insights</span><span class="font-label-lg text-label-lg">Analytics</span></a><a class="flex items-center gap-space-sm px-space-md py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="settings" href="#"><span class="material-symbols-outlined text-[20px]">tune</span><span class="font-label-lg text-label-lg">Settings</span></a></nav></div><div class="p-space-md m-space-md rounded-xl bg-surface-container-low/70 backdrop-blur-md border border-white/80"><div class="flex items-center justify-between"><span class="font-label-md text-label-md text-on-surface">Library Cloud</span><span class="flex h-2 w-2 relative"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-tertiary-fixed opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-tertiary-container shadow-[0_0_12px_rgba(0,127,124,0.6)]"></span></span></div><p class="font-body-sm text-body-sm text-on-surface-variant mt-1">2.4 GB synced • Live OCR</p></div></aside><div class="pl-72 relative z-10"><header class="fixed top-0 left-72 right-0 h-20 bg-white/85 backdrop-blur-[24px] border-b border-white/70 z-40 px-space-margin flex items-center justify-between gap-space-lg shadow-[0_4px_24px_-2px_rgba(108,92,231,0.04)]"><div class="flex-1 max-w-xl"><div class="relative flex items-center"><span class="material-symbols-outlined absolute left-4 text-outline text-[20px]">search</span><input class="w-full h-11 pl-11 pr-4 rounded-full bg-white/70 backdrop-blur-md border border-white/90 text-on-surface placeholder:text-outline font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary/25 focus:bg-white transition-all shadow-[inset_0_1px_3px_rgba(0,0,0,0.02)]" placeholder="Search anything…" type="text"/></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-1 bg-surface-container-low/80 p-1 rounded-full border border-white/60"><button class="h-9 px-3.5 rounded-full bg-white/80 hover:bg-white text-on-surface transition-all flex items-center gap-1.5 shadow-[0_2px_8px_rgba(0,0,0,0.04)]" type="button"><span class="material-symbols-outlined text-[18px] text-primary">add_box</span><span class="font-label-md text-label-md">Quick Action</span></button><button class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/80 transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">dark_mode</span></button></div><div class="h-9 pl-3 pr-2 py-1 rounded-full bg-white/80 border border-white flex items-center gap-space-sm shadow-[0_2px_10px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-2"><span class="font-label-md text-label-md text-on-surface font-bold">DT</span><span class="text-outline font-body-sm text-body-sm">•</span><span class="font-label-md text-label-md text-on-surface">Deeki T</span><span class="text-outline font-body-sm text-body-sm">•</span><span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm uppercase">Owner</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><div class="pt-20 px-space-margin"><div class="pt-space-md pb-space-sm"><nav class="flex items-center gap-2 overflow-x-auto pb-1" data-active-classes="bg-primary-container text-on-primary shadow-[0_4px_16px_rgba(108,92,231,0.35)]"><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="part-schedules" href="#">Part schedules <span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm">23</span></a><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="documents" href="#">Manuals <span class="px-2 py-0.5 rounded-full bg-primary/20 text-on-surface font-label-sm text-label-sm">5</span></a><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="service-packages" href="#">Service packages <span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm">5</span></a><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="jobs" href="#">Jobs <span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm">181</span></a><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="supplies" href="#">Supplies <span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm">57</span></a><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="review-list" href="#">Review list <span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">8</span></a><a class="px-4 py-2 rounded-full font-label-md text-label-md text-on-surface-variant bg-white/60 hover:bg-white/90 hover:text-on-surface border border-white/70 transition-all flex items-center gap-2 whitespace-nowrap" data-path="history" href="#">History</a></nav></div><main class="w-full py-space-md min-h-[calc(100vh-148px)]"><div class="flex flex-col w-full">
+<div class="relative w-full py-6">
+<!-- Dimmed, blurred library shelf backdrop -->
+<div class="pointer-events-none select-none opacity-35 blur-[6px] px-4 mb-6">
+<div class="grid grid-cols-4 gap-6">
+<div class="h-44 rounded-2xl bg-surface-container-lowest/70 p-4 flex flex-col justify-between shadow-sm">
+<div class="w-10 h-14 rounded-lg bg-primary-container/30"></div>
+<div class="h-3 w-3/4 rounded-full bg-outline-variant/40"></div>
+</div>
+<div class="h-44 rounded-2xl bg-surface-container-lowest/70 p-4 flex flex-col justify-between shadow-sm">
+<div class="w-10 h-14 rounded-lg bg-tertiary-container/30"></div>
+<div class="h-3 w-2/3 rounded-full bg-outline-variant/40"></div>
+</div>
+<div class="h-44 rounded-2xl bg-surface-container-lowest/70 p-4 flex flex-col justify-between shadow-sm">
+<div class="w-10 h-14 rounded-lg bg-secondary-container/30"></div>
+<div class="h-3 w-4/5 rounded-full bg-outline-variant/40"></div>
+</div>
+<div class="h-44 rounded-2xl bg-surface-container-lowest/70 p-4 flex flex-col justify-between shadow-sm">
+<div class="w-10 h-14 rounded-lg bg-primary-fixed/60"></div>
+<div class="h-3 w-1/2 rounded-full bg-outline-variant/40"></div>
+</div>
+</div>
+</div>
+<!-- Main 960px White Glass Modal Panel -->
+<div class="relative max-w-[960px] w-full mx-auto rounded-[32px] bg-surface-container-lowest/90 backdrop-blur-[28px] shadow-[0_16px_40px_-8px_rgba(108,92,231,0.14)] p-10 -mt-44 flex flex-col gap-3">
+<!-- Rows 1-5 (Dimmed slightly) -->
+<div class="flex flex-col gap-2.5 opacity-50 transition-opacity hover:opacity-75">
+<!-- Row 1 -->
+<div class="flex items-center justify-between gap-4 px-4 py-3 rounded-2xl bg-surface-container-low/70">
+<div class="flex items-center gap-3.5 min-w-0">
+<div class="w-9 h-12 rounded-md bg-gradient-to-br from-primary-container to-primary shrink-0 shadow-sm"></div>
+<div class="flex items-center gap-2 flex-wrap min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface truncate">Honda Fit 2021 owner's manual</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">Owner's manual</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm">🇯🇵 Japan</span>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed/40 text-tertiary font-label-sm text-label-sm shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary shadow-[0_0_8px_rgba(0,100,97,0.6)]"></span>
+            Ready
+          </span>
+</div>
+<!-- Row 2 -->
+<div class="flex items-center justify-between gap-4 px-4 py-3 rounded-2xl bg-surface-container-low/70">
+<div class="flex items-center gap-3.5 min-w-0">
+<div class="w-9 h-12 rounded-md bg-gradient-to-br from-tertiary-container to-tertiary shrink-0 shadow-sm"></div>
+<div class="flex items-center gap-2 flex-wrap min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface truncate">Toyota Yaris Cross 2022 service schedule</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">Service schedule</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm">🇯🇵 Japan</span>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed/40 text-tertiary font-label-sm text-label-sm shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary shadow-[0_0_8px_rgba(0,100,97,0.6)]"></span>
+            Ready
+          </span>
+</div>
+<!-- Row 3 -->
+<div class="flex items-center justify-between gap-4 px-4 py-3 rounded-2xl bg-surface-container-low/70">
+<div class="flex items-center gap-3.5 min-w-0">
+<div class="w-9 h-12 rounded-md bg-gradient-to-br from-secondary-container to-secondary shrink-0 shadow-sm"></div>
+<div class="flex items-center gap-2 flex-wrap min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface truncate">Mazda CX-5 2019 owner's manual</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">Owner's manual</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm">🇦🇺 Australia</span>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed/40 text-tertiary font-label-sm text-label-sm shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary shadow-[0_0_8px_rgba(0,100,97,0.6)]"></span>
+            Ready
+          </span>
+</div>
+<!-- Row 4 -->
+<div class="flex items-center justify-between gap-4 px-4 py-3 rounded-2xl bg-surface-container-low/70">
+<div class="flex items-center gap-3.5 min-w-0">
+<div class="w-9 h-12 rounded-md bg-gradient-to-br from-primary to-on-primary-fixed-variant shrink-0 shadow-sm"></div>
+<div class="flex items-center gap-2 flex-wrap min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface truncate">Subaru Forester 2020 maintenance guide</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">Service schedule</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm">🇯🇵 Japan</span>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed/40 text-tertiary font-label-sm text-label-sm shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary shadow-[0_0_8px_rgba(0,100,97,0.6)]"></span>
+            Ready
+          </span>
+</div>
+<!-- Row 5 -->
+<div class="flex items-center justify-between gap-4 px-4 py-3 rounded-2xl bg-surface-container-low/70">
+<div class="flex items-center gap-3.5 min-w-0">
+<div class="w-9 h-12 rounded-md bg-gradient-to-br from-outline to-on-surface-variant shrink-0 shadow-sm"></div>
+<div class="flex items-center gap-2 flex-wrap min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface truncate">Suzuki Swift 2021 owner's manual</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">Owner's manual</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm">🇯🇵 Japan</span>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary shadow-[0_0_8px_rgba(168,54,57,0.5)]"></span>
+            Needs you
+          </span>
+</div>
+</div>
+<!-- ROW 6: OPEN IN PLACE -->
+<div class="rounded-3xl bg-surface-container-low/95 shadow-[0_12px_32px_-4px_rgba(83,65,205,0.12)] overflow-hidden">
+<!-- Open Row Header -->
+<div class="flex items-center justify-between gap-4 px-6 py-5 bg-surface-container-lowest/90">
+<div class="flex items-center gap-4 min-w-0">
+<!-- 3:4 Nissan teal/mint book-cover artwork -->
+<div class="relative w-12 h-16 rounded-lg bg-gradient-to-br from-tertiary-fixed-dim via-tertiary-container to-tertiary shrink-0 shadow-md flex flex-col justify-between p-1.5 overflow-hidden">
+<div class="absolute left-0 top-0 bottom-0 w-1.5 bg-on-tertiary-fixed/25"></div>
+<span class="font-label-sm text-label-sm text-on-tertiary uppercase tracking-wider pl-1">N</span>
+<span class="material-symbols-outlined text-on-tertiary text-[18px] self-end">menu_book</span>
+</div>
+<div class="flex flex-col gap-1.5 min-w-0">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">Nissan Note 2020 owner's manual</span>
+<div class="flex items-center gap-2 flex-wrap">
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm">Owner's manual</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">🇯🇵 Japan</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Built February 2020 – now</span>
+</div>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary shadow-[0_0_8px_rgba(168,54,57,0.6)]"></span>
+            Needs you
+          </span>
+</div>
+<!-- Unfolding Pale Violet Glass Panel -->
+<div class="p-6 flex flex-col gap-6">
+<!-- 1. What is it? -->
+<div class="flex flex-col gap-2">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">What is it?</span>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+<div class="flex items-center gap-3.5 p-4 rounded-2xl bg-surface-container-lowest/80 cursor-pointer hover:bg-surface-container-lowest transition-all">
+<div class="w-10 h-10 rounded-xl bg-tertiary-fixed/50 text-tertiary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">calendar_month</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface">Service schedule</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">When each part is changed</span>
+</div>
+</div>
+<div class="relative flex items-center gap-3.5 p-4 rounded-2xl bg-primary-fixed/40 shadow-[inset_0_0_0_2px_#5341cd] cursor-pointer transition-all">
+<div class="w-10 h-10 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">menu_book</span>
+</div>
+<div class="flex flex-col min-w-0 pr-6">
+<span class="font-label-lg text-label-lg text-on-surface">Owner's manual</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Oil, tyres, battery and bulbs</span>
+</div>
+<span class="material-symbols-outlined text-primary text-[20px] absolute top-3.5 right-3.5" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+</div>
+</div>
+<!-- 2. Vehicle -->
+<div class="flex flex-col gap-2">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Vehicle</span>
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-surface-container-lowest/85">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed text-secondary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">directions_car</span>
+</div>
+<span class="font-label-lg text-label-lg text-on-surface">Nissan Note 2020 · 2WD · E13</span>
+</div>
+<span class="material-symbols-outlined text-tertiary text-[20px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-surface-container-lowest/85">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed text-secondary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">directions_car</span>
+</div>
+<span class="font-label-lg text-label-lg text-on-surface">Nissan Note 2020 · 4WD · NE13</span>
+</div>
+<span class="material-symbols-outlined text-tertiary text-[20px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div class="flex items-center gap-3 px-4 py-3 rounded-2xl bg-surface-container-lowest/85">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">date_range</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface-variant">
+<strong class="text-on-surface font-semibold">Built February 2020 – now</strong> · From the first edition to the end of this version in your catalogue
+                </span>
+</div>
+</div>
+</div>
+<!-- 3. Country -->
+<div class="flex flex-col gap-2">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Country</span>
+<div class="flex items-center justify-between gap-4 px-4 py-3 rounded-2xl bg-surface-container-lowest/85">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">public</span>
+</div>
+<span class="font-label-lg text-label-lg text-on-surface">🇯🇵 Japan · From the book</span>
+<span class="material-symbols-outlined text-tertiary text-[20px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<button class="px-3.5 py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container-high text-primary font-label-md text-label-md transition-colors" type="button">
+                Change country
+              </button>
+</div>
+</div>
+<!-- 4. Engine (The Question) -->
+<div class="flex flex-col gap-3 p-5 rounded-2xl bg-surface-container-lowest/70">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Engine</span>
+<div class="flex flex-col gap-0.5">
+<span class="font-headline-sm text-headline-sm text-on-surface">Which engine is this book for?</span>
+<span class="font-body-md text-body-md text-on-surface-variant italic">The book only says ハイブリッド (hybrid).</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-12 gap-3 mt-1" id="engine-choices">
+<button class="engine-card md:col-span-3 flex flex-col items-start justify-between gap-1 p-4 rounded-2xl bg-surface-container-lowest shadow-[inset_0_0_0_1px_rgba(83,65,205,0.28)] hover:bg-primary-fixed/20 transition-all text-left" data-engine="1.2" type="button">
+<span class="font-label-lg text-label-lg text-on-surface">1.2 hybrid · 3 cars</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">HR12DE-EM57</span>
+</button>
+<button class="engine-card md:col-span-3 flex flex-col items-start justify-between gap-1 p-4 rounded-2xl bg-surface-container-lowest shadow-[inset_0_0_0_1px_rgba(83,65,205,0.28)] hover:bg-primary-fixed/20 transition-all text-left" data-engine="1.6" type="button">
+<span class="font-label-lg text-label-lg text-on-surface">1.6 hybrid · 2 cars</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">HR16DE-EM57</span>
+</button>
+<button class="engine-card md:col-span-6 flex items-center justify-between gap-2 p-4 rounded-2xl bg-surface-container-lowest shadow-[inset_0_0_0_1px_rgba(83,65,205,0.28)] hover:bg-primary-fixed/20 transition-all text-left" data-engine="all" type="button">
+<span class="font-label-lg text-label-lg text-on-surface">It covers every engine</span>
+</button>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Choose one, then press Keep. Its values only go on cars with this engine.</span>
+</div>
+<!-- 5. Name -->
+<div class="flex flex-col gap-1.5">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Name</span>
+<span class="font-label-lg text-label-lg text-on-surface">Nissan Note 2020 owner's manual</span>
+</div>
+<!-- 6. Pages to read -->
+<div class="flex flex-col gap-2.5">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Pages to read</span>
+<div class="flex items-center flex-wrap gap-2">
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md">
+                Front page 1
+                <button class="hover:text-secondary transition-colors leading-none" type="button">×</button>
+</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md">
+                208–215
+                <button class="hover:text-secondary transition-colors leading-none" type="button">×</button>
+</span>
+<input class="h-9 px-3.5 rounded-full bg-surface-container-lowest text-on-surface placeholder:text-outline font-body-sm text-body-sm focus:outline-none w-36" placeholder="e.g. 402–407" type="text"/>
+<button class="h-9 px-3.5 rounded-full bg-surface-container-lowest hover:bg-surface-container-high text-primary font-label-md text-label-md transition-colors" type="button">
+                + Add pages
+              </button>
+</div>
+<span class="font-body-sm text-body-sm text-tertiary">9 pages to read instead of 396 — the specifications chapter</span>
+</div>
+<!-- Bottom of open panel actions -->
+<div class="flex items-center justify-end gap-3 pt-2">
+<button class="px-4 py-2 rounded-full text-secondary hover:bg-secondary-fixed/50 font-label-md text-label-md transition-colors mr-auto" type="button">
+              Remove file
+            </button>
+<button class="px-6 py-2.5 rounded-full bg-primary-fixed text-outline font-label-lg text-label-lg cursor-not-allowed transition-all" disabled="" id="keep-btn" type="button">
+              Keep
+            </button>
+</div>
+</div>
+</div>
+<!-- Rows 7-10 (Dimmed slightly) -->
+<div class="flex flex-col gap-2.5 opacity-50 transition-opacity hover:opacity-75">
+<!-- Row 7 -->
+<div class="flex items-center justify-between gap-4 px-4 py-3 rounded-2xl bg-surface-container-low/70">
+<div class="flex items-center gap-3.5 min-w-0">
+<div class="w-9 h-12 rounded-md bg-gradient-to-br from-primary-container to-primary shrink-0 shadow-sm"></div>
+<div class="flex items-center gap-2 flex-wrap min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface truncate">Honda Vezel 2022 service schedule</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">Service schedule</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm">🇯🇵 Japan</span>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary shadow-[0_0_8px_rgba(168,54,57,0.5)]"></span>
+            Needs you
+          </span>
+</div>
+<!-- Row 8 -->
+<div class="flex items-center justify-between gap-4 px-4 py-3 rounded-2xl bg-surface-container-low/70">
+<div class="flex items-center gap-3.5 min-w-0">
+<div class="w-9 h-12 rounded-md bg-gradient-to-br from-tertiary-container to-tertiary shrink-0 shadow-sm"></div>
+<div class="flex items-center gap-2 flex-wrap min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface truncate">Toyota Corolla 2020 owner's manual</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">Owner's manual</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm">🇬🇧 UK</span>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary shadow-[0_0_8px_rgba(168,54,57,0.5)]"></span>
+            Needs you
+          </span>
+</div>
+<!-- Row 9 -->
+<div class="flex items-center justify-between gap-4 px-4 py-3 rounded-2xl bg-surface-container-low/70">
+<div class="flex items-center gap-3.5 min-w-0">
+<div class="w-9 h-12 rounded-md bg-gradient-to-br from-secondary-container to-secondary shrink-0 shadow-sm"></div>
+<div class="flex items-center gap-2 flex-wrap min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface truncate">Mitsubishi Outlander 2021 PHEV guide</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">Owner's manual</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm">🇳🇿 New Zealand</span>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary shadow-[0_0_8px_rgba(168,54,57,0.5)]"></span>
+            Needs you
+          </span>
+</div>
+<!-- Row 10 -->
+<div class="flex items-center justify-between gap-4 px-4 py-3 rounded-2xl bg-surface-container-low/70">
+<div class="flex items-center gap-3.5 min-w-0">
+<div class="w-9 h-12 rounded-md bg-gradient-to-br from-outline to-on-surface-variant shrink-0 shadow-sm"></div>
+<div class="flex items-center gap-2 flex-wrap min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface truncate">Nissan X-Trail 2019 service schedule</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">Service schedule</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm">🇯🇵 Japan</span>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary shadow-[0_0_8px_rgba(168,54,57,0.5)]"></span>
+            Needs you
+          </span>
+</div>
+</div>
+<!-- Sticky Footer -->
+<div class="sticky bottom-0 mt-4 pt-4 pb-2 bg-surface-container-lowest/95 backdrop-blur-md flex items-center justify-between gap-4 rounded-b-[24px]">
+<button class="px-5 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container-high text-primary font-label-lg text-label-lg transition-colors" type="button">
+          Add more files
+        </button>
+<div class="flex items-center gap-3">
+<button class="px-6 py-2.5 rounded-full bg-gradient-to-r from-primary-container to-primary text-on-primary font-label-lg text-label-lg shadow-[0_4px_14px_rgba(108,92,231,0.35)] hover:opacity-95 transition-opacity" type="button">
+            Upload all ready (4)
+          </button>
+<button class="px-4 py-2.5 rounded-full text-secondary hover:bg-secondary-fixed/50 font-label-lg text-label-lg transition-colors" type="button">
+            Cancel
+          </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+  (function () {
+    const cards = document.querySelectorAll('.engine-card');
+    const keepBtn = document.getElementById('keep-btn');
+    if (!cards.length || !keepBtn) return;
+
+    cards.forEach((card) => {
+      card.addEventListener('click', () => {
+        cards.forEach((c) => {
+          c.classList.remove('bg-primary-fixed/40', 'shadow-[inset_0_0_0_2px_#5341cd]');
+          c.classList.add('bg-surface-container-lowest', 'shadow-[inset_0_0_0_1px_rgba(83,65,205,0.28)]');
+        });
+        card.classList.remove('bg-surface-container-lowest', 'shadow-[inset_0_0_0_1px_rgba(83,65,205,0.28)]');
+        card.classList.add('bg-primary-fixed/40', 'shadow-[inset_0_0_0_2px_#5341cd]');
+
+        keepBtn.disabled = false;
+        keepBtn.className = 'px-6 py-2.5 rounded-full bg-gradient-to-r from-primary-container to-primary text-on-primary font-label-lg text-label-lg shadow-[0_4px_14px_rgba(108,92,231,0.35)] cursor-pointer transition-all';
+      });
+    });
+  })();
+</script></main></div></div></body></html>

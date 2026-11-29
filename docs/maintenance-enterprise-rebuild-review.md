@@ -2,6 +2,8 @@
 
 ## §0-START HERE — hand-off (29 Nov 2026, 01:10 UTC) — Manuals one plan: BUILDER = CLAUDE, Release A LIVE
 
+**29 Nov — upload engine question: LIVE, fleet-ops v529, deployed-not-on-main.** The owner was asked to pick the engine on the 2022 JP C-HR book although the book says "hybrid". Fixed: the engine list is only the book's matched families, inside its dates and market (`_fleet-server/maintenance_manual_engines.ts` + test, `modelEngines` in `maintenance_manual_routes.ts`); the screen picks the engine from the book's words (`pickBookEngine` in Dominion `manuals/manualsApi.ts` + `pickBookEngine.test.ts`, local only). Deployed from clean copy `C:/Roam/Goride-golive-engine` (branch `engine-from-book` = origin/main d67da119 + this fix + rebuilt `fleet-ops/index.ts`). **Any later fleet-ops deploy (car-match work included) must carry these files, or it undoes this.**
+
 **Owner chose Claude to build (29 Nov).** LIVE since 01:06 UTC 29 Nov: SQL pasted (both logbook rows present), fleet-ops v521 + maintenance-manual-worker v21 from `C:/Roam/Goride-mm3`, first requests all 200. Not on GitHub (deployed-not-on-main in mm3; Dominion screens local only). Next = owner answers each book's engine (0 of 8 answered at 01:07). Built:
 
 | Piece | Where | Proof |

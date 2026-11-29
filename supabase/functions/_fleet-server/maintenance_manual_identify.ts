@@ -507,17 +507,58 @@ export type CatalogueFamily = {
   /** The platform row's own label, e.g. "Roomy / Tank / Thor / Justy · 2WD (M900)": tells two families apart. */
   label?: string | null;
   /** Every make + model of the catalogue cars under the family (one family can be sold by several makers). */
-  cars?: Array<{ make: string | null; model: string | null; years?: Array<{ from: number | null; to: number | null; fromMonth?: number | null; toMonth?: number | null }> }>;
+  cars?: Array<{
+    make: string | null;
+    model: string | null;
+    /** vehicle_catalog.chassis_code ("NCP58G"): the model code a book prints on its cover or in its 型式 table. */
+    chassis_code?: string | null;
+    years?: Array<{ from: number | null; to: number | null; fromMonth?: number | null; toMonth?: number | null }>;
+  }>;
 };
 
-/** Flattened words, so "Toyota" and "TOYOTA " are the same, and "Roomy" finds "Roomy (Japan)". */
+/**
+ * Flattened words, so "Toyota" and "TOYOTA " are the same, and "Roomy" finds "Roomy (Japan)". Full-width letters a
+ * Japanese book prints (ＮＣＰ５８Ｇ, from its 型式 table) are read as the letters they are (NFKC), so a code the
+ * book prints is the same code the catalogue stores.
+ */
 function flat(value: string | null | undefined): string {
-  return String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return String(value ?? "").normalize("NFKC").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 /** A model name without its market note: "Roomy (Japan)" is "roomy". */
 function flatModel(value: string | null | undefined): string {
   return flat(String(value ?? "").replace(/\([^)]*\)/g, " "));
+}
+
+/**
+ * Body words a book prints in its title that say which shape of the car it is, not another model: "Toyota Probox
+ * Van & Wagon" is the Toyota Probox in the catalogue (BU-ENG-06). They are dropped from BOTH names before the
+ * names are compared, so "Van", "Wagon", "Van & Wagon", "Hatchback" or "Sedan" never stop a match; a model word
+ * ("Axio", "Fielder", "Touring") still does, so a Corolla book is never put on a Corolla Axio.
+ */
+const BODY_WORDS = new Set([
+  "van", "wagon", "hatchback", "hatch", "sedan", "saloon", "coupe", "convertible", "cabriolet", "cabrio",
+  "roadster", "pickup", "truck", "suv", "mpv", "minivan", "bus", "coach", "estate", "combi", "panel", "crossover",
+]);
+
+/** A model name without its body words: "Probox Van & Wagon" → "probox". */
+function modelCore(value: string | null | undefined): string {
+  return flatModel(value).split(" ").filter((word) => word && !BODY_WORDS.has(word)).join(" ");
+}
+
+/**
+ * The catalogue car a book's model name means, by the same three steps the family match uses (BU-ENG-06), first
+ * hit wins: the exact name; the book's name without body words against the catalogue's own names ("Every Van" →
+ * "Every"); both names without them ("Probox Van & Wagon" → "Probox"). The upload uses it too (BU-ENG-07), so a
+ * book Roam matched is never refused at upload for its title's body words.
+ */
+export function carByModelName<T extends { model: string | null }>(cars: T[], bookModel: string | null | undefined): T | undefined {
+  const exact = flatModel(bookModel);
+  const core = modelCore(bookModel);
+  if (!exact) return undefined;
+  return cars.find((car) => flatModel(car.model) === exact) ??
+    (core ? cars.find((car) => flatModel(car.model) === core) : undefined) ??
+    (core ? cars.find((car) => modelCore(car.model) === core) : undefined);
 }
 
 /** Code-like words ("m900", "m910a"): letters and digits together. */
@@ -530,6 +571,14 @@ function sameCode(a: string, b: string): boolean {
   if (a === b) return true;
   const [short, long] = a.length <= b.length ? [a, b] : [b, a];
   return long.startsWith(short) && /^[a-z]+$/.test(long.slice(short.length)) && /\d$/.test(short);
+}
+
+/** Every chassis code a family's cars carry, plus the codes its platform label names, flattened. */
+function familyCodes(family: CatalogueFamily): string[] {
+  const codes = new Set<string>();
+  for (const car of family.cars ?? []) for (const word of codeWords(car.chassis_code)) codes.add(word);
+  for (const word of codeWords(family.label)) codes.add(word);
+  return [...codes];
 }
 
 type Span = { from: number | null; to: number | null; fromMonth?: number | null; toMonth?: number | null };
@@ -573,35 +622,74 @@ export type CatalogueMatch = {
   problem: "not_in_catalogue" | "several_generations" | null;
   /** The build months the document speaks for, from its first edition and the catalogue. Null when unknown. */
   run: BuiltRun | null;
+  /**
+   * When nothing settled (BU-ENG-06): the nearest families to the book's own name and codes, for the owner to pick
+   * one in the upload row. Never a match by itself, and empty when a family did match.
+   */
+  close: CatalogueFamily[];
 };
 
-/** The run of the versions kept: from the first edition (or the first version's start) to the last version's end. */
+/**
+ * The run of the versions kept: from the first edition (or the first version's start) to the last version's end.
+ *
+ * BU-ENG-13. Some catalogue rows give a year and a month; a csv_import row gives years only (the Succeed NCP58G
+ * row: 2002 → 2014). A row with no month must never stretch the run past a row that has one in the same year: the
+ * run ends at the latest known month of its last year (the 2014-08 Probox vans, never the Succeed row's December
+ * 2014, which reached the 2014-09 2nd-gen Probox). Only when no row ending in that year gives a month does the run
+ * keep no month (null), which the gate reads as December — as before. The same rule for the start: the earliest
+ * known month of the first year, and never later than the book's own first edition proves.
+ */
 function runOf(spans: Span[], builtFrom: { year: number; month: number | null } | null): BuiltRun | null {
   const known = spans.filter((y) => y.from != null);
   if (!known.length) return builtFrom ? { from_year: builtFrom.year, from_month: builtFrom.month, to_year: null, to_month: null } : null;
-  const first = known.reduce((a, b) => (monthIndex(b.from as number, b.fromMonth, false) < monthIndex(a.from as number, a.fromMonth, false) ? b : a));
+
+  // Start: the first year the kept versions start in, and the earliest month any version starting in it gives.
+  const fromYear = Math.min(...known.map((y) => y.from as number));
+  const fromMonths = known.filter((y) => y.from === fromYear && y.fromMonth != null).map((y) => y.fromMonth as number);
+  const firstMonth = fromMonths.length ? Math.min(...fromMonths) : null;
+
+  // End: the last year they end in, and the latest month any version ending in it gives. A still-in-production
+  // version keeps the run open, as before.
   const open = known.some((y) => y.to == null);
-  const last = open ? null : known.reduce((a, b) => (monthIndex(b.to as number, b.toMonth, true) > monthIndex(a.to as number, a.toMonth, true) ? b : a));
-  // A book printed before its first car starts from the car, not the printing.
-  const fromBook = builtFrom && monthIndex(builtFrom.year, builtFrom.month, false) > monthIndex(first.from as number, first.fromMonth, false);
-  return {
-    from_year: fromBook ? (builtFrom as { year: number }).year : (first.from as number),
-    from_month: fromBook ? (builtFrom as { month: number | null }).month : (first.fromMonth ?? null),
-    to_year: last ? (last.to as number) : null,
-    to_month: last ? (last.toMonth ?? null) : null,
-  };
+  const toYear = open ? null : Math.max(...known.map((y) => y.to as number));
+  const toMonths = toYear == null ? [] : known.filter((y) => y.to === toYear && y.toMonth != null).map((y) => y.toMonth as number);
+  const lastMonth = toMonths.length ? Math.max(...toMonths) : null;
+
+  // A book printed after its first car starts from the printing; a book printed a little before it starts from the
+  // car. A row with no month must not narrow that below what the book's own first-edition date proves.
+  let from_year = fromYear;
+  let from_month = firstMonth;
+  if (builtFrom) {
+    const bookAt = monthIndex(builtFrom.year, builtFrom.month, false);
+    const spanAt = monthIndex(fromYear, firstMonth, false);
+    // A row with no month in the first year is the only thing that made the old start January: the book's own
+    // first edition inside that gap proves more than the row does, so it keeps the start it always had.
+    const yearOnlyAt = monthIndex(fromYear, null, false);
+    const noMonthInYear = known.some((y) => y.from === fromYear && y.fromMonth == null);
+    if (bookAt > spanAt || (noMonthInYear && bookAt > yearOnlyAt && bookAt < spanAt)) {
+      from_year = builtFrom.year;
+      from_month = builtFrom.month;
+    }
+  }
+  return { from_year, from_month, to_year: toYear, to_month: lastMonth };
 }
 
 /**
  * Every catalogue family a document is for. Nothing is guessed, so a document is never put on the wrong car:
- * - the make and the model must both be the catalogue's, word for word ("Roomy (Japan)" is "Roomy"). A Corolla
- *   manual is never a Corolla Axio or Fielder one;
- * - the chassis codes the document prints must be the family's (M910A is the 4WD family only). A code no
- *   family carries means a car that is not in the catalogue;
+ * - the make and the model must both be the catalogue's, word for word ("Roomy (Japan)" is "Roomy"). A model that is
+ *   only a body word is still a name (Aixam "Coupe", "Crossover"): the exact name is tried first, and only the two
+ *   fallbacks use the body-word-free core. The body words a book prints in its title ("Van", "Wagon", "Van &
+ *   Wagon", "Hatchback", "Sedan") are left out of both names, so a "Probox Van & Wagon" book finds the Probox; a
+ *   model word ("Axio", "Fielder") is never ignored, so a Corolla manual is never a Corolla Axio or Fielder one
+ *   (BU-ENG-06);
+ * - the chassis codes the document prints settle the family when its name does not: a 2010 Probox Van & Wagon
+ *   book prints NCP58G / NCP59G, which the catalogue keeps under "Succeed", so that book is for both families
+ *   (BU-ENG-06). A code adds a family only when it is a car's own code, whole (ZRE21 is never ZRE210, NZE164 is
+ *   never NZE164G), under the book's own maker; a code no family carries still means a car not in the catalogue;
  * - the document's model year must fall inside the years of that car in the family. A 2020 Corolla manual is
  *   never put on the 2000 Corolla;
  * - families still left must be one generation (Roomy 2WD and 4WD); otherwise Roam can't tell which, and
- *   nothing is matched.
+ *   nothing is matched — but the families are returned as `close`, for the owner to pick one.
  */
 export function matchCatalogueFamily(
   families: CatalogueFamily[],
@@ -612,31 +700,59 @@ export function matchCatalogueFamily(
   /** The first-edition date: the cars it speaks for were built from then. Beats the model year when known. */
   builtFrom: { year: number; month: number | null } | null = null,
 ): CatalogueMatch {
-  const none = (problem: CatalogueMatch["problem"]): CatalogueMatch => ({ family: null, families: [], problem, run: null });
+  const none = (problem: CatalogueMatch["problem"]): CatalogueMatch => ({ family: null, families: [], problem, run: null, close: [] });
   const wantedMake = flat(make);
-  const wantedModel = flatModel(model);
-  if (!wantedMake || !wantedModel) return none("not_in_catalogue");
+  // The exact name is what step 1 compares: a model that is only body words (live: Aixam "Coupe", "Crossover") is
+  // still a name, and the body-word-free core is empty for it, so the guard must never be the core (BU-ENG-16).
+  const exactModel = flatModel(model);
+  const wantedModel = modelCore(model);
+  if (!wantedMake || !exactModel) return none("not_in_catalogue");
 
-  // Make and model, word for word. The years kept are those of the cars that matched, not the whole family's.
-  let rows: Array<{ family: CatalogueFamily; years: Span[] }> = [];
-  for (const family of families) {
-    // Each catalogue car with its OWN years. The family-wide years also hold its sister cars (the 4WD family's
-    // Tank runs to 2022), so they are used only for a family that lists no cars.
-    const candidates = family.cars?.length
-      ? family.cars.map((car) => ({ ...car, years: car.years ?? family.years }))
-      : [{ make: family.make, model: family.model, years: family.years }];
-    const hits = candidates.filter((car) => flat(car.make) === wantedMake && flatModel(car.model) === wantedModel);
-    if (hits.length) rows.push({ family, years: hits.flatMap((car) => car.years ?? []) });
-  }
-  if (!rows.length) return none("not_in_catalogue");
+  const carsOf = (family: CatalogueFamily) =>
+    family.cars?.length ? family.cars : [{ make: family.make, model: family.model, chassis_code: null, years: family.years }];
 
-  // Chassis codes printed in the document.
+  // Make and model, word for word. The exact name wins; the body words are only left out when no car has the
+  // exact name, because the catalogue keeps some body words as separate cars (Suzuki Every / Every Wagon, Mazda
+  // Flair / Flair Wagon / Flair Crossover): a "Suzuki Every Wagon" book is never put on the Every van. The years kept
+  // are those of the cars that matched, not the whole family's.
+  const byName = (same: (carModel: string | null | undefined) => boolean) => {
+    const out: Array<{ family: CatalogueFamily; years: Span[] }> = [];
+    for (const family of families) {
+      // Each catalogue car with its OWN years. The family-wide years also hold its sister cars (the 4WD family's
+      // Tank runs to 2022), so they are used only for a family that lists no cars.
+      const hits = carsOf(family).filter((car) => flat(car.make) === wantedMake && same(car.model));
+      if (hits.length) out.push({ family, years: hits.flatMap((car) => car.years ?? family.years) });
+    }
+    return out;
+  };
+  let rows = byName((carModel) => flatModel(carModel) === exactModel);
+  // Then the book's name without its body words against the catalogue's own names ("Every Van" → the "Every"),
+  // and only then both names without them ("Probox Van & Wagon" → "Probox"). Both need a core: a name made only of
+  // body words has none, and an empty core must never match every other such name.
+  if (!rows.length && wantedModel) rows = byName((carModel) => flatModel(carModel) === wantedModel);
+  if (!rows.length && wantedModel) rows = byName((carModel) => modelCore(carModel) === wantedModel);
+
+  // The chassis codes the document prints settle the family too: a family whose car carries one of those codes is
+  // the document's car even when its model name is Toyota's other name for it (Probox wagon / Succeed). The code
+  // must be the car's own, whole, and the car must be the book's make; a different model's codes are not its own.
   const docCodes = modelCodes.flatMap((code) => codeWords(code));
   if (docCodes.length) {
-    const agree = rows.filter((row) => codeWords(row.family.label).some((fc) => docCodes.some((dc) => sameCode(fc, dc))));
-    // Families whose label carries no code can't be told apart by code; families with a different code are dropped.
-    rows = agree.length ? agree : rows.filter((row) => !codeWords(row.family.label).length);
-    if (!rows.length) return none("not_in_catalogue");
+    for (const family of families) {
+      if (rows.some((row) => row.family.platform_id === family.platform_id)) continue;
+      const hits = carsOf(family).filter(
+        (car) => flat(car.make) === wantedMake && codeWords(car.chassis_code).some((code) => docCodes.includes(code)),
+      );
+      if (hits.length) rows.push({ family, years: hits.flatMap((car) => car.years ?? family.years) });
+    }
+  }
+  if (!rows.length) return { ...none("not_in_catalogue"), close: closeFamilies(families, make, model, modelCodes) };
+
+  // Chassis codes printed in the document: keep only the families that carry one. Families whose label carries no
+  // code can't be told apart by code; families with a different code are dropped.
+  if (docCodes.length) {
+    const agree = rows.filter((row) => familyCodes(row.family).some((fc) => docCodes.some((dc) => sameCode(fc, dc))));
+    rows = agree.length ? agree : rows.filter((row) => !familyCodes(row.family).length);
+    if (!rows.length) return { ...none("not_in_catalogue"), close: closeFamilies(families, make, model, modelCodes) };
   }
 
   // When the cars were built: the first-edition month when the book prints it, else the model year. Only the
@@ -646,15 +762,19 @@ export function matchCatalogueFamily(
     rows = rows
       .map((row) => ({ ...row, years: row.years.filter((span) => spanHolds(span, at)) }))
       .filter((row) => row.years.length);
-    if (!rows.length) return none("not_in_catalogue");
+    if (!rows.length) return { ...none("not_in_catalogue"), close: closeFamilies(families, make, model, modelCodes) };
   } else if (modelYear != null) {
     rows = rows
       .map((row) => ({ ...row, years: row.years.filter((span) => covers([span], modelYear)) }))
       .filter((row) => row.years.length);
-    if (!rows.length) return none("not_in_catalogue");
+    if (!rows.length) return { ...none("not_in_catalogue"), close: closeFamilies(families, make, model, modelCodes) };
   }
 
-  if (rows.length > 1 && !shareAYear(rows.map((row) => row.years))) return none("several_generations");
+  if (rows.length > 1 && !shareAYear(rows.map((row) => row.years))) {
+    // The document's own name is the catalogue's, but more than one generation of it could be meant: the owner
+    // picks one. These are the generations, not near misses.
+    return { ...none("several_generations"), close: rows.map((row) => row.family) };
+  }
 
   const winners = rows.map((row) => row.family)
     .sort((a, b) => String(a.label ?? a.name).localeCompare(String(b.label ?? b.name)));
@@ -664,7 +784,51 @@ export function matchCatalogueFamily(
     families: winners,
     problem: null,
     run: kept.length || builtFrom ? runOf(kept, builtFrom) : null,
+    close: [],
   };
+}
+
+/**
+ * The nearest families to a book Roam could not place (BU-ENG-06), offered as picks in the upload row: same maker,
+ * and either the model's own name (a Probox book for "Probox Van & Wagon") or a printed chassis code the family's
+ * cars carry (NCP58G under Succeed). Never a different maker, and never a match by itself: the owner picks one.
+ */
+function closeFamilies(
+  families: CatalogueFamily[],
+  make: string | null,
+  model: string | null,
+  modelCodes: string[],
+): CatalogueFamily[] {
+  const wantedMake = flat(make);
+  if (!wantedMake) return [];
+  // The exact name scores too: a model that is only a body word ("Coupe") has no core to compare (BU-ENG-16).
+  const exactModel = flatModel(model);
+  const wantedModel = modelCore(model);
+  const wantedWords = new Set(wantedModel.split(" ").filter(Boolean));
+  const docCodes = modelCodes.flatMap((code) => codeWords(code));
+  const scored: Array<{ family: CatalogueFamily; score: number }> = [];
+  for (const family of families) {
+    const cars = family.cars?.length ? family.cars : [{ make: family.make, model: family.model, chassis_code: null, years: family.years }];
+    const codes = familyCodes(family);
+    let best = 0;
+    for (const car of cars) {
+      if (flat(car.make) !== wantedMake) continue;
+      const carModel = modelCore(car.model);
+      const carWords = new Set(carModel.split(" ").filter(Boolean));
+      // Every word of the shorter model name is in the longer one ("probox" ⊂ "probox van wagon").
+      const sharesWords = wantedWords.size > 0 && carWords.size > 0 &&
+        ([...carWords].every((word) => wantedWords.has(word)) || [...wantedWords].every((word) => carWords.has(word)));
+      const sharesCode = docCodes.some((code) => codes.includes(code));
+      const score = (exactModel && flatModel(car.model) === exactModel ? 3 : 0) +
+        (wantedModel && carModel === wantedModel ? 3 : 0) + (sharesWords ? 2 : 0) + (sharesCode ? 1 : 0);
+      if (score > best) best = score;
+    }
+    if (best) scored.push({ family, score: best });
+  }
+  return scored
+    .sort((a, b) => b.score - a.score || String(a.family.label ?? a.family.name).localeCompare(String(b.family.label ?? b.family.name)))
+    .slice(0, 6)
+    .map((row) => row.family);
 }
 
 /**

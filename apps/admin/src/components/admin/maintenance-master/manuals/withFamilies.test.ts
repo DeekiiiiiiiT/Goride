@@ -73,7 +73,7 @@ describe("builtRunLabel", () => {
 
 describe("realWordCount", () => {
   it("page codes and stray marks are not words (the Roomy book's text layer)", async () => {
-    const { realWordCount } = await import("./UploadManualDialog");
+    const { realWordCount } = await import("./identifyFile");
     expect(realWordCount("n n l l KBTH040101 KBPA030001 4 7 1 2 9 11 ⎯ ⎯")).toBe(0);
     expect(realWordCount("はじめに ルーミー")).toBe(8);
     expect(realWordCount("Engine oil capacity 3.0 L, with filter.")).toBe(5);

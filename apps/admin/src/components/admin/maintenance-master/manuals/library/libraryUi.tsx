@@ -59,9 +59,13 @@ const CHIP: Record<ChipTone, string> = {
   white: "bg-[#ffffff]/90 text-[#484556] shadow-sm",
 };
 
-export function Chip({ tone, icon, children, pulse }: { tone: ChipTone; icon?: string; children: ReactNode; pulse?: boolean }) {
+/**
+ * A pill. Its height is a minimum, so a chip that has to say more (a book for two engines, BU-ENG-08) wraps onto a
+ * second line instead of running past the row's buttons; a one-line chip is 28px as before.
+ */
+export function Chip({ tone, icon, children, pulse, className = "" }: { tone: ChipTone; icon?: string; children: ReactNode; pulse?: boolean; className?: string }) {
   return (
-    <span className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold ${CHIP[tone]}`}>
+    <span className={`inline-flex min-h-[28px] items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ${CHIP[tone]} ${className}`}>
       {pulse ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" /> : null}
       {icon ? <LIcon name={icon} className="text-[15px]" /> : null}
       {children}

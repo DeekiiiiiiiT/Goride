@@ -148,6 +148,17 @@ export function MaintenanceMasterPage() {
     void reload();
   }, [reload]);
 
+  /** Only the car picker list, after a car is added from the manual upload window (BU-ENG-06). */
+  const reloadCatalog = useCallback(async () => {
+    if (!token) return;
+    try {
+      const list = await listVehicleCatalogPicker(token);
+      setCatalog(list.items);
+    } catch {
+      // The list stays as it was; the owner can reopen the page.
+    }
+  }, [token]);
+
   const partRulesByComponent = useMemo(() => {
     const map = new Map<string, MaintenanceRule>();
     for (const r of rules) {
@@ -394,6 +405,7 @@ export function MaintenanceMasterPage() {
           uploadRequest={manualUploadRequest}
           onCountChanged={setManualCount}
           onRulesChanged={() => void reload()}
+          onCatalogChanged={() => void reloadCatalog()}
         />
       ) : null}
 

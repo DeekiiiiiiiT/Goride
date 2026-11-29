@@ -34,6 +34,7 @@ import {
 } from "../../../data/vehicleEngineOptions";
 import { EngineCatalogSelect } from "./EngineCatalogSelect";
 import { VehicleModelCombobox } from "./VehicleModelCombobox";
+import { BookMark, type BookFieldMark, type BookFillView } from "./BookFieldMark";
 
 /** DB allows 1900–2100; list next model year through 1900, newest first. */
 function standardModelYearRange(): number[] {
@@ -437,7 +438,12 @@ function optMonth(s: string): number | null {
   return Number.isFinite(n) && n >= 1 && n <= 12 ? n : null;
 }
 
-function toCreatePayload(form: FormState): VehicleCatalogCreatePayload {
+/** Provenance the Add vehicle form does not show: the book's own market proof (BU-ENG-20). */
+export type CatalogCreateExtras = Partial<
+  Pick<VehicleCatalogRecord, "market" | "market_source" | "market_evidence">
+>;
+
+function toCreatePayload(form: FormState, extras: CatalogCreateExtras = {}): VehicleCatalogCreatePayload {
   const ps = parseInt(form.production_start_year, 10);
   const peStr = form.production_end_year.trim();
   const pe = peStr === "" ? null : parseInt(peStr, 10);
@@ -452,6 +458,9 @@ function toCreatePayload(form: FormState): VehicleCatalogCreatePayload {
   const assign = (k: keyof VehicleCatalogRecord, v: unknown) => {
     if (v !== undefined && v !== null) (base as Record<string, unknown>)[k as string] = v;
   };
+  for (const key of ["market", "market_source", "market_evidence"] as const) {
+    assign(key, extras[key] != null && String(extras[key]).trim() !== "" ? String(extras[key]).trim() : null);
+  }
   assign("trim_series", form.trim_series.trim() || null);
   assign("generation", form.generation.trim() || null);
   assign("full_model_code", form.full_model_code.trim() || null);
@@ -606,6 +615,13 @@ export type VehicleCatalogEditDialogProps = {
   update: (key: keyof FormState) => (value: string) => void;
   saving: boolean;
   onSave: () => void;
+  /** Set when the form was opened from a book row: what came from the book, and which fields (BU-ENG-20). */
+  bookFill?: BookFillView | null;
+  /** A book whose 型式 table prints several variants: the owner picks one; never merged. */
+  onChooseBookVariant?: (id: string) => void;
+  /** The badge-twin copy is opt-in, off by default. */
+  sisterOn?: boolean;
+  onSisterChange?: (on: boolean) => void;
 };
 
 export function VehicleCatalogEditDialog({
@@ -617,6 +633,10 @@ export function VehicleCatalogEditDialog({
   update,
   saving,
   onSave,
+  bookFill,
+  onChooseBookVariant,
+  sisterOn,
+  onSisterChange,
 }: VehicleCatalogEditDialogProps) {
   const standardModelYears = useMemo(() => standardModelYearRange(), []);
   const startYearDropdownYears = useMemo(
@@ -636,6 +656,81 @@ export function VehicleCatalogEditDialog({
             {editingId ? "Edit vehicle" : "Add vehicle"}
           </DialogTitle>
         </DialogHeader>
+
+        {bookFill ? (
+          <div
+            className="shrink-0 space-y-2 border-b border-[#e3dfff] bg-[#f7f3ff] px-5 py-3 sm:px-8"
+            data-testid="vehicle-catalog-book-fill"
+          >
+            <p className="text-sm leading-relaxed text-slate-800">
+              <span className="font-semibold">Filled from “{bookFill.title}”</span>
+              {bookFill.pageLabel ? <span className="text-slate-600"> · {bookFill.pageLabel}</span> : null}
+              <span className="text-slate-600"> — check it, change anything, then press Create.</span>
+            </p>
+            {bookFill.marketLabel ? (
+              <p className="text-xs leading-relaxed text-slate-600">
+                {bookFill.marketLabel}
+                {bookFill.evidence ? ` · ${bookFill.evidence}` : ""}
+              </p>
+            ) : null}
+            {bookFill.familyLabel ? (
+              <p className="text-xs leading-relaxed text-slate-600">
+                Family: <span className="font-semibold">{bookFill.familyLabel}</span> — the new car sits beside its
+                badge twin.
+              </p>
+            ) : null}
+            {bookFill.choices.length ? (
+              <div className="space-y-1.5">
+                <p className="text-xs font-semibold text-slate-700">
+                  This book prints more than one variant. Pick the one this car is — they are never merged.
+                </p>
+                {Array.from(new Set(bookFill.choices.map((choice) => choice.group))).map((group) => (
+                  <div key={group} className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{group}</span>
+                    {bookFill.choices
+                      .filter((choice) => choice.group === group)
+                      .map((choice) => (
+                        <button
+                          key={choice.id}
+                          type="button"
+                          aria-pressed={bookFill.chosen.includes(choice.id)}
+                          onClick={() => onChooseBookVariant?.(choice.id)}
+                          className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold transition ${
+                            bookFill.chosen.includes(choice.id)
+                              ? "border-[#6d4aff] bg-[#ede9fe] text-[#5427e6]"
+                              : "border-slate-200 bg-white text-slate-700 hover:border-[#6d4aff]"
+                          }`}
+                        >
+                          {choice.label}
+                        </button>
+                      ))}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {bookFill.sister ? (
+              <label className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
+                <input
+                  type="checkbox"
+                  checked={Boolean(sisterOn)}
+                  onChange={(event) => onSisterChange?.(event.target.checked)}
+                  className="mt-0.5 h-4 w-4"
+                />
+                <span className="text-xs leading-relaxed text-slate-700">
+                  Copy the {bookFill.sister.count} fields the book doesn't print from{" "}
+                  <span className="font-semibold">{bookFill.sister.label}</span>. Off by default; your edits stay
+                  yours.
+                </span>
+              </label>
+            ) : null}
+            {bookFill.sister && sisterOn ? (
+              <p className="text-xs leading-relaxed text-slate-600">
+                The fields marked <span className="font-semibold">copied</span> come from{" "}
+                {bookFill.sister.label}; change any of them before Create.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-8 sm:py-5">
           <Tabs defaultValue="identity" className="w-full">
@@ -726,7 +821,12 @@ export function VehicleCatalogEditDialog({
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-4">
                   <div className="space-y-1.5 sm:col-span-2">
-                    <LabelWithHint label="Vehicle class" hint="Car or motorcycle — controls catalog identity, facets, and which specs apply." required />
+                    <LabelWithHint
+                      label="Vehicle class"
+                      hint="Car or motorcycle — controls catalog identity, facets, and which specs apply."
+                      required
+                      bookMark={bookFill?.marks.vehicle_class}
+                    />
                     <Select
                       value={form.vehicle_class}
                       onValueChange={(v) =>
@@ -747,7 +847,12 @@ export function VehicleCatalogEditDialog({
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <LabelWithHint label="Make" hint={IDENTIFICATION_FIELD_HINTS.make} required />
+                    <LabelWithHint
+                      label="Make"
+                      hint={IDENTIFICATION_FIELD_HINTS.make}
+                      required
+                      bookMark={bookFill?.marks.makeSelection}
+                    />
                     <Select
                       value={form.makeSelection}
                       onValueChange={(v) =>
@@ -780,6 +885,7 @@ export function VehicleCatalogEditDialog({
                         hint={IDENTIFICATION_FIELD_HINTS.model}
                         required
                         htmlFor="vehicle-catalog-model"
+                        bookMark={bookFill?.marks.model}
                       />
                       <VehicleModelCombobox
                         id="vehicle-catalog-model"
@@ -793,7 +899,10 @@ export function VehicleCatalogEditDialog({
                   {form.makeSelection === "Other" && (
                     <>
                       <div className="space-y-1.5 sm:col-span-2">
+                        <div className="flex items-center gap-1">
                         <Label className="text-xs font-medium text-slate-700">Custom make *</Label>
+                        <BookMark mark={bookFill?.marks.makeOther} />
+                      </div>
                         <Input
                           value={form.makeOther}
                           onChange={(e) => setForm((f) => ({ ...f, makeOther: e.target.value }))}
@@ -803,7 +912,12 @@ export function VehicleCatalogEditDialog({
                         />
                       </div>
                       <div className="space-y-1.5 sm:col-span-2">
-                        <LabelWithHint label="Model" hint={IDENTIFICATION_FIELD_HINTS.model} required />
+                        <LabelWithHint
+                          label="Model"
+                          hint={IDENTIFICATION_FIELD_HINTS.model}
+                          required
+                          bookMark={bookFill?.marks.model}
+                        />
                         <Input
                           value={form.model}
                           onChange={(e) => setForm((f) => ({ ...f, model: e.target.value }))}
@@ -821,6 +935,7 @@ export function VehicleCatalogEditDialog({
                     value={form.full_model_code}
                     onChange={update("full_model_code")}
                     placeholder="e.g. DBA-M900A-GBME"
+                    bookMark={bookFill?.marks.full_model_code}
                   />
                   <FieldWithHint
                     label="Chassis Code"
@@ -828,6 +943,7 @@ export function VehicleCatalogEditDialog({
                     value={form.chassis_code}
                     onChange={update("chassis_code")}
                     placeholder="e.g. M900A"
+                    bookMark={bookFill?.marks.chassis_code}
                   />
                   <FieldWithHint
                     label="Trim"
@@ -856,6 +972,7 @@ export function VehicleCatalogEditDialog({
                     value={form.generation}
                     onChange={update("generation")}
                     placeholder="e.g. Mk2"
+                    bookMark={bookFill?.marks.generation}
                   />
                   <div className="space-y-1.5 sm:col-span-2">
                     <div className="flex items-center gap-1">
@@ -893,6 +1010,7 @@ export function VehicleCatalogEditDialog({
                   label="Production start year"
                   hint={PRODUCTION_LIFECYCLE_FIELD_HINTS.productionStartYear}
                   required
+                  bookMark={bookFill?.marks.production_start_year}
                 />
                 <Select
                   value={form.production_start_year}
@@ -914,6 +1032,7 @@ export function VehicleCatalogEditDialog({
                 <LabelWithHint
                   label="Production start month"
                   hint={PRODUCTION_LIFECYCLE_FIELD_HINTS.productionStartMonth}
+                  bookMark={bookFill?.marks.production_start_month}
                 />
                 <Select
                   value={form.production_start_month || "__none__"}
@@ -937,6 +1056,7 @@ export function VehicleCatalogEditDialog({
                 <LabelWithHint
                   label="Production end year (empty = ongoing)"
                   hint={PRODUCTION_LIFECYCLE_FIELD_HINTS.productionEndYear}
+                  bookMark={bookFill?.marks.production_end_year}
                 />
                 <Select
                   value={form.production_end_year === "" ? "__ongoing__" : form.production_end_year}
@@ -965,6 +1085,7 @@ export function VehicleCatalogEditDialog({
                 <LabelWithHint
                   label="Production end month"
                   hint={PRODUCTION_LIFECYCLE_FIELD_HINTS.productionEndMonth}
+                  bookMark={bookFill?.marks.production_end_month}
                 />
                 <Select
                   value={form.production_end_month || "__none__"}
@@ -1055,6 +1176,7 @@ export function VehicleCatalogEditDialog({
                 value={form.engine_code}
                 onChange={update("engine_code")}
                 placeholder="e.g. 1KR-FE"
+                bookMark={bookFill?.marks.engine_code}
               />
               <FieldWithHint
                 label="Engine type"
@@ -1069,6 +1191,7 @@ export function VehicleCatalogEditDialog({
                 value={form.engine_displacement_l}
                 onChange={update("engine_displacement_l")}
                 placeholder="e.g. 1.5"
+                bookMark={bookFill?.marks.engine_displacement_l}
               />
               <FieldWithHint
                 label="Engine displacement cc"
@@ -1110,6 +1233,7 @@ export function VehicleCatalogEditDialog({
                 onChange={(v) => setForm((f) => ({ ...f, transmission: v }))}
                 options={VEHICLE_TRANSMISSION_OPTIONS}
                 placeholder="Select a Transmission"
+                bookMark={bookFill?.marks.transmission}
               />
               <EngineCatalogSelect
                 label="Drivetrain"
@@ -1118,6 +1242,7 @@ export function VehicleCatalogEditDialog({
                 onChange={(v) => setForm((f) => ({ ...f, drivetrain: v }))}
                 options={VEHICLE_DRIVETRAIN_OPTIONS}
                 placeholder="Select a Drivetrain"
+                bookMark={bookFill?.marks.drivetrain}
               />
             </div>
           </TabsContent>
@@ -1134,6 +1259,7 @@ export function VehicleCatalogEditDialog({
                 value={form.fuel_category}
                 onChange={update("fuel_category")}
                 placeholder="e.g. Gas, Hybrid"
+                bookMark={bookFill?.marks.fuel_category}
               />
               <EngineCatalogSelect
                 label="Fuel type"
@@ -1142,6 +1268,7 @@ export function VehicleCatalogEditDialog({
                 onChange={(v) => setForm((f) => ({ ...f, fuel_type: v }))}
                 options={VEHICLE_FUEL_TYPE_OPTIONS}
                 placeholder="Select a Fuel"
+                bookMark={bookFill?.marks.fuel_type}
               />
               <FieldWithHint
                 label="Fuel grade"
@@ -1365,11 +1492,13 @@ function LabelWithHint({
   hint,
   required,
   htmlFor,
+  bookMark,
 }: {
   label: string;
   hint: string;
   required?: boolean;
   htmlFor?: string;
+  bookMark?: BookFieldMark | null;
 }) {
   return (
     <div className="flex items-center gap-1">
@@ -1378,6 +1507,7 @@ function LabelWithHint({
         {required ? <span className="text-red-500"> *</span> : null}
       </Label>
       <HintIcon label={label} hint={hint} />
+      <BookMark mark={bookMark} />
     </div>
   );
 }
@@ -1389,6 +1519,7 @@ function FieldWithHint({
   onChange,
   type = "text",
   placeholder,
+  bookMark,
 }: {
   label: string;
   hint: string;
@@ -1396,12 +1527,14 @@ function FieldWithHint({
   onChange: (v: string) => void;
   type?: string;
   placeholder?: string;
+  bookMark?: BookFieldMark | null;
 }) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-1">
         <Label className="text-xs font-medium text-slate-700">{label}</Label>
         <HintIcon label={label} hint={hint} />
+        <BookMark mark={bookMark} />
       </div>
       <Input
         value={value}

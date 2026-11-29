@@ -13,9 +13,9 @@ import { CheckNumbersPage } from "./CheckNumbersPage";
 import { ManualDocumentPage } from "./ManualDocumentPage";
 import { ManualMakerPage } from "./ManualMakerPage";
 import { ManualModelPage, fitsText } from "./ManualModelPage";
-import { getLibrary, getVerificationSummary, listModelFamilies, type LibraryResponse, type ModelFamilyRow } from "./manualsApi";
+import { getLibrary, listModelFamilies, type LibraryResponse, type ModelFamilyRow } from "./manualsApi";
 import { dateText } from "./manualsUi";
-import { UploadManualDialog } from "./UploadManualDialog";
+import { AddManualsDialog } from "./batch/AddManualsDialog";
 import { CoverageBar } from "./library/Coverage";
 import { coverageOf, docYear, groupLibrary, periodLabel, statusCounts, type LibDoc, type LibModel } from "./library/libraryModel";
 import {
@@ -60,6 +60,8 @@ type Props = {
   uploadRequest?: { platformId: string; name: string; at: number } | null;
   onCountChanged: (modelsWithManual: number) => void;
   onRulesChanged: () => void;
+  /** A car was added from the upload window: the catalogue list is reloaded. */
+  onCatalogChanged?: () => void;
 };
 
 type StatusFilter = "all" | "waiting_check" | "reading" | "checked";
@@ -79,7 +81,7 @@ function coverOf(m: LibModel, d: LibDoc) {
   };
 }
 
-export function ManualsTab({ token, rules, categories, canEdit, canApprove, uploadRequest, onCountChanged, onRulesChanged }: Props) {
+export function ManualsTab({ token, catalog, rules, categories, canEdit, canApprove, uploadRequest, onCountChanged, onRulesChanged, onCatalogChanged }: Props) {
   const [view, setView] = useState<View>({ kind: "list" });
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
@@ -91,13 +93,13 @@ export function ManualsTab({ token, rules, categories, canEdit, canApprove, uplo
   const [error, setError] = useState("");
   const [upload, setUpload] = useState<{ platformId: string; name: string } | null | "free">(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  // After a bulk upload: "4 documents added. Roam is reading them now." (S7), until the owner closes it.
+  const [added, setAdded] = useState(0);
   const [status, setStatus] = useState<StatusFilter>("all");
   const [kind, setKind] = useState<KindFilter>("all");
   const [sort, setSort] = useState<MakerSort>("models");
   const [letter, setLetter] = useState("");
   const [makerLimit, setMakerLimit] = useState(20);
-  // The catalogue is placeholder data until a maker's manual stands behind it: how much is verified so far.
-  const [verified, setVerified] = useState<{ models_total: number; models_verified: number; versions_total: number; versions_verified: number; versions_with_note?: number } | null>(null);
 
   const loadCounts = useCallback(async () => {
     try {
@@ -106,7 +108,6 @@ export function ManualsTab({ token, rules, categories, canEdit, canApprove, uplo
         listModelFamilies(token, { hasManual: "false" }),
         getLibrary(token).catch(() => null),
       ]);
-      void getVerificationSummary(token).then(setVerified).catch(() => setVerified(null));
       setWithManual(a.items);
       setWithoutCount(b.total);
       setLibrary(lib);
@@ -187,18 +188,53 @@ export function ManualsTab({ token, rules, categories, canEdit, canApprove, uplo
   };
 
   const dialog = (
-    <UploadManualDialog
-      open={upload !== null}
-      token={token}
-      preset={upload && upload !== "free" ? upload : null}
-      onClose={() => setUpload(null)}
-      onUploaded={(_id, platformId) => {
-        setUpload(null);
-        const owner = allModels.find((m) => m.families.some((f) => f.platform_id === platformId));
-        setView({ kind: "model", model: owner ? modelRefOf(owner) : { key: platformId, name: "", platformIds: [platformId] } });
-        changed();
-      }}
-    />
+    <>
+      <AddManualsDialog
+        open={upload !== null}
+        token={token}
+        catalog={catalog}
+        preset={upload && upload !== "free" ? upload : null}
+        onClose={() => setUpload(null)}
+        onDone={(count) => {
+          setUpload(null);
+          setAdded(count);
+          changed();
+        }}
+        onCatalogChanged={onCatalogChanged}
+      />
+      {added ? (
+        <div
+          className="fixed bottom-6 right-6 z-40 flex items-center gap-3 rounded-3xl border border-[#bbf7d0] bg-[#ffffff]/95 py-3 pl-4 pr-3 text-[#1a1837] shadow-[0_20px_40px_-12px_rgba(16,185,129,0.45)] backdrop-blur-xl"
+          role="status"
+          data-testid="mlib-added-toast"
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#dcfce7] text-[#047857]">
+            <LIcon name="check" className="text-[22px]" />
+          </span>
+          <span className="text-[14px]">
+            <span className="block font-semibold">
+              {added} document{added === 1 ? "" : "s"} added
+            </span>
+            <span className="block text-[#484556]">Roam is reading {added === 1 ? "it" : "them"} now.</span>
+          </span>
+          <button
+            type="button"
+            className={BTN_GLASS}
+            onClick={() => {
+              setAdded(0);
+              setStatus("reading");
+              setView({ kind: "list" });
+            }}
+          >
+            See them
+            <LIcon name="arrow_forward" className="text-[18px]" />
+          </button>
+          <button type="button" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#f6f2ff]" aria-label="Close message" onClick={() => setAdded(0)}>
+            <LIcon name="close" className="text-[18px]" />
+          </button>
+        </div>
+      ) : null}
+    </>
   );
 
   const makeOfRef = (ref: ModelRef) => ref.name.split(" ")[0] || "";
@@ -350,120 +386,124 @@ export function ManualsTab({ token, rules, categories, canEdit, canApprove, uplo
 
   return (
     <LibraryCanvas testId="mm-manuals-tab">
-      {/* Hero */}
-      <section className={`${GLASS} relative flex flex-col items-center justify-between gap-8 overflow-hidden p-8 md:flex-row lg:p-10`}>
-        <div className="pointer-events-none absolute -bottom-20 -right-20 h-80 w-80 rounded-full bg-gradient-to-br from-[#6d4aff]/20 to-[#ff5fa2]/25 blur-2xl" />
-        <div className="relative z-10 max-w-xl space-y-4">
-          <h1 className={`${HEAD} text-[40px] font-extrabold leading-tight tracking-tight`}>Your car library</h1>
-          <p className={`text-[15px] leading-relaxed ${SOFT}`}>
+      {/* Header, how full the library is, and the four counts — one panel */}
+      <section className={`${GLASS} relative overflow-hidden px-6 py-5`} data-testid="mlib-fill">
+        <div className="pointer-events-none absolute -bottom-16 -right-16 h-48 w-48 rounded-full bg-gradient-to-br from-[#6d4aff]/20 to-[#ff5fa2]/25 blur-2xl" />
+        <div className="relative z-10 flex items-center justify-between gap-6">
+        <div className="min-w-0">
+          <h1 className={`${HEAD} text-[26px] font-extrabold leading-tight tracking-tight`}>Your car library</h1>
+          <p className={`mt-1 text-[14px] ${SOFT}`}>
             Every car maker and model in your catalogue. Add an owner&apos;s manual or maintenance note once, and every car of that model uses it.
           </p>
-          {canEdit ? (
-            <button type="button" className={BTN_MAIN} onClick={() => setUpload("free")} data-testid="mlib-add">
-              <LIcon name="add_circle" className="text-[20px]" />
-              Add a document
-            </button>
-          ) : null}
         </div>
-        <div className="relative z-10 hidden w-[300px] space-y-3 rounded-3xl bg-[#ffffff]/60 p-4 shadow-sm md:block" aria-hidden="true">
-          {[
-            ["#ff5f6d", "#4776e6", "#11998e", "", "#ff5fa2"],
-            ["#38bdf8", "", "#8e54e9", "#ffc371", ""],
-          ].map((row, r) => (
-            <div key={r} className="flex items-end gap-1.5 border-b-4 border-[#ffffff]/80 pb-0.5">
-              {row.map((c, i) => (
-                <span
-                  key={i}
-                  className={`w-7 rounded-t-md ${c ? "" : "border border-dashed border-[#c4b5fd] bg-[#faf5ff]"}`}
-                  style={{ height: [60, 76, 52, 70, 64][i], ...(c ? { backgroundImage: `linear-gradient(180deg, ${c}, ${c}aa)` } : {}) }}
-                />
-              ))}
-            </div>
-          ))}
+        {/* A small bookshelf: skinny upright books, a few gaps still waiting for a document */}
+        <div className="hidden w-[210px] shrink-0 rounded-xl bg-[#ffffff]/60 px-3 pt-3 shadow-sm md:block" aria-hidden="true">
+          <div className="flex items-end justify-between border-b-[3px] border-[#d8cffd]">
+            {(
+              [
+                ["#ff5f6d", 40], ["#4776e6", 48], ["#11998e", 36], ["", 42], ["#ff5fa2", 46], ["#ffc371", 34],
+                ["#8e54e9", 44], ["", 38], ["#38bdf8", 48], ["#ff5f6d", 36], ["#11998e", 42], ["", 46],
+              ] as const
+            ).map(([c, h], i) => (
+              <span
+                key={i}
+                className={`relative w-3 rounded-t-[3px] ${c ? "" : "border border-b-0 border-dashed border-[#c4b5fd] bg-[#faf5ff]"}`}
+                style={{ height: h, ...(c ? { backgroundImage: `linear-gradient(180deg, ${c}, ${c}bb)` } : {}) }}
+              >
+                {c ? <span className="absolute inset-x-0 top-[22%] h-[3px] bg-[#ffffff]/70" /> : null}
+              </span>
+            ))}
+          </div>
         </div>
-      </section>
+        </div>
 
-      {/* How full the library is */}
-      {totals ? (
-        <section className={`${GLASS_SOFT} p-5`} data-testid="mlib-fill">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className={`${HEAD} flex items-center gap-2 text-[18px] font-bold`}>
-              <LIcon name="local_library" className="text-[22px] text-[#6d4aff]" fill />
-              {totals.models_with_document} of {totals.models.toLocaleString("en-US")} models have a document
-            </p>
-            <div className={`flex flex-wrap gap-4 text-[13px] font-semibold ${SOFT}`}>
-              <span>{totals.makers} makers</span>
-              <span>{totals.models.toLocaleString("en-US")} models</span>
-              <Chip tone="violet">{totals.documents} documents</Chip>
+        <div className="relative z-10 mt-5 border-t border-[#ede9fe] pt-5">
+        {totals ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className={`${HEAD} flex items-center gap-2 text-[18px] font-bold`}>
+                <LIcon name="local_library" className="text-[22px] text-[#6d4aff]" fill />
+                {totals.models_with_document} of {totals.models.toLocaleString("en-US")} models have a document
+              </p>
+              <div className={`flex flex-wrap gap-4 text-[13px] font-semibold ${SOFT}`}>
+                <span>{totals.makers} makers</span>
+                <span>{totals.models.toLocaleString("en-US")} models</span>
+              </div>
+            </div>
+            <div className="mt-3 h-2.5 overflow-hidden rounded-full border border-dashed border-[#c4b5fd] bg-[#faf5ff]">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#6d4aff] to-[#a855f7]"
+                style={{ width: `${Math.max(1, (totals.models_with_document / Math.max(1, totals.models)) * 100)}%` }}
+              />
+            </div>
+          </>
+        ) : null}
+
+        <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 ${totals ? "mt-4" : ""}`} data-testid="mlib-stats">
+          <div className="flex min-w-0 items-center gap-3 rounded-2xl bg-[#faf5ff] p-3">
+            <IconBlob icon="menu_book" from="#6d4aff" to="#8127cf" />
+            <div className="min-w-0">
+              <p className={`${HEAD} text-[16px] font-extrabold`}>
+                {allModels.length} model{allModels.length === 1 ? "" : "s"} <span className={`text-[13px] font-semibold ${SOFT}`}>with a document</span>
+              </p>
+              <p className={`truncate text-[12px] ${SOFT}`}>{allModels.map((m) => `${m.make} ${m.model}`).join(", ") || "None yet"}</p>
             </div>
           </div>
-          <div className="mt-3 h-2.5 overflow-hidden rounded-full border border-dashed border-[#c4b5fd] bg-[#faf5ff]">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-[#6d4aff] to-[#a855f7]"
-              style={{ width: `${Math.max(1, (totals.models_with_document / Math.max(1, totals.models)) * 100)}%` }}
-            />
-          </div>
-          {verified ? (
-            <p className="mt-3 flex flex-wrap items-center gap-2 text-[14px] font-semibold text-[#047857]" data-testid="mlib-verified">
-              <LIcon name="verified" className="text-[18px]" />
-              {verified.versions_verified.toLocaleString("en-US")} of {verified.versions_total.toLocaleString("en-US")} catalogue versions
-              ({verified.models_verified} of {verified.models_total.toLocaleString("en-US")} models) are verified by a maker&apos;s manual.
-              <span className={`font-normal ${SOFT}`}>The rest is placeholder data until a manual covers it.</span>
-            </p>
-          ) : null}
-          {verified?.versions_with_note != null ? (
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-[14px] font-semibold text-[#0153dc]" data-testid="mlib-noted">
-              <LIcon name="event_repeat" className="text-[18px]" />
-              {verified.versions_with_note.toLocaleString("en-US")} of {verified.versions_total.toLocaleString("en-US")} versions have a service
-              schedule from a maker&apos;s note.
-              <span className={`font-normal ${SOFT}`}>The rest use Roam&apos;s default rules.</span>
-            </p>
-          ) : null}
-        </section>
-      ) : null}
-
-      {/* Stat tiles */}
-      <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" data-testid="mlib-stats">
-        <div className={`${GLASS_SOFT} p-5`}>
-          <IconBlob icon="menu_book" from="#6d4aff" to="#8127cf" />
-          <p className={`${HEAD} mt-4 text-[22px] font-extrabold`}>
-            {allModels.length} model{allModels.length === 1 ? "" : "s"}
-          </p>
-          <p className={`text-[14px] font-semibold ${SOFT}`}>with a document</p>
-          <p className={`mt-2 truncate text-[13px] ${SOFT}`}>{allModels.map((m) => `${m.make} ${m.model}`).join(", ") || "None yet"}</p>
-        </div>
-        <button type="button" className={`${GLASS_SOFT} p-5 text-left`} onClick={() => setStatus("reading")}>
-          <IconBlob icon="sync" from="#3b82f6" to="#6366f1" spin={counts.reading > 0} />
-          <p className={`${HEAD} mt-4 text-[22px] font-extrabold`}>{counts.reading} being read</p>
-          <p className={`truncate text-[14px] font-semibold ${SOFT}`}>{reading ? reading.d.title : "Nothing being read"}</p>
-          {counts.reading ? (
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#e9e5ff]">
-              <div className="h-full w-2/3 animate-pulse rounded-full bg-gradient-to-r from-[#3b82f6] to-[#6366f1]" />
+          <button type="button" className="flex min-h-[44px] min-w-0 items-center gap-3 rounded-2xl bg-[#faf5ff] p-3 text-left hover:bg-[#f3ecff]" onClick={() => setStatus("reading")}>
+            <IconBlob icon="sync" from="#3b82f6" to="#6366f1" spin={counts.reading > 0} />
+            <div className="min-w-0">
+              <p className={`${HEAD} text-[16px] font-extrabold`}>{counts.reading} being read</p>
+              <p className={`truncate text-[12px] ${SOFT}`}>{reading ? reading.d.title : "Nothing being read"}</p>
             </div>
-          ) : null}
-        </button>
-        <div className={`${GLASS_SOFT} p-5 ${counts.waiting_check ? "shadow-[0_16px_32px_-8px_rgba(255,176,32,0.25)]" : ""}`}>
-          <div className="flex items-start justify-between gap-2">
+          </button>
+          <div className={`flex min-w-0 items-center gap-3 rounded-2xl p-3 ${counts.waiting_check ? "bg-[#fff3d6]" : "bg-[#faf5ff]"}`}>
             <IconBlob icon="priority_high" from="#ffb020" to="#f59e0b" />
+            <div className="min-w-0 flex-1">
+              <p className={`${HEAD} text-[16px] font-extrabold`}>{counts.waiting_check} waiting for you</p>
+              <p className={`truncate text-[12px] ${SOFT}`}>Check the numbers and approve</p>
+            </div>
             {counts.waiting_check ? (
               <button
                 type="button"
-                className="min-h-[36px] rounded-full bg-[#fff3d6] px-3 text-[12px] font-bold text-[#b45309] hover:bg-[#ffe8b0]"
+                className="min-h-[36px] shrink-0 rounded-full bg-[#ffffff] px-3 text-[12px] font-bold text-[#b45309] hover:bg-[#ffe8b0]"
                 onClick={() => setStatus("waiting_check")}
               >
                 Show them
               </button>
             ) : null}
           </div>
-          <p className={`${HEAD} mt-4 text-[22px] font-extrabold`}>{counts.waiting_check} waiting for you</p>
-          <p className={`mt-1 text-[13px] ${SOFT}`}>Check the numbers and approve</p>
+          <div className="flex min-w-0 items-center gap-3 rounded-2xl bg-[#faf5ff] p-3">
+            <IconBlob icon="verified_user" from="#a855f7" to="#c084fc" />
+            <div className="min-w-0">
+              <p className={`${HEAD} text-[16px] font-extrabold`}>{withoutCount.toLocaleString("en-US")} on Roam policy</p>
+              <p className={`truncate text-[12px] ${SOFT}`}>No document yet. Roam&apos;s own rule is used.</p>
+            </div>
+          </div>
         </div>
-        <div className={`${GLASS_SOFT} p-5`}>
-          <IconBlob icon="verified_user" from="#a855f7" to="#c084fc" />
-          <p className={`${HEAD} mt-4 text-[22px] font-extrabold`}>{withoutCount.toLocaleString("en-US")} on Roam policy</p>
-          <p className={`mt-1 text-[13px] ${SOFT}`}>No document yet. Roam&apos;s own rule is used.</p>
         </div>
       </section>
+
+      {/* A car the worker could not match to its books after 5 tries (BU-ENG-16): shown here, on the library. */}
+      {(library?.stalled_cars?.length ?? 0) > 0 ? (
+        <section className="rounded-2xl border border-[#fecaca] bg-[#fef2f2] p-4" data-testid="mlib-stalled-cars">
+          <p className={`${HEAD} flex items-center gap-2 text-[15px] font-bold text-[#b91c1c]`}>
+            <LIcon name="error" className="text-[20px]" fill />
+            {library?.stalled_cars?.length} car{library?.stalled_cars?.length === 1 ? "" : "s"} could not be matched to its books
+          </p>
+          <ul className="mt-2 space-y-1">
+            {(library?.stalled_cars ?? []).map((c) => (
+              <li key={c.car_id} className="text-[13px] text-[#7f1d1d]">
+                <span className="font-semibold">{c.label}</span>
+                {c.last_error ? ` — ${c.last_error}` : ""}
+                <span className={SOFT}> · {c.attempts} tries</span>
+              </li>
+            ))}
+          </ul>
+          <p className={`mt-2 text-[12px] ${SOFT}`}>
+            Roam tries again as soon as the car is edited in the catalogue. Nothing on the books changed.
+          </p>
+        </section>
+      ) : null}
 
       {/* Continue where you left off */}
       {continueRow.length && status === "all" && !query ? (

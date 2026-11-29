@@ -28,9 +28,17 @@ export function manualPagePdfKey(manualId: string, pageNo: number): string {
 }
 
 /** R2 and the file link both need their keys; without them an upload must not pretend it worked. */
+let storageEnabledForTests: boolean | null = null;
+
+/** Tests only (same shape as catalog_routes' setCatalogStorageDepsForTests): answer the switch without R2 secrets. */
+export function setManualStorageEnabledForTests(value: boolean | null): void {
+  storageEnabledForTests = value;
+}
+
 export function isManualStorageEnabled(
   env: (name: string) => string | undefined = (n) => Deno.env.get(n),
 ): boolean {
+  if (storageEnabledForTests != null) return storageEnabledForTests;
   return isR2PrivateLinksEnabled(env);
 }
 

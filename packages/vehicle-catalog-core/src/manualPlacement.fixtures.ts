@@ -35,3 +35,34 @@ export const ROOMY = [
   { id: "fe-4wd", label: "2020- · 4WD · 1KR-FE", engineCode: "1KR-FE", engineType: "Petrol", drivetrain: "4WD", transmission: "CVT" },
   { id: "vet-2wd", label: "2020- · 2WD · 1KR-VET turbo", engineCode: "1KR-VET", engineType: "Turbo", drivetrain: "2WD", transmission: "CVT" },
 ];
+
+/**
+ * The Probox 1st generation, as the catalogue holds it (29 Nov 2026): NCP52V is the CNG van (1NZ-FNE), the other
+ * five are petrol. The 2010 / 2012 / 2013 books print ガソリン車 and ＣＮＧ車 side by side (PDF p. 331 / 351 / 339) and
+ * their 型式 table prints NCP52V · 1NZ-FNE（1.5L CNG）.
+ */
+export const PROBOX = [
+  { id: "ncp50v", label: "2002–2014 · 2WD · 2NZ-FE", engineCode: "2NZ-FE", fuelType: "Petrol", fuelCategory: "Gas", drivetrain: "2WD", transmission: "4AT / MT", market: "JP", yearFrom: 2002, yearTo: 2014, monthFrom: 7, monthTo: 8 },
+  { id: "ncp51v", label: "2002–2014 · 2WD · 1NZ-FE", engineCode: "1NZ-FE", fuelType: "Petrol", fuelCategory: "Gas", drivetrain: "2WD", transmission: "4AT / MT", market: "JP", yearFrom: 2002, yearTo: 2014, monthFrom: 7, monthTo: 8 },
+  { id: "ncp52v", label: "2002–2014 · 2WD · 1NZ-FNE", engineCode: "1NZ-FNE", fuelType: "CNG", fuelCategory: "CNG", drivetrain: "2WD", transmission: null, market: "JP", yearFrom: 2002, yearTo: 2014, monthFrom: 7, monthTo: 8 },
+  { id: "ncp55v", label: "2002–2014 · 4WD · 1NZ-FE", engineCode: "1NZ-FE", fuelType: "Petrol", fuelCategory: "Gas", drivetrain: "4WD", transmission: "4AT", market: "JP", yearFrom: 2002, yearTo: 2014, monthFrom: 7, monthTo: 8 },
+  { id: "ncp58g", label: "2002–2014 · 2WD · 1NZ-FE", engineCode: "1NZ-FE", fuelType: "Petrol", fuelCategory: "Gas", drivetrain: "2WD", transmission: null, market: "JP", yearFrom: 2002, yearTo: 2014, monthFrom: 7, monthTo: 8 },
+  { id: "ncp59g", label: "2002–2014 · 4WD · 1NZ-FE", engineCode: "1NZ-FE", fuelType: "Petrol", fuelCategory: "Gas", drivetrain: "4WD", transmission: null, market: "JP", yearFrom: 2002, yearTo: 2014, monthFrom: 7, monthTo: 8 },
+];
+export const PROBOX_PETROL_IDS = ["ncp50v", "ncp51v", "ncp55v", "ncp58g", "ncp59g"];
+/** The 2010 / 2012 books' engine answer (1NZ-FNE printed, BU-ENG-18); the 2013 book's saved answer lacks it. */
+export const PROBOX_BOOK = { engineCodes: ["1NZ-FE", "2NZ-FE", "1NZ-FNE"], market: "JP", marketGate: true };
+
+/** The HiAce the 12 books cover: KDH201V / GDH201V diesel (1KD-FTV / 1GD-FTV), TRH200V petrol (1TR-FE). */
+export const HIACE = [
+  { id: "kdh201v", label: "2004- · 2WD · diesel", engineCode: "1KD-FTV", fuelType: "Diesel", fuelCategory: "Diesel", drivetrain: "2WD", transmission: "4AT", market: "JP" },
+  { id: "gdh201v", label: "2017- · 2WD · diesel", engineCode: "1GD-FTV", fuelType: "Diesel", fuelCategory: "Diesel", drivetrain: "2WD", transmission: "6AT", market: "JP" },
+  { id: "trh200v", label: "2004- · 2WD · petrol", engineCode: "1TR-FE", fuelType: "Petrol", fuelCategory: "Gas", drivetrain: "2WD", transmission: "4AT", market: "JP" },
+];
+export const HIACE_BOOK = { engineCodes: ["1KD-FTV", "1GD-FTV", "1TR-FE"], market: "JP", marketGate: true };
+
+/** The C-HR hybrid's engine is petrol (2ZR-FXE): its book prints ガソリン, but the car itself is a hybrid. */
+export const CHR_FUEL = [
+  { id: "zyx11", label: "2019–2023 · 2WD · Hybrid", engineCode: "2ZR-FXE", engineType: "Hybrid", fuelType: "Hybrid(petrol)", fuelCategory: "Hybrid", drivetrain: "2WD", transmission: "eCVT", market: "JP", yearFrom: 2019, yearTo: 2023 },
+  { id: "ngx10", label: "2019–2023 · 2WD · Turbo", engineCode: "8NR-FTS", engineType: "Turbo", fuelType: "Petrol", fuelCategory: "Gas", drivetrain: "2WD", transmission: "CVT", market: "JP", yearFrom: 2019, yearTo: 2023 },
+];
