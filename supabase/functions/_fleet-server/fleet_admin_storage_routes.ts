@@ -7,6 +7,7 @@
 import type { Context } from "npm:hono@4.3.11";
 import {
   isEvidenceTtlEnabled,
+  isR2EvidenceEnabled,
   R2_PRIVATE_BUCKET_ID,
   runEvidenceCleanup,
 } from "./evidence_storage.ts";
@@ -104,8 +105,8 @@ async function buildEvidenceSummary(
     expiringWithin7Days: expiringWithin7Days ?? 0,
     lastCleanupAt: lastDeleted?.[0]?.deleted_at || null,
     lastCleanupPurged: lastPurged ?? 0,
-    // Evidence lives in Cloudflare R2 since M7 (3 Dec 2026); no Supabase bucket to probe.
-    bucketReachable: true,
+    // Evidence lives in Cloudflare R2 since M7 (3 Dec 2026): "reachable" means the R2 keys are set.
+    bucketReachable: isR2EvidenceEnabled(),
     ttlEnabled: isEvidenceTtlEnabled(),
   };
 }

@@ -53,6 +53,28 @@ function meta(tx: Rec): Rec {
   return m && typeof m === "object" ? (m as Rec) : {};
 }
 
+/** Same JSON whatever the key order (the store hands keys back in its own order). */
+function stableJson(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(stableJson).join(",")}]`;
+  if (v && typeof v === "object") {
+    const o = v as Rec;
+    return `{${
+      Object.keys(o)
+        .filter((k) => o[k] !== undefined)
+        .sort()
+        .map((k) => `${JSON.stringify(k)}:${stableJson(o[k])}`)
+        .join(",")
+    }}`;
+  }
+  return JSON.stringify(v) ?? "null";
+}
+
+/** The fill as checked, minus the claim stamp — used to spot an edit made while the checks ran. */
+function fillShape(tx: Rec): string {
+  const { reviewClaim: _claim, ...rest } = tx;
+  return stableJson(rest);
+}
+
 function pos(v: unknown): number | null {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? n : null;
@@ -208,7 +230,15 @@ export async function tryAutoApproveCleanFill(fill: Rec, deps: AutoApproveDeps):
   if (!token) return "skipped"; // someone is deciding it by hand right now
   let result: "approved" | "blocked" | "lost";
   try {
-    const tx: Rec = { ...fill };
+    // The claim is taken on the fill as stored now. If it changed after it was checked (driver
+    // re-sent it, someone edited it), approving the checked copy would overwrite that change:
+    // leave it Pending for a person instead.
+    const current = await deps.load(id);
+    if (!current || fillShape(current) !== fillShape(fill)) {
+      await deps.release(id, token);
+      return "skipped";
+    }
+    const tx: Rec = { ...current };
     delete tx.reviewClaim;
     tx.metadata = { ...meta(fill), autoApproveCheck: { at: nowIso, passed: true, problems: [] } };
     result = await deps.approve(tx);

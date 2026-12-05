@@ -1401,7 +1401,9 @@ export function LogMaintenanceServiceDialog({
         result = await api.updateMaintenanceLog(vehicleId, logId, payload);
       } else {
         let saveKey = idempotencyKey;
-        if (sentDiscountRef.current !== null && sentDiscountRef.current !== discountAmount) {
+        // Editing a finished service keeps its key: the server marks the old service with it, and only the
+        // same key may finish an edit whose first try stopped half way (a new key would be refused).
+        if (!editService && sentDiscountRef.current !== null && sentDiscountRef.current !== discountAmount) {
           saveKey = crypto.randomUUID();
           setIdempotencyKey(saveKey);
         }

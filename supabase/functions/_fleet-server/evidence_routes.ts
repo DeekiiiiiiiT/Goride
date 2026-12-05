@@ -5,6 +5,7 @@ import type { Context } from "npm:hono@4.3.11";
 import {
   computeDeleteAfter,
   isEvidenceTtlEnabled,
+  isR2EvidenceEnabled,
   markEvidenceFilesDeleted,
   R2_PRIVATE_BUCKET_ID,
   removeStoredFiles,
@@ -103,8 +104,8 @@ export function registerEvidenceRoutes(
           expiringWithin7Days: expiringWithin7Days ?? 0,
           lastCleanupAt: lastDeleted?.[0]?.deleted_at || null,
           lastCleanupPurged: lastPurged ?? 0,
-          // Files live in R2 since M7; there is no Supabase bucket to probe.
-          bucketReachable: true,
+          // Files live in R2 since M7: "reachable" means the R2 keys are set (uploads 503 without them).
+          bucketReachable: isR2EvidenceEnabled(),
         });
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : String(e);

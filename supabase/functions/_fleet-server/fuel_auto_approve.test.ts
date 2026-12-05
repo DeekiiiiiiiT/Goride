@@ -207,3 +207,21 @@ Deno.test("reader: a read fill goes to auto-approve; a failure there keeps it Pe
     assertEquals(seen, ["read"]);
   }
 });
+
+Deno.test("auto: a fill edited while it was checked is left Pending, not overwritten", async () => {
+  // Stored copy already has the driver's corrected amount; the checked copy is the old one.
+  const store = { "zz-fill-1": { ...readFill(), amount: -4321 } };
+  const { d, calls } = deps(store);
+  assertEquals(await tryAutoApproveCleanFill(readFill(), d), "skipped");
+  assertEquals(calls, ["claim", "release"]);
+  assertEquals(store["zz-fill-1"].amount, -4321);
+  assertEquals(store["zz-fill-1"].status, "Pending");
+});
+
+Deno.test("auto: the claim stamp alone does not count as an edit", async () => {
+  const store = { "zz-fill-1": { ...readFill(), reviewClaim: { token: "tok", at: "2026-11-30T23:41:00Z" } } };
+  const { d, calls } = deps(store);
+  assertEquals(await tryAutoApproveCleanFill(readFill(), d), "approved");
+  assertEquals(calls, ["claim", "approve"]);
+  assertEquals("reviewClaim" in store["zz-fill-1"], false);
+});

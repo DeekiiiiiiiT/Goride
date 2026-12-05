@@ -160,3 +160,4 @@ export function createEmptyStatementSummary(
     tripCount: 0,
   };
 }
+
