@@ -126,19 +126,24 @@ export function healthLines(
     });
   }
 
-  // 4. The reading worker: silent for over ten minutes (or never started while pages are queued).
+  // 4. The reading worker. W-13: it only wakes when there is work — a queued page, or a book ready to decide — so a
+  //    reader that has been quiet with nothing to read is not a problem. Warn only while there IS work and the reader
+  //    has not run for over ten minutes (or has never started).
   const workerAge = minutesSince(facts.worker.last_ran_at, now);
-  if (workerAge != null && workerAge > 10) {
+  const workWaiting = facts.pages.queued > 0 || facts.to_decide.count > 0;
+  if (workWaiting && workerAge != null && workerAge > 10) {
     lines.push({
       key: "worker-stale",
       text: `Roam's page reader last ran ${ageWords(workerAge)} ago.`,
       button: "Show what it is reading",
       action: "reading",
     });
-  } else if (workerAge == null && facts.pages.queued > 0) {
+  } else if (workWaiting && workerAge == null) {
     lines.push({
       key: "worker-never",
-      text: `Roam's page reader has not started yet, and ${plural(facts.pages.queued, "page")} ${facts.pages.queued === 1 ? "is" : "are"} waiting.`,
+      text: facts.pages.queued > 0
+        ? `Roam's page reader has not started yet, and ${plural(facts.pages.queued, "page")} ${facts.pages.queued === 1 ? "is" : "are"} waiting.`
+        : "Roam's page reader has not started yet, and books are ready to decide.",
       button: "Show what it is reading",
       action: "reading",
     });
