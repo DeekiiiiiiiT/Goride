@@ -1,0 +1,223 @@
+/**
+ * Clean phone fills approve themselves (owner, 4 Dec 2026).
+ *
+ * After the photo reader has read a cash fill from the driver's phone, it is approved without
+ * the Review Queue when every check below passes. Anything that fails one check stays in the
+ * Review Queue exactly as before, with the failed checks written on the fill
+ * (metadata.autoApproveCheck) so the owner can see why it waited.
+ *
+ * Checks:
+ *  1. Total and litres were both read from the pump photo (nothing typed).
+ *  2. The odometer was read from its photo.
+ *  3. The driver was at a verified station and did not say they had left it.
+ *  4. The price per litre is within PRICE_BAND of this car's usual price (median of its recent
+ *     fills; at least MIN_PRICE_HISTORY of them).
+ *  5. The odometer is higher than the car's last fill, by no more than MAX_KM_SINCE_LAST.
+ *  6. The litres fit in the tank (when the tank size is known).
+ *  7. Plain cash fill: not a gas card or split fill, not held, not refused, still Pending.
+ *
+ * Approval itself does exactly what the Review Queue's Approve does (one claim, station link,
+ * fuel log via ensureFuelEntryForApprovedTx, Approved, evidence clock), with no money posted:
+ * fuel money still posts only at Finalize.
+ */
+import { approveRefusal } from "./fuel_review_guards.ts";
+import { resolveDriverClaimStation } from "./fuel_driver_claim_station.ts";
+
+type Rec = Record<string, unknown>;
+
+export const PRICE_BAND = 0.10;
+export const MIN_PRICE_HISTORY = 3;
+export const MAX_KM_SINCE_LAST = 1000;
+export const HISTORY_DAYS = 45;
+export const AUTO_APPROVAL_REASON = "Auto-approved — passed every check";
+
+export interface RecentFill {
+  date: string;
+  amount: number | null;
+  liters: number | null;
+  odometer: number | null;
+}
+
+export interface CleanCheckContext {
+  stationVerified: boolean;
+  recentFills: RecentFill[];
+  tankCapacity: number | null;
+}
+
+function str(v: unknown): string {
+  return typeof v === "string" ? v.trim() : v == null ? "" : String(v).trim();
+}
+
+function meta(tx: Rec): Rec {
+  const m = tx.metadata;
+  return m && typeof m === "object" ? (m as Rec) : {};
+}
+
+function pos(v: unknown): number | null {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+const on = (v: unknown) => v === true || v === "true";
+
+function median(values: number[]): number {
+  const s = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
+/** The fill's own numbers that the checks need, or null when it is not a phone cash fill. */
+export function isAutoApproveCandidate(tx: Rec): boolean {
+  const m = meta(tx);
+  const cat = str(tx.category);
+  if (cat !== "Fuel" && cat !== "Fuel Reimbursement") return false;
+  if (str(tx.type) !== "Expense") return false;
+  if (!str(m.captureId)) return false;
+  return str(m.photoReadStatus) === "read" && str(m.decisionReason) === "PHOTO_READ_REVIEW";
+}
+
+/** Plain-language reasons the fill is not clean. Empty list = clean. Pure. */
+export function cleanFillProblems(tx: Rec, ctx: CleanCheckContext): string[] {
+  const problems: string[] = [];
+  const m = meta(tx);
+
+  // 7. plain cash fill, still waiting
+  if (!isAutoApproveCandidate(tx)) problems.push("Not a photo-read phone fill");
+  const pay = str(m.paymentSource).toLowerCase();
+  if (pay !== "rideshare_cash" && pay !== "driver_cash") problems.push("Not a cash fill");
+  if (str(m.fillGroupId) || on(m.awaitingCashStatement)) problems.push("Part of a split fill");
+  if (on(m.stationGateHold)) problems.push("Held for station check");
+  if (str(m.refusedCode)) problems.push("Refused fill kept for review");
+  if (approveRefusal(tx as never)) problems.push("Not ready to approve");
+
+  // 1. total and litres from the pump photo
+  const read = Array.isArray(m.readFromPhoto) ? (m.readFromPhoto as unknown[]).map(str) : [];
+  if (!read.includes("amount") || !read.includes("liters")) problems.push("Total or litres not read from the photo");
+  const amount = pos(Math.abs(Number(tx.amount)));
+  const liters = pos(m.fuelVolume) ?? pos(tx.quantity);
+  if (amount == null || liters == null) problems.push("Missing total or litres");
+
+  // 2. odometer read from its photo
+  const odo = pos(tx.odometer);
+  const odoMethod = str(m.odometerMethod);
+  if (odo == null || (odoMethod !== "ai_verified" && odoMethod !== "photo_read") || on(m.needsLogReview)) {
+    problems.push("Odometer not read from its photo");
+  }
+
+  // 3. verified station
+  if (!ctx.stationVerified) problems.push("Not at a verified station");
+
+  // 4. price per litre in line with the car's usual price
+  const prices = ctx.recentFills
+    .map((f) => (pos(f.amount) != null && pos(f.liters) != null ? Number(f.amount) / Number(f.liters) : null))
+    .filter((p): p is number => p != null);
+  if (amount != null && liters != null) {
+    if (prices.length < MIN_PRICE_HISTORY) {
+      problems.push("Not enough earlier fills to compare the price");
+    } else {
+      const usual = median(prices);
+      const ppl = amount / liters;
+      if (Math.abs(ppl - usual) > usual * PRICE_BAND) {
+        problems.push(`Price J$${ppl.toFixed(2)}/L is far from the usual J$${usual.toFixed(2)}/L`);
+      }
+    }
+  }
+
+  // 5. odometer goes up a normal amount since the last fill
+  if (odo != null) {
+    const date = str(tx.date).slice(0, 10);
+    const earlier = ctx.recentFills
+      .filter((f) => str(f.date).slice(0, 10) <= date)
+      .map((f) => pos(f.odometer))
+      .filter((n): n is number => n != null);
+    if (!earlier.length) {
+      problems.push("No earlier odometer to compare");
+    } else {
+      const last = Math.max(...earlier);
+      if (odo <= last) problems.push(`Odometer ${odo} is not above the last fill (${last})`);
+      else if (odo - last > MAX_KM_SINCE_LAST) problems.push(`${odo - last} km since the last fill is too many`);
+    }
+  }
+
+  // 6. litres fit in the tank
+  if (liters != null && ctx.tankCapacity != null && ctx.tankCapacity > 0 && liters > ctx.tankCapacity * 1.1) {
+    problems.push(`${liters} L is more than the tank holds`);
+  }
+
+  return [...new Set(problems)];
+}
+
+export interface AutoApproveDeps {
+  getStation: (stationId: string) => Promise<Rec | null | undefined>;
+  loadRecentFills: (orgId: string, vehicleId: string, fromDate: string, toDate: string) => Promise<RecentFill[]>;
+  tankCapacity: (vehicleId: string) => Promise<number | null>;
+  claim: (id: string) => Promise<string | null>;
+  stillHolds: (id: string, token: string) => Promise<boolean>;
+  release: (id: string, token: string) => Promise<void>;
+  /**
+   * The Review Queue's own approve steps from the station link on.
+   * "blocked" = can't post (no car / no station link); "lost" = someone else decided it first.
+   */
+  approve: (tx: Rec) => Promise<"approved" | "blocked" | "lost">;
+  load: (id: string) => Promise<Rec | null>;
+  save: (tx: Rec) => Promise<void>;
+  now: () => Date;
+}
+
+export type AutoApproveOutcome = "approved" | "kept" | "skipped";
+
+function minusDays(ymd: string, days: number): string {
+  const t = Date.parse(`${ymd}T00:00:00Z`);
+  if (!Number.isFinite(t)) return ymd;
+  return new Date(t - days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * Check a just-read fill and approve it when clean. Never throws for a check failure:
+ * the fill then stays Pending in the Review Queue with the reasons on it.
+ */
+export async function tryAutoApproveCleanFill(fill: Rec, deps: AutoApproveDeps): Promise<AutoApproveOutcome> {
+  if (!isAutoApproveCandidate(fill)) return "skipped";
+  const id = str(fill.id);
+  const orgId = str(fill.organizationId);
+  const vehicleId = str(fill.vehicleId);
+  const nowIso = deps.now().toISOString();
+
+  const claim = await resolveDriverClaimStation(fill, { getStation: deps.getStation, organizationId: orgId || null });
+  const date = str(fill.date).slice(0, 10) || nowIso.slice(0, 10);
+  const recentFills = vehicleId && orgId
+    ? await deps.loadRecentFills(orgId, vehicleId, minusDays(date, HISTORY_DAYS), date)
+    : [];
+  const tankCapacity = vehicleId ? await deps.tankCapacity(vehicleId) : null;
+  const problems = cleanFillProblems(fill, { stationVerified: !!claim.station, recentFills, tankCapacity });
+  if (!vehicleId) problems.push("No car on the fill");
+
+  /** Write why it waited — only onto the stored fill, and only while it is still undecided. */
+  const keep = async (reasons: string[]) => {
+    const current = await deps.load(id);
+    if (!current || str(current.status).toLowerCase() !== "pending" || current.reviewClaim) return "skipped" as const;
+    await deps.save({
+      ...current,
+      metadata: { ...meta(current), autoApproveCheck: { at: nowIso, passed: false, problems: reasons } },
+    });
+    return "kept" as const;
+  };
+  if (problems.length) return keep(problems);
+
+  const token = await deps.claim(id);
+  if (!token) return "skipped"; // someone is deciding it by hand right now
+  let result: "approved" | "blocked" | "lost";
+  try {
+    const tx: Rec = { ...fill };
+    delete tx.reviewClaim;
+    tx.metadata = { ...meta(fill), autoApproveCheck: { at: nowIso, passed: true, problems: [] } };
+    result = await deps.approve(tx);
+  } catch (e) {
+    await deps.release(id, token);
+    throw e;
+  }
+  if (result === "approved") return "approved";
+  if (result === "lost") return "skipped";
+  await deps.release(id, token);
+  return keep(["Could not post the fill (no car or station linked)"]);
+}

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { IdentifyResult, OnFileManual } from "../manualsApi";
+import type { ReadOutcome } from "../identifyFile";
+import { NOT_A_MANUAL_REASONS } from "../bookFacts";
 import { addFiles } from "./batchFiles";
 import { createReadQueue, type PdfRead, type ReadQueueDeps } from "./readQueue";
 
@@ -43,6 +45,26 @@ const manual = (over: Partial<IdentifyResult> = {}): IdentifyResult => ({
 
 const pdf = (seed: string): PdfRead => ({ pageCount: 484, sha256: hex(seed) });
 
+/** A book the reader answered (not a navigation manual): the outcome `identifyPdf` hands the queue (BU-ENG-23). */
+const read = (over: Partial<IdentifyResult> = {}): ReadOutcome => ({
+  result: manual(over),
+  scanned: false,
+  specifications: [],
+  navigation: false,
+});
+
+/** A navigation / multimedia book: recognised from its own text, with no reader answer at all. */
+const navigationRead = (): ReadOutcome => ({ result: null, scanned: false, specifications: [], navigation: true });
+
+/** A file that is not a car manual at all: refused from the book's own text, with no reader answer (owner, 4 Dec). */
+const notManualRead = (): ReadOutcome => ({
+  result: null,
+  scanned: false,
+  specifications: [],
+  navigation: false,
+  notManual: { kind: "brochure", reason: NOT_A_MANUAL_REASONS.brochure },
+});
+
 async function until(condition: () => boolean, label: string): Promise<void> {
   for (let i = 0; i < 500; i += 1) {
     if (condition()) return;
@@ -71,7 +93,7 @@ describe("reading the batch (finding 2, R2, R3)", () => {
           });
         }),
       onFile: async () => [],
-      identify: async () => manual(),
+      identify: async () => read(),
     };
 
     const queue = createReadQueue(rows, deps);
@@ -113,7 +135,7 @@ describe("reading the batch (finding 2, R2, R3)", () => {
       onFile: async () => [],
       identify: async (row) => {
         identified.push(row.fileName);
-        return manual();
+        return read();
       },
     };
 
@@ -144,15 +166,16 @@ describe("reading the batch (finding 2, R2, R3)", () => {
       onFile: async () => [],
       identify: async (row) => {
         identified.push(row.fileName);
-        return manual();
+        return read();
       },
     };
 
     await createReadQueue(rows, deps).run();
     expect(identified).toHaveLength(9);
     const copy = rows.find((row) => row.fileName === "a_copy.pdf");
-    expect(copy?.status).toBe("already");
-    expect(copy?.reason).toContain("The same file is already in this list");
+    // BU-ENG-47: an in-list copy has its own status and names the row it copies; "ready" is still 9 rows.
+    expect(copy?.status).toBe("copy");
+    expect(copy?.reason).toBe("Same file as a.pdf above.");
     expect(rows.filter((row) => row.status === "ready")).toHaveLength(9);
   });
 
@@ -180,13 +203,15 @@ describe("reading the batch (finding 2, R2, R3)", () => {
       onFile: async (hashes) => hashes.map((hash) => ({ file_sha256: hash, manual: unfinishedBook })),
       identify: async () => {
         identifyCalls += 1;
-        return manual();
+        return read();
       },
     }).run();
 
     expect(identifyCalls).toBe(1);
     expect(rows[0].status).toBe("ready");
     expect(rows[0].book?.source).toBe("read");
+    // BU-ENG-66: the batch row says why the file is being added again.
+    expect(rows[0].restart).toBe(true);
   });
 
   it("a PDF the reader refuses (damaged or locked) has no Try again; a reader failure does (finding 14)", async () => {
@@ -206,5 +231,77 @@ describe("reading the batch (finding 2, R2, R3)", () => {
       ["could_not_read", false],
       ["could_not_read", true],
     ]);
+  });
+
+  it("a navigation manual is kept as its own kind, never read for values and never sent (BU-ENG-23)", async () => {
+    const rows = rowsFor(["voxy_navi_201410.pdf", "voxy_201004.pdf"]);
+    const queue = createReadQueue(rows, {
+      readPdf: async (file) => ({ pageCount: file.name.includes("navi") ? 636 : 392, sha256: hex(file.name) }),
+      onFile: async () => [],
+      identify: async (row) => (row.fileName.includes("navi") ? navigationRead() : read({ page_count: 392 })),
+    });
+    await queue.run();
+
+    const [navi, owner] = rows;
+    expect(navi.status).toBe("navigation");
+    expect(navi.book?.doc_type).toBe("navigation");
+    expect(navi.reason).toContain("holds no maintenance values");
+    expect(navi.pageCount).toBe(636);
+    expect(owner.status).toBe("ready");
+  });
+
+  it("a file that is not a car manual keeps its own kind with the plain reason, and is never sent (owner, 4 Dec)", async () => {
+    const rows = rowsFor(["noah_brochure_2022.pdf", "voxy_201004.pdf"]);
+    const asked: string[] = [];
+    const queue = createReadQueue(rows, {
+      readPdf: async (file) => ({ pageCount: file.name.includes("brochure") ? 3 : 392, sha256: hex(file.name) }),
+      onFile: async () => [],
+      identify: async (row) => (row.fileName.includes("brochure") ? notManualRead() : read({ page_count: 392 })),
+      scope: async (row) => {
+        asked.push(row.fileName);
+      },
+    });
+    await queue.run();
+
+    const [brochure, owner] = rows;
+    expect(brochure.status).toBe("not_a_manual");
+    expect(brochure.book?.doc_type).toBe("not_a_manual");
+    expect(brochure.reason).toBe(NOT_A_MANUAL_REASONS.brochure);
+    expect(brochure.pageCount).toBe(3);
+    expect(owner.status).toBe("ready");
+    // "Cars this book can fill" is never asked for a file that is not a car manual: there is no book to place.
+    expect(asked).toEqual(["voxy_201004.pdf"]);
+  });
+
+  it("R9-3: asks for the cars a book can fill once it has an answer, and never for a book that has none", async () => {
+    const rows = rowsFor(["fit_2010_om.pdf", "voxy_navi.pdf", "already_in_library.pdf"]);
+    const asked: string[] = [];
+    const library: OnFileManual = {
+      id: "55555555-5555-4555-8555-555555555555",
+      title: "Toyota Roomy 2019 owner's manual",
+      status: "checked",
+      uploaded_at: "2026-11-28T10:15:00+00:00",
+      make: "Toyota",
+      model: "Roomy",
+      market: "JP",
+      doc_type: "owners_manual",
+      year_from: 2018,
+      year_to: 2020,
+      month_from: 11,
+      month_to: 8,
+    };
+
+    await createReadQueue(rows, {
+      readPdf: async (file) => pdf(file.name),
+      onFile: async (hashes) => hashes.map((hash) => ({ file_sha256: hash, manual: hash === pdf("already_in_library.pdf").sha256 ? library : null })),
+      identify: async (row) => (row.fileName.includes("navi") ? navigationRead() : read()),
+      scope: async (row) => {
+        asked.push(row.fileName);
+        expect(row.book?.title).toBeTruthy();
+      },
+    }).run();
+
+    expect(asked).toEqual(["fit_2010_om.pdf"]);
+    expect(rows.map((one) => one.status)).toEqual(["ready", "navigation", "already"]);
   });
 });

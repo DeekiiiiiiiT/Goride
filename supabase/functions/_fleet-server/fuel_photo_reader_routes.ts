@@ -24,6 +24,13 @@ import {
   PHOTO_READ_WAITING,
 } from "./fuel_offline_fill.ts";
 import { bytesToDataUrl, runFuelPhotoReader, type PhotoReaderDeps } from "./fuel_photo_reader.ts";
+import { AUTO_APPROVAL_REASON, tryAutoApproveCleanFill, type RecentFill } from "./fuel_auto_approve.ts";
+import { linkApprovedFillStation } from "./fuel_driver_claim_station.ts";
+import { claimPendingTransaction, releaseTransactionClaim, stillHoldsClaim } from "./fuel_review_claim.ts";
+import { ensureFuelEntryForApprovedTx } from "./fuel_posted_guarantee.ts";
+import { enrichRecordWithDriverVehicle } from "./driver_vehicle_assignment.ts";
+import { applyEvidenceResolution } from "./evidence_routes.ts";
+import { resolveTankCapacity } from "./fuel_logic.ts";
 
 type Rec = Record<string, unknown>;
 
@@ -89,6 +96,94 @@ function productionDeps(): PhotoReaderDeps {
     openPhoto,
     readPump,
     readOdometer,
+    now: () => new Date(),
+    autoApprove: (fill) => tryAutoApproveCleanFill(fill, autoApproveDeps()),
+  };
+}
+
+const getStation = async (stationId: string) => (await kv.get(`station:${stationId}`)) as Rec | null;
+
+/**
+ * Same steps as the Review Queue's Approve (POST /expenses/approve, "From location"): link the
+ * driver's verified station, attach the car, post the fuel log, mark Approved, start the photo
+ * clock. "blocked" when the fill can't be posted (no car / station); "lost" when someone else
+ * decided it first. Nothing is saved in either case.
+ */
+async function approveLikeReviewQueue(tx: Rec, token: string): Promise<"approved" | "blocked" | "lost"> {
+  const id = String(tx.id);
+  const orgId = String(tx.organizationId || "") || null;
+  const link = await linkApprovedFillStation(tx, { organizationId: orgId, getStation });
+  if (link.source !== "driver_claim") return "blocked";
+  Object.assign(tx, await enrichRecordWithDriverVehicle(tx, orgId));
+  if (!(await stillHoldsClaim(id, token))) return "lost";
+  // deno-lint-ignore no-explicit-any
+  const posted = await ensureFuelEntryForApprovedTx(tx as any, {
+    source: "Auto Approval",
+    stationName: link.station?.name,
+    matchedStation: link.station,
+    decisionReason: "AUTO_AI_STATION",
+    stamp: (rec) => (orgId && !rec.organizationId ? { ...rec, organizationId: orgId } : rec),
+  });
+  if (posted.blockedNoVehicle || !posted.fuelEntry) return "blocked";
+  const nowIso = new Date().toISOString();
+  tx.status = "Approved";
+  tx.isReconciled = true;
+  tx.metadata = {
+    ...(tx.metadata as Rec),
+    approvedAt: nowIso,
+    approvalReason: AUTO_APPROVAL_REASON,
+    needsLogReview: undefined,
+    stationGateHold: false,
+    holdReason: undefined,
+    holdTimestamp: undefined,
+    decisionReason: "AUTO_AI_STATION",
+  };
+  if (!(await stillHoldsClaim(id, token))) return "lost";
+  await kv.set(`transaction:${id}`, tx);
+  const deleteAfter = await applyEvidenceResolution(getServiceClient(), "transaction", id, new Date());
+  if (deleteAfter) {
+    tx.metadata = { ...(tx.metadata as Rec), evidenceDeleteAfter: deleteAfter };
+    await kv.set(`transaction:${id}`, tx);
+  }
+  console.log(`[photo-read] auto-approved clean fill ${id} (fuel log ${posted.fuelEntry?.id})`);
+  return "approved";
+}
+
+function autoApproveDeps() {
+  let token = "";
+  return {
+    getStation,
+    loadRecentFills: async (orgId: string, vehicleId: string, fromDate: string, toDate: string) => {
+      const { data, error } = await getServiceClient()
+        .from("fleet_fuel_entries")
+        .select("date, amount, liters, odometer")
+        .eq("organization_id", orgId)
+        .eq("vehicle_id", vehicleId)
+        .gte("date", fromDate)
+        .lte("date", toDate)
+        .order("date", { ascending: false })
+        .limit(200);
+      if (error) throw new Error(`recent fills: ${error.message}`);
+      return ((data || []) as Rec[]).map((r): RecentFill => ({
+        date: String(r.date || ""),
+        amount: r.amount == null ? null : Math.abs(Number(r.amount)),
+        liters: r.liters == null ? null : Number(r.liters),
+        odometer: r.odometer == null ? null : Number(r.odometer),
+      }));
+    },
+    tankCapacity: async (vehicleId: string) => {
+      const cap = resolveTankCapacity(await kv.get(`vehicle:${vehicleId}`));
+      return cap > 0 ? cap : null;
+    },
+    claim: async (id: string) => {
+      token = (await claimPendingTransaction(id)) || "";
+      return token || null;
+    },
+    stillHolds: stillHoldsClaim,
+    release: releaseTransactionClaim,
+    approve: (tx: Rec) => approveLikeReviewQueue(tx, token),
+    load: async (id: string) => (await kv.get(`transaction:${id}`)) as Rec | null,
+    save: (tx: Rec) => kv.set(`transaction:${String(tx.id)}`, tx),
     now: () => new Date(),
   };
 }

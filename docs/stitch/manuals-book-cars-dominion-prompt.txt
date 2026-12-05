@@ -1,0 +1,190 @@
+ROAM DOMINION — A BOOK ADDS ITS OWN CARS (BU-ENG-74) FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- Continue the Stitch project that already has the Dominion Manuals look ("Add car documents" and the car library). If you start a new project, start it with this file's first paste.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, sample data, Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then 4, 5, 6, 7), in order.
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE"). It is build notes for Claude.
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion — A car book adds its own cars:
+
+Dominion is Roam's console for car data. Its Manuals section is a digital library of car makers' owner's manuals. Each book has a small table near the back that lists every car it is written for (the car's model code, engine, drive and gearbox). Roam can only use a book's numbers (oil, tyres, fluids) on cars that are in Roam's car list. This flow lets the book add those cars itself: when a book is read, a panel shows every car the book prints — the ones Roam does not have yet, the ones Roam has but with facts missing — and one button adds them all. Design it as a joyful, colourful, premium reading app in the spirit of Apple Books and Spotify: big soft glass panels, bright gradients, glowing status colours, book-cover artwork, friendly car pictures. It must feel modern, bright and calm, never like an admin table, a form or a spreadsheet. Desktop web, 1440 px wide, light mode. Each screen is one full window, tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY
+- Canvas: the library's soft gradient, lavender #f4f1ff (top left) to warm peach #fff4ec (bottom right), with three large blurred glows behind the content — violet #7c5cff at 12%, coral #ff7a59 at 10%, aqua #22d3ee at 10%.
+- Main colours: violet #6d4aff for main actions and selected states, deep ink #1d1b3a for headings, soft ink #484556 for body text, white glass panels at 80–95% white with a 20 px blur and a 1 px white border at 60%.
+- Car maker colour world for Toyota (all sample books are Toyota): coral #ff5f6d → amber #ffc371, used on book spines, car icon circles and glows.
+- Car line colours, bright and glowing (each car line in the panel carries one):
+  - New car: violet #6d4aff on a #ede9fe chip "New", with a small sparkle icon and a faint violet glow around the line.
+  - Fills in: aqua #0891b2 on a #cffafe chip "Fills in", with a small pencil icon.
+  - Build ends: sunshine #d97706 on a #fff3d6 chip "Build ends", with a small calendar icon.
+  - Already complete: slate #475569 on a #f1f5f9 chip "Complete", with a small tick; these lines are smaller and quieter.
+  - Done (after the button): mint #10b981 on a #dcfce7 chip "Added" / "Filled in", with a tick.
+  - No model table: rose #e11d48 on a #ffe4e6 chip "Can't add a car", with an info icon.
+- Type: headings in "Plus Jakarta Sans" (page or overlay title 34 px extra bold, panel titles 22 px bold, car line titles 17 px bold); body in "Inter" 15 px; small print 13 px. The car's model code is small 13 px semibold text in soft ink, never the headline. No monospace.
+- Car line: a soft white card, 20 px rounded, 20 px padding, inside the panel; on its left a 56 px gradient circle (Toyota coral → amber) holding a white side-view car icon (a 4WD car shows a small "4WD" badge on the circle); then the car in plain words as the title ("Toyota C-HR · 1.2 turbo petrol · 4WD"), under it a soft line with the model code, country and build months, and on the right its colour chip. A "Fills in" line lists each fact as its own small row: the fact name, Roam's value struck through in soft grey, an arrow, the book's value in bold, and "page 441" as a tiny violet page chip.
+- Panels: one big white glass panel, 32 px rounded, with a soft violet glow behind it (0 30px 80px -20px rgba(109,74,255,0.45)), 32 px padding, its own sticky bottom bar holding the one main button.
+- Chips: fully rounded pills, 13 px semibold; country chips show a flag ("🇯🇵 Japan"); kind chip "Owner's manual" (book icon, violet tint #ede9fe).
+- Buttons: main = violet gradient #6d4aff → #a855f7, white text, 48 px tall, 14 px rounded, soft violet glow; secondary = white glass, violet text, thin violet border, 44 px tall; destructive = white with coral #f43f5e text and border. A disabled main button is pale violet with a soft grey label. Every action is a real button, never a text link.
+- Icons: rounded, filled, two-tone (Material Symbols Rounded), often inside small gradient circles.
+- Left navigation and top bar as in the library screens: white glass sidebar with rounded item pills (Vehicles selected), glass top bar with the search pill "Search anything…", the moon icon and "DT · Deeki T · Owner". Section tabs above the page: Part schedules 23 · Manuals 563 (selected violet pill) · Service packages 5 · Jobs 181 · Supplies 57 · Review list 8 · History.
+
+DESIGN PRINCIPLES
+- The book does the work: Roam reads the cars from the book; the person only looks and presses one button. No forms, no typing, no pop-ups.
+- Car words first, codes second: "1.2 turbo petrol · 4WD · automatic or manual", with the model code (NGX50) small underneath.
+- Every fact shows where it came from: a small page chip ("page 443") beside each new car and each filled-in fact.
+- Colour carries meaning: violet = a new car, aqua = a fact filled in, amber = a build that ends, slate = nothing to do, mint = done.
+- Counts always match: the panel's top line, the line chips and the button's words describe exactly the lines drawn.
+- Big type, lots of air, 8 px grid, touch targets at least 44 px, one clear main button per panel.
+
+SAMPLE DATA (use these exact values everywhere)
+- Book: "Toyota C-HR 2019 owner's manual" · Owner's manual · 🇯🇵 Japan · built October 2019 – now · 1.2 turbo petrol · "8 of 484 pages to read" · Ready. Its model table is on page 443; its fluid table on pages 440–441.
+- The cars this book prints (3):
+  - New: "Toyota C-HR · 1.2 turbo petrol · 4WD · automatic" — NGX50 · 🇯🇵 Japan · built from October 2019 · page 443.
+  - Fills in: "Toyota C-HR · 1.2 turbo petrol · front-wheel drive" — NGX10 · built October 2019 – September 2023. Gearbox: "Automatic (CVT)" → "Automatic (CVT) or manual" · page 441.
+  - Complete: "Toyota C-HR · 1.2 turbo petrol · front-wheel drive" — NGX10 · built November 2016 – September 2019 (an older car Roam already has with every fact; this book does not change it).
+- The book's own model list: "NGX10, NGX50" — saved on the book, so its numbers never go on a C-HR it does not print.
+- The panel's top line: "This book prints 3 cars. 1 is new, 1 needs a fact filled in, 1 is complete."
+- The button: "Add these cars (1 new · 1 filled in)".
+- Today: Wednesday 2 December 2026.
+
+
+SCREEN 1 — Add car documents: a ready book shows the cars it prints
+Same Dominion frame and the Manuals look described above: the dimmed, blurred library page behind, one 960 px white glass "Add car documents" panel with a sticky footer. Full window, tall enough, no inner scrolling.
+- Panel title "Add car documents" (34 px extra bold). Under it a soft glass strip with the count line in bold violet numbers: "3 ready · 1 has cars to add".
+- Three book rows (soft white cards, each with a small portrait page picture with a Toyota coral spine on the left):
+  - Row 1, open: "Toyota C-HR 2019 owner's manual" · Owner's manual · 🇯🇵 Japan · Built October 2019 – now · 1.2 turbo petrol · 8 of 484 pages to read · mint chip "Ready" · a violet chip beside it "2 cars to add". Unfolding under this row, a pale violet glass panel titled "Cars this book prints" (22 px bold) with the top line "This book prints 3 cars. 1 is new, 1 needs a fact filled in, 1 is complete." and three car lines:
+    1. Violet "New" line, with a faint violet glow: coral car circle with a "4WD" badge; title "Toyota C-HR · 1.2 turbo petrol · 4WD · automatic"; soft line "NGX50 · 🇯🇵 Japan · built from October 2019"; violet page chip "page 443"; violet chip "New" on the right.
+    2. Aqua "Fills in" line: coral car circle; title "Toyota C-HR · 1.2 turbo petrol · front-wheel drive"; soft line "NGX10 · 🇯🇵 Japan · built October 2019 – September 2023"; one fact row: "Gearbox" · struck-through grey "Automatic (CVT)" → bold "Automatic (CVT) or manual" · page chip "page 441"; aqua chip "Fills in" on the right.
+    3. Slate "Complete" line, smaller and quieter: title "Toyota C-HR · 1.2 turbo petrol · front-wheel drive"; soft line "NGX10 · built November 2016 – September 2019 · nothing to change"; slate chip "Complete".
+    Under the lines, a soft info strip with a book icon: "Saved on the book: it prints NGX10 and NGX50, so its numbers only go on those cars."
+    The panel's own bottom bar: on the left the soft line "Roam then puts this book's oil, tyre and fluid numbers on these cars by itself."; on the right the main violet button "Add these cars (1 new · 1 filled in)" with a sparkle icon.
+  - Row 2: "Toyota Roomy 2021 owner's manual" · Owner's manual · 🇯🇵 Japan · Built September 2020 – now · 1.0 petrol · 8 of 568 pages to read · mint chip "Ready" · a small slate chip "All its cars are in Roam" · secondary buttons "Open" and "Upload this one".
+  - Row 3: "Toyota Camry 2026 owner's manual" · Owner's manual · 🇯🇵 Japan · Built October 2026 – now · 2.5 hybrid · 9 of 440 pages to read · mint chip "Ready" · a small rose chip "Can't add a car" · secondary "Open" and "Upload this one".
+- Sticky footer: secondary "Add more files", the main violet gradient button "Upload all ready (3)" with an upload icon, destructive "Cancel".
+
+
+SCREEN 2 — The cars are added
+Same Dominion frame and the Manuals look described above: the dimmed library page behind, the 960 px white glass "Add car documents" panel with its sticky footer. Full window, tall enough, no inner scrolling.
+- Same title and the count line now "3 ready · all their cars are in Roam".
+- Row 1, still open: "Toyota C-HR 2019 owner's manual" · Owner's manual · 🇯🇵 Japan · Built October 2019 – now · mint chip "Ready". Its "Cars this book prints" panel now has a mint glow and a mint banner across its top with a big tick: "Done. 1 car added and 1 car filled in. Roam is putting this book's numbers on them now." with a thin mint progress line.
+  - Line 1: title "Toyota C-HR · 1.2 turbo petrol · 4WD · automatic", soft line "NGX50 · 🇯🇵 Japan · built from October 2019 · from page 443", mint chip "Added".
+  - Line 2: title "Toyota C-HR · 1.2 turbo petrol · front-wheel drive", soft line "NGX10 · gearbox now Automatic (CVT) or manual · from page 441", mint chip "Filled in".
+  - Line 3: quiet slate line "Toyota C-HR · 1.2 turbo petrol · front-wheel drive · NGX10 · built November 2016 – September 2019", slate chip "Complete".
+  - The panel's bottom bar: the main button is gone; in its place a secondary button "Open Toyota C-HR in the library" with a book icon.
+- Rows 2 and 3 exactly as before ("Toyota Roomy 2021 owner's manual" with "All its cars are in Roam"; "Toyota Camry 2026 owner's manual" with "Can't add a car"), closed.
+- Sticky footer: secondary "Add more files", main "Upload all ready (3)", destructive "Cancel".
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — A book with no model table
+Same Roam Dominion frame, colours, glass panels and Manuals look as the earlier screens in this project: the dimmed, blurred library page behind, one 960 px white glass "Add car documents" panel with a sticky footer. Full window, tall enough, no inner scrolling.
+- Title "Add car documents". Count line "1 ready".
+- One book row, open: page picture with a Toyota coral spine; "Toyota Camry 2026 owner's manual" · violet chip "Owner's manual" · "🇯🇵 Japan" · "Built October 2026 – now" · "2.5 hybrid" · "9 of 440 pages to read" · mint chip "Ready" · rose chip "Can't add a car".
+- Unfolding under it, a pale glass panel titled "Cars this book prints" with one calm rose line (no alarm, soft rose tint #fff1f2, info icon in a rose circle): bold "This book prints no model table, so Roam can't add its car." Under it the soft line "Its numbers wait until its car is in Roam. Everything else about the book is fine, and it can be uploaded now." and a small soft line "Roam looked at pages 398–402 and found no model codes."
+- No main button inside this panel. The row keeps its own secondary buttons "Open" and "Upload this one".
+- Sticky footer: secondary "Add more files", main violet button "Upload all ready (1)", destructive "Cancel".
+
+
+SCREEN 4 — Every car is already in Roam
+Same Roam Dominion frame, colours, glass panels and Manuals look as the earlier screens in this project: the dimmed, blurred library page behind, one 960 px white glass "Add car documents" panel with a sticky footer. Full window, tall enough, no inner scrolling.
+- Title "Add car documents". Count line "1 ready".
+- One book row, open: page picture with a Toyota coral spine; "Toyota Roomy 2021 owner's manual" · violet chip "Owner's manual" · "🇯🇵 Japan" · "Built September 2020 – now" · "1.0 petrol" · "8 of 568 pages to read" · mint chip "Ready" · slate chip "All its cars are in Roam".
+- Unfolding under it, a pale mint glass panel titled "Cars this book prints", with a friendly illustration on the left (two small coral cars parked side by side with a mint tick above them) and the bold line "Every car this book prints is in Roam, with every fact." Under it two quiet slate lines:
+  - "Toyota Roomy · 1.0 petrol · front-wheel drive" · "M900A · built September 2020 – now" · slate chip "Complete".
+  - "Toyota Roomy · 1.0 petrol · 4WD" · "M910A · built September 2020 – now" · slate chip "Complete".
+- No main button inside the panel. Row buttons: secondary "Open" and "Upload this one".
+- Sticky footer: secondary "Add more files", main violet button "Upload all ready (1)", destructive "Cancel".
+
+
+SCREEN 5 — One model's books, read together
+Same Roam Dominion frame, colours, glass panels and Manuals look as the earlier screens in this project: lavender-to-peach gradient canvas with colour glows, white glass sidebar with Vehicles selected, glass top bar, section tabs with Manuals selected. This is the library's model page for Toyota Corolla Axio, not an overlay. Full page, tall enough, no inner scrolling.
+- Hero panel in the Toyota colour world (coral #ff5f6d → amber #ffc371 gradient): secondary glass button "← Library" top left, a fanned stack of three book covers on the left, and on the right in white: title "Toyota Corolla Axio" (40 px extra bold), "8 owner's manuals · built May 2012 – now", white glass pills "1.5 petrol", "1.5 hybrid", "1.3 petrol", and two buttons: a white main button with coral text "+ Add a document" and a white glass secondary button "Check this model's books for cars" with a car-and-book icon (shown pressed).
+- Under the hero, a big white glass panel titled "Cars these books print" (22 px bold), with a reading strip at its top: an electric-blue shimmering progress bar and the line "Reading the books: 5 of 8 · Toyota Corolla Axio 2017 owner's manual".
+- Under the strip, the lines found so far (the list grows as each book is read):
+  1. Violet "New" line: car circle; title "Toyota Corolla Axio · 1.8 petrol · front-wheel drive · automatic (CVT)"; soft line "ZRE142 · 🇯🇵 Japan · built from October 2010"; page chip "2010 book · page 362"; chip "New".
+  2. Violet "New" line: car circle with "4WD" badge; title "Toyota Corolla Axio · 1.8 petrol · 4WD · automatic (CVT)"; soft line "ZRE144 · 🇯🇵 Japan · built from October 2010"; page chip "2010 book · page 362"; chip "New".
+  3. Amber "Build ends" line: calendar circle; title "Toyota Corolla Axio · 1.3 petrol · front-wheel drive"; soft line "NRE160 · printed in the 2012 to 2017 books, not in the September 2019 book"; fact row "Built" · struck-through grey "May 2012 – now" → bold "May 2012 – August 2019"; page chips "2017 book · page 333" and "2019 book · page 342"; chip "Build ends".
+  4. Aqua "Fills in" line: car circle; title "Toyota Corolla Axio · 1.5 petrol · front-wheel drive"; soft line "NZE161 · built May 2012 – now"; fact row "Gearbox" · struck-through "Automatic (CVT)" → bold "Automatic (CVT) or manual" · page chip "2016 book · page 333"; chip "Fills in".
+- A soft line under the list: "3 more books still to read. The button waits until every book is read."
+- The panel's bottom bar: on the left "Each book also saves the model codes it prints."; on the right the main violet button "Add these cars" in its pale disabled state with the small soft label "Reading…".
+- Below the panel, the model's shelves of book covers as in the library model page (one shelf per build period), slightly faded.
+
+
+SCREEN 6 — One model's books: ready to add
+Same Roam Dominion frame, colours, glass panels and Manuals look as the earlier screens in this project: lavender-to-peach gradient canvas with colour glows, white glass sidebar with Vehicles selected, glass top bar, section tabs with Manuals selected. This is the library's model page for Toyota Corolla Axio, not an overlay. Full page, tall enough, no inner scrolling.
+- Hero panel in the Toyota colour world (coral → amber): "← Library" secondary glass button, fanned covers, title "Toyota Corolla Axio", "8 owner's manuals · built May 2012 – now", pills "1.5 petrol", "1.5 hybrid", "1.3 petrol", white main button "+ Add a document" and white glass secondary "Check this model's books for cars".
+- White glass panel "Cars these books print" with a mint strip at its top: tick icon, "All 8 books read." and the top line "These books print 7 cars. 2 are new, 1 needs a fact filled in, 1 build ends, 3 are complete."
+- Lines:
+  1. Violet "New": "Toyota Corolla Axio · 1.8 petrol · front-wheel drive · automatic (CVT)" · "ZRE142 · 🇯🇵 Japan · built October 2010 – April 2012" · page chip "2010 book · page 362" · chip "New".
+  2. Violet "New": "Toyota Corolla Axio · 1.8 petrol · 4WD · automatic (CVT)" (car circle with "4WD" badge) · "ZRE144 · 🇯🇵 Japan · built October 2010 – April 2012" · page chip "2010 book · page 362" · chip "New".
+  3. Amber "Build ends": "Toyota Corolla Axio · 1.3 petrol · front-wheel drive" · "NRE160 · printed in the 2012 to 2017 books, not in the September 2019 book" · fact row "Built" · struck-through "May 2012 – now" → bold "May 2012 – August 2019" · page chips "2017 book · page 333" and "2019 book · page 342" · chip "Build ends".
+  4. Aqua "Fills in": "Toyota Corolla Axio · 1.5 petrol · front-wheel drive" · "NZE161 · built May 2012 – now" · fact row "Gearbox" · struck-through "Automatic (CVT)" → bold "Automatic (CVT) or manual" · page chip "2016 book · page 333" · chip "Fills in".
+  5. Three quiet slate "Complete" lines, one under the other: "Toyota Corolla Axio · 1.5 hybrid · front-wheel drive · NKE165"; "Toyota Corolla Axio · 1.5 petrol · 4WD · NZE164"; "Toyota Corolla Axio · 1.5 petrol · front-wheel drive · NZE141".
+- Under the lines, a soft info strip with a book icon: "Saved on each book: the model codes it prints (8 books)."
+- The panel's bottom bar: on the left "Roam then puts every book's numbers on these cars by itself."; on the right the main violet button "Add these cars (2 new · 1 filled in · 1 build ends)" with a sparkle icon.
+- Below, the model's shelves of book covers, slightly faded.
+
+
+SCREEN 7 — Check every model
+Same Roam Dominion frame, colours, glass panels and Manuals look as the earlier screens in this project: lavender-to-peach gradient canvas with colour glows, white glass sidebar with Vehicles selected, glass top bar, section tabs with Manuals selected. This is the library home, not an overlay. Full page, tall enough, no inner scrolling.
+- Hero panel: big title "Your car library", line "Owner's manuals and maintenance notes for every car model. Upload once, and every car of that model uses it.", the main button "+ Add a document", and next to it a white glass secondary button "Check every model" with a car-and-book icon (shown pressed).
+- Under the hero, a wide white glass panel titled "Checking every model for cars" (22 px bold), with an electric-blue shimmering progress bar and the line "12 of 41 models checked · now reading Toyota Corolla Fielder (book 3 of 9)", and on the right a secondary button "Stop".
+- Under it, a list of model cards in two columns, each a soft white card with a small fanned cover stack in Toyota coral, the model name in bold, its book count, a chip on the right, and a button:
+  - "Toyota C-HR · 14 books" · violet chip "2 cars to add" · main small violet button "Open".
+  - "Toyota Camry · 16 books" · slate chip "Nothing to add" · secondary "Open".
+  - "Toyota Corolla Axio · 8 books" · violet chip "4 to add" · main small violet button "Open".
+  - "Toyota Aqua · 11 books" · slate chip "Nothing to add" · secondary "Open".
+  - "Toyota Alphard · 9 books" · slate chip "Nothing to add" · secondary "Open".
+  - "Toyota Corolla Fielder · 9 books" · electric-blue chip "Reading 3 of 9" with a shimmer · no button.
+  - "Toyota Crown · 12 books" · soft grey chip "Waiting" · no button.
+  - "Toyota Hiace · 15 books" · soft grey chip "Waiting" · no button.
+- Under the list, a soft line: "A model with something to add waits here for you. Open it to see the cars and add them with one button."
+- Below, the library's Toyota shelf of book covers, slightly faded.
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+What the builder must know that the pictures cannot show. Plan: `docs/manuals-bulk-upload-audit.md` → BU-ENG-74 (findings 74-01 … 74-08).
+
+Files
+- Reader: `manuals/batch/bookCar.ts` — `gearboxesIn` gains the manual kind (`マニュアルトランスミッション … ギヤオイル`); a book that prints an automatic kind and a manual one for the same engine gives `CVT / MT`, `4AT / MT`, `AT / MT` (74-01).
+- List: a new `manuals/batch/bookCarList.ts` builds the lines from `readBookSpecs` + the catalogue: New (no car with make + 型式 + engine), Fills in (74-02: blank or less precise facts, and facts the book contradicts), Build ends (74-05, model level only), Complete. It replaces BU-ENG-61's `missingCars` as the source of the Ready row's button; `quickAddPlan` stays for the Not-in-catalogue row.
+- Panel: a new `manuals/batch/BookCarsPanel.tsx` used by the Add car documents row (S1–S4) and the model page (S5–S6). The library look is reused as-is from `library/libraryUi.tsx` (`GLASS`, `GLASS_SOFT`, `BTN_MAIN`, `BTN_GLASS`, `Chip`, `CountryChip`, `KindChip`, `LIcon`, `HEAD`, `SOFT`). Exact colours only (`text-[#1d1b3a]`), never Tailwind colour names (Dominion's dark mode remaps them).
+- Model page and home: `manuals/ManualModelPage.tsx` (S5–S6), `manuals/ManualsTab.tsx` (S7). Stored books are read in the browser with the same reader (`identifyFile.ts`), one at a time.
+- Server: one fleet-ops route `POST /maintenance-manuals/book-cars/apply` in `maintenance_manual_routes.ts`. Body = the lines exactly as shown + the book ids. One transaction: re-check each line against live (a line whose car changed since it was read is skipped and named in the answer), create cars (a new 型式 gets its own family `"<型式> — <make> <model>"`, 74-03), fill facts, set book `model_codes` when blank (74-04) and `extra_platform_ids` for each new family on every book that prints that code, apply ends, one `dominion_audit_log` row per change quoting the book and page, queue every touched car in `maintenance_manual_car_match`. Answer: what was added, filled, ended, skipped.
+
+What each button does
+| Screen | Button | What it does |
+|---|---|---|
+| S1 | `Add these cars (… )` (row panel) | Calls the apply route with this book's lines; one press only (a second press while working does nothing); then the panel shows S2. Disabled while the row is still reading. |
+| S1–S4 | `Open` / `Upload this one` (row) | Unchanged from the bulk upload screens. |
+| S1–S4 | Footer `Add more files` / `Upload all ready (N)` / `Cancel` | Unchanged. Uploading a book never waits on its car list, and adding cars never waits on the upload. |
+| S2 | `Open Toyota C-HR in the library` | Opens that model's library page. |
+| S5–S6 | `Check this model's books for cars` | Reads each of the model's stored books in the browser, one at a time, adding lines as each finishes; computes 74-05 ends once all are read. Pressing it again while reading does nothing. |
+| S5–S6 | `Add these cars (…)` | Disabled until every book is read; then calls the apply route with the model's lines and every book id; then the S2-style done banner. |
+| S7 | `Check every model` | Runs the model check model by model (one model at a time), filling each card's chip: Waiting → Reading n of m → "n to add" / "Nothing to add". Never applies anything by itself. |
+| S7 | `Stop` | Stops after the model being read; cards already checked keep their chips. |
+| S7 | `Open` (model card) | Opens that model's page with its finished list (S6), no second read. |
+
+States
+- Loading: the row panel shows "Reading the model table…" with the blue shimmer until the row is Ready.
+- Empty: S4 ("Every car this book prints is in Roam, with every fact.").
+- No table: S3 (74-06), no button.
+- Error from the apply route: a rose strip inside the panel "Roam could not add these cars: <reason>. Nothing was changed." with a secondary "Try again".
+- Skipped lines: a sunshine strip "1 line was not added because its car changed since the book was read: <car>. Check the book again."
+
+Spec screens / Area
+| Screen | Area |
+|---|---|
+| S1 | Add car documents overlay, step "list", a Ready row open with its car panel |
+| S2 | same, after `Add these cars` |
+| S3 | same, a book with no model table (74-06) |
+| S4 | same, every car already complete |
+| S5 | Manuals → model page, `Check this model's books for cars` while reading |
+| S6 | Manuals → model page, all books read, ready to add (incl. 74-05 end) |
+| S7 | Manuals home, `Check every model` running |

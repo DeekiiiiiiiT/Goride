@@ -36,6 +36,8 @@ export type PnLLineId =
   | 'maintenance'
   | 'fixed_overhead'
   | 'other_income'
+  /** InDrive bonus credits — InDrive money on driver wallets. Shown, not fleet income. */
+  | 'indrive_bonus_credits'
   | 'operating_expenses'
   | 'cash_write_offs'
   | 'driver_payouts'
@@ -48,6 +50,8 @@ export type PnLLine = {
   amount: number | null;
   kind: 'total' | 'subtotal' | 'expense' | 'result' | 'memo';
   tracked?: boolean;
+  /** Optional owner-facing caption under the label. */
+  hint?: string;
 };
 
 export type PlatformSplitRow = {

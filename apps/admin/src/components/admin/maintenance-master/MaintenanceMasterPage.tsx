@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "../../auth/AuthContext";
 import { listVehicleCatalogPicker } from "../../../services/vehicleCatalogService";
@@ -53,6 +53,11 @@ export function MaintenanceMasterPage() {
   const analystReadOnly = role === "platform_analyst";
 
   const [tab, setTab] = useState<Tab>("schedules");
+  /** Manuals steps up one level inside itself before the round Back arrow leaves the section. */
+  const manualsStepUp = useRef<(() => boolean) | null>(null);
+  const registerManualsBack = useCallback((fn: (() => boolean) | null) => {
+    manualsStepUp.current = fn;
+  }, []);
   /** Rebuild step 6: models with an owner's manual (tab count), and an upload asked for from the schedule drawer. */
   const [manualCount, setManualCount] = useState<number | null>(null);
   const [manualUploadRequest, setManualUploadRequest] = useState<{ platformId: string; name: string; at: number } | null>(null);
@@ -291,9 +296,13 @@ export function MaintenanceMasterPage() {
     ? categories.find((c) => c.id === detailComponentId && c.kind === "component")
     : null;
 
+  const subTab = !detailCategory && tab !== "schedules";
+
   return (
     <div
-      className="maintenance-master-stitch font-body text-on-surface antialiased bg-surface-container-low w-full px-4 py-6 md:px-8 md:py-8 min-h-[70vh]"
+      className={`maintenance-master-stitch font-body text-on-surface antialiased bg-surface-container-low w-full px-4 md:px-8 min-h-[70vh] ${
+        subTab ? "pb-6 pt-4 md:pb-8" : "py-6 md:py-8"
+      }`}
     >
       {/* Owner, 28 Nov 2026: no page title or breadcrumb line here; the tabs below start the page. */}
       <h1 className="sr-only">Maintenance templates</h1>
@@ -308,7 +317,7 @@ export function MaintenanceMasterPage() {
         <p className="mt-4 rounded-lg bg-error-container/20 px-3 py-2 text-sm text-error">{loadError}</p>
       ) : null}
 
-      {!detailCategory ? (
+      {!detailCategory && tab === "schedules" ? (
         <nav className="flex items-center gap-2 overflow-x-auto pb-2" aria-label="Maintenance templates sections">
           {tabs.map((t) => (
             <button
@@ -394,6 +403,27 @@ export function MaintenanceMasterPage() {
         </>
       ) : null}
 
+      {/* Owner, 1 Dec 2026: the tab row shows only on Part schedules (the main section). Every other tab gets one
+          round Back arrow in a slim column on the left, so the page starts at the top instead of under a Back row. */}
+      <div className={subTab ? "flex items-start gap-3" : ""}>
+      {subTab ? (
+        <button
+          type="button"
+          className="sticky top-4 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#ffffff] text-[#434655] shadow-sm hover:bg-[#e4e8f8]"
+          onClick={() => {
+            if (tab === "manuals" && !detailCategory && manualsStepUp.current?.()) return;
+            setTab("schedules");
+          }}
+          aria-label="Back"
+          title="Back"
+          data-testid="mm-section-back"
+        >
+          <span className="material-symbols-outlined text-[22px]" aria-hidden>
+            arrow_back
+          </span>
+        </button>
+      ) : null}
+      <div className={subTab ? "min-w-0 flex-1 [&>*:first-child]:!mt-0" : ""}>
       {!detailCategory && tab === "manuals" ? (
         <ManualsTab
           token={token}
@@ -406,6 +436,7 @@ export function MaintenanceMasterPage() {
           onCountChanged={setManualCount}
           onRulesChanged={() => void reload()}
           onCatalogChanged={() => void reloadCatalog()}
+          registerBack={registerManualsBack}
         />
       ) : null}
 
@@ -453,6 +484,8 @@ export function MaintenanceMasterPage() {
           onExport={() => void downloadCsv(historyExportUrl(token), token, "maintenance-history.csv")}
         />
       ) : null}
+      </div>
+      </div>
 
       <MaintenanceMasterScheduleDrawer
         open={drawerOpen}

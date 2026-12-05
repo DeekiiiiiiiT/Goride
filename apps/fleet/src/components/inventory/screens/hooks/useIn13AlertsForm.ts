@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { inventoryApi } from '../../inventoryApi';
 import { strField } from '../../inventoryData';
-import { formatJmd } from '../../inventoryFormat';
+import { formatJmd, formatShortWhen } from '../../inventoryFormat';
+import { useFleetTimezone } from '../../../../utils/timezoneDisplay';
 import { buildAlertRow } from '../../inventoryViewRows';
 import type { AlertRow, AlertResolvedRow } from '../../inventoryTypes';
-import { useAuth } from '../../../auth/AuthContext';
 import { useInScreenBase } from './useInShared';
 
-export type AlertsTab = 'open' | 'assigned' | 'snoozed' | 'done';
+export type AlertsTab = 'open' | 'snoozed' | 'done';
 
 function alertStatus(a: Record<string, unknown>): string {
   return strField(a, 'status', 'open').toLowerCase();
@@ -19,7 +19,7 @@ export function isStoredAlert(a: Record<string, unknown>): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(strField(a, 'id', ''));
 }
 
-function isSnoozed(a: Record<string, unknown>): boolean {
+export function isSnoozed(a: Record<string, unknown>): boolean {
   const until = strField(a, 'snoozed_until', '');
   if (!until) return alertStatus(a) === 'snoozed';
   return new Date(until).getTime() > Date.now();
@@ -28,9 +28,9 @@ function isSnoozed(a: Record<string, unknown>): boolean {
 export function useIn13AlertsForm() {
   const base = useInScreenBase();
   const { shell, submit } = base;
-  const { user } = useAuth();
   const [tab, setTab] = useState<AlertsTab>('open');
   const [search, setSearch] = useState('');
+  const timezone = useFleetTimezone();
 
   const alerts = shell.alerts;
   const selectedAlertId = shell.selectedAlertId;
@@ -40,14 +40,9 @@ export function useIn13AlertsForm() {
     const q = search.trim().toLowerCase();
     return alerts.filter((a) => {
       const st = alertStatus(a);
-      const assignee = strField(a, 'assignee_id', strField(a, 'assignee', ''));
       if (tab === 'open') {
         if (!(st === 'open' || st === 'new')) return false;
         if (isSnoozed(a)) return false;
-        if (assignee) return false;
-      } else if (tab === 'assigned') {
-        if (!assignee) return false;
-        if (st === 'done' || st === 'closed') return false;
       } else if (tab === 'snoozed') {
         if (!isSnoozed(a)) return false;
       } else if (st !== 'done' && st !== 'closed') {
@@ -87,13 +82,7 @@ export function useIn13AlertsForm() {
     () => ({
       open: alerts.filter((a) => {
         const st = alertStatus(a);
-        const assignee = strField(a, 'assignee_id', strField(a, 'assignee', ''));
-        return (st === 'open' || st === 'new') && !isSnoozed(a) && !assignee;
-      }).length,
-      assigned: alerts.filter((a) => {
-        const st = alertStatus(a);
-        const assignee = strField(a, 'assignee_id', strField(a, 'assignee', ''));
-        return !!assignee && st !== 'done' && st !== 'closed';
+        return (st === 'open' || st === 'new') && !isSnoozed(a);
       }).length,
       snoozed: alerts.filter((a) => isSnoozed(a)).length,
       done: alerts.filter((a) => {
@@ -125,14 +114,6 @@ export function useIn13AlertsForm() {
   const markViewed = (id: string) =>
     submit.run(async () => {
       await inventoryApi.alertViewed(id);
-      await shell.refresh();
-    });
-
-  const assignToMe = (id: string) =>
-    submit.run(async () => {
-      const userId = user?.id;
-      if (!userId) throw new Error('Not signed in');
-      await inventoryApi.alertAssign(id, userId);
       await shell.refresh();
     });
 
@@ -196,10 +177,10 @@ export function useIn13AlertsForm() {
             id: row.id,
             title: row.title,
             resolverLabel: strField(a, 'resolved_by_name', row.assigneeLabel || '—'),
-            whenLabel: strField(a, 'resolved_at', strField(a, 'updated_at', '—')),
+            whenLabel: formatShortWhen(strField(a, 'resolved_at', strField(a, 'updated_at', '')), timezone),
           };
         }),
-    [shell.alerts],
+    [shell.alerts, timezone],
   );
 
   return {
@@ -220,7 +201,6 @@ export function useIn13AlertsForm() {
     markAllViewed,
     markDone,
     markViewed,
-    assignToMe,
     openRelated,
     addSerial,
     markDoneSelectedDisabledReason,

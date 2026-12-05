@@ -30,11 +30,13 @@ export type UploadQueue = {
   run: () => Promise<void>;
   /** `Try again` on one row that was not sent. */
   retry: (rowId: string) => Promise<void>;
-  /** Rows sending right now (2 at most). */
+  /** Rows sending right now (1 at most). */
   active: () => number;
 };
 
-const DEFAULT_CONCURRENCY = 2;
+// R8-05g: one book at a time. Two 303-page Honda books saved at the same moment ran fleet-ops out of memory
+// ("Memory limit exceeded", both /uploaded calls 546, 4 Dec 22:35 UTC).
+const DEFAULT_CONCURRENCY = 1;
 
 const plain = (err: unknown): string =>
   err instanceof Error && err.message ? err.message : "The PDF could not be sent. Please try again.";

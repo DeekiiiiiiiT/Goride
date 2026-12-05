@@ -56,6 +56,8 @@ const VALID_CANONICAL_EVENT_TYPES = new Set([
   /** One row per Uber payments_transaction.csv line (transaction-grain SSOT). */
   "payment_line",
   "wallet_credit",
+  /** InDrive credit on a driver's wallet — raises the wallet estimate, never fleet money out. */
+  "wallet_bonus",
   "fuel_reimbursement",
   "toll_reconciled",
   "toll_unreconciled",

@@ -1,24 +1,18 @@
 /**
  * Roam Fleet product-admin Storage Center APIs (roamfleet.co/admin).
  * Not for customer fleet managers — requireProductAdmin only.
+ * Every file is in Cloudflare R2 since M7 (Dec 2026): the Supabase buckets are gone, so this
+ * reads only the evidence_files registry.
  */
 import type { Context } from "npm:hono@4.3.11";
 import {
-  EPHEMERAL_EVIDENCE_BUCKET,
-  LEGACY_DOCS_BUCKET,
-  collectLinkedLegacyRefs,
-  collectLinkedVehicleRefs,
-  collectReferencedLegacyPaths,
   isEvidenceTtlEnabled,
+  R2_PRIVATE_BUCKET_ID,
   runEvidenceCleanup,
 } from "./evidence_storage.ts";
 import type { ProductAdminUser } from "./product_admin_guard.ts";
 import { requireProductAdmin } from "./product_admin_guard.ts";
 
-const FILE_CHUNK = 50;
-const VEHICLES_BUCKET = "make-37f42386-vehicles";
-const FREE_PLAN_STORAGE_BYTES = 1 * 1024 * 1024 * 1024;
-const LIST_LIMIT = 1000;
 
 const PURGE_ROLES = new Set(["fleet_admin", "platform_owner", "superadmin"]);
 
@@ -34,56 +28,8 @@ type OrgRollup = {
     pendingHold: number;
     scheduled: number;
   };
-  legacy: { linkedCount: number; linkedBytes: number };
-  vehicles: { linkedCount: number; linkedBytes: number };
   totalBytes: number;
 };
-
-async function bucketStats(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  supabase: any,
-  bucketId: string,
-  folder?: string,
-): Promise<{ fileCount: number; totalBytes: number; reachable: boolean }> {
-  try {
-    const { data, error } = await supabase.storage
-      .from(bucketId)
-      .list(folder ?? "", { limit: LIST_LIMIT });
-    if (error) {
-      return { fileCount: 0, totalBytes: 0, reachable: false };
-    }
-    let totalBytes = 0;
-    for (const obj of data || []) {
-      const sz = Number(obj?.metadata?.size ?? 0);
-      if (sz > 0) totalBytes += sz;
-    }
-    return {
-      fileCount: (data || []).length,
-      totalBytes,
-      reachable: true,
-    };
-  } catch {
-    return { fileCount: 0, totalBytes: 0, reachable: false };
-  }
-}
-
-async function listBucketObjects(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  supabase: any,
-  bucketId: string,
-  folder?: string,
-): Promise<{ path: string; bytes: number }[]> {
-  const { data, error } = await supabase.storage
-    .from(bucketId)
-    .list(folder ?? "", { limit: LIST_LIMIT });
-  if (error) return [];
-  return (data || [])
-    .filter((obj: { name?: string }) => obj?.name && !String(obj.name).endsWith("/"))
-    .map((obj: { name: string; metadata?: { size?: number } }) => ({
-      path: folder ? `${folder}/${obj.name}` : obj.name,
-      bytes: Number(obj?.metadata?.size ?? 0),
-    }));
-}
 
 async function buildEvidenceSummary(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -118,15 +64,11 @@ async function buildEvidenceSummary(
     .gt("delete_after", new Date().toISOString())
     .is("deleted_at", null);
 
-  const { data: bucketList } = await supabase.storage
-    .from(EPHEMERAL_EVIDENCE_BUCKET)
-    .list("", { limit: 1 });
-
   let totalBytes = 0;
   let sizeQ = supabase
     .from("evidence_files")
     .select("metadata")
-    .eq("bucket_id", EPHEMERAL_EVIDENCE_BUCKET)
+    .eq("bucket_id", R2_PRIVATE_BUCKET_ID)
     .is("deleted_at", null)
     .limit(5000);
   if (orgId) sizeQ = sizeQ.eq("org_id", orgId);
@@ -162,7 +104,8 @@ async function buildEvidenceSummary(
     expiringWithin7Days: expiringWithin7Days ?? 0,
     lastCleanupAt: lastDeleted?.[0]?.deleted_at || null,
     lastCleanupPurged: lastPurged ?? 0,
-    bucketReachable: Array.isArray(bucketList),
+    // Evidence lives in Cloudflare R2 since M7 (3 Dec 2026); no Supabase bucket to probe.
+    bucketReachable: true,
     ttlEnabled: isEvidenceTtlEnabled(),
   };
 }
@@ -171,8 +114,6 @@ function emptyOrg(orgId: string): OrgRollup {
   return {
     orgId,
     ephemeral: { fileCount: 0, bytes: 0, pendingHold: 0, scheduled: 0 },
-    legacy: { linkedCount: 0, linkedBytes: 0 },
-    vehicles: { linkedCount: 0, linkedBytes: 0 },
     totalBytes: 0,
   };
 }
@@ -180,8 +121,6 @@ function emptyOrg(orgId: string): OrgRollup {
 async function buildByOrgRollup(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: any,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  kv: any,
 ) {
   const orgs = new Map<string, OrgRollup>();
   const ensure = (orgId: string) => {
@@ -217,55 +156,9 @@ async function buildByOrgRollup(
     if (row.status === "scheduled") o.ephemeral.scheduled += 1;
   }
 
-  const [legacyObjects, vehicleObjects, legacyRefs, vehicleRefs] = await Promise.all([
-    listBucketObjects(supabase, LEGACY_DOCS_BUCKET, "driver-docs"),
-    listBucketObjects(supabase, VEHICLES_BUCKET),
-    collectLinkedLegacyRefs(kv),
-    collectLinkedVehicleRefs(kv),
-  ]);
-
-  const legacyBytesByPath = new Map(legacyObjects.map((o) => [o.path, o.bytes]));
-  const vehicleBytesByPath = new Map(vehicleObjects.map((o) => [o.path, o.bytes]));
-  const referencedLegacy = new Set(legacyRefs.map((r) => r.path));
-  const referencedVehicles = new Set(vehicleRefs.map((r) => r.path));
-
-  for (const ref of legacyRefs) {
-    if (!ref.orgId) continue;
-    const o = ensure(ref.orgId);
-    const bytes = legacyBytesByPath.get(ref.path) ?? 0;
-    o.legacy.linkedCount += 1;
-    o.legacy.linkedBytes += bytes;
-  }
-
-  for (const ref of vehicleRefs) {
-    if (!ref.orgId) continue;
-    const o = ensure(ref.orgId);
-    const bytes = vehicleBytesByPath.get(ref.path) ?? 0;
-    o.vehicles.linkedCount += 1;
-    o.vehicles.linkedBytes += bytes;
-  }
-
-  let legacyOrphanCount = 0;
-  let legacyOrphanBytes = 0;
-  for (const obj of legacyObjects) {
-    if (!referencedLegacy.has(obj.path)) {
-      legacyOrphanCount += 1;
-      legacyOrphanBytes += obj.bytes;
-    }
-  }
-
-  let vehicleOrphanCount = 0;
-  let vehicleOrphanBytes = 0;
-  for (const obj of vehicleObjects) {
-    if (!referencedVehicles.has(obj.path)) {
-      vehicleOrphanCount += 1;
-      vehicleOrphanBytes += obj.bytes;
-    }
-  }
-
   const orgList = [...orgs.values()].map((o) => ({
     ...o,
-    totalBytes: o.ephemeral.bytes + o.legacy.linkedBytes + o.vehicles.linkedBytes,
+    totalBytes: o.ephemeral.bytes,
   }));
   orgList.sort((a, b) => b.totalBytes - a.totalBytes);
 
@@ -273,8 +166,6 @@ async function buildByOrgRollup(
     generatedAt: new Date().toISOString(),
     orgs: orgList,
     unattributed: {
-      legacyOrphans: { count: legacyOrphanCount, bytes: legacyOrphanBytes },
-      vehicleOrphans: { count: vehicleOrphanCount, bytes: vehicleOrphanBytes },
       ephemeralUnknown: { count: ephemeralUnknownCount, bytes: ephemeralUnknownBytes },
     },
   };
@@ -293,45 +184,22 @@ export function registerFleetAdminStorageRoutes(
       const auth = await requireProductAdmin(c, "fleet");
       if (auth instanceof Response) return auth;
 
-      const [docs, ephemeral, vehicles, evidence] = await Promise.all([
-        bucketStats(supabase, LEGACY_DOCS_BUCKET, "driver-docs"),
-        bucketStats(supabase, EPHEMERAL_EVIDENCE_BUCKET),
-        bucketStats(supabase, VEHICLES_BUCKET),
-        buildEvidenceSummary(supabase),
-      ]);
-
-      const totalBytes = docs.totalBytes + ephemeral.totalBytes + vehicles.totalBytes;
-      const overQuota = totalBytes > FREE_PLAN_STORAGE_BYTES;
-      let status: "healthy" | "over_quota" | "ttl_off" = "healthy";
-      if (!evidence.ttlEnabled) status = "ttl_off";
-      if (overQuota) status = "over_quota";
+      const evidence = await buildEvidenceSummary(supabase);
+      const status: "healthy" | "ttl_off" = evidence.ttlEnabled ? "healthy" : "ttl_off";
 
       return c.json({
         ttlEnabled: evidence.ttlEnabled,
-        freePlanLimitBytes: FREE_PLAN_STORAGE_BYTES,
-        totalBytes,
-        overQuota,
+        totalBytes: evidence.totalBytes,
         status,
         canPurge: canPurge(auth),
         buckets: [
           {
-            id: LEGACY_DOCS_BUCKET,
-            label: "Legacy evidence docs",
-            purpose: "Receipts & proofs (pre-TTL / permanent uploads)",
-            folder: "driver-docs",
-            ...docs,
-          },
-          {
-            id: EPHEMERAL_EVIDENCE_BUCKET,
-            label: "Ephemeral evidence",
-            purpose: "Scan photos with 14-day retention after resolve",
-            ...ephemeral,
-          },
-          {
-            id: VEHICLES_BUCKET,
-            label: "Vehicle images",
-            purpose: "Vehicle catalog / plate images",
-            ...vehicles,
+            id: R2_PRIVATE_BUCKET_ID,
+            label: "Evidence (Cloudflare R2)",
+            purpose: "Receipts & proofs, 14-day retention after resolve",
+            fileCount: evidence.activeCount + evidence.scheduledCount,
+            totalBytes: evidence.totalBytes,
+            reachable: true,
           },
         ],
         evidence,
@@ -346,7 +214,7 @@ export function registerFleetAdminStorageRoutes(
     try {
       const auth = await requireProductAdmin(c, "fleet");
       if (auth instanceof Response) return auth;
-      return c.json(await buildByOrgRollup(supabase, kv));
+      return c.json(await buildByOrgRollup(supabase));
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
       return c.json({ error: msg }, 500);
@@ -361,7 +229,7 @@ export function registerFleetAdminStorageRoutes(
       const orgId = String(c.req.param("orgId") || "").trim();
       if (!orgId) return c.json({ error: "orgId required" }, 400);
 
-      const [evidence, evidenceRows, legacyRefs, vehicleRefs, legacyObjects, vehicleObjects] =
+      const [evidence, evidenceRows] =
         await Promise.all([
           buildEvidenceSummary(supabase, orgId),
           supabase
@@ -373,14 +241,7 @@ export function registerFleetAdminStorageRoutes(
             .is("deleted_at", null)
             .order("uploaded_at", { ascending: false })
             .limit(50),
-          collectLinkedLegacyRefs(kv, orgId),
-          collectLinkedVehicleRefs(kv, orgId),
-          listBucketObjects(supabase, LEGACY_DOCS_BUCKET, "driver-docs"),
-          listBucketObjects(supabase, VEHICLES_BUCKET),
         ]);
-
-      const legacyBytesByPath = new Map(legacyObjects.map((o) => [o.path, o.bytes]));
-      const vehicleBytesByPath = new Map(vehicleObjects.map((o) => [o.path, o.bytes]));
 
       const byStatus: Record<string, { count: number; bytes: number }> = {};
       const byType: Record<string, { count: number; bytes: number }> = {};
@@ -396,22 +257,7 @@ export function registerFleetAdminStorageRoutes(
         byType[ty].bytes += bytes;
       }
 
-      const legacyLinked = legacyRefs.map((r) => ({
-        path: r.path,
-        bytes: legacyBytesByPath.get(r.path) ?? 0,
-        sourceType: r.sourceType,
-        sourceId: r.sourceId,
-      }));
-      const vehiclesLinked = vehicleRefs.map((r) => ({
-        path: r.path,
-        bytes: vehicleBytesByPath.get(r.path) ?? 0,
-        vehicleId: r.vehicleId,
-        licensePlate: r.licensePlate,
-      }));
-
       const ephemeralBytes = evidence.totalBytes;
-      const legacyLinkedBytes = legacyLinked.reduce((s, r) => s + r.bytes, 0);
-      const vehicleLinkedBytes = vehiclesLinked.reduce((s, r) => s + r.bytes, 0);
 
       return c.json({
         orgId,
@@ -437,16 +283,9 @@ export function registerFleetAdminStorageRoutes(
             }),
           ),
         },
-        legacy: {
-          linked: legacyLinked,
-          note: "Platform orphans are not assigned to this fleet — see Unattributed on the main list.",
-        },
-        vehicles: { linked: vehiclesLinked },
         totals: {
           ephemeralBytes,
-          legacyLinkedBytes,
-          vehicleLinkedBytes,
-          totalBytes: ephemeralBytes + legacyLinkedBytes + vehicleLinkedBytes,
+          totalBytes: ephemeralBytes,
         },
         canPurge: canPurge(auth),
       });
@@ -484,161 +323,5 @@ export function registerFleetAdminStorageRoutes(
     }
   });
 
-  app.post("/make-server-37f42386/fleet-admin/storage/audit-legacy", async (c: Context) => {
-    try {
-      const auth = await requireProductAdmin(c, "fleet");
-      if (auth instanceof Response) return auth;
-
-      const body = await c.req.json().catch(() => ({}));
-      const orgId =
-        typeof body?.orgId === "string" && body.orgId.trim() ? body.orgId.trim() : null;
-
-      const { data: objects, error } = await supabase.storage
-        .from(LEGACY_DOCS_BUCKET)
-        .list("driver-docs", { limit: LIST_LIMIT });
-      if (error) throw error;
-
-      if (orgId) {
-        const refs = await collectLinkedLegacyRefs(kv, orgId);
-        const bytesByName = new Map(
-          (objects || []).map((obj: { name: string; metadata?: { size?: number } }) => [
-            `driver-docs/${obj.name}`,
-            Number(obj?.metadata?.size ?? 0),
-          ]),
-        );
-        let linkedBytes = 0;
-        const linked = refs.map((r) => {
-          const bytes = bytesByName.get(r.path) ?? 0;
-          linkedBytes += bytes;
-          return { path: r.path, bytes, sourceType: r.sourceType, sourceId: r.sourceId };
-        });
-        return c.json({
-          success: true,
-          bucket: LEGACY_DOCS_BUCKET,
-          orgId,
-          scanned: linked.length,
-          linkedCount: linked.length,
-          orphanCount: 0,
-          linkedBytes,
-          orphanBytes: 0,
-          orphans: [],
-          linked,
-          note: "Org-scoped audit returns linked files only; orphans are platform-global.",
-        });
-      }
-
-      const referenced = await collectReferencedLegacyPaths(kv);
-      const orphan: { path: string; bytes: number }[] = [];
-      const linked: { path: string; bytes: number }[] = [];
-      let orphanBytes = 0;
-      let linkedBytes = 0;
-
-      for (const obj of objects || []) {
-        const path = `driver-docs/${obj.name}`;
-        const bytes = Number(obj?.metadata?.size ?? 0);
-        if (referenced.has(path)) {
-          linked.push({ path, bytes });
-          linkedBytes += bytes;
-        } else {
-          orphan.push({ path, bytes });
-          orphanBytes += bytes;
-        }
-      }
-
-      return c.json({
-        success: true,
-        bucket: LEGACY_DOCS_BUCKET,
-        scanned: (objects || []).length,
-        linkedCount: linked.length,
-        orphanCount: orphan.length,
-        linkedBytes,
-        orphanBytes,
-        orphans: orphan.slice(0, 100),
-      });
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
-      return c.json({ error: msg }, 500);
-    }
-  });
-
-  app.post("/make-server-37f42386/fleet-admin/storage/purge-legacy", async (c: Context) => {
-    try {
-      const auth = await requireProductAdmin(c, "fleet");
-      if (auth instanceof Response) return auth;
-      if (!canPurge(auth)) {
-        return c.json(
-          { error: "Forbidden", message: "Purge requires fleet_admin or platform owner" },
-          403,
-        );
-      }
-
-      const body = await c.req.json().catch(() => ({}));
-      if (body?.confirm !== true) {
-        return c.json({ error: "confirm_required", message: "Pass confirm: true to purge" }, 400);
-      }
-
-      const orgId =
-        typeof body?.orgId === "string" && body.orgId.trim() ? body.orgId.trim() : null;
-      let paths: string[] = Array.isArray(body?.paths) ? body.paths : [];
-      const orphanOnly = body?.orphanOnly !== false;
-      const olderThanDays =
-        typeof body?.olderThanDays === "number" && body.olderThanDays > 0
-          ? body.olderThanDays
-          : null;
-
-      // Org-scoped: only linked legacy for that org (never claim org orphans)
-      if (orgId && !paths.length) {
-        const refs = await collectLinkedLegacyRefs(kv, orgId);
-        paths = refs.map((r) => r.path);
-      } else if (!paths.length) {
-        const { data: objects } = await supabase.storage
-          .from(LEGACY_DOCS_BUCKET)
-          .list("driver-docs", { limit: LIST_LIMIT });
-        const referenced =
-          orphanOnly || olderThanDays == null
-            ? await collectReferencedLegacyPaths(kv)
-            : null;
-        const cutoffMs =
-          olderThanDays != null
-            ? Date.now() - olderThanDays * 24 * 60 * 60 * 1000
-            : null;
-
-        for (const obj of objects || []) {
-          const path = `driver-docs/${obj.name}`;
-          if (orphanOnly && referenced && !referenced.has(path)) {
-            paths.push(path);
-            continue;
-          }
-          if (!orphanOnly && olderThanDays != null && cutoffMs != null) {
-            const created = obj?.created_at ? new Date(obj.created_at).getTime() : 0;
-            if (created > 0 && created < cutoffMs) paths.push(path);
-          }
-        }
-      }
-
-      let deleted = 0;
-      for (let i = 0; i < paths.length; i += FILE_CHUNK) {
-        const chunk = paths.slice(i, i + FILE_CHUNK);
-        const { error } = await supabase.storage.from(LEGACY_DOCS_BUCKET).remove(chunk);
-        if (!error) deleted += chunk.length;
-      }
-
-      return c.json({
-        success: true,
-        deleted,
-        pathsProcessed: paths.length,
-        orgId,
-        mode: orgId
-          ? "org_linked"
-          : orphanOnly
-            ? "orphan"
-            : olderThanDays != null
-              ? "aged"
-              : "paths",
-      });
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
-      return c.json({ error: msg }, 500);
-    }
-  });
+  // M7 (3 Dec 2026): the old docs bucket was deleted, so audit-legacy / purge-legacy went too.
 }

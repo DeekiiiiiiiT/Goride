@@ -85,7 +85,6 @@ export function LogServiceDateMileageStep({
   const odoEmpty = !odometer || odometer <= 0;
   const showAnomaly =
     checkResult?.isAnomaly === true && !anomalyAcknowledged && !odoEmpty && Boolean(date);
-  const readingChoices = showAnomaly ? buildReadingChoices(checkResult, date) : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -163,72 +162,15 @@ export function LogServiceDateMileageStep({
         </div>
       </div>
 
-      {showAnomaly ? (
-        <div className="p-4 bg-tertiary-fixed rounded-xl flex flex-col gap-3 shadow-sm">
-          <div className="flex items-start gap-3">
-            <div className="w-8 h-8 rounded-full bg-tertiary-container flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-5 h-5 text-on-tertiary" />
-            </div>
-            <div className="flex flex-col gap-1 min-w-0">
-              <span className="text-base font-bold text-on-tertiary-fixed">
-                {LOG_SERVICE_COPY.checkReadingTitle}
-              </span>
-              <p className="text-sm text-on-tertiary-fixed-variant leading-relaxed">
-                {LOG_SERVICE_COPY.checkReadingBody(odometer, formatMaintenanceDisplayDate(date))}
-              </p>
-            </div>
-          </div>
-
-          {readingChoices.length > 0 ? (
-            <div className="flex flex-col gap-2 pl-11">
-              <span className="text-xs font-semibold uppercase tracking-wide text-on-tertiary-fixed">
-                {LOG_SERVICE_COPY.pickReadingHeading}
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {readingChoices.map((c) => (
-                  <button
-                    key={c.key}
-                    type="button"
-                    data-testid={`odo-pick-${c.key}`}
-                    onClick={() => onOdometerChange(c.reading)}
-                    className="flex flex-col items-start gap-0.5 px-3 py-2 rounded-lg bg-surface-container-lowest text-left shadow-sm ring-1 ring-outline-variant hover:ring-2 hover:ring-primary focus:outline-none focus:ring-2 focus:ring-primary transition"
-                  >
-                    <span className="text-xs text-stitch-secondary">{c.label}</span>
-                    <span className="font-mono text-base font-bold text-on-surface">
-                      {c.key === "expected" ? "~" : ""}
-                      {c.reading.toLocaleString()} km
-                    </span>
-                    <span className="text-[11px] text-stitch-secondary">{c.source}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          <div className="flex flex-col gap-1.5 pt-1 pl-11">
-            <div className="flex items-center gap-3 flex-wrap">
-              <button
-                type="button"
-                className="px-4 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface text-sm font-semibold shadow-sm ring-1 ring-outline-variant hover:bg-surface-container transition-colors"
-                onClick={() => {
-                  const el = document.getElementById("svc-odo") as HTMLInputElement | null;
-                  el?.focus();
-                  el?.select();
-                }}
-              >
-                {LOG_SERVICE_COPY.fixReadingLabel}
-              </button>
-              <button
-                type="button"
-                className="px-4 py-1.5 rounded-lg bg-tertiary-container text-on-tertiary text-sm font-semibold shadow-sm hover:opacity-90 transition-opacity"
-                onClick={() => onAcknowledgeAnomaly?.()}
-              >
-                {LOG_SERVICE_COPY.keepReadingLabel(odometer)}
-              </button>
-            </div>
-            <span className="text-xs text-on-tertiary-fixed-variant">{LOG_SERVICE_COPY.keepReadingHint}</span>
-          </div>
-        </div>
+      {showAnomaly && checkResult ? (
+        <OdometerCheckPanel
+          checkResult={checkResult}
+          date={date}
+          odometer={odometer}
+          onOdometerChange={onOdometerChange}
+          onAcknowledge={() => onAcknowledgeAnomaly?.()}
+          inputId="svc-odo"
+        />
       ) : null}
 
       <div className="p-4 bg-surface-container rounded-lg flex items-start gap-4">
@@ -238,5 +180,95 @@ export function LogServiceDateMileageStep({
         </p>
       </div>
     </div>
+  );
+}
+
+/**
+ * "Check reading" when a reading doesn't fit the car's readings around that day: tap before / best guess / after,
+ * type it again, or keep it. Shared by Log service (step 1) and the Not done yet Done overlay.
+ */
+export function OdometerCheckPanel({
+  checkResult,
+  date,
+  odometer,
+  onOdometerChange,
+  onAcknowledge,
+  inputId,
+}: {
+  checkResult: OdometerCheckResult;
+  date: string;
+  odometer: number;
+  onOdometerChange: (odo: number) => void;
+  onAcknowledge: () => void;
+  /** The odometer box "Type it myself" jumps to. */
+  inputId: string;
+}) {
+  const readingChoices = buildReadingChoices(checkResult, date);
+  return (
+      <div className="p-4 bg-tertiary-fixed rounded-xl flex flex-col gap-3 shadow-sm">
+        <div className="flex items-start gap-3">
+          <div className="w-8 h-8 rounded-full bg-tertiary-container flex items-center justify-center shrink-0">
+            <AlertTriangle className="w-5 h-5 text-on-tertiary" />
+          </div>
+          <div className="flex flex-col gap-1 min-w-0">
+            <span className="text-base font-bold text-on-tertiary-fixed">
+              {LOG_SERVICE_COPY.checkReadingTitle}
+            </span>
+            <p className="text-sm text-on-tertiary-fixed-variant leading-relaxed">
+              {LOG_SERVICE_COPY.checkReadingBody(odometer, formatMaintenanceDisplayDate(date))}
+            </p>
+          </div>
+        </div>
+
+        {readingChoices.length > 0 ? (
+          <div className="flex flex-col gap-2 pl-11">
+            <span className="text-xs font-semibold uppercase tracking-wide text-on-tertiary-fixed">
+              {LOG_SERVICE_COPY.pickReadingHeading}
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {readingChoices.map((c) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  data-testid={`odo-pick-${c.key}`}
+                  onClick={() => onOdometerChange(c.reading)}
+                  className="flex flex-col items-start gap-0.5 px-3 py-2 rounded-lg bg-surface-container-lowest text-left shadow-sm ring-1 ring-outline-variant hover:ring-2 hover:ring-primary focus:outline-none focus:ring-2 focus:ring-primary transition"
+                >
+                  <span className="text-xs text-stitch-secondary">{c.label}</span>
+                  <span className="font-mono text-base font-bold text-on-surface">
+                    {c.key === "expected" ? "~" : ""}
+                    {c.reading.toLocaleString()} km
+                  </span>
+                  <span className="text-[11px] text-stitch-secondary">{c.source}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        <div className="flex flex-col gap-1.5 pt-1 pl-11">
+          <div className="flex items-center gap-3 flex-wrap">
+            <button
+              type="button"
+              className="px-4 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface text-sm font-semibold shadow-sm ring-1 ring-outline-variant hover:bg-surface-container transition-colors"
+              onClick={() => {
+                const el = document.getElementById(inputId) as HTMLInputElement | null;
+                el?.focus();
+                el?.select();
+              }}
+            >
+              {LOG_SERVICE_COPY.fixReadingLabel}
+            </button>
+            <button
+              type="button"
+              className="px-4 py-1.5 rounded-lg bg-tertiary-container text-on-tertiary text-sm font-semibold shadow-sm hover:opacity-90 transition-opacity"
+              onClick={onAcknowledge}
+            >
+              {LOG_SERVICE_COPY.keepReadingLabel(odometer)}
+            </button>
+          </div>
+          <span className="text-xs text-on-tertiary-fixed-variant">{LOG_SERVICE_COPY.keepReadingHint}</span>
+        </div>
+      </div>
   );
 }

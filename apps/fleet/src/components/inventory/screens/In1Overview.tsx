@@ -1,20 +1,34 @@
 /** Ported from Stitch — do not simplify layout (audit §0.4). */
 import { useIn1OverviewForm } from './hooks/useIn1OverviewForm';
 import { InventoryOverflowMenu } from '../InventoryOverflowMenu';
-import { InventoryPrimaryTabs } from '../InventoryPrimaryTabs';
+import { InventoryHistoryButton, InventoryPrimaryTabs } from '../InventoryPrimaryTabs';
 import { useInventoryLive } from '../inventoryLive';
 import { chainCheckLine, storeNeedLabel, strField } from '../inventoryData';
+import { buildAlertRow } from '../inventoryViewRows';
 import { useInventoryShell } from '../InventoryShellContext';
 import { useFleetTimezone } from '../../../utils/timezoneDisplay';
+import { isSnoozed, isStoredAlert, useIn13AlertsForm } from './hooks/useIn13AlertsForm';
+
+/** Asset alerts already summed in the faulty / lost / in-repair rows below. */
+const SUMMED_ALERT_TYPES = new Set(['driver_report', 'asset_faulty', 'asset_lost', 'asset_in_repair']);
 
 export function In1Overview() {
   const form = useIn1OverviewForm();
+  const alertsForm = useIn13AlertsForm();
   const shell = useInventoryShell();
   const live = useInventoryLive(shell);
   const timezone = useFleetTimezone();
   const nightly = chainCheckLine(live.chainCheckedAt, live.chainCheckOk, timezone);
   const nightlyBad = live.chainCheckOk === false || nightly.stale;
   const driverReports = live.alerts.filter((a) => strField(a, 'type', '') === 'driver_report');
+  /** Open alerts (Alerts tab folded in here): stored alerts + check-due dates, not snoozed. */
+  const openAlerts = live.alerts.filter((a) => {
+    const st = strField(a, 'status', 'open').toLowerCase();
+    if (st !== 'open' && st !== 'new') return false;
+    if (isSnoozed(a)) return false;
+    return !SUMMED_ALERT_TYPES.has(strField(a, 'type', ''));
+  });
+  const snoozedCount = live.alerts.filter((a) => isSnoozed(a)).length;
   return (
     <div className="fleet-inventory-stitch inventory-stitch-root">
       <div className="inventory-stitch-main"><div className="flex flex-col w-full">
@@ -56,6 +70,7 @@ export function In1Overview() {
         className="h-9 px-space-md flex items-center justify-center rounded-lg bg-surface-container-lowest shadow-sm"
         title="More Options"
       />
+      <InventoryHistoryButton />
       {!shell.readOnly ? (
       <>
       <button type="button" onClick={() => shell.openModal('receive')} className="h-9 px-space-lg flex items-center gap-space-xs rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container transition-colors shadow-sm font-body-sm text-body-sm font-medium">
@@ -121,12 +136,60 @@ export function In1Overview() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-start">
 
       <div className="lg:col-span-8 flex flex-col rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
-      <div className="p-space-lg flex flex-col gap-space-xs bg-surface-container-lowest">
+      <div className="p-space-lg flex flex-col sm:flex-row sm:items-start justify-between gap-space-md bg-surface-container-lowest">
+      <div className="flex flex-col gap-space-xs">
       <h2 className="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">Needs action</h2>
-      <p className="font-body-sm text-body-sm text-on-surface-variant">Immediate alerts and missing kit dispatches</p>
+      <p className="font-body-sm text-body-sm text-on-surface-variant">Alerts, driver reports and missing kit items</p>
+      </div>
+      <button type="button" onClick={() => shell.setTab('alerts')} className="shrink-0 self-start h-9 px-space-md rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors font-body-sm text-body-sm font-medium flex items-center gap-space-xs" data-testid="overview-all-alerts">
+      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">notifications</span>
+      <span>All alerts{snoozedCount > 0 ? ` · ${snoozedCount} snoozed` : ''}</span>
+      </button>
       </div>
 
       <div className="flex flex-col">
+
+      {openAlerts.map((a, idx) => {
+        const row = buildAlertRow(a);
+        const canMarkDone = isStoredAlert(a) && !shell.readOnly;
+        return (
+        <div key={row.id || String(idx)}>
+          {idx > 0 ? <div className="h-px w-full bg-surface-container-low"></div> : null}
+          <div className="p-space-lg flex flex-col sm:flex-row sm:items-center justify-between gap-space-md bg-surface-container-lowest hover:bg-surface-container-low transition-colors" data-testid="overview-alert">
+            <div className="flex items-center gap-space-md min-w-0">
+              <div className="relative shrink-0 w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface">
+                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">notifications</span>
+                {row.severity === 'critical' ? (
+                  <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-error ring-2 ring-surface-container-lowest"></span>
+                ) : null}
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="font-body-sm text-body-sm text-on-surface font-medium truncate">
+                  {row.vehiclePlate ? <span className="font-label-plate text-label-plate tracking-wider mr-space-xs">{row.vehiclePlate}</span> : null}
+                  {row.title}
+                </span>
+                {row.message ? <span className="font-label-code text-caption text-on-surface-variant truncate">{row.message}</span> : null}
+                {row.assigneeLabel ? <span className="font-caption text-caption text-secondary">Assigned: {row.assigneeLabel}</span> : null}
+              </div>
+            </div>
+            <div className="flex items-center gap-space-xs shrink-0">
+              {canMarkDone ? (
+              <button type="button" onClick={() => void alertsForm.markDone(row.id).catch(() => undefined)} className="h-8 px-space-md rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors font-body-sm text-body-sm font-medium">
+                Mark done
+              </button>
+              ) : null}
+              <button type="button" onClick={() => alertsForm.openRelated(a)} className="h-8 px-space-md rounded-lg bg-primary text-on-primary hover:bg-primary/90 transition-all font-body-sm text-body-sm font-medium shadow-sm">
+                {alertsForm.openLabel(a)}
+              </button>
+            </div>
+          </div>
+        </div>
+        );
+      })}
+
+      {openAlerts.length > 0 && live.kitVehicles.some((v) => v.missingLines + v.shortLines > 0) ? (
+        <div className="h-px w-full bg-surface-container-low"></div>
+      ) : null}
 
       {live.kitVehicles.filter((v) => v.missingLines + v.shortLines > 0).map((vehicle, idx) => (
         <div key={vehicle.vehicleId}>
@@ -211,11 +274,11 @@ export function In1Overview() {
                 <span className="font-body-sm text-body-sm text-on-surface font-medium truncate">
                   {live.assetsFaulty} tracked asset{live.assetsFaulty === 1 ? '' : 's'} marked faulty
                 </span>
-                <span className="font-label-code text-caption text-error font-medium">Review on Assets tab</span>
+                <span className="font-label-code text-caption text-error font-medium">Review in Stock → Serial-numbered</span>
               </div>
             </div>
             <button type="button" onClick={() => shell.setTab('assets')} className="shrink-0 h-8 px-space-md rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors font-body-sm text-body-sm font-medium">
-              View assets
+              View equipment
             </button>
           </div>
         </>
@@ -233,11 +296,11 @@ export function In1Overview() {
                 <span className="font-body-sm text-body-sm text-on-surface font-medium truncate">
                   {live.assetsLost} asset{live.assetsLost === 1 ? '' : 's'} reported lost
                 </span>
-                <span className="font-label-code text-caption text-on-surface-variant">Confirm custody on Assets</span>
+                <span className="font-label-code text-caption text-on-surface-variant">Confirm custody in Stock → Serial-numbered</span>
               </div>
             </div>
             <button type="button" onClick={() => shell.setTab('assets')} className="shrink-0 h-8 px-space-md rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors font-body-sm text-body-sm font-medium">
-              View assets
+              View equipment
             </button>
           </div>
         </>
@@ -259,14 +322,14 @@ export function In1Overview() {
               </div>
             </div>
             <button type="button" onClick={() => shell.setTab('assets')} className="shrink-0 h-8 px-space-md rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors font-body-sm text-body-sm font-medium">
-              View assets
+              View equipment
             </button>
           </div>
         </>
       ) : null}
 
       {driverReports.length === 0 &&
-      live.openAlertCount === 0 &&
+      openAlerts.length === 0 &&
       live.kitVehicles.every((v) => v.missingLines + v.shortLines === 0) &&
       live.lowStockCount === 0 &&
       live.assetsFaulty + live.assetsLost + live.assetsInRepair === 0 ? (
@@ -315,6 +378,26 @@ export function In1Overview() {
       <span aria-hidden="true" className="material-symbols-outlined text-[16px]">arrow_forward</span>
       </button>
       </div>
+
+      {alertsForm.resolvedAlertRows.length > 0 ? (
+      <div className="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col gap-space-md" data-testid="overview-recently-done">
+      <div className="flex items-center gap-space-sm">
+      <span aria-hidden="true" className="material-symbols-outlined text-on-surface text-[20px]">history</span>
+      <h3 className="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">Recently done</h3>
+      </div>
+      <div className="flex flex-col gap-space-sm">
+      {alertsForm.resolvedAlertRows.map((row) => (
+        <div key={row.id} className="flex items-start gap-space-sm font-body-sm text-body-sm">
+          <span aria-hidden="true" className="material-symbols-outlined text-secondary text-[18px] shrink-0">check_circle</span>
+          <div className="flex flex-col min-w-0">
+            <span className="text-on-surface font-medium truncate">{row.title}</span>
+            <span className="font-label-code text-caption text-on-surface-variant">{row.resolverLabel} · {row.whenLabel}</span>
+          </div>
+        </div>
+      ))}
+      </div>
+      </div>
+      ) : null}
 
       </div>
       </div>

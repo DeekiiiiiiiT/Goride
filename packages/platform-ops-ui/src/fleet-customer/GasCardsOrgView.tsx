@@ -800,6 +800,19 @@ export function GasCardsOrgView({ scope = 'org' }: { scope?: GasCardScope }) {
         </div>
       ) : null}
 
+      {loadError && (
+        <div className="flex items-center justify-between gap-3 rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+          <span>Some gas card data didn’t load: {loadError}</span>
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="min-h-[44px] rounded-md border border-rose-300 bg-white px-3 text-sm font-medium text-rose-700 hover:bg-rose-50"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       <div className={scope === 'platform' ? 'mb-8' : ''}>
         <h1 className="text-2xl font-bold leading-tight tracking-tight text-slate-900 dark:text-slate-100">
           {scope === 'org' ? 'Gas cards' : 'JAA card catalogue'}

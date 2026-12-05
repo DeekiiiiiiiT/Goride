@@ -5,7 +5,7 @@
  * Dropped from the export: "Direct Fit Pair", "Genuine geometry illustration", the marketing paragraph,
  * "Exact Fit", "recognized across auto suppliers island-wide", brand adjectives, the theme switcher.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../../../ui/tooltip";
 import { TrustBadge, mapTrustLabel } from "./EverydayShared";
 import { PartPictureTile, type FleetPartPicture } from "./PartPictureTile";
@@ -156,6 +156,7 @@ export function StitchAnswerCard({
   trust,
   brand,
   qtyLine,
+  fallback,
   positionTitle,
   positionBody,
   spot,
@@ -176,9 +177,12 @@ export function StitchAnswerCard({
   name: string;
   trust: string;
   brand?: string;
-  qtyLine: string;
-  positionTitle: string;
-  positionBody: string;
+  /** The drawing shown when the part has no picture yet; default is the brake pad drawing. */
+  fallback?: ReactNode;
+  /** Omitted for a part with no fixed set or place (only brake pads carry one today). */
+  qtyLine?: string;
+  positionTitle?: string;
+  positionBody?: string;
   spot: WheelSpot;
   number: string;
   alts: AltNumber[];
@@ -230,7 +234,8 @@ export function StitchAnswerCard({
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         {/* Left: picture + where it goes */}
         <div className="flex flex-col gap-5 lg:col-span-4">
-          <PartPictureTile picture={picture} fallback={<StitchPadIllustration />} partName={name} partNumber={number} />
+          <PartPictureTile picture={picture} fallback={fallback ?? <StitchPadIllustration />} partName={name} partNumber={number} />
+          {positionTitle ? (
           <div className="flex w-full items-center gap-4 rounded-2xl bg-[#eff4ff] p-4 dark:bg-[#2a2a2d]">
             <div className="relative flex h-24 w-20 shrink-0 items-center justify-center rounded-xl bg-white p-2 shadow-sm dark:bg-[#1c1c1e]">
               <StitchCarPosition spot={spot} />
@@ -240,6 +245,7 @@ export function StitchAnswerCard({
               <span className="text-sm text-[#47464c] dark:text-[#a1a1aa]">{positionBody}</span>
             </div>
           </div>
+          ) : null}
         </div>
 
         {/* Right: details */}
@@ -247,7 +253,7 @@ export function StitchAnswerCard({
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <TrustBadge trust={mapTrustLabel(trust)} />
-              <span className="text-sm text-[#47464c] dark:text-[#a1a1aa]">· {qtyLine}</span>
+              {qtyLine ? <span className="text-sm text-[#47464c] dark:text-[#a1a1aa]">· {qtyLine}</span> : null}
             </div>
             <h2 className="text-[26px] font-semibold tracking-tight text-[#0b1c30] dark:text-[#fafafa]">{name}</h2>
             {brand ? <p className="text-base text-[#47464c] dark:text-[#a1a1aa]">Genuine part</p> : null}

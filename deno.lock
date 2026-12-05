@@ -17,6 +17,7 @@
     "jsr:@std/yaml@1.0.5": "1.0.5",
     "jsr:@supabase/supabase-js@2.119.2": "2.119.2",
     "jsr:@supabase/supabase-js@2.49.8": "2.49.8",
+    "npm:@cantoo/pdf-lib@2.11.1": "2.11.1_html-entities@2.6.0",
     "npm:@capacitor-community/contacts@7": "7.2.0_@capacitor+core@7.6.8",
     "npm:@capacitor/android@^7.6.5": "7.6.8_@capacitor+core@7.6.8",
     "npm:@capacitor/app@^7.1.2": "7.1.2_@capacitor+core@7.6.8",
@@ -81,11 +82,11 @@
     "npm:@supabase/storage-js@2.119.2": "2.119.2",
     "npm:@supabase/storage-js@2.7.1": "2.7.1",
     "npm:@supabase/supabase-js@2": "2.112.4",
-    "npm:@tailwindcss/vite@4.1.12": "4.1.12_vite@6.3.5__@types+node@20.19.43_@types+node@20.19.43",
+    "npm:@tailwindcss/vite@4.1.12": "4.1.12_vite@6.3.5__@types+node@20.19.43__terser@5.49.0_terser@5.49.0",
     "npm:@tanstack/react-query@*": "5.100.9_react@18.3.1",
     "npm:@tanstack/react-query@5.100.9": "5.100.9_react@18.3.1",
     "npm:@tanstack/react-virtual@^3.14.10": "3.14.10_react@18.3.1_react-dom@18.3.1__react@18.3.1",
-    "npm:@testing-library/jest-dom@^7.0.1": "7.0.1_@testing-library+dom@10.4.1_vitest@3.2.7__@types+node@20.19.43__jsdom@30.0.1_jsdom@30.0.1",
+    "npm:@testing-library/jest-dom@^7.0.1": "7.0.1_vitest@3.2.7__@types+node@20.19.43__jsdom@30.0.1__terser@5.49.0_terser@5.49.0",
     "npm:@testing-library/react@^16.3.3": "16.3.3_@testing-library+dom@10.4.1_@types+react@18.3.31_@types+react-dom@18.3.7__@types+react@18.3.31_react@18.3.1_react-dom@18.3.1__react@18.3.1",
     "npm:@testing-library/user-event@^14.6.6": "14.6.6_@testing-library+dom@10.4.1",
     "npm:@types/google.maps@^3.58.1": "3.65.5",
@@ -101,7 +102,7 @@
     "npm:@types/react@^18.3.0": "18.3.31",
     "npm:@types/react@^18.3.12": "18.3.31",
     "npm:@types/react@^18.3.18": "18.3.31",
-    "npm:@vitejs/plugin-react@^4.7.0": "4.7.0_vite@6.3.5__@types+node@20.19.43_@types+node@20.19.43",
+    "npm:@vitejs/plugin-react@^4.7.0": "4.7.0_vite@6.3.5__@types+node@20.19.43__terser@5.49.0_terser@5.49.0",
     "npm:capacitor-native-settings@^7.0.2": "7.0.2_@capacitor+core@7.6.8",
     "npm:class-variance-authority@~0.7.1": "0.7.1",
     "npm:clsx@*": "2.1.1",
@@ -129,7 +130,9 @@
     "npm:papaparse@*": "5.7.0",
     "npm:pdf-lib@1.17.1": "1.17.1",
     "npm:pdfjs-dist@*": "4.10.38",
+    "npm:pdfjs-dist@4.10.38": "4.10.38",
     "npm:pdfjs-dist@^4.10.38": "4.10.38",
+    "npm:postgres@3": "3.4.10",
     "npm:qrcode.react@^4.2.0": "4.2.0_react@18.3.1",
     "npm:react-day-picker@^8.10.1": "8.10.2_date-fns@3.6.0_react@18.3.1",
     "npm:react-dom@^18.3.1": "18.3.1_react@18.3.1",
@@ -149,16 +152,17 @@
     "npm:supabase@3.0.0": "3.0.0",
     "npm:tailwind-merge@*": "3.6.0",
     "npm:tailwindcss@4.1.12": "4.1.12",
+    "npm:terser@5.49.0": "5.49.0",
     "npm:tslib@2.8.1": "2.8.1",
     "npm:tw-animate-css@^1.3.8": "1.4.0",
     "npm:typescript@^5.4.0": "5.9.3",
     "npm:typescript@^5.7.3": "5.9.3",
     "npm:unpdf@0.12.1": "0.12.1",
     "npm:vaul@^1.1.2": "1.1.2_react@18.3.1_react-dom@18.3.1__react@18.3.1_@types+react@18.3.31_@types+react-dom@18.3.7__@types+react@18.3.31",
-    "npm:vite-plugin-pwa@^1.3.0": "1.3.0_vite@6.3.5__@types+node@20.19.43_workbox-build@7.4.1_workbox-window@7.4.1_@types+node@20.19.43",
-    "npm:vite@6": "6.3.5_@types+node@20.19.43",
-    "npm:vite@6.3.5": "6.3.5_@types+node@20.19.43",
-    "npm:vitest@^3.2.4": "3.2.7_@types+node@20.19.43_jsdom@30.0.1",
+    "npm:vite-plugin-pwa@^1.3.0": "1.3.0_vite@6.3.5__@types+node@20.19.43__terser@5.49.0_workbox-window@7.4.1_terser@5.49.0",
+    "npm:vite@6": "6.3.5_@types+node@20.19.43_terser@5.49.0",
+    "npm:vite@6.3.5": "6.3.5_@types+node@20.19.43_terser@5.49.0",
+    "npm:vitest@^3.2.4": "3.2.7_@types+node@20.19.43_jsdom@30.0.1_terser@5.49.0",
     "npm:workbox-core@^7.4.1": "7.4.1",
     "npm:workbox-expiration@^7.4.1": "7.4.1",
     "npm:workbox-precaching@^7.4.1": "7.4.1",
@@ -1050,6 +1054,16 @@
         "css-tree"
       ],
       "bin": true
+    },
+    "@cantoo/pdf-lib@2.11.1_html-entities@2.6.0": {
+      "integrity": "sha512-lYuRJFfXgoP8WVE8HYSeoLfDcnSXmjMLmdZS7YvmYHngbcZfiqDOruHrZBqjYizkrNa4ad1yW4WCrPYyb26T3Q==",
+      "dependencies": [
+        "culori",
+        "fflate",
+        "html-entities",
+        "node-html-better-parser",
+        "tslib@2.8.1"
+      ]
     },
     "@capacitor-community/contacts@7.2.0_@capacitor+core@7.6.8": {
       "integrity": "sha512-s/DVHuhMYbIbkSCuZyx6+ZDIho2wuUdtcb+cre4igo5Fz26lkBlayRSo+tBBfJsYxLlrQX21Jy8rMmUCdz2GTQ==",
@@ -2775,8 +2789,7 @@
       "dependencies": [
         "rollup",
         "serialize-javascript",
-        "smob",
-        "terser"
+        "smob"
       ],
       "optionalPeers": [
         "rollup"
@@ -3301,7 +3314,7 @@
       ],
       "scripts": true
     },
-    "@tailwindcss/vite@4.1.12_vite@6.3.5__@types+node@20.19.43_@types+node@20.19.43": {
+    "@tailwindcss/vite@4.1.12_vite@6.3.5__@types+node@20.19.43__terser@5.49.0_terser@5.49.0": {
       "integrity": "sha512-4pt0AMFDx7gzIrAOIYgYP0KCBuKWqyW8ayrdiLEjoJTT4pKTjrzG/e4uzWtTLDziC+66R9wbUqZBccJalSE5vQ==",
       "dependencies": [
         "@tailwindcss/node",
@@ -3344,7 +3357,7 @@
         "pretty-format"
       ]
     },
-    "@testing-library/jest-dom@7.0.1_@testing-library+dom@10.4.1_vitest@3.2.7__@types+node@20.19.43__jsdom@30.0.1_jsdom@30.0.1": {
+    "@testing-library/jest-dom@7.0.1_vitest@3.2.7__@types+node@20.19.43__jsdom@30.0.1__terser@5.49.0_terser@5.49.0": {
       "integrity": "sha512-oMDTC3oA+6CXSO2JZnvOI7CA6oVub6kij5ggk9ohwye5slmkwxYDXcPOVxgMw/RQlticjtO0C1RZkR97HgrWMw==",
       "dependencies": [
         "@adobe/css-tools",
@@ -3544,7 +3557,7 @@
         "@types/node"
       ]
     },
-    "@vitejs/plugin-react@4.7.0_vite@6.3.5__@types+node@20.19.43_@types+node@20.19.43": {
+    "@vitejs/plugin-react@4.7.0_vite@6.3.5__@types+node@20.19.43__terser@5.49.0_terser@5.49.0": {
       "integrity": "sha512-gUu9hwfWvvEDBBmgtAowQCojwZmJ5mcLn3aufeCsitijs3+f2NsrPtlAWIR6OPiqljl96GVCUbLe0HyqIpVaoA==",
       "dependencies": [
         "@babel/core",
@@ -3566,7 +3579,7 @@
         "tinyrainbow"
       ]
     },
-    "@vitest/mocker@3.2.7_vite@6.3.5__@types+node@20.19.43_@types+node@20.19.43": {
+    "@vitest/mocker@3.2.7_vite@6.3.5__@types+node@20.19.43__terser@5.49.0_terser@5.49.0": {
       "integrity": "sha512-Trr0hYO9CM3Wj6ksWHRhK9IZpIY6wTMO5u/MqXurMxT57sWBaOPEtP3Oq60ihZuh5JsiagKfz95OcxdEP6dBrA==",
       "dependencies": [
         "@vitest/spy",
@@ -3975,6 +3988,9 @@
     "csstype@3.2.3": {
       "integrity": "sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ=="
     },
+    "culori@4.0.2": {
+      "integrity": "sha512-1+BhOB8ahCn4O0cep0Sh2l9KCOfOdY+BXJnKMHFFzDEouSr/el18QwXEMRlOj9UY5nCeA8UN3a/82rUWRBeyBw=="
+    },
     "d3-array@3.2.4": {
       "integrity": "sha512-tdQAmyA18i4J7wprpYq8ClcxZy3SC31QMeByyCFyRt7BVHdREQZ5lpzoe5mFEYZUWe+oq8HBvk9JjpibyEV4Jg==",
       "dependencies": [
@@ -4378,6 +4394,9 @@
         "picomatch"
       ]
     },
+    "fflate@0.8.3": {
+      "integrity": "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA=="
+    },
     "file-selector@5.0.1": {
       "integrity": "sha512-v0g/PTeuQgvKCBrVRsfVudvwXlRHSWHEQkVgKawgCGHkEpKA1clp3Om5jvEVhz8G9W/mOYjJH9FhkH4C888PgQ=="
     },
@@ -4620,6 +4639,9 @@
       "dependencies": [
         "@exodus/bytes"
       ]
+    },
+    "html-entities@2.6.0": {
+      "integrity": "sha512-kig+rMn/QOVRvr7c86gQ8lWXq+Hkv6CbAH1hLu+RG338StTpE8Z0b44SDVaqVu7HGKf27frdmUYEs9hTUX/cLQ=="
     },
     "html-parse-stringify@4.0.1": {
       "integrity": "sha512-0zHsZJrK7S3K2aucXWL6ycoYJ/iNtIcFHC/nYQgFklPtrv5LpJctIiSCroWZWeuoXvuyFdzp6KzjJQ+OT5MfFw=="
@@ -5218,6 +5240,12 @@
         "whatwg-url@5.0.0"
       ]
     },
+    "node-html-better-parser@1.5.9": {
+      "integrity": "sha512-z1I5UINMezJXYL9cH3h0a9KBth2G978gSLlfkpQ+CQzzVHVQy9gpARgm9eDsz1O4gn1HtgUqjdAIYxKFZm6uHQ==",
+      "dependencies": [
+        "html-entities"
+      ]
+    },
     "node-releases@2.0.53": {
       "integrity": "sha512-D9UOmYG3UH1V+ENW56t5QXBwJw1YEY18ruVeus89Rw+SyIgjPkCO84bRzO3uNIYosJbNwiabWVn48o3uJLjxFQ=="
     },
@@ -5386,6 +5414,9 @@
         "picocolors",
         "source-map-js"
       ]
+    },
+    "postgres@3.4.10": {
+      "integrity": "sha512-BqCyGqTstLoPKOVRaSRpMfxqyLo7vT0Emnj2w+qUBXoMotWHHj9Vau7+7zYkqaY6OgNAJHGxo59OrcUnOqqJnQ=="
     },
     "pretty-bytes@5.6.0": {
       "integrity": "sha512-FFw039TmrBqFK8ma/7OL3sDz/VytdtJr044/QUJtH0wK9lb9jLq9tJyIxUwtQJHwar2BqtiA4iCWSwo9JLkzFg=="
@@ -6170,8 +6201,8 @@
         "unique-string"
       ]
     },
-    "terser@5.50.0": {
-      "integrity": "sha512-CN9BVxWhgS/hRxtUMjtC2uRWSTcSfQFHMDWma6sKKfIivCD91sM+FOPfvwoaRMqCSrUpe1nv3jDamd9eEQ4y+w==",
+    "terser@5.49.0": {
+      "integrity": "sha512-SNiDnXyHSrxVcIOtVbULzcTmniUiwcV7Nwdyj1twVubeTmbjoa8p69KKDpfkdoOavuM4/GRm1+ykI8qqnavHoA==",
       "dependencies": [
         "@jridgewell/source-map",
         "acorn",
@@ -6417,7 +6448,7 @@
         "d3-timer"
       ]
     },
-    "vite-node@3.2.4_@types+node@20.19.43": {
+    "vite-node@3.2.4_terser@5.49.0": {
       "integrity": "sha512-EbKSKh+bh1E1IFxeO0pg1n4dvoOTt0UDiXMd/qn++r98+jPO1xtJilvXldeuQ8giIB5IkpjCgMleHMNEsGH6pg==",
       "dependencies": [
         "cac",
@@ -6428,7 +6459,7 @@
       ],
       "bin": true
     },
-    "vite-plugin-pwa@1.3.0_vite@6.3.5__@types+node@20.19.43_workbox-build@7.4.1_workbox-window@7.4.1_@types+node@20.19.43": {
+    "vite-plugin-pwa@1.3.0_vite@6.3.5__@types+node@20.19.43__terser@5.49.0_workbox-window@7.4.1_terser@5.49.0": {
       "integrity": "sha512-c5kMgN+ITrOtHXp8PAtk2uOIEea6XjP/unCGxOWWBzQ6qa65qj/awHg0wf+QF9E/2u9vh86LqxPwzEPNbM2r5A==",
       "dependencies": [
         "debug",
@@ -6439,7 +6470,7 @@
         "workbox-window"
       ]
     },
-    "vite@6.3.5_@types+node@20.19.43": {
+    "vite@6.3.5_@types+node@20.19.43_terser@5.49.0": {
       "integrity": "sha512-cZn6NDFE7wdTpINgs++ZJ4N49W2vRp8LCKrn3Ob1kYNtOo21vfDoaV5GzBfLU4MovSAB8uNRm4jgzVQZ+mBzPQ==",
       "dependencies": [
         "@types/node",
@@ -6448,17 +6479,19 @@
         "picomatch",
         "postcss",
         "rollup",
+        "terser",
         "tinyglobby"
       ],
       "optionalDependencies": [
         "fsevents@2.3.3"
       ],
       "optionalPeers": [
-        "@types/node"
+        "@types/node",
+        "terser"
       ],
       "bin": true
     },
-    "vitest@3.2.7_@types+node@20.19.43_jsdom@30.0.1": {
+    "vitest@3.2.7_@types+node@20.19.43_jsdom@30.0.1_terser@5.49.0": {
       "integrity": "sha512-KrxIJ62Fd89gfysR4WotlgZABiz2dqFPgqGzX7s+CwsqLFomRH7777ZcrOD6+WVAh7khPQP41A+BKbpcJFrdEg==",
       "dependencies": [
         "@types/chai",
@@ -6864,7 +6897,6 @@
     "https://deno.land/std@0.208.0/assert/mod.ts": "37c49a26aae2b254bbe25723434dc28cd7532e444cf0b481a97c045d110ec085",
     "https://deno.land/std@0.208.0/assert/unimplemented.ts": "d56fbeecb1f108331a380f72e3e010a1f161baa6956fd0f7cf3e095ae1a4c75a",
     "https://deno.land/std@0.208.0/assert/unreachable.ts": "4600dc0baf7d9c15a7f7d234f00c23bca8f3eba8b140286aaca7aa998cf9a536",
-    "https://deno.land/std@0.208.0/dotenv/mod.ts": "039468f5c87d39b69d7ca6c3d68ebca82f206ec0ff5e011d48205eea292ea5a6",
     "https://deno.land/std@0.208.0/fmt/colors.ts": "34b3f77432925eb72cf0bfb351616949746768620b8e5ead66da532f93d10ba2",
     "https://deno.land/std@0.218.2/assert/_constants.ts": "a271e8ef5a573f1df8e822a6eb9d09df064ad66a4390f21b3e31f820a38e0975",
     "https://deno.land/std@0.218.2/assert/_diff.ts": "dcc63d94ca289aec80644030cf88ccbf7acaa6fbd7b0f22add93616b36593840",
@@ -7175,6 +7207,7 @@
       "apps/admin": {
         "packageJson": {
           "dependencies": [
+            "npm:@cantoo/pdf-lib@2.11.1",
             "npm:@radix-ui/react-accordion@^1.2.3",
             "npm:@radix-ui/react-alert-dialog@^1.1.6",
             "npm:@radix-ui/react-aspect-ratio@^1.1.2",
@@ -7427,6 +7460,7 @@
             "npm:sonner@^2.0.3",
             "npm:tailwind-merge@*",
             "npm:tailwindcss@4.1.12",
+            "npm:terser@5.49.0",
             "npm:vaul@^1.1.2",
             "npm:vite@6.3.5",
             "npm:vitest@^3.2.4"
@@ -7593,6 +7627,7 @@
             "npm:sonner@^2.0.3",
             "npm:tailwind-merge@*",
             "npm:tailwindcss@4.1.12",
+            "npm:terser@5.49.0",
             "npm:tw-animate-css@^1.3.8",
             "npm:vaul@^1.1.2",
             "npm:vite-plugin-pwa@^1.3.0",

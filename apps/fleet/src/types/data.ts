@@ -619,9 +619,13 @@ export type TransactionCategory =
   /** Fleet forgives driver cash still owed — reduces still held; never cash returned. */
   | 'Cash Write Off'
   /** Fleet top-up to driver InDrive digital wallet — maps to ledger `wallet_credit` (see `INDRIVE_WALLET_LOAD_CATEGORY`). */
-  | 'InDrive Wallet Credit';
+  | 'InDrive Wallet Credit'
+  /** InDrive-paid credit on a driver's InDrive wallet — maps to ledger `wallet_bonus`. Never fleet money out. */
+  | 'InDrive Wallet Bonus';
 
-export type PaymentMethod = 'Cash' | 'Bank Transfer' | 'Digital Wallet' | 'Credit Card' | 'Mobile Money' | 'Check' | 'Other' | 'Gas Card';
+export type PaymentMethod = 'Cash' | 'Bank Transfer' | 'Digital Wallet' | 'Credit Card' | 'Mobile Money' | 'Check' | 'Other' | 'Gas Card'
+  /** InDrive added this credit itself (bonus) — the fleet paid nothing. */
+  | 'InDrive Bonus';
 
 export type TransactionStatus = 'Completed' | 'Pending' | 'Failed' | 'Reconciled' | 'Void' | 'Verified' | 'Approved' | 'Rejected' | 'Flagged';
 
@@ -645,6 +649,8 @@ export type LedgerEventType =
   | 'cash_collection'
   | 'platform_fee'
   | 'wallet_credit'
+  /** InDrive-paid credit on a driver's wallet. Raises the estimate; never a bank → wallet transfer. */
+  | 'wallet_bonus'
   | 'wallet_debit'
   | 'cancelled_trip_loss'
   | 'fixed_expense'
@@ -827,22 +833,31 @@ export interface LedgerDriverOverview {
 
 /**
  * GET `/ledger/driver-indrive-wallet` (Phase 2 + Phase 7). All amounts same currency as fleet (e.g. JMD).
- * Loads: canonical **`wallet_credit`**. Fees: **`ledger_event:*`** only.
+ * Loads: canonical **`wallet_credit`**. Bonuses: canonical **`wallet_bonus`**. Fees: **`ledger_event:*`** only.
  *
  * **`periodFees`:** Within `[startDate, endDate]`, sum **absolute** fee impact for InDrive:
  * 1. Primary: sum `|netAmount|` on rows with `eventType === 'platform_fee'`, `platform === 'InDrive'`.
  * 2. If that sum is **0**, use sum of `(grossAmount - netAmount)` on `fare_earning` for InDrive in range
  *    (matches “Implied on fare” / `fareGrossMinusNetByPlatform.InDrive` in driver-overview).
  *
- * **`estimatedBalance` (Phase 7):** `lifetimeLoads - lifetimeInDriveFees` where `lifetimeInDriveFees` applies the
- * same two-step rule over **all** fee rows (no date filter). Not InDrive’s official balance.
+ * **`periodBonuses` / `lifetimeBonuses`:** `wallet_bonus` only — credit InDrive itself put on the
+ * driver's wallet. Kept apart from loads so the fleet never reports it as money out.
+ *
+ * **`estimatedBalance` (Phase 7):** `lifetimeLoads + lifetimeBonuses - lifetimeInDriveFees` where
+ * `lifetimeInDriveFees` applies the same two-step rule over **all** fee rows (no date filter).
+ * Not InDrive’s official balance.
  */
 export interface IndriveWalletSummary {
   periodLoads: number;
+  /** InDrive bonuses credited in the period. Not loads, not fleet spend. */
+  periodBonuses: number;
   periodFees: number;
   lifetimeLoads: number;
+  /** InDrive bonuses credited over the last 52 weeks. */
+  lifetimeBonuses: number;
   /**
-   * Phase 7 — `lifetimeLoads − lifetimeInDriveFees` (same fee rule as `periodFees`, lifetime scope).
+   * Phase 7 — `lifetimeLoads + lifetimeBonuses − lifetimeInDriveFees`
+   * (same fee rule as `periodFees`, lifetime scope).
    * Fleet estimate only; not InDrive’s official app balance. Do not conflate with Roam cash or other platforms.
    */
   estimatedBalance: number;

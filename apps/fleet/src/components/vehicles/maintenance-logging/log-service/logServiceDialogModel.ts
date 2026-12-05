@@ -7,6 +7,7 @@ import { inferPackageIconKey } from "../../../../constants/maintenanceCategoryIc
 import type { LogServiceVehicleStrip, LogServiceWizardStep } from "./index";
 import { isServiceJob, serviceJobAmount, serviceJobCost } from "./logServiceJobCost";
 import { positionsForWire } from "./positionChips";
+import type { ServiceEditTarget } from "../serviceEdit";
 import type {
   CatalogMaintenanceTaskOption,
   FoundWorkItem,
@@ -76,6 +77,11 @@ export interface LogMaintenanceServiceDialogProps {
    * yet, J$ 0). No Date & mileage, no prices; Review adds them to that inspection. What was paid never changes.
    */
   addToInspection?: AddToInspectionTarget | null;
+  /**
+   * Edit a finished service (owner 2 Dec): opened prefilled (initialLog without an id). "Save changes" saves the
+   * corrected copy and voids this service in one server step.
+   */
+  editService?: ServiceEditTarget | null;
 }
 
 export type AddToInspectionTarget = {

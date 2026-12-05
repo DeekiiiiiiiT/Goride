@@ -13,7 +13,7 @@ import {
 import { EverydayAlsoFitsSheet } from "./EverydayAlsoFitsSheet";
 import { buildStoreCopyText, carDetailsLine, type StoreBrandNumber } from "./storeCopyText";
 import { EverydayShell, MakerLogo, TrustBadge, mapTrustLabel, useCopyToast } from "./EverydayShared";
-import { type CaptureState, type EverydayStep } from "./findPartsCapture";
+import { type AnswerVariant, type CaptureState, type EverydayStep } from "./findPartsCapture";
 import { StitchAnswerCard, StitchAnswerHeader, StitchCarPosition, type PartInfoFact } from "./StitchAnswerCard";
 import {
   CARD,
@@ -86,7 +86,14 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
   const [requestSent, setRequestSent] = useState(Boolean(capture?.requestSent));
   const [catalogVerifySent, setCatalogVerifySent] = useState(false);
   const [selectedTypeId, setSelectedTypeId] = useState(capture?.partTypeId ?? "cmp-brake-pads");
-  const [answerVariant, setAnswerVariant] = useState(capture?.answerVariant ?? "pads");
+  const [answerVariant, setAnswerVariant] = useState<AnswerVariant>(capture?.answerVariant ?? "pads");
+  /** The exact part a search result named (a part-number hit), else null: the answer then shows that part. */
+  const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
+  /** The name the user clicked, shown while the part loads and when Roam has no name for it. */
+  const [selectedPartName, setSelectedPartName] = useState("");
+  /** The screen that opened the answer or the request, so Back returns there (not always to Brakes). */
+  const [answerFrom, setAnswerFrom] = useState<EverydayStep>(capture ? "brakes" : "home");
+  const [requestFrom, setRequestFrom] = useState<EverydayStep>(capture ? "brakes" : "home");
   const [trustDemo, setTrustDemo] = useState<"verified" | "check">(capture?.openTrust ?? "verified");
   const [hoverWheel, setHoverWheel] = useState<"front" | "rear" | "all" | "none">("none");
   const [otherNumbersOpen, setOtherNumbersOpen] = useState(false);
@@ -134,21 +141,23 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
   });
 
   const findQ = useQuery({
-    queryKey: ["everyday-find", vehicleId, variantFromCtx, selectedTypeId],
+    queryKey: ["everyday-find", vehicleId, variantFromCtx, selectedTypeId, answerVariant],
     queryFn: () =>
       api.findParts({
         vehicleId,
         variantId: variantFromCtx,
         componentId: selectedTypeId,
-        position: selectedTypeId.includes("shoe") || selectedTypeId.includes("cable") ? "rear" : "front",
+        ...answerPosition(answerVariant),
       }),
     enabled: Boolean(vehicleId && variantFromCtx && selectedTypeId) && (step === "answer" || step === "alsoFits"),
   });
 
+  // The part the user picked wins; otherwise the first part the car's list holds for that part type.
+  const answerPartId = selectedPartId ?? leadPartId(findQ.data);
   const lookupQ = useQuery({
-    queryKey: ["everyday-lookup", leadPartId(findQ.data), variantFromCtx],
-    queryFn: () => api.partsLookup(leadPartId(findQ.data)!, variantFromCtx),
-    enabled: Boolean(leadPartId(findQ.data) && variantFromCtx) && (step === "answer" || step === "alsoFits" || alsoFitsOpen),
+    queryKey: ["everyday-lookup", answerPartId, variantFromCtx],
+    queryFn: () => api.partsLookup(answerPartId!, variantFromCtx),
+    enabled: Boolean(answerPartId && variantFromCtx) && (step === "answer" || step === "alsoFits" || alsoFitsOpen),
   });
 
   const termQ = usePartsTerm(searchQuery, vehicleId, searchQuery.trim().length >= 2 && step === "search");
@@ -234,12 +243,29 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
   })();
   const selectedTypeName =
     brakeTypes.find((t) => t.id === selectedTypeId)?.name ||
-    (selectedTypeId.includes("shock") ? "Rear shock absorbers" : "this part");
+    selectedPartName ||
+    "this part";
+
+  /**
+   * Open the answer for a part type (and, from a part-number hit, that exact part). Back returns to the screen that
+   * opened it. Brake layouts are only used when the brakes screen asks for one; everything else is a plain part.
+   */
+  function openAnswer(input: { typeId: string; partId?: string | null; name?: string; variant?: AnswerVariant }) {
+    setSelectedTypeId(input.typeId);
+    setSelectedPartId(input.partId ?? null);
+    setSelectedPartName(input.name ?? "");
+    setAnswerVariant(input.variant ?? "part");
+    setAnswerFrom(step === "answer" || step === "alsoFits" ? answerFrom : step);
+    setStep("answer");
+  }
+
+  function openRequest() {
+    setRequestFrom(step);
+    setStep("request");
+  }
 
   function seePart(row: Record<string, unknown>) {
-    setSelectedTypeId(String(row.maintenance_component_id || selectedTypeId));
-    setAnswerVariant("pads");
-    setStep("answer");
+    openAnswer({ typeId: String(row.maintenance_component_id || selectedTypeId), name: String(row.name || "") });
   }
 
   /** "Your requests" side card (F1, F10). */
@@ -483,7 +509,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
         <SPageTitle
           title="Your requests"
           subtitle="Parts our team is finding for your cars."
-          right={<SBtn kind="primary" size="lg" icon="add" onClick={() => setStep("request")}>Request another part</SBtn>}
+          right={<SBtn kind="primary" size="lg" icon="add" onClick={openRequest}>Request another part</SBtn>}
         />
         {requestItems.length ? (
           <>
@@ -541,7 +567,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
             <p className={`text-[15px] ${MUTED}`}>When you ask us to find a part, it shows here.</p>
             <div className="flex flex-wrap justify-center gap-3">
               <SBtn kind="secondary" onClick={() => setStep("car")}>Find a part</SBtn>
-              <SBtn kind="primary" onClick={() => setStep("request")}>Make your first request</SBtn>
+              <SBtn kind="primary" onClick={openRequest}>Make your first request</SBtn>
             </div>
           </div>
         )}
@@ -553,7 +579,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
   if (step === "request") {
     return (
       <EverydayShell>
-        {carStrip(() => setStep(vehicleId ? "brakes" : "home"), "Back")}
+        {carStrip(() => setStep(vehicleId ? requestFrom : "home"), "Back")}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className={`${CARD} flex flex-col items-center gap-5 px-6 py-12 text-center lg:col-span-7`}>
             {requestSent ? (
@@ -620,9 +646,9 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
             <ul className="flex flex-col gap-4">
               {termHits.map((hit) => {
                 const id = String(hit.componentId || "");
-                const name = String(hit.plainName || "");
+                const name = String(hit.plainName || hit.number || "");
                 return (
-                  <li key={id} className={`${CARD} flex flex-col gap-5 p-6 sm:flex-row sm:items-center`}>
+                  <li key={String(hit.kind || "") + String(hit.id || id)} className={`${CARD} flex flex-col gap-5 p-6 sm:flex-row sm:items-center`}>
                     <div className={`${TILE} flex h-24 w-24 shrink-0 items-center justify-center`}>
                       <Icon name={partIcon(id + name)} className={`text-[40px] ${TXT}`} />
                     </div>
@@ -642,11 +668,12 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
                       icon="arrow_forward"
                       label={`Open ${name}`}
                       className="h-11 w-11 rounded-xl"
-                      onClick={() => {
-                        setSelectedTypeId(id);
-                        setAnswerVariant(id.includes("shoe") ? "shoes" : "pads");
-                        setStep("answer");
-                      }}
+                      onClick={() =>
+                        openAnswer({
+                          typeId: id,
+                          partId: hit.kind === "part" ? String(hit.id || "") || null : null,
+                          name,
+                        })}
                     />
                   </li>
                 );
@@ -661,7 +688,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
             <p className={`text-[22px] font-semibold ${TXT}`}>
               Nothing called &quot;{searchQuery}&quot; for your {model || "car"} yet.
             </p>
-            <SBtn kind="primary" size="lg" iconAfter="arrow_forward" onClick={() => setStep("request")}>Ask Roam to find it</SBtn>
+            <SBtn kind="primary" size="lg" iconAfter="arrow_forward" onClick={openRequest}>Ask Roam to find it</SBtn>
           </div>
         )}
         {toast}
@@ -732,11 +759,17 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
                       onFocus={() => setHoverWheel(key === "whole" ? "all" : key)}
                       onBlur={() => setHoverWheel("none")}
                       onClick={() => {
-                        setSelectedTypeId(row.id);
                         if (row.onFile) {
-                          setAnswerVariant(row.id.includes("caliper") ? "calipers" : row.id.includes("cable") ? "cables" : row.id.includes("shoe") ? "shoes" : "pads");
-                          setStep("answer");
-                        } else setStep("request");
+                          openAnswer({
+                            typeId: row.id,
+                            name: row.name,
+                            variant: row.id.includes("caliper") ? "calipers" : row.id.includes("cable") ? "cables" : row.id.includes("shoe") ? "shoes" : "pads",
+                          });
+                        } else {
+                          setSelectedTypeId(row.id);
+                          setSelectedPartName(row.name);
+                          openRequest();
+                        }
                       }}
                     >
                       <IconBox name={partIcon(row.id + row.name)} size="sm" />
@@ -773,18 +806,18 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
                 ? "Handbrake cables"
                 : answerVariant === "shoes"
                   ? "Rear brake shoes"
-                  : lookup?.reference?.name || "Front brake pads"
+                  : answerPartName()
           }
           carLabel={displayCarLabel}
           plate={plate}
-          backLabel="Back to Brakes"
-          onBack={() => setStep("brakes")}
+          backLabel={backLabelFor(answerFrom)}
+          onBack={() => setStep(answerFrom)}
         />
         {renderAnswerCard()}
         <EverydayAlsoFitsSheet
           open={alsoFitsOpen || step === "alsoFits"}
           onClose={() => { setAlsoFitsOpen(false); if (step === "alsoFits") setStep("answer"); }}
-          partName={lookup?.reference?.name || "Front brake pads"}
+          partName={answerPartName()}
           partNumber={lookup?.reference?.number || ""}
           rows={(lookup?.alsoFits || []) as Array<{ make: string; model: string; years: string; trust: string; isYourCar?: boolean; difference?: string; version?: string; chassis?: string; engine?: string }>}
           numberBrand={lookup?.reference?.brand || ""}
@@ -857,9 +890,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
                 icon={chip.icon}
                 onClick={() => {
                   if (chip.id === "pads") {
-                    setSelectedTypeId("cmp-brake-pads");
-                    setAnswerVariant("pads");
-                    setStep("answer");
+                    openAnswer({ typeId: "cmp-brake-pads", name: "Front brake pads", variant: "pads" });
                   } else if (chip.id === "brake-fluid") {
                     setStep("brakes");
                   } else {
@@ -893,7 +924,8 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
                         if (/brake/i.test(label)) setStep("brakes");
                         else {
                           setSearchQuery(label);
-                          setStep(area.count ? "search" : "request");
+                          if (area.count) setStep("search");
+                          else openRequest();
                         }
                       }}
                     >
@@ -1174,24 +1206,38 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
       model: String(r.model || ""),
       isYourCar: Boolean(r.isYourCar),
     }));
+    const isPads = answerVariant === "pads";
+    const partName = answerPartName();
+    if (answerVariant === "part" && !ref) {
+      const loading = findQ.isLoading || lookupQ.isLoading;
+      return (
+        <div className={`${CARD} flex flex-col items-center gap-4 p-12 text-center`}>
+          <p className={`text-[22px] font-semibold ${TXT}`}>{loading ? `Loading ${partName}…` : `${partName} isn't on file for your ${model || "car"} yet.`}</p>
+          {loading ? null : (
+            <SBtn kind="primary" size="lg" iconAfter="arrow_forward" onClick={openRequest}>Ask Roam to find it</SBtn>
+          )}
+        </div>
+      );
+    }
     return (
       <StitchAnswerCard
-        name={ref?.name || "Front brake pads"}
+        name={partName}
         trust={ref?.trust || "Confirmed"}
         brand={ref?.brand}
-        qtyLine="Set of 4 pads (both front wheels)"
-        positionTitle="Both front wheels"
-        positionBody="4 pads in all: left and right front. Not for the rear."
-        spot="front"
+        qtyLine={isPads ? "Set of 4 pads (both front wheels)" : undefined}
+        positionTitle={isPads ? "Both front wheels" : undefined}
+        positionBody={isPads ? "4 pads in all: left and right front. Not for the rear." : undefined}
+        spot={isPads ? "front" : "none"}
+        fallback={isPads ? undefined : <GenericPartGlyph icon={partIcon(partName)} />}
         number={primary}
         alts={alts.map((a) => ({ brand: a.brand, number: a.number }))}
         fits={fits}
         defaultAltsOpen={otherNumbersOpen || Boolean(capture)}
-        partInfo={yourPartInfo(ref?.name || "Front brake pads")}
+        partInfo={yourPartInfo(partName)}
         picture={lookup?.picture ?? null}
         onCopy={(text, brand) =>
           void copy(
-            storeText(ref?.name || "Front brake pads", text, brand || ref?.brand, lookupBrandNumbers()),
+            storeText(partName, text, brand || ref?.brand, lookupBrandNumbers()),
             brand ? `${brand} ${text}` : text,
           )
         }
@@ -1203,6 +1249,11 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
         }
       />
     );
+  }
+
+  /** The answer's part name: Roam's name for it, else the name the user clicked; brake pads keep their own name. */
+  function answerPartName(): string {
+    return lookup?.reference?.name || selectedPartName || (answerVariant === "pads" ? "Front brake pads" : "This part");
   }
 
   function displayCars(fleetCars: FleetCar[], rows: Array<Record<string, unknown>>): ShownFleetCar[] {
@@ -1222,6 +1273,21 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
     }
     return fleetCars.map((c) => ({ ...c, verified: true }));
   }
+}
+
+/** Only the brake layouts ask the server for one axle; any other part is looked up wherever it goes. */
+function answerPosition(variant: AnswerVariant): { position?: string } {
+  if (variant === "shoes" || variant === "cables") return { position: "rear" };
+  if (variant === "pads" || variant === "calipers") return { position: "front" };
+  return {};
+}
+
+/** The Back button's words for the screen the answer or request returns to. */
+export function backLabelFor(step: EverydayStep): string {
+  if (step === "brakes") return "Back to Brakes";
+  if (step === "search") return "Back to results";
+  if (step === "requests") return "Back to your requests";
+  return "Back";
 }
 
 function shortDate(iso: string): string {

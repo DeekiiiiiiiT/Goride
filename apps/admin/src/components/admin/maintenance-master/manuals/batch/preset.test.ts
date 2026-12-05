@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { IdentifyResult } from "../manualsApi";
+import type { ReadOutcome } from "../identifyFile";
 import { addFiles } from "./batchFiles";
 import { createReadQueue, type PdfRead } from "./readQueue";
 import { applyIdentify, canUpload, uploadAllLabel } from "./rowStatus";
@@ -11,6 +12,13 @@ const hex = (seed: string) =>
     .join("")
     .padEnd(64, "0")
     .slice(0, 64);
+
+const read = (result: IdentifyResult): ReadOutcome => ({
+  result,
+  scanned: false,
+  specifications: [],
+  navigation: false,
+});
 
 const pdf = (seed: string): PdfRead => ({ pageCount: 100, sha256: hex(seed) });
 
@@ -61,7 +69,7 @@ describe("preset mode: adding to one car (finding 10, S8)", () => {
     await createReadQueue(rows, {
       readPdf: async (file) => pdf(file.name),
       onFile: async () => [],
-      identify: async (row) => (row.fileName.startsWith("note") ? note : roomy()),
+      identify: async (row) => read(row.fileName.startsWith("note") ? note : roomy()),
     }).run();
 
     const wrong = rows.find((row) => row.fileName === "note_2020_om.pdf")!;

@@ -15,9 +15,33 @@
  */
 import type { ManualRowConfidence, ParsedManualRow } from "./maintenance_manual_prompt.ts";
 import { parseManualPage } from "./maintenance_manual_prompt.ts";
+import {
+  BULB_POSITIONS,
+  BULB_POSITION_GROUPS,
+  bulbFittingWords,
+  bulbPosition,
+  bulbPositionName,
+} from "./bulb_position.ts";
 
 export const SPEC_KINDS = ["fluid", "tyre", "battery", "bulb", "fuel"] as const;
 export type SpecKind = (typeof SPEC_KINDS)[number];
+
+/**
+ * Step 4b / G9-3: the fixed lamp list, said out loud to the reader. It is the same list the database files a bulb
+ * under (public.bulb_position) and the same code the value is compared by, so the reader is never asked to invent a
+ * lamp name and a lamp it does not know is kept as printed instead of being bent onto the nearest one.
+ */
+export const BULB_POSITION_LINES: string[] = [
+  "  Lamp positions Roam knows (one lamp is one of these; the page's own words are kept beside it):",
+  ...BULB_POSITION_GROUPS.map(
+    (g) =>
+      `    ${g.label}: ` +
+      BULB_POSITIONS.filter((p) => p.group === g.group)
+        .map((p) => bulbPositionName(p.code))
+        .join(" / "),
+  ),
+  "  A lamp that is none of these keeps the page's own words and waits for a person. Never rename it to the nearest one.",
+];
 
 /** The numeric columns the catalogue already has, so these are written to the car itself. */
 export const CATALOGUE_COLUMN_KEYS = [
@@ -29,12 +53,21 @@ export const CATALOGUE_COLUMN_KEYS = [
 /**
  * The keys a page may name. This is the spec_key table plus the three catalogue columns: a key outside this list
  * has no home in Roam, so it is dropped rather than stored in a column nobody reads.
+ *
+ * BU-ENG-76 (docs/manuals-self-running-audit.md S2): the coolant circuits a hybrid or a turbo car prints beside the
+ * engine's own are keys too — the power control unit / inverter's, the intercooler's and the fuel-cell stack's. They
+ * already exist in the live `spec_key` table, and `specKeyFor` routes a coolant row to them, so one key never holds two
+ * systems.
  */
 export const SPEC_KEYS = new Set([
   // the three catalogue columns
   "engine_oil_capacity_l",
   "coolant_capacity_l",
   "fuel_tank_capacity",
+  // BU-ENG-76: the other coolant circuits, each its own key
+  "hybrid_coolant_capacity_l",
+  "intercooler_coolant_capacity_l",
+  "fc_stack_coolant_capacity_l",
   // G3: the six fluid keys
   "transmission_fluid_capacity_l",
   "transfer_oil_grade",
@@ -42,6 +75,13 @@ export const SPEC_KEYS = new Set([
   "differential_oil_grade",
   "differential_oil_capacity_l",
   "washer_capacity_l",
+  // C4c-4: the four systems that used to have no key of their own.
+  "differential_front_oil_capacity_l",
+  "differential_front_oil_grade",
+  "clutch_fluid",
+  "transmission_total_capacity_l",
+  "transfer_total_capacity_l",
+  "power_steering_fluid",
   // keys that already existed
   "engine_oil_capacity_with_filter_l",
   "engine_oil_grade",
@@ -71,9 +111,34 @@ export type ParsedSpecPage = {
   rows: ParsedSpecRow[];
   /** Intervals the page also prints (tyre rotation, cabin filter), read by the interval reader's own parser. */
   intervals: ParsedManualRow[];
+  /**
+   * Step 5a item 2: the 型式 / model-code rows the page prints (code, engine, drive, gearbox, fuel), with the PDF page.
+   * The worker keeps them on the book (`maintenance_manual_type_codes_save`), so a book whose cover prints no model
+   * code has its codes after its own pages are read.
+   */
+  typeCodes: ParsedTypeCode[];
   /** Rows the model returned that could not be used. */
   dropped: number;
 };
+
+/** One 型式 / model-code row a page printed. */
+export type ParsedTypeCode = {
+  /** The printed code, upper-cased ("NCP58G", "KDH201V"). */
+  code: string;
+  /** The engine code printed beside it, or null. */
+  engine: string | null;
+  /** The drive word printed for it ("2WD" / "4WD"), or null. */
+  drive: string | null;
+  /** The gearbox printed for it ("at" / "mt" / "cvt"), or null. */
+  gearbox: string | null;
+  /** The fuel word exactly as printed (ガソリン, ディーゼル, LPG, hybrid…), or null. The engine-type proof needs it. */
+  fuel: string | null;
+  /** The PDF page this row was printed on. */
+  page: number;
+};
+
+/** A 型式 table has a dozen rows; a bigger answer is a confused read. */
+export const MAX_TYPE_CODES_PER_PAGE = 24;
 
 /** A specifications page prints a dozen values; a bigger answer is a confused read. */
 export const MAX_SPEC_ROWS_PER_PAGE = 120;
@@ -147,23 +212,43 @@ function tyreValue(raw: Record<string, unknown>): Record<string, unknown> | null
   return out;
 }
 
+/** A bulb key that is only the table's group word: `Interior`, `Exterior lamps`, `車内`, `車外` (BU-ENG-59). */
+export function bulbGroupWord(key: string): boolean {
+  return /^(?:vehicle\s+)?(?:interior|exterior|inside|outside|cabin|車内|車外)(?:\s+(?:lamps?|lights?|bulbs?))?$/i.test(String(key ?? "").trim());
+}
+
+/**
+ * A remark that is itself a lamp position — `Room lamp`, `Front personal lamp`, `Ashtray illumination`, `ルームランプ` —
+ * and not a version remark (`Diesel, fluorescent`, `Except LED type`, `Halogen headlamp vehicles`). Words in brackets
+ * (`Room lamp (except LED type)`) are the lamp's own note and are not read as a version (BU-ENG-59).
+ */
+export function bulbLampName(remark: string): boolean {
+  const text = String(remark ?? "").trim();
+  if (!/lamp|light|illumination|ランプ|灯/i.test(text)) return false;
+  const outside = text.replace(/[（(][^）)]*[）)]/g, " ");
+  return !/vehicle|equipped|diesel|lpg|petrol|gasoline|hybrid|grade|model|\bexcept\b|\bwithout\b|\bwith\b|if equipped|車$/i.test(outside);
+}
+
 function bulbValue(raw: Record<string, unknown>): Record<string, unknown> | null {
   const ref = textOf(raw.bulb_ref ?? raw.bulb ?? raw.ref ?? raw.size, 40);
   const isLed = raw.is_led === true || /^(led)$/i.test(ref);
+  const watts = textOf(raw.wattage_w ?? raw.watts ?? raw.wattage, 20);
+  // One plain figure ("21", "21 W") is a number; a pair like "60/55" stays as printed (never 6055).
+  const wattsNumber = watts && /^\s*\d+(?:\.\d+)?\s*W?\s*$/i.test(watts) ? numberOrNull(watts.replace(/[^0-9.]/g, "")) : null;
 
-  // A lamp the page prints as LED has no replaceable bulb: that is a real row ("LED"), not a missing value.
-  // A lamp with no number and no LED note is still a real position: it is kept as "Unknown" so the owner is
-  // asked, instead of the position disappearing because the page left the cell blank.
+  // BU-ENG-57: a lamp position the page prints with NO bulb number is still a real row — and the figure these tables
+  // do print is the wattage (the Raize book: `リヤ方向指示／非常点滅車 21 / 後退灯 16 / 番号灯 5 …`). Keep that figure as
+  // `wattage_w` and leave `bulb_ref` empty; never write the word "Unknown", which throws the printed number away.
+  // Step 4b / G9-3: `watts` and `wattage_w` are ONE field (`wattage_w`); the old spelling is still read.
   if (!ref && !isLed) {
+    if (watts) return { wattage_w: wattsNumber ?? watts };
     return {
-      bulb_ref: "Unknown",
-      grade_note: textOf(raw.grade_note ?? raw.note, 200) || "The page prints no bulb number for this lamp.",
+      grade_note: textOf(raw.grade_note ?? raw.note, 200) || "The page prints no bulb number or wattage for this lamp.",
     };
   }
 
   const out: Record<string, unknown> = { bulb_ref: ref || "LED" };
   if (isLed) out.is_led = true;
-  const watts = textOf(raw.wattage_w ?? raw.watts ?? raw.wattage, 20);
   if (watts) out.wattage_w = watts;
   const note = textOf(raw.grade_note ?? raw.note, 200);
   if (note) out.grade_note = note;
@@ -181,8 +266,45 @@ function keyOf(kind: SpecKind, raw: Record<string, unknown>, fallback: string): 
     const position = candidate.toLowerCase();
     return (TYRE_POSITIONS as readonly string[]).includes(position) ? position : "";
   }
-  // bulb: the maker's position wording, kept as printed ("Headlamp", "Front turn signal").
+  // Step 4b / G9-2: a bulb keeps the maker's position wording here, and is filed under the fixed lamp list a few
+  // lines below (`bulbPosition` -> the code, the printed words kept as `printed_name`). A wording Roam does not know
+  // keeps its own words as the key, so the value is stored and waits instead of being guessed.
   return candidate.length >= 2 ? candidate : "";
+}
+
+/**
+ * Step 5a item 2: the 型式 / model-code rows a specifications page prints, as the book keeps them. Only a row that
+ * carries a real code (letters and digits together, like the catalogue's chassis_code) is kept; the words around it
+ * never become a code. One printed build is one row (code + engine + drive), so a page read twice adds nothing.
+ */
+export function parseTypeCodes(raw: unknown, pageNo: number): ParsedTypeCode[] {
+  const list = Array.isArray(raw) ? raw : [];
+  const out: ParsedTypeCode[] = [];
+  const seen = new Set<string>();
+  for (const item of list) {
+    if (out.length >= MAX_TYPE_CODES_PER_PAGE) break;
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const row = item as Record<string, unknown>;
+    const code = textOf(row.code ?? row.model_code ?? row.chassis_code ?? row.type_code, 20).toUpperCase().replace(/\s+/g, "");
+    // A 型式 code is letters and digits together: "NCP58G", "S710M". A bare word is never a code.
+    if (!/^[A-Z0-9-]{2,20}$/.test(code) || !/[A-Z]/.test(code) || !/[0-9]/.test(code)) continue;
+    const engine = textOf(row.engine ?? row.engine_code, 20).toUpperCase().replace(/\s+/g, "");
+    const drive = textOf(row.drive ?? row.drivetrain, 12).toUpperCase();
+    const gearbox = textOf(row.gearbox ?? row.transmission, 12).toLowerCase();
+    const key = [code, engine, drive].join("|");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const printedPage = Number(row.pdf_page ?? row.page);
+    out.push({
+      code,
+      engine: /^[A-Z0-9-]{2,20}$/.test(engine) && /[0-9]/.test(engine) ? engine : null,
+      drive: /^(2WD|4WD|AWD|FWD|RWD)$/.test(drive) ? drive : null,
+      gearbox: /^(at|mt|cvt|dct|amt|ecvt|e-cvt|e.cvt)$/.test(gearbox) ? gearbox : null,
+      fuel: textOf(row.fuel ?? row.fuel_word, 40) || null,
+      page: Number.isInteger(printedPage) && printedPage >= 1 ? printedPage : pageNo,
+    });
+  }
+  return out;
 }
 
 /**
@@ -236,15 +358,54 @@ export function parseSpecsPage(raw: unknown): ParsedSpecPage {
       continue;
     }
 
-    const unknownBulb = kind === "bulb" && String(value.bulb_ref ?? "") === "Unknown";
+    const unknownBulb = kind === "bulb" && !String(value.bulb_ref ?? "").trim() && value.is_led !== true;
     const readConfidence = confidenceOf(entry.confidence);
     let appliesTo = cleanAppliesTo(entry.applies_to ?? entry.appliesTo ?? entry.remark);
 
+    // BU-ENG-76 (S2): one key holds one system. The coolant circuits (power control unit / inverter, intercooler,
+    // FC stack) and the parts Roam has no key for are routed by the one rule here, so a hybrid's power-control-unit
+    // coolant is never stored as the engine's coolant capacity — the two figures of one car under one key is what made
+    // 1,843 pairs carry two "likely" values.
+    if (kind === "fluid" || kind === "fuel") key = specKeyFor(kind, key, appliesTo).key;
+
     // Six interior lamps share one position name ("Interior"), and a bulb table stores one row per position: the
     // page's own location remark becomes part of the position, so six lamps stay six rows instead of one.
+    // BU-ENG-59: when the key is only the table's group word (`Interior`, `車内`) and the remark is itself a lamp
+    // (`Room lamp`, `Front personal lamp`), the lamp is the position: every edition then gives the same key, whether the
+    // reader wrote the group word or not.
     if (kind === "bulb" && appliesTo) {
-      key = `${key} — ${appliesTo}`.slice(0, 80);
+      key = (bulbGroupWord(key) && bulbLampName(appliesTo) ? appliesTo : `${key} — ${appliesTo}`).slice(0, 80);
       appliesTo = null;
+    }
+    // 74-32: the bulb number printed inside the lamp name ("Headlamp — Bulb type: HIR2", "ヘッドランプ（バルブタイプ：H4）")
+    // is the bulb, not part of the position: lift it into bulb_ref and keep the printed watts beside it.
+    if (kind === "bulb" && value && !String(value.bulb_ref ?? "").trim() && value.is_led !== true) {
+      const named = /\s*(?:[—(（-]\s*)?(?:bulb\s*type|バルブタイプ)\s*[:：]\s*([A-Z0-9][A-Z0-9/-]*)\s*[)）]?\s*$/i.exec(key);
+      if (named) {
+        const watts = value.watts ?? value.wattage_w;
+        value = { bulb_ref: named[1].toUpperCase(), ...(watts != null && String(watts).trim() ? { wattage_w: String(watts) } : {}) };
+        key = key.slice(0, named.index).replace(/[\s—-]+$/, "").trim() || key;
+      }
+    }
+
+    // Step 4b / G9-3: a bulb is filed under the fixed lamp list, so two books call one lamp the same thing.
+    //   - the position becomes the list's code (`headlamp_low_beam`), and the words the page printed stay beside it as
+    //     `printed_name` — evidence, never the position;
+    //   - the words that only describe the fitting ("Halogen headlamp equipped vehicles", "— Bulb type",
+    //     "except LED type") go to `grade_note`, because they say which bulb or which version, not which lamp;
+    //   - a lamp Roam does not know keeps the printed words as its key, so it is stored and waits with
+    //     "Roam does not know the lamp 'X'" — never guessed onto another lamp.
+    if (kind === "bulb" && value) {
+      const printedWords = key;
+      const fitting = bulbFittingWords(printedWords);
+      if (fitting) {
+        value = { ...value, grade_note: [textOf(value.grade_note, 200), fitting].filter(Boolean).join(". ") };
+      }
+      const code = bulbPosition(printedWords);
+      if (code) {
+        value = { ...value, printed_name: printedWords };
+        key = code;
+      }
     }
 
     rows.push({
@@ -265,11 +426,45 @@ export function parseSpecsPage(raw: unknown): ParsedSpecPage {
   return {
     rows,
     intervals: parsedIntervals.rows,
+    // Step 5a item 2: the page's own 型式 rows, kept on the book with this page.
+    typeCodes: parseTypeCodes(obj.type_codes ?? obj.typeCodes ?? obj.model_code_rows, pageOfRaw(obj)),
     dropped: dropped + parsedIntervals.dropped,
   };
 }
 
-export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string; market: string }): string {
+/** The PDF page of the answer itself, when the reader records it (the worker passes the page as it reads it). */
+function pageOfRaw(obj: Record<string, unknown>): number {
+  const page = Number(obj.pdf_page ?? obj.page);
+  return Number.isInteger(page) && page >= 1 ? page : 0;
+}
+
+/** How much of the page above is handed over: its end, nearest this page, where a running heading sits (BU-ENG-58). */
+export const PAGE_ABOVE_MAX_CHARS = 2_000;
+
+/**
+ * BU-ENG-58: the reader sees one page at a time, so a chart whose heading is printed on the page above (the Raize's
+ * `WA-VE、WA-VEX エンジン搭載車` on PDF p.606, its 0W-16 viscosity chart on p.607) lost its heading. The page above's own
+ * text is handed over as context only: nothing is read from it, but a table or chart here that prints no heading of
+ * its own carries the heading it continues.
+ */
+function pageAboveBlock(pageNo: number, pageAbove: string | null | undefined): string[] {
+  const text = String(pageAbove ?? "").trim();
+  if (!text) return [];
+  const tail = text.length > PAGE_ABOVE_MAX_CHARS ? text.slice(text.length - PAGE_ABOVE_MAX_CHARS) : text;
+  return [
+    "",
+    `CONTEXT ONLY — the text printed on page ${pageNo - 1}, the page before this one. Never return a value from it:`,
+    `every row you return is printed on page ${pageNo}. Use it for one thing: a table or chart on page ${pageNo} that`,
+    "prints no heading of its own continues the last heading the page before printed for it (an engine group such as",
+    '"WA-VE、WA-VEX エンジン搭載車", a gearbox, a drive, "ガソリン車" / "ハイブリッド車"). Carry that heading as the',
+    "applies_to of every row under it, exactly as if it were printed on this page.",
+    "<<<PAGE BEFORE",
+    tail,
+    "PAGE BEFORE>>>",
+  ];
+}
+
+export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string; market: string; pageAbove?: string | null }): string {
   const title = String(args.manualTitle ?? "").trim().slice(0, 160) || "this car's owner's manual";
   return [
     `You are reading page ${args.pageNo} of ${title} (market ${args.market}).`,
@@ -279,6 +474,8 @@ export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string
     "Return JSON only, in this exact shape:",
     '{"specs":[{"kind":"fluid"|"tyre"|"battery"|"bulb"|"fuel","key":"<see the key list>",',
     '"value":{...},"applies_to":"<the page\'s own remark, or null>","confidence":"high"|"medium"|"low"}],',
+    '"type_codes":[{"code":"<型式 code>","engine":"<engine code or null>","drive":"<2WD|4WD|null>",',
+    '"gearbox":"<AT|MT|CVT|null>","fuel":"<the fuel the page prints beside the code, or null>"}],',
     '"intervals":[{"part":"<part name in English>","normal_km":<number or null>,',
     '"normal_months":<number or null>,"severe_km":<number or null>,"severe_months":<number or null>,',
     '"one_figure":<true or false>,"first_km":<number or null>,"first_months":<number or null>,',
@@ -291,9 +488,18 @@ export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string
     "  it allows. If the page gives a different grade per engine or per market, return one row per grade with",
     '  applies_to saying which (for example "1KR-FE").',
     '- fluid "coolant_capacity_l": {"value":4.4,"unit":"L"}. One row per engine when the page gives two.',
+    '  The ENGINE\'s coolant only. A separate circuit gets its own key: the power control unit / inverter /',
+    '  hybrid system\'s coolant is "hybrid_coolant_capacity_l", the intercooler\'s is',
+    '  "intercooler_coolant_capacity_l", the fuel-cell stack\'s is "fc_stack_coolant_capacity_l".',
+    '  Never put two circuits under coolant_capacity_l.',
     '- fluid "coolant_type": {"value":"Toyota Super Long Life Coolant"}.',
     '- fluid "transmission_fluid_capacity_l", "transfer_oil_capacity_l", "differential_oil_capacity_l",',
     '  "washer_capacity_l": {"value":5.8,"unit":"L"}.',
+    '- fluid "differential_front_oil_capacity_l", "differential_front_oil_grade", "transmission_total_capacity_l",',
+    '  "transfer_total_capacity_l": {"value":1.3,"unit":"L"}. A FRONT differential is its own key, and the total',
+    '  (dry) fill is its own key too; never put either under the rear differential or the drain figure.',
+    '- fluid "clutch_fluid", "power_steering_fluid": {"value":"DOT 3"} / {"value":"ATF WS"}. The clutch and the power',
+    '  steering are neither the brake fluid nor the washer fluid.',
     '- fluid "transmission_fluid", "transfer_oil_grade", "differential_oil_grade", "washer_fluid",',
     '  "brake_fluid": {"value":"CVT Fluid FE"} / {"value":"Hypoid Gear Oil SX 85W-90"} /',
     '  {"value":"Toyota Super Long Life Coolant"} / {"value":"DOT 3"}.',
@@ -309,7 +515,11 @@ export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string
     "  spare is its own row with its own pressure.",
     '- bulb "<the maker\'s lamp position>": {"bulb_ref":"H4","wattage_w":"60/55","is_led":false}. One row per',
     "  lamp position the page lists. Keep the maker's position words in English (Headlamp, Front turn signal,",
-    '  Side turn signal, Rear turn signal, Back-up lamp, Licence plate lamp, Interior).',
+    '  Side turn signal, Rear turn signal, Back-up lamp, Licence plate lamp, Room lamp, Front personal lamp). An',
+    '  inside lamp is named by the lamp itself ("Room lamp"), never by the table\'s group word "Interior".',
+    "  Roam files the lamp under its fixed lamp list (below): keep the page's own words, including which headlamp",
+    '  ("Headlamp — Halogen headlamp"), which beam ("Headlamp low beam") and any condition ("— except LED type").',
+    ...BULB_POSITION_LINES,
     "",
     "Rules:",
     "- The unit lives in the column header, never in the number. 2.9 in a リットル column is 2.9 L.",
@@ -317,18 +527,38 @@ export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string
     "  objects with different applies_to.",
     '- applies_to is the page\'s remark in English and short: "2WD", "4WD", "1KR-FE", "1KR-VET", "Turbo",',
     '  "Except turbo", "with the electric parking brake". Use null when the row has no remark.',
-    "- A table printed under a heading that names a gearbox, drive or engine (\"Multidrive\", \"Manual transmission\",",
-    '  "Automatic transaxle", "4WD"): every row under it carries that heading in applies_to, together with the',
-    '  row\'s own remark ("Multidrive, 2WD"). The heading is the remark for the whole table.',
-    "- A lamp position printed with NO bulb number (a dash or an empty cell): keep the row, with bulb_ref null",
-    "  and is_led true, because on these pages an unlisted lamp is an LED. Do not drop the position.",
+    "- A table or chart printed under a heading is for the cars that heading names: carry it in EVERY row under it.",
+    '  A gearbox / drive heading ("Multidrive", "Manual transmission", "4WD") and an engine group heading ("WA-VE、WA-VEX',
+    '  エンジン搭載車", "1KR-VET エンジン搭載車") join the row\'s own remark ("Multidrive, 2WD", "WA-VE, WA-VEX"). A car-kind',
+    '  heading ("ガソリン車" / "ハイブリッド車") is written as "Gasoline" / "Hybrid" with the row\'s own words after it when',
+    '  the page prints them ("Hybrid, gasoline engine"). The heading is the remark for the whole table or chart; never',
+    "  leave a row under a heading with applies_to null.",
+    "- One row is one part's one quantity. A page prints the same part twice — the drain (refill) capacity and the",
+    '  total capacity — and those are two rows with two different remarks ("A/T (drain)", "A/T (total capacity)");',
+    "  never merge them and never give the same car both.",
+    "- A front differential and a rear differential are two parts: say which one the page means in applies_to",
+    '  ("Front, 4WD" / "Rear, 4WD"). Brake fluid and clutch fluid are two parts too, and power-steering fluid is',
+    "  neither the brake fluid nor the washer fluid.",
+    "- Copy the page's option words exactly as printed when they decide which cars a figure is for (\"with rear",
+    '  heater", "cold-weather specification", "rear wiper", "with LSD"). Never drop them: a remark that keeps them',
+    '  waits for a person instead of being put on every car. Use "rear heater" only when the page itself splits the',
+    "  figure by it.",
+    "- A lamp position printed with NO bulb number but a wattage (the lamp table prints only watts): keep the row",
+    '  with no bulb_ref and the printed figure as `wattage_w` ({"wattage_w":21}). Never write the word "Unknown": the',
+    "  page's own wattage is the value. Only a lamp with neither a number nor a wattage is left blank.",
     '- A page that says every other lamp is LED: say so in the row\'s grade_note ("Any lamp not listed is LED").',
     "- Intervals: only rows that print a replacement interval. The unit comes from the column header; convert",
     "  years to months and thousand-km to km. Use the same rules as a maintenance table.",
+    "- type_codes is the vehicle specification table (型式 / 車両仕様 / 諸元) when this page prints one: one object per",
+    '  printed row with the model code (型式, e.g. "NCP58G"), the engine code printed beside it (エンジン型式, e.g.',
+    '  "1NZ-FE"), the drive the row names (2WD / 4WD), the gearbox (AT / MT / CVT) and the fuel word the page prints',
+    '  for that row (ガソリン / ディーゼル / LPG / hybrid). Copy them; never infer a code. Answer [] when the page',
+    "  prints no such table.",
     "- Skip feature descriptions, warnings, fuse layouts, and anything that is not a number for this car.",
     "- confidence is high when the page is typed and clear, medium when part of it is unclear, low when you had",
     "  to guess.",
     "- Answer with the JSON object only: no prose, no markdown, no code fence.",
+    ...pageAboveBlock(args.pageNo, args.pageAbove),
   ].join("\n");
 }
 
@@ -337,14 +567,19 @@ export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string
 // packages/vehicle-catalog-core/src/manualPlacement.ts). Fail-closed: what Roam cannot prove ticks no car.
 // ---------------------------------------------------------------------------
 
-import { placeRow, tickNote, type PlaceBook, type PlaceCar } from "./manual_placement.ts";
+import { placeRow, placingRemark, specKeyFor, specValueCore, tickNote, type PlaceBook, type PlaceCar } from "./manual_placement.ts";
+import { conditionForCar, placeCondition } from "./spec_condition.ts";
 export {
   engineCodesIn,
   GEARBOX_NAME,
   gearboxOf,
   hasGearbox,
+  hasSecondFigure,
+  OPTION_WORDS,
   placeRow,
   placingRemark,
+  specKeyFor,
+  specValueCore,
   tickNote,
   tickVersions,
   type Gearbox,
@@ -365,32 +600,168 @@ export function buildSpecDraftRows(args: {
   versions: SpecVersion[];
   /** The book's confirmed engine (and, with the market release, its market). Omitted = not answered. */
   book?: PlaceBook | null;
-}): Array<ParsedSpecRow & { version_ids: string[]; draft_note: string | null }> {
-  const out: Array<ParsedSpecRow & { version_ids: string[]; draft_note: string | null }> = [];
+  /**
+   * The book's other spec rows already read (BU-ENG-52 / 56). A row with no remark whose key the same book prints
+   * again under another heading waits ("cannot tell") instead of ticking every car. Omitted on an older caller: the
+   * row is placed exactly as before.
+   */
+  bookRows?: Array<{ kind: string; key: string; appliesTo: string | null; value: unknown }> | null;
+  /**
+   * R8-05b: the PDF page these rows were read from. With the book's `pageEngineCc` it keeps a figure read from a page
+   * that names its engine (`仕様：13G` prints 1,317) on that engine's car only. Omitted = no page known, nothing narrows.
+   */
+  evidencePage?: number | null;
+}): DraftRow[] {
+  const out: DraftRow[] = [];
   const seen = new Set<string>();
+  const siblings = [
+    ...(args.bookRows ?? []),
+    ...args.parsed.map((row) => ({ kind: row.kind, key: row.key, appliesTo: row.appliesTo, value: row.value })),
+  ];
 
   for (const row of args.parsed) {
-    const fingerprint = JSON.stringify([row.kind, row.key, row.appliesTo, row.value]);
+    // BU-ENG-76: the row is stored under the key its own system has, not under the part's coarsest key.
+    const placed: ParsedSpecRow & { evidencePage?: number | null } = {
+      ...row,
+      key: specKeyFor(row.kind, row.key, row.appliesTo).key,
+      evidencePage: args.evidencePage ?? null,
+    };
+    const fingerprint = JSON.stringify([placed.kind, placed.key, placed.appliesTo, placed.value]);
     if (seen.has(fingerprint)) continue;
     seen.add(fingerprint);
 
     // Fail-closed: tyres and bulbs take the book's own cars; everything else its remark, after the gate.
-    const tick = placeRow(row, args.versions, args.book ?? null);
+    const tick = placeRow(placed, args.versions, args.book ?? null, siblings, placeCondition(placed.kind, placed.key, placingRemark(placed.kind, placed.key, placed.appliesTo, placed.value), args.versions));
     const notes: string[] = [];
-    const why = tickNote(tick, row.appliesTo);
+    const why = tickNote(tick, placed.appliesTo);
     if (why) notes.push(why);
     if (row.confidence === "low") notes.push("The page was hard to read - check this value.");
 
     out.push({
-      ...row,
-      version_ids: tick.ids,
+      kind: placed.kind,
+      key: placed.key,
+      appliesTo: placed.appliesTo,
+      value: placed.value,
       // `confidence` arrives as high/medium/low; the spec row stores likely/uncertain.
       confidence: tick.resolved && row.confidence !== "low" ? "likely" : "uncertain",
+      version_ids: tick.ids,
       draft_note: notes.length ? notes.join(" ") : null,
-    } as unknown as ParsedSpecRow & { version_ids: string[]; draft_note: string | null });
+    });
   }
 
+  // BU-ENG-77/78 (S3/S4): one book, one value per car and key. Two different values for one car never both stay.
+  resolveDraftClashes(out, undefined, args.versions);
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// S3 / S4: one book, one value per car and key (docs/manuals-self-running-audit.md)
+// ---------------------------------------------------------------------------
+
+/** One draft row as it is stored: its value, the cars Roam can prove, and the note a person reads. */
+export type DraftRow = {
+  kind: string;
+  key: string;
+  appliesTo: string | null;
+  value: unknown;
+  /** "likely" / "uncertain" (a draft) or "confirmed" (the owner ticked the cars by hand). */
+  confidence: string;
+  version_ids: string[];
+  draft_note: string | null;
+};
+
+/** The plain words a value prints, for a note that names the other value. */
+function rowValueText(row: { value: unknown }): string {
+  const v = (row.value ?? {}) as Record<string, unknown>;
+  const main = String(v.value ?? v.size ?? v.bulb_ref ?? "").trim();
+  if (!main) return "";
+  const unit = String(v.unit ?? "").trim();
+  return unit ? `${main} ${unit}` : main;
+}
+
+/**
+ * S4 of the audit (BU-ENG-78): after the placement rule has run, if one book still gives one car two DIFFERENT values
+ * for one key, neither value ticks that car — both wait, and each note names the other value (the HiAce's 13.2 L and
+ * 11.2 L coolant are the case this exists for). S3 (BU-ENG-77) says two spellings of one grade are ONE value: a pair
+ * like "0W-16" and "Toyota Genuine Motor Oil SP 0W-16" has one core, so neither row loses its car; the longer wording
+ * is kept as the note on the shorter row.
+ *
+ * `frozen` rows are the owner's own ticks (`confidence = confirmed`): they are counted (they are part of the book) but
+ * never changed.
+ */
+export function resolveDraftClashes(rows: DraftRow[], frozen?: Set<DraftRow>, versions?: PlaceCar[]): void {
+  type Entry = { row: DraftRow; key: string; core: string };
+  const entries: Entry[] = rows.map((row) => {
+    const key = specKeyFor(row.kind, row.key, row.appliesTo).key;
+    return { row, key, core: specValueCore(row.kind, key, row.value) };
+  });
+  // C4c-2: two values are only two values for one car under the SAME condition. A book's "with rear heater" coolant
+  // and its plain one are two figures, not a clash; the diesel grade and the gasoline grade are two cars' figures.
+  const carById = new Map((versions ?? []).map((v) => [v.id, v]));
+  const conditionFor = (row: DraftRow, key: string, car: string): string => {
+    const carRow = carById.get(car);
+    if (!carRow) return "";
+    // C4c-9: the resolved key decides a clutch-fluid figure's gearbox condition as well as the printed words.
+    return conditionForCar(row.kind, row.key, placingRemark(row.kind, row.key, row.appliesTo, row.value), carRow, key) ?? "";
+  };
+
+  // car + kind + key + condition -> every row that claims the car under that key and condition.
+  const claims = new Map<string, Entry[]>();
+  for (const e of entries) {
+    // A car legitimately has more than one tyre size at one position (the standard size and the optional one, stored
+    // as two vehicle_tyre rows), so a tyre row is never part of this rule.
+    if (e.row.kind === "tyre") continue;
+    for (const car of e.row.version_ids ?? []) {
+      const id = `${e.row.kind}\u0000${e.key}\u0000${car}\u0000${conditionFor(e.row, e.key, car)}`;
+      const list = claims.get(id);
+      if (list) list.push(e);
+      else claims.set(id, [e]);
+    }
+  }
+
+  const lost = new Map<DraftRow, Set<string>>();
+  const notes = new Map<DraftRow, string[]>();
+  const addNote = (row: DraftRow, text: string) => {
+    const list = notes.get(row) ?? [];
+    if (!list.includes(text)) list.push(text);
+    notes.set(row, list);
+  };
+
+  for (const [id, list] of claims) {
+    if (list.length < 2) continue;
+    const car = id.split("\u0000")[2];
+    const cores = [...new Set(list.map((e) => e.core))];
+    if (cores.length < 2) {
+      // S3: one value written two ways. Keep the longer wording as a note on the shorter row, so nothing the book
+      // printed is lost; neither row loses its car.
+      const texts = [...new Set(list.map((e) => rowValueText(e.row)).filter(Boolean))];
+      if (texts.length > 1) {
+        const longer = texts.reduce((a, b) => (b.length > a.length ? b : a));
+        for (const e of list) {
+          if (frozen?.has(e.row)) continue;
+          const own = rowValueText(e.row);
+          if (own && own.length < longer.length) addNote(e.row, `The page prints this same value as "${longer}" elsewhere; it is one value.`);
+        }
+      }
+      continue;
+    }
+    for (const e of list) {
+      if (frozen?.has(e.row)) continue;
+      const others = [...new Set(list.filter((x) => x.core !== e.core).map((x) => rowValueText(x.row) || "another figure"))];
+      addNote(e.row, `This book prints ${others.join(" / ")} for this car and key as well, so no car is ticked for either value. Choose the right one.`);
+      const set = lost.get(e.row) ?? new Set<string>();
+      set.add(car);
+      lost.set(e.row, set);
+    }
+  }
+
+  for (const [row, cars] of lost) {
+    row.version_ids = (row.version_ids ?? []).filter((car) => !cars.has(car));
+    if (!row.version_ids.length) row.confidence = "uncertain";
+  }
+  for (const [row, list] of notes) {
+    row.draft_note = [row.draft_note, ...list].filter(Boolean).join(" ") || null;
+  }
 }
 
 /**

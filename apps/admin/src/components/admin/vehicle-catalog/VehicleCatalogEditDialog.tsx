@@ -444,17 +444,20 @@ export type CatalogCreateExtras = Partial<
 >;
 
 function toCreatePayload(form: FormState, extras: CatalogCreateExtras = {}): VehicleCatalogCreatePayload {
-  const ps = parseInt(form.production_start_year, 10);
+  const psRaw = parseInt(form.production_start_year, 10);
+  // BU-ENG-41: a book that prints no build start (the Crown FCEV) saves its car without one — the column is nullable
+  // and the create route accepts a missing year — never a guessed date. An empty field is null, not NaN.
+  const ps = Number.isFinite(psRaw) ? psRaw : null;
   const peStr = form.production_end_year.trim();
   const pe = peStr === "" ? null : parseInt(peStr, 10);
   const make = resolveMake(form);
-  const base: VehicleCatalogCreatePayload = {
+  const base = {
     make,
     model: form.model.trim(),
     vehicle_class: form.vehicle_class,
     production_start_year: ps,
     production_end_year: pe,
-  };
+  } as unknown as VehicleCatalogCreatePayload;
   const assign = (k: keyof VehicleCatalogRecord, v: unknown) => {
     if (v !== undefined && v !== null) (base as Record<string, unknown>)[k as string] = v;
   };
@@ -677,6 +680,14 @@ export function VehicleCatalogEditDialog({
               <p className="text-xs leading-relaxed text-slate-600">
                 Family: <span className="font-semibold">{bookFill.familyLabel}</span> — the new car sits beside its
                 badge twin.
+              </p>
+            ) : null}
+            {bookFill.note ? (
+              <p
+                className="rounded-xl border border-[#f3d9a4] bg-[#fff8ec] px-3 py-2 text-xs leading-relaxed text-[#92400e]"
+                data-testid="vehicle-catalog-book-note"
+              >
+                {bookFill.note}
               </p>
             ) : null}
             {bookFill.choices.length ? (

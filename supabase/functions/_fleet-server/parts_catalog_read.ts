@@ -183,7 +183,13 @@ function partNorm(value: string): string {
 /** Exact part number, then a search word, then a name. At most 8 components. */
 export function rankTermResults(
   q: string,
-  input: { components: TermComponent[]; synonyms: TermSynonym[]; parts: TermPart[] },
+  input: {
+    components: TermComponent[];
+    synonyms: TermSynonym[];
+    parts: TermPart[];
+    /** The part types of the matched parts, so a part-number hit is named ("Air fuel ratio sensor"), not numbered. */
+    partTypes?: TermComponent[];
+  },
 ) {
   const needle = q.trim();
   const norm = partNorm(needle);
@@ -227,10 +233,15 @@ export function rankTermResults(
     pushComponent({ kind: "name", id: row.id, plainName, componentId: row.id });
   }
 
+  const typeNameOf = new Map(plainOf);
+  for (const row of input.partTypes ?? []) {
+    if (!typeNameOf.get(row.id)) typeNameOf.set(row.id, String(row.plain_name || row.name || "").trim());
+  }
   const partHits: TermHit[] = [...exact, ...namedParts].map((row) => ({
     kind: "part" as const,
     id: row.id,
-    plainName: String(row.oem_part_number || row.name || ""),
+    // 2 Dec: the hit's name is the part's type (or its own name); the number shows on its own line below it.
+    plainName: String(typeNameOf.get(String(row.maintenance_component_id || "")) || row.name || row.oem_part_number || ""),
     number: row.oem_part_number ?? null,
     componentId: row.maintenance_component_id ?? null,
   }));
@@ -287,7 +298,14 @@ export async function readPartTerm(supabase: SupabaseClient, q: string, catalogI
   }
   const byId = new Map<string, TermPart>();
   for (const row of [...((exactResult.data || []) as TermPart[]), ...((numbers || []) as TermPart[])]) byId.set(row.id, row);
-  const ranked = rankTermResults(needle, { components, synonyms: synonymRows, parts: [...byId.values()] });
+  const partTypeIds = [...new Set([...byId.values()].map((row) => String(row.maintenance_component_id || "")).filter((id) => id && !components.some((row) => row.id === id)))];
+  let partTypes: TermComponent[] = [];
+  if (partTypeIds.length) {
+    const { data, error } = await supabase.from("maintenance_service_categories").select("id, name, plain_name").in("id", partTypeIds);
+    if (error) throw error;
+    partTypes = (data || []) as TermComponent[];
+  }
+  const ranked = rankTermResults(needle, { components, synonyms: synonymRows, parts: [...byId.values()], partTypes });
   const variant = catalogId?.trim();
   if (!variant) return ranked;
   const { data: listings, error: listingError } = await supabase

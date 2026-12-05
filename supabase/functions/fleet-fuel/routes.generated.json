@@ -1,7 +1,7 @@
 {
   "slug": "fleet-fuel",
-  "generatedAt": "2026-11-29T22:29:39.304Z",
-  "routeCount": 154,
+  "generatedAt": "2026-12-05T06:12:38.086Z",
+  "routeCount": 152,
   "routes": [
     "DELETE ${BASE_PATH}/admin/evidence-inbox/gate-held/:transactionId",
     "DELETE ${BASE_PATH}/fuel-cards/:id",
@@ -153,8 +153,6 @@
     "POST ${BASE}/fuel/periods/ensure",
     "POST ${BASE}/fuel/periods/recompute",
     "POST /internal/seal-fuel-week",
-    "POST /make-server-37f42386/admin/evidence-storage/audit-legacy",
-    "POST /make-server-37f42386/admin/evidence-storage/purge-legacy",
     "POST /make-server-37f42386/internal/evidence-cleanup",
     "PUT ${BASE_PATH}/fuel/exception-assignments/:cycleId"
   ]

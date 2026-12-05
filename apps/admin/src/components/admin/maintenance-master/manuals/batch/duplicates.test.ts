@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { IdentifyResult, OnFileManual } from "../manualsApi";
+import type { ReadOutcome } from "../identifyFile";
 import { addFiles } from "./batchFiles";
 import { createReadQueue, type PdfRead } from "./readQueue";
 import { createUploadQueue } from "./uploadQueue";
-import { applyIdentify, rowBuiltRun, rowCountry, rowKind, uploadableRows, type BatchRow } from "./rowStatus";
+import { applyIdentify, refreshCopyLines, rowBuiltRun, rowCountry, rowKind, uploadableRows, type BatchRow } from "./rowStatus";
+
+const read = (over: Partial<IdentifyResult> = {}): ReadOutcome => ({
+  result: manual(over),
+  scanned: false,
+  specifications: [],
+  navigation: false,
+});
 
 const hex = (seed: string) =>
   Array.from(seed)
@@ -59,7 +67,7 @@ const book = (over: Partial<OnFileManual> = {}): OnFileManual => ({
 const pdf = (seed: string): PdfRead => ({ pageCount: 484, sha256: hex(seed) });
 
 describe("duplicates (finding 5, R6)", () => {
-  it("the same file twice in one batch: the copy is /Already in library/, read and sent nowhere", async () => {
+  it("the same file twice in one batch: the copy is its own status in this list, read and sent nowhere", async () => {
     const rows = addFiles(
       [
         { name: "roomy_2019_om.pdf", size: 14 * 1024 * 1024, type: "application/pdf" },
@@ -73,14 +81,16 @@ describe("duplicates (finding 5, R6)", () => {
       onFile: async () => [],
       identify: async (row) => {
         identified.push(row.fileName);
-        return manual();
+        return read();
       },
     }).run();
 
     expect(identified).toEqual(["roomy_2019_om.pdf"]);
     const copy = rows[1];
-    expect(copy.status).toBe("already");
-    expect(copy.reason).toBe("The same file is already in this list.");
+    // BU-ENG-47: the library never had this file, so the row is never "already in library"; it names the row it copies.
+    expect(copy.status).toBe("copy");
+    expect(copy.reason).toMatch(/^Same file as .+ above\.$/);
+    expect(copy.reason).toContain("roomy_2019_om.pdf");
 
     // And it is never uploaded: the upload queue only ever sees rows that are ready.
     expect(uploadableRows(rows).map((row) => row.fileName)).toEqual(["roomy_2019_om.pdf"]);
@@ -103,7 +113,7 @@ describe("duplicates (finding 5, R6)", () => {
       onFile: async (hashes) => hashes.map((hash) => ({ file_sha256: hash, manual: book() })),
       identify: async () => {
         identifyCalls += 1;
-        return manual();
+        return read();
       },
     }).run();
 
@@ -123,7 +133,7 @@ describe("duplicates (finding 5, R6)", () => {
     await createReadQueue(rows, {
       readPdf: async () => pdf("old"),
       onFile: async (hashes) => hashes.map((hash) => ({ file_sha256: hash, manual: book({ market: null, year_from: null, month_from: null }) })),
-      identify: async () => manual(),
+      identify: async () => read(),
     }).run();
 
     const row = rows[0];
@@ -171,7 +181,7 @@ describe("a removed row frees its file (BU-ENG-14)", () => {
       onFile: async () => [],
       identify: async (row) => {
         identified.push(row.fileName);
-        return manual();
+        return read();
       },
     });
 
@@ -194,7 +204,7 @@ describe("a removed row frees its file (BU-ENG-14)", () => {
     expect(identified).toHaveLength(2);
   });
 
-  it("add A twice together: still one read and one 'already in this list'", async () => {
+  it("add A twice together: still one read and one copy in this list", async () => {
     const rows = addFiles([file("a.pdf"), file("a_copy.pdf")]).rows;
     const identified: string[] = [];
 
@@ -203,14 +213,33 @@ describe("a removed row frees its file (BU-ENG-14)", () => {
       onFile: async () => [],
       identify: async (row) => {
         identified.push(row.fileName);
-        return manual();
+        return read();
       },
     }).run();
 
     expect(identified).toEqual(["a.pdf"]);
     expect(rows[0].status).toBe("ready");
-    expect(rows[1].status).toBe("already");
-    expect(rows[1].reason).toBe("The same file is already in this list.");
+    // BU-ENG-47: the copy names the row it copies, and is never the library's answer.
+    expect(rows[1].status).toBe("copy");
+    expect(rows[1].reason).toBe("Same file as a.pdf above.");
+  });
+
+  it("a copy's line follows the row it copies once that row's own read arrives", async () => {
+    const rows = addFiles([file("a.pdf"), file("a_copy.pdf")]).rows;
+    const identified: string[] = [];
+
+    await createReadQueue(rows, {
+      readPdf: async () => pdf("a"),
+      onFile: async () => [],
+      identify: async (row) => {
+        identified.push(row.fileName);
+        return read({ title: "Toyota Roomy 2019 owner's manual" });
+      },
+    }).run();
+
+    expect(rows[1].status).toBe("copy");
+    refreshCopyLines(rows);
+    expect(rows[1].reason).toBe("Same file as Toyota Roomy 2019 owner's manual above.");
   });
 
   it("add A, add a copy (marked duplicate), remove the FIRST row, add A again: read normally", async () => {
@@ -221,14 +250,14 @@ describe("a removed row frees its file (BU-ENG-14)", () => {
       onFile: async () => [],
       identify: async (row) => {
         identified.push(row.fileName);
-        return manual();
+        return read();
       },
     });
 
     rows.push(...addFiles([file("a.pdf"), file("a_copy.pdf")]).rows);
     await queue.run();
     expect(identified).toEqual(["a.pdf"]);
-    expect(rows[1].status).toBe("already");
+    expect(rows[1].status).toBe("copy");
 
     // The row that actually claimed the file leaves; the duplicate row that never claimed it stays.
     rows.splice(0, 1);

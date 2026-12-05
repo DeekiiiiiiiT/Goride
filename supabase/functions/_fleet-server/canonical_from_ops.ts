@@ -577,6 +577,71 @@ export async function appendCanonicalWalletCreditIfEligible(
   }
 }
 
+// ─── InDrive Wallet Bonus ───────────────────────────────────────────────────
+// Bonus = credit InDrive itself puts on the driver's wallet. It raises the wallet
+// estimate like a load but is NEVER fleet money out: keep it on `wallet_bonus`
+// (never `wallet_credit`) so transfers/Cash & Bank stay unchanged.
+
+export function buildCanonicalWalletBonusEvent(
+  transaction: Record<string, unknown>,
+): Record<string, unknown> | null {
+  const id = String(transaction.id ?? "").trim();
+  const driverId = String(transaction.driverId ?? "").trim();
+  if (!id || !driverId) return null;
+
+  const rawDate =
+    typeof transaction.date === "string"
+      ? transaction.date.trim()
+      : typeof transaction.createdAt === "string"
+      ? transaction.createdAt.trim()
+      : "";
+  const date = rawDate.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+
+  // A bonus is always a positive credit — never post zero, NaN or a negative as an inflow.
+  const amt = coerceAmount(transaction.amount);
+  if (!(amt > 1e-9)) return null;
+
+  const orgFromTx =
+    typeof transaction.organizationId === "string" && transaction.organizationId.trim()
+      ? transaction.organizationId.trim()
+      : "";
+
+  return {
+    idempotencyKey: `transaction:${id}|wallet_bonus`,
+    date,
+    driverId,
+    eventType: "wallet_bonus",
+    direction: "inflow",
+    netAmount: amt,
+    grossAmount: amt,
+    currency: "JMD",
+    sourceType: "transaction",
+    sourceId: id,
+    platform: "InDrive",
+    description:
+      typeof transaction.description === "string" && transaction.description.trim()
+        ? transaction.description.trim()
+        : "InDrive bonus — InDrive digital wallet",
+    metadata: { transactionId: id, bonus: true },
+    // Prefer tx org so stampOrg no-ops (anon) still leave a tenant tag for fleet reads.
+    ...(orgFromTx ? { organizationId: orgFromTx } : {}),
+  };
+}
+
+export async function appendCanonicalWalletBonusIfEligible(
+  transaction: Record<string, unknown>,
+  c: Context,
+): Promise<void> {
+  const ev = buildCanonicalWalletBonusEvent(transaction);
+  if (!ev) return;
+  try {
+    await appendCanonicalLedgerEvents([ev], c);
+  } catch (e) {
+    console.error("[CanonicalOps] wallet_bonus append failed:", e);
+  }
+}
+
 // ─── Business overhead: fixed expenses + generic transactions ──────────────
 
 /** Build dated fixed-expense occurrences for one config and recognition window. */

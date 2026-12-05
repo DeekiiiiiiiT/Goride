@@ -178,16 +178,17 @@ describe("the fixed Probox row settles its engine from the book, so it is Ready 
   ];
   const proboxFamilies = [family(), family({ platform_id: "ncp51v" }), family({ platform_id: "ncp55v" }), family({ platform_id: "ncp58g", name: "Toyota Succeed", model: "Succeed" })];
 
-  it("the code step cannot use NCP52V / NCP59G (not in the catalogue), so the book's engine codes settle both", () => {
-    // The 型式 page prints six model codes and three engine codes; NCP52V and NCP59G are not in the catalogue, so
-    // "every printed code is an offered car" fails and the engine codes decide.
+  it("the code step cannot use NCP52V / NCP59G (not in the catalogue), so the book's engine codes settle them all", () => {
+    // The 型式 page prints six model codes and three engine codes; NCP52V and NCP59G are not in the catalogue, and
+    // the CNG code 1NZ-FNE is not in the engines these families offer. Since BU-ENG-34 every printed code is kept —
+    // the book is the law and the cars it names are offered by the book — so all three are the answer.
     const picked = pickBookEngine({
       engine: "1.5 petrol",
       engine_codes: ["1NZ-FE", "2NZ-FE", "1NZ-FNE"],
       model_codes: ["NCP50V", "NCP51V", "NCP52V", "NCP55V", "NCP58G", "NCP59G"],
       engines: offered,
     });
-    expect(picked).toEqual(["1NZ-FE", "2NZ-FE"]);
+    expect(picked).toEqual(["1NZ-FE", "2NZ-FE", "1NZ-FNE"]);
   });
 
   it("the row is Ready: four families, both engines chosen, no question", () => {

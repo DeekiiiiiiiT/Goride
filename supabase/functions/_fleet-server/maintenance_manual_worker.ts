@@ -6,6 +6,7 @@
  * waits: the page goes back to the queue with its attempt given back, and is never marked failed for it.
  */
 import { checkProviderGuards, ProviderBlockedError } from "./api_usage_logger.ts";
+import { manualPageReadCostUSD } from "./api_pricing.ts";
 import { cleanLastError } from "../_shared/vehiclePictures/lastError.ts";
 
 /**
@@ -27,7 +28,7 @@ export function pageErrorText(err: unknown): string {
 import { buildDraftRows } from "./maintenance_manual_draft.ts";
 import type { ManualJobDb, ManualRow, PageJobRow } from "./maintenance_manual_job_db.ts";
 import type { CategoryRow } from "./maintenance_manual_match.ts";
-import { extractPdfPage, PdfProblemError } from "./maintenance_manual_pdf.ts";
+import { pdfPageCutter, PdfProblemError } from "./maintenance_manual_pdf.ts";
 import { buildManualPagePrompt, parseManualPage } from "./maintenance_manual_prompt.ts";
 import type { ManualReaderName } from "./maintenance_manual_settings.ts";
 import {
@@ -38,10 +39,16 @@ import {
   type SpecVersion,
 } from "./maintenance_manual_specs_prompt.ts";
 import { MANUAL_BUCKET, manualPagePdfKey } from "./maintenance_manual_storage.ts";
+import { readPageText } from "./maintenance_manual_text.ts";
 
 /** The R2 surface the worker uses (R2Client satisfies it; tests pass a fake). */
 export type ManualObjectStore = {
   read(bucket: "private", key: string): Promise<Uint8Array>;
+  /**
+   * U1: is the file there at all? A completed PUT is the only way an object exists in R2, so a size answers "the
+   * browser's upload did reach storage" without downloading the whole book again.
+   */
+  head?(bucket: "private", key: string): Promise<{ size: number } | null>;
   put(
     bucket: "private",
     key: string,
@@ -70,6 +77,34 @@ export type ManualWorkerDeps = {
   jobDb: ManualJobDb;
   store: ManualObjectStore | null;
   readPage: ManualPageReader;
+  /**
+   * Step 6 item 4: the same page read by ONE named reader (the reader that did NOT read it the first time). Omitted:
+   * the empty-page second read is not attempted.
+   */
+  readPageAs?: (reader: ManualReaderName) => ManualPageReader;
+  /** Which reader the setting names now, so a page with no recorded reader is checked by the other one. */
+  readerChoice?: ManualReaderName;
+  /**
+   * Step 6 item 4: the shared provider guards for a named reader (the same kill switch and daily / monthly cap every
+   * other read obeys). A blocked reader stops the pass; it never approves or writes around the cap.
+   */
+  checkGuardsForReader?: (reader: ManualReaderName) => Promise<void>;
+  /** Step 6 items 3-4: what one second-read page cost, added to today's figure for that reader. */
+  noteSecondReadSpend?: (reader: ManualReaderName, usd: number) => Promise<void>;
+  /** Step 6 item 4: how many empty pages one run may measure (free) and how many it may read again (paid). */
+  maxEmptyMeasure?: number;
+  maxEmptyRereads?: number;
+  /**
+   * BU-ENG-58: the text of a one-page PDF, for the page above the one being read. Omitted (tests, older callers): no
+   * page-above context is sent. R9-1: the page itself is found by the worker (its cached copy, else the run's one
+   * cutter for the whole book) and only the reading of its text is this function's job.
+   */
+  pageText?: (pageBytes: Uint8Array) => Promise<string>;
+  /**
+   * R9-1 (tests only): opens a stored book into a page cutter. Defaults to `pdfPageCutter`; a stub counts the parses, so
+   * "one open per book per run" is proved without carrying a real 400-page book in the repository.
+   */
+  openBook?: (bytes: Uint8Array) => Promise<(pageNo: number) => Promise<Uint8Array>>;
   /** Shared Gemini guards: kill switch, monthly / daily budget. */
   checkGuards?: () => Promise<void>;
   model: string;
@@ -99,7 +134,341 @@ const BUDGET_RETRY_MS = 60 * 60 * 1000;
 const DEFAULT_MAX_ATTEMPTS = 3;
 const PAGE_CACHE_CONTROL = "private, no-store";
 
+/**
+ * U1 (CR-07): a book still "reading" with no page job is an upload whose finish call was lost. Fifteen minutes is long
+ * enough that a normal upload is never mistaken for one (the call queues its pages at once), and short enough that the
+ * owner does not see a book look busy all afternoon.
+ */
+export const STUCK_UPLOAD_MINUTES = 15;
+/** At most this many stuck books are examined per run, so one damaged book cannot eat a run's time. */
+export const MAX_STUCK_UPLOADS_PER_RUN = 5;
+/** The plain words the screen shows on a book whose upload never finished. */
+export const STUCK_UPLOAD_REASON =
+  "The upload did not finish: the book's file never arrived. Upload the book again.";
+
 type PageOutcome = { read: boolean; failed: boolean; rows: number; stopRun: boolean; stopped?: string };
+
+/**
+ * R9-1: the stored book a run opens, at most once. `bytes` is the one download, `cut` the one PDF parse made from it —
+ * both serve the page being read and the page above it.
+ */
+export type ManualBookRun = {
+  bytes: Uint8Array | null;
+  cut: ((pageNo: number) => Promise<Uint8Array>) | null;
+};
+
+/** The run's entry for one book, created empty on first use. */
+export function manualBookRunOf(runs: Map<string, ManualBookRun>, manualId: string): ManualBookRun {
+  let run = runs.get(manualId);
+  if (!run) {
+    run = { bytes: null, cut: null };
+    runs.set(manualId, run);
+  }
+  return run;
+}
+
+/**
+ * R9-1: the one-page copy saved for this page (by the worker itself, or by the screen's page route), or null when it is
+ * not there. Reads nothing else: a store without `head` never reports a copy, so the page is cut exactly as it was
+ * before this change.
+ */
+export async function cachedPagePdf(
+  store: ManualObjectStore | null,
+  manualId: string,
+  pageNo: number,
+): Promise<Uint8Array | null> {
+  if (!store?.head) return null;
+  try {
+    const key = manualPagePdfKey(manualId, pageNo);
+    const head = await store.head(MANUAL_BUCKET, key);
+    if (!head || head.size <= 0) return null;
+    return await store.read(MANUAL_BUCKET, key);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * R9-1: downloads the run's book once. Throws only what the store throws, so the caller can tell "storage is having a
+ * moment" (the page waits, its attempt is given back, as before) from "this page cannot be cut" (the page fails).
+ */
+export async function loadBookRun(
+  store: ManualObjectStore,
+  run: ManualBookRun,
+  fileKey: string,
+): Promise<Uint8Array> {
+  if (!run.bytes) run.bytes = await store.read(MANUAL_BUCKET, fileKey);
+  return run.bytes;
+}
+
+/**
+ * R9-1: one page cut from the stored book. The book is downloaded on the first cut of the run and opened ONCE (one PDF
+ * parse); every later page of the same book — the page above included — reuses that cutter. The caller drops the run's
+ * entry once the book's pages in this run are done.
+ */
+export async function cutPageFromBook(args: {
+  store: ManualObjectStore;
+  run: ManualBookRun;
+  fileKey: string;
+  pageNo: number;
+  openBook?: (bytes: Uint8Array) => Promise<(pageNo: number) => Promise<Uint8Array>>;
+}): Promise<Uint8Array> {
+  const { store, run, fileKey, pageNo } = args;
+  const bytes = await loadBookRun(store, run, fileKey);
+  if (!run.cut) run.cut = await (args.openBook ?? pdfPageCutter)(bytes);
+  return await run.cut(pageNo);
+}
+
+/** What one run remembers: each book once, its part types once, its cars once. */
+type WorkerCache = {
+  manuals: Map<string, ManualRow | null>;
+  /** R9-1: one stored book (`ManualBookRun`) per book, opened only when a page has no cached copy. */
+  books: Map<string, ManualBookRun>;
+  categories: { rows: CategoryRow[] };
+  versions: Map<string, SpecVersion[]>;
+};
+
+/**
+ * R9-1 / BU-ENG-58: the page above's own text. Its saved one-page copy is used when there is one; otherwise it is cut
+ * from the run's one cutter for the whole book, so a page and the page above it cost one download and one PDF parse.
+ * Only reading the text is `deps.pageText`'s job.
+ */
+async function pageAboveText(
+  store: ManualObjectStore,
+  deps: ManualWorkerDeps,
+  cache: WorkerCache,
+  manual: ManualRow,
+  pageNo: number,
+): Promise<string> {
+  const read = deps.pageText;
+  if (!read) return "";
+  const copy = await cachedPagePdf(store, manual.id, pageNo);
+  if (copy) return await read(copy);
+  const pagePdf = await cutPageFromBook({
+    store,
+    run: manualBookRunOf(cache.books, manual.id),
+    fileKey: manual.file_key,
+    pageNo,
+    openBook: deps.openBook,
+  });
+  return await read(pagePdf);
+}
+
+/* ----------------------------------------------------------------------------------------------------------------
+ * Step 6 item 4: pages read with nothing found — measure them, then read the plausible ones once more
+ * -------------------------------------------------------------------------------------------------------------- */
+
+/** How many empty pages one run may measure (the page's own text: no model call, no spend). */
+export const EMPTY_MEASURE_PER_RUN = 20;
+/** How many of them one run may read again (a paid model call; the run's own time budget gates it too). */
+export const EMPTY_REREADS_PER_RUN = 2;
+
+/**
+ * The words a page prints when it prints a FIGURE: a number with a unit (5.2 L, 32 kPa, 21 W, 12V, 91H, SAE 0W-20) or
+ * the plain word a spec table uses. A page with none of these is a drawing, a blank page or a list of headings: an
+ * empty read of it is not a miss. Keep in step with the words in §5 Step 6 item 4 of docs/manuals-self-running-audit.md.
+ */
+const FIGURE_WORD = new RegExp(
+  [
+    // A number with a unit, with or without a space ("5.2 L", "5.2L", "12V", "21 W", "91H" is not a unit on its own).
+    String.raw`\b\d[\d.,]*\s*(?:l|ℓ|ml|cc|kpa|mpa|psi|bar|w|kw|v|ah|a|nm|kg|mm|cm|in|sae|h)\b`,
+    // The plain words a spec table prints, in English and in Japanese.
+    String.raw`capacity|capacities|litre|liter|watt|volt|ampere|bulb|fuse|tyre|tire|engine oil|coolant|fluid|fuel tank|specification|quantity|recommended`,
+    String.raw`容量|使用量|オイル|冷却水|タイヤ|バッテリー|バルブ|ヒューズ|燃料|電球|定格|規格|数量|指定`,
+  ].join("|"),
+  "i",
+);
+
+/** Does this page's own text print a figure? (Empty text — no text layer — answers false.) */
+export function pageHasFigureWords(text: string): boolean {
+  const t = String(text ?? "");
+  if (!t.trim()) return false;
+  return FIGURE_WORD.test(t);
+}
+
+/**
+ * Step 6 item 4: the reader that did NOT read this page. A page read before its reader was recorded has none, so the
+ * configured reader is avoided instead: either way the page is checked by the other pair of eyes on it.
+ */
+export function otherReaderName(
+  pageReader: string | null | undefined,
+  configured: ManualReaderName,
+): ManualReaderName {
+  const first = String(pageReader ?? "").toLowerCase();
+  if (first === "deepseek") return "gemini";
+  if (first === "gemini") return "deepseek";
+  return configured === "gemini" ? "deepseek" : "gemini";
+}
+
+export type EmptyPagesResult = {
+  /** Pages whose own text was read and measured (free). */
+  measured: number;
+  /** Pages the other reader read once more (paid). */
+  rereads: number;
+  /** Values those reads wrote. */
+  rows: number;
+  /** "budget" when the shared guards stopped the pass, "storage"/"time" from a page read. */
+  stopped: string | null;
+};
+
+/**
+ * Step 6 item 4: a page read fine with 0 values is not always a miss — a specs page whose table was not recognised is
+ * the expensive case. This pass (a) reads the page's own text and records whether it prints a figure at all (free),
+ * then (b) reads the plausible ones ONCE more with the other reader. A page that is still empty after that is the
+ * book screen's "maybe missed" list, with a Read again button — never silently gone.
+ *
+ * Bounded on purpose: the measuring shares the run's own 90 s budget, and a paid second read starts only with a whole
+ * page's worth of time left, exactly like a first read. The second read obeys the SAME provider guards (kill switch,
+ * daily / monthly budget) as every other read: when they say stop, the pass stops and the page keeps its
+ * "not tried yet" state for the next run.
+ */
+export async function emptyPagesPass(
+  deps: ManualWorkerDeps,
+  opts: { started: number; budget: number; minPageTime: number },
+): Promise<EmptyPagesResult> {
+  const result: EmptyPagesResult = { measured: 0, rereads: 0, rows: 0, stopped: null };
+  const cache: WorkerCache = {
+    manuals: new Map<string, ManualRow | null>(),
+    books: new Map<string, ManualBookRun>(),
+    categories: { rows: [] as CategoryRow[] },
+    versions: new Map<string, SpecVersion[]>(),
+  };
+  const manualOf = async (manualId: string): Promise<ManualRow | null> => {
+    if (!cache.manuals.has(manualId)) cache.manuals.set(manualId, await deps.jobDb.loadManual(manualId));
+    return cache.manuals.get(manualId) ?? null;
+  };
+  // (a) The free half: does this empty page's own text print a figure?
+  // Claude review R6-03: a page with no saved one-page copy is cut from the whole book. A run opens at most ONE whole
+  // book, once (pdfPageCutter), and keeps none of it afterwards; a page of a second such book waits for the next run.
+  // Before this, every such page opened its book again and two runs in four minutes died on the memory/CPU limit.
+  let wholeBook: { manualId: string; cut: ((pageNo: number) => Promise<Uint8Array>) | null } | null = null;
+  const toMeasure = await deps.jobDb.listEmptyPagesToMeasure(deps.maxEmptyMeasure ?? EMPTY_MEASURE_PER_RUN);
+  for (const page of toMeasure) {
+    if (deps.now().getTime() - opts.started >= opts.budget - 10_000) break;
+    let words = false;
+    let later = false;
+    try {
+      // Claude review (Step 6): the first read saved this page as its own one-page PDF. Use that copy; only cut the
+      // page out of the whole book (a download of up to ~500 pages, 20 times a run) when the copy is missing.
+      let pagePdf: Uint8Array | null = null;
+      if (deps.store) {
+        try {
+          const key = manualPagePdfKey(page.manual_id, page.page_no);
+          const head = deps.store.head ? await deps.store.head(MANUAL_BUCKET, key) : { size: 1 };
+          if (head && head.size > 0) pagePdf = await deps.store.read(MANUAL_BUCKET, key);
+        } catch {
+          pagePdf = null;
+        }
+      }
+      if (!pagePdf) {
+        if (wholeBook && wholeBook.manualId !== page.manual_id) {
+          later = true;
+        } else {
+          if (!wholeBook) {
+            wholeBook = { manualId: page.manual_id, cut: null };
+            const manual = await manualOf(page.manual_id);
+            const bytes = manual && deps.store ? await deps.store.read(MANUAL_BUCKET, manual.file_key) : null;
+            if (bytes) wholeBook.cut = await pdfPageCutter(bytes);
+          }
+          if (wholeBook.cut) pagePdf = await wholeBook.cut(page.page_no);
+        }
+      }
+      if (pagePdf) words = pageHasFigureWords(await readPageText(pagePdf));
+    } catch (err) {
+      // The page cannot be cut or has no text layer: that is an answer ("it prints no figure"), not a reason to ask
+      // again every minute.
+      console.error("[maintenance-manual-worker] empty page not measurable", err);
+      words = false;
+    }
+    if (later) continue;
+    try {
+      await deps.jobDb.savePageFigureWords(page.id, words);
+      result.measured += 1;
+    } catch (err) {
+      console.error("[maintenance-manual-worker] empty page not recorded", err);
+    }
+  }
+
+  wholeBook = null; // let the book go before any paid read loads another
+
+  // (b) The paid half: one more read by the other reader, with the page's time left and the shared guards.
+  if (!deps.readPageAs) return result;
+  const toRead = await deps.jobDb.listEmptyPagesToReread(deps.maxEmptyRereads ?? EMPTY_REREADS_PER_RUN);
+  for (const page of toRead) {
+    const left = opts.budget - (deps.now().getTime() - opts.started);
+    if (left < opts.minPageTime) break;
+    const reader = otherReaderName(page.reader, deps.readerChoice ?? "deepseek");
+    if (deps.checkGuardsForReader) {
+      try {
+        await deps.checkGuardsForReader(reader);
+      } catch (err) {
+        if (err instanceof ProviderBlockedError) {
+          result.stopped = "budget";
+          break;
+        }
+        throw err;
+      }
+    }
+    // Recorded BEFORE the read: one attempt per page, so a read that fails is never paid for again and again.
+    try {
+      const marked = await deps.jobDb.markPageReread(page.id, reader);
+      if (!marked) continue;
+    } catch (err) {
+      console.error("[maintenance-manual-worker] empty page reread not recorded", err);
+      continue;
+    }
+    const outcome = await processPage({ ...deps, readPage: deps.readPageAs(reader) }, page, cache);
+    if (outcome.read) {
+      result.rereads += 1;
+      if (deps.noteSecondReadSpend) {
+        await deps.noteSecondReadSpend(reader, manualPageReadCostUSD(1))
+          .catch((err) => console.error("[maintenance-manual-worker] second-read spend not saved", err));
+      }
+    }
+    result.rows += outcome.rows;
+    if (outcome.stopRun) {
+      result.stopped = outcome.stopped ?? result.stopped;
+      break;
+    }
+  }
+  return result;
+}
+
+/**
+ * U1 (CR-07): a book left "reading" with no page job at all is an upload whose finish call was lost. There is exactly
+ * one safe question to ask, and storage answers it: is the file in R2? A completed object only exists there once the
+ * browser's PUT finished, so the book gets the pages it listed and is read as normal. If no object exists, the file
+ * never arrived and the book is stopped with a plain reason instead of looking busy forever. It never queues anything
+ * from a guess: the pages are the book's own list, and every value a recovered read produces is still a draft until a
+ * person approves it, so a wrong file cannot reach a car by itself.
+ *
+ * A failed storage check (a network error, not a missing object) stops nothing: the next run asks again.
+ */
+async function recoverStuckUploads(deps: ManualWorkerDeps): Promise<void> {
+  if (!deps.store) return;
+  const stuck = await deps.jobDb.sweepStuckUploads(STUCK_UPLOAD_MINUTES, MAX_STUCK_UPLOADS_PER_RUN);
+  for (const book of stuck) {
+    let present: boolean;
+    try {
+      const head = deps.store.head ? await deps.store.head(MANUAL_BUCKET, book.file_key) : null;
+      present = head != null && head.size > 0;
+    } catch (err) {
+      console.error("[maintenance-manual-worker] stuck upload not checkable", err);
+      continue;
+    }
+    try {
+      if (present) {
+        const queued = await deps.jobDb.queuePages(book.manual_id, book.pages);
+        console.log(`[maintenance-manual-worker] stuck upload given its pages: ${book.manual_id} (${queued})`);
+      } else {
+        const stopped = await deps.jobDb.stopStuckUpload(book.manual_id, STUCK_UPLOAD_REASON);
+        console.log(`[maintenance-manual-worker] stuck upload stopped: ${book.manual_id} (${stopped})`);
+      }
+    } catch (err) {
+      console.error("[maintenance-manual-worker] stuck upload not handled", err);
+    }
+  }
+}
 
 export async function runMaintenanceManualWorker(deps: ManualWorkerDeps): Promise<ManualWorkerResult> {
   const runId = crypto.randomUUID();
@@ -123,19 +492,33 @@ export async function runMaintenanceManualWorker(deps: ManualWorkerDeps): Promis
   try {
     await deps.jobDb.sweepStuck();
 
+    // U1: before asking for any AI budget, clean up a book whose upload call was lost. It uses no model, and a
+    // database error here must never stop a normal run from reading pages.
+    try {
+      await recoverStuckUploads(deps);
+    } catch (err) {
+      console.error("[maintenance-manual-worker] stuck-upload sweep failed", err);
+    }
+
     try {
       await checkGuards();
     } catch (err) {
       if (err instanceof ProviderBlockedError) {
+        // Step 6 item 3: the run still says it happened, and why: a paused or over-budget reader must not look like a
+        // worker that stopped running.
+        await deps.jobDb.saveBeat("budget", 0, 0).catch(() => {});
         return { skipped: false, pagesRead: 0, pagesFailed: 0, rowsWritten: 0, stopped: "budget" };
       }
       throw err;
     }
 
-    const manuals = new Map<string, ManualRow | null>();
-    const manualBytes = new Map<string, Uint8Array>();
-    const categories: { rows: CategoryRow[] } = { rows: [] };
-    const versions = new Map<string, SpecVersion[]>();
+    const books = new Map<string, ManualBookRun>();
+    const cache: WorkerCache = {
+      manuals: new Map<string, ManualRow | null>(),
+      books,
+      categories: { rows: [] },
+      versions: new Map<string, SpecVersion[]>(),
+    };
 
     while (deps.now().getTime() - started < budget) {
       const pages = await deps.jobDb.claimPages(maxPerRound, PAGE_LEASE_SECONDS);
@@ -153,7 +536,7 @@ export async function runMaintenanceManualWorker(deps: ManualWorkerDeps): Promis
           continue;
         }
 
-        const outcome = await processPage(deps, page, { manuals, manualBytes, categories, versions });
+        const outcome = await processPage(deps, page, cache);
         if (outcome.read) pagesRead += 1;
         if (outcome.failed) pagesFailed += 1;
         rowsWritten += outcome.rows;
@@ -163,12 +546,38 @@ export async function runMaintenanceManualWorker(deps: ManualWorkerDeps): Promis
         }
       }
 
+      // R9-1: a claim shorter than the cap means nothing else is waiting right now, so the run's page reading is done
+      // and every book it opened is let go. A full batch keeps them: the next round may hold more of the same book.
+      if (pages.length < maxPerRound) books.clear();
+
       if (outOfTime && !stopped) stopped = "time";
       if (stop || outOfTime) break;
       if (deps.now().getTime() - started >= budget) break;
     }
 
-    return { skipped: false, pagesRead, pagesFailed, rowsWritten, stopped };
+    // R9-1: page reading is over; the empty-page pass below opens its own book, so this run's books are released first.
+    books.clear();
+
+    // Step 6 item 4: after the pages it read, the worker asks whether a page it found nothing on might be a miss: it
+    // measures them (free, the page's own text) and reads the plausible ones once more with the other reader. It shares
+    // this run's budget, so the edge call never grows past the 90 s it already had.
+    try {
+      const empty = await emptyPagesPass(deps, { started, budget, minPageTime });
+      pagesRead += empty.rereads;
+      rowsWritten += empty.rows;
+      if (empty.stopped && !stopped) stopped = empty.stopped;
+      if (empty.measured || empty.rereads) {
+        console.log("[maintenance-manual-worker] empty pages " + JSON.stringify(empty));
+      }
+    } catch (err) {
+      console.error("[maintenance-manual-worker] empty-page pass failed", err);
+    }
+
+    const result = { skipped: false, pagesRead, pagesFailed, rowsWritten, stopped };
+    // Step 6 item 3: the health card needs to know when the worker last finished, and in what state.
+    await deps.jobDb.saveBeat(result.stopped, pagesRead, pagesFailed).catch((err) =>
+      console.error("[maintenance-manual-worker] heartbeat not saved", err));
+    return result;
   } finally {
     await deps.jobDb.releaseWorkerLease(runId).catch(() => {});
   }
@@ -177,12 +586,7 @@ export async function runMaintenanceManualWorker(deps: ManualWorkerDeps): Promis
 async function processPage(
   deps: ManualWorkerDeps,
   page: PageJobRow,
-  cache: {
-    manuals: Map<string, ManualRow | null>;
-    manualBytes: Map<string, Uint8Array>;
-    categories: { rows: CategoryRow[] };
-    versions: Map<string, SpecVersion[]>;
-  },
+  cache: WorkerCache,
 ): Promise<PageOutcome> {
   const now = deps.now();
 
@@ -198,47 +602,67 @@ async function processPage(
     await deps.jobDb.finishPage(page.id, "skipped", null, null);
     return { read: false, failed: false, rows: 0, stopRun: false };
   }
+  // A navigation / multimedia book holds no maintenance values: its pages are skipped without a reader call, so no AI
+  // page is ever spent on one and nothing can be written from it to a car (BU-ENG-23).
+  if (manual.doc_type === "navigation") {
+    await deps.jobDb.finishPage(page.id, "skipped", null, null);
+    return { read: false, failed: false, rows: 0, stopRun: false };
+  }
   if (!deps.store) {
     await deps.jobDb.requeueGiveBack(page.id, new Date(now.getTime() + BUDGET_RETRY_MS).toISOString());
     return { read: false, failed: false, rows: 0, stopRun: true, stopped: "storage" };
   }
 
-  // The manual is read once per run, so ten pages of one manual cost one download.
-  let bytes = cache.manualBytes.get(manual.id);
-  if (!bytes) {
+  const store = deps.store;
+
+  // R9-1: the page's own one-page copy first — the same copy the decide step and the screen read. Only a page with no
+  // copy opens the stored book, once per run, and that one cutter also serves the page above below.
+  let pagePdf: Uint8Array | null = await cachedPagePdf(store, manual.id, page.page_no);
+  const wasCut = pagePdf == null;
+  if (!pagePdf) {
+    // R9-1 review (Claude): one open book at a time. A batch can hold pages of two 479-page books; keeping both parsed
+    // for the whole run is the memory R9-1 removes, so another book's download and parse are let go first.
+    for (const id of [...cache.books.keys()]) if (id !== manual.id) cache.books.delete(id);
+    const run = manualBookRunOf(cache.books, manual.id);
+    // The download is its own step: a storage hiccup gives the page back (it is tried again), exactly as before.
     try {
-      bytes = await deps.store.read(MANUAL_BUCKET, manual.file_key);
-      cache.manualBytes.set(manual.id, bytes);
+      await loadBookRun(store, run, manual.file_key);
     } catch (err) {
       console.error("[maintenance-manual-worker] manual unreadable", err);
       await deps.jobDb.requeueGiveBack(page.id, new Date(now.getTime() + BUDGET_RETRY_MS).toISOString());
       return { read: false, failed: false, rows: 0, stopRun: false };
     }
+    try {
+      pagePdf = await cutPageFromBook({
+        store,
+        run,
+        fileKey: manual.file_key,
+        pageNo: page.page_no,
+        openBook: deps.openBook,
+      });
+    } catch (err) {
+      // The page cannot be cut out, so reading it again will not help.
+      const reason = err instanceof PdfProblemError
+        ? err.message
+        : "This page could not be taken out of the PDF.";
+      await deps.jobDb.finishPage(page.id, "failed", null, reason);
+      return { read: false, failed: true, rows: 0, stopRun: false };
+    }
   }
 
-  let pagePdf: Uint8Array;
-  try {
-    pagePdf = await extractPdfPage(bytes, page.page_no);
-  } catch (err) {
-    // The page cannot be cut out, so reading it again will not help.
-    const reason = err instanceof PdfProblemError
-      ? err.message
-      : "This page could not be taken out of the PDF.";
-    await deps.jobDb.finishPage(page.id, "failed", null, reason);
-    return { read: false, failed: true, rows: 0, stopRun: false };
-  }
-
-  // Cache the one-page PDF the screen draws. Best effort: a failure here must not lose the read.
-  try {
-    await deps.store.put(
-      MANUAL_BUCKET,
-      manualPagePdfKey(manual.id, page.page_no),
-      pagePdf,
-      "application/pdf",
-      PAGE_CACHE_CONTROL,
-    );
-  } catch (err) {
-    console.error("[maintenance-manual-worker] page cache failed", err);
+  // Cache the one-page PDF the screen draws, after a cut only: a page read from its copy is already stored.
+  if (wasCut) {
+    try {
+      await store.put(
+        MANUAL_BUCKET,
+        manualPagePdfKey(manual.id, page.page_no),
+        pagePdf,
+        "application/pdf",
+        PAGE_CACHE_CONTROL,
+      );
+    } catch (err) {
+      console.error("[maintenance-manual-worker] page cache failed", err);
+    }
   }
 
   if (!cache.categories.rows.length) {
@@ -254,11 +678,18 @@ async function processPage(
   const attemptsAfter = await deps.jobDb.incrementAttempts(page.id);
   // An owner's manual is read for the car's values; a maintenance sheet for its intervals.
   const isOwnersManual = manual.doc_type === "owners_manual";
+  // BU-ENG-58: the page above's own text, so a chart that continues a heading printed there keeps it. Best effort:
+  // a page with no text layer, or one that cannot be cut, sends no context and the page is read as before.
+  // R9-1: that page comes from its own cached copy, else from the same one cutter as this page — never a second parse.
+  const pageAbove = isOwnersManual && page.page_no > 1 && deps.pageText
+    ? await pageAboveText(store, deps, cache, manual, page.page_no - 1).catch(() => "")
+    : "";
   const prompt = isOwnersManual
     ? buildSpecsPagePrompt({
       pageNo: page.page_no,
       manualTitle: manual.title,
       market: manual.market,
+      pageAbove,
     })
     : buildManualPagePrompt({
       pageNo: page.page_no,
@@ -278,6 +709,24 @@ async function processPage(
     if (isOwnersManual) {
       const parsed = parseSpecsPage(read.raw);
 
+      // Step 5a item 2: keep the 型式 rows this page printed on the book BEFORE this page's values are placed — a book
+      // whose cover printed no model code (the Dyna) uses them from this page on. Best effort: a problem on the book
+      // row never loses a page that has already been read.
+      if (parsed.typeCodes.length && deps.jobDb.saveTypeCodes) {
+        try {
+          const added = await deps.jobDb.saveTypeCodes(manual.id, page.page_no, parsed.typeCodes);
+          if (added > 0 && !(manual.model_codes ?? []).length) {
+            const refreshed = await deps.jobDb.loadManual(manual.id);
+            if (refreshed) {
+              manual.model_codes = refreshed.model_codes;
+              cache.manuals.set(manual.id, refreshed);
+            }
+          }
+        } catch (err) {
+          console.error("[maintenance-manual-worker] 型式 rows not saved", err);
+        }
+      }
+
       // An owner's manual page may also print an interval (tyre rotation, cabin filter): those are the same
       // draft rules a maintenance sheet produces, read by the same parser.
       const built = buildDraftRows({
@@ -290,22 +739,44 @@ async function processPage(
 
       // One book, one check: the cars of every family the book covers, so "4WD" ticks the 4WD cars directly.
       const families = [manual.platform_id, ...(manual.extra_platform_ids ?? [])];
-      // Only the book's own make and model: never a badge twin in the same family.
-      const versionKey = [families.join(","), manual.make ?? "", manual.model ?? ""].join("|");
+      // Only the book's own make and model(s): never a badge twin in the same family. A book printed for two badges
+      // (BU-ENG-32) reads both of them; a one-badge book asks exactly as it always has.
+      const models = Array.isArray(manual.models) ? manual.models : [];
+      const versionKey = [families.join(","), manual.make ?? "", manual.model ?? "", models.join(",")].join("|");
       if (!cache.versions.has(versionKey)) {
-        cache.versions.set(versionKey, await deps.jobDb.loadVersions(families, { make: manual.make ?? null, model: manual.model ?? null }));
+        cache.versions.set(versionKey, await deps.jobDb.loadVersions(families, {
+          make: manual.make ?? null,
+          model: manual.model ?? null,
+          ...(models.length ? { models } : {}),
+        }));
       }
       const specRows = buildSpecDraftRows({
         parsed: parsed.rows,
+        // R8-05b: the page these rows were read from. With the book's own page → engine-size map (`仕様：13G` prints
+        // 1,317) a page's figure is ticked on that engine's car only, tyres and bulbs included.
+        evidencePage: page.page_no,
         // Only the versions the document's years cover are pre-ticked; the owner can tick more.
         versions: versionsInYears(cache.versions.get(versionKey) ?? [], manual.year_from, manual.year_to, manual.month_from ?? null, manual.month_to ?? null),
         // The engine the owner confirmed for this book; until then Roam ticks only what the page itself proves.
-        book: { engineCodes: manual.engine_codes ?? null, market: manual.market, marketGate: true },
+        // BU-ENG-41: and the powertrain the book proves from its own words, and the 型式 codes it prints.
+        book: {
+          engineCodes: manual.engine_codes ?? null,
+          market: manual.market,
+          marketGate: true,
+          powertrain: manual.powertrain ?? null,
+          modelCodes: manual.model_codes ?? null,
+          pageEngineCc: manual.page_engine_cc ?? null,
+          families,
+        },
+        // BU-ENG-52 / 56: the book's other rows, so a no-remark row whose key the book prints again under another
+        // heading waits instead of ticking every car.
+        bookRows: await deps.jobDb.loadSpecRows(manual.id),
       });
       const writtenSpecs = await deps.jobDb.replacePageSpecs(manual.id, page.page_no, specRows);
 
       const total = writtenRules + writtenSpecs;
-      await deps.jobDb.finishPage(page.id, "done", total, null, read.reader);
+      // L1 (CR-03): the values this page threw away because Roam has no home for them are kept on the page job.
+      await deps.jobDb.finishPage(page.id, "done", total, null, read.reader, parsed.dropped);
       return { read: true, failed: false, rows: total, stopRun: false };
     }
 
@@ -318,7 +789,7 @@ async function processPage(
     });
 
     const written = await deps.jobDb.replacePageDrafts(manual.id, page.page_no, built.rows);
-    await deps.jobDb.finishPage(page.id, "done", written, null, read.reader);
+    await deps.jobDb.finishPage(page.id, "done", written, null, read.reader, parsed.dropped);
     return { read: true, failed: false, rows: written, stopRun: false };
   } catch (err) {
     if (err instanceof ProviderBlockedError) {

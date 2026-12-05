@@ -25,6 +25,7 @@ import {
   invalidateCatalogExistenceCache,
   stampCatalogProvenance,
 } from "./vehicle_catalog_enterprise.ts";
+import { ensureBookModelFamily } from "./vehicle_catalog_book_family.ts";
 
 export function registerVehicleCatalogWriteRoutes(
   app: { get?: unknown; post: unknown; patch: unknown; delete: unknown },
@@ -148,11 +149,34 @@ function pickVehicleCatalogRow(raw: Record<string, unknown>, partial: boolean): 
 async function enrichVehicleCatalogLinks(
   supabase: SupabaseClient,
   row: Record<string, unknown>,
+  opts: { newCar?: boolean } = {},
 ): Promise<Record<string, unknown>> {
   const make = String(row.make ?? "").trim();
   const engineCode = String(row.engine_code ?? "").trim();
   const chassis = String(row.chassis_code ?? "").trim();
-  if (!engineCode && !chassis) return row;
+  // BU-ENG-35: a car whose book prints no model code still gets a family — the book's make and model, the same
+  // maker + code lookup and insert `resolve_vehicle_catalog_links` does for a printed code. Without it the new car
+  // has no family and the book can never be put on it. Only for a NEW car: a CSV update row that leaves the model
+  // code out must never move an existing car into a new family.
+  if (!chassis) {
+    const model = String(row.model ?? "").trim();
+    if (opts.newCar && !row.platform_id && make && model) {
+      const familyId = await ensureBookModelFamily(supabase, make, model);
+      if (familyId) row.platform_id = familyId;
+    }
+    if (!engineCode) return row;
+    // No model code: the engine family is still resolved from the printed engine code, exactly as before.
+    const { data: engineData, error: engineError } = await supabase.rpc("resolve_vehicle_catalog_links", {
+      p_make: make,
+      p_engine_code: engineCode,
+      p_chassis_code: "",
+    });
+    if (!engineError && engineData != null && typeof engineData === "object") {
+      const links = engineData as { engine_family_id?: string | null };
+      if (!row.engine_family_id && links.engine_family_id) row.engine_family_id = links.engine_family_id;
+    }
+    return row;
+  }
   const { data, error } = await supabase.rpc("resolve_vehicle_catalog_links", {
     p_make: make,
     p_engine_code: engineCode,
@@ -458,19 +482,21 @@ route.post("/make-server-37f42386/admin/vehicle-catalog", requireAuth(), async (
       }
       endNum = e;
     }
-    if (
-      !make ||
-      !model ||
-      body.production_start_year === undefined ||
-      body.production_start_year === null ||
-      body.production_start_year === ""
-    ) {
+    // BU-ENG-41: the build start may be missing. A car the owner adds from a book that prints no first edition (the
+    // Crown FCEV's last pages have no text layer) is saved without one — the column is nullable, and inventing a year
+    // would be a guess. Such a car can have no end date either.
+    const startMissing =
+      body.production_start_year === undefined || body.production_start_year === null || body.production_start_year === "";
+    if (!make || !model) {
       return c.json({ error: "make, model, and production_start_year are required" }, 400);
     }
-    if (!Number.isFinite(startNum) || startNum < 1900 || startNum > 2100) {
+    if (!startMissing && (!Number.isFinite(startNum) || startNum < 1900 || startNum > 2100)) {
       return c.json({ error: "production_start_year must be between 1900 and 2100" }, 400);
     }
-    const spanErr = assertCatalogProductionSpan(startNum, endNum);
+    if (startMissing && endNum != null) {
+      return c.json({ error: "a car with no build start cannot have a production end" }, 400);
+    }
+    const spanErr = startMissing ? null : assertCatalogProductionSpan(startNum, endNum);
     if (spanErr) return c.json({ error: spanErr }, 400);
     const psm = parseOptionalProductionMonth(body.production_start_month, "production_start_month");
     if (!psm.ok) return c.json({ error: psm.error }, 400);
@@ -488,7 +514,7 @@ route.post("/make-server-37f42386/admin/vehicle-catalog", requireAuth(), async (
         ...body,
         make,
         model,
-        production_start_year: startNum,
+        production_start_year: startMissing ? null : startNum,
         production_end_year: endNum,
         production_start_month: psm.value,
         production_end_month: pem.value,
@@ -518,7 +544,7 @@ route.post("/make-server-37f42386/admin/vehicle-catalog", requireAuth(), async (
       isCreate: true,
     });
     row.updated_at = new Date().toISOString();
-    await enrichVehicleCatalogLinks(supabase, row);
+    await enrichVehicleCatalogLinks(supabase, row, { newCar: true });
     /**
      * Prefer PostgREST insert first so **new columns** (fuel economy, etc.) are applied whenever the
      * DB + schema cache include them. An older `edge_insert_vehicle_catalog_row` RPC on the project may
@@ -533,6 +559,11 @@ route.post("/make-server-37f42386/admin/vehicle-catalog", requireAuth(), async (
       ins = await supabase.from("vehicle_catalog").insert(legacyRow).select("*").single();
     }
 
+    // A second Create of the same car is a duplicate, not a failure: answer in the owner's words (BU-ENG-23), never the
+    // raw "duplicate key value violates unique constraint idx_vehicle_catalog_variant_identity" the database sends.
+    if (ins.error && String((ins.error as { code?: string }).code ?? "") === "23505") {
+      return c.json({ error: "This car is already in your catalogue.", code: "ALREADY_IN_CATALOGUE" }, 409);
+    }
     if (ins.error) throw ins.error;
     const item = catalogRowForApi((ins.data ?? {}) as Record<string, unknown>);
     const newId = String((ins.data as { id?: string })?.id ?? "");

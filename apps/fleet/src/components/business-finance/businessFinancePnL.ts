@@ -135,6 +135,15 @@ export function buildPnLFromCanonicalEvents(
     else if (type === 'other_income') otherIncome += amount;
   }
 
+  // InDrive bonus credits — InDrive put this money on drivers' wallets. Shown as its own
+  // income line for the period only; it is NOT fleet revenue and never moves fleet cash,
+  // so it stays out of operating profit (and out of Cash & Bank / Transfers).
+  let inDriveBonusCredits = 0;
+  for (const e of scoped) {
+    if (String(e.eventType || '') === 'wallet_bonus') inDriveBonusCredits += eventAmount(e);
+  }
+  inDriveBonusCredits = round2(Math.max(0, inDriveBonusCredits));
+
   // Charge Driver wallet postings — shown in Tolls accordion, not netted into fleet loss.
   let chargedToDrivers = 0;
   for (const e of scoped) {
@@ -183,6 +192,13 @@ export function buildPnLFromCanonicalEvents(
     { id: 'fixed_overhead', label: 'Fixed overhead', amount: -round2(fixedOverhead), kind: 'expense' },
     { id: 'operating_expenses', label: 'Other operating expenses', amount: -round2(operatingExpenses), kind: 'expense' },
     { id: 'other_income', label: 'Other income', amount: round2(otherIncome), kind: 'subtotal' },
+    {
+      id: 'indrive_bonus_credits',
+      label: 'InDrive bonus credits',
+      amount: inDriveBonusCredits,
+      kind: 'subtotal',
+      hint: 'InDrive paid these onto driver wallets — not fleet income',
+    },
     { id: 'cash_write_offs', label: 'Cash write-offs', amount: -cashWriteOffs, kind: 'expense' },
     {
       id: 'driver_payouts',

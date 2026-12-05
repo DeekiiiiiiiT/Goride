@@ -1,7 +1,7 @@
 /** Ported from Stitch — do not simplify layout (audit §0.4). */
 import { useIn8AssetsForm } from './hooks/useIn8AssetsForm';
 import { InventoryOverflowMenu } from '../InventoryOverflowMenu';
-import { InventoryPrimaryTabs } from '../InventoryPrimaryTabs';
+import { InventoryHistoryButton, InventoryPrimaryTabs, StockViewSwitch } from '../InventoryPrimaryTabs';
 import { InventoryPagination } from '../InventoryPagination';
 import { useInventoryLive } from '../inventoryLive';
 import { useInventoryShell } from '../InventoryShellContext';
@@ -16,7 +16,7 @@ export function In8Assets() {
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-space-md pb-space-xs">
       <div className="flex flex-col gap-space-xs max-w-2xl">
       <div className="flex items-center gap-space-xs">
-      <span className="font-label-code text-caption text-secondary uppercase tracking-wider">Assets</span>
+      <span className="font-label-code text-caption text-secondary uppercase tracking-wider">Stock › Serial-numbered</span>
       </div>
       <h1 className="font-headline-xl text-headline-xl text-on-surface tracking-tight font-bold">Inventory & Asset Management</h1>
       <p className="font-body-md text-body-md text-on-surface-variant">
@@ -32,6 +32,7 @@ export function In8Assets() {
         items={[{ label: 'Export assets', onClick: () => form.exportAssets() }]}
         title="More Operations"
       />
+      <InventoryHistoryButton />
       {!shell.readOnly ? (
       <>
       <button type="button" className="h-9 px-space-md rounded bg-surface-container-lowest text-on-surface hover:bg-surface-container-high font-body-sm text-body-sm font-semibold transition-colors shadow-sm flex items-center gap-space-xs" onClick={() => shell.openModal('receive')}>
@@ -47,9 +48,9 @@ export function In8Assets() {
       </div>
       </div>
 
-      <div className="bg-surface-container-low p-1 rounded-lg w-full overflow-x-auto">
-      <InventoryPrimaryTabs variant="segment" />
-      </div>
+      <InventoryPrimaryTabs variant="pill" />
+
+      <StockViewSwitch />
 
       <div className="flex flex-col gap-space-md">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-space-md">

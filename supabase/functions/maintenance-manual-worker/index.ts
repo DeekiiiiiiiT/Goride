@@ -25,8 +25,23 @@ import {
   pageAnswerIsEmpty,
 } from "../_fleet-server/maintenance_manual_reader.ts";
 import { loadManualSettings } from "../_fleet-server/maintenance_manual_settings.ts";
-import { runMaintenanceManualWorker } from "../_fleet-server/maintenance_manual_worker.ts";
+import {
+  decideReadyBooks,
+  decideSelfBooks,
+  DECIDE_BUDGET_MS,
+  manualProviderGuards,
+  type DecideDeps,
+  type DecideManual,
+} from "../_fleet-server/maintenance_manual_decide.ts";
+import {
+  cachedPagePdf,
+  cutPageFromBook,
+  manualBookRunOf,
+  runMaintenanceManualWorker,
+  type ManualBookRun,
+} from "../_fleet-server/maintenance_manual_worker.ts";
 import { runCarMatchQueue } from "../_fleet-server/maintenance_manual_car_match.ts";
+import { readPageText } from "../_fleet-server/maintenance_manual_text.ts";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -60,17 +75,39 @@ Deno.serve(async (req) => {
   // Which reader reads the pages is a setting, read fresh each run; the default is DeepSeek.
   const settings = await loadManualSettings();
 
+  // The two readers, one call each, so the decide step can ask the reader that did NOT make a row for its second read.
+  const gemini = callGeminiManualPageReader(Deno.env.get("GEMINI_API_KEY"));
+  const deepseek = callDeepSeekManualPageReader(Deno.env.get("DEEPSEEK_API_KEY"));
+
   try {
+    const startedAt = Date.now();
     const result = await runMaintenanceManualWorker({
       now: () => new Date(),
       jobDb: createManualJobDb(supabase),
       store,
       readPage: createManualPageReader({
         choice: settings.manual_reader,
-        gemini: callGeminiManualPageReader(Deno.env.get("GEMINI_API_KEY")),
-        deepseek: callDeepSeekManualPageReader(Deno.env.get("DEEPSEEK_API_KEY")),
+        gemini,
+        deepseek,
         answeredNothing: pageAnswerIsEmpty,
       }),
+      // Step 6 item 4: the one second read of an empty page is made by the reader that did NOT read it first.
+      readPageAs: (reader) => async (input) => ({
+        raw: reader === "gemini" ? await gemini(input) : await deepseek(input),
+        reader,
+      }),
+      readerChoice: settings.manual_reader,
+      checkGuardsForReader: (reader) => manualProviderGuards(reader),
+      noteSecondReadSpend: async (reader, usd) => {
+        const { error } = await supabase.rpc("mm_second_read_spend_add", {
+          p_provider: reader,
+          p_usd: usd,
+          p_pages: 1,
+        });
+        if (error) throw error;
+      },
+      // BU-ENG-58: the page above's text goes with each owner's-manual page, as context for a heading it continues.
+      pageText: readPageText,
       // Pause the run for the provider that actually reads the pages (a Gemini budget pause must not stop a
       // DeepSeek run, and the other way round). Each page re-checks its own provider anyway.
       checkGuards: () => checkProviderGuards(settings.manual_reader),
@@ -101,7 +138,91 @@ Deno.serve(async (req) => {
       cars = { error: err instanceof Error ? err.message : String(err) };
     }
 
-    return json({ success: true, reader: settings.manual_reader, ...result, cars });
+    // Step 3 (G1 + G7): the decide step. Only when the owner has turned the switch ON. It runs in the same invocation
+    // that finished a book's last page, so a book that has just been read is decided at once. Its own try: a decide
+    // problem never hides the pages' result, and the next minute's run picks the book up again.
+    let decide: Awaited<ReturnType<typeof decideReadyBooks>> | { error: string } | null = null;
+    if (settings.auto_approve) {
+      // R9-1: the decide step's own page reads follow the worker's rule — the saved one-page copy first, and the book
+      // downloaded and opened ONCE (its one cutter) only for a page that has no copy yet. R5-04: these helpers are
+      // imported, so a second read can never fail on a reference that only production reaches.
+      const decideBooks = new Map<string, ManualBookRun>();
+      const decidePage = async (manual: DecideManual, pageNo: number): Promise<Uint8Array> => {
+        if (!store) throw new Error("file storage is off");
+        const copy = await cachedPagePdf(store, manual.id, pageNo);
+        if (copy) return copy;
+        return await cutPageFromBook({
+          store,
+          run: manualBookRunOf(decideBooks, manual.id),
+          fileKey: manual.fileKey,
+          pageNo,
+        });
+      };
+      try {
+        const deps: DecideDeps = {
+          supabase,
+          model: MANUAL_READ_MODEL,
+          readPage: (reader, input) => (reader === "gemini" ? gemini(input) : deepseek(input)),
+          pagePdf: decidePage,
+          pageAboveText: async (manual, pageNo) => readPageText(await decidePage(manual, pageNo)),
+          checkGuardsFor: (reader) => manualProviderGuards(reader),
+          // Step 6 items 3-4: what a page paid for a second time costs, kept per day so the health card never sums
+          // provider rows.
+          noteSecondReadSpend: async (provider, usd) => {
+            const { error } = await supabase.rpc("mm_second_read_spend_add", {
+              p_provider: provider,
+              p_usd: usd,
+              p_pages: 1,
+            });
+            if (error) throw error;
+          },
+          // Step 4e: a new book's second reads are no longer capped at a few pages. The worker reads EVERY value of the
+          // book that needs a second read, inside the same time budget and the same provider guards; whatever it cannot
+          // reach this call stays on public.mm_second_read_book and is carried over to the next call.
+          maxSecondReads: Number.MAX_SAFE_INTEGER,
+          budgetMs: DECIDE_BUDGET_MS,
+        };
+        decide = await decideReadyBooks(deps, {
+          defaultReader: settings.manual_reader,
+          maxBooks: 2,
+          // The whole edge call has 150 s; the decides never start work that could pass 135 s from the run's start.
+          deadline: Math.min(Date.now() + DECIDE_BUDGET_MS, startedAt + 115_000),
+        });
+        console.log("[maintenance-manual-worker] decide " + JSON.stringify(decide));
+      } catch (err) {
+        console.error("[maintenance-manual-worker] decide step failed", err);
+        decide = { error: err instanceof Error ? err.message : String(err) };
+      }
+    }
+
+    // Step 6 item 1: the worker decides a few books BY ITSELF, so nobody has to press "Run on everything waiting".
+    // The books another book's change asked for come first, then the books decided under an older rule. It is the
+    // walk's own per-book decide, so it takes the same ONE decide lock: the two can never write at the same time.
+    // Bounded on purpose: DECIDE_SELF_BOOKS books (3), DECIDE_SELF_ROWS values a book, one book a call.
+    let selfDecide: Awaited<ReturnType<typeof decideSelfBooks>> | { error: string } | null = null;
+    if (settings.auto_approve) {
+      try {
+        selfDecide = await decideSelfBooks(
+          {
+            supabase,
+            model: MANUAL_READ_MODEL,
+            readPage: (reader, input) => (reader === "gemini" ? gemini(input) : deepseek(input)),
+            pagePdf: async () => {
+              throw new Error("the self-decide never reads a page");
+            },
+            checkGuardsFor: (reader) => manualProviderGuards(reader),
+            budgetMs: DECIDE_BUDGET_MS,
+          },
+          { deadline: Math.min(Date.now() + 10_000, startedAt + 135_000) },
+        );
+        console.log("[maintenance-manual-worker] self decide " + JSON.stringify(selfDecide));
+      } catch (err) {
+        console.error("[maintenance-manual-worker] self decide failed", err);
+        selfDecide = { error: err instanceof Error ? err.message : String(err) };
+      }
+    }
+
+    return json({ success: true, reader: settings.manual_reader, ...result, cars, decide, selfDecide });
   } catch (err) {
     console.error("[maintenance-manual-worker] run failed", err);
     return json({ error: err instanceof Error ? err.message : String(err) }, 500);

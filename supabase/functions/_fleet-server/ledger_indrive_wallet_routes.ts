@@ -8,18 +8,54 @@ import { filterByOrg, filterByOrgSafe, getOrgId } from "./org_scope.ts";
 import { fromKvStore } from "./fleet_sql_bridge.ts";
 import {
   computeIndriveWalletFeesFromLedgerEntries,
+  computeIndriveWalletBonusesFromLedgerEntries,
   computeIndriveWalletLoadsFromLedgerEntries,
   buildIndriveWalletFleetFromLedger,
 } from "../../../packages/finance-core/src/indriveWalletMetrics.ts";
 
 const PREFIX = "/make-server-37f42386";
 
+/** Minimal shape shared by week_summary and range_summary rows. */
+type LedgerSummaryRow = {
+  organization_id: string;
+  entry_type: string;
+  sum_minor: number;
+  gross_minor: number | null;
+  driver_id: string | null;
+  platform: string | null;
+  direction: string;
+};
+
+/**
+ * Expand a ledger summary row into the synthetic canonical row the shared wallet math reads.
+ * `date` is that row's own bucket: `week_start` for lifetime rows, the Jamaica `day` for
+ * period rows. A Monday-dated week row cannot answer an arbitrary range (21–29 Nov would
+ * drop the week starting 16 Nov), so period numbers must come from day rows.
+ */
+export function summaryToWalletRows<T extends LedgerSummaryRow>(
+  rows: T[],
+  dateOf: (row: T) => string,
+): Record<string, unknown>[] {
+  return rows.map((r) => ({
+    eventType: r.entry_type,
+    date: dateOf(r),
+    netAmount: Number(r.sum_minor) / 100,
+    grossAmount: Number(r.gross_minor || r.sum_minor) / 100,
+    driverId: r.driver_id,
+    platform: r.platform,
+    direction: r.direction,
+    organizationId: r.organization_id,
+  }));
+}
+
+const WALLET_PRODUCTS = ["roam_driver", "roam_fleet"] as const;
+
 export function registerLedgerIndriveWalletRoutes(app: Hono) {
-  // ─── GET /ledger/driver-indrive-wallet — Period loads, fees, lifetime loads ──
+  // ─── GET /ledger/driver-indrive-wallet — Period loads/bonuses, fees, lifetime totals ──
   // Query: driverId, startDate, endDate (YYYY-MM-DD). Same multi-ID driver resolution as driver-overview.
-  // Loads + fees from unified ledger.entries when LEDGER_READ_UNIFIED_FLEET=1 (else legacy ledger_event:*).
-  // estimatedBalance = lifetimeLoads − lifetimeInDriveFees (fleet estimate only).
-  // Read access: transactions.view. transaction:* "InDrive Wallet Credit" is write-path only.
+  // Loads (`wallet_credit`) + bonuses (`wallet_bonus`) + fees from unified ledger.entries.
+  // estimatedBalance = lifetimeLoads + lifetimeBonuses − lifetimeInDriveFees (fleet estimate only).
+  // Read access: transactions.view. transaction:* "InDrive Wallet Credit"/"Bonus" is write-path only.
   app.get(
     `${PREFIX}/ledger/driver-indrive-wallet`,
     requireAuth(),
@@ -46,60 +82,90 @@ export function registerLedgerIndriveWalletRoutes(app: Hono) {
         console.warn(`[IndriveWallet] Could not look up driver ${driverId}:`, lookupErr);
       }
 
-      let ledgerVals: Record<string, unknown>[] = [];
+      let periodVals: Record<string, unknown>[] = [];
+      let lifetimeVals: Record<string, unknown>[] = [];
       let source: "ledger.entries" = "ledger.entries";
 
       {
         const orgId = getOrgId(c);
         if (!orgId) return c.json({ error: "Organization required", code: "ORG_REQUIRED" }, 403);
-        const { weekSummary } = await import("../_shared/unifiedLedger/readApi.ts");
+        const { weekSummary, rangeSummary } = await import("../_shared/unifiedLedger/readApi.ts");
         const { lastNWeeksRange } = await import("../_shared/unifiedLedger/dateRange.ts");
-        // Lifetime ≈ last 52 weeks (never unbounded).
+        // Lifetime ≈ last 52 weeks, week-grain (never unbounded) — drives estimatedBalance only.
         const life = lastNWeeksRange(52);
-        const summary = await weekSummary({
+        const weeks = await weekSummary({
           organizationId: orgId,
           from: `${life.from}T00:00:00.000Z`,
           to: `${life.to}T23:59:59.999Z`,
           driverIds: allDriverIds,
-          products: ["roam_driver", "roam_fleet"],
+          products: [...WALLET_PRODUCTS],
         });
         filterByOrg(
-          summary.map((r) => ({ organizationId: r.organization_id })),
+          weeks.map((r) => ({ organizationId: r.organization_id })),
           c,
         );
-        // Expand week_summary into synthetic canonical rows for shared fee/load math.
-        ledgerVals = summary.map((r) => ({
-          eventType: r.entry_type,
-          date: r.week_start,
-          netAmount: Number(r.sum_minor) / 100,
-          grossAmount: Number(r.gross_minor || r.sum_minor) / 100,
-          driverId: r.driver_id,
-          platform: r.platform,
-          direction: r.direction,
-          organizationId: r.organization_id,
-        }));
+        lifetimeVals = summaryToWalletRows(weeks, (r) => String(r.week_start ?? "").slice(0, 10));
+
+        // Period = the caller's exact range, day-grain, so a non-Monday start cannot drop a week.
+        const days = await rangeSummary({
+          organizationId: orgId,
+          from: `${startDate}T00:00:00.000-05:00`, // Jamaica day bounds (no DST) — range_summary days are Jamaica days
+          to: `${endDate}T23:59:59.999-05:00`,
+          driverIds: allDriverIds,
+          products: [...WALLET_PRODUCTS],
+        });
+        filterByOrg(
+          days.map((r) => ({ organizationId: r.organization_id })),
+          c,
+        );
+        periodVals = summaryToWalletRows(days, (r) => String(r.day ?? "").slice(0, 10));
       }
 
-      const { periodLoads, lifetimeLoads } = computeIndriveWalletLoadsFromLedgerEntries(
-        ledgerVals,
+      // Period from day rows, lifetime from week rows. Same helpers, no new math.
+      const periodLoads = computeIndriveWalletLoadsFromLedgerEntries(
+        periodVals,
         startDate,
         endDate,
-      );
-      const { periodFees, lifetimeInDriveFees } = computeIndriveWalletFeesFromLedgerEntries(
-        ledgerVals,
+      ).periodLoads;
+      const lifetimeLoads = computeIndriveWalletLoadsFromLedgerEntries(
+        lifetimeVals,
         startDate,
         endDate,
+      ).lifetimeLoads;
+      const periodBonuses = computeIndriveWalletBonusesFromLedgerEntries(
+        periodVals,
+        startDate,
+        endDate,
+      ).periodBonuses;
+      const lifetimeBonuses = computeIndriveWalletBonusesFromLedgerEntries(
+        lifetimeVals,
+        startDate,
+        endDate,
+      ).lifetimeBonuses;
+      const periodFees = computeIndriveWalletFeesFromLedgerEntries(
+        periodVals,
+        startDate,
+        endDate,
+      ).periodFees;
+      const lifetimeInDriveFees = computeIndriveWalletFeesFromLedgerEntries(
+        lifetimeVals,
+        startDate,
+        endDate,
+      ).lifetimeInDriveFees;
+      const estimatedBalance = Number(
+        (lifetimeLoads + lifetimeBonuses - lifetimeInDriveFees).toFixed(2),
       );
-      const estimatedBalance = Number((lifetimeLoads - lifetimeInDriveFees).toFixed(2));
       const data = {
         periodLoads,
+        periodBonuses,
         periodFees,
         lifetimeLoads,
+        lifetimeBonuses,
         estimatedBalance,
       };
 
       console.log(
-        `[IndriveWallet] source=${source} driverId=${driverId} range=${startDate}..${endDate} periodLoads=${data.periodLoads} periodFees=${data.periodFees} lifetimeLoads=${data.lifetimeLoads} estimatedBalance=${data.estimatedBalance} ledgerVals=${ledgerVals.length} ${Date.now() - t0}ms`,
+        `[IndriveWallet] source=${source} driverId=${driverId} range=${startDate}..${endDate} periodLoads=${data.periodLoads} periodBonuses=${data.periodBonuses} periodFees=${data.periodFees} lifetimeLoads=${data.lifetimeLoads} lifetimeBonuses=${data.lifetimeBonuses} estimatedBalance=${data.estimatedBalance} periodRows=${periodVals.length} lifetimeRows=${lifetimeVals.length} ${Date.now() - t0}ms`,
       );
 
       return c.json({
@@ -114,7 +180,7 @@ export function registerLedgerIndriveWalletRoutes(app: Hono) {
   });
 
   // ─── GET /ledger/indrive-wallet/fleet — Fleet-wide wallet summaries (replaces Wallet Center N+1) ──
-  // Query: startDate, endDate (YYYY-MM-DD). Unified wallet_credit + InDrive fees when flag ON.
+  // Query: startDate, endDate (YYYY-MM-DD). Unified wallet_credit + wallet_bonus + InDrive fees.
   app.get(
     `${PREFIX}/ledger/indrive-wallet/fleet`,
     requireAuth(),
@@ -153,34 +219,40 @@ export function registerLedgerIndriveWalletRoutes(app: Hono) {
       const driversRaw = (driverRows || []).map((r: any) => r.value).filter(Boolean);
       const drivers = await filterByOrgSafe(driversRaw, c, { endpoint: "/ledger/indrive-wallet/fleet" });
 
-      let ledgerVals: Record<string, unknown>[] = [];
+      // Lifetime from week rows (52-week window, drives estimatedBalance);
+      // period from day rows over exactly startDate..endDate (a non-Monday start must not drop a week).
+      let periodVals: Record<string, unknown>[] = [];
+      let lifetimeVals: Record<string, unknown>[] = [];
       let source: "ledger.entries" = "ledger.entries";
 
       {
         if (!orgId) return c.json({ error: "Organization required", code: "ORG_REQUIRED" }, 403);
-        const { weekSummary } = await import("../_shared/unifiedLedger/readApi.ts");
+        const { weekSummary, rangeSummary } = await import("../_shared/unifiedLedger/readApi.ts");
         const { lastNWeeksRange } = await import("../_shared/unifiedLedger/dateRange.ts");
         const life = lastNWeeksRange(52);
-        const summary = await weekSummary({
+        const weeks = await weekSummary({
           organizationId: orgId,
           from: `${life.from}T00:00:00.000Z`,
           to: `${life.to}T23:59:59.999Z`,
-          products: ["roam_driver", "roam_fleet"],
+          products: [...WALLET_PRODUCTS],
         });
         filterByOrg(
-          summary.map((r) => ({ organizationId: r.organization_id })),
+          weeks.map((r) => ({ organizationId: r.organization_id })),
           c,
         );
-        ledgerVals = summary.map((r) => ({
-          eventType: r.entry_type,
-          date: r.week_start,
-          netAmount: Number(r.sum_minor) / 100,
-          grossAmount: Number(r.gross_minor || r.sum_minor) / 100,
-          driverId: r.driver_id,
-          platform: r.platform,
-          direction: r.direction,
-          organizationId: r.organization_id,
-        }));
+        lifetimeVals = summaryToWalletRows(weeks, (r) => String(r.week_start ?? "").slice(0, 10));
+
+        const days = await rangeSummary({
+          organizationId: orgId,
+          from: `${startDate}T00:00:00.000-05:00`, // Jamaica day bounds (no DST) — range_summary days are Jamaica days
+          to: `${endDate}T23:59:59.999-05:00`,
+          products: [...WALLET_PRODUCTS],
+        });
+        filterByOrg(
+          days.map((r) => ({ organizationId: r.organization_id })),
+          c,
+        );
+        periodVals = summaryToWalletRows(days, (r) => String(r.day ?? "").slice(0, 10));
       }
 
       const driverIdRecords = (drivers || [])
@@ -193,13 +265,14 @@ export function registerLedgerIndriveWalletRoutes(app: Hono) {
 
       const { drivers: driverSummaries, totals } = buildIndriveWalletFleetFromLedger(
         driverIdRecords,
-        ledgerVals,
+        lifetimeVals,
         startDate,
         endDate,
+        { periodEntries: periodVals },
       );
 
       console.log(
-        `[IndriveWalletFleet] source=${source} range=${startDate}..${endDate} drivers=${driverSummaries.length} short=${totals.shortDriverCount} periodLoads=${totals.periodLoads} ledgerVals=${ledgerVals.length} ${Date.now() - t0}ms`,
+        `[IndriveWalletFleet] source=${source} range=${startDate}..${endDate} drivers=${driverSummaries.length} short=${totals.shortDriverCount} periodLoads=${totals.periodLoads} periodBonuses=${totals.periodBonuses} periodFees=${totals.periodFees} periodRows=${periodVals.length} lifetimeRows=${lifetimeVals.length} ${Date.now() - t0}ms`,
       );
 
       return c.json({

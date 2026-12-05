@@ -216,22 +216,29 @@ Deno.test("a lamp the page prints as LED is kept as an LED row, not dropped for 
       { kind: "bulb", key: "Front turn signal", value: { bulb_ref: null, is_led: true } },
       { kind: "bulb", key: "Rear turn signal", value: { bulb_ref: "LED" } },
       { kind: "bulb", key: "Back-up lamp", value: { is_led: true, wattage_w: "16" } },
-      // No bulb and no LED note: the position is still real, so it is kept as "Unknown" for the owner to fill in.
+      // No bulb and no LED note: the position is still real, so the row is kept with no bulb_ref — never "Unknown".
       { kind: "bulb", key: "Licence plate lamp", value: { bulb_ref: null } },
     ],
   });
   assertEquals(parsed.dropped, 0);
+  // Step 4b / G9: the key is the fixed lamp list's code, and the printed words stay beside it.
   assertEquals(parsed.rows.map((row) => row.key), [
+    "front_turn_signal",
+    "rear_turn_signal",
+    "back_up_lamp",
+    "licence_plate",
+  ]);
+  assertEquals(parsed.rows.map((row) => (row.value as { printed_name?: string }).printed_name), [
     "Front turn signal",
     "Rear turn signal",
     "Back-up lamp",
     "Licence plate lamp",
   ]);
-  assertEquals(parsed.rows.map((row) => (row.value as { bulb_ref: string }).bulb_ref), [
+  assertEquals(parsed.rows.map((row) => (row.value as { bulb_ref?: string }).bulb_ref ?? ""), [
     "LED",
     "LED",
     "LED",
-    "Unknown",
+    "",
   ]);
   assertEquals(parsed.rows.map((row) => (row.value as { is_led?: boolean }).is_led ?? false), [
     true,
@@ -243,6 +250,50 @@ Deno.test("a lamp the page prints as LED is kept as an LED row, not dropped for 
   assertEquals(parsed.rows[3].confidence, "medium");
 });
 
+Deno.test("BU-ENG-57: a lamp printed with only a wattage keeps the wattage and never the word Unknown", () => {
+  const parsed = parseSpecsPage({
+    specs: [
+      // The Raize bulb table (2205 PDF p.612 / printed p.608) prints watts only: 21 / 16 / 5 / 5 / 8 / 5.
+      { kind: "bulb", key: "Rear turn signal", value: { bulb_ref: null, wattage_w: "21" } },
+      { kind: "bulb", key: "Back-up lamp", value: { watts: 16 } },
+      { kind: "bulb", key: "Room lamp", value: {} },
+    ],
+  });
+  assertEquals(parsed.dropped, 0);
+  // Step 4b / G9-3: a watts-only lamp keeps its number in `wattage_w` (one field with `watts`), under the list's code.
+  assertEquals(parsed.rows[0].value, { wattage_w: 21, printed_name: "Rear turn signal" });
+  assertEquals(parsed.rows[1].value, { wattage_w: 16, printed_name: "Back-up lamp" });
+  assertEquals(parsed.rows.map((row) => row.key), ["rear_turn_signal", "back_up_lamp", "room_lamp"]);
+  // Neither a number nor a wattage: the row is kept, empty, with the plain note.
+  assertEquals((parsed.rows[2].value as { bulb_ref?: string }).bulb_ref, undefined);
+  assertEquals(String((parsed.rows[2].value as { grade_note?: string }).grade_note), "The page prints no bulb number or wattage for this lamp.");
+  assertEquals(parsed.rows.map((row) => row.confidence), ["medium", "medium", "medium"]);
+  // The old "Unknown" value is gone from every path.
+  assertEquals(JSON.stringify(parsed.rows).includes("Unknown"), false);
+});
+
+Deno.test("74-32: a bulb number printed inside the lamp name is the bulb, and the lamp keeps its own name", () => {
+  const parsed = parseSpecsPage({
+    specs: [
+      // C-HR 2017 JP p.420: `ヘッドランプ（バルブタイプ：HIR2） 55` came back as the key "Headlamp — Bulb type: HIR2".
+      { kind: "bulb", key: "Headlamp — Bulb type: HIR2", value: { watts: 55 } },
+      { kind: "bulb", key: "ヘッドランプ（バルブタイプ：H4）", value: { wattage_w: "60/55" } },
+      { kind: "bulb", key: "Headlamp", value: { watts: 55 }, applies_to: "Bulb type: HIR2" },
+      // "Bulb type" with no number is only a word: nothing to lift.
+      { kind: "bulb", key: "Back-up lamp — Bulb type", value: { watts: 16 } },
+    ],
+  });
+  // Step 4b / G9: a lamp the list knows becomes its code with the printed words beside it; a Japanese lamp name Roam
+  // does not know keeps its own words (and waits) — never guessed onto the nearest lamp.
+  assertEquals(parsed.rows.map((row) => [row.key, row.value]), [
+    ["headlamp_low_high", { bulb_ref: "HIR2", wattage_w: "55", printed_name: "Headlamp" }],
+    ["ヘッドランプ", { bulb_ref: "H4", wattage_w: "60/55" }],
+    ["headlamp_low_high", { bulb_ref: "HIR2", wattage_w: "55", printed_name: "Headlamp" }],
+    // "Bulb type" with no code is a fitting word: it goes to the note, not to the position.
+    ["back_up_lamp", { wattage_w: 16, grade_note: "Bulb type", printed_name: "Back-up lamp — Bulb type" }],
+  ]);
+});
+
 Deno.test("six interior lamps stay six rows: the page's location becomes part of the position", () => {
   const parsed = parseSpecsPage({
     specs: [
@@ -251,13 +302,42 @@ Deno.test("six interior lamps stay six rows: the page's location becomes part of
       { kind: "bulb", key: "Headlamp", value: { bulb_ref: "H4" }, applies_to: "Halogen vehicles" },
     ],
   });
+  // BU-ENG-59: a group word (`Interior`) with a lamp remark is that lamp, so every edition gives the same key. Step
+  // 4b / G9: that key is the fixed lamp list's code.
   assertEquals(parsed.rows.map((row) => row.key), [
-    "Interior — Front personal lamp",
-    "Interior — Room lamp",
-    "Headlamp — Halogen vehicles",
+    "front_personal_lamp",
+    "room_lamp",
+    "headlamp_low_high",
   ]);
   // The location is now in the position, so it is not repeated as a version remark.
   assertEquals(parsed.rows.map((row) => row.appliesTo), [null, null, null]);
+});
+
+Deno.test("BU-ENG-59: one lamp, one key across editions; a version remark under a group word stays a remark", () => {
+  const parsed = parseSpecsPage({
+    specs: [
+      // The 2022 Raize book's reading and the 2021 / 2026 books' reading of the same lamp.
+      { kind: "bulb", key: "Interior", value: { wattage_w: "8" }, applies_to: "Room lamp" },
+      { kind: "bulb", key: "Room lamp", value: { wattage_w: "8" } },
+      { kind: "bulb", key: "車内", value: { wattage_w: "5" }, applies_to: "ルームランプ" },
+      { kind: "bulb", key: "Interior", value: { wattage_w: "8" }, applies_to: "Room lamp (except LED type)" },
+      // Not lamps: the group word keeps the remark, as before.
+      { kind: "bulb", key: "Interior", value: { wattage_w: "8" }, applies_to: "Diesel, fluorescent" },
+      { kind: "bulb", key: "Interior", value: { wattage_w: "8" }, applies_to: "Except LED type" },
+      // A lamp key with a remark is unchanged.
+      { kind: "bulb", key: "Front turn signal", value: { bulb_ref: "WY21W" }, applies_to: "Amber bulb" },
+    ],
+  });
+  // Step 4b / G9: one lamp, one code across editions. A group word with a version remark is still not a lamp.
+  assertEquals(parsed.rows.map((row) => row.key), [
+    "room_lamp",
+    "room_lamp",
+    "ルームランプ",
+    "room_lamp",
+    "Interior — Diesel, fluorescent",
+    "Interior — Except LED type",
+    "front_turn_signal",
+  ]);
 });
 
 Deno.test("a value with no home in Roam is dropped, not stored in a made-up key", () => {
@@ -317,9 +397,16 @@ Deno.test("the page's own remark ticks the versions it fits", () => {
   assertEquals(tickVersions(null, VERSIONS), { ids: [], resolved: false, ask: "engine" });
 });
 
-Deno.test("a remark Roam cannot place ticks NO car and says so (fail-closed, review 5.1)", () => {
-  const tick = tickVersions("with the electric parking brake", VERSIONS, WHOLE_LINE);
-  assertEquals(tick, { ids: [], resolved: false, ask: "remark" });
+Deno.test("Step 5b item 4: a word Roam cannot map is an option of every car; a part word alone still waits", () => {
+  // Step 5b reverses review §5.1 for a word that names an OPTION of the car: "with the electric parking brake" is kept
+  // as that option on every car the book covers (never as a car's plain figure), so the value no longer waits.
+  const equipment = tickVersions("with the electric parking brake", VERSIONS, WHOLE_LINE);
+  assertEquals(equipment.ids.length, VERSIONS.length);
+  assertEquals(equipment.resolved, true);
+  // A remark left with only part / figure words proves no car here, and one that says "without" names which cars lack
+  // the thing without saying which they are: both keep waiting (rule 1: the car is unclear).
+  assertEquals(tickVersions("Rear", VERSIONS, WHOLE_LINE), { ids: [], resolved: false, ask: "remark" });
+  assertEquals(tickVersions("without the electric parking brake", VERSIONS, WHOLE_LINE), { ids: [], resolved: false, ask: "remark" });
 });
 
 Deno.test("a draft row carries its versions and a plain note when a person must decide", () => {
@@ -335,14 +422,16 @@ Deno.test("a draft row carries its versions and a plain note when a person must 
   // No remark on the battery row: every version is ticked and there is nothing to decide.
   assertEquals(battery.version_ids.length, 3);
 
-  // The interior bulb was read with medium confidence: still likely.
+  // The interior bulb was read with medium confidence: still likely. (Roam has no position for the bare group word
+  // "Interior", so its key stays the printed words.)
   const interior = built.find((row) => row.key === "Interior")!;
   assertEquals(interior.confidence, "likely");
 
   // A tyre and a lamp belong to the whole family: the page's remark on those rows is information, not a version.
   const tyre = built.find((row) => row.kind === "tyre" && row.key === "spare")!;
   assertEquals(tyre.version_ids.length, 3);
-  const headlamp = built.find((row) => row.kind === "bulb" && row.key === "Headlamp")!;
+  // Step 4b / G9: a lamp is filed under the fixed list's code and still takes the whole book's cars.
+  const headlamp = built.find((row) => row.kind === "bulb" && row.key === "headlamp_low_high")!;
   assertEquals(headlamp.version_ids.length, 3);
 });
 
@@ -379,6 +468,15 @@ Deno.test("the prompt names every key a page may use, and nothing else", () => {
   }
 
   if (!prompt.includes("Any lamp not listed is LED")) throw new Error("the LED rule must be in the prompt");
+  // BU-ENG-56: the page's own section heading belongs to every row under it (engine group and car kind).
+  if (!prompt.includes("エンジン搭載車")) throw new Error("the engine-group heading rule must be in the prompt");
+  if (!prompt.includes("ガソリン車")) throw new Error("the car-kind heading rule must be in the prompt");
+  // BU-ENG-57 / G9-3: the printed wattage is the value (`wattage_w`), and the word Unknown is never written.
+  if (!prompt.includes('"wattage_w"')) throw new Error("a lamp's printed wattage must be asked for");
+  if (!prompt.includes("Never write the word \"Unknown\"")) throw new Error("the prompt must forbid Unknown");
+  // G9-3: the reader is told the fixed lamp list, so it never has to invent a lamp name.
+  if (!prompt.includes("Lamp positions Roam knows")) throw new Error("the lamp position list must be in the prompt");
+  if (!prompt.includes("Headlamp low beam")) throw new Error("the lamp position list must name the lamps");
   if (!prompt.includes("applys_to")) {
     // (The prompt says applies_to; this line only fails if the word is missing entirely.)
     if (!prompt.includes("applies_to")) throw new Error("the applies_to field must be in the prompt");
@@ -509,4 +607,195 @@ Deno.test("a gearbox fluid that names its gearbox is for that gearbox even witho
   // Other values and remarks that already name a gearbox are left alone.
   assertEquals(placingRemark("fluid", "coolant_type", null, { value: "CVT" }), null);
   assertEquals(placingRemark("fluid", "transmission_fluid", "Multidrive", { value: "CVT Fluid FE" }), "Multidrive");
+});
+
+Deno.test("BU-ENG-58: the page above is context only, and only its end is sent", () => {
+  const without = buildSpecsPagePrompt({ pageNo: 607, manualTitle: "Toyota Raize", market: "JP" });
+  assertEquals(without.includes("PAGE BEFORE"), false);
+  assertEquals(buildSpecsPagePrompt({ pageNo: 607, manualTitle: "Toyota Raize", market: "JP", pageAbove: "   " }), without);
+
+  const long = "x".repeat(5_000) + " エンジンオイル WA-VE、WA-VEX エンジン搭載車";
+  const prompt = buildSpecsPagePrompt({ pageNo: 607, manualTitle: "Toyota Raize", market: "JP", pageAbove: long });
+  assertEquals(prompt.startsWith(without), true);
+  assertEquals(prompt.includes("Never return a value from it"), true);
+  assertEquals(prompt.includes("every row you return is printed on page 607"), true);
+  assertEquals(prompt.includes("WA-VE、WA-VEX エンジン搭載車\nPAGE BEFORE>>>"), true);
+  // Only the end of the page above (nearest this page) is handed over.
+  assertEquals(prompt.length - without.length < 2_800, true);
+});
+
+// ---------------------------------------------------------------------------
+// S1-S5 (docs/manuals-self-running-audit.md, step 1): one key, one value, one car.
+// Every fixture is a live car or row read on 3 Dec 2026 from csfllzzastacofsvcdsc (ids in the comments).
+// ---------------------------------------------------------------------------
+
+/** Toyota Townace / Liteace 2008 (book 08de113c): every car records BOTH gearboxes ("AT / MT"). */
+const TOWNACE_CARS: SpecVersion[] = [
+  { id: "townace-4wd", label: "Townace 3SZ-VE 4WD", engineCode: "3SZ-VE", drivetrain: "4WD", transmission: "AT / MT", bodyType: "Truck", fuelType: "Petrol", fuelCategory: "Gas", market: "JP", powertrain: "ice" },
+  { id: "liteace-fr", label: "Liteace 3SZ-VE FR", engineCode: "3SZ-VE", drivetrain: "FR", transmission: "AT / MT", bodyType: "Truck", fuelType: "Petrol", fuelCategory: "Gas", market: "JP", powertrain: "ice" },
+];
+const TOWNACE_BOOK = { engineCodes: ["3SZ-VE"], market: "JP", marketGate: true };
+
+Deno.test("S5: a car recorded with both gearboxes takes neither gearbox figure, and each note names the other", () => {
+  const parsed = parseSpecsPage({
+    specs: [
+      { kind: "fluid", key: "transmission_fluid_capacity_l", value: { value: "2.4", unit: "L" }, applies_to: "Manual transmission, 4WD", confidence: "high" },
+      { kind: "fluid", key: "transmission_fluid_capacity_l", value: { value: "4.8", unit: "L" }, applies_to: "Automatic transmission", confidence: "high" },
+    ],
+  });
+  const built = buildSpecDraftRows({ parsed: parsed.rows, versions: TOWNACE_CARS, book: TOWNACE_BOOK });
+  const manual = built.find((row) => row.appliesTo === "Manual transmission, 4WD")!;
+  const auto = built.find((row) => row.appliesTo === "Automatic transmission")!;
+  // Step 4c / C4c-3 (docs/manuals-self-running-audit.md): a car recorded with both gearboxes is no longer left out.
+  // Each figure is that car's OPTION under its own gearbox, so the car holds the manual figure and the automatic one
+  // side by side (the option table is per car + key + condition) instead of losing both.
+  assertEquals(manual.version_ids.includes("townace-4wd"), true, JSON.stringify(manual.version_ids));
+  assertEquals(auto.version_ids.includes("townace-4wd"), true, JSON.stringify(auto.version_ids));
+  assertEquals(manual.confidence, "likely");
+  assertEquals(auto.confidence, "likely");
+  // The two figures no longer refuse each other: neither note names the other value.
+  assertEquals(/4\.8/.test(String(manual.draft_note)), false, String(manual.draft_note));
+  assertEquals(/2\.4/.test(String(auto.draft_note)), false, String(auto.draft_note));
+});
+
+Deno.test("S2: the power control unit's coolant keeps its own key, never the engine's", () => {
+  // Toyota RAV4 2019 book 026e4222: "engine" 6 L (row 2df0efb6) and "power control unit" 1.6 L (row 31b481bf) on the
+  // same AXAH52 / AXAH54 cars. Two systems, two keys — so no car ever holds two values under one key.
+  const cars: SpecVersion[] = [
+    { id: "axah52", label: "AXAH52 A25A-FXS FF", engineCode: "A25A-FXS", drivetrain: "FF", transmission: "eCVT", fuelType: "Hybrid(petrol)", fuelCategory: "Hybrid", market: "JP", powertrain: "hev" },
+  ];
+  const parsed = parseSpecsPage({
+    specs: [
+      { kind: "fluid", key: "coolant_capacity_l", value: { value: "6", unit: "L" }, applies_to: "engine", confidence: "high" },
+      { kind: "fluid", key: "coolant_capacity_l", value: { value: "1.6", unit: "L" }, applies_to: "power control unit", confidence: "high" },
+    ],
+  });
+  const built = buildSpecDraftRows({ parsed: parsed.rows, versions: cars, book: { engineCodes: ["A25A-FXS"], market: "JP", marketGate: true } });
+  const engine = built.find((row) => row.appliesTo === "engine")!;
+  const pcu = built.find((row) => row.appliesTo === "power control unit")!;
+  assertEquals(engine.key, "coolant_capacity_l");
+  assertEquals(pcu.key, "hybrid_coolant_capacity_l");
+  assertEquals(engine.version_ids, ["axah52"]);
+  assertEquals(pcu.version_ids, ["axah52"]);
+  // One key, one car, one value: the two figures never share a key.
+  assertEquals(engine.key === pcu.key, false);
+});
+
+Deno.test("S2/C4c-4: the front differential and the total capacity get their own keys, so they place", () => {
+  const parsed = parseSpecsPage({
+    specs: [
+      { kind: "fluid", key: "differential_oil_capacity_l", value: { value: "1.3", unit: "L" }, applies_to: "Front, 4WD", confidence: "high" },
+      { kind: "fluid", key: "transfer_oil_capacity_l", value: { value: "4.6", unit: "L" }, applies_to: "total capacity", confidence: "high" },
+      { kind: "fluid", key: "brake_fluid", value: { value: "DOT 3" }, applies_to: "Clutch fluid (manual transmission)", confidence: "high" },
+    ],
+  });
+  const cars: SpecVersion[] = [
+    { id: "trh219w", label: "Hiace TRH219W 4WD", engineCode: "2TR-FE", drivetrain: "4WD", transmission: "AT", fuelType: "Petrol", fuelCategory: "Gas", market: "JP" },
+  ];
+  const built = buildSpecDraftRows({ parsed: parsed.rows, versions: cars, book: { engineCodes: ["2TR-FE"], market: "JP", marketGate: true } });
+  // C4c-4: each of the three now has its own key, so it places instead of waiting.
+  assertEquals(built[0].key, "differential_front_oil_capacity_l");
+  assertEquals(built[0].version_ids, ["trh219w"], "a front differential is the 4WD car's figure");
+  assertEquals(built[1].key, "transfer_total_capacity_l");
+  assertEquals(built[1].version_ids, ["trh219w"]);
+  assertEquals(built[2].key, "clutch_fluid");
+  assertEquals(built[2].version_ids, [], "the clutch of a manual transmission is not this AT car's figure");
+});
+
+Deno.test("S3: one grade written two ways is one value, and the longer wording is kept as the note", () => {
+  const cars: SpecVersion[] = [
+    { id: "c1", label: "Roomy 1KR-FE", engineCode: "1KR-FE", drivetrain: "2WD", fuelType: "Petrol", fuelCategory: "Gas", market: "JP" },
+  ];
+  const parsed = parseSpecsPage({
+    specs: [
+      { kind: "fluid", key: "engine_oil_grade", value: { value: "0W-16" }, confidence: "high" },
+      { kind: "fluid", key: "engine_oil_grade", value: { value: "Toyota Genuine Motor Oil SP 0W-16" }, confidence: "high" },
+    ],
+  });
+  const built = buildSpecDraftRows({ parsed: parsed.rows, versions: cars, book: { engineCodes: ["1KR-FE"], market: "JP", marketGate: true } });
+  assertEquals(built.length, 2);
+  // Same core grade, so neither value loses the car: this is one value, not a clash.
+  for (const row of built) assertEquals(row.version_ids, ["c1"], String(row.value.value ?? ""));
+  // The shorter wording carries the longer one as its note, so nothing the page printed is lost.
+  const short = built.find((row) => String((row.value as { value?: unknown }).value) === "0W-16")!;
+  assertEquals(String(short.draft_note).includes("Toyota Genuine Motor Oil SP 0W-16"), true);
+});
+
+Deno.test("S4: a car the book gives two different values under one key ticks neither, and both notes name the other", () => {
+  // Live: Toyota Hiace 2013 book c7833ece gives engine_oil_capacity_l as "4WD" 6.8 L (row 6b481b52) and "Gasoline
+  // vehicles" 5 L (row f6c5d3c8); a 4WD petrol car is ticked by both, so it keeps neither value.
+  const cars: SpecVersion[] = [
+    { id: "4wd-petrol", label: "Hiace 4WD 2TR-FE", engineCode: "2TR-FE", drivetrain: "4WD", transmission: "AT", fuelType: "Petrol", fuelCategory: "Gas", market: "JP" },
+    { id: "2wd-petrol", label: "Hiace 2WD 2TR-FE", engineCode: "2TR-FE", drivetrain: "2WD", transmission: "AT", fuelType: "Petrol", fuelCategory: "Gas", market: "JP" },
+    { id: "4wd-diesel", label: "Hiace 4WD 1GD-FTV", engineCode: "1GD-FTV", drivetrain: "4WD", transmission: "AT", fuelType: "Diesel", fuelCategory: "Diesel", market: "JP" },
+  ];
+  const parsed = parseSpecsPage({
+    specs: [
+      { kind: "fluid", key: "engine_oil_capacity_l", value: { value: "6.8", unit: "L" }, applies_to: "4WD", confidence: "high" },
+      { kind: "fluid", key: "engine_oil_capacity_l", value: { value: "5", unit: "L" }, applies_to: "Gasoline vehicles", confidence: "high" },
+    ],
+  });
+  const built = buildSpecDraftRows({ parsed: parsed.rows, versions: cars, book: { engineCodes: ["2TR-FE", "1GD-FTV"], market: "JP", marketGate: true } });
+  const four = built.find((row) => row.appliesTo === "4WD")!;
+  const gas = built.find((row) => row.appliesTo === "Gasoline vehicles")!;
+  assertEquals(four.version_ids, ["4wd-diesel"]);
+  assertEquals(gas.version_ids, ["2wd-petrol"]);
+  assertEquals(String(four.draft_note).includes("5 L"), true, String(four.draft_note));
+  assertEquals(String(gas.draft_note).includes("6.8 L"), true, String(gas.draft_note));
+});
+
+Deno.test("S4: when the two values name only one car, both wait with no car at all", () => {
+  const cars: SpecVersion[] = [
+    { id: "only", label: "Hiace 4WD 2TR-FE", engineCode: "2TR-FE", drivetrain: "4WD", transmission: "AT", fuelType: "Petrol", fuelCategory: "Gas", market: "JP" },
+  ];
+  const parsed = parseSpecsPage({
+    specs: [
+      { kind: "fluid", key: "engine_oil_capacity_l", value: { value: "6.8", unit: "L" }, applies_to: "4WD", confidence: "high" },
+      { kind: "fluid", key: "engine_oil_capacity_l", value: { value: "5", unit: "L" }, applies_to: "Gasoline vehicles", confidence: "high" },
+    ],
+  });
+  const built = buildSpecDraftRows({ parsed: parsed.rows, versions: cars, book: { engineCodes: ["2TR-FE"], market: "JP", marketGate: true } });
+  for (const row of built) {
+    assertEquals(row.version_ids, [], row.appliesTo ?? "");
+    assertEquals(row.confidence, "uncertain", row.appliesTo ?? "");
+    assertEquals(String(row.draft_note).length > 10, true, row.appliesTo ?? "");
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Step 5a item 2: the 型式 rows a page prints
+// ---------------------------------------------------------------------------
+
+Deno.test("5a-2: the specifications page asks for the 型式 rows, and they are read with the page", () => {
+  const prompt = buildSpecsPagePrompt({ pageNo: 339, manualTitle: "Toyota Dyna 2014 owner's manual", market: "JP" });
+  assertEquals(prompt.includes('"type_codes"'), true);
+  assertEquals(prompt.includes("型式"), true);
+
+  const parsed = parseSpecsPage({
+    specs: [],
+    type_codes: [
+      { code: "ncp58g", engine: "1nz-fe", drive: "2wd", gearbox: "at", fuel: "ガソリン" },
+      { code: "NCP58G", engine: "1NZ-FE", drive: "2WD", gearbox: "AT", fuel: "ガソリン" },
+      { code: "KDH201V", engine: "1KD-FTV", drive: "4WD", gearbox: "mt", fuel: null },
+      { code: "engine", engine: "1ZZ-FE" },
+      { code: "", engine: "1ZZ-FE" },
+    ],
+  });
+  // One printed build is one row; a word is never a 型式 code.
+  assertEquals(parsed.typeCodes.length, 2);
+  assertEquals(parsed.typeCodes[0].code, "NCP58G");
+  assertEquals(parsed.typeCodes[0].engine, "1NZ-FE");
+  assertEquals(parsed.typeCodes[0].drive, "2WD");
+  assertEquals(parsed.typeCodes[0].gearbox, "at");
+  assertEquals(parsed.typeCodes[0].fuel, "ガソリン");
+  assertEquals(parsed.typeCodes[1].code, "KDH201V");
+  assertEquals(parsed.typeCodes[1].fuel, null);
+
+  // The page the reader answers with is the page kept; without one the page being read is.
+  const paged = parseSpecsPage({ specs: [], pdf_page: 341, type_codes: [{ code: "S710M", engine: "KF-VE", fuel: "ガソリン" }] });
+  assertEquals(paged.typeCodes[0].page, 341);
+  const unpaged = parseSpecsPage({ specs: [], type_codes: [{ code: "S710M", engine: "KF-VE", fuel: "ガソリン" }] });
+  assertEquals(unpaged.typeCodes[0].page, 0);
+  // No 型式 table on the page: nothing to keep.
+  assertEquals(parseSpecsPage({ specs: [] }).typeCodes, []);
 });

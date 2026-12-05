@@ -1,6 +1,8 @@
 /** Ported from Stitch — do not simplify layout (audit §0.4). Grid is built from v_inv_kit_compliance (IV-08). */
 import { useIn6VehicleKitsForm } from './hooks/useIn6VehicleKitsForm';
 import { InventoryPrimaryTabs } from '../InventoryPrimaryTabs';
+import { InKitAssignPanel } from './InKitAssignPanel';
+import { InKitListPanel } from './InKitListPanel';
 import type { KitCell, KitColumn } from '../inventoryData';
 
 /** Icon for a kit column, picked from its name (look only). */
@@ -101,23 +103,18 @@ export function In6VehicleKits() {
       </div>
       </div>
 
-      <InventoryPrimaryTabs variant="segment" />
+      <InventoryPrimaryTabs variant="pill" />
 
+      <InKitListPanel />
+
+      <InKitAssignPanel />
+
+      {live.kitVehicles.length > 0 ? (<>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-md">
 
       <div className="flex items-center gap-space-md">
       <div className="flex items-center gap-space-xs">
       <span className="font-headline-sm text-headline-sm text-on-surface">Vehicle kits</span>
-      </div>
-      <div className="h-4 w-px bg-outline-variant/50"></div>
-      <div className="flex items-center bg-surface-container-high p-0.5 rounded gap-0.5">
-      <button type="button" onClick={() => shell.openGap('kit-compare')} className="px-space-md py-1 rounded bg-surface-container-lowest text-on-surface hover:text-primary font-body-sm text-body-sm font-medium transition-colors">Kit templates</button>
-      {!readOnly ? (
-      <button type="button" onClick={() => form.openKitEditor()} className="px-space-md py-1 rounded bg-surface-container-lowest text-on-surface hover:text-primary font-body-sm text-body-sm font-medium transition-colors flex items-center gap-1" data-testid="edit-kit">
-      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">edit</span>
-                  Edit kit
-                </button>
-      ) : null}
       </div>
       </div>
 
@@ -329,6 +326,7 @@ export function In6VehicleKits() {
       </div>
       </div>
       ) : null}
+      </>) : null}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-space-lg">
       <div className="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex flex-col justify-between">

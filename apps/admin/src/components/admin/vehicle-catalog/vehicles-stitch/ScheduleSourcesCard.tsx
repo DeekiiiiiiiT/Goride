@@ -25,21 +25,33 @@ function everyLine(s: ScheduleSource): string {
 
 export function ScheduleSourcesCard({ token, vehicleCatalogId }: { token: string; vehicleCatalogId: string }) {
   const [items, setItems] = useState<ScheduleSource[] | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!token) return;
     let alive = true;
+    setItems(null);
+    setFailed(false);
     void getScheduleSources(token, vehicleCatalogId)
       .then((r) => {
         if (alive) setItems(r.items ?? []);
       })
       .catch(() => {
-        if (alive) setItems(null);
+        if (alive) setFailed(true);
       });
     return () => {
       alive = false;
     };
   }, [token, vehicleCatalogId]);
-  if (!items) return null;
+  if (!items) {
+    return (
+      <section className={`${D_CARD} p-6`} data-testid="car-schedule-sources">
+        <h2 className={`text-[18px] font-semibold ${D_TXT}`}>Service schedule</h2>
+        <p className={`mt-2 text-[14px] ${D_MUTED}`}>
+          {failed ? "We couldn't load the service schedule. Refresh the page to try again." : "Loading the service schedule…"}
+        </p>
+      </section>
+    );
+  }
   const fromNote = items.filter((i) => i.source === "maker_note").length;
 
   return (

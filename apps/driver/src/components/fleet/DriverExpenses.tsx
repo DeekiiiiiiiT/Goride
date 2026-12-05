@@ -681,6 +681,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
 
       // Fuel: pump display OCR (amount + liters). Other categories: generic receipt OCR.
       if (category === 'Fuel') {
+        const isSplitPump = fuelEntry.paymentMethod === 'gas_card_and_cash';
         setIsScanning(true);
         setPumpFromOcr(false);
         toast.info("Reading pump display...", { duration: 2000 });
@@ -703,13 +704,24 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
           }
           if (data?.stationName) setMerchant(data.stationName);
           setPumpFromOcr(gotOcr);
-          setFuelPumpStep('grade');
-          toast.success(gotOcr ? "Review the numbers from your photo" : "Photo saved — choose the grade, then confirm the pump numbers");
+          // Split fills: the gas card statement gives the grade, so skip that step.
+          setFuelPumpStep(isSplitPump ? 'confirm' : 'grade');
+          toast.success(
+            gotOcr
+              ? "Review the numbers from your photo"
+              : isSplitPump
+                ? "Photo saved — confirm the pump numbers"
+                : "Photo saved — choose the grade, then confirm the pump numbers",
+          );
         } catch (error) {
           console.error("Pump scan error:", error);
           setPumpFromOcr(false);
-          setFuelPumpStep('grade');
-          toast.error("Could not read pump. Choose the grade, then enter total and liters.");
+          setFuelPumpStep(isSplitPump ? 'confirm' : 'grade');
+          toast.error(
+            isSplitPump
+              ? "Could not read pump. Enter total and liters."
+              : "Could not read pump. Choose the grade, then enter total and liters.",
+          );
         } finally {
           setIsScanning(false);
         }
@@ -950,7 +962,8 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
                   ? 'rideshare_cash'
                   : 'driver_cash'))
           : undefined,
-        fuelType: isFuel ? fuelGrade || undefined : undefined,
+        // Gas card and split fills: the card statement fills this in later.
+        fuelType: isFuel && !isGasCard && !isSplit ? fuelGrade || undefined : undefined,
         needsLogReview: (isFuel && fuelEntry.odometerMethod && fuelEntry.odometerMethod !== 'ai_verified') ? true : undefined,
         logReviewReason: (isFuel && fuelEntry.odometerMethod === 'photo_review')
             ? 'AI scan failed — odometer photo pending admin review'
@@ -1097,13 +1110,6 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
         setFuelPumpStep('photo');
         return;
       }
-      if (!fuelGrade) {
-        const msg = 'Choose the fuel grade';
-        setSubmitError(msg);
-        toast.error(msg);
-        setFuelPumpStep('grade');
-        return;
-      }
       const splitCheck = validateSplitPumpAmounts(amount, fuelEntry.volume || '');
       if (!splitCheck.ok) {
         setSubmitError(splitCheck.error);
@@ -1163,7 +1169,6 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
           driverName: canonicalDriverName,
           amount: 0,
           liters: 0,
-          fuelType: fuelGrade || undefined,
           odometer: fuelEntry.odometerReading,
           odometerImageUrl: odometerProofUrl || undefined,
           type: 'Manual_Entry',
@@ -1180,7 +1185,6 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
             driverClaim: fuelEntry.driverClaim,
             parentCompany: fuelEntry.parentCompany,
             paymentSource: 'company_card',
-            fuelType: fuelGrade || undefined,
             countsInFuelSpend: false,
             countsInFuelVolume: false,
           },
@@ -1312,12 +1316,6 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
         setViewState('odometer_scan');
         return;
       }
-      if (!fuelGrade) {
-        const msg = "Choose the fuel grade";
-        setSubmitError(msg);
-        toast.error(msg);
-        return;
-      }
       if (!assignedGasCard) {
         const msg = "No Active gas card assigned to you. Contact your fleet manager.";
         setSubmitError(msg);
@@ -1359,7 +1357,6 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
             driverClaim: fuelEntry.driverClaim,
             parentCompany: fuelEntry.parentCompany,
             paymentSource: 'company_card',
-            fuelType: fuelGrade || undefined,
             countsInFuelSpend: false,
             countsInFuelVolume: false,
           },
@@ -1434,7 +1431,6 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
           odometer: fuelEntry.odometerReading,
           odometerImageUrl: odometerProofUrl || undefined,
           type: 'Manual_Entry',
-          fuelType: fuelGrade || undefined,
           entryMode: 'Anchor',
           paymentSource: 'Gas_Card',
           entrySource: 'driver-portal',
@@ -1447,7 +1443,6 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
             driverClaim: fuelEntry.driverClaim,
             parentCompany: fuelEntry.parentCompany,
             paymentSource: 'company_card',
-            fuelType: fuelGrade || undefined,
             countsInFuelSpend: false,
             countsInFuelVolume: false,
           },
@@ -2776,9 +2771,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
               {fuelNoGpsManualVerifyNotice && (
                 <div className="px-6 pt-6 pb-0">{fuelNoGpsManualVerifyNotice}</div>
               )}
-              <div className="px-6 pt-6">
-                <FuelGradeStep value={fuelGrade} onChange={setFuelGrade} />
-              </div>
+              {/* No grade question: the gas card statement says what was pumped. */}
               <GasCardSummary
                 odometer={fuelEntry.odometerReading || 0}
                 date={date}
@@ -2815,14 +2808,6 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
                   onClear={handleRetakePumpPhoto}
                   fileName={receiptFile?.name}
                   draftExtras={{ viewState: 'split_details' }}
-                />
-              )}
-
-              {fuelPumpStep === 'grade' && (
-                <FuelGradeStep
-                  value={fuelGrade}
-                  onChange={setFuelGrade}
-                  onContinue={() => setFuelPumpStep('confirm')}
                 />
               )}
 

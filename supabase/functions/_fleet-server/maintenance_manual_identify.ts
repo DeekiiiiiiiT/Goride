@@ -16,6 +16,7 @@
  */
 import { trackedProviderCall, type ProviderCallEntry } from "./api_usage_logger.ts";
 import { DEEPSEEK_VISION_MODEL } from "./deepseek_models.ts";
+import { readJsonAnswer } from "./manual_json_answer.ts";
 
 export const IDENTIFY_ROUTE = "maintenance-manual-reader/identify";
 /** One identify call may take this long. */
@@ -27,7 +28,16 @@ export const MAX_SUGGESTED_PAGES = 80;
 
 export const DEEPSEEK_API_BASE = "https://api.deepseek.com";
 
-export const DOC_TYPES = ["schedule", "owners_manual"] as const;
+/**
+ * What a book can be. `navigation` is the car maker's navigation / multimedia book (ナビゲーション取扱書): its chapters
+ * are navigation, audio, phone and ETC, and it holds no maintenance values at all, so it is never read and never put on
+ * a car (BU-ENG-23). `not_a_manual` is a file that is not a car maker's manual at all — a scan with no readable text, a
+ * sales brochure, an accessories or parts catalogue, a warranty booklet, or a document that is not about a car (owner,
+ * 4 Dec): it is never read, saved or put on a car, and it never becomes a `schedule`. The browser recognises one from
+ * the book's own text before any reader call; this server recognises it too, so an older screen (or a re-upload) can
+ * never file it as an owner's manual.
+ */
+export const DOC_TYPES = ["schedule", "owners_manual", "navigation", "not_a_manual"] as const;
 export type DocType = (typeof DOC_TYPES)[number];
 /** The seven markets (docs/catalogue-market-design.md §1). "OTHER" is retired. */
 export const MARKETS = ["JP", "EU", "US", "GCC", "AU", "GEN", "JM"] as const;
@@ -59,7 +69,8 @@ export type IdentifyAnswer = {
   engine_codes: string[];
   /** The engine as the book names it in words ("1.2 L turbo"), or null. */
   engine: string | null;
-  doc_type: DocType;
+  /** The kind of document; null when the answer could not tell (never guessed as a maintenance note). */
+  doc_type: DocType | null;
   title: string;
   /** printed page = PDF page - this. */
   page_offset: number;
@@ -115,11 +126,23 @@ export function toModelYear(value: unknown): number | null {
   return y >= 1950 && y <= new Date().getUTCFullYear() + 1 ? y : null;
 }
 
-/** "owner's manual", "owners manual", "Owner manual" and "OM" all mean the owner's manual. */
+/**
+ * "owner's manual", "owners manual", "Owner manual" and "OM" all mean the owner's manual. A navigation / multimedia
+ * book is checked FIRST: Toyota's own English title for it is "Navigation System Owner's Manual", which would otherwise
+ * be read as an owner's manual (BU-ENG-23). A file that is not a car manual at all (owner, 4 Dec) is checked next, and
+ * its own words — a brochure, an accessories or parts catalogue, a warranty booklet, a scan — are recognised here too;
+ * anything else answers null, never "schedule": an unknown type is a question for the owner.
+ */
 export function toDocType(value: unknown): DocType | null {
   const t = text(value, 60).toLowerCase();
   if (!t) return null;
+  if (/navigat|ナビ|multimedia|マルチメディア|infotainment|audio ?visual|オーディオ/.test(t)) return "navigation";
+  // The owner's own word comes before the not-a-manual words: a reader's answer that says "owner's manual (warranty
+  // information at the back)" must never refuse a real book, and the owner's answer is the one that matters.
   if (/owner|instruction manual|user manual|\bom\b/.test(t)) return "owners_manual";
+  if (/not.?a.?manual|not a car|brochure|カタログ|アクセサリー|用品|部品|保証書|保証規定|warranty|parts? (?:catalogue|catalog)|accessor/.test(t)) {
+    return "not_a_manual";
+  }
   if (/schedule|booklet|maintenance (sheet|list|record|table)|点検整備|メンテナンスノート/.test(t)) return "schedule";
   return null;
 }
@@ -186,6 +209,15 @@ function validDate(year: number, month: number, day: number): string | null {
   return `${year}-${pad(month)}-${pad(day)}`;
 }
 
+/** The kind of book in a sentence: "owner's manual", "service schedule", "navigation manual", "not a car manual". */
+export function docTypeWords(docType: DocType | null | undefined): string {
+  if (docType === "owners_manual") return "owner's manual";
+  if (docType === "navigation") return "navigation manual";
+  if (docType === "not_a_manual") return "not a car manual";
+  if (docType === "schedule") return "service schedule";
+  return "document of an unknown kind";
+}
+
 function toOffset(value: unknown): number {
   const n = typeof value === "number" ? value : Number(text(value, 10));
   if (!Number.isFinite(n)) return 0;
@@ -247,7 +279,7 @@ export function parseIdentifyAnswer(raw: unknown, pageCount: number | null = nul
   const obj = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
   const fields = obj.fields && typeof obj.fields === "object" ? (obj.fields as Record<string, unknown>) : {};
 
-  const docType = toDocType(obj.doc_type ?? obj.document_type ?? obj.docType) ?? "schedule";
+  const docType = toDocType(obj.doc_type ?? obj.document_type ?? obj.docType);
   const pageOffset = toOffset(obj.page_offset ?? obj.pageOffset ?? obj.offset);
   const pages = toPages(obj.pages ?? obj.suggested_pages ?? obj.suggestedPages, pageCount).map((page) => ({
     ...page,
@@ -338,7 +370,7 @@ export function buildIdentifyPrompt(args: {
     '{"make":"<car maker>","model":"<model>","model_codes":["<code>"],"printed_date":"<YYYY-MM-DD or null>",',
     '"first_edition_date":"<YYYY-MM-DD or null>","model_year":<year or null>,"country":"<country the document is written for, or null>",',
     '"market":"JP"|"EU"|"US"|"GCC"|"AU"|"GEN"|"JM"|null,"engine_codes":["<engine code>"],"engine":"<engine in words, or null>",',
-    '"doc_type":"schedule"|"owners_manual",',
+    '"doc_type":"schedule"|"owners_manual"|"navigation"|"not_a_manual",',
     '"title":"<short plain title>","page_offset":<whole number>,',
     '"pages":[{"pdf_page":<number>,"reason":"<why>"} or {"from":<pdf page>,"to":<pdf page>,"reason":"<why>"}],',
     '"fields":{"make":{"sure":true|false,"reason":"<one line>"},"model":{...},"printed_date":{...},"model_year":{...},',
@@ -347,7 +379,17 @@ export function buildIdentifyPrompt(args: {
     "Rules:",
     "- doc_type is \"schedule\" for a maintenance booklet, a maintenance sheet or an export manual's schedule",
     "  chapter: a document whose job is service intervals. It is \"owners_manual\" for the car maker's owner's",
-    "  manual: the thick book whose specifications chapter gives fluids, tyres, battery and bulbs.",
+    "  manual: the thick book whose specifications chapter gives fluids, tyres, battery and bulbs. It is",
+    "  \"navigation\" for the navigation / multimedia book: its contents are the navigation, audio, phone, ETC and",
+    "  hands-free chapters, it prints no car specifications (no 型式 / model code and engine table), and it may",
+    "  name several models of the same car (Noah, Voxy, Esquire). Toyota's English title for it is \"Navigation",
+    "  System Owner's Manual\": that is a navigation book, not the car's owner's manual.",
+    "- doc_type is \"not_a_manual\" for a file that is NOT a car maker's owner's manual or maintenance schedule:",
+    "  a sales brochure (カタログ, メーカー希望小売価格, グレード, 装備一覧, 試乗), an accessories or parts catalogue",
+    "  (純正アクセサリー, 用品, 部品, 品番, 適合表, prices), a warranty or service booklet with no figures (保証書,",
+    "  保証規定, 保証期間, 無償修理), a document that is not about a car at all. A scanned owner's manual (its pages",
+    "  are pictures) IS a manual: read it from the pictures. Say why in fields.doc_type.reason, in one plain line. A brochure or catalogue that",
+    "  prints a real car specifications chapter is NOT this: it is read as the car document it is.",
     "- model_codes is every chassis or model code the document prints for the car it covers (for example M900A,",
     "  M910A, DBA-M900A). A book that covers 2WD and 4WD prints both. Answer [] when it prints none; never guess.",
     "- printed_date is the date PRINTED ON the document, not today's date and not the model year. A Japanese",
@@ -357,6 +399,11 @@ export function buildIdentifyPrompt(args: {
     "  newest edition, here 2019). Answer null when none is printed.",
     "- first_edition_date is the FIRST edition date the document prints (初版, \"first edition\", \"1st printing\"),",
     "  for example 2018年11月1日 初版 is 2018-11-01. A later edition (3版) is not it. Answer null when none is printed.",
+    "- A Toyota book printed since about 2025 writes its edition on the back cover as one coded line instead, for",
+    "  example \"Printed in Japan 01-2605\": the first number is the edition (01 = first edition) and the four digits",
+    "  are the month it was printed (2605 = May 2026). Read it exactly like the older \"2022年1月13日 初版 /",
+    "  2023年2月27日 4版\" lines: printed_date is that printing's date, and first_edition_date is the first edition —",
+    "  the same date when the edition number is 01, and the 初版 line when the book prints one as well.",
     "- country is the country the document was written for, in plain words (Japan, Australia, United Kingdom),",
     "  from what it prints: its language, its dealers, its regulations. Answer null when nothing says.",
     "- market is the market the document was written for: JP Japan, EU Europe, US United States, GCC Gulf countries, AU Australia, GEN general export (the maker's general-countries edition), JM Jamaica. Unsure: null.",
@@ -485,7 +532,9 @@ export function callDeepSeekIdentify(apiKey: string | undefined, deps: IdentifyR
 
       const answerText = answer.choices?.[0]?.message?.content ?? "";
       if (!answerText.trim()) throw new Error("The document reader answered with nothing.");
-      return JSON.parse(answerText) as unknown;
+      // R5-02: the first complete object, with a sentence around it allowed — and "this file is more than one book"
+      // when a second object follows (MoreThanOneBookError, which the route turns into the upload card's message).
+      return readJsonAnswer(answerText);
     } finally {
       clearTimeout(timer);
     }
@@ -512,6 +561,10 @@ export type CatalogueFamily = {
     model: string | null;
     /** vehicle_catalog.chassis_code ("NCP58G"): the model code a book prints on its cover or in its 型式 table. */
     chassis_code?: string | null;
+    /** R8-02: the car's engine size in cc (a Fit book's specification page prints 排気量 1,496). */
+    engine_displacement_cc?: number | null;
+    /** R8-02: the car's engine type ("Petrol", "Hybrid", "Hybrid(petrol)"): tells a 1.5 petrol car from a 1.5 hybrid. */
+    engine_type?: string | null;
     years?: Array<{ from: number | null; to: number | null; fromMonth?: number | null; toMonth?: number | null }>;
   }>;
 };
@@ -541,24 +594,86 @@ const BODY_WORDS = new Set([
   "roadster", "pickup", "truck", "suv", "mpv", "minivan", "bus", "coach", "estate", "combi", "panel", "crossover",
 ]);
 
+/** Powertrain badges a title prints: e:HEV, e-HEV, HEV, PHEV, Hybrid, ハイブリッド. */
+const POWERTRAIN_BADGE = /e\s*[:：\-]?\s*hev\b|\bp?hev\b|\bhybrid\b|ハイブリッド/gi;
+
 /** A model name without its body words: "Probox Van & Wagon" → "probox". */
 function modelCore(value: string | null | undefined): string {
-  return flatModel(value).split(" ").filter((word) => word && !BODY_WORDS.has(word)).join(" ");
+  // R8-05d: a powertrain badge in the title ("Fit e:HEV", "Fit Hybrid") is the hybrid car of that model, not another
+  // model; the petrol / hybrid kind (R8-02) then picks the hybrid car. The exact name is still tried first.
+  return flatModel(String(value ?? "").replace(POWERTRAIN_BADGE, " ")).split(" ").filter((word) => word && !BODY_WORDS.has(word)).join(" ");
+}
+
+/** The same letters and digits, so a catalogue's "Townace" is the book's "Town Ace" (BU-ENG-30). */
+function squash(value: string | null | undefined): string {
+  return flat(value).replace(/ /g, "");
+}
+
+/**
+ * True when two model names are one model: word for word, or different only by the spaces and hyphens between the
+ * words ("Town Ace" / "Townace", "C-HR" / "CHR"). Two different words stay different — only the separators are
+ * dropped, never a letter (BU-ENG-30).
+ */
+function sameModelName(a: string | null | undefined, b: string | null | undefined): boolean {
+  const left = flatModel(a);
+  const right = flatModel(b);
+  if (!left || !right) return false;
+  return left === right || squash(left) === squash(right);
+}
+
+/** The same test for the body-word-free cores ("Probox Van & Wagon" is "Probox"). */
+function sameModelCore(a: string | null | undefined, b: string | null | undefined): boolean {
+  const left = modelCore(a);
+  const right = modelCore(b);
+  if (!left || !right) return false;
+  return left === right || squash(left) === squash(right);
 }
 
 /**
  * The catalogue car a book's model name means, by the same three steps the family match uses (BU-ENG-06), first
  * hit wins: the exact name; the book's name without body words against the catalogue's own names ("Every Van" →
  * "Every"); both names without them ("Probox Van & Wagon" → "Probox"). The upload uses it too (BU-ENG-07), so a
- * book Roam matched is never refused at upload for its title's body words.
+ * book Roam matched is never refused at upload for its title's body words. A name is the same model whichever way its
+ * words are spaced ("Town Ace" is the catalogue's "Townace", BU-ENG-30).
  */
 export function carByModelName<T extends { model: string | null }>(cars: T[], bookModel: string | null | undefined): T | undefined {
   const exact = flatModel(bookModel);
   const core = modelCore(bookModel);
   if (!exact) return undefined;
-  return cars.find((car) => flatModel(car.model) === exact) ??
-    (core ? cars.find((car) => flatModel(car.model) === core) : undefined) ??
-    (core ? cars.find((car) => modelCore(car.model) === core) : undefined);
+  return cars.find((car) => sameModelName(car.model, bookModel)) ??
+    (core ? cars.find((car) => sameModelName(car.model, core)) : undefined) ??
+    (core ? cars.find((car) => sameModelCore(car.model, bookModel)) : undefined);
+}
+
+/**
+ * The badge names a book's own model lists (BU-ENG-32): "Lite Ace / Town Ace" is written for both badges, and the
+ * separators Toyota prints are `/`, `／`, `・` and `&`. A name with no separator is one badge. Spaces and hyphens are
+ * not read here: `sameModelName` below already ignores them, so "Lite Ace" is the catalogue's "Liteace".
+ */
+export function badgeNames(model: string | null | undefined): string[] {
+  // NFKC turns the full-width `／` into `/`; the katakana middle dot and `&` stay as they are.
+  const text = String(model ?? "").normalize("NFKC").trim();
+  if (!text) return [];
+  return text
+    .split(/[/&・･·]/)
+    .map((part) => part.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+}
+
+/**
+ * The catalogue cars a book's own model name means, one per badge it prints and never a badge it does not name
+ * (BU-ENG-32): the 2010 Town Ace book prints `ライ トエース／タウンエース`, so it is both the catalogue's Liteace S402M
+ * and its Townace S402M. Each badge goes through the same rule as a one-badge book (`carByModelName`), so a name that
+ * only differs by spacing still matches, and a single-badge book still finds exactly its own car — never its twin.
+ */
+export function carsByBookName<T extends { model: string | null }>(cars: T[], bookModel: string | null | undefined): T[] {
+  const names = badgeNames(bookModel);
+  const found: T[] = [];
+  for (const name of names) {
+    const hit = carByModelName(cars.filter((car) => !found.includes(car)), name);
+    if (hit) found.push(hit);
+  }
+  return found;
 }
 
 /** Code-like words ("m900", "m910a"): letters and digits together. */
@@ -675,6 +790,285 @@ function runOf(spans: Span[], builtFrom: { year: number; month: number | null } 
 }
 
 /**
+ * The run a book's own edition line proves when no catalogue family matched (BU-ENG-29). `matchCatalogueFamily` can
+ * only build a run from a family's versions, so a book whose car is not in the catalogue had none — and lost the month
+ * of its first edition even when it printed one. This is that run: from the book's first edition (初版, or the newer
+ * Toyota back cover's "Printed in Japan 01-2605" line, which the reader answers as 2026-05), else from the date the
+ * book prints. Open-ended ("– now") and null when the book prints no date at all: never this year, never a guess.
+ */
+export function bookOwnRun(answer: { first_edition_date: string | null; printed_date: string | null }): BuiltRun | null {
+  for (const date of [answer.first_edition_date, answer.printed_date]) {
+    const match = String(date ?? "").trim().match(/^(\d{4})(?:-(\d{1,2}))?/);
+    if (!match) continue;
+    const year = Number(match[1]);
+    if (!year) continue;
+    const month = match[2] ? Number(match[2]) : null;
+    return {
+      from_year: year,
+      from_month: month != null && month >= 1 && month <= 12 ? month : null,
+      to_year: null,
+      to_month: null,
+    };
+  }
+  return null;
+}
+
+/**
+ * R8-02: what a book that prints no model code and no date still gives, for the car matcher alone. A Honda book prints
+ * none of the three things the matcher used to narrow by, so every Fit book stopped on "pick one"; these clues pick the
+ * generation instead. None of them is ever the book's build start, its edition date or its run.
+ */
+export type BookClues = {
+  /** The PDF file's own CreationDate ("2014-05"): the generation the book was made in. */
+  fileMade?: { year: number; month: number | null } | null;
+  /** Every 排気量 figure the book's specification pages print, in cc. */
+  engineCc?: number[] | null;
+  /** The book's own powertrain kind, as the browser proves it (ice / hev / phev / mhev / erev / bev / fcev). */
+  powertrain?: string | null;
+  /** The date the book prints of itself (`printed_date`): a book that prints one never uses the clues below. */
+  printedDate?: string | null;
+};
+
+/** How near a catalogue car's 排気量 may be to a figure the book prints: 1,317 and 1,339 are different engines. */
+const ENGINE_CC_TOLERANCE = 10;
+
+/** "2014-05" (the browser's `file_made`) as a year and month; null when it is not a real year and month. */
+export function parseFileMade(value: unknown): { year: number; month: number | null } | null {
+  const match = String(value ?? "").trim().match(/^(\d{4})(?:-(\d{1,2}))?/);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = match[2] ? Number(match[2]) : null;
+  if (year < 1980 || year > 2100) return null;
+  if (month != null && (month < 1 || month > 12)) return null;
+  return { year, month };
+}
+
+/** A catalogue car's powertrain in the matcher's two words: the hybrid car, or the petrol one. */
+function carEngineKind(car: { engine_type?: string | null }): "hybrid" | "petrol" | null {
+  const text = String(car.engine_type ?? "").normalize("NFKC").toLowerCase().trim();
+  if (!text) return null;
+  if (/hybrid|ハイブリッド/.test(text)) return "hybrid";
+  if (/petrol|gasoline|ガソリン|\bgas\b/.test(text)) return "petrol";
+  return null;
+}
+
+/** The book's own powertrain in the matcher's two words: a mild, full or plug-in hybrid is the hybrid; `ice` is petrol. */
+function bookEngineKind(powertrain: string | null | undefined): "hybrid" | "petrol" | null {
+  const kind = String(powertrain ?? "").trim().toLowerCase();
+  if (kind === "hev" || kind === "phev" || kind === "mhev" || kind === "erev") return "hybrid";
+  if (kind === "ice") return "petrol";
+  return null;
+}
+
+/**
+ * Whether a catalogue car is the book's car by its engine: its 排気量 within 10 cc of a figure the book prints, and
+ * its engine type the book's petrol / hybrid kind. A car whose catalogue engine type says neither is never kept on a
+ * guess — a quiet book's generation is picked by facts, not by hope.
+ */
+function carFitsBookEngine(
+  car: { engine_displacement_cc?: number | null; engine_type?: string | null },
+  engineCc: number[],
+  kind: "hybrid" | "petrol" | null,
+): boolean {
+  if (kind && carEngineKind(car) !== kind) return false;
+  if (engineCc.length) {
+    const cc = car.engine_displacement_cc == null ? null : Number(car.engine_displacement_cc);
+    if (cc == null || !engineCc.some((wanted) => Math.abs(wanted - cc) <= ENGINE_CC_TOLERANCE)) return false;
+  }
+  return true;
+}
+
+/**
+ * R8-05b: the book's `{ pdf page → cc }` map, as the browser sends it. Only a real page of this PDF and a real engine
+ * size (49–20,000 cc) are kept, at most 60 pages, and a map with nothing in it is null (a book with no such pages —
+ * every Toyota book — narrows nothing). The map is never a build start, an edition or a run: the car matcher never reads
+ * it, and only placement uses it.
+ */
+export function parsePageEngineCc(value: unknown, pageCount: number): Record<string, number> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const out: Record<string, number> = {};
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    const page = Number(key);
+    const cc = Number(raw);
+    if (!Number.isInteger(page) || page < 1 || page > pageCount) continue;
+    if (!Number.isFinite(cc) || cc < 49 || cc > 20000) continue;
+    out[String(page)] = cc;
+    if (Object.keys(out).length >= 60) break;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/**
+ * R9-2: the book's own facts, as the browser read them (`readBookFacts` in
+ * apps/admin/src/components/admin/maintenance-master/manuals/bookFacts.ts). Every fact is
+ * `{ value, pdf_page, rule, sure }`. The server reads only the values it needs, and validates them the way it validated
+ * the browser's own numbers before — a client that sends no facts (an older one) is read exactly as it was.
+ */
+function factValue(facts: unknown, name: string): unknown {
+  if (!facts || typeof facts !== "object") return undefined;
+  const one = (facts as Record<string, unknown>)[name];
+  if (!one || typeof one !== "object") return undefined;
+  return "value" in (one as Record<string, unknown>) ? (one as Record<string, unknown>).value : undefined;
+}
+
+/**
+ * R9-2: what a book that prints no model code and no date gives, read from the book's facts instead of a second copy of
+ * the same numbers on the body (R8-02's clues). Null when the client sent no facts.
+ */
+export function cluesFromBookFacts(facts: unknown): BookClues | null {
+  if (!facts || typeof facts !== "object") return null;
+  const made = factValue(facts, "file_made");
+  const fileMade = typeof made === "string" ? parseFileMade(made) : null;
+  const ccs = factValue(facts, "engine_cc");
+  const engineCc = (Array.isArray(ccs) ? ccs : [])
+    .map((cc) => Number(cc))
+    .filter((cc) => Number.isFinite(cc) && cc >= 49 && cc <= 20000)
+    .slice(0, 12);
+  // The clue the matcher narrows by (R8-02); the proof is read too, for a book whose clue the browser could not give.
+  const clue = String(factValue(facts, "powertrain_clue") ?? "").trim().toLowerCase();
+  const proof = factValue(facts, "powertrain");
+  const proofKind = proof && typeof proof === "object" ? String((proof as { kind?: unknown }).kind ?? "").trim().toLowerCase() : "";
+  const powertrain = (clue || proofKind) || null;
+  return { fileMade, engineCc, powertrain };
+}
+
+/**
+ * R9-2: the book's `{ pdf page → cc }` map from its facts (R8-05b), validated by `parsePageEngineCc`'s own rules — only a
+ * real page of this PDF and a real engine size are kept.
+ */
+export function pageEngineCcFromBookFacts(facts: unknown, pageCount: number): Record<string, number> | null {
+  if (!facts || typeof facts !== "object") return null;
+  return parsePageEngineCc(factValue(facts, "page_engine_cc"), pageCount);
+}
+
+/**
+ * R9-3: the specifications pages' own grade and size, read from the facts' `grades` fact (the same record
+ * `pageEngineCcFromBookFacts` reads for the page → size map). Only a real page and a printed grade are kept; null
+ * `cc` stays null (a grade page that prints no size). Empty when the client sent no facts.
+ */
+export function gradesFromBookFacts(facts: unknown): Array<{ pdf_page: number; grade: string; cc: number | null }> {
+  if (!facts || typeof facts !== "object") return [];
+  const raw = factValue(facts, "grades");
+  if (!Array.isArray(raw)) return [];
+  const out: Array<{ pdf_page: number; grade: string; cc: number | null }> = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const one = item as Record<string, unknown>;
+    const page = Number(one.pdf_page);
+    const grade = String(one.grade ?? "").trim();
+    if (!Number.isInteger(page) || page < 1 || !grade) continue;
+    const cc = one.cc == null ? null : Number(one.cc);
+    out.push({
+      pdf_page: page,
+      grade: grade.slice(0, 40),
+      cc: cc != null && Number.isFinite(cc) && cc >= 49 && cc <= 20000 ? cc : null,
+    });
+    if (out.length >= 60) break;
+  }
+  return out;
+}
+
+/**
+ * R9-2: the columns `upload-url` writes from the facts — the powertrain the book proves (else a quiet book's clue, R8-05h),
+ * its 型式 codes and its `{ pdf page → cc }` map — with the same limits every other reader of those values applies.
+ * Null when the client sent no facts.
+ */
+export type FactsColumns = {
+  powertrain: string | null;
+  modelCodes: string[] | null;
+  engineCodes: string[] | null;
+  pageEngineCc: Record<string, number> | null;
+};
+
+export function columnsFromBookFacts(facts: unknown, pageCount: number): FactsColumns | null {
+  if (!facts || typeof facts !== "object") return null;
+  const codesOf = (name: string): string[] | null => {
+    const raw = factValue(facts, name);
+    if (!Array.isArray(raw)) return null;
+    return [...new Set(raw.map((code) => String(code ?? "").trim().toUpperCase()).filter(Boolean))].slice(0, 40);
+  };
+  const modelCodes = codesOf("model_codes");
+  const engineCodes = codesOf("engine_codes");
+  const powertrainFact = factValue(facts, "powertrain");
+  const proved = Boolean(
+    powertrainFact && typeof powertrainFact === "object" && (powertrainFact as { proved?: unknown }).proved,
+  );
+  const proofKind = powertrainFact && typeof powertrainFact === "object"
+    ? String((powertrainFact as { kind?: unknown }).kind ?? "").trim().toLowerCase()
+    : "";
+  const clue = String(factValue(facts, "powertrain_clue") ?? "").trim().toLowerCase();
+  // R8-05h: the proof when the book gives one; else the clue, and only for a book that prints no 型式 code and no engine
+  // code (every Honda book). A book that prints codes keeps the proof alone.
+  const wanted = proved ? proofKind : (modelCodes?.length || engineCodes?.length) ? "" : (proofKind || clue);
+  const powertrain = ["ice", "mhev", "hev", "phev", "erev", "bev", "fcev"].includes(wanted) ? wanted : null;
+  return { powertrain, modelCodes, engineCodes, pageEngineCc: parsePageEngineCc(factValue(facts, "page_engine_cc"), pageCount) };
+}
+
+/**
+ * R9-2: the record saved in `maintenance_manual.identified` at upload — the versioned facts and the identify answer the
+ * owner checked. Null when the client sent no facts (an older client), so the column keeps its old (empty) value.
+ */
+export function identifiedRecord(facts: unknown, answer: unknown): Record<string, unknown> | null {
+  if (!facts || typeof facts !== "object") return null;
+  return {
+    v: 1,
+    facts,
+    identify_answer: answer && typeof answer === "object" ? answer : null,
+  };
+}
+
+/** The plain words a file that is not a car manual is refused with, when no book gave its own reason. */
+export const NOT_A_MANUAL_MESSAGE =
+  "This file is not a car maker's owner's manual or maintenance schedule. It holds no maintenance values, so Roam does not add it to your library.";
+
+/**
+ * What the BOOK's OWN facts say it is, when they say it is not a book to read: a navigation / multimedia manual
+ * (BU-ENG-23) or a file that is not a car manual at all (owner, 4 Dec). Read from the facts the browser sends on
+ * `/upload-url` and `/scope-preview`, so the server never trusts a body that says `owners_manual` over the book itself.
+ * Null for a real owner's manual, a maintenance schedule, an older client that sends no facts, and facts that carry
+ * neither fact. The navigation fact is checked first: BU-ENG-23 keeps its own answer.
+ */
+export function bookKindFromBookFacts(
+  facts: unknown,
+): { kind: "navigation" | "not_a_manual"; reason: string | null } | null {
+  if (!facts || typeof facts !== "object") return null;
+  if (factValue(facts, "navigation") === true) return { kind: "navigation", reason: null };
+  const notManual = factValue(facts, "not_a_manual");
+  if (!notManual || typeof notManual !== "object") return null;
+  const reason = String((notManual as { reason?: unknown }).reason ?? "").trim();
+  return { kind: "not_a_manual", reason: reason || null };
+}
+
+/**
+ * R8-05b: whether the book covers every engine of the cars it matched. A Honda Fit book for two engines prints
+ * `仕様：13G` 排気量 1,317 and `仕様：15XL` 排気量 1,496, and the catalogue's GK3 is 1,317 while GK5 is 1,496: every
+ * matched car's own size is one the book prints, so there is no engine to choose and the check screen never asks.
+ * Two facts are required beyond that, and both fail closed:
+ * - two or more matched cars: one car is never a "Choose one" question;
+ * - every matched car's `engine_displacement_cc` known and within 10 cc of a printed figure: a car the catalogue gives
+ *   no size is never counted as covered;
+ * with no 排気量 figure printed by the book, nothing is covered (a book that prints no size never answers this).
+ */
+export function engineCoversEveryCars(families: CatalogueFamily[], engineCc: number[] | null | undefined): boolean {
+  const wanted = (engineCc ?? []).map((cc) => Number(cc)).filter((cc) => Number.isFinite(cc) && cc > 0);
+  if (!wanted.length) return false;
+  const cars = families.flatMap((family) => family.cars ?? []);
+  if (cars.length < 2) return false;
+  return cars.every((car) => {
+    const cc = car.engine_displacement_cc == null ? null : Number(car.engine_displacement_cc);
+    return cc != null && Number.isFinite(cc) && wanted.some((printed) => Math.abs(printed - cc) <= ENGINE_CC_TOLERANCE);
+  });
+}
+
+/** The month a family's cars last ended in; null while one of them runs on (a still-built car has no last end). */
+function lastEndMonth(years: Span[]): number | null {
+  const ends = years
+    .filter((span) => span.from != null && span.to != null)
+    .map((span) => monthIndex(span.to as number, span.toMonth, true));
+  return ends.length ? Math.max(...ends) : null;
+}
+
+/**
  * Every catalogue family a document is for. Nothing is guessed, so a document is never put on the wrong car:
  * - the make and the model must both be the catalogue's, word for word ("Roomy (Japan)" is "Roomy"). A model that is
  *   only a body word is still a name (Aixam "Coupe", "Crossover"): the exact name is tried first, and only the two
@@ -688,6 +1082,9 @@ function runOf(spans: Span[], builtFrom: { year: number; month: number | null } 
  *   never NZE164G), under the book's own maker; a code no family carries still means a car not in the catalogue;
  * - the document's model year must fall inside the years of that car in the family. A 2020 Corolla manual is
  *   never put on the 2000 Corolla;
+ * - a book that prints **no** model code and **no** date of its own (every Honda book measured) is settled by the
+ *   clues it does give — the date its file was made, its 排気量 figures and its petrol / hybrid kind (R8-02). Every
+ *   other book keeps the answer it always had;
  * - families still left must be one generation (Roomy 2WD and 4WD); otherwise Roam can't tell which, and
  *   nothing is matched — but the families are returned as `close`, for the owner to pick one.
  */
@@ -699,6 +1096,8 @@ export function matchCatalogueFamily(
   modelYear: number | null = null,
   /** The first-edition date: the cars it speaks for were built from then. Beats the model year when known. */
   builtFrom: { year: number; month: number | null } | null = null,
+  /** R8-02: what a book that prints no code and no date still gives. Read only then; never a build start or a run. */
+  clues: BookClues = {},
 ): CatalogueMatch {
   const none = (problem: CatalogueMatch["problem"]): CatalogueMatch => ({ family: null, families: [], problem, run: null, close: [] });
   const wantedMake = flat(make);
@@ -709,7 +1108,16 @@ export function matchCatalogueFamily(
   if (!wantedMake || !exactModel) return none("not_in_catalogue");
 
   const carsOf = (family: CatalogueFamily) =>
-    family.cars?.length ? family.cars : [{ make: family.make, model: family.model, chassis_code: null, years: family.years }];
+    family.cars?.length
+      ? family.cars
+      : [{
+        make: family.make,
+        model: family.model,
+        chassis_code: null,
+        engine_displacement_cc: null,
+        engine_type: null,
+        years: family.years,
+      }];
 
   // Make and model, word for word. The exact name wins; the body words are only left out when no car has the
   // exact name, because the catalogue keeps some body words as separate cars (Suzuki Every / Every Wagon, Mazda
@@ -725,12 +1133,12 @@ export function matchCatalogueFamily(
     }
     return out;
   };
-  let rows = byName((carModel) => flatModel(carModel) === exactModel);
+  let rows = byName((carModel) => sameModelName(carModel, model));
   // Then the book's name without its body words against the catalogue's own names ("Every Van" → the "Every"),
   // and only then both names without them ("Probox Van & Wagon" → "Probox"). Both need a core: a name made only of
   // body words has none, and an empty core must never match every other such name.
-  if (!rows.length && wantedModel) rows = byName((carModel) => flatModel(carModel) === wantedModel);
-  if (!rows.length && wantedModel) rows = byName((carModel) => modelCore(carModel) === wantedModel);
+  if (!rows.length && wantedModel) rows = byName((carModel) => sameModelName(carModel, wantedModel));
+  if (!rows.length && wantedModel) rows = byName((carModel) => sameModelCore(carModel, model));
 
   // The chassis codes the document prints settle the family too: a family whose car carries one of those codes is
   // the document's car even when its model name is Toyota's other name for it (Probox wagon / Succeed). The code
@@ -755,9 +1163,70 @@ export function matchCatalogueFamily(
     if (!rows.length) return { ...none("not_in_catalogue"), close: closeFamilies(families, make, model, modelCodes) };
   }
 
-  // When the cars were built: the first-edition month when the book prints it, else the model year. Only the
-  // versions that hold it are kept (Nov 2018 is the Nov 2016 – Aug 2020 Roomy, never the Sep 2020 one).
-  if (builtFrom) {
+  // R8-02: a book that prints no model code and no date of its own — every Honda book measured — leaves the
+  // generations of its model indistinguishable, and nothing above narrowed them. Two clues the book does give settle
+  // them, and only then:
+  //   1. the date its FILE was made (the PDF's own CreationDate) picks the generation: the families whose car years
+  //      hold it; when none does, the ones that ended last before it;
+  //   2. the 排気量 figures its specification pages print (±10 cc) and whether it is the petrol or the hybrid car pick
+  //      the cars left inside that generation: one generation left is the answer, none is "not in the catalogue",
+  //      several still asks (as today).
+  // `file_made` only picks the generation: it is never the build start, never the book's edition and never its run. A
+  // book that prints a code or a date never comes here — it keeps the answer it always had, and the book outranks the
+  // file: a year the book prints (model_year) is never overruled by the date the file was made.
+  const quietBook = !docCodes.length && builtFrom == null && modelYear == null && !String(clues.printedDate ?? "").trim();
+  const fileMadeAt = quietBook && clues.fileMade
+    ? monthIndex(clues.fileMade.year, clues.fileMade.month ?? null, false)
+    : null;
+  if (fileMadeAt != null) {
+    // R8-05a: a car added from a book carries no years, so no date picks it. Its family is tried only after the dated
+    // generations have failed the engine test, never beside them: a new no-year car must never compete with a dated
+    // generation, but its own book must still find it.
+    const spansOf = (row: { family: CatalogueFamily }): Span[] =>
+      row.family.cars?.length ? row.family.cars.flatMap((car) => car.years ?? []) : row.family.years;
+    const noYears = (row: { family: CatalogueFamily }): boolean => {
+      const spans = spansOf(row);
+      return !spans.length || spans.every((span) => span.from == null);
+    };
+    const undated = rows.filter(noYears);
+    const dated = rows.filter((row) => !noYears(row));
+    const holding = dated.filter((row) => row.years.some((span) => spanHolds(span, fileMadeAt)));
+    let primary: Array<{ family: CatalogueFamily; years: Span[] }>;
+    if (holding.length) {
+      primary = holding;
+    } else {
+      // Made after the last generation ended: the one that ended last before the file is the generation it is for.
+      const ended = dated
+        .map((row) => ({ row, end: lastEndMonth(row.years) }))
+        .filter((entry) => entry.end != null && (entry.end as number) < fileMadeAt);
+      if (ended.length) {
+        const latest = Math.max(...ended.map((entry) => entry.end as number));
+        primary = ended.filter((entry) => entry.end === latest).map((entry) => entry.row);
+      } else {
+        primary = dated.length ? dated : undated;
+      }
+    }
+    const kind = bookEngineKind(clues.powertrain);
+    const engineCc = (clues.engineCc ?? []).filter((cc) => Number.isFinite(cc) && cc > 0);
+    if (kind || engineCc.length) {
+      const engineFit = (list: Array<{ family: CatalogueFamily; years: Span[] }>): Array<{ family: CatalogueFamily; years: Span[] }> =>
+        list
+          .map((row) => {
+            const cars = carsOf(row.family).filter((car) => carFitsBookEngine(car, engineCc, kind));
+            return cars.length ? { family: row.family, years: cars.flatMap((car) => car.years ?? row.family.years) } : null;
+          })
+          .filter((row): row is { family: CatalogueFamily; years: Span[] } => row != null);
+      const fitted = engineFit(primary);
+      // The no-year family is only the last resort: the dated generations gave no engine match.
+      const undatedFit = primary === undated ? [] : engineFit(undated);
+      rows = fitted.length ? fitted : undatedFit;
+    } else {
+      rows = primary;
+    }
+    if (!rows.length) return { ...none("not_in_catalogue"), close: closeFamilies(families, make, model, modelCodes) };
+  } else if (builtFrom) {
+    // When the cars were built: the first-edition month when the book prints it. Only the versions that hold it are
+    // kept (Nov 2018 is the Nov 2016 – Aug 2020 Roomy, never the Sep 2020 one).
     const at = monthIndex(builtFrom.year, builtFrom.month, false);
     rows = rows
       .map((row) => ({ ...row, years: row.years.filter((span) => spanHolds(span, at)) }))
@@ -778,7 +1247,10 @@ export function matchCatalogueFamily(
 
   const winners = rows.map((row) => row.family)
     .sort((a, b) => String(a.label ?? a.name).localeCompare(String(b.label ?? b.name)));
-  const kept = builtFrom || modelYear != null ? rows.flatMap((row) => row.years) : [];
+  // R8-05h: a quiet book (no code, no date) that the file date settled keeps its cars' own months too. Without them a
+  // GK Fit book ran 2013 – 2020 by years alone, so the Feb 2020 GR cars counted as inside it and took its figures. The
+  // run is still the cars' own (Sep 2013 – Jan 2020), never the file date.
+  const kept = builtFrom || modelYear != null || fileMadeAt != null ? rows.flatMap((row) => row.years) : [];
   return {
     family: winners.length === 1 ? winners[0] : null,
     families: winners,
@@ -819,8 +1291,8 @@ function closeFamilies(
       const sharesWords = wantedWords.size > 0 && carWords.size > 0 &&
         ([...carWords].every((word) => wantedWords.has(word)) || [...wantedWords].every((word) => carWords.has(word)));
       const sharesCode = docCodes.some((code) => codes.includes(code));
-      const score = (exactModel && flatModel(car.model) === exactModel ? 3 : 0) +
-        (wantedModel && carModel === wantedModel ? 3 : 0) + (sharesWords ? 2 : 0) + (sharesCode ? 1 : 0);
+      const score = (exactModel && sameModelName(car.model, model) ? 3 : 0) +
+        (wantedModel && sameModelCore(car.model, model) ? 3 : 0) + (sharesWords ? 2 : 0) + (sharesCode ? 1 : 0);
       if (score > best) best = score;
     }
     if (best) scored.push({ family, score: best });

@@ -32,7 +32,6 @@ export type InventoryModalId =
   | 'locations-bins'
   | 'register-asset'
   | 'snooze-settings'
-  | 'kit-compare'
   | 'kit-card'
   | 'driver-report-update';
 
@@ -51,6 +50,8 @@ export type InventoryGapContext = {
   assetId?: string | null;
   reportId?: string | null;
   vehicleId?: string | null;
+  /** Kit editor opens on this kit. */
+  kitTemplateId?: string | null;
 };
 
 export type InventoryShellState = {
@@ -70,6 +71,7 @@ export type InventoryShellState = {
   selectedAlertId: string | null;
   setSelectedAlertId: (id: string | null) => void;
   selectedVehicleId: string | null;
+  selectedKitTemplateId: string | null;
   issueRequest: IssueRequest;
   openIssue: (req?: Partial<IssueRequest>) => void;
   /** Movements filtered to one item (Item editor → View history). */
@@ -152,6 +154,7 @@ export function InventoryShellProvider({
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
+  const [selectedKitTemplateId, setSelectedKitTemplateId] = useState<string | null>(null);
   const [issueRequest, setIssueRequest] = useState<IssueRequest>({
     vehicleId: null,
     kitLineIds: [],
@@ -276,6 +279,7 @@ export function InventoryShellProvider({
     if (ctx?.assetId !== undefined) setSelectedAssetId(ctx.assetId);
     if (ctx?.reportId !== undefined) setSelectedReportId(ctx.reportId);
     if (ctx?.vehicleId !== undefined) setSelectedVehicleId(ctx.vehicleId);
+    if (ctx?.kitTemplateId !== undefined) setSelectedKitTemplateId(ctx.kitTemplateId);
     setModal(next);
   }, []);
 
@@ -315,6 +319,7 @@ export function InventoryShellProvider({
       selectedAlertId,
       setSelectedAlertId,
       selectedVehicleId,
+      selectedKitTemplateId,
       issueRequest,
       openIssue,
       movementItemId,
@@ -366,6 +371,7 @@ export function InventoryShellProvider({
       openGap,
       closeAndGoToTab,
       selectedVehicleId,
+      selectedKitTemplateId,
       issueRequest,
       openIssue,
       movementItemId,

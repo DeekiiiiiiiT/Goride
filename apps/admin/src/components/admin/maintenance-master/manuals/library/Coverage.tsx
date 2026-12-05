@@ -30,8 +30,38 @@ function segStyle(state: string) {
     : { backgroundColor: c };
 }
 
-/** The colour key for the document states, shown on the model page. */
-export function CoverageLegend() {
+export type StatusPick = "all" | "checked" | "reading" | "waiting" | "none";
+
+/**
+ * The colour key for the document states, shown on the model page. Given `onPick`, each state is a tab (with its
+ * count) that shows only the documents in that state; "No document yet" shows only the build years with no book.
+ */
+export function CoverageLegend({ pick, counts, onPick }: { pick?: StatusPick; counts?: Record<StatusPick, number>; onPick?: (p: StatusPick) => void } = {}) {
+  if (onPick) {
+    return (
+      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Status" data-testid="mlib-status-tabs">
+        {(["all", "checked", "reading", "waiting", "none"] as const).map((k) => {
+          const on = k === (pick ?? "all");
+          return (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold ${
+                on ? "border-[#6d4aff] bg-[#6d4aff] text-[#ffffff]" : "border-[#e4e1ee] bg-[#ffffff] text-[#484556] hover:border-[#c4b5fd]"
+              }`}
+              onClick={() => onPick(k)}
+            >
+              {k === "all" ? null : <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: STATE_COLOUR[k] }} />}
+              {k === "all" ? "All" : STATE_WORD[k]}
+              <span className={`text-[12px] font-bold ${on ? "text-[#ffffff]/90" : "text-[#7a7689]"}`}>{counts?.[k] ?? 0}</span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
   return (
     <div className={`flex flex-wrap items-center justify-end gap-4 text-[12px] font-semibold ${SOFT}`} data-testid="mlib-coverage-legend">
       {(["checked", "reading", "waiting", "none"] as const).map((k) => (

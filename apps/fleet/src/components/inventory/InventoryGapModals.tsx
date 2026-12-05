@@ -4,7 +4,6 @@ import {
   GapImportItems,
   GapInventorySettings,
   GapItemEditor,
-  GapKitCompare,
   GapLocationsBins,
   GapOpeningBalances,
   GapRegisterAsset,
@@ -26,7 +25,6 @@ export function InventoryGapModals() {
       {shell.modal === 'locations-bins' ? <GapLocationsBins onClose={close} /> : null}
       {shell.modal === 'register-asset' ? <GapRegisterAsset onClose={close} /> : null}
       {shell.modal === 'snooze-settings' ? <GapSnoozeSettings onClose={close} /> : null}
-      {shell.modal === 'kit-compare' ? <GapKitCompare onClose={close} /> : null}
       {shell.modal === 'driver-report-update' ? (
         <GapDriverReportUpdate reportId={shell.selectedReportId} onClose={close} />
       ) : null}

@@ -3,21 +3,15 @@
  */
 import type { Context } from "npm:hono@4.3.11";
 import {
-  EPHEMERAL_EVIDENCE_BUCKET,
-  LEGACY_DOCS_BUCKET,
   computeDeleteAfter,
-  extractEvidenceUrlsFromRecord,
   isEvidenceTtlEnabled,
   markEvidenceFilesDeleted,
-  parseStoragePathFromUrl,
   R2_PRIVATE_BUCKET_ID,
   removeStoredFiles,
   runEvidenceCleanup,
   scheduleEvidenceDeletion,
   storagePathsFromUrls,
 } from "./evidence_storage.ts";
-
-const FILE_CHUNK = 50;
 
 function cronAuthorized(c: Context): boolean {
   const secret = Deno.env.get("FLEET_CRON_SECRET") || Deno.env.get("RIDES_CRON_SECRET");
@@ -75,12 +69,11 @@ export function registerEvidenceRoutes(
           .gt("delete_after", new Date().toISOString())
           .is("deleted_at", null);
 
-        const { data: bucketList } = await supabase.storage.from(EPHEMERAL_EVIDENCE_BUCKET).list("", { limit: 1 });
         let totalBytes = 0;
         const { data: sizeRows } = await supabase
           .from("evidence_files")
           .select("metadata")
-          .in("bucket_id", [EPHEMERAL_EVIDENCE_BUCKET, R2_PRIVATE_BUCKET_ID])
+          .eq("bucket_id", R2_PRIVATE_BUCKET_ID)
           .is("deleted_at", null)
           .limit(5000);
         for (const row of sizeRows || []) {
@@ -110,7 +103,8 @@ export function registerEvidenceRoutes(
           expiringWithin7Days: expiringWithin7Days ?? 0,
           lastCleanupAt: lastDeleted?.[0]?.deleted_at || null,
           lastCleanupPurged: lastPurged ?? 0,
-          bucketReachable: Array.isArray(bucketList),
+          // Files live in R2 since M7; there is no Supabase bucket to probe.
+          bucketReachable: true,
         });
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : String(e);
@@ -134,95 +128,7 @@ export function registerEvidenceRoutes(
     },
   );
 
-  app.post(
-    "/make-server-37f42386/admin/evidence-storage/audit-legacy",
-    requireAuth(),
-    requirePermission("data.backfill"),
-    async (c: Context) => {
-      try {
-        const { data: objects, error } = await supabase.storage
-          .from(LEGACY_DOCS_BUCKET)
-          .list("driver-docs", { limit: 1000 });
-
-        if (error) throw error;
-
-        const referenced = new Set<string>();
-        const txs = await kv.getByPrefix("transaction:");
-        const fuel = await kv.getByPrefix("fuel_entry:");
-        for (const rec of [...(txs || []), ...(fuel || [])]) {
-          for (const url of extractEvidenceUrlsFromRecord(rec)) {
-            const parsed = parseStoragePathFromUrl(url);
-            if (parsed?.bucket === LEGACY_DOCS_BUCKET) {
-              referenced.add(parsed.path);
-            }
-          }
-        }
-
-        const orphan: string[] = [];
-        const linked: string[] = [];
-        for (const obj of objects || []) {
-          const path = `driver-docs/${obj.name}`;
-          if (referenced.has(path)) linked.push(path);
-          else orphan.push(path);
-        }
-
-        return c.json({
-          success: true,
-          bucket: LEGACY_DOCS_BUCKET,
-          scanned: (objects || []).length,
-          linkedCount: linked.length,
-          orphanCount: orphan.length,
-          orphans: orphan.slice(0, 100),
-        });
-      } catch (e: unknown) {
-        const msg = e instanceof Error ? e.message : String(e);
-        return c.json({ error: msg }, 500);
-      }
-    },
-  );
-
-  app.post(
-    "/make-server-37f42386/admin/evidence-storage/purge-legacy",
-    requireAuth(),
-    requirePermission("data.backfill"),
-    async (c: Context) => {
-      try {
-        const body = await c.req.json().catch(() => ({}));
-        let paths: string[] = Array.isArray(body?.paths) ? body.paths : [];
-        const orphanOnly = body?.orphanOnly !== false;
-
-        if (!paths.length && orphanOnly) {
-          const { data: objects } = await supabase.storage
-            .from(LEGACY_DOCS_BUCKET)
-            .list("driver-docs", { limit: 500 });
-          const referenced = new Set<string>();
-          const txs = await kv.getByPrefix("transaction:");
-          for (const rec of txs || []) {
-            for (const url of extractEvidenceUrlsFromRecord(rec)) {
-              const parsed = parseStoragePathFromUrl(url);
-              if (parsed) referenced.add(parsed.path);
-            }
-          }
-          for (const obj of objects || []) {
-            const path = `driver-docs/${obj.name}`;
-            if (!referenced.has(path)) paths.push(path);
-          }
-        }
-
-        let deleted = 0;
-        for (let i = 0; i < paths.length; i += FILE_CHUNK) {
-          const chunk = paths.slice(i, i + FILE_CHUNK);
-          const { error } = await supabase.storage.from(LEGACY_DOCS_BUCKET).remove(chunk);
-          if (!error) deleted += chunk.length;
-        }
-
-        return c.json({ success: true, deleted, pathsProcessed: paths.length });
-      } catch (e: unknown) {
-        const msg = e instanceof Error ? e.message : String(e);
-        return c.json({ error: msg }, 500);
-      }
-    },
-  );
+  // M7 (3 Dec 2026): the old docs bucket was deleted, so its audit-legacy / purge-legacy routes went too.
 }
 
 export async function applyEvidenceResolution(
@@ -243,17 +149,12 @@ export async function cleanupEphemeralPathsOnDelete(
   urls: string[],
 ): Promise<number> {
   if (!isEvidenceTtlEnabled() || !urls.length) return 0;
-  const ephemeral = storagePathsFromUrls(urls).filter(
-    (p) => p.bucket === EPHEMERAL_EVIDENCE_BUCKET || p.bucket === R2_PRIVATE_BUCKET_ID,
-  );
-  if (!ephemeral.length) return 0;
-  const paths: string[] = [];
-  for (const bucket of [EPHEMERAL_EVIDENCE_BUCKET, R2_PRIVATE_BUCKET_ID]) {
-    const inBucket = ephemeral.filter((p) => p.bucket === bucket).map((p) => p.path);
-    if (!inBucket.length) continue;
-    await removeStoredFiles(supabase, bucket, inBucket);
-    paths.push(...inBucket);
-  }
+  // Only R2 files remain; the old `ephemeral-evidence` bucket was deleted at M7.
+  const paths = storagePathsFromUrls(urls)
+    .filter((p) => p.bucket === R2_PRIVATE_BUCKET_ID)
+    .map((p) => p.path);
+  if (!paths.length) return 0;
+  await removeStoredFiles(supabase, R2_PRIVATE_BUCKET_ID, paths);
   await markEvidenceFilesDeleted(supabase, paths);
   return paths.length;
 }

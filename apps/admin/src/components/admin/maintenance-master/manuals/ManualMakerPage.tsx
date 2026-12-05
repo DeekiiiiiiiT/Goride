@@ -4,9 +4,9 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import type { ModelRef } from "./ManualsTab";
-import { getLibrary, type LibraryModel } from "./manualsApi";
+import { docKindLabel, docTypeOf, getLibrary, type LibraryModel } from "./manualsApi";
 import { CoverageBar } from "./library/Coverage";
-import { coverageOf, docYear, makerColours, statusCounts, type LibDoc } from "./library/libraryModel";
+import { coverageOf, docYear, makerColours, sectionKey, sectionLabel, statusCounts, type LibDoc } from "./library/libraryModel";
 import {
   AlphabetBar,
   BTN_GLASS,
@@ -41,10 +41,16 @@ type Sort = "az" | "versions" | "newest";
 
 export function refOfLibraryModel(m: LibraryModel): ModelRef {
   return {
-    key: `${m.make.toLowerCase()}|${m.model.toLowerCase()}`,
-    name: `${m.make} ${m.model}`,
+    key: sectionKey(m.make, m.model, m.body),
+    name: [m.make, m.model, m.body].filter(Boolean).join(" "),
     platformIds: m.document_platform_ids.length ? m.document_platform_ids : m.main_platform_ids?.length ? m.main_platform_ids : m.platform_ids,
   };
+}
+
+/** "Liteace Van"; a body not recorded is named only beside a sibling body of the same model (BU-ENG-40). */
+export function modelLabelOf(m: LibraryModel, all: LibraryModel[]): string {
+  const sibling = all.some((x) => !(x.model === m.model && (x.body ?? null) === (m.body ?? null)) && x.model === m.model && x.body != null);
+  return sectionLabel({ make: m.make, model: m.model, body: m.body ?? null }, sibling);
 }
 
 /** The library route's documents in the shape the shared helpers read (status, run, key). */
@@ -54,7 +60,7 @@ export function libDocsOf(m: LibraryModel): LibDoc[] {
       ({
         key: d.key,
         title: d.title,
-        docType: d.doc_type === "owners_manual" ? "owners_manual" : "schedule",
+        docType: docTypeOf(d.doc_type),
         market: d.market,
         status: d.status,
         copies: [],
@@ -63,6 +69,11 @@ export function libDocsOf(m: LibraryModel): LibDoc[] {
         run: d.year_from ? { from_year: d.year_from, from_month: d.month_from, to_year: d.year_to, to_month: d.month_to } : null,
         uploadedAt: d.uploaded_at,
         checkedAt: null,
+        // BU-ENG-66: the section route carries the same reading/0-job flag the model list does.
+        stuck: d.stuck === true,
+        // R9-4: the same book-health flag the model list sends (0 = no known problem).
+        problemCount: Number(d.problem_count ?? 0) || 0,
+        hasProblems: Number(d.problem_count ?? 0) > 0,
       }) as LibDoc,
   );
 }
@@ -109,14 +120,14 @@ export function ManualMakerPage({ token, make, canEdit, refreshKey, onLibrary, o
     const needle = q.trim().toLowerCase();
     const list = models.filter(
       (m) =>
-        (!needle || m.model.toLowerCase().includes(needle)) &&
+        (!needle || `${m.model} ${m.body ?? ""}`.toLowerCase().includes(needle)) &&
         (show === "all" || (show === "with" ? m.documents.length > 0 : m.documents.length === 0)) &&
         (!letter || m.model.toUpperCase().startsWith(letter)),
     );
     const by = {
-      az: (a: LibraryModel, b: LibraryModel) => a.model.localeCompare(b.model),
-      versions: (a: LibraryModel, b: LibraryModel) => b.versions - a.versions || a.model.localeCompare(b.model),
-      newest: (a: LibraryModel, b: LibraryModel) => (b.year_from ?? 0) - (a.year_from ?? 0) || a.model.localeCompare(b.model),
+      az: (a: LibraryModel, b: LibraryModel) => a.model.localeCompare(b.model) || String(a.body ?? "").localeCompare(String(b.body ?? "")),
+      versions: (a: LibraryModel, b: LibraryModel) => b.versions - a.versions || a.model.localeCompare(b.model) || String(a.body ?? "").localeCompare(String(b.body ?? "")),
+      newest: (a: LibraryModel, b: LibraryModel) => (b.year_from ?? 0) - (a.year_from ?? 0) || a.model.localeCompare(b.model) || String(a.body ?? "").localeCompare(String(b.body ?? "")),
     }[sort];
     return list.sort(by);
   }, [models, q, show, sort, letter]);
@@ -132,7 +143,7 @@ export function ManualMakerPage({ token, make, canEdit, refreshKey, onLibrary, o
   const letters = new Set(models.map((m) => m.model.charAt(0).toUpperCase()));
 
   const cover = (m: LibraryModel) =>
-    libDocsOf(m).map((d) => ({ make: m.make, model: m.model, kind: d.docType === "owners_manual" ? "Owner's manual" : "Maintenance note", year: docYear(d.title, d.run) }));
+    libDocsOf(m).map((d) => ({ make: m.make, model: [m.model, m.body].filter(Boolean).join(" "), kind: docKindLabel(d.docType), year: docYear(d.title, d.run) }));
 
   return (
     <LibraryCanvas testId="mlib-maker-page">
@@ -260,12 +271,12 @@ export function ManualMakerPage({ token, make, canEdit, refreshKey, onLibrary, o
                 // document over every year (the June 2021 list painted all of the Roomy green).
                 const periods = m.periods?.length ? m.periods : [{ from_year: m.year_from, from_month: null, to_year: m.year_to, to_month: null }];
                 return (
-                  <article key={m.model} className="flex flex-col" data-testid="mm-model-row">
-                    <button type="button" className="flex justify-center py-2" onClick={() => onOpenModel(ref)} aria-label={`Open ${m.make} ${m.model}`}>
+                  <article key={`${m.model}|${m.body ?? ""}`} className="flex flex-col" data-testid="mm-model-row">
+                    <button type="button" className="flex justify-center py-2" onClick={() => onOpenModel(ref)} aria-label={`Open ${modelLabelOf(m, models)}`}>
                       <FannedStack covers={cover(m)} width={140} />
                     </button>
                     <h4 className={`${HEAD} mt-4 text-[17px] font-bold`}>
-                      {m.make} {m.model}
+                      {modelLabelOf(m, models)}
                     </h4>
                     <p className={`text-[13px] ${SOFT}`}>{builtText(m)}</p>
                     {m.year_from ? (
@@ -280,7 +291,7 @@ export function ManualMakerPage({ token, make, canEdit, refreshKey, onLibrary, o
                       {c.stopped + c.rejected ? <Chip tone="slate">{c.stopped + c.rejected} stopped</Chip> : null}
                     </div>
                     <div className="mt-4 flex flex-wrap gap-2">
-                      {waiting ? (
+                      {waiting && waiting.doc_type !== "navigation" ? (
                         <button type="button" className={BTN_MAIN} onClick={() => onOpenCheck(waiting.waiting_ids[0], ref)}>
                           {waiting.doc_type === "owners_manual" ? "Check specs" : "Check numbers"}
                         </button>
@@ -322,17 +333,17 @@ export function ManualMakerPage({ token, make, canEdit, refreshKey, onLibrary, o
                     const linked = m.platform_ids.length > 0;
                     const ref = refOfLibraryModel(m);
                     return (
-                      <article key={m.model} className="flex flex-col items-start" data-testid="mm-model-row">
+                      <article key={`${m.model}|${m.body ?? ""}`} className="flex flex-col items-start" data-testid="mm-model-row">
                         <button
                           type="button"
                           disabled={!linked}
                           className="disabled:cursor-default"
                           onClick={() => onOpenModel(ref)}
-                          aria-label={`Open ${m.make} ${m.model}`}
+                          aria-label={`Open ${modelLabelOf(m, models)}`}
                         >
                           <EmptyCover label={m.model} width={112} />
                         </button>
-                        <p className={`${HEAD} mt-3 text-[15px] font-bold`}>{m.model}</p>
+                        <p className={`${HEAD} mt-3 text-[15px] font-bold`}>{modelLabelOf(m, models)}</p>
                         <p className={`text-[12px] ${SOFT}`}>{builtText(m)}</p>
                         {linked ? (
                           <div className="mt-2 flex flex-wrap items-center gap-1.5">

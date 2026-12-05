@@ -171,3 +171,27 @@ Deno.test("saving a problem writes the master change log", async () => {
   });
   assertEquals(writes.some((row) => row.table === "master_change_log"), true);
 });
+
+Deno.test("2 Dec: a part-number hit is named by its part type, not by its number", () => {
+  const out = rankTermResults("89467-B1040", {
+    components: [],
+    synonyms: [],
+    parts: [{
+      id: "afr",
+      name: "",
+      oem_part_number: "89467-B1040",
+      oem_part_number_norm: "89467B1040",
+      maintenance_component_id: "type-afr",
+    }],
+    partTypes: [{ id: "type-afr", name: "Air fuel ratio sensor", plain_name: "Air fuel ratio sensor" }],
+  });
+  assertEquals(out.hits[0].plainName, "Air fuel ratio sensor");
+  assertEquals(out.hits[0].number, "89467-B1040");
+  // No type on file: the part's own name, then the number as a last resort.
+  const bare = rankTermResults("89467-B1040", {
+    components: [],
+    synonyms: [],
+    parts: [{ id: "afr", name: "", oem_part_number: "89467-B1040", oem_part_number_norm: "89467B1040" }],
+  });
+  assertEquals(bare.hits[0].plainName, "89467-B1040");
+});

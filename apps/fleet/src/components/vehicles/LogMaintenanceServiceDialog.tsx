@@ -192,6 +192,7 @@ import {
   saveFailureReason,
   stockWarningsText,
 } from "./maintenance-logging/log-service/logServiceSave";
+import { SERVICE_EDIT_COPY } from "./maintenance-logging/serviceEdit";
 
 // Step 9: these lived here before the split; other files still import them from this file.
 export { quickJobTypeLabel };
@@ -212,8 +213,11 @@ export function LogMaintenanceServiceDialog({
   fromFoundWork = null,
   startOnPart = null,
   addToInspection = null,
+  editService = null,
 }: LogMaintenanceServiceDialogProps) {
   const addMode = Boolean(addToInspection);
+  /** Edit a finished service: Save changes replaces it (the old one is voided). */
+  const editMode = Boolean(editService);
   // Powertrain job fit (audit PT-1 / PT-7): one answer per open; "off" until the server says otherwise.
   const [jobFit, setJobFit] = useState<JobFitState>({ status: "off" });
   const [jobFitTick, setJobFitTick] = useState(0);
@@ -488,7 +492,7 @@ export function LogMaintenanceServiceDialog({
   }, [open, vehicleId]);
 
   const persistDraft = useCallback(() => {
-    if (!draftUserId || !open || addMode) return;
+    if (!draftUserId || !open || addMode || editMode) return;
     writeLogServiceDraft(draftUserId, vehicleId, {
       version: 1,
       savedAt: new Date().toISOString(),
@@ -576,9 +580,10 @@ export function LogMaintenanceServiceDialog({
     setLineDetailCategories([]);
     setAnomalyAcknowledged(false);
     setOdometerCheck(null);
-    setDiscountAmount(0);
-    setDiscountRowOpen(false);
-    setDiscountInput("");
+    const carriedDiscount = editService?.discount && editService.discount > 0 ? editService.discount : 0;
+    setDiscountAmount(carriedDiscount);
+    setDiscountRowOpen(carriedDiscount > 0);
+    setDiscountInput(carriedDiscount > 0 ? String(carriedDiscount) : "");
     jobItems.reset();
     setPickingItem(null);
     setSaveProblem(null);
@@ -590,7 +595,7 @@ export function LogMaintenanceServiceDialog({
 
     // "Log it now" always starts fresh on step 1 for that job; an unrelated saved draft is left alone.
     const savedDraft =
-      draftUserId && !initialLog?.id && !fromFoundWork && !startOnPart && !addToInspection
+      draftUserId && !initialLog?.id && !fromFoundWork && !startOnPart && !addToInspection && !editService
         ? readLogServiceDraft(draftUserId, vehicleId)
         : null;
     // Only a draft with jobs in it is worth keeping. It reopens on Review (jobs listed,
@@ -727,7 +732,7 @@ export function LogMaintenanceServiceDialog({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset when dialog opens
-  }, [open, vehicleId, defaultOdo, catalogTemplates, initialLog, fromFoundWork, startOnPart]);
+  }, [open, vehicleId, defaultOdo, catalogTemplates, initialLog, fromFoundWork, startOnPart, editService]);
 
   // Load compatible parts when editing a component form
   useEffect(() => {
@@ -1401,9 +1406,9 @@ export function LogMaintenanceServiceDialog({
           setIdempotencyKey(saveKey);
         }
         sentDiscountRef.current = discountAmount;
-        const woRes = await api.createWorkOrder({
+        const woBody = {
           vehicleId,
-          status: "in_progress",
+          status: "in_progress" as const,
           performedAtDate: formMeta.date,
           odometer: odoNum,
           provider: formMeta.provider || null,
@@ -1417,7 +1422,10 @@ export function LogMaintenanceServiceDialog({
           completeNow: true,
           idempotencyKey: saveKey,
           discount: discountAmount > 0 ? discountAmount : 0,
-        });
+        };
+        const woRes = editService
+          ? await api.replaceWorkOrder(editService.workOrderId, woBody)
+          : await api.createWorkOrder(woBody);
         result = {
           ledgerPosted: woRes.ledgerPosted,
           ledgerWarning: woRes.ledgerWarning,
@@ -1445,7 +1453,9 @@ export function LogMaintenanceServiceDialog({
         toast.warning(result.ledgerWarning);
       } else {
         toast.success(
-          result.ledgerPosted
+          editMode
+            ? SERVICE_EDIT_COPY.saved
+            : result.ledgerPosted
             ? "Service saved and posted to Business Finance"
             : "Service log saved",
         );
@@ -2216,6 +2226,7 @@ export function LogMaintenanceServiceDialog({
           onClose={() => onOpenChange(false)}
           onStepClick={handleWizardStepClick}
           mobileSummary={mobileItemsSummary}
+          title={editMode ? SERVICE_EDIT_COPY.title : undefined}
           footer={
             <>
               {/* Stitch powertrain 01 footer: soft red Cancel left; grey Back + black Continue right. */}
@@ -2337,7 +2348,7 @@ export function LogMaintenanceServiceDialog({
                       />
                     ) : (
                     <LogServiceWizardContinueButton
-                      label={LOG_SERVICE_COPY.logServiceLabel}
+                      label={editMode ? SERVICE_EDIT_COPY.save : LOG_SERVICE_COPY.logServiceLabel}
                       disabled={
                         isLoading
                         || lines.length < 1

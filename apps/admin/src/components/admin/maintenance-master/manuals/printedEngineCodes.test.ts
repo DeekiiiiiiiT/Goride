@@ -80,13 +80,14 @@ describe("a printed engine code on the specifications page is never dropped (BU-
     expect(pickBookEngine(filled)).toEqual(["1NZ-FE", "2NZ-FE", "1NZ-FNE"]);
   });
 
-  it("a missed model code is added too, or BU-ENG-17's intersection would narrow the added engine away", () => {
-    // The reader also missed NCP52V, the only car with 1NZ-FNE, so the model-code step alone would keep two.
+  it("a missed model code is added too, and no printed code has to wait for it (BU-ENG-34)", () => {
+    // The reader also missed NCP52V, the only car with 1NZ-FNE. Since BU-ENG-34 the book's printed codes are the
+    // answer whether or not an offered car carries one, so all three settle the row even before the code is added.
     const partial = answer({
       model_codes: ["NCP50V", "NCP51V", "NCP55V", "NCP58G", "NCP59G"],
       engine_codes: ["1NZ-FE", "2NZ-FE"],
     });
-    expect(pickBookEngine({ ...partial, engine_codes: ["1NZ-FE", "2NZ-FE", "1NZ-FNE"] })).toEqual(["1NZ-FE", "2NZ-FE"]);
+    expect(pickBookEngine({ ...partial, engine_codes: ["1NZ-FE", "2NZ-FE", "1NZ-FNE"] })).toEqual(["1NZ-FE", "2NZ-FE", "1NZ-FNE"]);
     const filled = addPrintedCodes(partial, [PROBOX_SPEC]);
     expect(filled.model_codes).toContain("NCP52V");
     expect(filled.engine_codes).toEqual(["1NZ-FE", "2NZ-FE", "1NZ-FNE"]);

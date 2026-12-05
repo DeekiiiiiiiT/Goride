@@ -25,6 +25,37 @@ On 5 Nov the owner cut the extras (purchasing, counts, device tracking). Per-uni
 
 **Under the hood, unchanged:** the movement ledger, item costs and the nightly "all stock numbers add up" check. They already work, and rebuilding money logic isn't part of this.
 
+## 3 Dec 2026 — 3 tabs, car-to-kit picker (Rev 57)
+
+- **Tabs:** Overview · Stock · Vehicle kits. Alerts sit in Overview (Needs action + All alerts), Assets is Stock → Serial-numbered, Movements is the History button. Old `?tab=` links still open.
+- **Added:** "Which kit each car carries" on Vehicle kits (`InKitAssignPanel.tsx`, `GET /kits/vehicles`, `PUT /kits/vehicles/:vehicleId`, `fleet.inv_set_vehicle_kit`); new cars join the `is_default` kit by trigger `vehicles_join_default_kit`; Add item on Stock; blank item code is made from the name (`suggestSku`).
+- **Removed:** Kit compare (`GapKitCompare`), Export Spec (PDF) button, "Assigned to me" in All alerts. The server routes `/kits/compare` and `/kits/spec.pdf` are still there, unused.
+- **Fixed:** phone tabs switch the view and show real cars (no typed-in plates or "1 unit"); "Recently done" date reads "3 Dec, 2:30 PM"; New item has no Archive button.
+- **Server LIVE 3 Dec ~19:55 UTC:** fleet-core deployed from `C:/Roam/Goride-bu25-deploy` (the copy that matched live fleet-core v390) plus only `inventory_controller_extended.ts`. Smoke passed; the panel lists 3 cars (5404LK has no kit).
+- **Deployed but NOT on main:** `supabase/functions/_fleet-server/inventory_controller_extended.ts` (kit routes). A deploy of fleet-core from main undoes it.
+- **SQL LIVE 3 Dec ~20:00 UTC:** owner pasted `docs/inventory_vehicle_kit_assign_LIVE_apply.sql` (migration `20261203194019`, logbook row in). Tested: 5404LK put on "Rideshare car kit" from the panel → 3 rows in `fleet.vehicle_kit`, Overview → Needs action shows "5404LK is missing its whole kit" with Issue kit. The Fleet screens are on the local branch only (not on roamfleet.co).
+
+## 3 Dec 2026 — owner builds and deletes own kits (Rev 58)
+
+- **Why the kit was premade:** "Rideshare car kit" (`RIDESHARE-DEFAULT`) was made by the 1 Nov data move (`fleet.r5_migrate_equipment_and_kits`). Nothing re-creates it (no trigger, no cron).
+- **Built (local):** Edit kit → "Your kits" picker (every kit, main kit marked) replaces the Rideshare/Delivery/Executive buttons; kit name is editable with Save name; Delete kit with an in-page warning (cars on it go to "No kit"; stock and items in cars untouched). The first kit made when there is no main kit becomes the main kit.
+- **Server LIVE 3 Dec ~20:20 UTC** (fleet-core from `C:/Roam/Goride-bu25-deploy` + `inventory_controller_extended.ts` only; not on main). SQL pasted (logbook row in). Tested 3 Dec: made "Test kit" → renamed → Delete warning → deleted; only "Rideshare car kit" (main, 3 cars) remains. Fixed (local): the editor's "Cars on this kit" card and the "move cars" note now list only cars on the picked kit (matched by `kit_code`); checked with a throwaway kit (0 cars) and Rideshare (3). `PATCH /kits/templates/:id` (rename), `DELETE /kits/templates/:id` → `fleet.inv_delete_kit_template` (migration `20261203200804`, paste file `docs/inventory_kit_delete_LIVE_apply.sql`). `POST /kits/templates` sets `is_default` when the org has none.
+
+## 3 Dec 2026 — no premade kits; Create kit → Add item from stock (Rev 59)
+
+- **Owner rule:** there are no kits until the owner makes one. "Rideshare car kit" deleted 3 Dec on the owner's word (0 kits, 0 cars on kits). No Rideshare/Delivery/Executive choice anywhere.
+- **Vehicle kits:** "Your kits" panel (`InKitListPanel.tsx`): Create kit (name only) → kit editor opens on that kit (`shell.selectedKitTemplateId` via `openGap('kit-editor', { kitTemplateId })`); each kit has Open kit; empty state "You have no kits yet". Edit kit button removed; car table and toolbar hidden while no car is on a kit.
+- **Kit editor:** Add item → "Add from your stock" (items not already in the kit, with "N in store"); Save kit saves and makes the list live for every car on the kit at once (no move-cars question); "Kit saved" note; Save as draft button removed.
+- **Fixed:** opening the editor on a kit looped forever (fresh `[]` each render while loading) → `templates`/`catalogItems` memoised.
+- **Server LIVE ~20:55 UTC:** `POST /kits/templates` needs only a name (classification optional, stored null). Same deploy copy, not on main.
+- **Tested:** made Test kit → added Spare Tire → Save kit (v1 production, classification null) → deleted; 0 kits left.
+
+## 3 Dec 2026 — kit editor cleanup (Rev 60)
+
+- **Removed (owner):** "Equipment Lines" heading, its text and badges (incl. the wrong "Total Landed Val" = whole stock value); the "Linked records" section (toll tag / fuel card switches). Saving a kit now sends item lines only.
+- **Version history:** shows only real saved versions ("Version N · In use / Earlier · Saved 3 Dec, 4:10 PM"), or "Not saved yet". Needs server field `saved_versions` (in `loadKitTemplatesEnriched`) — **LIVE 3 Dec ~21:35 UTC** (same deploy copy, not on main). Tested: throwaway kit saved twice → "Version 2 · In use", "Version 1 · Earlier" → deleted; only the owner's "Default Kit" (unsaved, main) remains.
+- **Wording:** Edit kit header; Kit details / Kit name; table Item · How many · Must have? · Where it goes in the car · Remove; up-arrow "Move up" instead of a fake drag handle; Close instead of red Cancel; kit line "N items · on N cars · saved (version N) / not saved yet".
+
 ## Open
 
 **T-01 · The GitHub "Inventory done-tests" step has never passed.** (Found 8 Nov.)

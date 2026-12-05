@@ -13,9 +13,12 @@ export type EverydayStep =
   | "stateError"
   | "stateOffline";
 
+/** How the answer screen lays out: the four brake layouts, or "part" for any other part (no brake wording). */
+export type AnswerVariant = "pads" | "calipers" | "cables" | "shoes" | "part";
+
 export type CaptureState = {
   step: EverydayStep;
-  answerVariant?: "pads" | "calipers" | "cables" | "shoes";
+  answerVariant?: AnswerVariant;
   openAlsoFits?: boolean;
   openTrust?: "verified" | "check";
   searchQuery?: string;

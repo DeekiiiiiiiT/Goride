@@ -8,7 +8,7 @@
 // @cantoo/pdf-lib is a maintained copy of pdf-lib that can unlock a PDF. Many car makers' manuals are "locked"
 // (encrypted with an empty open password): the browser opens them, but plain pdf-lib copied their scrambled bytes
 // as they were, so every page it cut out came out blank (the 2019 Roomy book, 28 Nov 2026: 0 specs from 8 pages).
-import { PDFDocument } from "npm:@cantoo/pdf-lib@2.11.1";
+import { PDFDocument, PDFName, type PDFPage } from "npm:@cantoo/pdf-lib@2.11.1";
 
 /** Upload limit for a manual (step 3 brief): 100 MB. */
 export const MAX_MANUAL_BYTES = 100 * 1024 * 1024;
@@ -47,6 +47,39 @@ export async function countPdfPages(bytes: Uint8Array): Promise<number> {
   return pages;
 }
 
+/**
+ * R8-04: a page that carries an article-thread link (`/B` — every page of a Honda book links to the page before and
+ * after it) or a page annotation (`/Annots`, which can link the same way) drags the whole book into any copy of itself:
+ * pdf-lib copies every page the link names, and with them the book's shared images. One Honda page cut out of a
+ * 459-page book came to 27.9 MB at 297 MB and 10.5 s (docs/manuals-self-running-audit.md §4, R8-04). A page's own
+ * figures are its content stream and its own fonts and pictures; the links say nothing about them, and the page is read
+ * by a machine, so they are dropped before the page is copied.
+ */
+function dropPageLinks(page: PDFPage): void {
+  page.node.delete(PDFName.of("B"));
+  page.node.delete(PDFName.of("Annots"));
+}
+
+/**
+ * Opens a manual ONCE and returns a cutter for its pages. extractPdfPage opens (and unlocks) the whole book for every
+ * page; a pass that cuts many pages from one book uses this instead (Step 6 review R6-03: twenty whole-book opens in
+ * one run went past the edge function's memory/CPU limit).
+ */
+export async function pdfPageCutter(bytes: Uint8Array): Promise<(pageNo: number) => Promise<Uint8Array>> {
+  const doc = await loadPdf(bytes);
+  const total = doc.getPageCount();
+  return async (pageNo: number) => {
+    if (!Number.isInteger(pageNo) || pageNo < 1 || pageNo > total) {
+      throw new PdfProblemError(`This PDF has ${total} pages, so page ${pageNo} cannot be read.`);
+    }
+    const out = await PDFDocument.create();
+    dropPageLinks(doc.getPage(pageNo - 1));
+    const [copied] = await out.copyPages(doc, [pageNo - 1]);
+    out.addPage(copied);
+    return await out.save();
+  };
+}
+
 /** One page as its own one-page PDF. `pageNo` is 1-based, as printed in the manual. */
 export async function extractPdfPage(bytes: Uint8Array, pageNo: number): Promise<Uint8Array> {
   const doc = await loadPdf(bytes);
@@ -55,6 +88,7 @@ export async function extractPdfPage(bytes: Uint8Array, pageNo: number): Promise
     throw new PdfProblemError(`This PDF has ${total} pages, so page ${pageNo} cannot be read.`);
   }
   const out = await PDFDocument.create();
+  dropPageLinks(doc.getPage(pageNo - 1));
   const [copied] = await out.copyPages(doc, [pageNo - 1]);
   out.addPage(copied);
   return await out.save();

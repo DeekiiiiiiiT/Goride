@@ -15,13 +15,15 @@ export type EngineLike = {
 /** The one answer that settles the question without picking an engine. */
 export const EVERY_ENGINE_LABEL = "It covers every engine";
 
-/** 1.8 → "1.8"; 2 → "2.0"; nothing usable → "". */
+/** 1.8 → "1.8"; 2 → "2.0"; 1.196 (the book's 1196 cc) → "1.2"; nothing usable → "". */
 function sizeWord(litres: number | null | undefined): string {
   if (litres == null) return "";
   const n = Number(litres);
   if (!Number.isFinite(n) || n <= 0) return "";
-  const text = String(n);
-  return text.includes(".") ? text : `${text}.0`;
+  // The books print their sizes in cc (`1196cc`, `996cc`) and the catalogue keeps them as litres: one decimal is how a
+  // person says the engine ("1.2 hybrid", "1.0 turbo petrol"), never "1.196".
+  const rounded = Math.round(n * 10) / 10;
+  return rounded % 1 === 0 ? `${rounded}.0` : String(rounded);
 }
 
 /** The engine's plain words: size, turbo, fuel. */

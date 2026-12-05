@@ -70,6 +70,7 @@ function pageJob(pageNo: number): PageJobRow {
     attempts: 0,
     error: null,
     rows_found: null,
+    rows_dropped: null,
     reader: null,
     lease_until: null,
     next_attempt_at: null,
@@ -81,10 +82,10 @@ function pageJob(pageNo: number): PageJobRow {
 class FakeDb implements ManualJobDb {
   rules: Array<{ pageNo: number; rows: DraftRuleRow[] }> = [];
   specs: Array<{ pageNo: number; rows: DraftSpecRow[] }> = [];
-  finished: Array<{ status: string; rows: number | null; reader: string | null }> = [];
+  finished: Array<{ status: string; rows: number | null; rowsDropped: number | null; reader: string | null }> = [];
   versionsAsked = 0;
   familiesAsked: string[][] = [];
-  onlyAsked: Array<{ make?: string | null; model?: string | null } | undefined> = [];
+  onlyAsked: Array<{ make?: string | null; model?: string | null; models?: string[] | null } | undefined> = [];
   private queue: PageJobRow[];
   private manual: ManualRow | null;
 
@@ -103,6 +104,15 @@ class FakeDb implements ManualJobDb {
   async sweepStuck() {
     return 0;
   }
+  async sweepStuckUploads() {
+    return [];
+  }
+  async queuePages() {
+    return 0;
+  }
+  async stopStuckUpload() {
+    return false;
+  }
   async incrementAttempts() {
     return 1;
   }
@@ -114,8 +124,9 @@ class FakeDb implements ManualJobDb {
     rowsFound: number | null,
     _error: string | null,
     reader?: ManualReaderName | null,
+    rowsDropped?: number | null,
   ) {
-    this.finished.push({ status, rows: rowsFound, reader: reader ?? null });
+    this.finished.push({ status, rows: rowsFound, rowsDropped: rowsDropped ?? null, reader: reader ?? null });
   }
   async loadManual() {
     return this.manual;
@@ -128,14 +139,33 @@ class FakeDb implements ManualJobDb {
     this.specs.push({ pageNo, rows });
     return rows.length;
   }
+  /** The book's rows already read (BU-ENG-52 / 56): the pages finished before this one. */
+  async loadSpecRows() {
+    return this.specs.flatMap((page) => page.rows.map((row) => ({ kind: row.kind, key: row.key, appliesTo: row.appliesTo, value: row.value })));
+  }
   async loadCategories() {
     return CATEGORIES;
   }
-  async loadVersions(families: string | string[], only?: { make?: string | null; model?: string | null }) {
+  async loadVersions(families: string | string[], only?: { make?: string | null; model?: string | null; models?: string[] | null }) {
     this.versionsAsked += 1;
     this.onlyAsked.push(only);
     this.familiesAsked.push(Array.isArray(families) ? families : [families]);
     return VERSIONS;
+  }
+  // Step 6 item 3: the worker's heartbeat (this test does not read it).
+  async saveBeat() {}
+  // Step 6 item 4: nothing to measure and nothing to read again in these runs.
+  async listEmptyPagesToMeasure() {
+    return [];
+  }
+  async listEmptyPagesToReread() {
+    return [];
+  }
+  async savePageFigureWords() {
+    return true;
+  }
+  async markPageReread() {
+    return true;
   }
 }
 
@@ -223,6 +253,8 @@ Deno.test("an owner's-manual page writes spec values with their versions, and an
   assertEquals(db.rules[0].rows[0].interval_km, 5000);
 
   assertEquals(db.finished[0].rows, 3);
+  // Nothing was thrown away on that page: a real 0, not "not counted".
+  assertEquals(db.finished[0].rowsDropped, 0);
   assertEquals(db.versionsAsked, 1);
 });
 
@@ -246,4 +278,86 @@ Deno.test("a book fills only its own make and model, never a badge twin in the s
   const db = new FakeDb([1], manualRow({ doc_type: "owners_manual", pages: [1], make: "Toyota", model: "Roomy" }));
   await runMaintenanceManualWorker(deps(db, async () => ({ raw: SPECS_ANSWER, reader: "deepseek" })));
   assertEquals(db.onlyAsked, [{ make: "Toyota", model: "Roomy" }]);
+});
+
+Deno.test("a book printed for two badges reads their cars, and a one-badge book asks exactly as before (BU-ENG-32)", async () => {
+  // The owner's townacevan_201006.pdf: its own name prints both badges, so the read covers the Liteace and the Townace.
+  const db = new FakeDb([1], manualRow({
+    doc_type: "owners_manual",
+    pages: [1],
+    make: "Toyota",
+    model: "Liteace",
+    models: ["Liteace", "Townace"],
+  }));
+  await runMaintenanceManualWorker(deps(db, async () => ({ raw: SPECS_ANSWER, reader: "deepseek" })));
+  assertEquals(db.onlyAsked, [{ make: "Toyota", model: "Liteace", models: ["Liteace", "Townace"] }]);
+
+  // A one-badge book sends no list at all, so its call is byte-for-byte what it was before.
+  const one = new FakeDb([1], manualRow({ doc_type: "owners_manual", pages: [1], make: "Toyota", model: "Townace", models: null }));
+  await runMaintenanceManualWorker(deps(one, async () => ({ raw: SPECS_ANSWER, reader: "deepseek" })));
+  assertEquals(one.onlyAsked, [{ make: "Toyota", model: "Townace" }]);
+});
+
+Deno.test("BU-ENG-58: an owner's-manual page is read with the page above's text as context; page 1 and sheets get none", async () => {
+  // R9-1: the worker cuts the page above itself and hands the one-page PDF to `pageText`; the stub cutter writes the
+  // page number into the bytes, so the test knows exactly which page was sent as context.
+  const asked: number[] = [];
+  const prompts: string[] = [];
+  const pageText = async (pageBytes: Uint8Array) => {
+    asked.push(pageBytes[0] ?? -1);
+    return "8-1. 仕様一覧 エンジンオイル WA-VE、WA-VEX エンジン搭載車 推奨：トヨタ純正モーターオイル SP 0W-16";
+  };
+  const reader = async (input: { prompt: string }) => {
+    prompts.push(input.prompt);
+    return { raw: SPECS_ANSWER, reader: "deepseek" as const };
+  };
+
+  const book = new FakeDb([1, 3], manualRow({ doc_type: "owners_manual" }));
+  await runMaintenanceManualWorker({
+    ...deps(book, reader as never),
+    readPage: reader as never,
+    pageText,
+    openBook: async () => async (pageNo: number) => new Uint8Array([pageNo]),
+  });
+  // Page 1 has no page above; page 3 is sent with page 2's text.
+  assertEquals(asked, [2]);
+  assertEquals(prompts[0].includes("PAGE BEFORE"), false);
+  assertEquals(prompts[1].includes("CONTEXT ONLY — the text printed on page 2"), true);
+  assertEquals(prompts[1].includes("WA-VE、WA-VEX エンジン搭載車 推奨"), true);
+
+  // A maintenance sheet is read exactly as before: no page-above text is cut for it.
+  asked.length = 0;
+  const sheet = new FakeDb([2], manualRow());
+  await runMaintenanceManualWorker({ ...deps(sheet, async () => ({ raw: SHEET_ANSWER, reader: "deepseek" })), pageText });
+  assertEquals(asked, []);
+});
+
+/**
+ * L1 (CR-03): the real case from the live library — a page whose values all name a key Roam has no home for (a brake
+ * fluid *capacity*, "washer refill", …). The reader found three values and stored none; before this change the page
+ * job said `done, rows_found 0`, exactly like a blank index page, and the loss was invisible.
+ */
+const UNKNOWN_KEYS_ANSWER = {
+  specs: [
+    { kind: "fluid", key: "brake_fluid_capacity", value: { value: 0.5, unit: "L" }, applies_to: "1KR-FE" },
+    { kind: "fluid", key: "washer_refill", value: { value: 2.5, unit: "L" } },
+    { kind: "fluid", key: "power_steering_capacity", value: { value: 0.8, unit: "L" } },
+  ],
+  intervals: [],
+};
+
+Deno.test("L1: a page whose values all use unknown keys ends done, rows_found 0, rows_dropped 3", async () => {
+  const db = new FakeDb([1], manualRow({ doc_type: "owners_manual", pages: [1] }));
+  const result = await runMaintenanceManualWorker(
+    deps(db, async () => ({ raw: UNKNOWN_KEYS_ANSWER, reader: "deepseek" })),
+  );
+
+  // The page was read: it is done, not failed, and it wrote nothing.
+  assertEquals(result.pagesRead, 1);
+  assertEquals(result.pagesFailed, 0);
+  assertEquals(db.specs[0].rows.length, 0);
+  assertEquals(db.finished[0].status, "done");
+  assertEquals(db.finished[0].rows, 0);
+  // The three values the reader threw away are counted on the page job, never lost.
+  assertEquals(db.finished[0].rowsDropped, 3);
 });

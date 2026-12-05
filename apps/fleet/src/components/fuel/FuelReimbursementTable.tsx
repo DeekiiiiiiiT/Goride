@@ -751,7 +751,7 @@ export function FuelReimbursementTable({
                 {(splitMismatchTxs.length > 0 || staleAwaitingCount > 0) && onOpenAwaitingStatement ? (
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#ffdad6] px-5 py-4 dark:bg-[#450a0a]">
                         <p className="flex items-center gap-3 text-[17px] font-medium text-[#ba1a1a] dark:text-[#f87171]">
-                            <span className="material-symbols-outlined flex h-8 w-8 items-center justify-center rounded-full bg-white text-[18px]">credit_card_off</span>
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white"><span className="material-symbols-outlined text-[18px] leading-none">credit_card_off</span></span>
                             {[
                                 splitMismatchTxs.length > 0
                                     ? `${splitMismatchTxs.length} card and pump mismatch${splitMismatchTxs.length === 1 ? '' : 'es'} need${splitMismatchTxs.length === 1 ? 's' : ''} a pay decision`
@@ -878,7 +878,7 @@ export function FuelReimbursementTable({
                                     {held ? (
                                         <>
                                             <div className="flex items-center gap-3 rounded-xl bg-[#e0f2fe] p-3.5 text-[15px] text-[#0c4a6e]">
-                                                <span className="material-symbols-outlined flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-200/70 text-[19px] text-sky-800">near_me</span>
+                                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-200/70 text-sky-800"><span className="material-symbols-outlined text-[19px] leading-none">near_me</span></span>
                                                 Roam is checking where this fill was. Approve and reject come back once the station is confirmed.
                                             </div>
                                             <div className="rounded-xl bg-[#fffbeb] p-4">

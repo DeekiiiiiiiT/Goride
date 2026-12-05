@@ -176,6 +176,33 @@ Deno.test("a reading book with page jobs is a finished library book: unfinished 
   assertEquals(reads.length, 2);
 });
 
+Deno.test("a book the 15-minute sweep stopped with no page job is still unfinished: its file may be sent again", async () => {
+  // U1 (CR-07): the sweep turns "reading with no jobs" into "stopped". The owner must still be able to re-upload that
+  // same PDF (upload-url reuses the row), so on-file must not report it as a finished library book.
+  const stopped = { ...BOOK, id: "55555555-5555-4555-8555-555555555555", status: "stopped" };
+  const { client } = fakeDb([stopped], []);
+  const onFile = routes(client).get(ON_FILE_ROUTE);
+  assert(onFile);
+
+  const res = await onFile(ctx("platform_support", { file_sha256: [ON_FILE] }));
+  assertEquals(res.status, 200);
+  const body = (await res.json()) as { items: Array<{ manual: Record<string, unknown> | null }> };
+  assertEquals(body.items[0].manual?.status, "stopped");
+  assertEquals(body.items[0].manual?.unfinished, true);
+});
+
+Deno.test("a stopped book that was really read is a library book, not an unfinished upload", async () => {
+  const stopped = { ...BOOK, id: "66666666-6666-4666-8666-666666666666", status: "stopped" };
+  const { client } = fakeDb([stopped], [{ manual_id: String(stopped.id) }]);
+  const onFile = routes(client).get(ON_FILE_ROUTE);
+  assert(onFile);
+
+  const res = await onFile(ctx("platform_support", { file_sha256: [ON_FILE] }));
+  assertEquals(res.status, 200);
+  const body = (await res.json()) as { items: Array<{ manual: Record<string, unknown> | null }> };
+  assertEquals(body.items[0].manual?.unfinished, false);
+});
+
 Deno.test("20 hashes are allowed; the read is still one query", async () => {  const hashes = Array.from({ length: 20 }, (_, i) => String(i).padStart(64, "0"));
   const { client, reads } = fakeDb([]);
   const onFile = routes(client).get(ON_FILE_ROUTE);

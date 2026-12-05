@@ -35,7 +35,7 @@ export function LIcon({ name, className = "", fill = false }: { name: string; cl
 export function LibraryCanvas({ children, testId }: { children: ReactNode; testId?: string }) {
   return (
     <div
-      className={`relative mt-4 overflow-hidden rounded-[32px] [color-scheme:light] bg-gradient-to-br from-[#f4f1ff] via-[#fcf8ff] to-[#fff4ec] p-6 lg:p-8 ${INK}`}
+      className={`relative mt-4 overflow-clip rounded-[32px] [color-scheme:light] bg-gradient-to-br from-[#f4f1ff] via-[#fcf8ff] to-[#fff4ec] p-6 lg:p-8 ${INK}`}
       data-testid={testId}
     >
       <div className="pointer-events-none absolute -left-24 -top-24 h-[420px] w-[420px] rounded-full bg-[#7c5cff]/[0.14] blur-3xl" />
@@ -89,6 +89,9 @@ export function StatusChip({ status }: { status: LibStatus | string }) {
 }
 
 export function KindChip({ docType }: { docType: string | null | undefined }) {
+  if (docType === "navigation") return <Chip tone="slate" icon="explore">Navigation manual</Chip>;
+  // A file that is not a car manual at all (owner, 4 Dec): its own kind, never drawn as a maintenance note.
+  if (docType === "not_a_manual") return <Chip tone="slate" icon="block">Not a car manual</Chip>;
   return docType === "owners_manual" ? (
     <Chip tone="violet" icon="menu_book">Owner&apos;s manual</Chip>
   ) : (

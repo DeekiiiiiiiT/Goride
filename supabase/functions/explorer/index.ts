@@ -27,7 +27,6 @@ import { registerPriceEngineAdmin } from "./price_engine_admin.ts";
 import { serviceKey } from "../_shared/serviceKey.ts";
 import {
   buildExplorerPhotoKey,
-  EXPLORER_PHOTO_BUCKET,
   EXPLORER_PHOTO_CONTENT_TYPE,
   isExplorerPhotoOnR2,
   isR2ExplorerPhotosEnabled,
@@ -721,12 +720,9 @@ app.post("/pins", async (c) => {
           photoPath = null;
         }
       } else {
-        photoPath = `${placeId}/${crypto.randomUUID()}.jpg`;
-        const { error: uploadError } = await sb.storage.from(EXPLORER_PHOTO_BUCKET).upload(photoPath, photo.bytes, {
-          contentType: "image/jpeg",
-          upsert: false,
-        });
-        if (uploadError) photoPath = null;
+        // The old Supabase bucket was deleted (M7, Dec 2026): no photo without R2.
+        console.warn("[explorer] photo skipped: R2 file storage is not configured");
+        photoPath = null;
       }
     }
     await sb.schema("places").from("place_evidence").insert({
@@ -956,16 +952,13 @@ app.get("/admin/places", async (c) => {
       const payload = (item.payload || {}) as { photoPath?: string };
       let photoUrl: string | null = null;
       if (payload.photoPath) {
-        // New rows hold a roam-private key; older ones a path in the old bucket.
+        // Only roam-private keys can open; the old bucket was deleted (M7, Dec 2026).
         if (isExplorerPhotoOnR2(payload.photoPath)) {
           try {
             photoUrl = await signExplorerPhotoUrl(payload.photoPath, 600);
           } catch {
             photoUrl = null;
           }
-        } else {
-          const signed = await sb.storage.from(EXPLORER_PHOTO_BUCKET).createSignedUrl(payload.photoPath, 600);
-          photoUrl = signed.data?.signedUrl || null;
         }
       }
       return { ...item, payload: { ...payload, photoUrl } };
