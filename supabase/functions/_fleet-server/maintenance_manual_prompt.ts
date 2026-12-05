@@ -71,6 +71,10 @@ export function buildManualPagePrompt(args: {
     '"first_km":<number or null>,"first_months":<number or null>,"confidence":"high"|"medium"|"low"}]}',
     "",
     "Rules:",
+    // Step D (D-1 / W-08): the page is read from its picture, so every table row is answered whole.
+    "- A page that prints a TABLE is read ROW BY ROW from the picture. One printed row is one object, and a number",
+    "  belongs to the row and the column it is printed in. Never move a figure from one row or column to another, and",
+    "  never merge two printed rows.",
     "- EVERY printed replacement row is one object. Read every row of every table on the page that gives a",
     "  replacement interval, including a second replacement table further down the page.",
     "- One object per printed line. When one part is printed on two lines because the remark differs (turbo /",

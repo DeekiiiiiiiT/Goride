@@ -92,3 +92,20 @@ export function isTypedPageText(text: string | null | undefined): boolean {
   const value = String(text ?? "");
   return value.length >= MANUAL_TEXT_MIN_CHARS && /\d/.test(value);
 }
+
+/**
+ * Step D (D-1): does this page print a tyre / capacity / bulb table? A typed page with one is read by DeepSeek from the
+ * PICTURE (the one-page PDF) with this text added as help, because the characters alone lose which number sits in
+ * which row. These are the words those tables print, in the three languages the books use; an ordinary maintenance
+ * interval sheet (which also names oil and coolant) must NOT match, so the words are the table's own headings.
+ */
+const SPEC_TABLE_WORDS =
+  /タイヤ|空気圧|タイヤサイズ|バルブ|電球|ワット|容量|規定量|サービスデータ|バッテリー|\btires?\b|\btyres?\b|wheel|pressure|\bbulbs?\b|\blamps?\b|wattage|capacity|capacities|battery|specifications/i;
+
+export function pageHasSpecTable(text: string | null | undefined): boolean {
+  const value = String(text ?? "");
+  if (!value.trim()) return false;
+  // A table needs its words AND figures: a page that only mentions a tyre in prose is read as text as before.
+  return SPEC_TABLE_WORDS.test(value) && /\d/.test(value);
+}
+

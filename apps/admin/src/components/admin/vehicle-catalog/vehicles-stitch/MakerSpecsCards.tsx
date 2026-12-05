@@ -94,7 +94,10 @@ export function MakerSpecsCards({ token, vehicleCatalogId }: { token: string; ve
                   <td className="font-mono">{[t.size, t.load_speed_index].filter(Boolean).join(" ")}</td>
                   <td className="font-mono">{t.wheel_size ?? "—"}</td>
                   <td className="font-mono">{t.pressure_kpa ? `${t.pressure_kpa} kPa` : "—"}</td>
-                  <td className={MUTED}>{t.position === "spare" ? "—" : t.is_optional ? "Optional" : "Standard"}</td>
+                  {/* Step C (W-04): one size can hold several pressures, each under the book's own words. */}
+                  <td className={MUTED}>
+                    {t.label ? t.label : t.position === "spare" ? "—" : t.is_optional ? "Optional" : "Standard"}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -125,7 +128,7 @@ export function MakerSpecsCards({ token, vehicleCatalogId }: { token: string; ve
                   </p>
                 ) : null}
                 {optionFigures.map((option) => (
-                  <div key={`${option.key}-${option.condition}`}>
+                  <div key={`${option.key}-${option.condition}-${option.printed_label ?? ""}`}>
                     <p className={`text-[13px] ${MUTED}`} data-testid="maker-spec-option">
                       {makerOptionText(option)}
                     </p>
@@ -159,6 +162,8 @@ export function MakerSpecsCards({ token, vehicleCatalogId }: { token: string; ve
                     <li key={b.id} className="flex justify-between gap-2">
                       <span>
                         <span>{b.position_name}</span>
+                        {/* Step C (W-06): one lamp can hold the halogen and the LED figure, each under its own words. */}
+                        {b.label ? <span className="block text-[13px] font-medium">{b.label}</span> : null}
                         {b.printed_name ? <span className={`block text-[13px] ${MUTED}`}>{b.printed_name}</span> : null}
                       </span>
                       <span className="font-mono">

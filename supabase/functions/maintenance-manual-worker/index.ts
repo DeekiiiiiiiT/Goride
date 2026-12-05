@@ -40,8 +40,13 @@ import {
   runMaintenanceManualWorker,
   type ManualBookRun,
 } from "../_fleet-server/maintenance_manual_worker.ts";
-import { runCarMatchQueue } from "../_fleet-server/maintenance_manual_car_match.ts";
+import { runCarMatchQueue, retickDrafts } from "../_fleet-server/maintenance_manual_car_match.ts";
 import { readPageText } from "../_fleet-server/maintenance_manual_text.ts";
+import {
+  runVersionPagePass,
+  VERSION_BOOKS_PER_RUN,
+  type VersionPassResult,
+} from "../_fleet-server/maintenance_manual_versions.ts";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -138,6 +143,62 @@ Deno.serve(async (req) => {
       cars = { error: err instanceof Error ? err.message : String(err) };
     }
 
+    // Step E (E-1): one book's version page, read once. This is what lets Step D's car adder add a 4WD / manual /
+    // turbo version: on live only one book holds version rows, so nothing is added until each book's 型式 page is read.
+    // One book a minute, inside the same 150 s call, behind the same guards and the same spend note. Its own try: a
+    // version page problem never hides the pages' result, and the next minute's run picks the walk up again.
+    let versions: VersionPassResult | { error: string } | null = null;
+    try {
+      const versionBooks = new Map<string, ManualBookRun>();
+      const versionPage = async (manual: DecideManual, pageNo: number): Promise<Uint8Array> => {
+        if (!store) throw new Error("file storage is off");
+        const copy = await cachedPagePdf(store, manual.id, pageNo);
+        if (copy) return copy;
+        return await cutPageFromBook({
+          store,
+          run: manualBookRunOf(versionBooks, manual.id),
+          fileKey: manual.fileKey,
+          pageNo,
+        });
+      };
+      const left = startedAt + 115_000 - Date.now();
+      // Claude review R-E2: the pass can add cars, so it follows the same switch as the decide step (Roam's rule).
+      versions = !settings.auto_approve
+        ? { books: [], books_left: 0, stopped: "switch off" }
+        : left < 25_000
+        ? { books: [], books_left: 0, stopped: "time" }
+        : await runVersionPagePass(
+          {
+            supabase,
+            model: MANUAL_READ_MODEL,
+            readPage: (reader, input) => (reader === "gemini" ? gemini(input) : deepseek(input)),
+            pagePdf: versionPage,
+            pageText: readPageText,
+            checkGuardsFor: (reader) => manualProviderGuards(reader),
+            noteSpend: async (provider, usd) => {
+              const { error } = await supabase.rpc("mm_second_read_spend_add", {
+                p_provider: provider,
+                p_usd: usd,
+                p_pages: 1,
+              });
+              if (error) throw error;
+            },
+            retick: (book) => retickDrafts(supabase, book),
+            now: () => new Date(),
+          },
+          {
+            books: VERSION_BOOKS_PER_RUN,
+            budgetMs: Math.min(45_000, left),
+            startedAt: Date.now(),
+            reader: settings.manual_reader,
+          },
+        );
+      if (versions.books.length) console.log("[maintenance-manual-worker] versions " + JSON.stringify(versions));
+    } catch (err) {
+      console.error("[maintenance-manual-worker] version page pass failed", err);
+      versions = { error: err instanceof Error ? err.message : String(err) };
+    }
+
     // Step 3 (G1 + G7): the decide step. Only when the owner has turned the switch ON. It runs in the same invocation
     // that finished a book's last page, so a book that has just been read is decided at once. Its own try: a decide
     // problem never hides the pages' result, and the next minute's run picks the book up again.
@@ -222,7 +283,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    return json({ success: true, reader: settings.manual_reader, ...result, cars, decide, selfDecide });
+    return json({ success: true, reader: settings.manual_reader, ...result, cars, versions, decide, selfDecide });
   } catch (err) {
     console.error("[maintenance-manual-worker] run failed", err);
     return json({ error: err instanceof Error ? err.message : String(err) }, 500);

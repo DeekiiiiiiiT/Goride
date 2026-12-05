@@ -78,6 +78,7 @@ import { bulbPositionGroupOf, bulbPositionName, bulbPositionOf, printedLampFromN
 import { bestEngineCar, buildMissingVehicle, findMissingVehicles, ruleRemark, type CatalogCar, type MissingVehicle } from "./maintenance_manual_missing.ts";
 import { invalidateCatalogExistenceCache, stampCatalogProvenance } from "./vehicle_catalog_enterprise.ts";
 import { familiesOf, keptNotes, placeBookOf, placeCarsOf, retickDrafts, toSetAsideKind, toSpecVersion } from "./maintenance_manual_car_match.ts";
+import { runVersionPagePass, VERSION_BOOKS_MAX } from "./maintenance_manual_versions.ts";
 import { readScopePreview } from "./maintenance_manual_scope_preview.ts";
 import { bookHealth, problemCountsByManual, type HealthViewRow, type WaitingValue } from "./maintenance_manual_health.ts";
 import { parseBookCarsBody } from "./maintenance_manual_book_cars.ts";
@@ -135,7 +136,7 @@ const DRAFT_COLUMNS =
   "id, manual_id, evidence_page, component_id, task_name, task_code, interval_km, interval_months, severe_interval_km, severe_interval_months, severe_same_as_normal, first_interval_km, first_interval_months, year_from, year_to, status, source_type, confidence, draft_note, verified_at, updated_at";
 
 const SPEC_COLUMNS =
-  "id, manual_id, evidence_page, kind, key, value, applies_to, version_ids, status, confidence, draft_note, reject_reason, set_aside_kind, newer_edition_car_ids, approved_by_rule, approval_reason, approval_run_id, second_read, verified_by, verified_at, created_at, updated_at";
+  "id, manual_id, evidence_page, kind, key, value, applies_to, version_ids, status, confidence, draft_note, reject_reason, set_aside_kind, newer_edition_car_ids, approved_by_rule, approval_reason, approval_run_id, second_read, third_read, verified_by, verified_at, created_at, updated_at";
 
 function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
@@ -2062,13 +2063,13 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
     if (!isUuid(carId)) return c.json({ error: "That car version was not found." }, 404);
     try {
       const [tyres, bulbs, specs, options] = await Promise.all([
-        supabase.from("vehicle_tyre").select("id, position, size, load_speed_index, wheel_size, pressure_kpa, is_optional, manual_id, evidence_page").eq("vehicle_catalog_id", carId).order("is_optional").order("position"),
-        supabase.from("vehicle_bulb").select("id, position, bulb_ref, wattage_w, is_led, grade_note, source_note, manual_id, evidence_page").eq("vehicle_catalog_id", carId).order("position"),
+        supabase.from("vehicle_tyre").select("id, position, size, load_speed_index, wheel_size, pressure_kpa, is_optional, label, manual_id, evidence_page").eq("vehicle_catalog_id", carId).order("is_optional").order("position"),
+        supabase.from("vehicle_bulb").select("id, position, bulb_ref, wattage_w, is_led, grade_note, label, source_note, manual_id, evidence_page").eq("vehicle_catalog_id", carId).order("position"),
         supabase.from("catalog_spec_value").select("spec_key, value, source_note, trust, trust_route").eq("vehicle_catalog_id", carId).eq("trust_route", "maker_document"),
         // C4c-7: the car's option figures (the coolant "with rear heater", the battery "cold climate") sit under the
         // base figure. Written by the one writer with the same trust route as the base values, so they are read the
         // same way. The table has no evidence page (its note is the page's own words), so no printed_page is sent.
-        supabase.from("catalog_spec_value_option").select("spec_key, condition_code, value, source_note").eq("vehicle_catalog_id", carId).eq("trust_route", "maker_document").order("spec_key").order("condition_code"),
+        supabase.from("catalog_spec_value_option").select("spec_key, condition_code, label, value, source_note").eq("vehicle_catalog_id", carId).eq("trust_route", "maker_document").order("spec_key").order("condition_code"),
       ]);
       for (const r of [tyres, bulbs, specs, options]) if (r.error) throw r.error;
 
@@ -2142,6 +2143,9 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
             unit: labelOf.get(key)?.unit ?? null,
             condition,
             condition_name: conditionNameOf.get(condition) ?? condition,
+            // Step C (W-04): the book's own words for this figure ("with rear wiper", "light load"). One item can
+            // hold several; a figure with no label is the item's plain one.
+            printed_label: o.label ?? null,
             value: o.value,
             source_note: o.source_note ?? null,
             outside_range: outsideOf.get(`${key}\u0000${condition}`) === true,
@@ -4844,6 +4848,95 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       });
     } catch (err) {
       console.error("[maintenance-manuals] decide undo failed", err);
+      return c.json({ error: plain(err) }, 500);
+    }
+  });
+
+  // -------------------------------------------------------------------------
+  // 17. Step E (E-1): each book's version page, read once — measured on a few books
+  // -------------------------------------------------------------------------
+  /**
+   * The paced pass the every-minute worker also runs, with a books limit so it can be measured first: 3 books, or one
+   * book by id / make (a Honda Fit 2013-2020 book, a Toyota book). It reads ONLY the version page, saves the version
+   * rows with their page, runs the Step B / D adder and places the book's waiting drafts again, then stamps the book.
+   * The same provider guards and spend note as every other paid page read; nothing is approved here.
+   */
+  route.post("/maintenance-manuals/version-pages/run", requireAuth(), async (c: Context) => {
+    const denied = assertCatalogGovernResponse(c);
+    if (denied) return denied;
+    try {
+      // Claude go-live review: the pass can add cars, so it follows Roam's rule switch here too (as the worker does).
+      const settings = await loadManualSettings();
+      if (!settings.auto_approve) {
+        return c.json({
+          error: "Roam's rule is off. Turn the switch on first: reading the version pages can add cars from the book.",
+          auto_approve: false,
+        }, 400);
+      }
+
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+      const rawAfter = String(body.after ?? "").trim();
+      const after = isUuid(rawAfter) ? rawAfter : null;
+      const manualId = isUuid(String(body.manual_id ?? "").trim()) ? String(body.manual_id).trim() : null;
+      const make = String(body.make ?? "").trim() || null;
+      const books = Math.max(1, Math.min(Number(body.books ?? VERSION_BOOKS_MAX) || VERSION_BOOKS_MAX, VERSION_BOOKS_MAX));
+
+      const decideDeps = decideDepsFor(supabase);
+      const pass = await runVersionPagePass(
+        {
+          supabase,
+          model: decideDeps.model,
+          readPage: decideDeps.readPage,
+          pagePdf: decideDeps.pagePdf,
+          pageText: readPageText,
+          checkGuardsFor: decideDeps.checkGuardsFor,
+          noteSpend: decideDeps.noteSecondReadSpend,
+          retick: (book) => retickDrafts(supabase, book),
+          now: () => new Date(),
+        },
+        { books, make, manualId, after, budgetMs: 100_000 },
+      );
+
+      const bookWord = (n: number) => `${n} book${n === 1 ? "" : "s"}`;
+      const read = pass.books.reduce((n, b) => n + b.pages_read.length, 0);
+      const rows = pass.books.reduce((n, b) => n + b.version_rows, 0);
+      const cars = pass.books.reduce((n, b) => n + b.cars_added, 0);
+      const stopped = pass.stopped === "budget"
+        ? " Roam stopped there: the reader's daily or monthly budget is used up (or its kill switch is on)."
+        : pass.stopped === "time"
+          ? " Roam stopped there: the call ran out of time, so the rest waits for the next call."
+          : "";
+      const message = !pass.books.length
+        ? "Every book's version page has been looked at. Nothing is left to read."
+        : `Read ${bookWord(pass.books.length)} (${read} page${read === 1 ? "" : "s"}): ${rows} version row${rows === 1 ? "" : "s"} found, ${cars} car${cars === 1 ? "" : "s"} added.` +
+          (pass.books_left ? ` ${bookWord(pass.books_left)} still to go.` : " Every book has been looked at.") +
+          stopped;
+      return c.json({ ...pass, message });
+    } catch (err) {
+      console.error("[maintenance-manuals] version page pass failed", err);
+      return c.json({ error: plain(err) }, 500);
+    }
+  });
+
+  // -------------------------------------------------------------------------
+  // 18. Step E (E-2 / W-14): the values whose reads still differ after the third read
+  // -------------------------------------------------------------------------
+  /**
+   * "Hard to read": the waiting values the decide step calls `second_read_disagrees` — every reader's answer is kept
+   * on the row and none agrees. One database call (bounded) decides them with the SAME rule the worker uses; the screen
+   * groups them by book and opens the book's own check screen, where all three reads sit beside the page picture.
+   */
+  route.get("/maintenance-manuals/hard-to-read", requireAuth(), async (c: Context) => {
+    const denied = assertPlatformStaffResponse(c);
+    if (denied) return denied;
+    try {
+      const limit = Math.max(1, Math.min(Number(c.req.query("limit") ?? 120) || 120, 400));
+      const { data, error } = await supabase.rpc("mm_hard_to_read", { p_limit: limit });
+      if (error) throw error;
+      const rows = (Array.isArray(data) ? data : []) as Array<Record<string, unknown>>;
+      return c.json({ count: rows.length, rows });
+    } catch (err) {
+      console.error("[maintenance-manuals] hard-to-read list failed", err);
       return c.json({ error: plain(err) }, 500);
     }
   });

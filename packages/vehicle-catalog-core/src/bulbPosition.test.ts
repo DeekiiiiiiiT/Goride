@@ -87,13 +87,46 @@ describe("bulb position mapping (G9-2)", () => {
   });
 
   it("answers null for a lamp Roam does not know, and never guesses", () => {
-    expect(bulbPosition("Interior", null)).toBeNull();
-    expect(bulbPosition("Exterior", null)).toBeNull();
-    expect(bulbPosition("LED illumination beam", null)).toBeNull();
+    expect(bulbPosition("Masthead lantern XZ", null)).toBeNull();
     expect(bulbPosition("", null)).toBeNull();
     expect(bulbPosition(null, null)).toBeNull();
-    // a group word under a lamp name is not a lamp either
-    expect(bulbPosition("Second seat", null)).toBeNull();
+    // a section word with no lamp in it is not a lamp either
+    expect(bulbPosition("Second row", null)).toBeNull();
+  });
+
+  it("Step C (W-11): every lamp name the live library waited on has its own position", () => {
+    expect(bulbPosition("Interior", null)).toBe("interior_lamp");
+    expect(bulbPosition("Interior LED lamp — 12V (gasoline, LPG)", null)).toBe("interior_lamp");
+    expect(bulbPosition("Exterior", null)).toBe("exterior_lamp");
+    expect(bulbPosition("LED illumination beam", null)).toBe("led_illumination");
+    expect(bulbPosition("Cargo space lamp", null)).toBe("luggage_room_lamp");
+    expect(bulbPosition("Rear lamp", null)).toBe("rear_lamp");
+    expect(bulbPosition("Tailgate guide lamp", null)).toBe("tailgate_guide_lamp");
+    expect(bulbPosition("Tailgate guide lamp — 15X", null)).toBe("tailgate_guide_lamp");
+    expect(bulbPosition("Front emergency flashing indicator lamp", null)).toBe("front_emergency_flasher");
+    expect(bulbPosition("Side emergency flashing indicator lamp", null)).toBe("side_emergency_flasher");
+    expect(bulbPosition("Rear emergency flashing indicator lamp", null)).toBe("rear_emergency_flasher");
+    expect(bulbPosition("Second seat", null)).toBe("second_seat_lamp");
+    expect(bulbPosition("Third seat", null)).toBe("third_seat_lamp");
+    expect(bulbPosition("Rear seat center armrest lamp", null)).toBe("rear_seat_armrest_lamp");
+    expect(bulbPosition("Heater control panel lamp — 24V (diesel)", null)).toBe("heater_control_panel_lamp");
+    expect(bulbPosition("Ornament light", null)).toBe("ornament_illumination");
+  });
+
+  it("Step C (W-06): the lamp's own words pick the position, the words after them never do", () => {
+    // Before, the fitting words were read first, so a fog lamp with a turn signal in its words became a turn signal.
+    expect(bulbPosition("Front fog lamp — with door mirror turn signal", null)).toBe("front_fog");
+    expect(bulbPosition("Front position / clearance lamp — with fog lights", null)).toBe("front_position");
+    expect(bulbPosition("Interior — Deck side lamp right side (with switch)", null)).toBe("deck_side_lamp");
+    expect(bulbPosition("Interior — Rear interior lamp", null)).toBe("rear_interior_lamp");
+    // the beam of the same lamp still picks the beam
+    expect(bulbPosition("Headlamp — LED headlamp, low beam", null)).toBe("headlamp_low_beam");
+    expect(bulbPosition("Headlamp — LED headlamp, high beam", null)).toBe("headlamp_high_beam");
+    expect(bulbPosition("Headlamp — Halogen headlamp", null)).toBe("headlamp_low_high");
+    // one lamp, two versions: the same position, told apart by their labels (mm_spec_label_for in the database)
+    expect(bulbPosition("Headlamp — Halogen headlamp, low beam", null)).toBe(
+      bulbPosition("Headlamp — LED headlamp, low beam", null),
+    );
   });
 
   it("reads the fitting words of a printed name as the note", () => {

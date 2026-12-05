@@ -335,6 +335,8 @@ export type SpecRow = {
   approval_run_id?: string | null;
   /** G7: the other reader's answer for this value, once it has read the page. */
   second_read?: { reader?: string | null; value?: string | null; unit?: string | null; agrees?: boolean; at?: string | null } | null;
+  /** Step D (D-3): the third read's answer, kept beside the second so the screen can show all three. */
+  third_read?: { reader?: string | null; value?: string | null; unit?: string | null; agrees?: boolean; at?: string | null } | null;
   /** Step 4e: the maker prints a figure outside Roam's normal range (information only, never a wait). */
   outside_range?: boolean | null;
   evidence_page: number | null;
@@ -789,7 +791,7 @@ export type CarVerification = {
   status: "verified" | "partly" | "added_from_manual" | "unverified";
   /** How many of the figures a car needs a covering book gives (verified = all of them). */
   coverage?: { have: number; need: number; missing: string[] };
-  manuals: Array<{ id: string; title: string; checked_at: string | null }>;
+  manuals: Array<{ id: string; title: string; checked_at: string | null; page?: number | null }>;
   fields: Array<{ kind: string; key: string; manual_id: string; title: string; printed_page: number | null }>;
   /** How many approved rules from a maker's maintenance note this car gets. */
   note_rules?: number;
@@ -920,6 +922,103 @@ export function patchSpec(token: string, specId: string, body: Record<string, un
 }
 
 /* ----------------------------------------------------------------------------------------------------------------
+ * Step E (E-1 / E-2): the book's version page, and the values whose reads still differ (W-14)
+ * -------------------------------------------------------------------------------------------------------------- */
+
+/** One book the version-page pass looked at: what it read and what came of it. */
+export type VersionPageBookResult = {
+  manual_id: string;
+  title: string;
+  /** Pages whose own text was measured (free, no model call) before any page was read. */
+  pages_probed: number;
+  /** The pages actually read for version rows. */
+  pages_read: number[];
+  /** Version rows this book's read left on it (0 = the book prints no version table). */
+  version_rows: number;
+  /** Cars the Step B / D adder added from those rows ("added from book, page N"). */
+  cars_added: number;
+  /** Waiting values the re-place pass moved. */
+  drafts_placed: number;
+  found: boolean;
+  stamp: "stamped" | "not_stamped";
+  note: string | null;
+};
+
+export type VersionPageAnswer = {
+  books: VersionPageBookResult[];
+  books_left: number;
+  stopped: string | null;
+  message?: string;
+};
+
+/**
+ * Step E (E-1): read the version pages of the next books — a few a call, never the whole library. `books` is the
+ * measure-first limit (3); `manual_id` or `make` names one book on purpose.
+ */
+export function runVersionPages(
+  token: string,
+  body: { books?: number; manual_id?: string | null; make?: string | null; after?: string | null } = {},
+): Promise<VersionPageAnswer> {
+  return call(token, "/maintenance-manuals/version-pages/run", { method: "POST", body: JSON.stringify(body) });
+}
+
+/** One waiting value whose reads all disagree, with every answer kept (E-2 / W-14). */
+export type HardToReadRow = {
+  spec_row_id: string;
+  manual_id: string;
+  /** The book's model family, so the row can open the book's own check screen. */
+  platform_id: string;
+  title: string;
+  make: string | null;
+  model: string | null;
+  market: string | null;
+  kind: string;
+  spec_key: string;
+  value_text: string;
+  reason: string | null;
+  evidence_page: number | null;
+  second_read: { reader?: string | null; value?: string | null; unit?: string | null; agrees?: boolean; at?: string | null } | null;
+  third_read: { reader?: string | null; value?: string | null; unit?: string | null; agrees?: boolean; at?: string | null } | null;
+};
+
+/** "Hard to read": the values where every reader's answer differs, so only a person can settle them. */
+export function getHardToRead(token: string, limit = 120): Promise<{ count: number; rows: HardToReadRow[] }> {
+  return call(token, `/maintenance-manuals/hard-to-read?limit=${limit}`);
+}
+
+/** The rows grouped by the book they are in, the book with the most first — what the "Hard to read" list shows. */
+export type HardToReadBook = {
+  manual_id: string;
+  platform_id: string;
+  title: string;
+  make: string | null;
+  model: string | null;
+  market: string | null;
+  rows: HardToReadRow[];
+};
+
+export function groupHardToRead(rows: HardToReadRow[]): HardToReadBook[] {
+  const byBook = new Map<string, HardToReadBook>();
+  for (const row of rows) {
+    const book = byBook.get(row.manual_id);
+    if (book) {
+      book.rows.push(row);
+      continue;
+    }
+    byBook.set(row.manual_id, {
+      manual_id: row.manual_id,
+      platform_id: row.platform_id,
+      title: row.title,
+      make: row.make,
+      model: row.model,
+      market: row.market,
+      rows: [row],
+    });
+  }
+  return [...byBook.values()].sort((a, b) => b.rows.length - a.rows.length || a.title.localeCompare(b.title));
+}
+
+/* ----------------------------------------------------------------------------------------------------------------
  * Step 3 - the decide step (G1 + G7): the switch, the dry run, the walk and the undo
  * -------------------------------------------------------------------------------------------------------------- */
 
@@ -940,6 +1039,7 @@ export const DECIDE_REASON_LABELS: Record<string, string> = {
   newer_edition: "a newer edition covers the car",
   second_read_disagrees: "the second read disagrees",
   needs_second_read: "needs a second read",
+  needs_third_read: "needs a third read",
   not_sure: "stored as unsure",
   no_car: "no car proved",
   waits_note: "the note says a person must choose",
@@ -965,6 +1065,8 @@ export type DecideDryRun = {
   /** Step 4e: approved because the other reader read the same page the same way. */
   secondReadApproved: number;
   needsSecondRead: number;
+  /** Step D (D-3): values whose two readers did not agree, so the page must be read a third time. */
+  needsThirdRead?: number;
   /** Step 4e: pages a second read would have to read, and about what that costs (an estimate). */
   pagesNeedingRead: number;
   estimatedCostUsd: number;
@@ -1168,7 +1270,7 @@ export function rejectSpec(token: string, specId: string, reason: string, kind: 
 }
 
 export type VehicleMakerSpecs = {
-  tyres: Array<{ id: string; position: string; size: string; load_speed_index: string | null; wheel_size: string | null; pressure_kpa: number | null; is_optional: boolean; printed_page: number | null }>;
+  tyres: Array<{ id: string; position: string; size: string; load_speed_index: string | null; wheel_size: string | null; pressure_kpa: number | null; is_optional: boolean; /** Step C (W-04): the book's own words for this figure. */ label: string | null; printed_page: number | null }>;
   /**
    * Step 4b / G9-6: `position` is the fixed lamp list's code; the server adds the list's name, the group it is shown
    * under (outside front / side / rear, inside) and the words the page printed (null for a row written before the list).
@@ -1185,6 +1287,8 @@ export type VehicleMakerSpecs = {
     is_led: boolean;
     grade_note: string | null;
     group_note: string | null;
+    /** Step C (W-06): the book's own words for this bulb of the lamp ("Halogen headlamp", "LED headlamp"). */
+    label: string | null;
     source_note?: string | null;
     printed_page: number | null;
   }>;
@@ -1208,6 +1312,8 @@ export type VehicleMakerSpecs = {
     unit: string | null;
     condition: string;
     condition_name: string;
+    /** Step C (W-04): the book's own words for this figure; null = the item's plain figure. */
+    printed_label: string | null;
     value: unknown;
     source_note: string | null;
     /** Step 4e: the maker prints this option figure outside Roam's normal range (information only). */
@@ -1222,12 +1328,16 @@ export type VehicleMakerSpecs = {
 export const OUTSIDE_RANGE_NOTE = "Outside Roam's normal range — the maker's book prints it";
 
 /** "7.2 L — Cold climate specification": an option figure as the car page shows it under its base figure (C4c-7). */
-export function makerOptionText(option: Pick<VehicleMakerSpecs["options"][number], "value" | "unit" | "condition_name">): string {
+export function makerOptionText(option: Pick<VehicleMakerSpecs["options"][number], "value" | "unit" | "condition_name" | "printed_label">): string {
   const raw = typeof option.value === "object" && option.value !== null ? (option.value as Record<string, unknown>) : null;
   const text = String(raw ? (raw.value ?? raw.text ?? "") : (option.value ?? "")).trim();
   const unit = String(option.unit ?? "").trim();
   // The reader keeps the number and its unit apart ("7.2" + "L"); a value that already carries the unit keeps it once.
   const figure = text && unit && !text.endsWith(unit) ? `${text} ${unit}` : text;
+  // Step C (W-04): the book's own words for the figure are its label, so the two figures of one item are told apart
+  // ("2.3 L — with rear wiper" beside "1.5 L — without rear wiper").
+  const printedLabel = String(option.printed_label ?? "").trim();
+  if (printedLabel) return `${figure} — ${printedLabel}`;
   return `${figure} — ${option.condition_name}`;
 }
 

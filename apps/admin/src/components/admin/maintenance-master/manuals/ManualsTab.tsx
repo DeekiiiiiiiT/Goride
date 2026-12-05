@@ -13,8 +13,9 @@ import { CheckNumbersPage } from "./CheckNumbersPage";
 import { ManualDocumentPage } from "./ManualDocumentPage";
 import { ManualMakerPage } from "./ManualMakerPage";
 import { ManualModelPage, fitsText } from "./ManualModelPage";
-import { docKindLabel, decideReasonLabel, decideRunName, getDecideDryRun, getDecideRuns, getDecideSettings, getLibrary, listModelFamilies, replaceAllDrafts, runDecideBatch, runSecondReadBatch, saveDecideCount, setDecideSettings, undoDecideRun, type DecideDryRun, type DecideRunRow, type LibraryResponse, type ModelFamilyRow } from "./manualsApi";
+import { docKindLabel, decideReasonLabel, decideRunName, getDecideDryRun, getDecideRuns, getDecideSettings, getLibrary, listModelFamilies, replaceAllDrafts, runDecideBatch, runSecondReadBatch, runVersionPages, saveDecideCount, setDecideSettings, undoDecideRun, type DecideDryRun, type DecideRunRow, type LibraryResponse, type ModelFamilyRow } from "./manualsApi";
 import { ManualsHealthCard } from "./ManualsHealthCard";
+import { HardToReadList } from "./HardToReadList";
 import { setAsideLine } from "./setAsideText";
 import { doneText, failedText, progressText, replaceEveryBook, type ReplaceRun } from "./replaceDraftsProgress";
 import { dateText } from "./manualsUi";
@@ -139,10 +140,14 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
   const [refreshKey, setRefreshKey] = useState(0);
   /** BU-ENG-74: the Manuals home's "Check every model" panel is open. */
   const [checkAll, setCheckAll] = useState(false);
+  /** Step E (E-2 / W-14): the "Hard to read" list is open. */
+  const [hardToRead, setHardToRead] = useState(false);
   // After a bulk upload: "4 documents added. Roam is reading them now." (S7), until the owner closes it.
   const [added, setAdded] = useState(0);
   /** S1-S5 "Re-check every book's cars": the walk's progress, shown in place (never a pop-up). */
   const [replace, setReplace] = useState<{ busy: boolean; text: string }>({ busy: false, text: "" });
+  /** Step E (E-1): the version-page pass's progress and per-book result, shown in place (never a pop-up). */
+  const [versionPages, setVersionPages] = useState<{ busy: boolean; text: string }>({ busy: false, text: "" });
   /** 5 Dec tidy-up: Roam's rule and the book tools sit behind one button each, so the library comes first. */
   const [ruleOpen, setRuleOpen] = useState(false);
   const [ruleHowOpen, setRuleHowOpen] = useState(false);
@@ -264,6 +269,24 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
   };
 
   /**
+   * Step E (E-1): read the version pages of the next few books. This is what lets Step D's car adder add a 4WD / manual /
+   * turbo version: on live only one book holds version rows, so nothing is added until each book's 型式 page is read.
+   * It is paced (a few books a call, never the whole library), costs the same as any other paid page read, and shows
+   * per book what it read and what came of it.
+   */
+  const readVersionPages = async () => {
+    if (versionPages.busy) return;
+    setVersionPages({ busy: true, text: "Reading the books' version pages…" });
+    try {
+      const answer = await runVersionPages(token, { books: 3 });
+      setVersionPages({ busy: false, text: answer.message ?? "" });
+      setRefreshKey((k) => k + 1);
+    } catch (e: unknown) {
+      setVersionPages({ busy: false, text: e instanceof Error ? e.message : "That didn't work. Please try again." });
+    }
+  };
+
+  /**
    * Step 3 - the decide step (G1 + G7). The switch and the dry run are read from the server; the dry run is the same
    * question the write path asks, counted only, so it never writes and never pays for a second read. The walk takes
    * the waiting values in batches (like "Re-check every book's cars") and shows its progress in place.
@@ -302,7 +325,9 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
           secondBook: (prev?.secondBook ?? 0) + part.secondBook,
           catalogue: (prev?.catalogue ?? 0) + part.catalogue,
           secondReadApproved: (prev?.secondReadApproved ?? 0) + part.secondReadApproved,
-          needsSecondRead: (prev?.needsSecondRead ?? 0) + part.needsSecondRead,
+          // Step D (D-3): a value waiting for its third read is a read of the page too, so it counts on the same line.
+          needsSecondRead: (prev?.needsSecondRead ?? 0) + part.needsSecondRead + (part.needsThirdRead ?? 0),
+          needsThirdRead: (prev?.needsThirdRead ?? 0) + (part.needsThirdRead ?? 0),
           // The pages behind those reads are counted per call; adding them up can only overstate the estimate, never
           // understate it, which is the safe way round for a cost shown to a person.
           pagesNeedingRead: (prev?.pagesNeedingRead ?? 0) + part.pagesNeedingRead,
@@ -1242,6 +1267,25 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
               <LIcon name="report_problem" className="text-[18px]" />
               Has problems{problems ? ` ${problems}` : ""}
             </button>
+            {/* Step E (E-2 / W-14): the values every read of the page still disagrees on, grouped by book. */}
+            <button
+              type="button"
+              aria-pressed={hardToRead}
+              data-testid="mm-hard-to-read-open"
+              title="Values the page was read three times for, and the answers still differ: only a person can settle them"
+              className={`flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition ${
+                hardToRead
+                  ? "bg-gradient-to-r from-[#b45309] to-[#f59e0b] text-[#ffffff] shadow-[0_6px_16px_-4px_rgba(180,83,9,0.5)]"
+                  : "bg-[#ffffff]/80 text-[#484556] hover:bg-[#ffffff]"
+              }`}
+              onClick={() => {
+                setHardToRead((on) => !on);
+                setCheckAll(false);
+              }}
+            >
+              <LIcon name="visibility_off" className="text-[18px]" />
+              Hard to read
+            </button>
           </div>
           {canEdit ? (
             <div className="relative flex flex-wrap gap-2">
@@ -1302,6 +1346,29 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
                       <span className={`block text-[12px] ${SOFT}`}>Place every book&apos;s values again by today&apos;s rule</span>
                     </span>
                   </button>
+                  {canApprove && decide.on ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={TOOL_ITEM}
+                      disabled={versionPages.busy}
+                      onClick={() => {
+                        setToolsOpen(false);
+                        void readVersionPages();
+                      }}
+                      data-testid="mm-version-pages-run"
+                    >
+                      <LIcon name="rule" className="text-[18px] text-[#6d4aff]" />
+                      <span>
+                        <span className="block font-semibold">
+                          {versionPages.busy ? "Reading version pages…" : "Read the books' version pages"}
+                        </span>
+                        <span className={`block text-[12px] ${SOFT}`}>
+                          A few books a call, so a 4WD / manual car can be added from the book&apos;s own table
+                        </span>
+                      </span>
+                    </button>
+                  ) : null}
                   {canApprove && decide.on ? (
                     <button
                       type="button"
@@ -1387,15 +1454,48 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
         </p>
       ) : null}
 
+      {/* Step E (E-1): what the version-page pass read and what came of it, book by book. */}
+      {versionPages.text ? (
+        <p
+          className="rounded-2xl bg-[#f6f2ff] px-4 py-3 text-[13px] text-[#484556]"
+          role="status"
+          aria-live="polite"
+          data-testid="mm-version-pages-result"
+        >
+          {versionPages.text}
+        </p>
+      ) : null}
+
       {checkAll && canEdit ? (
         <CheckEveryModel token={token} models={allModels} onOpen={(m, check) => setView({ kind: "model", model: modelRefOf(m), bookCars: check })} />
+      ) : null}
+
+      {/* Step E (E-2 / W-14): "Hard to read" — the values whose reads still differ, grouped by book. Opening one goes
+          to that book's own check screen (the same row view), with every read beside the page picture. */}
+      {hardToRead ? (
+        <HardToReadList
+          token={token}
+          onClose={() => setHardToRead(false)}
+          onOpenBook={(book) => {
+            setHardToRead(false);
+            // The book's own family comes with the row, so the check screen opens even when this library page has not
+            // loaded that model yet. Its name is the one the row printed (the book's title as a last resort).
+            const name = [book.make, book.model].filter(Boolean).join(" ") || book.title;
+            setView({
+              kind: "check",
+              model: { key: book.manual_id, name, platformIds: book.platform_id ? [book.platform_id] : [] },
+              manualId: book.manual_id,
+              back: { kind: "list" },
+            });
+          }}
+        />
       ) : null}
 
       {error ? <p className="rounded-2xl bg-[#fff3d6] px-4 py-3 text-[14px] text-[#b45309]">{error}</p> : null}
       {loading ? <p className={`text-[14px] ${SOFT}`}>Loading the library…</p> : null}
 
       {/* Search: makers and models */}
-      {!loading && query && !(checkAll && canEdit) ? (
+      {!loading && !hardToRead && query && !(checkAll && canEdit) ? (
         <section className="space-y-6" data-testid="mlib-search">
           <p className={`flex items-center gap-2 text-[15px] ${SOFT}`}>
             <span className="h-2 w-2 rounded-full bg-[#6d4aff]" />
@@ -1483,7 +1583,7 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
       ) : null}
 
       {/* Status lists: documents to act on, grouped by maker — and R9-4's "Has problems" list */}
-      {!loading && !query && showingList && !(checkAll && canEdit) ? (
+      {!loading && !hardToRead && !query && showingList && !(checkAll && canEdit) ? (
         <section className="space-y-6" data-testid="mlib-status-list">
           <div>
             <h2 className={`${HEAD} text-[40px] font-extrabold tracking-tight`}>
@@ -1534,7 +1634,7 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
       ) : null}
 
       {/* The whole library: every maker */}
-      {!loading && !query && !showingList && !(checkAll && canEdit) ? (
+      {!loading && !hardToRead && !query && !showingList && !(checkAll && canEdit) ? (
         library ? (
           <section className="space-y-5" data-testid="mlib-makers">
             <AlphabetBar letters={makerLetters} active={letter} onPick={setLetter} />

@@ -1,7 +1,7 @@
 {
   "slug": "fleet-ops",
-  "generatedAt": "2026-12-05T06:12:38.125Z",
-  "routeCount": 210,
+  "generatedAt": "2026-12-05T18:39:49.609Z",
+  "routeCount": 212,
   "routes": [
     "DELETE ${ADMIN_CAT}/:id",
     "DELETE ${ADMIN}/:id",
@@ -72,6 +72,7 @@
     "GET /maintenance-manuals/decide/dry-run",
     "GET /maintenance-manuals/decide/runs",
     "GET /maintenance-manuals/decide/settings",
+    "GET /maintenance-manuals/hard-to-read",
     "GET /maintenance-manuals/health",
     "GET /maintenance-manuals/library",
     "GET /maintenance-manuals/schedule/:carId",
@@ -185,6 +186,7 @@
     "POST /maintenance-manuals/replace-all-drafts",
     "POST /maintenance-manuals/scope-preview",
     "POST /maintenance-manuals/upload-url",
+    "POST /maintenance-manuals/version-pages/run",
     "POST /maintenance-planned-jobs",
     "POST /maintenance-requests",
     "POST /maintenance-schedule/:vehicleId/bootstrap",

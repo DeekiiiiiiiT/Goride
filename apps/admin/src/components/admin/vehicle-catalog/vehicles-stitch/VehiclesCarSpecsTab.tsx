@@ -240,7 +240,7 @@ export function VehiclesCarSpecsTab({ car, specKeys, specs, onAddSpec, onEditSpe
                         </span>
                       ) : null}
                       {(optionsOf.get(r.key) ?? []).map((option) => (
-                        <span key={`${option.key}-${option.condition}`} className="flex flex-col items-start gap-0.5">
+                        <span key={`${option.key}-${option.condition}-${option.printed_label ?? ""}`} className="flex flex-col items-start gap-0.5">
                           <span className={`text-[12px] ${D_MUTED}`} data-testid="spec-option">
                             {makerOptionText(option)}
                           </span>
@@ -313,7 +313,7 @@ export function VehiclesCarSpecsTab({ car, specKeys, specs, onAddSpec, onEditSpe
               <div key={key} className="flex flex-col gap-1" data-testid="spec-other-option-key">
                 <dt className={`text-[14px] font-semibold ${D_TXT}`}>{options[0]?.label || plainKey(key)}</dt>
                 {options.map((option) => (
-                  <dd key={`${option.key}-${option.condition}`} className={`text-[13px] ${D_MONO} ${D_TXT}`} data-testid="spec-option">
+                  <dd key={`${option.key}-${option.condition}-${option.printed_label ?? ""}`} className={`text-[13px] ${D_MONO} ${D_TXT}`} data-testid="spec-option">
                     {makerOptionText(option)}
                   </dd>
                 ))}

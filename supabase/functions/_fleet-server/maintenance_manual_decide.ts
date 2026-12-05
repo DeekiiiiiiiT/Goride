@@ -21,6 +21,14 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { checkProviderGuards, ProviderBlockedError } from "./api_usage_logger.ts";
 import { manualPageReadCostUSD } from "./api_pricing.ts";
 import { bulbPosition } from "./bulb_position.ts";
+import {
+  bulbValuesAgree,
+  conditionRemark,
+  fluidValuesAgree,
+  labelText,
+  specLabelFor,
+  tyreSizeText,
+} from "./maintenance_manual_item.ts";
 import { proveCarsFromBook } from "./maintenance_manual_cars.ts";
 import type { ManualReaderName } from "./maintenance_manual_settings.ts";
 import {
@@ -89,10 +97,16 @@ export type DecideRow = {
   spec_key: string;
   value_text: string;
   evidence_page: number;
-  verdict: "approve" | "wait" | "second_read";
+  verdict: "approve" | "wait" | "second_read" | "third_read";
   test: string | null;
   code: string | null;
   needs_second_read: boolean;
+  /** Step D (D-3): this value is waiting for its THIRD read (the two readers did not agree). */
+  needs_third_read?: boolean;
+  /** Step D (D-2): the item's own label and printed remark, so a second / third read compares the same item only. */
+  spec_label?: string | null;
+  applies_note?: string | null;
+  tyre_size?: string | null;
   /** Step 5c item 1: this value is decided already (an older edition, or the same lamp printed twice). */
   set_aside: boolean;
   /** Step 5c items 1-2: 'newer_edition' | 'duplicate' | null — the fixed type the screens count. */
@@ -110,6 +124,8 @@ export type DecideDeps = {
     prompt: string;
     pdfBytes: Uint8Array;
     pageNo: number;
+    /** Step D (D-3): the third read is the page's PICTURE. */
+    picture?: boolean;
   }) => Promise<unknown>;
   /** The one-page PDF of a stored book (the callers cut it out of the R2 file; tests pass bytes). */
   pagePdf: (manual: DecideManual, pageNo: number) => Promise<Uint8Array>;
@@ -253,29 +269,60 @@ export function manualProviderGuards(reader: ManualReaderName): Promise<void> {
 }
 
 /**
- * What the other reader answered for this figure on this page. Same kind, same resolved key and the same value core
- * = agrees. A different value is kept (the screen must show both numbers); a page that prints nothing for the figure
- * answers null.
+ * What the other reader answered for THIS item on this page. Step D (D-2) makes the comparison like with like:
+ *   - the same resolved key;
+ *   - the same label and the same printed remark, read with the Step C helpers (`mm_spec_label_for` /
+ *     `mm_condition_remark`), never the raw text;
+ *   - for a tyre, the SAME size. A row for another size in the same table (205/60R15 next to 195/65R15) is not "the
+ *     other answer"; the base battery row is not the row for the version with the door-mirror turn signal.
+ *
+ * The value is compared after the one normaliser its kind has: a bulb by reference + watts ("55/60" = "60/55"), a
+ * fluid by type word + product code (D-4), a tyre by size + pressure, everything else by its core.
+ *
+ * Null means the other reader printed no row for this item at all ("not found", D-2) — never a disagreement.
  */
 export function secondReadMatch(
   rows: ParsedSpecRow[],
   kind: string,
   specKey: string,
   valueText: string,
+  identity: { spec_label?: string | null; applies_note?: string | null; tyre_size?: string | null } = {},
 ): { value: string; unit: string | null; agrees: boolean } | null {
-  const wanted = decideCore(kind, specKey, valueText);
+  const wantedCore = decideCore(kind, specKey, valueText);
+  // The row's own size, as a size only: the stored size may have been printed with its load index ("195/65R15 91H").
+  const wantedSize = (tyreSizeText(valueText) ?? tyreSizeText(identity.tyre_size) ?? "").toUpperCase();
+  const sameText = (a: string | null | undefined, b: string | null | undefined) => labelText(a) === labelText(b);
   let different: { value: string; unit: string | null; agrees: boolean } | null = null;
+
   for (const row of rows) {
     if (row.kind !== kind) continue;
     // R4e-04: the database keys a bulb by its position code ("rear_turn_signal"), not by the printed lamp name, so the
-    // other reader's lamp name is mapped the same way before it is compared (it never matched before).
+    // other reader's lamp name is mapped the same way before it is compared.
     const key = row.kind === "bulb"
       ? (bulbPosition(row.key, row.appliesTo) ?? row.key)
       : specKeyFor(row.kind, row.key, row.appliesTo).key;
     if (key !== specKey) continue;
+
     const text = decideValueText(row.kind, row.value);
+
+    // D-2 tyres: another size's row is a different item, not a different answer.
+    if (kind === "tyre") {
+      const size = tyreSizeText(text);
+      if (!size || !wantedSize || size !== wantedSize) continue;
+    }
+
+    // D-2 (Step C): the same item's label and printed remark. "with door mirror turn signal" is not the base row.
+    if (!sameText(specLabelFor(row.kind, row.key, row.appliesTo, row.value), identity.spec_label)) continue;
+    if (!sameText(conditionRemark(row.kind, row.appliesTo, row.value), identity.applies_note)) continue;
+
     const unit = row.kind === "tyre" ? "kPa" : String((row.value as Record<string, unknown>)?.unit ?? "").trim() || null;
-    const same = kind === "tyre" ? tyresAgree(valueText, text) : decideCore(kind, specKey, text) === wanted;
+    const same = kind === "tyre"
+      ? tyresAgree(valueText, text)
+      : kind === "bulb"
+      ? bulbValuesAgree(valueText, text)
+      : kind === "fluid"
+      ? decideCore(kind, specKey, text) === wantedCore || fluidValuesAgree(valueText, text, specKey)
+      : decideCore(kind, specKey, text) === wantedCore;
     if (same) return { value: text, unit, agrees: true };
     if (!different) different = { value: text, unit, agrees: false };
   }
@@ -296,23 +343,30 @@ async function rpc<T>(supabase: SupabaseClient, name: string, args: Record<strin
  * The second read (G7)
  * -------------------------------------------------------------------------------------------------------------- */
 
-type PageGroup = { manualId: string; pageNo: number; rows: DecideRow[] };
+type PageGroup = { manualId: string; pageNo: number; rows: DecideRow[]; read: "second" | "third" };
 
+/**
+ * Step D (D-3): a page is read once for the second answers and once for the third ones, because they are two different
+ * reads (a third read is DeepSeek on the picture). Rows of one page normally need the same read; a page that holds both
+ * is read twice on purpose.
+ */
 function groupByPage(rows: DecideRow[]): PageGroup[] {
   const groups = new Map<string, PageGroup>();
   for (const row of rows) {
-    const id = `${row.manual_id}\u0000${row.evidence_page}`;
+    const read = row.verdict === "third_read" ? "third" : "second";
+    const id = `${row.manual_id}\u0000${row.evidence_page}\u0000${read}`;
     const group = groups.get(id);
     if (group) group.rows.push(row);
-    else groups.set(id, { manualId: row.manual_id, pageNo: Number(row.evidence_page), rows: [row] });
+    else groups.set(id, { manualId: row.manual_id, pageNo: Number(row.evidence_page), rows: [row], read });
   }
   return [...groups.values()];
 }
 
 /**
- * Reads each page with the reader that did NOT make those rows and saves its answer on every row of the page. It does
- * NOT approve: the next apply (public.mm_decide_apply_book, one transaction) asks the decision again and writes what
- * the agreeing read proved, so one lock covers one book's writes.
+ * Reads each page with the reader that did NOT make those rows and saves its answer on every row of the page. Step D
+ * (D-3): a row whose two readers did not agree is read a THIRD time — DeepSeek on the page's picture — and that answer
+ * is saved on its own field. It does NOT approve: the next apply (public.mm_decide_apply_book, one transaction) asks
+ * the decision again and writes what the agreeing reads proved, so one lock covers one book's writes.
  *
  * Returns how many pages were actually read (a page that failed is not counted and stays waiting for the next call).
  */
@@ -335,9 +389,9 @@ async function runSecondReads(
       break;
     }
     // A page whose job records no reader (read before the reader was recorded) is checked by the reader that is NOT
-    // the one configured now.
+    // the one configured now. Step D (D-3): a third read is always DeepSeek on the picture.
     const pageReader = await pageReaderOf(deps.supabase, group.manualId, group.pageNo).catch(() => null);
-    const reader = otherReader(pageReader, opts.defaultReader);
+    const reader = group.read === "third" ? "deepseek" : otherReader(pageReader, opts.defaultReader);
 
     let parsed: ReturnType<typeof parseSpecsPage>;
     try {
@@ -363,7 +417,14 @@ async function runSecondReads(
         market: manual.market,
         pageAbove,
       });
-      const raw = await deps.readPage(reader, { model: deps.model, prompt, pdfBytes: pagePdf, pageNo: group.pageNo });
+      const raw = await deps.readPage(reader, {
+        model: deps.model,
+        prompt,
+        pdfBytes: pagePdf,
+        pageNo: group.pageNo,
+        // Step D (D-3): the third read is DeepSeek on the page's PICTURE, never only its text layer.
+        ...(group.read === "third" ? { picture: true } : {}),
+      });
       parsed = parseSpecsPage(raw);
       reads += 1;
       // Step 6 items 3-4: one page paid for a second time is added to today's figure for that reader, so the health
@@ -382,14 +443,19 @@ async function runSecondReads(
     }
 
     for (const row of group.rows) {
-      const match = secondReadMatch(parsed.rows, row.kind, row.spec_key, row.value_text);
-      await rpc(deps.supabase, "mm_second_read_save", {
+      const match = secondReadMatch(parsed.rows, row.kind, row.spec_key, row.value_text, row);
+      const save = {
         p_spec_id: row.spec_row_id,
         p_reader: reader,
         p_value: match?.value ?? null,
         p_unit: match?.unit ?? null,
         p_agrees: match?.agrees === true,
-      }).catch((err) => console.error("[maintenance-manual-decide] second read not saved", err));
+      };
+      // Step D (D-3): the third answer is kept on its own field, so the screen can show all three answers. A read that
+      // printed no row is saved as "not found" (value NULL), never as a disagreement.
+      const rpcName = group.read === "third" ? "mm_third_read_save" : "mm_second_read_save";
+      await rpc(deps.supabase, rpcName, save).catch((err) =>
+        console.error(`[maintenance-manual-decide] ${group.read} read not saved`, err));
       opts.counts.secondReads += 1;
     }
   }
@@ -451,6 +517,12 @@ export async function classify(
     test: row.test == null ? null : String(row.test),
     code: row.code == null ? null : String(row.code),
     needs_second_read: row.needs_second_read === true,
+    // Step D (D-3): this value still owes its third read (the two readers did not agree).
+    needs_third_read: row.needs_third_read === true,
+    // Step D (D-2): the item's own label and printed remark, so a read is compared with the SAME item only.
+    spec_label: row.spec_label == null ? null : String(row.spec_label),
+    applies_note: row.applies_note == null ? null : String(row.applies_note),
+    tyre_size: row.tyre_size == null ? null : String(row.tyre_size),
     set_aside: row.set_aside === true,
     set_aside_kind: row.set_aside_kind == null ? null : String(row.set_aside_kind),
     newer_edition_car_ids: Array.isArray(row.newer_edition_car_ids)
@@ -609,7 +681,7 @@ export async function decideManual(
   });
 
   const counts: DecideCounts = { ...ZERO };
-  const pending = rows.filter((row) => row.verdict === "second_read");
+  const pending = rows.filter((row) => row.verdict === "second_read" || row.verdict === "third_read");
   const maxSecondReads = opts.maxSecondReads ?? deps.maxSecondReads ?? DECIDE_MAX_SECOND_READS;
   const deadline = opts.deadline ?? Date.now() + (deps.budgetMs ?? DECIDE_BUDGET_MS);
 
@@ -942,7 +1014,7 @@ export async function decideSecondReadBatch(
     let unfinished = false;
     try {
       const rows = await classify(deps, { manualId: book.manualId, limit: 2000 });
-      const pending = rows.filter((row) => row.verdict === "second_read");
+      const pending = rows.filter((row) => row.verdict === "second_read" || row.verdict === "third_read");
       if (pending.length && pagesLeft <= 0 && batch.pages_read > 0) {
         unfinished = true;
       } else if (pending.length) {
@@ -1019,6 +1091,8 @@ export type DryRunCounts = {
   /** Step 4e: approved because the other reader read the same page the same way (was "range + second read"). */
   secondReadApproved: number;
   needsSecondRead: number;
+  /** Step D (D-3): values whose two readers did not agree, so the page must be read a third time. */
+  needsThirdRead: number;
   /** Pages a second read would have to read (a page answers every value on it): what the estimate is for. */
   pagesNeedingRead: number;
   /** Step 4e: about what those pages cost, from the guards' per-page price (an estimate, never a bill). */
@@ -1054,6 +1128,7 @@ export async function dryRun(
     catalogue: 0,
     secondReadApproved: 0,
     needsSecondRead: 0,
+    needsThirdRead: 0,
     pagesNeedingRead: 0,
     estimatedCostUsd: 0,
     waiting: 0,
@@ -1082,8 +1157,11 @@ export async function dryRun(
         if (row.test === "second_book") counts.secondBook += 1;
         else if (row.test === "catalogue") counts.catalogue += 1;
         else counts.secondReadApproved += 1;
-      } else if (row.verdict === "second_read") {
-        counts.needsSecondRead += 1;
+      } else if (row.verdict === "second_read" || row.verdict === "third_read") {
+        // Step D (D-3): a value the two readers did not agree on counts as one more read of its page, whichever read it
+        // is waiting for (the page is read again by the same paced path).
+        if (row.verdict === "third_read") counts.needsThirdRead += 1;
+        else counts.needsSecondRead += 1;
         pages.add(`${row.manual_id}\u0000${row.evidence_page}`);
       } else if (row.set_aside || row.code === "newer_edition" || row.code === "duplicate_row") {
         // Step 5c item 1: a value set aside is decided, not waiting. It is counted on its own line, with both books

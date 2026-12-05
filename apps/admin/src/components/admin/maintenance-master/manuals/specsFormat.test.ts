@@ -94,9 +94,11 @@ describe("bulbs are shown by the fixed lamp list (G9-6)", () => {
   });
 
   it("a lamp Roam does not know keeps the printed words as its name and has no group", () => {
-    const label = bulbPositionLabel("Rear seat center armrest lamp");
-    expect(label).toEqual({ name: "Rear seat center armrest lamp", printed: "Rear seat center armrest lamp", group: null, sort: 9999 });
-    expect(specLabel({ kind: "bulb", key: "Rear seat center armrest lamp" })).toBe("Rear seat center armrest lamp");
+    // Step C (W-11): the names the live library waited on are in the list now, so an unknown lamp is a name Roam really
+    // has no position for.
+    const label = bulbPositionLabel("Masthead lantern XZ");
+    expect(label).toEqual({ name: "Masthead lantern XZ", printed: "Masthead lantern XZ", group: null, sort: 9999 });
+    expect(specLabel({ kind: "bulb", key: "Masthead lantern XZ" })).toBe("Masthead lantern XZ");
   });
 
   it("specLabel names a known bulb by the list and leaves every other kind alone", () => {

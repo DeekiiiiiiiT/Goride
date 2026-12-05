@@ -37,22 +37,34 @@ export const BULB_POSITIONS: readonly BulbPosition[] = [
   { code: "headlamp_low_high", name: "Headlamp low/high beam (one bulb)", group: "outside_front", sort: 30 },
   { code: "front_fog", name: "Front fog lamp", group: "outside_front", sort: 40 },
   { code: "front_turn_signal", name: "Front turn signal", group: "outside_front", sort: 50 },
+  // Step C (W-11): the lamp names the live library waited on as "Roam does not know the lamp". Each is the book's own
+  // name for a lamp, so each gets its own position — never guessed onto a lamp Roam does know.
+  { code: "front_emergency_flasher", name: "Front emergency flashing lamp", group: "outside_front", sort: 55 },
   { code: "front_position", name: "Front position / clearance lamp", group: "outside_front", sort: 60 },
+  { code: "exterior_lamp", name: "Exterior lamp (the book's own row)", group: "outside_front", sort: 70 },
   { code: "side_turn_signal", name: "Side turn signal", group: "outside_side", sort: 110 },
+  { code: "side_emergency_flasher", name: "Side emergency flashing lamp", group: "outside_side", sort: 115 },
   { code: "side_marker", name: "Side marker lamp", group: "outside_side", sort: 120 },
   { code: "rear_wheel_lamp", name: "Rear wheel lamp", group: "outside_side", sort: 130 },
   { code: "deck_side_lamp", name: "Deck side lamp", group: "outside_side", sort: 140 },
   { code: "rear_turn_signal", name: "Rear turn signal", group: "outside_rear", sort: 210 },
+  { code: "rear_emergency_flasher", name: "Rear emergency flashing lamp", group: "outside_rear", sort: 215 },
   { code: "stop_lamp", name: "Stop lamp", group: "outside_rear", sort: 220 },
   { code: "tail_lamp", name: "Tail lamp", group: "outside_rear", sort: 230 },
+  { code: "rear_lamp", name: "Rear lamp (the book's own row)", group: "outside_rear", sort: 235 },
   { code: "stop_tail", name: "Stop / tail lamp", group: "outside_rear", sort: 240 },
   { code: "high_mounted_stop", name: "High mounted stop lamp", group: "outside_rear", sort: 250 },
   { code: "back_up_lamp", name: "Back-up lamp", group: "outside_rear", sort: 260 },
+  { code: "tailgate_guide_lamp", name: "Tailgate guide lamp", group: "outside_rear", sort: 265 },
   { code: "rear_fog", name: "Rear fog lamp", group: "outside_rear", sort: 270 },
   { code: "licence_plate", name: "Licence plate lamp", group: "outside_rear", sort: 280 },
+  { code: "interior_lamp", name: "Interior lamp (the book's own row)", group: "inside", sort: 300 },
   { code: "room_lamp", name: "Room lamp", group: "inside", sort: 310 },
   { code: "front_personal_lamp", name: "Front personal / map lamp", group: "inside", sort: 320 },
+  { code: "second_seat_lamp", name: "Second seat lamp", group: "inside", sort: 325 },
+  { code: "third_seat_lamp", name: "Third seat lamp", group: "inside", sort: 328 },
   { code: "rear_personal_lamp", name: "Rear personal lamp", group: "inside", sort: 330 },
+  { code: "rear_seat_armrest_lamp", name: "Rear seat centre armrest lamp", group: "inside", sort: 335 },
   { code: "reading_lamp", name: "Reading lamp", group: "inside", sort: 340 },
   { code: "rear_interior_lamp", name: "Rear interior lamp", group: "inside", sort: 350 },
   { code: "luggage_room_lamp", name: "Luggage room / trunk lamp", group: "inside", sort: 360 },
@@ -64,12 +76,15 @@ export const BULB_POSITIONS: readonly BulbPosition[] = [
   { code: "ashtray_illumination", name: "Ashtray illumination", group: "inside", sort: 420 },
   { code: "door_mirror_illumination", name: "Door mirror illumination", group: "inside", sort: 430 },
   { code: "shift_illumination", name: "Shift illumination", group: "inside", sort: 440 },
+  { code: "heater_control_panel_lamp", name: "Heater control panel lamp", group: "inside", sort: 445 },
   { code: "instrument_panel_illumination", name: "Instrument panel illumination", group: "inside", sort: 450 },
   { code: "footwell_illumination", name: "Footwell illumination", group: "inside", sort: 460 },
   { code: "scuff_plate_illumination", name: "Scuff plate illumination", group: "inside", sort: 470 },
   { code: "inside_handle_illumination", name: "Inside handle illumination", group: "inside", sort: 480 },
   { code: "door_pocket_illumination", name: "Door pocket illumination", group: "inside", sort: 490 },
   { code: "spot_lamp", name: "Spot lamp", group: "inside", sort: 500 },
+  { code: "ornament_illumination", name: "Ornament illumination", group: "inside", sort: 520 },
+  { code: "led_illumination", name: "LED illumination beam", group: "inside", sort: 530 },
 ] as const;
 
 /** The group headings Dominion shows, in this order. */
@@ -133,13 +148,12 @@ function hasAny(p: string, words: readonly string[]): boolean {
 }
 
 /**
- * The position code a printed lamp name maps onto, or null when Roam does not know the lamp.
- *
- * The checks run in this order, and the first that matches wins — combined lamps keep their own code (stop/tail is
- * not stop), and a running light that also serves as another lamp is named by the lamp the row starts with.
+ * The position code ONE already-normalised printed text maps onto (see lampText), or null. `bulbPosition` calls this
+ * twice — on the lamp's own words and on the whole row — and keeps only a beam variant of the same lamp from the rest.
+ * Keep in step with private.mm_lamp_position_plain in the SQL.
  */
-export function bulbPosition(printed: string | null | undefined, appliesTo?: string | null): string | null {
-  const p = lampText(printed, appliesTo);
+export function bulbPositionPlain(text: string | null | undefined): string | null {
+  const p = text == null ? "" : String(text);
   if (p.trim() === "") return null;
 
   const stop = has(p, "stop");
@@ -152,6 +166,25 @@ export function bulbPosition(printed: string | null | undefined, appliesTo?: str
     if (p.startsWith(" rear")) return "rear_turn_signal";
     return null;
   }
+  // Step C (W-11): the lamp names the live library waited on. Each is the book's own lamp, in its own position.
+  if (has(p, "emergency flashing") || has(p, "emergency flasher")) {
+    if (p.startsWith(" front")) return "front_emergency_flasher";
+    if (p.startsWith(" side")) return "side_emergency_flasher";
+    if (p.startsWith(" rear")) return "rear_emergency_flasher";
+  }
+  if (p.includes(" tailgate guide lamp")) return "tailgate_guide_lamp";
+  if (p.includes(" cargo space")) return "luggage_room_lamp";
+  // The book's own group row for the lamp inside the car ("Interior", "Interior LED lamp"). "Interior — Deck side
+  // lamp" is the deck lamp: bulbPosition reads the lamp the rest of the row names, never the group word.
+  if (p.trim() === "interior" || p.trim() === "interior led lamp") return "interior_lamp";
+  if (p.trim() === "exterior" || p.trim() === "exterior lamp" || p.trim() === "exterior led lamp") return "exterior_lamp";
+  if (has(p, "led illumination")) return "led_illumination";
+  if (has(p, "ornament illumination") || has(p, "ornament light")) return "ornament_illumination";
+  if (p.trim() === "rear lamp") return "rear_lamp";
+  if (has(p, "rear seat armrest") || has(p, "rear seat center armrest") || has(p, "rear seat centre armrest")) { return "rear_seat_armrest_lamp"; }
+  if (p.trim() === "second seat" || p.trim() === "second seat lamp") return "second_seat_lamp";
+  if (p.trim() === "third seat" || p.trim() === "third seat lamp") return "third_seat_lamp";
+  if (has(p, "heater control panel")) return "heater_control_panel_lamp";
   if (has(p, "high") && has(p, "mounted")) return "high_mounted_stop";
   if (hasAny(p, ["back up", "backup", "reverse"])) return "back_up_lamp";
   if (has(p, "fog")) return has(p, "rear") ? "rear_fog" : "front_fog";
@@ -203,6 +236,62 @@ export function bulbPosition(printed: string | null | undefined, appliesTo?: str
   if (has(p, "rear") && has(p, "interior")) return "rear_interior_lamp";
   if (hasAny(p, ["room", "dome", "interior lamp", "interior light"])) return "room_lamp";
   return null;
+}
+
+/**
+ * The one lamp whose variants these positions are: the headlamp's beams, the fogs, the turn signals, stop and tail.
+ * A fitting word may pick the beam of the lamp it follows ("Headlamp — Halogen headlamp, low beam"), never another
+ * lamp. Keep in step with private.mm_bulb_family in the SQL.
+ */
+export function bulbFamily(code: string | null | undefined): string | null {
+  switch (code ?? "") {
+    case "headlamp_low_beam":
+    case "headlamp_high_beam":
+    case "headlamp_low_high":
+      return "headlamp";
+    case "front_fog":
+    case "rear_fog":
+      return "fog";
+    case "front_turn_signal":
+    case "side_turn_signal":
+    case "rear_turn_signal":
+      return "turn_signal";
+    case "stop_lamp":
+    case "tail_lamp":
+    case "stop_tail":
+      return "stop_tail";
+    default:
+      return code === null || code === undefined ? null : code;
+  }
+}
+
+/**
+ * The position code a printed lamp name maps onto, or null when Roam does not know the lamp.
+ *
+ * Step C (W-06): the lamp's OWN words come first ("Headlamp — Halogen headlamp, low beam" is a headlamp); the words
+ * after them say which bulb or which version of it, and may only pick the beam of the same lamp. Before, the whole
+ * name was read in one pass, so "Front fog lamp — with door mirror turn signal" was filed as a turn signal.
+ */
+export function bulbPosition(printed: string | null | undefined, appliesTo?: string | null): string | null {
+  const whole = [printed, appliesTo]
+    .map((v) => (v == null ? "" : String(v)))
+    .filter((v) => v.trim() !== "")
+    .join(" ");
+  if (whole.trim() === "") return null;
+  // A row already filed under the code reads back as itself (the printed "Interior lamp" is the room lamp).
+  if (whole.trim().toLowerCase() === "interior_lamp") return "interior_lamp";
+  // The lamp's own words end at the first dash or comma; everything after them is the fitting.
+  const cut = whole.search(/\s*[—–‐‑−-]\s*|,\s*/);
+  const namePart = (cut < 0 ? whole : whole.slice(0, cut)).trim();
+  const name = bulbPositionPlain(lampText(namePart));
+  const all = bulbPositionPlain(lampText(whole));
+  // The book's own group row ("Interior", "Exterior") is the weakest name there is: when the rest of the row names a
+  // real lamp ("Interior — Deck side lamp right side"), that lamp is the position.
+  if (name !== null && name !== "interior_lamp" && name !== "exterior_lamp" && name !== "room_lamp") {
+    if (all !== null && bulbFamily(all) === bulbFamily(name)) return all;
+    return name;
+  }
+  return all ?? name;
 }
 
 /**
@@ -336,6 +425,7 @@ export const BULB_POSITION_SPELLINGS: readonly { printed: string; code: string |
   { printed: "Front room lamp / personal lamp", code: "room_lamp" },
   { printed: "Large dome lamp", code: "room_lamp" },
   { printed: "Interior lamp", code: "room_lamp" },
+  { printed: "Room lamp — Vanity light", code: "vanity_mirror_lamp" },
   { printed: "Interior — Room lamp (except LED type)", code: "room_lamp" },
   { printed: "Room light", code: "room_lamp" },
   { printed: "Front personal lamp", code: "front_personal_lamp" },
@@ -407,14 +497,28 @@ export const BULB_POSITION_SPELLINGS: readonly { printed: string; code: string |
   { printed: "Spot lamp", code: "spot_lamp" },
   { printed: "Spotlight — cars with large dome lamp", code: "spot_lamp" },
   { printed: "Spot lamp — cars with the large dome lamp", code: "spot_lamp" },
-  // --- Roam does not know these: the table's own group word, or a lamp Roam has no position for -------------
-  { printed: "Interior", code: null },
-  { printed: "Exterior", code: null },
-  { printed: "LED illumination beam", code: null },
-  { printed: "Second seat", code: null },
-  { printed: "Third seat", code: null },
-  { printed: "Rear seat center armrest lamp", code: null },
-  { printed: "Rear seat center armrest light", code: null },
-  { printed: "Ornament illumination", code: null },
-  { printed: "Ornament light", code: null },
+  // --- Step C (W-11): the names the live library waited on as unknown_lamp, each with its own position ---------
+  // These are the book's own words for a lamp Roam had no position for (5 Dec 2026: 50 values, 20 spellings). Each
+  // gets its own position, because a name Roam does not know is never guessed onto a lamp it does know.
+  { printed: "Interior", code: "interior_lamp" },
+  { printed: "Interior LED lamp — 12V (gasoline, LPG)", code: "interior_lamp" },
+  { printed: "Exterior", code: "exterior_lamp" },
+  { printed: "LED illumination beam", code: "led_illumination" },
+  { printed: "Cargo space lamp", code: "luggage_room_lamp" },
+  { printed: "Rear lamp", code: "rear_lamp" },
+  { printed: "Tailgate guide lamp", code: "tailgate_guide_lamp" },
+  { printed: "Tailgate guide lamp — 15X", code: "tailgate_guide_lamp" },
+  { printed: "Front emergency flashing indicator lamp", code: "front_emergency_flasher" },
+  { printed: "Side emergency flashing indicator lamp", code: "side_emergency_flasher" },
+  { printed: "Rear emergency flashing indicator lamp", code: "rear_emergency_flasher" },
+  { printed: "Second seat", code: "second_seat_lamp" },
+  { printed: "Third seat", code: "third_seat_lamp" },
+  { printed: "Rear seat center armrest lamp", code: "rear_seat_armrest_lamp" },
+  { printed: "Rear seat center armrest light", code: "rear_seat_armrest_lamp" },
+  { printed: "Heater control panel lamp — 12V (gasoline, LPG)", code: "heater_control_panel_lamp" },
+  { printed: "Heater control panel lamp — 24V (diesel)", code: "heater_control_panel_lamp" },
+  { printed: "Ornament illumination", code: "ornament_illumination" },
+  { printed: "Ornament light", code: "ornament_illumination" },
+  // --- Roam still does not know these: a section word with no lamp, or a lamp the fixed list has no position for ---
+  { printed: "Second row", code: null },
 ] as const;

@@ -193,7 +193,8 @@ Deno.test("the specifications page is read as MDV-01 … MDV-07 says", () => {
   assertEquals(bulbs.length, 8);
   assertEquals((bulbs[0].value as { bulb_ref: string }).bulb_ref, "H4");
   assertEquals((bulbs[0].value as { wattage_w: string }).wattage_w, "60/55");
-  const interior = bulbs.find((row) => row.key === "Interior");
+  // Step C (W-11): the book's group row "Interior" is now its own lamp position, so its key is that code.
+  const interior = bulbs.find((row) => row.key === "interior_lamp");
   assertEquals((interior?.value as { grade_note: string }).grade_note, "Any lamp not listed is LED");
 
   // MDV-04: M-42 with the N-55 note.
@@ -328,14 +329,15 @@ Deno.test("BU-ENG-59: one lamp, one key across editions; a version remark under 
       { kind: "bulb", key: "Front turn signal", value: { bulb_ref: "WY21W" }, applies_to: "Amber bulb" },
     ],
   });
-  // Step 4b / G9: one lamp, one code across editions. A group word with a version remark is still not a lamp.
+  // Step 4b / G9: one lamp, one code across editions. Step C (W-11): the book's group row "Interior" is now its own
+  // lamp position, so a version remark under it keeps the position and the remark becomes the figure's label.
   assertEquals(parsed.rows.map((row) => row.key), [
     "room_lamp",
     "room_lamp",
     "ルームランプ",
     "room_lamp",
-    "Interior — Diesel, fluorescent",
-    "Interior — Except LED type",
+    "interior_lamp",
+    "interior_lamp",
     "front_turn_signal",
   ]);
 });
@@ -422,9 +424,9 @@ Deno.test("a draft row carries its versions and a plain note when a person must 
   // No remark on the battery row: every version is ticked and there is nothing to decide.
   assertEquals(battery.version_ids.length, 3);
 
-  // The interior bulb was read with medium confidence: still likely. (Roam has no position for the bare group word
-  // "Interior", so its key stays the printed words.)
-  const interior = built.find((row) => row.key === "Interior")!;
+  // The interior bulb was read with medium confidence: still likely. (Step C (W-11): the book's group row "Interior"
+  // is now its own lamp position.)
+  const interior = built.find((row) => row.key === "interior_lamp")!;
   assertEquals(interior.confidence, "likely");
 
   // A tyre and a lamp belong to the whole family: the page's remark on those rows is information, not a version.
@@ -483,6 +485,10 @@ Deno.test("the prompt names every key a page may use, and nothing else", () => {
   }
   if (!prompt.includes("JSON only")) throw new Error("the prompt must ask for JSON only");
   if (!prompt.includes("page 525")) throw new Error("the prompt must say which page it is");
+  // Step C (W-07): a footnote mark (※1) is not a remark about the car — the reader replaces it with the footnote's
+  // own text, or leaves applies_to null.
+  if (!prompt.includes("footnote mark")) throw new Error("the footnote-mark rule must be in the prompt");
+  if (!prompt.includes("Never return a")) throw new Error("the prompt must forbid a bare footnote mark");
 });
 
 Deno.test("a 2021 book (2020 onward) pre-ticks only the cars that start in 2020 or later", () => {
@@ -715,7 +721,7 @@ Deno.test("S3: one grade written two ways is one value, and the longer wording i
   const built = buildSpecDraftRows({ parsed: parsed.rows, versions: cars, book: { engineCodes: ["1KR-FE"], market: "JP", marketGate: true } });
   assertEquals(built.length, 2);
   // Same core grade, so neither value loses the car: this is one value, not a clash.
-  for (const row of built) assertEquals(row.version_ids, ["c1"], String(row.value.value ?? ""));
+  for (const row of built) assertEquals(row.version_ids, ["c1"], String((row.value as Record<string, unknown>).value ?? ""));
   // The shorter wording carries the longer one as its note, so nothing the page printed is lost.
   const short = built.find((row) => String((row.value as { value?: unknown }).value) === "0W-16")!;
   assertEquals(String(short.draft_note).includes("Toyota Genuine Motor Oil SP 0W-16"), true);
@@ -798,4 +804,67 @@ Deno.test("5a-2: the specifications page asks for the 型式 rows, and they are 
   assertEquals(unpaged.typeCodes[0].page, 0);
   // No 型式 table on the page: nothing to keep.
   assertEquals(parseSpecsPage({ specs: [] }).typeCodes, []);
+});
+
+// ---------------------------------------------------------------------------
+// Step D (D-1 / D-5 / D-6): reading rows whole, the version table's engine size, and words that are not versions
+// ---------------------------------------------------------------------------
+
+Deno.test("D-1: the prompt asks for table rows read whole, and a legend letter resolved, never returned as a bulb", () => {
+  const prompt = buildSpecsPagePrompt({ pageNo: 612, manualTitle: "Toyota HiAce", market: "JP" });
+  assertEquals(prompt.includes("ROW BY ROW"), true);
+  assertEquals(prompt.includes("load/speed index"), true);
+  assertEquals(prompt.includes("LEGEND LETTER"), true);
+  assertEquals(prompt.includes("never the bulb_ref"), true);
+});
+
+Deno.test("D-5: the version table keeps the engine SIZE the same printed row names", () => {
+  const prompt = buildSpecsPagePrompt({ pageNo: 339, manualTitle: "Honda Fit", market: "JP" });
+  assertEquals(prompt.includes('"engine_cc"'), true);
+  assertEquals(prompt.includes("排気量"), true);
+
+  const parsed = parseSpecsPage({
+    specs: [],
+    type_codes: [
+      { code: "GK3", engine: "L13A", engine_cc: 1339, drive: "2WD", gearbox: "at" },
+      { code: "GK4", engine: "L13A", engine_size: "1.5L", drive: "4WD", gearbox: "mt" },
+      { code: "GK5", engine: "L15B", engine_cc: 120, drive: "2WD" },
+      { code: "GK6", engine: "L15B", engine_cc: 12000, drive: "2WD" },
+    ],
+  });
+  assertEquals(parsed.typeCodes.map((row) => [row.code, row.engineCc]), [
+    ["GK3", 1339],
+    ["GK4", 1500],
+    ["GK5", null],
+    ["GK6", null],
+  ]);
+});
+
+Deno.test("D-6: a tyre row's own size is not a condition, and a reserve tank is the value's note", () => {
+  const tyre = parseSpecsPage({
+    specs: [
+      {
+        kind: "tyre",
+        key: "front",
+        value: { size: "195/65R15", pressure_kpa: 240 },
+        applies_to: "195/65R15, standard",
+        confidence: "high",
+      },
+    ],
+  });
+  assertEquals(tyre.rows[0].appliesTo, "standard");
+
+  const fluid = parseSpecsPage({
+    specs: [
+      {
+        kind: "fluid",
+        key: "washer_capacity_l",
+        value: { value: 5.8, unit: "L" },
+        applies_to: "2WD, including 0.40 L reserve tank",
+        confidence: "high",
+      },
+    ],
+  });
+  assertEquals(fluid.rows[0].appliesTo, "2WD");
+  assertEquals(String((fluid.rows[0].value as { note?: string }).note ?? ""), "including 0.40 L reserve tank");
 });

@@ -112,9 +112,12 @@ export function normaliseTypeCodes(raw: unknown): ParsedTypeCode[] {
     .map((row) => {
       const t = row as Record<string, unknown>;
       const page = Number(t.page);
+      // Step D (D-5): the engine size the same row printed, in cc.
+      const cc = Number(t.engine_cc ?? t.engineCc ?? t.engine_displacement_cc ?? 0);
       return {
         code: printedFormCode(t.code),
         engine: t.engine == null ? null : printedFormCode(t.engine),
+        engineCc: Number.isFinite(cc) && cc >= 500 && cc <= 8000 ? Math.round(cc) : null,
         drive: t.drive == null ? null : String(t.drive).toUpperCase(),
         gearbox: t.gearbox == null ? null : String(t.gearbox).toLowerCase(),
         fuel: t.fuel == null ? null : String(t.fuel).trim() || null,
