@@ -36,6 +36,16 @@ import {
   type DecideRow,
 } from "./maintenance_manual_decide.ts";
 import type { ParsedSpecRow } from "./maintenance_manual_specs_prompt.ts";
+import {
+  bulbValuesAgree,
+  conditionRemark,
+  fluidValuesAgree,
+  specLabelFor,
+  tyreSizeText,
+  withoutTyreSize,
+  withoutItemPosition,
+  reserveTankNote,
+} from "./maintenance_manual_item.ts";
 
 const MANUAL = "11111111-1111-4111-8111-111111111111";
 const MANUAL2 = "55555555-5555-4555-8555-555555555555";
@@ -225,7 +235,7 @@ Deno.test("same key and same value by core agrees; a different figure is kept wi
   assertEquals(secondReadMatch([], "fluid", "coolant_capacity_l", "4.6"), null);
 });
 
-Deno.test("R4e-04: tyres agree on size + pressure without the load/speed letters; a different size or pressure does not", () => {
+Deno.test("D-2: tyres agree on size + pressure; ANOTHER size is not found, never a disagreement", () => {
   const rows: ParsedSpecRow[] = [
     { kind: "tyre", key: "front", value: { size: "185/65R15", pressure_kpa: 230 }, appliesTo: null, confidence: "high" },
     { kind: "tyre", key: "front", value: { size: "195/65R15", pressure_kpa: 240 }, appliesTo: null, confidence: "high" },
@@ -234,16 +244,78 @@ Deno.test("R4e-04: tyres agree on size + pressure without the load/speed letters
   assertEquals(secondReadMatch(rows, "tyre", "front", "195/65R15 91H 240"), { value: "195/65R15 240", unit: "kPa", agrees: true });
   // Same size, different pressure: disagrees.
   assertEquals(secondReadMatch(rows, "tyre", "front", "195/65R15 91H 250")?.agrees, false);
-  // A size the page does not print: disagrees.
-  assertEquals(secondReadMatch(rows, "tyre", "front", "205/55R16 91V 220")?.agrees, false);
+  // Step D (D-2): a size the page does not print is a DIFFERENT item — the row for 185/65R15 is never "the other
+  // answer" for 205/55R16, so nothing is found (the value still gets its third read, not a disagreement).
+  assertEquals(secondReadMatch(rows, "tyre", "front", "205/55R16 91V 220"), null);
   // The first read printed no pressure: the size alone agrees.
   assertEquals(secondReadMatch(rows, "tyre", "front", "195/65R15")?.agrees, true);
+  // A stored size that carries its load index is still the same size (the load index is not part of the wheel).
+  const withLoad: ParsedSpecRow[] = [
+    { kind: "tyre", key: "front", value: { size: "195/65R15 91H", pressure_kpa: 240 }, appliesTo: null, confidence: "high" },
+  ];
+  assertEquals(secondReadMatch(withLoad, "tyre", "front", "195/65R15 240")?.agrees, true);
   // A temporary spare keeps its T and D.
   const spare: ParsedSpecRow[] = [
     { kind: "tyre", key: "spare", value: { size: "T125/70D16", pressure_kpa: 420 }, appliesTo: null, confidence: "high" },
   ];
   assertEquals(secondReadMatch(spare, "tyre", "spare", "T125/70D16 96M 420")?.agrees, true);
-  assertEquals(secondReadMatch(spare, "tyre", "spare", "T135/80D16 101M 420")?.agrees, false);
+  assertEquals(secondReadMatch(spare, "tyre", "spare", "T135/80D16 101M 420"), null);
+});
+
+Deno.test("D-2: the same item only — the label and the printed remark decide it, not the raw text", () => {
+  const rows: ParsedSpecRow[] = [
+    {
+      kind: "battery",
+      key: "battery_jis",
+      value: { value: "44B19L-MF" },
+      appliesTo: "with door mirror turn signal",
+      confidence: "high",
+    },
+  ];
+  // The row's own identity is the version with the door-mirror turn signal (Step C prints it as the remark; no option
+  // word of the battery keys, so it is carried as the printed remark, never a label).
+  const identity = { spec_label: null, applies_note: "with door mirror turn signal" };
+  assertEquals(secondReadMatch(rows, "battery", "battery_jis", "44B19L-MF", identity)?.agrees, true);
+  // The base row (no remark) is not this item: it is not found, whatever it prints.
+  assertEquals(
+    secondReadMatch(rows, "battery", "battery_jis", "44B19L-MF", { spec_label: null, applies_note: null }),
+    null,
+  );
+  // A different remark is a different figure of one item: not this item.
+  assertEquals(
+    secondReadMatch(rows, "battery", "battery_jis", "44B19L-MF", {
+      spec_label: null,
+      applies_note: "without door mirror turn signal",
+    }),
+    null,
+  );
+});
+
+Deno.test("D-2 / D-1: a bulb is compared after one normaliser; a legend letter is never a bulb reference", () => {
+  // "watts" and "wattage_w" are one field (decideValueText), and "55/60" = "60/55".
+  assertEquals(secondReadMatch([], "bulb", "headlamp_low_beam", "H4 55/60"), null);
+  const rows: ParsedSpecRow[] = [
+    { kind: "bulb", key: "Headlamp low beam", value: { bulb_ref: "H4", wattage_w: "60/55" }, appliesTo: null, confidence: "high" },
+    // The reader answered the table's legend letter "B" instead of the bulb it names; "B" is not a bulb reference.
+    { kind: "bulb", key: "Rear turn signal", value: { bulb_ref: "B", wattage_w: "21" }, appliesTo: null, confidence: "high" },
+  ];
+  assertEquals(secondReadMatch(rows, "bulb", "headlamp_low_beam", "H4 55/60")?.agrees, true);
+  // The legend letter alone is dropped, so the printed wattage is what is compared.
+  assertEquals(secondReadMatch(rows, "bulb", "rear_turn_signal", "21")?.agrees, true);
+});
+
+Deno.test("D-4 (W-09): a fluid is its type word + product code; two different codes still disagree", () => {
+  const agree = (a: string, b: string) =>
+    secondReadMatch([{ kind: "fluid", key: "transmission_fluid", value: { value: b }, appliesTo: null, confidence: "high" }],
+      "fluid", "transmission_fluid", a)?.agrees;
+  // "A or B" agrees with A and with B, and the maker's own words are not part of the code.
+  assertEquals(agree("Toyota Genuine CVT Fluid TC or FE", "CVT Fluid TC"), true);
+  assertEquals(agree("Toyota Genuine CVT Fluid TC or FE", "CVT Fluid FE"), true);
+  assertEquals(agree("e-Transaxle Fluid TE", "e-Axle Fluid TE"), true);
+  assertEquals(agree("Toyota Genuine ATF WS", "ATF WS"), true);
+  // Two different codes, or two different words with no code, are two figures.
+  assertEquals(agree("CVT Fluid TC", "CVT Fluid FE") ?? false, false);
+  assertEquals(agree("Drive Battery Coolant", "Traction Battery Coolant") ?? false, false);
 });
 
 Deno.test("R4e-04: a bulb is found by its position code and compared as number + watts, like the database", () => {
@@ -326,6 +398,55 @@ Deno.test("range + a second read that disagrees: both numbers are kept and the a
   assertEquals(save.args.p_value, "5.2");
   assertEquals(counts.approved, 0);
   assertEquals(counts.waited, 1);
+});
+
+Deno.test("D-2: the other reader printing no row is saved as not found, not as a disagreement", async () => {
+  const { client, calls } = fakeClient({
+    classify: () => [SECOND_READ_ROW as unknown as Record<string, unknown>],
+    pageReader: "deepseek",
+    manual: { id: MANUAL, title: "Toyota HiAce 2022 owner's manual", market: "JP", file_key: "k", page_offset: 0 },
+    applyBook: () => ({ skipped: false, approved: 0, waited: 1, second_reads_needed: 1 }),
+  });
+  await decideManual(deps(client, {
+    // The other reader answered the page, but printed no row for this item.
+    readPage: async () => ({ specs: [{ kind: "fluid", key: "engine_oil_capacity_l", value: { value: "4.2", unit: "L" } }] }),
+  }), { manualId: MANUAL, source: "manual", defaultReader: "deepseek" });
+
+  const save = calls.find((c) => c.name === "mm_second_read_save");
+  assert(save, "the second read was stored");
+  assertEquals(save.args.p_value, null, "not found is saved as no value, never as another item's figure");
+  assertEquals(save.args.p_agrees, false);
+});
+
+Deno.test("D-3: a value the two readers disagreed on is read a THIRD time, as DeepSeek on the picture", async () => {
+  const THIRD_READ_ROW: DecideRow = {
+    ...SECOND_READ_ROW,
+    verdict: "third_read",
+    code: "needs_third_read",
+    needs_third_read: true,
+  };
+  const { client, calls } = fakeClient({
+    classify: () => [THIRD_READ_ROW as unknown as Record<string, unknown>],
+    pageReader: "gemini",
+    manual: { id: MANUAL, title: "Toyota HiAce 2022 owner's manual", market: "JP", file_key: "k", page_offset: 0 },
+    applyBook: () => ({ skipped: false, approved: 1, waited: 0, second_reads_needed: 0 }),
+  });
+  let readerAsked: string | null = null;
+  let picture: boolean | undefined;
+  await decideManual(deps(client, {
+    readPage: async (reader, input) => {
+      readerAsked = reader;
+      picture = input.picture;
+      return { specs: [{ kind: "fluid", key: "coolant_capacity_l", value: { value: "4.6", unit: "L" } }] };
+    },
+  }), { manualId: MANUAL, source: "manual", defaultReader: "gemini" });
+
+  assertEquals(readerAsked, "deepseek", "the third read is DeepSeek");
+  assertEquals(picture, true, "the third read is the page's picture");
+  const save = calls.find((c) => c.name === "mm_third_read_save");
+  assert(save, "the third answer was stored on the row");
+  assertEquals(save.args.p_agrees, true);
+  assertEquals(save.args.p_value, "4.6");
 });
 
 Deno.test("a paused provider stops the reading before any page is sent; the rest of the book is still applied", async () => {
@@ -666,4 +787,40 @@ Deno.test("step 6 items 3-4: a page read a second time adds its price to today's
   assertEquals(spends.length, 1, "one page, one price");
   assertEquals(spends[0].provider, "gemini", "the other reader's day is the one charged");
   assert(spends[0].usd > 0, "a real figure, not zero");
+});
+
+Deno.test("D-4 / D-6: the item helpers — the fluid code, the tyre size, the drain word, the reserve tank", () => {
+  // D-4: the same type + product code is one fluid; a different code, or two words with no code, is not.
+  assertEquals(fluidValuesAgree("Toyota Genuine CVT Fluid TC or FE", "CVT Fluid TC"), true);
+  assertEquals(fluidValuesAgree("e-Transaxle Fluid TE", "e-Axle Fluid TE"), true);
+  assertEquals(fluidValuesAgree("CVT Fluid TC", "CVT Fluid FE"), false);
+  assertEquals(fluidValuesAgree("Drive Battery Coolant", "Traction Battery Coolant"), false);
+  // Review R-D2: a grade row with no type word takes the fluid from its item.
+  assertEquals(fluidValuesAgree("Honda Genuine ULTRA NEXT 1 / ULTRA Green / ULTRA LEO", "Honda純正 ULTRA NEXT", "engine_oil_grade"), true);
+  assertEquals(fluidValuesAgree("API SN/RC, SM/EC or ILSAC certified oil", "API SN/RC, SM/EC or ILSAC", "engine_oil_grade"), true);
+  assertEquals(fluidValuesAgree("Honda Genuine ULTRA NEXT", "API SP", "engine_oil_grade"), false);
+  // Review R-D3: one shared code with two different viscosities does not agree.
+  assertEquals(fluidValuesAgree("API SP 0W-20", "API SP 0W-16", "engine_oil_grade"), false);
+  assertEquals(fluidValuesAgree("API SP 0W-20", "API SP 0w20", "engine_oil_grade"), true);
+  // D-2: a bulb after one normaliser (watts/wattage, 55/60 = 60/55).
+  assertEquals(bulbValuesAgree("H4 55/60", "H4 60/55"), true);
+  assertEquals(bulbValuesAgree("H4 55/60", "H4 60"), false);
+  // D-6: a tyre size is its own text, and it never reaches the car condition.
+  assertEquals(tyreSizeText("185/55R16.83V タイヤ装備車"), "185/55R16");
+  assertEquals(tyreSizeText("T125/70D16"), "T125/70D16");
+  assertEquals(withoutTyreSize("4WD 185/55R16.83V タイヤ装備車"), "4WD");
+  assertEquals(conditionRemark("fluid", "185/55R16 83V", { value: "4.6" }), null);
+  assertEquals(specLabelFor("fluid", "coolant_capacity_l", "185/55R16 83V", { value: "4.6" }), "185/55r16");
+  // D-6: the drain words stay a label, and the refill note is not a condition.
+  assertEquals(specLabelFor("fluid", "transmission_fluid_capacity_l", "2WD, at change", { value: "5.8" }), "at change");
+  assertEquals(conditionRemark("fluid", "2WD, including 0.40 L reserve tank", { value: "5.8" }), "2WD");
+});
+Deno.test("Claude review R-D4 / R-D5: the edge label matches the database (position word, incl. reserve tank)", () => {
+  // R-D4: the position the item carries is not part of its label, for a differential as for a tyre (Step C W-10).
+  assertEquals(withoutItemPosition("fluid", "differential_oil_capacity_l", "4WD, wide body, rear differential"), "4WD, wide body, differential");
+  assertEquals(withoutItemPosition("tyre", "rear", "with rear height control air suspension"), "with height control air suspension");
+  assertEquals(withoutItemPosition("fluid", "coolant_capacity_l", "with rear heater"), "with rear heater");
+  // R-D5: "incl." is the same refill note as "including", and its brackets go with it.
+  assertEquals(reserveTankNote("CVT, drain (incl. 0.44L reserve tank)"), "incl. 0.44L reserve tank");
+  assertEquals(conditionRemark("fluid", "CVT, drain (incl. 0.44L reserve tank)", {}), "CVT, drain");
 });

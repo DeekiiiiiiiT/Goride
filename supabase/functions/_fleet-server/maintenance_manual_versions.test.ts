@@ -1,0 +1,372 @@
+/**
+ * Step E (E-1) — the paced version-page pass, its page finder and its version-only read.
+ *
+ * The tests prove the three promises the pass makes: it reads ONLY the version page, it saves what the page printed with
+ * that page, and it stamps the book so a book that prints no table is never paid for twice. The database half (the rows
+ * saved with their page, the stamp, the 4WD car with that row's engine) is proved by supabase/tests/mm_waiting_stepE_CHECK.sql.
+ */
+import { assert, assertEquals } from "jsr:@std/assert@1";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import {
+  buildVersionPagePrompt,
+  codeTokensIn,
+  findVersionPages,
+  parseVersionPage,
+  runVersionPagePass,
+  VERSION_PAGES_PER_BOOK,
+  versionPageCandidates,
+  versionPageWords,
+  versionRowPayload,
+  type VersionPassDeps,
+} from "./maintenance_manual_versions.ts";
+
+const MANUAL = "11111111-1111-4111-8111-111111111111";
+
+const VERSION_PAGE = [
+  "主要諸元",
+  "型式 NCP58G NCP59G ZZE122",
+  "エンジン型式 1NZ-FE 1NZ-FE 1ZZ-FE",
+  "排気量 1,496 1,496 1,795",
+  "駆動方式 2WD 4WD 2WD",
+  "変速機 AT MT AT",
+  "燃料 ガソリン ガソリン ガソリン",
+].join("\n");
+
+const INTERVAL_PAGE = [
+  "メンテナンスデータ",
+  "オイル交換 5,000km または 6ヶ月",
+  "タイヤローテーション 10,000km",
+  "寒冷地仕様の車両はヒーターを確認する。",
+].join("\n");
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+Deno.test("the version-page words: a 型式 table matches; an interval page and prose never do", () => {
+  assertEquals(versionPageWords(VERSION_PAGE), true);
+  assertEquals(versionPageWords(INTERVAL_PAGE), false);
+  // A page that only MENTIONS specifications (no table, no codes) is not the book's version table.
+  assertEquals(versionPageWords("Cold-weather specification vehicles: 1 item"), false);
+  assertEquals(versionPageWords(""), false);
+  assertEquals(versionPageWords(null), false);
+  // "仕様" alone needs three codes; the strong heading needs two.
+  assertEquals(versionPageWords("仕様 GK5 GR1"), false);
+  assertEquals(versionPageWords("仕様 GK5 GR1 GP5"), true);
+  assertEquals(codeTokensIn(VERSION_PAGE) >= 3, true);
+});
+
+Deno.test("the candidates: the pages the book marks come first, deduped, inside the book, capped", () => {
+  const pages = versionPageCandidates({
+    spec_pages: [240, 241],
+    book_pages: [240, 5, 6, 7],
+    page_from: 5,
+    page_count: 300,
+  });
+  assertEquals(pages.slice(0, 2), [240, 241]);
+  assertEquals(pages[2], 5);
+  assertEquals(new Set(pages).size, pages.length);
+  // Nothing outside the book, and never more than the probe cap.
+  const capped = versionPageCandidates({ spec_pages: [500], book_pages: [], page_from: 1, page_count: 300 }, 6);
+  assertEquals(capped.length, 6);
+  assertEquals(capped.includes(500), false);
+});
+
+Deno.test("the finder measures pages for free and answers the ones that print a version table", async () => {
+  const asked: number[] = [];
+  const found = await findVersionPages({
+    candidates: [3, 4, 5, 6],
+    textOfPage: async (pageNo) => {
+      asked.push(pageNo);
+      if (pageNo === 5) return VERSION_PAGE;
+      if (pageNo === 6) return INTERVAL_PAGE;
+      return "";
+    },
+  });
+  assertEquals(found.pages, [5]);
+  assertEquals(found.probed, 4);
+  // A book whose pages have no text layer at all is a scanned book: no page is "found" from its text.
+  const scanned = await findVersionPages({
+    candidates: [3, 4],
+    textOfPage: async () => "",
+  });
+  assertEquals(scanned.pages, []);
+  assertEquals(scanned.typed, false);
+});
+
+Deno.test("the prompt asks for version rows ONLY, and names the page", () => {
+  const prompt = buildVersionPagePrompt({ pageNo: 12, manualTitle: "Honda Fit", market: "JP" });
+  assertEquals(prompt.includes("VERSION ROWS ONLY"), true);
+  assertEquals(prompt.includes("Do not return capacities"), true);
+  assertEquals(prompt.includes("page 12 of Honda Fit"), true);
+  assertEquals(prompt.includes('"type_codes"'), true);
+  assertEquals(prompt.includes("never 1.5"), true);
+});
+
+Deno.test("the answer is read as version rows: real codes only, its own page, a cap", () => {
+  const rows = parseVersionPage(
+    {
+      type_codes: [
+        { code: "NCP58G", engine: "1NZ-FE", engine_cc: 1496, drive: "2WD", gearbox: "AT", fuel: "ガソリン" },
+        { code: "ZZE122", engine: "1ZZ-FE", engine_cc: "1.8", drive: "4WD", gearbox: "MT" },
+        // A bare word is never a 型式 code, and a grade is never one either.
+        { code: "G", engine: "1NZ-FE" },
+        { code: "Grade", engine: "1NZ-FE" },
+      ],
+    },
+    40,
+  );
+  assertEquals(rows.length, 2);
+  assertEquals(rows[0].code, "NCP58G");
+  assertEquals(rows[0].page, 40);
+  // "1.8" printed as litres is 1800 cc, never 1.8.
+  assertEquals(rows[1].engineCc, 1800);
+  assertEquals(rows[1].drive, "4WD");
+  assertEquals(rows[1].gearbox, "mt");
+
+  // No table printed: an empty answer, never a guessed row.
+  assertEquals(parseVersionPage({ type_codes: [] }, 7), []);
+});
+
+Deno.test("a parsed row reaches the database saver in the shape it keeps (kind-sized, page included)", () => {
+  const payload = versionRowPayload(parseVersionPage(
+    { type_codes: [{ code: "GK5", engine: "L15Z", engine_cc: 1496, drive: "4WD", gearbox: "MT", fuel: "ガソリン", page: 21 }] },
+    21,
+  ));
+  assertEquals(payload, [{
+    code: "GK5",
+    engine: "L15Z",
+    engine_cc: 1496,
+    drive: "4WD",
+    gearbox: "mt",
+    fuel: "ガソリン",
+    page: 21,
+  }]);
+});
+
+/* ----------------------------------------------------------------------------------------------------------------
+ * The paced pass
+ * -------------------------------------------------------------------------------------------------------------- */
+
+type Call = { name: string; args: Record<string, unknown> };
+
+function fakeClient(opts: {
+  books: Array<Record<string, unknown>>;
+  onAnswer?: (name: string, args: Record<string, unknown>) => unknown;
+}): { client: SupabaseClient; calls: Call[] } {
+  const calls: Call[] = [];
+  const client = {
+    rpc(name: string, args: Record<string, unknown>) {
+      calls.push({ name, args });
+      const answer = opts.onAnswer?.(name, args);
+      if (answer !== undefined) return Promise.resolve({ data: answer, error: null });
+      if (name === "mm_version_books_to_check") return Promise.resolve({ data: opts.books, error: null });
+      if (name === "mm_version_rows_save") return Promise.resolve({ data: [{ rows_added: 3, rows_kept: 3 }], error: null });
+      if (name === "mm_add_missing_cars_from_book") {
+        return Promise.resolve({ data: [{ cars_added: 1, versions_seen: 1, stopped: null }], error: null });
+      }
+      if (name === "mm_version_rows_checked") return Promise.resolve({ data: [{ checked_at: "now", rows_kept: 3 }], error: null });
+      return Promise.resolve({ data: null, error: null });
+    },
+    from() {
+      const api = {
+        select: () => api,
+        eq: () => api,
+        maybeSingle: () => Promise.resolve({ data: { id: MANUAL, platform_id: "p" }, error: null }),
+      };
+      return api;
+    },
+  };
+  return { client: client as unknown as SupabaseClient, calls };
+}
+
+const BOOK = {
+  manual_id: MANUAL,
+  title: "Honda Fit 2013-2020",
+  make: "Honda",
+  model: "Fit",
+  market: "JP",
+  doc_type: "owners_manual",
+  file_key: "books/fit.pdf",
+  page_count: 300,
+  page_from: 10,
+  page_offset: 2,
+  book_pages: [10, 11, 12],
+  spec_pages: [280],
+  books_left: 4,
+};
+
+/** A one-page PDF that names its own page, so a fake can answer "what this page prints" per page. */
+function pageBytes(pageNo: number): Uint8Array {
+  return new Uint8Array([pageNo % 256, 0]);
+}
+
+function deps(client: SupabaseClient, overrides: Partial<VersionPassDeps> = {}): VersionPassDeps {
+  return {
+    supabase: client,
+    model: "deepseek-flash",
+    readPage: async () => ({ type_codes: [{ code: "GK5", engine: "L15Z", engine_cc: 1496, drive: "4WD", gearbox: "MT" }] }),
+    pagePdf: async (_manual, pageNo) => pageBytes(pageNo),
+    // Only page 10 of the fixture book prints the version table (the Honda book's 主要諸元 page).
+    pageText: async (bytes) => (bytes[0] === 10 ? VERSION_PAGE : INTERVAL_PAGE),
+    checkGuardsFor: async () => {},
+    retick: async () => 5,
+    now: () => new Date("2026-12-05T18:00:00Z"),
+    ...overrides,
+  };
+}
+
+Deno.test("the pass reads the version page, saves the rows with it, adds the cars, places the drafts, stamps", async () => {
+  const { client, calls } = fakeClient({ books: [BOOK] });
+  const read: Array<{ pageNo: number; picture?: boolean }> = [];
+  const pass = await runVersionPagePass(deps(client, {
+    readPage: async (_reader, input) => {
+      read.push({ pageNo: input.pageNo, picture: input.picture });
+      return { type_codes: [{ code: "GK5", engine: "L15Z", engine_cc: 1496, drive: "4WD", gearbox: "MT" }] };
+    },
+  }), { books: 1 });
+
+  assertEquals(pass.stopped, null);
+  assertEquals(pass.books_left, 3);
+  assertEquals(pass.books[0].pages_read, [10]);
+  assertEquals(pass.books[0].version_rows, 3);
+  assertEquals(pass.books[0].cars_added, 1);
+  assertEquals(pass.books[0].drafts_placed, 5);
+  assertEquals(pass.books[0].found, true);
+  assertEquals(pass.books[0].stamp, "stamped");
+  // The version table is read from the page's PICTURE: only the picture keeps which figure is in which row.
+  assertEquals(read, [{ pageNo: 10, picture: true }]);
+
+  const save = calls.find((c) => c.name === "mm_version_rows_save");
+  assertEquals(save?.args.p_page, 10);
+  assertEquals((save?.args.p_rows as unknown[]).length, 1);
+  assertEquals(calls.some((c) => c.name === "mm_add_missing_cars_from_book"), true);
+  // The stamp records what the read found, and it is written LAST (after the rows and the cars).
+  const stamp = calls.findIndex((c) => c.name === "mm_version_rows_checked");
+  assertEquals(stamp > calls.findIndex((c) => c.name === "mm_add_missing_cars_from_book"), true);
+  assertEquals(calls[stamp].args.p_found, 3);
+});
+
+Deno.test("a book that prints no version table is stamped with 0 and adds nothing — never read again", async () => {
+  const { client, calls } = fakeClient({ books: [{ ...BOOK, spec_pages: [], book_pages: [10], page_count: 12 }] });
+  let reads = 0;
+  const pass = await runVersionPagePass(deps(client, {
+    // Every page's text is an interval sheet: no version table anywhere in this book.
+    pageText: async () => INTERVAL_PAGE,
+    readPage: async () => {
+      reads += 1;
+      return { type_codes: [] };
+    },
+  }), { books: 1 });
+
+  assertEquals(reads, 0, "no page is paid for when the book prints no version table");
+  assertEquals(pass.books[0].found, false);
+  assertEquals(pass.books[0].version_rows, 0);
+  assertEquals(pass.books[0].stamp, "stamped");
+  assertEquals(calls.some((c) => c.name === "mm_add_missing_cars_from_book"), false);
+  assertEquals(calls.find((c) => c.name === "mm_version_rows_checked")?.args.p_found, 0);
+});
+
+Deno.test("a scanned book reads the page it already marks as a specification page", async () => {
+  const { client } = fakeClient({ books: [{ ...BOOK, spec_pages: [280], book_pages: [] }] });
+  const read: number[] = [];
+  const pass = await runVersionPagePass(deps(client, {
+    // No text layer at all: the page finder can prove nothing, so the book's own marked page is read.
+    pageText: async () => "",
+    readPage: async (_reader, input) => {
+      read.push(input.pageNo);
+      return { type_codes: [{ code: "GK5", engine: "L15Z", engine_cc: 1496, drive: "4WD", gearbox: "MT" }] };
+    },
+  }), { books: 1 });
+
+  assertEquals(read, [280]);
+  assertEquals(pass.books[0].found, true);
+  assertEquals(pass.books[0].pages_read, [280]);
+});
+
+Deno.test("a read that failed is NOT stamped: the next call tries the book again", async () => {
+  const { client, calls } = fakeClient({ books: [BOOK] });
+  const pass = await runVersionPagePass(deps(client, {
+    readPage: async () => {
+      throw new Error("the reader timed out");
+    },
+  }), { books: 1 });
+
+  assertEquals(pass.books[0].stamp, "not_stamped");
+  assertEquals(pass.books[0].found, false);
+  assertEquals(pass.books[0].note, "the reader timed out");
+  assertEquals(calls.some((c) => c.name === "mm_version_rows_checked"), false);
+});
+
+Deno.test("the pass is paced: a few books a call, and it stops when the time is gone", async () => {
+  const books = [BOOK, { ...BOOK, manual_id: "22222222-2222-4222-8222-222222222222" }, { ...BOOK, manual_id: "33333333-3333-4333-8333-333333333333" }];
+  const { client, calls } = fakeClient({ books });
+  // Every page read costs the run 12 s of its own clock, as a real read does.
+  let clock = 0;
+  const tick = () => {
+    clock += 12_000;
+    return new Date(clock);
+  };
+
+  // A budget under VERSION_MIN_BOOK_MS: not one book is started.
+  const none = await runVersionPagePass(deps(client, { now: () => new Date(clock) }), {
+    books: 3,
+    budgetMs: 10_000,
+  });
+  assertEquals(none.books.length, 0);
+  assertEquals(none.stopped, "time");
+  assertEquals(calls.some((c) => c.name === "mm_version_rows_checked"), false);
+
+  // A budget for exactly one book: the second is left for the next call.
+  clock = 0;
+  const one = await runVersionPagePass(deps(client, {
+    now: () => new Date(clock),
+    readPage: async () => {
+      tick();
+      return { type_codes: [{ code: "GK5", engine: "L15Z" }] };
+    },
+  }), { books: 3, budgetMs: 30_000, startedAt: 0 });
+  assertEquals(one.books.length, 1);
+  // Four books were left before this call; one of them is done now.
+  assertEquals(one.books_left, 3);
+
+  // Never more than 3 books in one call, whatever the caller asks for.
+  clock = 0;
+  const many = await runVersionPagePass(deps(client, {
+    now: () => new Date(clock),
+    readPage: async () => {
+      tick();
+      return { type_codes: [{ code: "GK5", engine: "L15Z" }] };
+    },
+  }), { books: 99, budgetMs: 600_000, startedAt: 0 });
+  assertEquals(calls.filter((c) => c.name === "mm_version_books_to_check").pop()?.args.p_limit, 3);
+  assertEquals(many.books.length, 3);
+});
+
+Deno.test("the pass hands the book's own pages to the finder and the reader, never the whole library", async () => {
+  const { client, calls } = fakeClient({ books: [{ ...BOOK, spec_pages: [280], book_pages: [10] }] });
+  const asked: number[] = [];
+  await runVersionPagePass(deps(client, {
+    pageText: async () => INTERVAL_PAGE,
+    readPage: async (_reader, input) => {
+      asked.push(input.pageNo);
+      return { type_codes: [] };
+    },
+  }), { books: 1 });
+  // The book's marked specification page is the only page read (its text printed no table).
+  assertEquals(asked, [280]);
+  const first = calls.find((c) => c.name === "mm_version_books_to_check");
+  assertEquals(first?.args.p_limit, 1);
+});
+Deno.test("Claude review R-E4: the pages beside the book's own capacity figures come first (the 主要諸元 is at the back)", () => {
+  const pages = versionPageCandidates({
+    spec_pages: [],
+    evidence_pages: [512, 514],
+    book_pages: [10, 11],
+    page_from: 1,
+    page_count: 600,
+  });
+  // The figures' own pages, then their neighbours, before the front of the book.
+  assertEquals(pages.slice(0, 6), [512, 514, 513, 515, 511, 516]);
+  assert(pages.indexOf(512) < pages.indexOf(1));
+  // Never outside the book.
+  assertEquals(versionPageCandidates({ evidence_pages: [600], page_count: 600 }).includes(601), false);
+});

@@ -15,6 +15,7 @@
  */
 import type { ManualRowConfidence, ParsedManualRow } from "./maintenance_manual_prompt.ts";
 import { parseManualPage } from "./maintenance_manual_prompt.ts";
+import { reserveTankNote, tyreSizeText, withoutTyreSize } from "./maintenance_manual_item.ts";
 import {
   BULB_POSITIONS,
   BULB_POSITION_GROUPS,
@@ -127,6 +128,8 @@ export type ParsedTypeCode = {
   code: string;
   /** The engine code printed beside it, or null. */
   engine: string | null;
+  /** Step D (D-5): the engine size the SAME printed row names (排気量), in cc, or null. */
+  engineCc: number | null;
   /** The drive word printed for it ("2WD" / "4WD"), or null. */
   drive: string | null;
   /** The gearbox printed for it ("at" / "mt" / "cvt"), or null. */
@@ -289,6 +292,10 @@ export function parseTypeCodes(raw: unknown, pageNo: number): ParsedTypeCode[] {
     // A 型式 code is letters and digits together: "NCP58G", "S710M". A bare word is never a code.
     if (!/^[A-Z0-9-]{2,20}$/.test(code) || !/[A-Z]/.test(code) || !/[0-9]/.test(code)) continue;
     const engine = textOf(row.engine ?? row.engine_code, 20).toUpperCase().replace(/\s+/g, "");
+    // Step D (D-5): the engine size the SAME printed row names. cc; a printed litre figure ("1.5") becomes 1500.
+    let engineCc = numberOrNull(row.engine_cc ?? row.engine_displacement_cc ?? row.engine_size);
+    if (engineCc != null && engineCc < 100) engineCc = Math.round(engineCc * 1000);
+    if (engineCc != null && (engineCc < 500 || engineCc > 8000)) engineCc = null;
     const drive = textOf(row.drive ?? row.drivetrain, 12).toUpperCase();
     const gearbox = textOf(row.gearbox ?? row.transmission, 12).toLowerCase();
     const key = [code, engine, drive].join("|");
@@ -298,6 +305,7 @@ export function parseTypeCodes(raw: unknown, pageNo: number): ParsedTypeCode[] {
     out.push({
       code,
       engine: /^[A-Z0-9-]{2,20}$/.test(engine) && /[0-9]/.test(engine) ? engine : null,
+      engineCc,
       drive: /^(2WD|4WD|AWD|FWD|RWD)$/.test(drive) ? drive : null,
       gearbox: /^(at|mt|cvt|dct|amt|ecvt|e-cvt|e.cvt)$/.test(gearbox) ? gearbox : null,
       fuel: textOf(row.fuel ?? row.fuel_word, 40) || null,
@@ -367,6 +375,23 @@ export function parseSpecsPage(raw: unknown): ParsedSpecPage {
     // coolant is never stored as the engine's coolant capacity — the two figures of one car under one key is what made
     // 1,843 pairs carry two "likely" values.
     if (kind === "fluid" || kind === "fuel") key = specKeyFor(kind, key, appliesTo).key;
+
+    // Step D (D-6): a refill note ("including 0.40 L reserve tank") is the value's note, never a car condition.
+    const refill = reserveTankNote(appliesTo);
+    if (appliesTo && refill) {
+      value = { ...value, note: [textOf(value.note, 200), refill].filter(Boolean).join(". ") };
+      appliesTo = cleanAppliesTo(
+        String(appliesTo)
+          .replace(/\(?\s*incl(?:uding|\.)[^,;()]*reserve tank[^,;()]*\)?/i, " ")
+          .replace(/^[\s,;]+|[\s,;]+$/g, ""),
+      );
+    }
+    // Step D (D-6): on a tyre row, a size printed in the remark that is the row's OWN size is not a condition.
+    if (kind === "tyre" && appliesTo) {
+      const own = String(value.size ?? "").toUpperCase().replace(/\s+/g, "");
+      const size = tyreSizeText(appliesTo);
+      if (size && own.includes(size)) appliesTo = cleanAppliesTo(withoutTyreSize(appliesTo));
+    }
 
     // Six interior lamps share one position name ("Interior"), and a bulb table stores one row per position: the
     // page's own location remark becomes part of the position, so six lamps stay six rows instead of one.
@@ -474,7 +499,7 @@ export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string
     "Return JSON only, in this exact shape:",
     '{"specs":[{"kind":"fluid"|"tyre"|"battery"|"bulb"|"fuel","key":"<see the key list>",',
     '"value":{...},"applies_to":"<the page\'s own remark, or null>","confidence":"high"|"medium"|"low"}],',
-    '"type_codes":[{"code":"<型式 code>","engine":"<engine code or null>","drive":"<2WD|4WD|null>",',
+    '"type_codes":[{"code":"<型式 code>","engine":"<engine code or null>","engine_cc":"<the 排気量 / engine size in cc, e.g. 1496, or null>","drive":"<2WD|4WD|null>",',
     '"gearbox":"<AT|MT|CVT|null>","fuel":"<the fuel the page prints beside the code, or null>"}],',
     '"intervals":[{"part":"<part name in English>","normal_km":<number or null>,',
     '"normal_months":<number or null>,"severe_km":<number or null>,"severe_months":<number or null>,',
@@ -522,6 +547,17 @@ export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string
     ...BULB_POSITION_LINES,
     "",
     "Rules:",
+    // Step D (D-1 / W-08): a table page is read from its picture, so the rows are asked for whole and the table's
+    // legend letters are resolved, never returned as a bulb reference.
+    "- A page that prints a TABLE (tyres, capacities or fluids, bulbs) is answered ROW BY ROW from the page's picture.",
+    "  One printed row is one object, and every figure of that row stays together. Never move a number from one row to",
+    "  another, and never mix two rows that share a column.",
+    '- Tyres: size + load/speed index + pressure + the row\'s own words (a load, a trim, a drive) go together on ONE',
+    "  object. A row's pressure is the number in the SAME printed row, never the number in the row above or below.",
+    "- Bulbs: the lamp name + bulb_ref + wattage exactly as printed. A table's LEGEND LETTER (A, B, C …) is never the bulb_ref:",
+    "  look it up in the table's legend and answer the bulb the legend names (A = H4). When the legend names",
+    '  only a lamp type ("A = LED"), answer is_led true. When no legend is printed, leave bulb_ref out and keep the',
+    "  printed wattage.",
     "- The unit lives in the column header, never in the number. 2.9 in a リットル column is 2.9 L.",
     "- One printed row is one object. When a value is printed twice for two engines or two drives, return two",
     "  objects with different applies_to.",
@@ -543,6 +579,12 @@ export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string
     '  heater", "cold-weather specification", "rear wiper", "with LSD"). Never drop them: a remark that keeps them',
     '  waits for a person instead of being put on every car. Use "rear heater" only when the page itself splits the',
     "  figure by it.",
+    // Step C (W-07): a footnote mark is not a remark about the car. Roam read "※1" / "※2" as a condition on the figure,
+    // so two coolant capacities of one car waited; the footnote's own words are what the page means.
+    "- A footnote mark (※1, ※2, *1) is NOT a remark: replace it with the footnote's own text printed at the foot of",
+    '  the page ("※1 4WD vehicles" -> "4WD vehicles", "※2: with rear heater" -> "with rear heater"). Never return a',
+    "  bare mark as applies_to, and never keep one beside the real words. A row whose only remark is a mark has",
+    "  applies_to null.",
     "- A lamp position printed with NO bulb number but a wattage (the lamp table prints only watts): keep the row",
     '  with no bulb_ref and the printed figure as `wattage_w` ({"wattage_w":21}). Never write the word "Unknown": the',
     "  page's own wattage is the value. Only a lamp with neither a number nor a wattage is left blank.",
@@ -551,9 +593,10 @@ export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string
     "  years to months and thousand-km to km. Use the same rules as a maintenance table.",
     "- type_codes is the vehicle specification table (型式 / 車両仕様 / 諸元) when this page prints one: one object per",
     '  printed row with the model code (型式, e.g. "NCP58G"), the engine code printed beside it (エンジン型式, e.g.',
-    '  "1NZ-FE"), the drive the row names (2WD / 4WD), the gearbox (AT / MT / CVT) and the fuel word the page prints',
-    '  for that row (ガソリン / ディーゼル / LPG / hybrid). Copy them; never infer a code. Answer [] when the page',
-    "  prints no such table.",
+    '  "1NZ-FE"), the engine size printed in the SAME row (排気量, e.g. 1496 — cc, never litres), the drive the row names',
+    '  (2WD / 4WD), the gearbox (AT / MT / CVT) and the fuel word the page prints for that row (ガソリン / ディーゼル /',
+    "  LPG / hybrid). Copy them; never infer a code or a size, and never take a figure from the row above or below.",
+    "  Answer [] when the page prints no such table.",
     "- Skip feature descriptions, warnings, fuse layouts, and anything that is not a number for this car.",
     "- confidence is high when the page is typed and clear, medium when part of it is unclear, low when you had",
     "  to guess.",

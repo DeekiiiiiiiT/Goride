@@ -64,6 +64,11 @@ export type ManualPageReadInput = {
   prompt: string;
   pdfBytes: Uint8Array;
   pageNo: number;
+  /**
+   * Step D (D-1 / D-3): read this page as a PICTURE even when its text layer is usable. The third read always does
+   * (D-3), and a table page does even on its first read, because only the picture keeps which figure sits in which row.
+   */
+  picture?: boolean;
 };
 
 /** Which reader produced the rows (recorded on the page job), and the model's raw JSON. */

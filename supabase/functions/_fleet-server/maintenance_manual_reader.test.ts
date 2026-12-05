@@ -7,7 +7,7 @@
  *
  * deno test --no-check supabase/functions/_fleet-server/maintenance_manual_reader.test.ts
  */
-import { assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { Buffer } from "node:buffer";
 import { type ProviderCallEntry, ProviderBlockedError } from "./api_usage_logger.ts";
 import { DEEPSEEK_VISION_MODEL } from "./deepseek_models.ts";
@@ -122,6 +122,42 @@ function deepSeekHappyPath(answer: unknown = PAGE_ANSWER) {
     return jsonResponse({ error: "unexpected call" }, 500);
   });
 }
+
+Deno.test("D-1: a table page goes to DeepSeek as the one-page PDF, with the page's own text added as help", async () => {
+  const { fetchImpl, calls } = deepSeekHappyPath();
+  // A typed tyre table: the words AND the figures, so it is a table page even though its text layer is usable.
+  const tableText = ("タイヤ空気圧 215/60R16 240 kPa 2WD\n185/65R15 84S 230 kPa 4WD\n").repeat(6);
+  const reader = callDeepSeekManualPageReader("sk-test", testDeps({
+    fetchImpl,
+    readText: async () => tableText,
+  }).deps);
+
+  await reader(pageInput());
+
+  assert(calls.some((c) => c.url === `${DEEPSEEK_API_BASE}/files`), "the table page was uploaded as a picture");
+  const chat = calls.find((c) => c.url === `${DEEPSEEK_API_BASE}/chat/completions`)!;
+  const body = JSON.parse(String(chat.body)) as { messages: Array<{ content: Array<{ text?: string }> }> };
+  const prompt = body.messages[0].content[0].text ?? "";
+  // The picture answers the rows; the page's own characters are handed over as help.
+  assert(prompt.includes("--- BEGIN PAGE TEXT ---"), "the page's text was sent with the picture");
+  assert(prompt.includes("215/60R16"), "the exact printed figures were sent");
+});
+
+Deno.test("D-1 / D-3: a forced picture read uploads the page even when its text alone would do", async () => {
+  const { fetchImpl, calls } = deepSeekHappyPath();
+  // Long typed prose with figures and no table word: a text read by default.
+  const prose = "The engine is serviced as described in this chapter. ".repeat(10) + "200 12";
+  const reader = callDeepSeekManualPageReader("sk-test", testDeps({
+    fetchImpl,
+    readText: async () => prose,
+  }).deps);
+
+  await reader(pageInput());
+  assertEquals(calls.some((c) => c.url === `${DEEPSEEK_API_BASE}/files`), false, "prose is read from its text");
+
+  await reader(pageInput({ picture: true }));
+  assert(calls.some((c) => c.url === `${DEEPSEEK_API_BASE}/files`), "a forced picture read uploads the page");
+});
 
 Deno.test("a DeepSeek reply becomes rows: good row, junk rows, one-figure row, Japanese name in English", async () => {
   const { fetchImpl, calls } = deepSeekHappyPath();

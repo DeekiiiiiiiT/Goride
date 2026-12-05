@@ -50,10 +50,13 @@ export function verificationLine(v: CarVerification | undefined): string {
     return "Placeholder data: no maker's manual covers this version yet. Add one in Manuals to verify it.";
   }
   const from = titles.length ? titles.join(", ") : "a maker's manual";
+  // Step B (W-02): a car built from a book says which page the build was printed on.
+  const added = v.manuals.find((m) => m.page != null);
+  const addedFrom = added ? `${added.title} (PDF p. ${added.page})` : from;
   // Verified means a covering book gives every figure the catalogue needs (review 9.2), never just one.
   if (v.status === "verified") return `Verified by ${from}: every key figure comes from the book.`;
   const cov = v.coverage ? ` ${v.coverage.have} of the ${v.coverage.need} key figures come from the book; the rest is still placeholder data.` : ` ${figures} figure${figures === 1 ? "" : "s"} come from the book; the rest is still placeholder data.`;
-  const lead = v.status === "added_from_manual" ? `Added to the catalogue from ${from}.` : `Partly from ${from}.`;
+  const lead = v.status === "added_from_manual" ? `Added to the catalogue from ${addedFrom}.` : `Partly from ${from}.`;
   return `${lead}${cov}`;
 }
 

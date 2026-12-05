@@ -23,7 +23,7 @@ import {
   DEEPSEEK_API_BASE,
   ManualReaderJsonError,
 } from "./maintenance_manual_reader.ts";
-import { groupTextItems, isTypedPageText } from "./maintenance_manual_text.ts";
+import { groupTextItems, isTypedPageText, pageHasSpecTable } from "./maintenance_manual_text.ts";
 
 const MANUAL_ID = "155b08f1-d9f7-43b1-98b5-8df29d2dcd31";
 const PAGE_NO = 5;
@@ -249,6 +249,10 @@ Deno.test("a typed page is read as text; a page with no text layer is not", () =
   assertEquals(isTypedPageText(PAGE_TEXT), true);
   assertEquals(isTypedPageText(""), false);
   assertEquals(isTypedPageText("Page 5"), false);
+  // Step D (D-1): a maintenance interval sheet is NOT a specifications table, so it keeps its text read.
+  assertEquals(pageHasSpecTable(PAGE_TEXT), false);
+  assertEquals(pageHasSpecTable("タイヤ空気圧 215/60R16 240 kPa"), true);
+  assertEquals(pageHasSpecTable("Engine oil 2.9 L coolant 4.4 L"), false);
 });
 
 Deno.test("all 15 rows of the booklet are read, with the booklet's numbers", () => {

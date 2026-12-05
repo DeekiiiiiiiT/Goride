@@ -5,6 +5,7 @@ import { dateText } from "./manualsUi";
 import { BULB_POSITION_GROUPS, conditionCode, conditionIsOption, conditionMisfitName, conditionOf, placingRemark, specConditionName } from "@roam/vehicle-catalog-core";
 import { SPEC_GROUPS, bulbPositionLabel, nowText, placeBookOf, placeSpec, specLabel, specValueText, type ScreenTick } from "./specsFormat";
 import { isSetAsideDraft as setAsideDraftRow, setAsideReason } from "./setAsideText";
+import { readLines, readsDisagree } from "./readLines";
 import { BottomBar, CheckHeader, GlassDialog, INPUT, PagePanel, PagePicker, TEXTAREA, type Crumbs } from "./library/checkUi";
 import { BTN_GLASS, BTN_MAIN, BTN_STOP, Chip, CountryChip, GLASS_SOFT, HEAD, IconBlob, LIcon, SOFT } from "./library/libraryUi";
 
@@ -568,6 +569,8 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
                       const isApproved = s.status === "active";
                       const now = nowText({ now: s.now, version_ids: ticked(s) });
                       const manual = specValueText(s);
+                      // Step E (E-2): every read of this page, from the row's own figure to the last saved read.
+                      const reads = readLines(s);
                       const same = s.matches || (now !== "—" && now.toLowerCase() === manual.toLowerCase());
                       const missing = !isApproved ? missingOf(s) : null;
                       const otherMarket = !isApproved && !missing ? otherMarketOf(s) : null;
@@ -782,6 +785,45 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
                               {same ? "The catalogue already has this" : now === "—" ? "The catalogue had nothing" : <>Catalogue said <span className="line-through">{now}</span></>}
                             </span>}
                           </div>
+                          {/* Step E (E-2 / W-14): the page was read more than once. Every read's answer sits beside the
+                              page picture, and the row keeps its own buttons (Approve this figure / fix the value): Roam
+                              never picks one of two printed figures. */}
+                          {!isApproved && reads.length > 1 ? (
+                            <div className="mt-3 rounded-2xl bg-[#f6f2ff] px-4 py-3" data-testid="mm-spec-reads">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className={`text-[11px] font-bold uppercase tracking-wider ${SOFT}`}>
+                                  Every read of this value
+                                </span>
+                                {readsDisagree(s) ? (
+                                  <Chip tone="amber" icon="warning">Hard to read — the reads do not agree</Chip>
+                                ) : null}
+                              </div>
+                              <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                                {reads.map((line) => (
+                                  <div
+                                    key={line.key}
+                                    className={`rounded-xl bg-[#ffffff] px-3 py-2 shadow-sm ${line.printedNothing ? "opacity-80" : ""}`}
+                                    data-testid={`mm-spec-read-${line.key}`}
+                                  >
+                                    <p className={`text-[11px] font-bold uppercase tracking-wider ${SOFT}`}>{line.label}</p>
+                                    <p className={`${HEAD} mt-0.5 text-[16px] font-bold ${line.printedNothing ? SOFT : "text-[#1a1837]"}`}>
+                                      {line.text}
+                                    </p>
+                                    <p className={`mt-0.5 flex flex-wrap items-center gap-1 text-[11px] ${SOFT}`}>
+                                      {line.reader ? <span>{line.reader}</span> : null}
+                                      {line.key !== "first" && line.agrees === true ? (
+                                        <span className="font-semibold text-[#047857]">agrees with this figure</span>
+                                      ) : null}
+                                    </p>
+                                  </div>
+                                ))}
+                              </div>
+                              <p className={`mt-2 text-[12px] ${SOFT}`}>
+                                The book is the only truth: compare these with the page on the left, then approve this figure
+                                or fix the value.
+                              </p>
+                            </div>
+                          ) : null}
                           {isApproved ? (
                             // An approved value shows only the cars it is on; the book's other cars are not offered.
                             <div className="mt-3">

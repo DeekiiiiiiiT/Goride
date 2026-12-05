@@ -43,9 +43,9 @@ $fn$;
 create temp table pg_temp.bulb_spellings (printed text, code text) on commit drop;
 
 -- BEGIN SHARED SPELLINGS
--- The real spellings this build was checked against (live, 3 Dec 2026). The same rows are BULB_POSITION_SPELLINGS
--- in packages/vehicle-catalog-core/src/bulbPosition.ts, and a test compares the two tables. NULL = Roam does not
--- know the lamp, so the value waits instead of being guessed.
+-- The real spellings this build was checked against (live 3 Dec 2026, plus Step C's W-11 lamp names). The same
+-- rows are BULB_POSITION_SPELLINGS in packages/vehicle-catalog-core/src/bulbPosition.ts, and a test compares the
+-- two tables. NULL = Roam does not know the lamp, so the value waits instead of being guessed.
 insert into pg_temp.bulb_spellings (printed, code) values
   ('Headlamp', 'headlamp_low_high'),
   ('Headlamp — Halogen headlamp', 'headlamp_low_high'),
@@ -152,6 +152,7 @@ insert into pg_temp.bulb_spellings (printed, code) values
   ('Front room lamp / personal lamp', 'room_lamp'),
   ('Large dome lamp', 'room_lamp'),
   ('Interior lamp', 'room_lamp'),
+  ('Room lamp — Vanity light', 'vanity_mirror_lamp'),
   ('Interior — Room lamp (except LED type)', 'room_lamp'),
   ('Room light', 'room_lamp'),
   ('Front personal lamp', 'front_personal_lamp'),
@@ -223,15 +224,26 @@ insert into pg_temp.bulb_spellings (printed, code) values
   ('Spot lamp', 'spot_lamp'),
   ('Spotlight — cars with large dome lamp', 'spot_lamp'),
   ('Spot lamp — cars with the large dome lamp', 'spot_lamp'),
-  ('Interior', NULL),
-  ('Exterior', NULL),
-  ('LED illumination beam', NULL),
-  ('Second seat', NULL),
-  ('Third seat', NULL),
-  ('Rear seat center armrest lamp', NULL),
-  ('Rear seat center armrest light', NULL),
-  ('Ornament illumination', NULL),
-  ('Ornament light', NULL);
+  ('Interior', 'interior_lamp'),
+  ('Interior LED lamp — 12V (gasoline, LPG)', 'interior_lamp'),
+  ('Exterior', 'exterior_lamp'),
+  ('LED illumination beam', 'led_illumination'),
+  ('Cargo space lamp', 'luggage_room_lamp'),
+  ('Rear lamp', 'rear_lamp'),
+  ('Tailgate guide lamp', 'tailgate_guide_lamp'),
+  ('Tailgate guide lamp — 15X', 'tailgate_guide_lamp'),
+  ('Front emergency flashing indicator lamp', 'front_emergency_flasher'),
+  ('Side emergency flashing indicator lamp', 'side_emergency_flasher'),
+  ('Rear emergency flashing indicator lamp', 'rear_emergency_flasher'),
+  ('Second seat', 'second_seat_lamp'),
+  ('Third seat', 'third_seat_lamp'),
+  ('Rear seat center armrest lamp', 'rear_seat_armrest_lamp'),
+  ('Rear seat center armrest light', 'rear_seat_armrest_lamp'),
+  ('Heater control panel lamp — 12V (gasoline, LPG)', 'heater_control_panel_lamp'),
+  ('Heater control panel lamp — 24V (diesel)', 'heater_control_panel_lamp'),
+  ('Ornament illumination', 'ornament_illumination'),
+  ('Ornament light', 'ornament_illumination'),
+  ('Second row', NULL);
 -- END SHARED SPELLINGS
 
 -- ============================================================================
@@ -323,8 +335,8 @@ begin
   perform pg_temp.mm_assert_can_fail(private.mm_bulb_position_for('Stop/tail lamp', null) = 'stop_lamp', 'G9-2 stop/tail is only a stop lamp');
 
   -- An unknown lamp is NULL, and the table says which ones.
-  perform pg_temp.mm_assert(private.mm_bulb_position_for('Interior', null) is null, 'G9-2 a table group word is not a lamp');
-  perform pg_temp.mm_assert_can_fail(private.mm_bulb_position_for('Interior', null) is not null, 'G9-2 a table group word is a lamp');
+  perform pg_temp.mm_assert(private.mm_bulb_position_for('Interior', null) = 'interior_lamp', 'G9-2 (Step C W-11) the book''s own Interior row is its interior lamp');
+  perform pg_temp.mm_assert(private.mm_bulb_position_for('Interior — Deck side lamp right side', null) = 'deck_side_lamp', 'G9-2 (Step C) a real lamp after the group word wins');
 
   -- The live library: every printed name either maps or is one of the names the table lists as unknown.
   select count(*) into v_live_names

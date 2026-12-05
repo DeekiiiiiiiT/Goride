@@ -222,9 +222,12 @@ function mapManual(data: Record<string, unknown>): ManualRow {
       ? (data.type_codes as unknown[]).filter((row) => row && typeof row === "object").map((row) => {
         const t = row as Record<string, unknown>;
         const page = Number(t.page);
+        // Step D (D-5): the engine size the row printed (cc), when the book holds one.
+        const cc = Number(t.engine_cc ?? t.engineCc ?? t.engine_displacement_cc ?? 0);
         return {
           code: String(t.code ?? "").toUpperCase(),
           engine: t.engine == null ? null : String(t.engine),
+          engineCc: Number.isFinite(cc) && cc >= 500 && cc <= 8000 ? Math.round(cc) : null,
           drive: t.drive == null ? null : String(t.drive),
           gearbox: t.gearbox == null ? null : String(t.gearbox),
           fuel: t.fuel == null ? null : String(t.fuel),
@@ -418,11 +421,12 @@ export function createManualJobDb(supabase: SupabaseClient): ManualJobDb {
     },
 
     // Step 5a item 2: one printed 型式 build is one row on the book, with the page it was read on.
+    // Step D (D-5): the engine size the same row printed rides with it (engine_cc).
     async saveTypeCodes(manualId, pageNo, codes) {
       const { data, error } = await supabase.rpc("maintenance_manual_type_codes_save", {
         p_manual_id: manualId,
         p_page: pageNo,
-        p_codes: codes,
+        p_codes: codes.map((code) => ({ ...code, engine_cc: code.engineCc })),
       });
       if (error) throw error;
       return Number(data ?? 0);

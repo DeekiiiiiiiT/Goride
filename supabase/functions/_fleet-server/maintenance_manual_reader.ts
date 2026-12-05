@@ -8,6 +8,9 @@
  *     the same. A scanned page has no text layer; the one-page PDF is then uploaded to the Files API with the
  *     document-parsing purpose, the chat request references that file by id, and the file is deleted as soon as
  *     the page has been read (success or failure).
+ *   - Step D (D-1 / D-3): a page that prints a tyre / capacity / bulb TABLE is read from the PICTURE even when its text
+ *     layer is usable — the characters alone lose which figure sits in which row. Its text is still sent as help. A
+ *     caller may force the picture (`input.picture`); the third read always does.
  *   - Gemini reads the PDF inline (`inlineData`), exactly as step 3 shipped it, and is the check / backup.
  *
  * Both go through `trackedProviderCall`, which logs spend (provider, tokens, cost) and applies the shared pause
@@ -20,7 +23,7 @@ import { DEEPSEEK_VISION_MODEL } from "./deepseek_models.ts";
 import { GEMINI_TEXT_MODEL } from "./gemini_models.ts";
 import { appendManualPageText } from "./maintenance_manual_prompt.ts";
 import type { ManualReaderName } from "./maintenance_manual_settings.ts";
-import { isTypedPageText, readPageText } from "./maintenance_manual_text.ts";
+import { isTypedPageText, pageHasSpecTable, readPageText } from "./maintenance_manual_text.ts";
 import { JsonAnswerError, readJsonAnswer } from "./manual_json_answer.ts";
 import type { ManualPageRead, ManualPageReadInput, ManualPageReader } from "./maintenance_manual_worker.ts";
 
@@ -417,7 +420,12 @@ export function callDeepSeekManualPageReader(
     // A failure here is not a failed page: an unreadable text layer just means "send the page as a picture".
     const pageText = await readText(input.pdfBytes).catch(() => "");
 
-    if (isTypedPageText(pageText)) {
+    // Step D (D-1 / D-3): a page that prints a tyre / capacity / bulb table is read from the PICTURE even when its text
+    // layer is usable — the characters alone lose which figure sits in which row. The text is still sent, as help. A
+    // caller may also force the picture (the third read always does).
+    const asPicture = input.picture === true || !isTypedPageText(pageText) || pageHasSpecTable(pageText);
+
+    if (!asPicture) {
       const prompt = appendManualPageText(input.prompt, pageText);
       return await askUntilJson(jsonTries, async () => {
         const raw = await chatAboutPage({
@@ -447,11 +455,14 @@ export function callDeepSeekManualPageReader(
     });
 
     try {
+      // Step D (D-1): the picture answers the rows; the page's own characters are handed over as help, so a Japanese
+      // bracket or a legend letter is read from the exact character and not from the shape.
+      const prompt = appendManualPageText(input.prompt, pageText);
       return await askUntilJson(jsonTries, () =>
         chatAboutPage({
           apiKey: key,
           fileId,
-          prompt: input.prompt,
+          prompt,
           fetchImpl,
           timeoutMs: chatTimeoutMs,
           guards: deps.guards,

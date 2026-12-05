@@ -19,6 +19,14 @@ describe("verified vs unverified catalogue (the manual is the truth)", () => {
       .toBe("Partly from Toyota Roomy 2019 owner's manual. 3 of the 9 key figures come from the book; the rest is still placeholder data.");
     expect(verificationLine({ status: "unverified", manuals: [], fields: [] })).toMatch(/^Placeholder data: no maker's manual covers this version yet/);
   });
+  it("Step B: a car added from a book says which page the build was printed on", () => {
+    expect(verificationLine({
+      status: "added_from_manual",
+      manuals: [{ id: "fit", title: "Honda Fit 2013-2020 owner's manual", checked_at: null, page: 446 }],
+      fields: [],
+      coverage: { have: 0, need: 9, missing: [] },
+    })).toBe("Added to the catalogue from Honda Fit 2013-2020 owner's manual (PDF p. 446). 0 of the 9 key figures come from the book; the rest is still placeholder data.");
+  });
   it("finds the manual behind a spec-table row, tyres and bulbs included", () => {
     expect(manualFigure(roomy, "brake_fluid")?.printed_page).toBe(447);
     expect(manualFigure(roomy, "tire_size")?.printed_page).toBe(450);
