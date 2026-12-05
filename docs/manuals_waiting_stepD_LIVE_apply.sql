@@ -1801,6 +1801,9 @@ AS $function$
   ORDER BY d.id;
 $function$;
 
+REVOKE ALL ON FUNCTION public.mm_decide_classify(uuid, uuid, uuid, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.mm_decide_classify(uuid, uuid, uuid, integer) TO service_role;
+
 COMMENT ON FUNCTION public.mm_decide_classify(uuid, uuid, uuid, integer) IS
   'The decide rule (Step 3, 4a-5c, Step B, Step C, Step D): one answer per waiting value. Step D (D-2): a saved second answer with no value is "not found", never a disagreement; the item''s own label and printed remark are returned so the reads compare like with like. Step D (D-3): a value whose two readers did not agree waits for a THIRD read, and 2 of 3 agreeing reads prove it.';
 
@@ -2245,4 +2248,5 @@ INSERT INTO public.mm_decide_rule_change (note)
 VALUES ('Step D: a table page is read from the picture by both readers (W-08); the second read compares the same item only, a reader that printed no row is "not found", and a third read decides (D-2 / D-3); the same fluid spelled two ways agrees (W-09); the book''s printed version rows carry the engine size and the car adder uses that same row''s engine (D-5); a tyre size and a refill note are not car versions (D-6)');
 
 NOTIFY pgrst, 'reload schema';
+
 INSERT INTO supabase_migrations.schema_migrations (version, name) VALUES ('20261205173020', 'mm_waiting_stepd_reading') ON CONFLICT (version) DO NOTHING;

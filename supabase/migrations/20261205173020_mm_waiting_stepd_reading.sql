@@ -1790,6 +1790,9 @@ AS $function$
   ORDER BY d.id;
 $function$;
 
+REVOKE ALL ON FUNCTION public.mm_decide_classify(uuid, uuid, uuid, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.mm_decide_classify(uuid, uuid, uuid, integer) TO service_role;
+
 COMMENT ON FUNCTION public.mm_decide_classify(uuid, uuid, uuid, integer) IS
   'The decide rule (Step 3, 4a-5c, Step B, Step C, Step D): one answer per waiting value. Step D (D-2): a saved second answer with no value is "not found", never a disagreement; the item''s own label and printed remark are returned so the reads compare like with like. Step D (D-3): a value whose two readers did not agree waits for a THIRD read, and 2 of 3 agreeing reads prove it.';
 
