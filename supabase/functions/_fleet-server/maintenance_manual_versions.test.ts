@@ -431,20 +431,24 @@ Deno.test("go-live review: a failed read counts a try, saves nothing and leaves 
   assertEquals(calls.filter((c) => c.name === "mm_version_rows_try_failed").length, 1);
 });
 
-Deno.test("live check: a book with no text layer and no marked spec page reads its 仕様 section's first pages", async () => {
-  const { client } = fakeClient({ books: [{ ...BOOK, spec_pages: [], book_pages: [1, 534, 535], evidence_pages: [536, 534, 537], page_count: 576 }] });
+Deno.test("live 3-book check: when the text finds nothing, every page the book's figures came from is read (one per grade)", async () => {
+  // A Honda Fit JP book: its Japanese has no readable text, its index pages look "typed", and each grade's 型式 sits on
+  // its own 仕様 page (280 13G, 282 15X, 284 RS) — the pages its capacity / tyre figures came from.
+  const { client, calls } = fakeClient({
+    books: [{ ...BOOK, spec_pages: [], book_pages: [280, 281, 282, 283, 284, 285], evidence_pages: [284, 280, 281, 282, 283, 285, 280], page_count: 295 }],
+  });
   const read: number[] = [];
+  const grade: Record<number, string> = { 280: "GK3", 282: "GK5", 284: "GK5" };
   const pass = await runVersionPagePass(deps(client, {
-    pageText: async () => "■ ■",
+    pageText: async () => "284 ........................ 177 ....... 158 ........ 67 ....... 133, 225 ...... 180".repeat(4),
     readPage: async (_reader, input) => {
       read.push(input.pageNo);
-      // The 主要諸元 table is the page just before the first capacity page.
-      return input.pageNo === 533
-        ? { type_codes: [{ code: "6AA-ZWR90W", engine: "2ZR-FXE", engine_cc: 1797, drive: "2WD", gearbox: "CVT" }] }
-        : { type_codes: [] };
+      const code = grade[input.pageNo];
+      return code ? { type_codes: [{ code, engine: "L13B", engine_cc: 1317, drive: "2WD", gearbox: "CVT" }] } : { type_codes: [] };
     },
   }), { books: 1 });
-  assertEquals(read, [534, 533, 532]);
+  assertEquals([...read].sort((x, y) => x - y), [280, 281, 282, 283, 284, 285], "every grade's page is read, at most 6");
   assertEquals(pass.books[0].found, true);
+  assertEquals(calls.filter((c) => c.name === "mm_version_rows_save").map((c) => c.args.p_page), [280, 282, 284]);
   assertEquals(pass.books[0].stamp, "stamped");
 });
