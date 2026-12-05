@@ -130,8 +130,8 @@ Deno.test("5c: the dry run counts set-aside values on their own line, never as w
   assertEquals(counts.byCode, { cross_book: 1 });
   assertEquals(counts.approved, 1);
   assertEquals(counts.needsSecondRead, 1);
-  // Item 5: the count still reads 200 values a batch (about 9-10 s on live), never 600.
-  assertEquals(calls[0]?.args.p_limit, 200);
+  // Claude go-live (5 Dec): 40 values a batch (about 9 s on live since Step D), inside the 30 s limit.
+  assertEquals(calls[0]?.args.p_limit, 40);
 });
 
 Deno.test("5c: the walk reports the set-aside count, and a set-aside value is not in waited", async () => {
