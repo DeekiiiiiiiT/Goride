@@ -166,6 +166,22 @@ export function estimateCostUSD(
   }
 }
 
+// ---------------------------------------------------------------------------
+// The owner's-manual reader: what one page read costs (step 4e's estimate)
+// ---------------------------------------------------------------------------
+// A page is sent as its own text layer (or as its one-page picture when it has no text layer) plus the prompt, and the
+// reader answers a few thousand characters of JSON rows: about 9,000 input and 1,500 output tokens. At the reader's
+// published rate that is about $0.0011 a page; a scanned page sends the page picture, which is a little more, so the
+// estimate is rounded up. This is an ESTIMATE for the dry run ("about $X to read N pages"), never a bill: the guards
+// count the real spend from the usage log, and a real page read is logged like any other provider call.
+export const MANUAL_PAGE_READ_ESTIMATE_USD = 0.0015;
+
+/** The estimated cost of reading `pages` pages with the manual reader (the decide step's dry run). */
+export function manualPageReadCostUSD(pages: number): number {
+  const n = Math.max(0, Math.floor(Number.isFinite(pages) ? pages : 0));
+  return Math.round(n * MANUAL_PAGE_READ_ESTIMATE_USD * 1e4) / 1e4;
+}
+
 export function getPricingTable() {
   return {
     openai:     { chat: OPENAI_CHAT, image: OPENAI_IMAGE_PER_IMG },

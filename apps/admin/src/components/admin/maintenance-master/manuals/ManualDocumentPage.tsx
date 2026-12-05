@@ -3,14 +3,16 @@
  * the pages Roam reads, and what Roam takes from it. A document saved to several families (2WD + 4WD) shows each
  * copy's progress with a switch.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useModelShelf } from "./ManualModelPage";
 import type { ModelRef } from "./ManualsTab";
-import { marketLabel, stopManual, type ManualPage } from "./manualsApi";
+import { docKindLabel, getManualHealth, marketLabel, rereadPages, stopManual, type BookHealthAnswer, type ManualPage } from "./manualsApi";
 import { dateText } from "./manualsUi";
-import { SPEC_GROUPS, pageListText } from "./specsFormat";
-import { dayText, docYear, periodLabel, retryLines } from "./library/libraryModel";
+import { ManualProblemsCard } from "./ManualProblems";
+import { SPEC_GROUPS, pageListText, pageReadLine } from "./specsFormat";
+import { setAsideCounts } from "./setAsideText";
+import { dayText, docYear, periodLabel, retryLines, sectionLabel } from "./library/libraryModel";
 import {
   BTN_GLASS,
   BTN_MAIN,
@@ -54,8 +56,14 @@ function PageTile({ p }: { p: ManualPage }) {
   // A page waiting after a failed try shows it, instead of looking like a page that was never tried.
   const t = p.status === "queued" && p.error ? TILE.retrying : (TILE[p.status] ?? TILE.queued);
   const label = p.printed_page != null && p.printed_page >= 1 ? `Page ${p.printed_page}` : `Front page ${p.pdf_page}`;
+  // L1 (CR-03): a page that read fine but threw values away says how many. An old page (null) is "not counted" and
+  // keeps the plain word: zero is never assumed.
+  const dropped = p.status === "done" && p.rows_dropped != null && p.rows_dropped > 0 ? p.rows_dropped : 0;
   return (
-    <div className={`flex h-[132px] flex-col justify-between rounded-2xl p-3 shadow-[0_8px_20px_-10px_rgba(109,74,255,0.25)] ${t.box}`} title={t.word}>
+    <div
+      className={`flex min-h-[132px] flex-col justify-between rounded-2xl p-3 shadow-[0_8px_20px_-10px_rgba(109,74,255,0.25)] ${t.box}`}
+      title={dropped ? pageReadLine(p) : t.word}
+    >
       <div className="space-y-1.5 rounded-xl bg-[#f6f2ff] p-2.5">
         <div className="h-1.5 w-3/4 rounded bg-[#c9bfff]" />
         <div className="h-1 w-full rounded bg-[#e3dfff]" />
@@ -66,6 +74,11 @@ function PageTile({ p }: { p: ManualPage }) {
         <span>{label}</span>
         <LIcon name={t.icon} className={`text-[18px] ${t.cls}`} fill={p.status === "done"} />
       </div>
+      {dropped ? (
+        <p className="mt-1 text-[10px] font-semibold leading-tight text-[#b45309]" data-testid="mmp-page-dropped">
+          {dropped} value{dropped === 1 ? "" : "s"} had no home in Roam
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -94,13 +107,53 @@ function Ring({ done, total }: { done: number; total: number }) {
   );
 }
 
+/**
+ * Step 6 item 4: the pages this book "maybe missed" — read fine with 0 values, their own text prints a figure, and the
+ * other reader read the page once more and still found nothing. Kept as a list, never dropped: the owner can ask for
+ * one page again.
+ */
+export function maybeMissedPages(pages: ManualPage[]): ManualPage[] {
+  return pages.filter(
+    (p) => p.status === "done" && (p.rows_found ?? 0) === 0 && p.figure_words === true && p.empty_reread_at != null,
+  );
+}
+
 export function ManualDocumentPage({ token, model, docKey, canEdit, canApprove, refreshKey, onBack, onOpenCheck, onUpload, onChanged }: Props) {
   const { details, error, loaded, lib, load } = useModelShelf(token, model, refreshKey);
   const [copyIx, setCopyIx] = useState(0);
   const [busy, setBusy] = useState(false);
 
   const doc = lib?.docs.find((d) => d.key === docKey) ?? null;
-  const name = lib ? `${lib.make} ${lib.model}` : model.name;
+  const name = lib ? sectionLabel(lib, false) : model.name;
+
+  // R9-4: what the catalogue says is wrong with this book, read once when the page (or the shown copy) opens. It never
+  // blocks the page: the answer is independent of every other read here, and a failure only hides the card's list.
+  const copyId = doc ? doc.copies[Math.min(copyIx, doc.copies.length - 1)].manual.id : "";
+  const [problems, setProblems] = useState<BookHealthAnswer | null>(null);
+  const [problemsError, setProblemsError] = useState("");
+  const [problemsLoading, setProblemsLoading] = useState(false);
+  const [problemsAsked, setProblemsAsked] = useState(0);
+  useEffect(() => {
+    if (!copyId) return;
+    let live = true;
+    setProblemsLoading(true);
+    setProblemsError("");
+    getManualHealth(token, copyId)
+      .then((answer) => {
+        if (live) setProblems(answer);
+      })
+      .catch((e: unknown) => {
+        if (!live) return;
+        setProblems(null);
+        setProblemsError(e instanceof Error ? e.message : "the check could not be read");
+      })
+      .finally(() => {
+        if (live) setProblemsLoading(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [token, copyId, problemsAsked]);
 
   if (!doc) {
     return (
@@ -121,10 +174,15 @@ export function ManualDocumentPage({ token, model, docKey, canEdit, canApprove, 
   const total = det?.progress.pages_total ?? (pages.length || doc.pagesToRead);
   const readingNow = pages.find((p) => p.status === "reading");
   const isOwners = doc.docType === "owners_manual";
+  const isNavigation = doc.docType === "navigation";
   const specs = Object.values(details)
     .filter((d) => doc.copies.some((c) => c.manual.id === d.manual.id))
     .flatMap((d) => d.specs ?? [])
     .filter((s) => s.status !== "rejected");
+  // Step 5c item 1: a value set aside (an older edition, or the same lamp printed twice) is decided, not waiting.
+  const specCounts = setAsideCounts(specs);
+  const specsSetAside = specCounts.setAside;
+  const specsWaiting = specCounts.waiting;
   const printed = det?.manual.printed_pages?.length ? pageListText(det.manual.printed_pages) : "";
   const run = doc.run;
   const monthsKnown = run?.from_month != null;
@@ -139,6 +197,23 @@ export function ManualDocumentPage({ token, model, docKey, canEdit, canApprove, 
       onChanged();
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "Could not stop reading.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Step 6 item 4: an empty page that prints figures, read once more by the other reader and still empty, is listed
+  // here as "maybe missed" — never silently gone. Its button asks Roam to read that one page again.
+  const maybeMissed = maybeMissedPages(pages);
+  const readThatPage = async (pageNo: number) => {
+    setBusy(true);
+    try {
+      await rereadPages(token, copy.manual.id, [pageNo]);
+      toast.success("Roam will read that page again in the background.");
+      await load();
+      onChanged();
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "That page could not be asked for again.");
     } finally {
       setBusy(false);
     }
@@ -197,7 +272,7 @@ export function ManualDocumentPage({ token, model, docKey, canEdit, canApprove, 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <div className="space-y-6">
           <div className="flex justify-center">
-            <BookCover make={lib?.make ?? ""} model={lib?.model ?? ""} kind={isOwners ? "Owner's manual" : "Maintenance note"} year={docYear(doc.title, run)} width={300} />
+            <BookCover make={lib?.make ?? ""} model={[lib?.model, lib?.body].filter(Boolean).join(" ")} kind={docKindLabel(doc.docType)} year={docYear(doc.title, run)} width={300} />
           </div>
           <section className={`${GLASS} p-6`}>
             <h3 className={`${HEAD} text-[18px] font-bold`}>About this book</h3>
@@ -225,9 +300,14 @@ export function ManualDocumentPage({ token, model, docKey, canEdit, canApprove, 
                   Roam reads {total} of {doc.pageCount} pages
                 </p>
               </div>
-              {copy.manual.status === "waiting_check" ? (
+              {isNavigation ? (
+                <p className="max-w-[360px] rounded-2xl bg-[#f1f5f9] px-4 py-3 text-[13px] font-medium text-[#475569]">
+                  <LIcon name="explore" className="mr-1 align-middle text-[16px]" />
+                  A navigation manual: it holds no maintenance values. Roam does not read it and it never writes a figure to a car.
+                </p>
+              ) : copy.manual.status === "waiting_check" ? (
                 <button type="button" className={BTN_MAIN} onClick={() => onOpenCheck(copy.manual.id)}>
-                  {isOwners ? "Check specs" : "Check numbers"}
+                  {isOwners ? (specsWaiting ? "Check specs" : "See what was set aside") : "Check numbers"}
                   <LIcon name="arrow_forward" className="text-[18px]" />
                 </button>
               ) : copy.manual.status === "checked" ? (
@@ -270,6 +350,59 @@ export function ManualDocumentPage({ token, model, docKey, canEdit, canApprove, 
                 ))}
               </ul>
             ) : null}
+            {maybeMissed.length ? (
+              <div className="mt-5 space-y-2" data-testid="mlib-maybe-missed">
+                <p className="flex items-start gap-2 rounded-2xl bg-[#eef2ff] px-4 py-3 text-[13px] text-[#1e3a8a]">
+                  <LIcon name="search" className="mt-0.5 text-[18px] text-[#6d4aff]" />
+                  <span>
+                    <b>
+                      {maybeMissed.length} page{maybeMissed.length === 1 ? "" : "s"} may have been missed
+                    </b>{" "}
+                    — the page prints figures, Roam found nothing on it, and the other reader found nothing either. They
+                    are kept here so nothing is silently gone; read one again if the page looks right to you.
+                  </span>
+                </p>
+                <ul className="space-y-2">
+                  {maybeMissed.map((p) => {
+                    const label = p.printed_page != null && p.printed_page >= 1 ? `Page ${p.printed_page}` : `Front page ${p.pdf_page}`;
+                    return (
+                      <li
+                        key={p.pdf_page}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#ffffff]/80 px-4 py-3 text-[13px]"
+                      >
+                        <span className="font-semibold">{label}</span>
+                        <button
+                          type="button"
+                          className={`${BTN_GLASS} min-h-[40px] px-4 py-1 text-[13px]`}
+                          disabled={busy || !canEdit}
+                          onClick={() => void readThatPage(p.pdf_page)}
+                          data-testid={`mlib-maybe-missed-read-${p.pdf_page}`}
+                        >
+                          <LIcon name="refresh" className="text-[18px]" />
+                          Read again
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : null}
+            {!isNavigation && specsSetAside ? (
+              <p
+                className="mt-5 flex items-start gap-2 rounded-2xl bg-[#f3e8ff] px-4 py-3 text-[13px] text-[#6b21a8]"
+                data-testid="mlib-set-aside-line"
+              >
+                <LIcon name="inventory_2" className="text-[18px]" />
+                <span>
+                  <b>
+                    {specsSetAside} value{specsSetAside === 1 ? "" : "s"} set aside
+                  </b>{" "}
+                  — not waiting: an older edition of the same market prints the figure for those cars, or the same lamp is
+                  printed twice in this book. {specsWaiting ? "" : "Nothing here is waiting for you. "}
+                  They stay in the book as evidence, and the book's page names the newer edition that decides.
+                </span>
+              </p>
+            ) : null}
             {copy.manual.status === "reading" ? (
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
                 <p className={`flex items-center gap-2 text-[14px] ${SOFT}`}>
@@ -285,6 +418,13 @@ export function ManualDocumentPage({ token, model, docKey, canEdit, canApprove, 
               </div>
             ) : null}
           </section>
+
+          <ManualProblemsCard
+            loading={problemsLoading}
+            error={problemsError}
+            answer={problems}
+            onRetry={() => setProblemsAsked((n) => n + 1)}
+          />
 
           <section className={`${GLASS} p-6 lg:p-8`}>
             <div className="flex flex-wrap items-center justify-between gap-3">

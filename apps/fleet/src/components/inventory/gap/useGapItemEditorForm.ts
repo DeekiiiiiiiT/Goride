@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { inventoryApi } from '../inventoryApi';
 import { asPagedItems } from '../inventoryData';
-import { formatJmd } from '../inventoryFormat';
+import { formatJmd, suggestSku } from '../inventoryFormat';
 import { downloadInventoryExportCsv } from '../inventoryDownload';
 import { useInventoryShell } from '../InventoryShellContext';
 import { useGapLoad } from './useGapLoad';
@@ -112,9 +112,9 @@ export function useGapItemEditorForm(itemId: string | null | undefined, onClose?
   const catalog = load.data?.catalog ?? [];
   const isNew = !itemId;
 
-  const canSave = name.trim().length > 0 && (isNew ? sku.trim().length > 0 : true);
+  const canSave = name.trim().length > 0;
 
-  const buildBody = () => {
+  const buildBody = (newSku?: string) => {
     const cost = parseMoney(unitCost);
     const body: Record<string, unknown> = {
       name: name.trim(),
@@ -129,7 +129,7 @@ export function useGapItemEditorForm(itemId: string | null | undefined, onClose?
           : Number.parseInt(inspectionIntervalDays, 10),
     };
     if (cost != null) body.default_unit_cost = cost;
-    if (isNew) body.sku = sku.trim();
+    if (isNew) body.sku = newSku ?? sku.trim();
     else body.sku = sku.trim() || null;
     return body;
   };
@@ -138,11 +138,11 @@ export function useGapItemEditorForm(itemId: string | null | undefined, onClose?
     submit.run(async () => {
       const trimmed = name.trim();
       if (!trimmed) throw new Error('Item name is required');
-      const body = buildBody();
+      const newSku = itemId ? undefined : sku.trim() || suggestSku(trimmed, catalog.map((r) => String(r.sku ?? '')));
+      const body = buildBody(newSku);
       if (itemId) {
         await inventoryApi.patchItem(itemId, body);
       } else {
-        if (!sku.trim()) throw new Error('SKU is required for new items');
         await inventoryApi.createItem(body, crypto.randomUUID());
       }
       await shell.refresh();

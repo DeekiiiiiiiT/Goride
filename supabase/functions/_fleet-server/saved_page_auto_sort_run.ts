@@ -368,6 +368,8 @@ export type WaitingSortDeps = {
   sortAi?: SavedPageSortAi;
   pictures?: PartPictureQueueDeps | null;
   now?: () => Date;
+  /** Tests only: stands in for sortSavedPage. */
+  sortPage?: typeof sortSavedPage;
 };
 
 /**
@@ -403,25 +405,21 @@ export async function sortWaitingNames(
   const pages = await waitingPages(supabase, 40);
   if (!pages.length) return { sorted: null, pages: 0, skipped: "none" };
 
-  const first = pages[0];
-  await sortSavedPage(supabase, first.id, {
-    sortAi: deps.sortAi ?? readSortWithGemini,
-    pictures: deps.pictures ?? null,
-    allowAi: true,
-    cap,
-    spendNow,
-  });
-
-  let handled = 1;
-  for (const page of pages.slice(1, 11)) {
-    await sortSavedPage(supabase, page.id, {
-      sortAi: deps.sortAi,
+  // 2 Dec: the AI call goes to the oldest page that still has a name for it, not simply the oldest page. A page whose
+  // waiting names need no AI (26 Nov: saves that failed) sat first for days, took the slot every minute without using
+  // it, and every newer upload stayed on "Roam will sort this shortly".
+  let aiPage: string | null = null;
+  let handled = 0;
+  for (const page of pages.slice(0, 11)) {
+    const run = await (deps.sortPage ?? sortSavedPage)(supabase, page.id, {
+      sortAi: aiPage ? deps.sortAi : (deps.sortAi ?? readSortWithGemini),
       pictures: deps.pictures ?? null,
-      allowAi: false,
+      allowAi: !aiPage,
       cap,
       spendNow,
     });
+    if (!aiPage && run?.aiCalled) aiPage = page.id;
     handled += 1;
   }
-  return { sorted: first.id, pages: handled };
+  return { sorted: aiPage ?? pages[0].id, pages: handled };
 }

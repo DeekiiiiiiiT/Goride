@@ -261,14 +261,14 @@ export async function runDoneTest08(page: Page) {
   const linesBefore = kitTemplateLineCount(INV_DONE_ORG);
   await seedInventoryFleetSession(page);
   await gotoFleetInventory(page, 'vehicle-kits');
-  // The kit editor opens from the Edit kit button (completion audit IV-10).
-  await page.getByTestId('edit-kit').click();
-  await page.getByRole('button', { name: /Add equipment line/i }).click();
-  await page.getByText(/Reflective vest/i).click();
+  // The kit editor opens from "Open kit" in Your kits (inventory Rev 57, 3 Dec).
+  await page.getByTestId('kit-open').first().click();
+  await page.getByRole('button', { name: /^Add item$/i }).click();
+  await page.getByTestId('kit-item-picker').getByText(/Reflective vest/i).first().click();
   await saveLiveScreenshot(page, 'inventory_asset_management_kit_template_editor');
-  await page.getByRole('button', { name: /Save as new version|Publish/i }).first().click();
-  await expect(page.getByText(/Move 2 cars/i)).toBeVisible({ timeout: 30_000 });
-  await page.getByRole('button', { name: /Move 2 cars/i }).click();
+  // Save kit saves the list and moves every car on the kit straight away (no "Move 2 cars" question since Rev 57).
+  await page.getByRole('button', { name: /^Save kit$/i }).click();
+  await expect(page.getByTestId('kit-saved')).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => kitTemplateLineCount(INV_DONE_ORG), { timeout: 60_000 }).toBe(linesBefore + 1);
   await expect.poll(() => vestComplianceMissingCount(INV_DONE_ORG, VEH1), { timeout: 60_000 }).toBe(1);
   await expect.poll(() => vestComplianceMissingCount(INV_DONE_ORG, VEH2), { timeout: 60_000 }).toBe(1);

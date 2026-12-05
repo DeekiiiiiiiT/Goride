@@ -46,7 +46,7 @@ Deno.test("reader: readable photos -> fill ready for review, queue marked read",
   const store: Record<string, Record<string, unknown>> = { a: fill("a") };
   const { deps, finished } = harness(store);
   const run = await runFuelPhotoReader(deps);
-  assertEquals(run, { claimed: 1, read: 1, needsLook: 0, retry: 0, gone: 0 });
+  assertEquals(run, { claimed: 1, read: 1, needsLook: 0, retry: 0, gone: 0, autoApproved: 0 });
   assertEquals(store.a.amount, -4000);
   assertEquals(store.a.odometer, 200412);
   assertEquals((store.a.metadata as Record<string, unknown>).photoReadStatus, "read");

@@ -10,6 +10,8 @@
 import {
   MARKETS,
   builtRunLabel,
+  docKindLabel,
+  firstEditionRun,
   manualName,
   manualYear,
   marketLabel,
@@ -18,8 +20,17 @@ import {
   type IdentifyResult,
   type Market,
   type OnFileManual,
+  type ScopePreviewAnswer,
 } from "../manualsApi";
 import { engineChoiceLabel, engineWords, EVERY_ENGINE_LABEL } from "./engineWords";
+import { catalogueCarRun, readBookSpecs, type BookSpecs, type CarRun } from "./bookCar";
+import {
+  NOT_A_MANUAL_REASONS,
+  notAManualKindOf,
+  type BookFacts,
+  type BookFactsNotAManual,
+} from "../bookFacts";
+import type { VehicleCatalogRecord } from "../../../../../types/vehicleCatalog";
 
 export { EVERY_ENGINE_LABEL, engineWords };
 
@@ -31,14 +42,15 @@ export type RefusalKind = "car" | "other";
 
 /**
  * Which answer fixes a refusal, read from the server's own reason (BU-ENG-17). One place, so the screen never
- * guesses: a refusal about the vehicle or its model family is fixed by placing the car, everything else by trying
- * again. The upload route names no code for a car refusal today, so its message is the evidence.
+ * guesses: a refusal about the model family is fixed by placing the car, everything else by trying again.
+ *
+ * Since BU-ENG-34 the upload never refuses a book because the catalogue lacks or disagrees with it — the book is
+ * saved with what it prints and its missing cars are flagged — so no catalogue sentence is read as a car answer
+ * here. `Place the car` now belongs only to a family that is genuinely not there.
  */
 export function classifyRefusal(message: string): RefusalKind {
   const text = String(message ?? "");
-  if (/could not tell which vehicle/i.test(text)) return "car";
   if (/model famil(?:y|ies) (?:was|were) not found/i.test(text)) return "car";
-  if (/not in (?:your|the) catalogue/i.test(text)) return "car";
   return "other";
 }
 
@@ -48,6 +60,11 @@ export type RowStatus =
   | "ready"
   | "needs_you"
   | "already"
+  /** A byte-identical copy of a file already in this drop (BU-ENG-47): its own status, never "already in library". */
+  | "copy"
+  | "navigation"
+  /** A file that is not a car maker's manual at all (owner, 4 Dec): its own kind, never read, never sent. */
+  | "not_a_manual"
   | "not_in_catalogue"
   | "wrong_car"
   | "could_not_read"
@@ -110,11 +127,18 @@ export type RowBook = {
   families: FamilyRow[];
   /** The families nearest the book's name and codes when nothing matched: the row's picks (BU-ENG-06). */
   close_families: FamilyRow[];
+  /** The read answer's engine list, widened with the book's own sizes and fuels (BU-ENG-48's engine chip). */
   engines: EngineOption[];
   /** The book's own engine words, quoted when the engine has to be asked. */
   engine_text: string | null;
   engine_codes: string[];
   match_problem: "not_in_catalogue" | "several_generations" | null;
+  /**
+   * BU-ENG-51: the run of the catalogue car the book's first printed 型式 code names, when the catalogue has that car.
+   * The row's "Built …" line shows the car's start, not this copy's edition (the 2022+ Raize books' five 初版 lines are
+   * five part numbers, and their car A201A was built from 2021-11, which B1206's own first edition prints).
+   */
+  car_run?: CarRun | null;
 };
 
 export type RowProgress = { step?: "opening" | "finding" | "reading"; page?: number; of?: number } | null;
@@ -134,6 +158,20 @@ export type BatchRow = {
   /** Why the last send was refused, when it was: the car (place it) or another try (BU-ENG-17). */
   refusal: RefusalKind | null;
   book: RowBook | null;
+  /** R9-2: what the book says, read once by `identifyPdf` from every page. The upload sends it to be saved. */
+  facts?: BookFacts;
+  /** The owner's or the reader's word for why a file is not a car manual, kept when the row is worked out again. */
+  notManual?: BookFactsNotAManual | null;
+  /**
+   * The reader could not tell what kind of document this is. The row asks the owner (Needs you) instead of assuming a
+   * maintenance note; the owner's own answer (`docType`) clears it.
+   */
+  docTypeUnknown?: boolean;
+  /**
+   * R9-3: "Cars this book can fill", answered before the book is sent. Information only, except the two answers the
+   * upload obeys — the families it must not send (a) and the engine Roam can prove (b) — and the Needs-you line (c).
+   */
+  scopePreview?: ScopePreviewAnswer | null;
   preset: Preset | null;
   /** The family the owner placed a book on when Roam could not (BU-ENG-06). Null: Roam's own match stands. */
   placedFamily: PlacedFamily | null;
@@ -143,7 +181,16 @@ export type BatchRow = {
   pages: number[] | null;
   /** The owner's engine answer: [code], [] = every engine, null = not answered. */
   engineChoice: string[] | null;
+  /** The catalogue cars this book added (BU-ENG-36): the upload stamps them as added from this book. */
+  addedCarIds?: string[];
+  /** The row this one is a byte-identical copy of, while that row is still in the list (BU-ENG-47). */
+  copyOfId?: string | null;
   progress: RowProgress;
+  /**
+   * BU-ENG-66: this file matches a row the library already made that never finished its upload (no page job). The row
+   * is being added again and says so, so the owner knows why the same file is being read a second time.
+   */
+  restart?: boolean;
 };
 
 let rowSeq = 0;
@@ -173,19 +220,63 @@ export function newRow(
     canRetry: false,
     refusal: null,
     book: null,
+    notManual: null,
+    docTypeUnknown: false,
     preset: opts.preset ?? null,
     placedFamily: null,
     market: null,
     docType: null,
     pages: null,
     engineChoice: null,
+    addedCarIds: [],
+    copyOfId: null,
     progress: null,
+    restart: false,
   };
 }
 
-/** The read answer: what it is, the car, the country, the built run, the pages and the engines. */
-export function applyIdentify(row: BatchRow, result: IdentifyResult): void {
+/**
+ * The read answer: what it is, the car, the country, the built run, the pages and the engines.
+ *
+ * BU-ENG-36: the pages the browser already read are passed too, because a book can print its engine only on its own
+ * service-data page (`KF型（ターボ車以外）`, `KF型（ターボ車）`) — the reader may not name it, but the book printed it, so
+ * it is the book's engine answer and the upload saves it.
+ */
+export function applyIdentify(
+  row: BatchRow,
+  result: IdentifyResult,
+  specifications?: Array<{ pdf_page: number; text: string }>,
+  catalog: VehicleCatalogRecord[] = [],
+  facts?: BookFacts | null,
+): void {
+  const specs = specifications?.length ? readBookSpecs(specifications, facts ?? null) : null;
+  // R9-2: the book's own record, kept on the row so the upload sends exactly what the read found.
+  row.facts = facts ?? undefined;
+  row.notManual = null;
+  // The reader itself can name the file as not a manual (a brochure that prints a specifications page): it keeps its own
+  // kind, exactly like a file the browser's readers refused, and is never read for values or sent.
+  if (result.doc_type === "not_a_manual") {
+    const kind = notAManualKindOf(result.fields?.doc_type?.reason);
+    applyNotAManual(row, result.page_count ?? null, { kind, reason: NOT_A_MANUAL_REASONS[kind] });
+    return;
+  }
+  // An answer that could not tell the kind is a question for the owner, never a guessed maintenance note.
+  row.docTypeUnknown = result.doc_type == null;
+  const engineCodes = [
+    ...new Set(
+      [...(result.engine_codes ?? []).map((code) => String(code ?? "")), ...(specs?.engine_codes ?? [])]
+        .map((code) => code.trim().toUpperCase())
+        .filter(Boolean),
+    ),
+  ];
+  const withCodes: IdentifyResult = engineCodes.length ? { ...result, engine_codes: engineCodes } : result;
   const pages = (result.pages ?? []).map((page) => page.pdf_page);
+  // The run the answer carries. When the server sent none — a book whose car is not in the catalogue has no catalogue
+  // version to read the run from — the book's own first edition is the proof (BU-ENG-29: "Built May 2026 – now",
+  // read from the back cover's edition line), never a guess and never this year.
+  const edition = firstEditionRun(result.first_edition_date);
+  const yearFrom = result.year_from ?? edition?.year ?? null;
+  const monthFrom = result.month_from ?? (edition && yearFrom === edition.year ? edition.month : null);
   row.pageCount = result.page_count;
   row.book = {
     source: "read",
@@ -197,9 +288,9 @@ export function applyIdentify(row: BatchRow, result: IdentifyResult): void {
     // Only one of the seven markets counts; anything else is a question for the owner ("Choose the country").
     market: MARKETS.some((m) => m.value === String(result.market ?? "").toUpperCase()) ? String(result.market).toUpperCase() : null,
     country: result.country ?? null,
-    year_from: result.year_from,
+    year_from: yearFrom,
     year_to: result.year_to,
-    month_from: result.month_from ?? null,
+    month_from: monthFrom,
     month_to: result.month_to ?? null,
     uploaded_at: null,
     car_year: manualYear(result),
@@ -208,18 +299,116 @@ export function applyIdentify(row: BatchRow, result: IdentifyResult): void {
     pages_to_read: pages.length,
     families: result.families ?? [],
     close_families: result.close_families ?? [],
-    engines: result.engines ?? [],
+    // BU-ENG-48: the book's own 型式 rows name an engine's shape (1.2 L, turbo, hybrid) even when the catalogue has no
+    // car with that code, so the engine chip can say "1.2 hybrid" with the code in small print instead of a bare code.
+    engines: enginesWithBookFacts(result.engines ?? [], specs),
     engine_text: result.engine ?? null,
-    engine_codes: result.engine_codes ?? [],
+    engine_codes: withCodes.engine_codes ?? [],
     match_problem: result.match_problem ?? null,
+    // BU-ENG-51: the row's "Built …" line is the catalogue car's run, never this copy's edition.
+    car_run: catalogueCarRun(specs, result.make, catalog),
   };
-  // A fresh read replaces any family the owner had picked for an earlier read.
+  // A fresh read replaces any family the owner had picked for an earlier read, and the cars preview read for it (R9-3).
   row.placedFamily = null;
+  row.scopePreview = null;
   row.refusal = null;
   // The engine the book settles itself (a printed code, a printed size, or the only engine) is not a question.
-  const picked = pickBookEngine(result);
+  const picked = pickBookEngine(withCodes);
   row.engineChoice = picked ? [...picked] : null;
   refreshRow(row);
+}
+
+/** The plain reason a navigation / multimedia book is not added (BU-ENG-23): it holds no maintenance values. */
+export const NAVIGATION_REASON =
+  "This is a navigation manual, not an owner's manual: its contents are the navigation, audio, phone and ETC chapters, and it prints no car specifications. It holds no maintenance values, so Roam will not read it or add it to your library.";
+
+/**
+ * A navigation / multimedia book (BU-ENG-23): kept in the list with its own kind, never read, never sent, never put on
+ * a car and never a reason to add one to the catalogue. It is not an error: nothing is wrong with the file.
+ */
+export function applyNavigation(row: BatchRow, pageCount: number | null): void {
+  row.pageCount = pageCount;
+  row.book = {
+    source: "read",
+    make: null,
+    model: null,
+    title: "",
+    doc_type: "navigation",
+    market: null,
+    country: null,
+    year_from: null,
+    year_to: null,
+    month_from: null,
+    month_to: null,
+    uploaded_at: null,
+    car_year: null,
+    page_count: pageCount,
+    pages: [],
+    pages_to_read: 0,
+    families: [],
+    close_families: [],
+    engines: [],
+    engine_text: null,
+    engine_codes: [],
+    match_problem: null,
+  };
+  row.placedFamily = null;
+  row.docType = "navigation";
+  row.engineChoice = null;
+  row.status = "navigation";
+  row.reason = NAVIGATION_REASON;
+  row.canRetry = false;
+  row.refusal = null;
+  row.progress = null;
+  row.notManual = null;
+  row.docTypeUnknown = false;
+}
+
+/**
+ * A file that is not a car maker's manual at all (owner, 4 Dec): a scan with no readable text, a sales brochure, an
+ * accessories or parts catalogue, a warranty booklet, or a document that is not about a car. It keeps its own kind in
+ * the list, with the plain reason, is never read, never sent, never put on a car and never counted as an error. There is
+ * no override: the owner's rule is the book or nothing.
+ */
+export function applyNotAManual(
+  row: BatchRow,
+  pageCount: number | null,
+  notManual: BookFactsNotAManual,
+): void {
+  row.pageCount = pageCount;
+  row.notManual = notManual;
+  row.book = {
+    source: "read",
+    make: null,
+    model: null,
+    title: "",
+    doc_type: "not_a_manual",
+    market: null,
+    country: null,
+    year_from: null,
+    year_to: null,
+    month_from: null,
+    month_to: null,
+    uploaded_at: null,
+    car_year: null,
+    page_count: pageCount,
+    pages: [],
+    pages_to_read: 0,
+    families: [],
+    close_families: [],
+    engines: [],
+    engine_text: null,
+    engine_codes: [],
+    match_problem: null,
+  };
+  row.placedFamily = null;
+  row.docType = "not_a_manual";
+  row.engineChoice = null;
+  row.status = "not_a_manual";
+  row.reason = notManual.reason;
+  row.canRetry = false;
+  row.refusal = null;
+  row.progress = null;
 }
 
 /** An /Already in library/ row, drawn only from the on-file answer: no country or run is invented. */
@@ -256,14 +445,66 @@ export function applyLibrary(row: BatchRow, manual: OnFileManual): void {
   row.progress = null;
 }
 
-/** The same file again in this list: never read, never sent. The row keeps only its file name. */
-export function markDuplicateInBatch(row: BatchRow, _firstRow?: BatchRow | null): void {
+/**
+ * The engine cards the read offered, with the book's own rows filled in (BU-ENG-48): an engine the catalogue has no car
+ * for (`WA-VE`, `WA-VEX`) still gets the size, the fuel and the powertrain the book printed, so the chip names every
+ * engine by its size and fuel ("1.2 hybrid") and keeps the code for the small print underneath.
+ */
+function enginesWithBookFacts(offered: EngineOption[], specs: BookSpecs | null): EngineOption[] {
+  const engines = offered.map((engine) => ({ ...engine }));
+  if (!specs) return engines;
+  const sizeByFamily = specs.engine_sizes ?? {};
+  for (const variant of specs.variants) {
+    const code = String(variant.engine_code ?? "").trim();
+    if (!code) continue;
+    const litres = variant.engine_displacement_l ??
+      (sizeByFamily[code.toUpperCase().split("-")[0]] != null ? Number((sizeByFamily[code.toUpperCase().split("-")[0]] / 1000).toFixed(3)) : null);
+    const fuel = variant.fuel_type ?? variant.fuel_category ?? null;
+    const hit = engines.find((engine) => String(engine.code).toUpperCase() === code.toUpperCase());
+    if (hit) {
+      if (hit.litres == null && litres != null) hit.litres = litres;
+      if (!hit.fuel && fuel) hit.fuel = fuel;
+      if (!hit.type && variant.engine_type) hit.type = variant.engine_type;
+      continue;
+    }
+    engines.push({ code, type: variant.engine_type ?? null, cars: 0, litres, fuel });
+  }
+  return engines;
+}
+
+/** The same file again in this list: never read, never sent. Its own status, and a line naming the row it copies. */
+export function markDuplicateInBatch(row: BatchRow, firstRow?: BatchRow | null): void {
   row.book = null;
-  row.status = "already";
-  row.reason = "The same file is already in this list.";
+  row.status = "copy";
+  row.copyOfId = firstRow?.id ?? null;
+  row.reason = copyLine(firstRow ?? null);
   row.canRetry = false;
   row.refusal = null;
   row.progress = null;
+}
+
+/** The name a row is known by on this screen: its book's name, else its car, else its file's name. */
+function rowName(row: BatchRow): string {
+  const book = row.book;
+  if (!book) return row.fileName;
+  return book.title || [rowCar(row), book.car_year].filter(Boolean).join(" ") || row.fileName;
+}
+
+/** "Same file as Toyota Raize 2022 owner's manual above." — the row this copy is the same file as. */
+export function copyLine(firstRow: BatchRow | null): string {
+  return firstRow ? `Same file as ${rowName(firstRow)} above.` : "The same file is already in this list.";
+}
+
+/**
+ * A copy's line names the row it copies, and that row may finish reading after the copy was marked (the reader runs 3
+ * files at once): re-read the name from the live list. Rows that are no longer copies are left alone.
+ */
+export function refreshCopyLines(rows: BatchRow[]): void {
+  for (const row of rows) {
+    if (row.status !== "copy") continue;
+    const first = row.copyOfId ? rows.find((one) => one.id === row.copyOfId) : null;
+    row.reason = copyLine(first ?? null);
+  }
 }
 
 /** The last guard: the upload's 409 (two people uploaded the same file at once). No book came with it. */
@@ -305,6 +546,8 @@ export function markUploaded(row: BatchRow): void {
   row.canRetry = false;
   row.refusal = null;
   row.progress = null;
+  // BU-ENG-66: the unfinished upload is being finished now, so the "add it again" line is no longer true.
+  row.restart = false;
 }
 
 /** A send the server refused: keep its reason and which answer fixes it (BU-ENG-17). */
@@ -351,6 +594,10 @@ export function rowFamilies(row: BatchRow): FamilyRow[] {
 export function needsPlacement(row: BatchRow): boolean {
   const book = row.book;
   if (!book || book.source === "library" || row.placedFamily) return false;
+  // A navigation book is never "placed": it names no single car, and it is not added at all (BU-ENG-23).
+  if (row.status === "navigation" || book.doc_type === "navigation") return false;
+  // A file that is not a car manual is never placed either: there is nothing to add and no override (owner, 4 Dec).
+  if (row.status === "not_a_manual" || book.doc_type === "not_a_manual") return false;
   return book.families.length === 0 || row.refusal === "car";
 }
 
@@ -412,6 +659,9 @@ function engineReason(row: BatchRow): string {
 }
 
 function missingAnswer(row: BatchRow): string | null {
+  if (row.docTypeUnknown && row.docType == null) {
+    return "Roam could not tell what kind of document this is. Choose Owner's manual or Maintenance note.";
+  }
   if (!effectiveMarket(row)) return "Choose the country this book is written for.";
   if (!effectivePages(row).length) return "Choose the pages to read.";
   if (engineAsks(row)) return engineReason(row);
@@ -424,8 +674,21 @@ function missingAnswer(row: BatchRow): string | null {
  */
 export function refreshRow(row: BatchRow): void {
   if (row.status === "uploading" || row.status === "uploaded" || row.status === "not_sent") return;
+  // A navigation book keeps its own status: there is nothing to answer and nothing to send (BU-ENG-23).
+  if (row.status === "navigation") return;
+  // A file that is not a car manual keeps its own status too (owner, 4 Dec): never ready, never sent, no override.
+  if (row.status === "not_a_manual") return;
   const book = row.book;
   if (!book) return;
+  if (book.doc_type === "navigation") {
+    applyNavigation(row, row.pageCount ?? book.page_count);
+    return;
+  }
+  if (book.doc_type === "not_a_manual") {
+    const notManual = row.notManual ?? { kind: "not_a_car" as const, reason: NOT_A_MANUAL_REASONS.not_a_car };
+    applyNotAManual(row, row.pageCount ?? book.page_count, notManual);
+    return;
+  }
   if (book.source === "library") {
     row.status = "already";
     return;
@@ -439,7 +702,8 @@ export function refreshRow(row: BatchRow): void {
       row.reason = "This model is in your catalogue more than once. Pick the one this book is for.";
     } else {
       row.status = "not_in_catalogue";
-      row.reason = `${carWithYear(row)} is not in your catalogue yet. Add it to the catalogue, or pick the car.`;
+      // The truth, and only the truth (BU-ENG-24): the car is missing, not a lesson about adding or picking it.
+      row.reason = `${carWithYear(row)} is not in your catalogue yet.`;
     }
     return;
   }
@@ -454,8 +718,68 @@ export function refreshRow(row: BatchRow): void {
     row.reason = missing;
     return;
   }
+  // R9-3: a car in the book's own families that is not filled in (c), or a book whose scope gives no car at all. Both
+  // are information the preview found before the book was sent; nothing else about the preview changes a row's status.
+  const scope = row.scopePreview;
+  if (scope?.needs_you) {
+    row.status = "needs_you";
+    row.reason = scope.needs_you;
+    return;
+  }
+  if (scope && !scope.cars.length) {
+    row.status = "needs_you";
+    row.reason = scope.no_cars_reason ?? "No car can be filled: no car matches this book.";
+    return;
+  }
   row.status = "ready";
   row.reason = "";
+}
+
+/**
+ * R9-3: keep what the preview found and work the row out again. (b) fills the row's engine only when it had no answer:
+ * the owner's answer, a printed code or an earlier read is never replaced.
+ */
+export function applyScopePreview(row: BatchRow, answer: ScopePreviewAnswer): void {
+  row.scopePreview = answer;
+  if (row.engineChoice == null && answer.engine_codes?.length) row.engineChoice = [...answer.engine_codes];
+  refreshRow(row);
+}
+
+/** The cars line under a row ("Cars this book can fill: …"); blank until the book has been previewed. */
+export function scopeLine(row: BatchRow): string {
+  return row.scopePreview?.line ?? "";
+}
+
+/** The information under the cars line: a family (a) left out, an engine (b) Roam will use, and the plain blockers. */
+export function scopeNotes(row: BatchRow): string[] {
+  const preview = row.scopePreview;
+  if (!preview) return [];
+  const notes = [...preview.notes];
+  // The server already carries the engine answer in `notes`; an answer that only fills `engine_note` is shown too.
+  if (preview.engine_note && !notes.includes(preview.engine_note)) notes.push(preview.engine_note);
+  return [...notes, ...preview.blockers];
+}
+
+/**
+ * R9-3 (a): the families the upload sends. The identify answer's own list, less the families the preview left out — a
+ * family whose cars are all a different powertrain from the book's. Null when there is no preview (an older Dominion, or
+ * a preview that failed): the upload then sends exactly what it always sent.
+ */
+export function scopeFamilyIds(row: BatchRow): string[] | null {
+  const preview = row.scopePreview;
+  if (!preview) return null;
+  return [...new Set([preview.platform_id, ...preview.extra_platform_ids].filter(Boolean))];
+}
+
+/**
+ * R9-3 (a): the families an upload sends, from the identify answer's own list. Without a preview the list is exactly
+ * what it always was; with one, a family the preview left out is not sent (and never becomes the book's main family).
+ */
+export function scopeTargets<T extends { platform_id: string }>(row: BatchRow, targets: T[]): T[] {
+  const kept = scopeFamilyIds(row);
+  if (!kept) return targets;
+  const filtered = targets.filter((target) => kept.includes(target.platform_id));
+  return filtered.length ? filtered : targets;
 }
 
 /**
@@ -474,6 +798,19 @@ export function chooseEngine(row: BatchRow, code: string | null): void {
   refreshRow(row);
 }
 
+/**
+ * The engines the book itself printed for the car(s) one click just added (BU-ENG-24): the guard already required
+ * each printed engine code, so the row needs no engine question — it re-checks and can go Ready. An answer the owner
+ * or an earlier read gave is never overwritten.
+ */
+export function settleBookEngines(row: BatchRow, codes: string[]): void {
+  if (row.engineChoice != null) return;
+  const printed = [...new Set(codes.map((code) => String(code ?? "").trim().toUpperCase()).filter(Boolean))];
+  if (!printed.length) return;
+  row.engineChoice = printed;
+  refreshRow(row);
+}
+
 export function setCountry(row: BatchRow, market: Market): void {
   row.market = market;
   refreshRow(row);
@@ -481,6 +818,8 @@ export function setCountry(row: BatchRow, market: Market): void {
 
 export function setDocType(row: BatchRow, docType: DocType): void {
   row.docType = docType;
+  // The owner's answer is the answer: the "which kind is this?" question is gone.
+  row.docTypeUnknown = false;
   refreshRow(row);
 }
 
@@ -496,32 +835,35 @@ export function engineChoices(row: BatchRow): string[] {
 }
 
 /**
- * The words for every engine the row answers with, each one once (BU-ENG-08): a book for two engines says so —
- * "1.5 petrol + 1.3 petrol" — and two engines that read the same in words are said once. A code the book's list does
- * not carry keeps the old fallback: the code itself.
+ * The words on the row now (BU-ENG-08): every engine the row answers with, each one once — "1.5 petrol + 1.3 petrol" —
+ * or "Every engine" after that answer. The chip's own pieces are `rowEngineParts` (BU-ENG-48).
  */
-function engineWordsOf(book: RowBook, codes: string[]): string {
-  const seen = new Set<string>();
-  const words: string[] = [];
-  for (const code of codes) {
-    const hit = book.engines.find((engine) => engine.code === code);
-    const word = String(hit ? engineWords(hit) : code).trim();
-    const key = word.toLowerCase();
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
-    words.push(word);
-  }
-  return words.join(" + ");
+export function rowEngineLabel(row: BatchRow): string {
+  return rowEngineParts(row).map((part) => part.words).join(" + ");
 }
 
-/** The words on the row now: "1.8 hybrid", "1.5 petrol + 1.3 petrol", or "Every engine" after that answer. */
-export function rowEngineLabel(row: BatchRow): string {
+/**
+ * The engine chip's own pieces (BU-ENG-48): each engine in car words ("1.2 hybrid", "1.0 turbo petrol") with its code
+ * kept for the small print, so a book whose three engines read alike is still told apart on the screen. A book with no
+ * engine answer has no chip.
+ */
+export function rowEngineParts(row: BatchRow): Array<{ words: string; code: string }> {
   const book = row.book;
-  if (!book) return "";
+  if (!book) return [];
   const choice = row.engineChoice;
-  if (choice && choice.length === 0) return "Every engine";
-  if (choice && choice.length) return engineWordsOf(book, choice);
-  return "";
+  if (choice && choice.length === 0) return [{ words: "Every engine", code: "" }];
+  if (!choice || !choice.length) return [];
+  const seen = new Set<string>();
+  const parts: Array<{ words: string; code: string }> = [];
+  for (const code of choice) {
+    const hit = book.engines.find((engine) => engine.code === code);
+    const words = String(hit ? engineWords(hit) : code).trim();
+    const key = words.toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    parts.push({ words, code: hit ? code : "" });
+  }
+  return parts;
 }
 
 /** The country chip: the owner's answer, else the book's market, else the book's own words. */
@@ -535,18 +877,19 @@ export function rowCountry(row: BatchRow): { label: string; flag: string } {
   return words ? { label: words, flag: "" } : { label: "—", flag: "" };
 }
 
-/** The kind chip: "Owner's manual" / "Maintenance note". Blank until the book says. */
+/** The kind chip: "Owner's manual" / "Maintenance note" / "Navigation manual". Blank until the book says. */
 export function rowKind(row: BatchRow): string {
-  const kind = row.docType ?? row.book?.doc_type ?? null;
-  if (kind === "owners_manual") return "Owner's manual";
-  if (kind === "schedule") return "Maintenance note";
-  return "";
+  return docKindLabel(row.docType ?? row.book?.doc_type ?? null);
 }
 
 /** "November 2018 – August 2020", blank when no start year is known. */
 export function rowBuiltRun(row: BatchRow): string {
   const book = row.book;
   if (!book) return "";
+  // BU-ENG-51: the car's own run wins over the copy's edition (`car_run`, the catalogue car its first 型式 code names),
+  // so a later part number's 初版 never reads as the car's start. A book whose car the catalogue does not have keeps the
+  // run its own first edition proves.
+  if (book.car_run && book.car_run.year_from != null) return builtRunLabel(book.car_run);
   return builtRunLabel({
     year_from: book.year_from,
     month_from: book.month_from,
@@ -573,6 +916,9 @@ const SUMMARY_ORDER: RowStatus[] = [
   "needs_you",
   "waiting",
   "already",
+  "copy",
+  "navigation",
+  "not_a_manual",
   "wrong_car",
   "not_in_catalogue",
   "could_not_read",
@@ -587,6 +933,9 @@ const SUMMARY_WORDS: Record<RowStatus, string> = {
   needs_you: "need you",
   waiting: "waiting for the reader",
   already: "already in library",
+  copy: "copy in this list",
+  navigation: "navigation manual skipped",
+  not_a_manual: "not a car manual",
   wrong_car: "wrong car",
   not_in_catalogue: "not in catalogue",
   could_not_read: "could not read",
@@ -610,7 +959,15 @@ export function summaryLine(rows: BatchRow[], opts: { zero?: RowStatus[] } = {})
   for (const status of SUMMARY_ORDER) {
     const count = counts[status] ?? 0;
     if (count === 0 && !zero.has(status)) continue;
-    parts.push(`${count} ${SUMMARY_WORDS[status]}`);
+    // The one status whose word changes with the count: "1 navigation manual skipped" / "2 navigation manuals skipped".
+    if (status === "navigation") parts.push(`${count} navigation manual${count === 1 ? "" : "s"} skipped`);
+    // A file that is not a car manual at all: "2 files were not car manuals" (owner, 4 Dec).
+    else if (status === "not_a_manual") {
+      parts.push(count === 1 ? "1 file was not a car manual" : `${count} files were not car manuals`);
+    }
+    // A copy in this drop names its own count: "1 copy" / "5 copies" (BU-ENG-47).
+    else if (status === "copy") parts.push(`${count} cop${count === 1 ? "y" : "ies"}`);
+    else parts.push(`${count} ${SUMMARY_WORDS[status]}`);
   }
   return parts.join(" · ");
 }

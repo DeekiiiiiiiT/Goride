@@ -59,6 +59,19 @@ Deno.test("a step that would leave no car is skipped, never an empty list", () =
   assertEquals(bookEngines(cars, { ...scope, platformIds: ["nope"], yearFrom: null }).map((e) => e.code), ["2ZR-FXE", "3ZR-FAE", "8NR-FTS", "M20A-FXS"]);
 });
 
+Deno.test("R8-05c: a matched family whose only car has no engine code offers nothing, never the model's other engines", () => {
+  const fits = [
+    car("ge", "L13A", "Petrol", "JP", [2007, 10], [2013, 8], 1.3, "Petrol"),
+    car("gk", "L13B", "Petrol", "JP", [2013, 9], [2020, 1], 1.3, "Petrol"),
+    car("gk", "L15B", "Petrol", "JP", [2013, 9], [2020, 1], 1.5, "Petrol"),
+    car("gr", "LEB-H5", "Hybrid", "JP", [2020, 2], null, 1.5, "Hybrid(petrol)"),
+    { ...car("added", "", "Petrol", "", [0, null], null, 1.5, "Petrol"), engineCode: null, market: null, yearFrom: null },
+  ];
+  assertEquals(bookEngines(fits, { platformIds: ["added"], market: "JP", yearFrom: 2016, monthFrom: null, yearTo: null, monthTo: null }), []);
+  // A family with no car at all still falls back to the model's cars, as before.
+  assertEquals(bookEngines(fits, { platformIds: ["nope"], market: "JP", yearFrom: 2008, monthFrom: null, yearTo: 2008, monthTo: null }).map((e) => e.code), ["L13A"]);
+});
+
 Deno.test("every offered engine carries the car's size and fuel", () => {
   const jp = bookEngines(cars, scope);
   assertEquals(jp.map((e) => [e.code, e.litres, e.fuel]), [

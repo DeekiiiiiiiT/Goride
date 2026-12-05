@@ -113,7 +113,8 @@ export function ManualRowFields({
 
   if (!book) return null;
 
-  const docType: DocType = (row.docType ?? book.doc_type ?? "owners_manual") === "schedule" ? "schedule" : "owners_manual";
+  const rawType = row.docType ?? book.doc_type ?? "owners_manual";
+  const docType: DocType = rawType === "schedule" || rawType === "navigation" ? rawType : "owners_manual";
   const pdfPages = row.pages ?? book.pages;
   const chips = pageChips(pdfPages, offset);
   const country = rowCountry(row);
@@ -124,6 +125,9 @@ export function ManualRowFields({
   const families = rowFamilies(row);
   const picks = placeChoices(row);
   const place = needsPlacement(row);
+  // A car that is not in the catalogue is ADDED, never picked (owner, 30 Nov, BU-ENG-27): no family list, no pickers,
+  // and no name or pages while the car is missing.
+  const adding = row.status === "not_in_catalogue";
   const change = (fn: () => void) => {
     fn();
     onChanged();
@@ -135,7 +139,7 @@ export function ManualRowFields({
         <div className="rounded-2xl bg-[#ffffff] p-5 shadow-[0_2px_10px_rgba(109,74,255,0.06)]" data-testid="mm-batch-place-car">
           <p className={LABEL}>Car</p>
           <p className={`${HEAD} mt-2 text-[18px] font-bold`}>
-            {picks.length ? `This document fits ${picks.length} model famil${picks.length === 1 ? "y" : "ies"}. Pick the one it is for.` : "Roam could not place the car. Pick it."}
+            {adding ? "Add this car to your catalogue." : picks.length ? `This document fits ${picks.length} model famil${picks.length === 1 ? "y" : "ies"}. Pick the one it is for.` : "Roam could not place the car. Pick it."}
           </p>
           <p className="mt-1 text-[14px] text-[#484556]">
             {book.match_problem === "several_generations"
@@ -144,7 +148,7 @@ export function ManualRowFields({
                 ? "Roam could not tell which car this book is for. Pick the one it is for."
                 : `${rowCar(row) || "This book"} is not in your catalogue under that name yet.`}
           </p>
-          {picks.length ? (
+          {picks.length && !adding ? (
             <div className="mt-3 space-y-2">
               {picks.map((f) => (
                 <button
@@ -168,15 +172,19 @@ export function ManualRowFields({
               <p className="pt-1 text-[13px] text-[#5d5f68]">Or find the car yourself:</p>
             </div>
           ) : null}
+          {adding ? null : (
           <div className="mt-3">
             <MmCarPicker catalog={catalog} value={carPick} onChange={setCarPick} disabled={carBusy} />
             {carError ? <p className="mt-1 text-[13px] text-[#be123c]">{carError}</p> : null}
           </div>
+          )}
           <div className="mt-4 rounded-2xl bg-[#f6f2ff] px-4 py-3">
             <p className="text-[14px] text-[#484556]">
-              Not in your catalogue at all? Add it the way you normally do, then pick it here. The files stay in this list.
+              {adding
+                ? "The Add vehicle form opens filled from the book. Check it and press Create. The files stay in this list."
+                : "Not in your catalogue at all? Add it the way you normally do, then pick it here. The files stay in this list."}
             </p>
-            <button type="button" className={`${BTN_GLASS} mt-2 min-h-[44px]`} onClick={onAddCar} data-testid="mm-batch-add-car">
+            <button type="button" className={`${adding ? BTN_MAIN : BTN_GLASS} mt-2 min-h-[44px]`} onClick={onAddCar} data-testid="mm-batch-add-car">
               <LIcon name="add_circle" className="text-[18px]" />
               Add this car to the catalogue
             </button>
@@ -322,6 +330,8 @@ export function ManualRowFields({
         </div>
       ) : null}
 
+      {adding ? null : (
+      <>
       <div>
         <p className={LABEL}>Name</p>
         <p className="mt-2 text-[15px]">{book.title}</p>
@@ -371,6 +381,8 @@ export function ManualRowFields({
         ) : null}
         {offset ? <p className="mt-1 text-[12px] text-[#484556]">Page numbers are the ones printed in the book (printed = PDF page − {offset}).</p> : null}
       </div>
+      </>
+      )}
 
       <div className="flex items-center justify-between gap-3 pt-2">
         <button type="button" className={BTN_STOP} onClick={onRemove}>

@@ -1,0 +1,227 @@
+import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import {
+  cleanFillProblems,
+  tryAutoApproveCleanFill,
+  type AutoApproveDeps,
+  type CleanCheckContext,
+  type RecentFill,
+} from "./fuel_auto_approve.ts";
+import { runFuelPhotoReader, type PhotoReaderDeps } from "./fuel_photo_reader.ts";
+
+// Numbers from a real 5179KZ fill (30 Nov: J$500 · 2.328 L · 201,924 km); made-up ids.
+const CAPTURE = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
+const STATION = "zz-station-verified";
+
+function readFill(extra: Record<string, unknown> = {}, metaExtra: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: "zz-fill-1",
+    organizationId: "zz-org",
+    category: "Fuel",
+    type: "Expense",
+    status: "Pending",
+    date: "2026-11-30",
+    amount: -500,
+    odometer: 201924,
+    vehicleId: "zz-car",
+    driverId: "zz-driver",
+    metadata: {
+      captureId: CAPTURE,
+      photoReadStatus: "read",
+      decisionReason: "PHOTO_READ_REVIEW",
+      readFromPhoto: ["amount", "liters"],
+      fuelVolume: 2.328,
+      odometerMethod: "ai_verified",
+      paymentSource: "rideshare_cash",
+      driverClaim: { stationId: STATION, leftStation: false },
+      ...metaExtra,
+    },
+    ...extra,
+  };
+}
+
+const HISTORY: RecentFill[] = [
+  { date: "2026-11-29", amount: 4000, liters: 18.622, odometer: 201621 },
+  { date: "2026-11-28", amount: 4500, liters: 21.645, odometer: 201461 },
+  { date: "2026-11-25", amount: 2000, liters: 9.186, odometer: 200613 },
+  { date: "2026-11-24", amount: 1500, liters: 6.99, odometer: 200558 },
+];
+
+const ctx = (over: Partial<CleanCheckContext> = {}): CleanCheckContext => ({
+  stationVerified: true,
+  recentFills: HISTORY,
+  tankCapacity: 36,
+  ...over,
+});
+
+Deno.test("clean: Kenny's 30 Nov fill passes every check", () => {
+  assertEquals(cleanFillProblems(readFill(), ctx()), []);
+});
+
+Deno.test("clean: price far from the car's usual price fails", () => {
+  const p = cleanFillProblems(readFill({ amount: -800 }), ctx()); // J$343/L vs ~J$214
+  assert(p.some((x) => x.startsWith("Price")), p.join("; "));
+});
+
+Deno.test("clean: odometer not above the last fill fails", () => {
+  const p = cleanFillProblems(readFill({ odometer: 201500 }), ctx());
+  assert(p.some((x) => x.includes("not above")), p.join("; "));
+});
+
+Deno.test("clean: too many km since the last fill fails", () => {
+  const p = cleanFillProblems(readFill({ odometer: 203000 }), ctx());
+  assert(p.some((x) => x.includes("too many")), p.join("; "));
+});
+
+Deno.test("clean: typed litres, typed odometer, unverified station, gas card each fail", () => {
+  assert(cleanFillProblems(readFill({}, { readFromPhoto: ["amount"] }), ctx()).length > 0);
+  assert(cleanFillProblems(readFill({}, { odometerMethod: "manual_override" }), ctx()).length > 0);
+  assert(cleanFillProblems(readFill(), ctx({ stationVerified: false })).length > 0);
+  assert(cleanFillProblems(readFill({}, { paymentSource: "company_card" }), ctx()).length > 0);
+  assert(cleanFillProblems(readFill({}, { fillGroupId: "g1" }), ctx()).length > 0);
+});
+
+Deno.test("clean: too little history or too many litres fails", () => {
+  assert(cleanFillProblems(readFill(), ctx({ recentFills: HISTORY.slice(0, 2) })).some((x) => x.includes("earlier fills")));
+  assert(cleanFillProblems(readFill({}, { fuelVolume: 60 }), ctx()).some((x) => x.includes("tank")));
+});
+
+Deno.test("clean: driver-typed numbers are never auto-approved", () => {
+  const p = cleanFillProblems(readFill({}, { decisionReason: "DRIVER_NUMBERS_REVIEW" }), ctx());
+  assert(p.length > 0);
+});
+
+function deps(store: Record<string, Record<string, unknown>>, over: Partial<AutoApproveDeps> = {}) {
+  const calls: string[] = [];
+  const d: AutoApproveDeps = {
+    getStation: (id) => Promise.resolve(id === STATION ? { id, status: "verified", name: "RUBIS" } : null),
+    loadRecentFills: () => Promise.resolve(HISTORY),
+    tankCapacity: () => Promise.resolve(36),
+    claim: () => {
+      calls.push("claim");
+      return Promise.resolve("tok");
+    },
+    stillHolds: () => Promise.resolve(true),
+    release: () => {
+      calls.push("release");
+      return Promise.resolve();
+    },
+    approve: (tx) => {
+      calls.push("approve");
+      store[String(tx.id)] = { ...tx, status: "Approved" };
+      return Promise.resolve("approved");
+    },
+    load: (id) => Promise.resolve(store[id] ?? null),
+    save: (tx) => {
+      calls.push("save");
+      store[String(tx.id)] = tx;
+      return Promise.resolve();
+    },
+    now: () => new Date("2026-11-30T23:41:00Z"),
+    ...over,
+  };
+  return { d, calls };
+}
+
+Deno.test("auto: a clean fill is claimed and approved", async () => {
+  const store = { "zz-fill-1": readFill() };
+  const { d, calls } = deps(store);
+  assertEquals(await tryAutoApproveCleanFill(readFill(), d), "approved");
+  assertEquals(calls, ["claim", "approve"]);
+  assertEquals(store["zz-fill-1"].status, "Approved");
+});
+
+Deno.test("auto: a fill that fails a check stays Pending with the reasons on it", async () => {
+  const store = { "zz-fill-1": readFill({ odometer: 201500 }) };
+  const { d, calls } = deps(store);
+  assertEquals(await tryAutoApproveCleanFill(readFill({ odometer: 201500 }), d), "kept");
+  assertEquals(calls, ["save"]);
+  const saved = store["zz-fill-1"];
+  assertEquals(saved.status, "Pending");
+  const check = (saved.metadata as Record<string, unknown>).autoApproveCheck as Record<string, unknown>;
+  assertEquals(check.passed, false);
+  assert((check.problems as string[]).length > 0);
+});
+
+Deno.test("auto: someone already deciding it by hand → left alone", async () => {
+  const store = { "zz-fill-1": readFill() };
+  const { d, calls } = deps(store, { claim: () => Promise.resolve(null) });
+  assertEquals(await tryAutoApproveCleanFill(readFill(), d), "skipped");
+  assertEquals(calls, []);
+});
+
+Deno.test("auto: decided by hand mid-approve → nothing saved over it", async () => {
+  const store = { "zz-fill-1": readFill() };
+  const { d, calls } = deps(store, { approve: () => Promise.resolve("lost") });
+  assertEquals(await tryAutoApproveCleanFill(readFill(), d), "skipped");
+  assertEquals(calls, ["claim"]);
+});
+
+Deno.test("auto: can't post (no car) → claim given back, stays Pending with reason", async () => {
+  const store = { "zz-fill-1": readFill() };
+  const { d, calls } = deps(store, { approve: () => Promise.resolve("blocked") });
+  assertEquals(await tryAutoApproveCleanFill(readFill(), d), "kept");
+  assertEquals(calls, ["claim", "release", "save"]);
+  assertEquals(store["zz-fill-1"].status, "Pending");
+});
+
+Deno.test("auto: a fill not read by the photo reader is skipped", async () => {
+  const { d, calls } = deps({});
+  assertEquals(await tryAutoApproveCleanFill(readFill({}, { photoReadStatus: "needs_look" }), d), "skipped");
+  assertEquals(calls, []);
+});
+
+Deno.test("reader: a read fill goes to auto-approve; a failure there keeps it Pending", async () => {
+  const waiting = {
+    id: "zz-w",
+    category: "Fuel",
+    type: "Expense",
+    status: "Pending",
+    receiptUrl: "https://example.test/p.jpg",
+    metadata: { captureId: CAPTURE, photoReadStatus: "waiting" },
+    odometer: 201924,
+  };
+  for (const [result, expected] of [["approved", 1], ["kept", 0], ["throw", 0]] as const) {
+    const store: Record<string, Record<string, unknown>> = { "zz-w": { ...waiting } };
+    const seen: string[] = [];
+    const rd: PhotoReaderDeps = {
+      claim: () => Promise.resolve([{ transaction_id: "zz-w", organization_id: "zz-org", attempts: 1 }]),
+      finish: () => Promise.resolve(),
+      loadFill: (id) => Promise.resolve(store[id] ?? null),
+      saveFill: (f) => {
+        store[String(f.id)] = f;
+        return Promise.resolve();
+      },
+      openPhoto: () => Promise.resolve("data:image/jpeg;base64,x"),
+      readPump: () => Promise.resolve({ amount: 500, liters: 2.328, odometer: null }),
+      readOdometer: () => Promise.resolve(null),
+      now: () => new Date("2026-11-30T23:41:00Z"),
+      autoApprove: (f) => {
+        seen.push(String((f.metadata as Record<string, unknown>).photoReadStatus));
+        if (result === "throw") return Promise.reject(new Error("boom"));
+        return Promise.resolve(result);
+      },
+    };
+    const run = await runFuelPhotoReader(rd);
+    assertEquals(run.read, 1);
+    assertEquals(run.autoApproved, expected);
+    assertEquals(seen, ["read"]);
+  }
+});
+
+Deno.test("auto: a fill edited while it was checked is left Pending, not overwritten", async () => {
+  // Stored copy already has the driver's corrected amount; the checked copy is the old one.
+  const store = { "zz-fill-1": { ...readFill(), amount: -4321 } };
+  const { d, calls } = deps(store);
+  assertEquals(await tryAutoApproveCleanFill(readFill(), d), "skipped");
+  assertEquals(calls, ["claim", "release"]);
+  assertEquals(store["zz-fill-1"].amount, -4321);
+  assertEquals(store["zz-fill-1"].status, "Pending");
+});
+
+Deno.test("auto: the claim stamp alone does not count as an edit", async () => {
+  const store = { "zz-fill-1": { ...readFill(), reviewClaim: { token: "tok", at: "2026-11-30T23:41:00Z" } } };
+  const { d, calls } = deps(store);
+  assertEquals(await tryAutoApproveCleanFill(readFill(), d), "approved");
+  assertEquals(calls, ["claim", "approve"]);
+  assertEquals("reviewClaim" in store["zz-fill-1"], false);
+});

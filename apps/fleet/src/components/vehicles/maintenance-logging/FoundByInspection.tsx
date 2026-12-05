@@ -17,6 +17,7 @@ import { linePositionsText } from "./log-service/positionChips";
 import { CopyNumberButton, MakerTile, PartsThatFitPanel } from "./log-service/PartsThatFitPanel";
 import { partCopyText } from "./log-service/partsThatFit";
 import { ServiceHistoryViewDialog } from "./ServiceHistoryRowDialogs";
+import { DoneJobDialog, EditQuoteDialog } from "./FoundJobDialogs";
 
 function Sym({ name, size, className = "" }: { name: string; size: number; className?: string }) {
   return (
@@ -203,6 +204,7 @@ export function FoundByInspectionSection({
   onChanged,
   phone = false,
   carLabel,
+  lastOdometer,
   onAddToInspection,
   startOpen = false,
 }: {
@@ -212,9 +214,12 @@ export function FoundByInspectionSection({
   vehicleId?: string;
   /** Every-car list: the car's name on each card ("Toyota Roomy · 5179KZ"). */
   carLabel?: (vehicleId: string) => string | null;
+  /** The car's last odometer reading (Done overlay: hint + "lower than last reading" check). */
+  lastOdometer?: (vehicleId: string) => number | null;
   /** LC-14: "Add a job" opens Log service in add-to-inspection mode for that inspection (host owns the window). */
   onAddToInspection?: (target: AddToInspectionRequest) => void;
   canEdit: boolean;
+  /** "Open full form" from the Done overlay: the long Log service window for this job. */
   onLogItNow?: (item: FoundWorkItem) => void;
   /** Counts on the fleet page change (Not needed). */
   onChanged?: () => void;
@@ -228,6 +233,9 @@ export function FoundByInspectionSection({
   const [viewing, setViewing] = useState<FoundWorkItem | null>(null);
   /** LC-18: which blocks are open (collapsed by default). */
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  /** Owner 2 Dec: Edit quote and Done each open their own small overlay. */
+  const [editing, setEditing] = useState<FoundWorkItem | null>(null);
+  const [doing, setDoing] = useState<FoundWorkItem | null>(null);
 
   const load = useCallback(() => {
     let live = true;
@@ -468,10 +476,10 @@ export function FoundByInspectionSection({
                         <PlannedJobCard
                           key={item.lineId}
                           item={item}
-                          onEditQuote={canEdit && onAddToInspection ? () => onAddToInspection(editQuoteRequest(item)) : undefined}
+                          onEditQuote={canEdit ? () => setEditing(item) : undefined}
                           canEdit={canEdit}
                           phone={phone}
-                          onLogItNow={onLogItNow}
+                          onDone={() => setDoing(item)}
                           onNotNeeded={() => setConfirm(item)}
                         />
                       ) : (
@@ -493,17 +501,17 @@ export function FoundByInspectionSection({
                           ) : null}
                           <QuoteLine
                             amount={item.quoteAmount ?? null}
-                            onEdit={canEdit && onAddToInspection ? () => onAddToInspection(editQuoteRequest(item)) : undefined}
+                            onEdit={canEdit ? () => setEditing(item) : undefined}
                           />
                           {state.kind === "ok" && state.partsGapsEnabled ? <FoundPartsToBuy item={item} /> : null}
                           {canEdit ? (
                             <div className={`flex gap-2 pt-1 ${phone ? "flex-col" : "items-center"}`}>
-                              {onLogItNow ? <PendingDoneToggle phone={phone} onDone={() => onLogItNow(item)} /> : null}
+                              <DoneButton phone={phone} onDone={() => setDoing(item)} />
                               <button
                                 type="button"
                                 data-testid="found-not-needed"
                                 onClick={() => setConfirm(item)}
-                                className={`px-3.5 py-2 rounded-lg text-[12px] font-medium inline-flex items-center justify-center gap-1.5 ${phone ? "w-full h-12 text-[15px]" : ""} ${BTN_SECONDARY}`}
+                                className={`px-3.5 py-2 min-h-[44px] rounded-lg text-[13px] font-medium inline-flex items-center justify-center gap-1.5 ${phone ? "w-full h-12 text-[15px]" : ""} ${BTN_SECONDARY}`}
                               >
                                 {phone ? <Sym name="do_not_disturb_on" size={18} /> : null}
                                 {FOUND_UI_COPY.notNeeded}
@@ -535,45 +543,53 @@ export function FoundByInspectionSection({
         }
       />
       <NotNeededDialog item={confirm} busy={busy} onCancel={() => setConfirm(null)} onConfirm={() => void markNotNeeded()} />
+      <EditQuoteDialog
+        item={editing}
+        carName={editing ? carLabel?.(editing.vehicleId) ?? null : null}
+        onClose={() => setEditing(null)}
+        onSaved={() => load()}
+        onConflict={() => {
+          setConflict(true);
+          onChanged?.();
+          load();
+        }}
+        onOpenFullForm={onAddToInspection ? (i) => onAddToInspection(editQuoteRequest(i)) : undefined}
+      />
+      <DoneJobDialog
+        item={doing}
+        carName={doing ? carLabel?.(doing.vehicleId) ?? null : null}
+        lastOdometer={doing ? lastOdometer?.(doing.vehicleId) ?? null : null}
+        onClose={() => setDoing(null)}
+        onSaved={() => {
+          onChanged?.();
+          load();
+        }}
+        onConflict={() => {
+          setConflict(true);
+          onChanged?.();
+          load();
+        }}
+        onOpenFullForm={onLogItNow}
+      />
     </section>
   );
 }
 
 /**
- * LC-15 status: Pending (default) | Done. Done opens Log service for this job (date + mileage with its estimate,
- * the quote filled in, Review → Service history). Closing it leaves the job Pending.
+ * Owner 2 Dec: Done is its own clear button (the old Pending | Done switch had a Pending half that did nothing).
+ * It opens the Done overlay; closing that leaves the job waiting.
  */
-function PendingDoneToggle({ phone, onDone }: { phone: boolean; onDone: () => void }) {
-  const base = `px-3.5 py-2 text-[12px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${phone ? "flex-1 h-12 text-[15px]" : ""}`;
+function DoneButton({ phone, onDone }: { phone: boolean; onDone: () => void }) {
   return (
-    <div
-      className={`inline-flex rounded-lg p-0.5 border border-[#cbd5e1] dark:border-[#47464c] bg-[#f4f2fd] dark:bg-[#1c1d26] ${phone ? "w-full" : ""}`}
-      role="radiogroup"
-      aria-label={FOUND_UI_COPY.statusLabel}
-      data-testid="found-status"
+    <button
+      type="button"
+      data-testid="found-log-it-now"
+      onClick={onDone}
+      className={`px-3.5 py-2 min-h-[44px] rounded-lg text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 bg-[#047857] hover:bg-[#065f46] text-white dark:bg-[#34d399] dark:text-[#022c22] dark:hover:bg-[#6ee7b7] shadow-sm transition-colors ${phone ? "w-full h-12 text-[15px]" : ""}`}
     >
-      <button
-        type="button"
-        role="radio"
-        aria-checked
-        data-testid="found-status-pending"
-        className={`${base} rounded-md bg-[#fef3c7] text-[#92400e] dark:bg-[#451a03] dark:text-[#fbbf24] font-semibold shadow-xs`}
-      >
-        <Sym name="schedule" size={15} />
-        {FOUND_UI_COPY.pending}
-      </button>
-      <button
-        type="button"
-        role="radio"
-        aria-checked={false}
-        data-testid="found-log-it-now"
-        onClick={onDone}
-        className={`${base} rounded-md text-[#47464c] dark:text-[#c9c5cd] hover:bg-white hover:text-[#047857] dark:hover:bg-[#15161d] dark:hover:text-[#34d399]`}
-      >
-        <Sym name="check_circle" size={15} />
-        {FOUND_UI_COPY.done}
-      </button>
-    </div>
+      <Sym name="check_circle" size={17} />
+      {FOUND_UI_COPY.done}
+    </button>
   );
 }
 
@@ -717,7 +733,7 @@ function PlannedJobCard({
   onEditQuote,
   canEdit,
   phone,
-  onLogItNow,
+  onDone,
   onNotNeeded,
 }: {
   item: FoundWorkItem;
@@ -725,7 +741,7 @@ function PlannedJobCard({
   onEditQuote?: () => void;
   canEdit: boolean;
   phone: boolean;
-  onLogItNow?: (item: FoundWorkItem) => void;
+  onDone: () => void;
   onNotNeeded: () => void;
 }) {
   const places = linePositionsText({
@@ -788,11 +804,11 @@ function PlannedJobCard({
             type="button"
             data-testid="found-not-needed"
             onClick={onNotNeeded}
-            className={`px-3.5 py-2 rounded-lg text-[12px] font-medium inline-flex items-center justify-center gap-1.5 ${phone ? "w-full h-12 text-[15px]" : ""} ${BTN_SECONDARY}`}
+            className={`px-3.5 py-2 min-h-[44px] rounded-lg text-[13px] font-medium inline-flex items-center justify-center gap-1.5 ${phone ? "w-full h-12 text-[15px]" : ""} ${BTN_SECONDARY}`}
           >
             {FOUND_UI_COPY.notNeeded}
           </button>
-          {onLogItNow ? <PendingDoneToggle phone={phone} onDone={() => onLogItNow(item)} /> : null}
+          <DoneButton phone={phone} onDone={onDone} />
         </div>
       ) : null}
     </li>

@@ -199,13 +199,9 @@ app.post("/admin/refineries/:slug/prices", async (c) => {
       }
       if (!sourceUrl) sourceUrl = key;
     } else {
-      const path = `${refinery.slug}/${body.effective_date}/${body.document_name.replace(/[^\w.\-]+/g, "_")}`;
-      const { error: uploadError } = await db.storage.from("refinery-price-sources").upload(path, bytes, {
-        upsert: true,
-        contentType,
-      });
-      if (uploadError) return c.json(jsonError(uploadError.message), 400);
-      if (!sourceUrl) sourceUrl = path;
+      // The old Supabase bucket was deleted (M7, Dec 2026): no upload without R2.
+      console.error("[petrojam-prices] document upload refused: R2 file storage is not configured");
+      return c.json(jsonError("Document upload is not available right now. Please try again later."), 503);
     }
   }
   if (!sourceUrl) return c.json({ error: "invalid", message: "A source link or document is required" }, 400);

@@ -16,7 +16,7 @@ import { BTN_GLASS, BTN_MAIN, Chip, GLASS, GLASS_SOFT, HEAD, LIcon, SOFT } from 
 
 type Version = { id: string; label: string };
 type Source = { title: string; page: number | null };
-type Value = { kind: string; key: string; label: string; remark: string | null; value: string; sources: Source[]; notPrinted: boolean; others: string[] };
+type Value = { kind: string; key: string; label: string; remark: string | null; value: string; sources: Source[]; notPrinted: boolean; others: string[]; byRule: string[] };
 
 const SPEC_COLOURS: Record<string, [string, string]> = {
   fluid: ["#22d3ee", "#0ea5e9"],
@@ -124,7 +124,7 @@ export type ModelTab = "documents" | "specs" | "service";
 /** The model page's three tabs (Stitch screen 1): Documents (the shelves), Specs, Service schedule. */
 export function ModelTabBar({ tab, onTab, documents }: { tab: ModelTab; onTab: (t: ModelTab) => void; documents: number }) {
   return (
-    <div className="flex w-fit flex-wrap gap-2 rounded-full bg-[#ffffff]/80 p-1.5 shadow-[0_12px_24px_-12px_rgba(109,74,255,0.25)]" role="tablist" data-testid="mm-model-tabs">
+    <div className="flex flex-wrap gap-6 border-b border-[#e4e1ee]" role="tablist" data-testid="mm-model-tabs">
       {([
         { id: "documents", label: "Documents", icon: "menu_book", count: documents },
         { id: "specs", label: "Specs", icon: "water_drop", count: null },
@@ -135,15 +135,15 @@ export function ModelTabBar({ tab, onTab, documents }: { tab: ModelTab; onTab: (
           type="button"
           role="tab"
           aria-selected={tab === t.id}
-          className={`inline-flex min-h-[48px] items-center gap-2 rounded-full px-6 text-[15px] font-semibold ${
-            tab === t.id ? "bg-gradient-to-r from-[#6d4aff] to-[#8127cf] text-[#ffffff] shadow-[0_10px_20px_-8px_rgba(109,74,255,0.6)]" : "text-[#484556] hover:bg-[#f6f2ff]"
+          className={`-mb-px inline-flex min-h-[44px] items-center gap-2 border-b-2 px-1 text-[15px] font-semibold ${
+            tab === t.id ? "border-[#6d4aff] text-[#6d4aff]" : "border-transparent text-[#484556] hover:text-[#1b1b24]"
           }`}
           onClick={() => onTab(t.id)}
         >
           <LIcon name={t.icon} className="text-[20px]" />
           {t.label}
           {t.count != null ? (
-            <span className={`rounded-full px-2 text-[12px] font-bold ${tab === t.id ? "bg-[#ffffff]/25" : "bg-[#f1f0f7] text-[#484556]"}`}>{t.count}</span>
+            <span className={`rounded-full px-2 text-[12px] font-bold ${tab === t.id ? "bg-[#ede9ff] text-[#6d4aff]" : "bg-[#f1f0f7] text-[#484556]"}`}>{t.count}</span>
           ) : null}
         </button>
       ))}
@@ -182,8 +182,10 @@ export function ModelSpecsPanel({ token, model, details, tab }: { token: string;
       const value = specValueText(s);
       const k = `${s.kind}|${s.key}|${s.applies_to ?? ""}|${value.toLowerCase()}`;
       const notPrinted = s.kind === "bulb" && /unknown|not printed/i.test(String((s.value as Record<string, unknown> | null)?.bulb_ref ?? value));
-      const cur = grouped.get(k) ?? { kind: s.kind, key: s.key, label: specLabel(s), remark: s.applies_to, value, sources: [], notPrinted, others: [] };
+      const cur = grouped.get(k) ?? { kind: s.kind, key: s.key, label: specLabel(s), remark: s.applies_to, value, sources: [], notPrinted, others: [], byRule: [] };
       if (!cur.sources.some((x) => x.title === title && x.page === s.printed_page)) cur.sources.push({ title, page: s.printed_page });
+      // Step 3: a value Roam approved by itself says which test passed ("Approved by Roam: second book ...").
+      if (s.approved_by_rule && s.approval_reason && !cur.byRule.includes(String(s.approval_reason))) cur.byRule.push(String(s.approval_reason));
       grouped.set(k, cur);
     }
     // What the same books print for other kinds of car ("The book prints 38 L for 4WD cars").
@@ -199,6 +201,7 @@ export function ModelSpecsPanel({ token, model, details, tab }: { token: string;
         m.value.toLowerCase().startsWith(v.value.toLowerCase()));
       if (same) {
         for (const src of v.sources) if (!same.sources.some((x) => x.title === src.title && x.page === src.page)) same.sources.push(src);
+        for (const reason of v.byRule) if (!same.byRule.includes(reason)) same.byRule.push(reason);
       } else merged.push(v);
     }
     // Back in the book's own order.
@@ -383,6 +386,15 @@ export function ModelSpecsPanel({ token, model, details, tab }: { token: string;
                     {o}
                   </p>
                 ))}
+                {v.byRule.length ? (
+                  <p
+                    className="mt-2 flex items-start gap-1.5 text-[13px] font-semibold text-[#047857]"
+                    data-testid="mm-model-spec-approved-by-roam"
+                  >
+                    <LIcon name="auto_awesome" className="text-[16px]" />
+                    Approved by Roam: {v.byRule.join("; ")}
+                  </p>
+                ) : null}
               </div>
               <div className="flex flex-col items-end gap-1.5 text-right">
                 <Chip tone="mint" icon="check">From the manual</Chip>

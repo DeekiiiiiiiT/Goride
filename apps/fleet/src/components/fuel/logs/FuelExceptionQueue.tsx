@@ -124,7 +124,9 @@ export function FuelExceptionQueue({
   if (!exceptions.length) {
     return (
       <div className="flex items-center gap-3 rounded-2xl bg-white p-5 text-[15px] text-[#47464c] shadow-sm dark:bg-[#2a2a2d] dark:text-zinc-400">
-        <span className="material-symbols-outlined flex h-9 w-9 items-center justify-center rounded-full bg-[#82f5c1] text-[18px] text-[#00714e]">check</span>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#82f5c1] text-[#00714e]">
+          <span className="material-symbols-outlined text-[18px] leading-none">check</span>
+        </span>
         No tanks need a look this week.
       </div>
     );

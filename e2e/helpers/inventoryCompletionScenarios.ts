@@ -73,8 +73,8 @@ export async function runCompletion06(page: Page) {
 export async function runCompletion07(page: Page) {
   await seedInventoryFleetSession(page);
   await gotoFleetInventory(page, 'vehicle-kits');
-  await page.getByTestId('edit-kit').click();
-  await expect(page.getByText(/Kit editor/i).first()).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId('kit-open').first().click();
+  await expect(page.getByRole('heading', { name: /^Edit kit$/i })).toBeVisible({ timeout: 30_000 });
   execInventoryDb(`
     INSERT INTO fleet.kit_template_line (organization_id, version_id, line_type, item_id, qty_required, required, blocks_road_clearance, sort_order)
     SELECT vk.organization_id, vk.version_id, 'item', (SELECT id FROM fleet.inv_item WHERE organization_id = '${ORG}' AND sku = 'ZZ-TEST-VEST'), 1, true, false, 9
@@ -173,7 +173,8 @@ export async function runCompletion15(page: Page) {
   await expect(page.getByRole('button', { name: /^Issue$/ })).toHaveCount(0);
   await expect(page.getByTestId('overview-issue-kit')).toHaveCount(0);
   await gotoFleetInventory(page, 'vehicle-kits');
-  await expect(page.getByTestId('edit-kit')).toHaveCount(0);
+  // A look-only user can open a kit only to look ("View"), never to change it.
+  await expect(page.getByRole('button', { name: /Open kit/i })).toHaveCount(0);
   await expect(page.locator('button[data-testid="kit-cell"]')).toHaveCount(0);
   await gotoFleetInventory(page, 'alerts');
   await expect(page.getByRole('button', { name: 'Mark done' })).toHaveCount(0);

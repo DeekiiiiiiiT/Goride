@@ -1,6 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { nowText, pageListText, specLabel, specValueText, ticksFromLabel } from "./specsFormat";
+import { bulbPositionLabel, nowText, pageListText, pageReadLine, specLabel, specValueText, ticksFromLabel } from "./specsFormat";
 import { pageChips, parsePrintedPages } from "./identifyFile";
+
+describe("a page that read fine but threw values away says so (L1 / CR-03)", () => {
+  it("a done page with a dropped count shows how many, never a plain 'done'", () => {
+    expect(pageReadLine({ status: "done", rows_dropped: 3 })).toBe("Read, 3 values had no home in Roam");
+    expect(pageReadLine({ status: "done", rows_dropped: 1 })).toBe("Read, 1 value had no home in Roam");
+  });
+
+  it("a page read before the count was kept (null) is 'Read': zero is never assumed", () => {
+    // 4,469 live pages were read before rows_dropped existed. None of them may claim it lost nothing.
+    expect(pageReadLine({ status: "done", rows_dropped: null })).toBe("Read");
+    // A real 0 means the reader read the page and threw nothing away.
+    expect(pageReadLine({ status: "done", rows_dropped: 0 })).toBe("Read");
+  });
+
+  it("a page that is not done yet has no read line", () => {
+    expect(pageReadLine({ status: "queued", rows_dropped: null })).toBe("");
+    expect(pageReadLine({ status: "failed", rows_dropped: null })).toBe("");
+  });
+});
 
 describe("pages are shown as the numbers printed in the book (DOC-03/04)", () => {
   it("the Roomy owner's manual: printed = PDF − 4, front memo page has no printed number", () => {
@@ -36,6 +55,9 @@ describe("specs in plain words (DOC-06)", () => {
     ).toBe("175/55R15 77V · 15×5J · 250 kPa · optional");
     expect(specValueText({ kind: "bulb", value: { bulb_ref: "H4", wattage_w: "60/55" } })).toBe("H4 · 60/55 W");
     expect(specValueText({ kind: "bulb", value: { bulb_ref: "LED", is_led: true } })).toBe("LED");
+    // BU-ENG-57: a lamp the page prints without a bulb number keeps the printed wattage ("21 W").
+    expect(specValueText({ kind: "bulb", value: { watts: 21 } })).toBe("21 W");
+    expect(specValueText({ kind: "bulb", value: { watts: "16", bulb_ref: "" } })).toBe("16 W");
     expect(specValueText({ kind: "bulb", value: { bulb_ref: "Unknown" } })).toBe("Not printed — check the page");
   });
 
@@ -46,6 +68,41 @@ describe("specs in plain words (DOC-06)", () => {
     ];
     expect(nowText({ now, version_ids: ["b"] })).toBe("36 L");
     expect(nowText({ now, version_ids: [] })).toBe("—");
+  });
+});
+
+describe("bulbs are shown by the fixed lamp list (G9-6)", () => {
+  it("a row keyed by the words the page printed shows the list's name under its group", () => {
+    const label = bulbPositionLabel("Headlamp — Halogen headlamp, low beam");
+    expect(label.name).toBe("Headlamp low beam");
+    expect(label.printed).toBe("Headlamp — Halogen headlamp, low beam");
+    expect(label.group).toBe("outside_front");
+    expect(label.sort).toBe(10);
+  });
+
+  it("a row keyed by the position code takes the page's words from the value, never from the code", () => {
+    expect(
+      bulbPositionLabel("headlamp_low_beam", { bulb_ref: "H11", printed_name: "Headlamp low beam (halogen headlamp, bulb type H11)" }),
+    ).toEqual({
+      name: "Headlamp low beam",
+      printed: "Headlamp low beam (halogen headlamp, bulb type H11)",
+      group: "outside_front",
+      sort: 10,
+    });
+    // A code is never shown as if it were the printed words when the value keeps none.
+    expect(bulbPositionLabel("headlamp_low_beam").printed).toBe("");
+  });
+
+  it("a lamp Roam does not know keeps the printed words as its name and has no group", () => {
+    const label = bulbPositionLabel("Rear seat center armrest lamp");
+    expect(label).toEqual({ name: "Rear seat center armrest lamp", printed: "Rear seat center armrest lamp", group: null, sort: 9999 });
+    expect(specLabel({ kind: "bulb", key: "Rear seat center armrest lamp" })).toBe("Rear seat center armrest lamp");
+  });
+
+  it("specLabel names a known bulb by the list and leaves every other kind alone", () => {
+    expect(specLabel({ kind: "bulb", key: "Headlamp — Halogen headlamp, low beam" })).toBe("Headlamp low beam");
+    expect(specLabel({ kind: "bulb", key: "headlamp_low_beam" })).toBe("Headlamp low beam");
+    expect(specLabel({ kind: "fluid", key: "engine_oil_capacity_l" })).toBe("Engine oil capacity");
   });
 });
 
@@ -69,7 +126,9 @@ describe("ticksFromLabel (the shared, fail-closed rule — the manual's own rema
     expect(ticksFromLabel("2WD", versions, wholeLine)?.ids).toEqual(["fe", "vet"]);
   });
   it("a remark Roam cannot place ticks no car and asks", () => {
-    expect(ticksFromLabel("All models", versions, wholeLine)).toMatchObject({ ids: [], ask: "remark" });
+    // Step 5b: "All models" (and any word Roam does not know) covers every car; only an "except …" Roam cannot place asks.
+    expect(ticksFromLabel("All models", versions, wholeLine)?.ids).toEqual(["fe", "vet"]);
+    expect(ticksFromLabel("Except Zorblax", versions, wholeLine)).toMatchObject({ ids: [], ask: "remark" });
     expect(ticksFromLabel("", versions)).toBeNull();
   });
 });

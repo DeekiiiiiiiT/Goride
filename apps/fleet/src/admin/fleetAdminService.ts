@@ -160,26 +160,11 @@ export type FleetEvidenceSummary = {
 
 export type FleetStorageOverview = {
   ttlEnabled: boolean;
-  freePlanLimitBytes: number;
   totalBytes: number;
-  overQuota: boolean;
-  status: 'healthy' | 'over_quota' | 'ttl_off';
+  status: 'healthy' | 'ttl_off';
   canPurge: boolean;
   buckets: FleetStorageBucketRow[];
   evidence: FleetEvidenceSummary;
-};
-
-export type FleetLegacyAuditResult = {
-  success: boolean;
-  bucket: string;
-  scanned: number;
-  linkedCount: number;
-  orphanCount: number;
-  linkedBytes: number;
-  orphanBytes: number;
-  orphans: { path: string; bytes: number }[];
-  orgId?: string | null;
-  note?: string;
 };
 
 export async function fetchFleetStorageOverview(
@@ -208,51 +193,6 @@ export async function runFleetEvidenceCleanup(
   return data;
 }
 
-export async function auditFleetLegacyStorage(
-  accessToken: string,
-  orgId?: string,
-): Promise<FleetLegacyAuditResult> {
-  const res = await fetch(`${API_ENDPOINTS.admin}/fleet-admin/storage/audit-legacy`, {
-    method: 'POST',
-    headers: authHeaders(accessToken, { 'Content-Type': 'application/json' }),
-    body: JSON.stringify(orgId ? { orgId } : {}),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || data.message || `HTTP ${res.status}`);
-  return data as FleetLegacyAuditResult;
-}
-
-export async function purgeFleetLegacyStorage(
-  accessToken: string,
-  opts: {
-    orphanOnly?: boolean;
-    olderThanDays?: number;
-    paths?: string[];
-    orgId?: string;
-  } = {},
-): Promise<{ success: boolean; deleted: number; pathsProcessed: number; mode?: string }> {
-  const orphanOnly =
-    opts.orgId != null
-      ? false
-      : opts.olderThanDays != null
-        ? false
-        : opts.orphanOnly !== false;
-  const res = await fetch(`${API_ENDPOINTS.admin}/fleet-admin/storage/purge-legacy`, {
-    method: 'POST',
-    headers: authHeaders(accessToken, { 'Content-Type': 'application/json' }),
-    body: JSON.stringify({
-      confirm: true,
-      orphanOnly,
-      olderThanDays: opts.olderThanDays,
-      paths: opts.paths,
-      orgId: opts.orgId,
-    }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || data.message || `HTTP ${res.status}`);
-  return data;
-}
-
 export type FleetStorageOrgRollup = {
   orgId: string;
   ephemeral: {
@@ -261,8 +201,6 @@ export type FleetStorageOrgRollup = {
     pendingHold: number;
     scheduled: number;
   };
-  legacy: { linkedCount: number; linkedBytes: number };
-  vehicles: { linkedCount: number; linkedBytes: number };
   totalBytes: number;
 };
 
@@ -270,8 +208,6 @@ export type FleetStorageByOrgResult = {
   generatedAt: string;
   orgs: FleetStorageOrgRollup[];
   unattributed: {
-    legacyOrphans: { count: number; bytes: number };
-    vehicleOrphans: { count: number; bytes: number };
     ephemeralUnknown: { count: number; bytes: number };
   };
 };
@@ -291,27 +227,8 @@ export type FleetStorageOrgDetail = {
       uploaded_at: string;
     }>;
   };
-  legacy: {
-    linked: Array<{
-      path: string;
-      bytes: number;
-      sourceType: string;
-      sourceId: string;
-    }>;
-    note: string;
-  };
-  vehicles: {
-    linked: Array<{
-      path: string;
-      bytes: number;
-      vehicleId: string;
-      licensePlate: string | null;
-    }>;
-  };
   totals: {
     ephemeralBytes: number;
-    legacyLinkedBytes: number;
-    vehicleLinkedBytes: number;
     totalBytes: number;
   };
   canPurge: boolean;

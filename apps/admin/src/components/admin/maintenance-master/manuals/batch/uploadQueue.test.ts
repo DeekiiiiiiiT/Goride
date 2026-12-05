@@ -49,7 +49,7 @@ function sixteenRows() {
 }
 
 describe("uploading the batch (finding 7, R8)", () => {
-  it("Upload all ready (10) sends the 10 ready rows, 2 at a time, in list order, while reads continue", async () => {
+  it("Upload all ready (10) sends the 10 ready rows, 1 at a time (R8-05g), in list order, while reads continue", async () => {
     const rows = sixteenRows();
     expect(uploadAllLabel(rows)).toBe("Upload all ready (10)");
 
@@ -71,7 +71,7 @@ describe("uploading the batch (finding 7, R8)", () => {
     }).run();
 
     expect(started).toEqual(rows.slice(0, 10).map((row) => row.fileName));
-    expect(maxInFlight).toBe(2);
+    expect(maxInFlight).toBe(1);
     expect(rows.slice(0, 10).every((row) => row.status === "uploaded")).toBe(true);
     expect(rows.slice(0, 10).every((row) => row.reason === "Reading now")).toBe(true);
     // The reads still going, and the questions still unanswered, are untouched.

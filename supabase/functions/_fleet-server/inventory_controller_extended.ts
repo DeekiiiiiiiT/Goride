@@ -108,7 +108,8 @@ async function loadKitTemplatesEnriched(org: string) {
   const items = [];
   for (const tpl of templates ?? []) {
     const templateId = String(tpl.id);
-    const { data: versions } = await fleetDb().from("fleet_inv_kit_template_version").select("id, status, version")
+    const { data: versions } = await fleetDb().from("fleet_inv_kit_template_version")
+      .select("id, status, version, published_at, created_at")
       .eq("organization_id", org).eq("template_id", templateId);
     const draftRow = versions?.find((v) => v.status === "draft");
     const prodRow = versions?.find((v) => v.status === "production");
@@ -128,6 +129,11 @@ async function loadKitTemplatesEnriched(org: string) {
       ...tpl,
       draft_version_id: draftRow?.id ?? null,
       vehicle_count: vehicleCount,
+      /** Saved versions (newest first); drafts are not saved versions. */
+      saved_versions: (versions ?? [])
+        .filter((v) => v.status !== "draft")
+        .sort((a, b) => Number(b.version) - Number(a.version))
+        .map((v) => ({ version: v.version, status: v.status, saved_at: v.published_at ?? v.created_at })),
       draftVersion,
       productionVersion,
       lines: draftVersion?.lines ?? productionVersion?.lines ?? [],
@@ -506,20 +512,99 @@ export function registerInventoryExtendedRoutes(app: Hono<InvEnv>) {
     const name = String(body.name ?? "").trim();
     const classification = String(body.classification ?? "").trim();
     if (!name) return c.json({ error: "name required" }, 400);
-    if (!classification) return c.json({ error: "classification required" }, 400);
-    if (!["rideshare", "delivery", "executive"].includes(classification)) {
+    // A kit needs only a name; classification is optional.
+    if (classification && !["rideshare", "delivery", "executive"].includes(classification)) {
       return c.json({ error: "classification must be rideshare, delivery, or executive" }, 400);
     }
     const baseCode = kitCodeFromName(name);
     const code = await uniqueKitTemplateCode(org, baseCode);
+    // The first kit (or any kit made when there is no main kit) becomes the main kit new cars join.
+    const { count: defaultCount } = await fleetDb().from("fleet_inv_kit_template")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", org).eq("is_default", true);
     const { data, error } = await fleetDb().from("fleet_inv_kit_template").insert({
       organization_id: org,
       name,
       code,
-      classification,
+      classification: classification || null,
+      is_default: !defaultCount,
     }).select("*").single();
     if (error) return c.json({ error: error.message }, 409);
     return c.json({ template: data });
+  });
+
+  /** Rename a kit. */
+  app.patch(`${PREFIX}/kits/templates/:id`, requirePermission("inventory.kits.manage"), async (c) => {
+    const org = orgOrForbid(c);
+    if (org instanceof Response) return org;
+    const body = await c.req.json() as Record<string, unknown>;
+    const name = String(body.name ?? "").trim();
+    if (!name) return c.json({ error: "name required" }, 400);
+    const { data, error } = await fleetDb().from("fleet_inv_kit_template")
+      .update({ name, updated_at: new Date().toISOString() })
+      .eq("organization_id", org).eq("id", c.req.param("id"))
+      .select("*").maybeSingle();
+    if (error) return c.json({ error: error.message }, 409);
+    if (!data) return c.json({ error: "kit not found" }, 404);
+    return c.json({ template: data });
+  });
+
+  /** Delete a kit: its cars are taken off it first. Stock is not touched. */
+  app.delete(`${PREFIX}/kits/templates/:id`, requirePermission("inventory.kits.manage"), async (c) => {
+    const org = orgOrForbid(c);
+    if (org instanceof Response) return org;
+    const result = await rpcJson(c, "inv_delete_kit_template", {
+      p_org_id: org,
+      p_template_id: c.req.param("id"),
+    });
+    if (result instanceof Response) return result;
+    return c.json(result);
+  });
+
+  /** Every car with the kit it is on (null = no kit), for the "Kit" picker on Vehicle kits. */
+  app.get(`${PREFIX}/kits/vehicles`, requirePermission("inventory.view"), async (c) => {
+    try {
+      const org = orgOrForbid(c);
+      if (org instanceof Response) return org;
+      const [vehRes, vkRes, tplRes] = await Promise.all([
+        fleetDb().from("fleet_vehicles").select("id, license_plate, status")
+          .eq("organization_id", org).order("license_plate", { ascending: true }).limit(500),
+        fleetDb().from("fleet_inv_vehicle_kit").select("vehicle_id, template_id").eq("organization_id", org),
+        fleetDb().from("fleet_inv_kit_template").select("id, name, is_default").eq("organization_id", org),
+      ]);
+      const err = vehRes.error ?? vkRes.error ?? tplRes.error;
+      if (err) return c.json({ error: err.message }, 500);
+      const kitByVehicle = new Map((vkRes.data ?? []).map((r) => [String(r.vehicle_id), String(r.template_id)]));
+      const nameByTemplate = new Map((tplRes.data ?? []).map((t) => [String(t.id), String(t.name)]));
+      const items = (vehRes.data ?? []).map((v) => {
+        const templateId = kitByVehicle.get(String(v.id)) ?? null;
+        return {
+          vehicle_id: v.id,
+          plate: v.license_plate ?? v.id,
+          status: v.status ?? null,
+          template_id: templateId,
+          template_name: templateId ? nameByTemplate.get(templateId) ?? null : null,
+        };
+      });
+      return c.json({ items, templates: tplRes.data ?? [] });
+    } catch (e) {
+      return safeErrorResponse(c, e, "inventory.kits.vehicles");
+    }
+  });
+
+  /** Put a car on a kit (template_id) or take it off (template_id null). */
+  app.put(`${PREFIX}/kits/vehicles/:vehicleId`, requirePermission("inventory.kits.manage"), async (c) => {
+    const org = orgOrForbid(c);
+    if (org instanceof Response) return org;
+    const body = await c.req.json() as Record<string, unknown>;
+    const raw = body.template_id ?? body.templateId ?? null;
+    const result = await rpcJson(c, "inv_set_vehicle_kit", {
+      p_org_id: org,
+      p_vehicle_id: c.req.param("vehicleId"),
+      p_template_id: raw ? String(raw) : null,
+    });
+    if (result instanceof Response) return result;
+    return c.json({ vehicle_kit: result });
   });
 
   app.put(`${PREFIX}/kits/templates/:id/draft`, requirePermission("inventory.kits.manage"), async (c) => {

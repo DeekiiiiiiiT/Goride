@@ -1,5 +1,8 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { buildMissingVehicle, findMissingVehicles, type CatalogCar } from "./maintenance_manual_missing.ts";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { bestEngineCar, buildMissingVehicle, findMissingVehicles, type CatalogCar } from "./maintenance_manual_missing.ts";
+import { missingVehiclesOf } from "./maintenance_manual_routes.ts";
+import { tickVersions } from "./manual_placement.ts";
 
 // The 2019 Roomy book's own cars (built inside Nov 2018 – Aug 2020): 1KR-FE only, 2WD and 4WD.
 const IN_RUN = [
@@ -119,4 +122,277 @@ Deno.test("a missing-gearbox car is copied from a car the book is for, never a h
   // Not answered and two engines: Roam does not know which car to copy, so it builds nothing.
   const unsure = buildMissingVehicle(args);
   assertEquals([unsure.based_on, unsure.platform_id], [null, null]);
+});
+
+// ---------------------------------------------------------------------------
+// BU-ENG-34 - the Regius Ace books: the catalogue is raw data the book corrects
+// ---------------------------------------------------------------------------
+
+const REGIUS_FAMILY = "11111111-2222-4333-8444-555555555555";
+const TRH_FAMILY = "22222222-3333-4444-8555-666666666666";
+const GDH_FAMILY = "33333333-4444-4555-8666-777777777777";
+
+/** The one live `Regiusace` car: 1KD-FTV 3.0 diesel, family KDH201V. */
+const REGIUS_1KD: CatalogCar = {
+  id: "car-regius-1kd",
+  platform_id: REGIUS_FAMILY,
+  make: "Toyota",
+  model: "Regiusace",
+  chassis_code: "KDH201V",
+  engine_code: "1KD-FTV",
+  engine_type: "Diesel",
+  engine_displacement_l: 3,
+  fuel_type: "Diesel",
+  transmission: "AT",
+  body_type: "Van",
+  production_start_year: 2004,
+  production_end_year: 2020,
+  market: "JP",
+};
+
+/** The same van under its other name: `Hiace` 1TR-FE (TRH200V) and 1GD-FTV (GDH201V). */
+const HIACE_TRH: CatalogCar = {
+  ...REGIUS_1KD,
+  id: "car-hiace-trh",
+  platform_id: TRH_FAMILY,
+  model: "Hiace",
+  chassis_code: "TRH200V",
+  engine_code: "1TR-FE",
+  engine_type: "Petrol",
+  engine_displacement_l: 2,
+  fuel_type: "Petrol",
+};
+const HIACE_GDH: CatalogCar = {
+  ...REGIUS_1KD,
+  id: "car-hiace-gdh",
+  platform_id: GDH_FAMILY,
+  model: "Hiace",
+  chassis_code: "GDH201V",
+  engine_code: "1GD-FTV",
+  engine_displacement_l: 2.8,
+};
+/** A Hilux pickup with the same 1TR-FE engine: the pick must not copy a pickup for a van book. */
+const HILUX_TRH: CatalogCar = {
+  ...HIACE_TRH,
+  id: "car-hilux",
+  platform_id: "99999999-9999-4999-8999-999999999999",
+  model: "Hilux",
+  chassis_code: "TGN126R",
+  body_type: "Pickup",
+};
+
+const specRow = (id: string, applies_to: string) => ({
+  id,
+  key: "engine_oil_capacity_l",
+  kind: "fluid",
+  value: 5.5,
+  applies_to,
+  status: "active",
+  evidence_page: 412,
+});
+
+/** The book's own car as the placement rule reads it (the scope handed to `findMissingVehicles`). */
+const REGIUS_1KD_CAR = {
+  id: "car-regius-1kd",
+  label: "2004-2020 · 1KD-FTV",
+  engineCode: "1KD-FTV",
+  engineType: "Diesel",
+  transmission: "AT",
+  yearFrom: 2004,
+  yearTo: 2020,
+  market: "JP",
+};
+
+Deno.test("BU-ENG-34 (a): a 2010 book (1KD-FTV + 1TR-FE) makes the 1TR-FE Regiusace the missing car, on TRH200V", () => {
+  const book = { engineCodes: ["1KD-FTV", "1TR-FE"], market: "JP", marketGate: true };
+  const gaps = findMissingVehicles([specRow("a", "1TR-FE"), specRow("b", "1KD-FTV")], [REGIUS_1KD_CAR], book);
+  assertEquals(gaps.map((gap) => gap.key), ["1TR-FE"]);
+  const built = buildMissingVehicle({
+    missing: gaps[0],
+    make: "Toyota",
+    model: "Regiusace",
+    run: { year_from: 2010, month_from: null, year_to: 2019, month_to: null },
+    inRun: [REGIUS_1KD],
+    allOfModel: [REGIUS_1KD],
+    engineCars: [HIACE_TRH, HILUX_TRH],
+  });
+  assertEquals(built.row.model, "Regiusace");
+  assertEquals(built.row.engine_code, "1TR-FE");
+  assertEquals(built.row.chassis_code, "TRH200V");
+  assertEquals(built.platform_id, TRH_FAMILY);
+  assertEquals(built.engine_from, "car-hiace-trh");
+});
+
+Deno.test("BU-ENG-34 (b): a 2018 book with no car of its model in its dates makes both printed engines missing cars", () => {
+  // No catalogue `Regiusace` car is built in 2018: the book's pages still name its two engines.
+  const gaps = findMissingVehicles(
+    [specRow("a", "1GD-FTV"), specRow("b", "1TR-FE")],
+    [],
+    { engineCodes: ["1GD-FTV", "1TR-FE"], market: "JP", marketGate: true },
+  );
+  assertEquals(gaps.map((gap) => gap.key).sort(), ["1GD-FTV", "1TR-FE"]);
+  const proposals = gaps.map((gap) => buildMissingVehicle({
+    missing: gap,
+    make: "Toyota",
+    model: "Regiusace",
+    run: { year_from: 2018, month_from: null, year_to: 2019, month_to: null },
+    inRun: [],
+    allOfModel: [REGIUS_1KD],
+    engineCars: [gap.key === "1GD-FTV" ? HIACE_GDH : HIACE_TRH],
+  }));
+  assertEquals(proposals.map((one) => [one.row.model, one.row.engine_code, one.platform_id]), [
+    ["Regiusace", "1GD-FTV", GDH_FAMILY],
+    ["Regiusace", "1TR-FE", TRH_FAMILY],
+  ]);
+});
+
+Deno.test("BU-ENG-34 (c): the book's figures never land on a Hiace, even when a Hiace has the engine", () => {
+  // The scope a book is placed in is its own make and model (loadVersions), so a Hiace is never in it. And the
+  // missing car is still proposed: a Hiace is not a Regiusace.
+  const book = { engineCodes: ["1KD-FTV", "1TR-FE"], market: "JP", marketGate: true };
+  const hiace = { ...REGIUS_1KD_CAR, id: "car-hiace-trh", engineCode: "1TR-FE", engineType: "Petrol" };
+  assertEquals(tickVersions("1TR-FE", [REGIUS_1KD_CAR], book).ids, []);
+  assertEquals(tickVersions("1TR-FE", [REGIUS_1KD_CAR, hiace], book).ids, ["car-hiace-trh"]);
+  assertEquals(findMissingVehicles([specRow("a", "1TR-FE")], [REGIUS_1KD_CAR], book)[0].key, "1TR-FE");
+});
+
+Deno.test("BU-ENG-34: the catalogue car that carries a missing engine is chosen by name, family and chassis series", () => {
+  const cars = [HILUX_TRH, HIACE_GDH, HIACE_TRH];
+  // A van book: the same chassis series' van, not the Hilux pickup that shares the engine.
+  assertEquals(
+    bestEngineCar(cars, { engine: "1TR-FE", model: "Regiusace", chassisCodes: ["KDH201V"], market: "JP", yearFrom: 2010, yearTo: 2019 })?.id,
+    "car-hiace-trh",
+  );
+  // A car already in the book's own family wins over any other.
+  assertEquals(bestEngineCar(cars, { engine: "1TR-FE", model: "Regiusace", platformIds: [TRH_FAMILY] })?.id, "car-hiace-trh");
+  // The book's own model name is the strongest proof.
+  const sameModel: CatalogCar = { ...HIACE_TRH, id: "car-other-name", model: "Regiusace" };
+  assertEquals(bestEngineCar([HILUX_TRH, sameModel], { engine: "1TR-FE", model: "Regiusace" })?.id, "car-other-name");
+  // Only a car that carries the missing engine is ever a candidate.
+  assertEquals(bestEngineCar([HIACE_GDH], { engine: "1TR-FE", model: "Regiusace" }), null);
+});
+
+/** A fake client for the one function that reads the catalogue: `missingVehiclesOf`. */
+function fakeClient(rows: { cars: CatalogCar[]; specs: Array<Record<string, unknown>> }) {
+  const answer = (table: string) => {
+    if (table === "maintenance_manual_spec_row") return rows.specs;
+    if (table === "maintenance_task_templates") return [];
+    if (table === "vehicle_catalog") return rows.cars;
+    if (table === "vehicle_platform") return [{ id: GDH_FAMILY, parent_id: null }];
+    if (table === "maintenance_manual") return [];
+    return [];
+  };
+  const from = (table: string) => {
+    const api: Record<string, unknown> = {
+      select: () => api,
+      eq: () => api,
+      is: () => api,
+      ilike: () => api,
+      in: () => api,
+      not: () => api,
+      limit: () => api,
+      order: () => api,
+      range: () => api,
+      insert: () => api,
+      update: () => api,
+      maybeSingle: () => Promise.resolve({ data: null, error: null }),
+      single: () => Promise.resolve({ data: null, error: null }),
+      then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: answer(table), error: null }).then(resolve),
+    };
+    return api;
+  };
+  return { client: { from } as unknown as SupabaseClient };
+}
+
+Deno.test("BU-ENG-34: a saved 2018 Regius Ace book proposes both missing cars, each on its own family", async () => {
+  // The book as the upload now saves it: family GDH201V (the Hiace's), make Toyota, model Regiusace, both engines.
+  const book = {
+    id: "44444444-5555-4666-8777-888888888888",
+    platform_id: GDH_FAMILY,
+    extra_platform_ids: [],
+    make: "Toyota",
+    model: "Regiusace",
+    models: null,
+    engine_codes: ["1GD-FTV", "1TR-FE"],
+    market: "JP",
+    year_from: 2018,
+    year_to: 2019,
+    month_from: null,
+    month_to: null,
+    file_sha256: "e".repeat(64),
+    status: "waiting_check",
+  };
+  const { client } = fakeClient({
+    cars: [REGIUS_1KD, HIACE_GDH, HIACE_TRH, HILUX_TRH],
+    specs: [specRow("a", "1GD-FTV"), specRow("b", "1TR-FE")],
+  });
+  const proposals = await missingVehiclesOf(client, book);
+  assertEquals(proposals.map((one) => [one.key, one.preview.model, one.platform_id]), [
+    ["1GD-FTV", "Regiusace", GDH_FAMILY],
+    ["1TR-FE", "Regiusace", TRH_FAMILY],
+  ]);
+  assertEquals(proposals.every((one) => one.preview.make === "Toyota"), true);
+});
+
+
+Deno.test("BU-ENG-41: a car the book describes carries the book's powertrain, never the template's", () => {
+  // The Crown FCEV book's car: the catalogue has no KZSM30, so the proposal is copied from a Crown HEV on another
+  // engine. The new car must still be a fuel-cell car.
+  const hevTemplate: CatalogCar = {
+    id: "crown-hev",
+    platform_id: "fam-crown",
+    make: "Toyota",
+    model: "Crown",
+    drivetrain: "4WD",
+    engine_code: "A25A-FXS",
+    engine_type: "Hybrid",
+    fuel_type: "Hybrid(petrol)",
+    fuel_category: "Hybrid",
+    powertrain: "hev",
+    fuel: "petrol",
+    powertrain_status: "derived",
+    body_type: "Sedan",
+  };
+  const built = buildMissingVehicle({
+    missing: { key: "3KM", kind: "engine", spec_ids: ["a"], pages: [542] },
+    make: "Toyota",
+    model: "Crown",
+    run: { year_from: 2024, month_from: null, year_to: null, month_to: null },
+    inRun: [hevTemplate],
+    allOfModel: [hevTemplate],
+    bookPowertrain: "fcev",
+  });
+  assertEquals(built.row.fuel_type, "Hydrogen");
+  assertEquals(built.row.fuel_category, "Hydrogen");
+  assertEquals(built.row.engine_type, "Fuel Cell");
+  assertEquals(built.row.powertrain, "fcev");
+  assertEquals(built.row.fuel, "hydrogen");
+});
+
+Deno.test("BU-ENG-41: a petrol or diesel book keeps the template's own fuel words", () => {
+  const diesel: CatalogCar = {
+    id: "kdh",
+    platform_id: "fam-hiace",
+    make: "Toyota",
+    model: "Hiace",
+    drivetrain: "2WD",
+    engine_code: "1KD-FTV",
+    engine_type: null,
+    fuel_type: "Diesel",
+    fuel_category: "Diesel",
+    powertrain: "ice",
+    fuel: "diesel",
+    powertrain_status: "derived",
+  };
+  const built = buildMissingVehicle({
+    missing: { key: "1KD-FTV", kind: "engine", spec_ids: ["a"], pages: [393] },
+    make: "Toyota",
+    model: "Hiace",
+    run: { year_from: 2010, month_from: null, year_to: null, month_to: null },
+    inRun: [diesel],
+    allOfModel: [diesel],
+    bookPowertrain: "ice",
+  });
+  assertEquals(built.row.fuel_type, "Diesel");
+  assertEquals(built.row.fuel_category, "Diesel");
 });

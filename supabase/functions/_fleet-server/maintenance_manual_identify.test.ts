@@ -20,6 +20,7 @@
  */
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { DEEPSEEK_VISION_MODEL } from "./deepseek_models.ts";
+import { JsonAnswerError, MORE_THAN_ONE_BOOK_MESSAGE, MoreThanOneBookError, readJsonAnswer } from "./manual_json_answer.ts";
 import {
   buildIdentifyPrompt,
   callDeepSeekIdentify,
@@ -28,8 +29,15 @@ import {
   type CatalogueFamily,
   IDENTIFY_ROUTE,
   carByModelName,
+  badgeNames,
+  carsByBookName,
+  engineCoversEveryCars,
   matchCatalogueFamily,
+  bookOwnRun,
+  bookKindFromBookFacts,
   parseIdentifyAnswer,
+  parseFileMade,
+  parsePageEngineCc,
   offsetFromPageHeads,
   withCountedOffset,
   printedPageOrNull,
@@ -301,6 +309,104 @@ Deno.test("a family shared by several makers is found from any of its cars (M900
   assertEquals(matchCatalogueFamily([m900], "Honda", "Fit").family, null);
 });
 
+Deno.test("a model name keeps its letters however its words are spaced: the book's 'Town Ace' is the catalogue's 'Townace' (BU-ENG-30)", () => {
+  const cars = [{ make: "Toyota", model: "Townace", chassis_code: "S402M" }];
+  // The same model, whichever way the book spaces its name; the catalogue's own spelling wins.
+  assertEquals(carByModelName(cars, "Town Ace")?.model, "Townace");
+  assertEquals(carByModelName(cars, "Townace")?.model, "Townace");
+  assertEquals(carByModelName(cars, "TOWN-ACE")?.model, "Townace");
+  // Only the separators are dropped: a different word is still a different model.
+  assertEquals(carByModelName(cars, "Town Car"), undefined);
+  assertEquals(carByModelName(cars, "Liteace"), undefined);
+
+  // The live family (S402M) against a 2020 S403M book: the name is one model, the codes are not, so the car is not in
+  // the catalogue — the Townace family is offered as the nearest one, and the book is never put on the S402M cars.
+  const townace: CatalogueFamily = {
+    platform_id: "townace",
+    name: "Toyota Townace",
+    make: "Toyota",
+    model: "Townace",
+    years: [{ from: 2008, to: null }],
+    cars: [{ make: "Toyota", model: "Townace", chassis_code: "S402M", years: [{ from: 2008, to: null }] }],
+  };
+  const other = matchCatalogueFamily([townace], "Toyota", "Town Ace", ["S403M"], 2023, { year: 2020, month: 6 });
+  assertEquals(other.problem, "not_in_catalogue");
+  assertEquals(other.families, []);
+  assertEquals(other.close.map((family) => family.platform_id), ["townace"]);
+
+  // A book whose own codes are the catalogue's car's: the spaced name matches the family.
+  const own = matchCatalogueFamily([townace], "Toyota", "Town Ace", ["S402M"], 2018, { year: 2018, month: 5 });
+  assertEquals(own.family?.platform_id, "townace");
+  assertEquals(own.run, { from_year: 2018, from_month: 5, to_year: null, to_month: null });
+});
+
+/**
+ * BU-ENG-32 — the owner's two Lite Ace / Town Ace books (townacevan_201006.pdf, 244 pages; townacevan_201204.pdf,
+ * 256 pages). Both print both badges: the 2010 back page (PDF p.244) reads
+ * `M BZ066 01999-BZ066  KB-2010年00月00日 2010年00月00日 初版 版  ライ トエース／タウンエース`, and the 型式 / 車両仕様 table
+ * (2010 PDF p.222, printed p.220; 2012 PDF p.234, printed p.232) prints
+ * `車両型式 エンジン 車両形状 駆動方式 S402M 3SZ-VE バン FR （後輪駆動） S412M …` — so the reader answers
+ * "Lite Ace / Town Ace" and the codes are S402M. The live catalogue keeps both cars in family b707cc77.
+ */
+const TOWN_ACE_S402_CARS = [
+  { make: "Toyota", model: "Liteace", chassis_code: "S402M" },
+  { make: "Toyota", model: "Townace", chassis_code: "S402M" },
+];
+
+Deno.test("a book printed for two badges names both, and the separators Toyota prints are read (BU-ENG-32)", () => {
+  // The reader's answer for the owner's 2010 book, and the back page's own words.
+  assertEquals(badgeNames("Lite Ace / Town Ace"), ["Lite Ace", "Town Ace"]);
+  assertEquals(badgeNames("ライ トエース／タウンエース"), ["ライ トエース", "タウンエース"]);
+  // One badge, no separator.
+  assertEquals(badgeNames("Town Ace"), ["Town Ace"]);
+  assertEquals(badgeNames("Voxy"), ["Voxy"]);
+  // The other separators, and a title's body words are not badges of their own (one model name, not two).
+  assertEquals(badgeNames("Esquire・Noah・Voxy"), ["Esquire", "Noah", "Voxy"]);
+  assertEquals(badgeNames("Every Wagon & Van"), ["Every Wagon", "Van"]);
+  assertEquals(badgeNames(""), []);
+});
+
+Deno.test("a two-badge book is saved for both badges the family has, and a one-badge book is never on its twin (BU-ENG-32)", () => {
+  // The owner's 2010/2012 books: "Lite Ace / Town Ace" → the family's two cars, by the same name rule that already
+  // knows the book's "Town Ace" is the catalogue's "Townace".
+  assertEquals(carsByBookName(TOWN_ACE_S402_CARS, "Lite Ace / Town Ace").map((car) => car.model), ["Liteace", "Townace"]);
+  assertEquals(carsByBookName(TOWN_ACE_S402_CARS, "Town Ace / Lite Ace").map((car) => car.model), ["Townace", "Liteace"]);
+  // A badge it does not name is never added, and a badge the family does not have is skipped, not invented.
+  assertEquals(carsByBookName(TOWN_ACE_S402_CARS, "Lite Ace / Noah").map((car) => car.model), ["Liteace"]);
+  // A one-badge book: exactly its own car, never the twin (the Town Ace books since BU-ENG-30).
+  assertEquals(carsByBookName(TOWN_ACE_S402_CARS, "Lite Ace").map((car) => car.model), ["Liteace"]);
+  assertEquals(carsByBookName(TOWN_ACE_S402_CARS, "Town Ace").map((car) => car.model), ["Townace"]);
+  assertEquals(carsByBookName(TOWN_ACE_S402_CARS, ""), []);
+
+  // The twin families that were already right stay right: a Voxy book is never on the Noah or the Esquire.
+  const twins = [
+    { make: "Toyota", model: "Noah" },
+    { make: "Toyota", model: "Voxy" },
+    { make: "Toyota", model: "Esquire" },
+  ];
+  assertEquals(carsByBookName(twins, "Voxy").map((car) => car.model), ["Voxy"]);
+  assertEquals(carsByBookName(twins, "Noah/Voxy").map((car) => car.model), ["Noah", "Voxy"]);
+  assertEquals(carsByBookName(twins, "Esquire / Noah / Voxy").map((car) => car.model), ["Esquire", "Noah", "Voxy"]);
+  // The Probox / Succeed rule: their own books are separate cars, a book for both reaches both.
+  const proboxSucceed = [
+    { make: "Toyota", model: "Probox" },
+    { make: "Toyota", model: "Succeed" },
+  ];
+  assertEquals(carsByBookName(proboxSucceed, "Probox").map((car) => car.model), ["Probox"]);
+  assertEquals(carsByBookName(proboxSucceed, "Probox / Succeed").map((car) => car.model), ["Probox", "Succeed"]);
+  // Body words a title prints are still left out by the one-name rule ("Probox Van & Wagon" is the Probox car).
+  assertEquals(carsByBookName([{ make: "Toyota", model: "Probox" }], "Probox Van & Wagon").map((car) => car.model), ["Probox"]);
+  // R8-05d: a powertrain badge is the hybrid car of that model, not another model ("Fit e:HEV" is the Fit).
+  for (const title of ["Fit e:HEV", "Fit e-HEV", "Fit Hybrid", "Fit ハイブリッド"]) {
+    assertEquals(carsByBookName([{ make: "Honda", model: "Fit" }], title).map((car) => car.model), ["Fit"]);
+  }
+  // The exact name still wins when the catalogue keeps the hybrid as its own model.
+  assertEquals(
+    carsByBookName([{ make: "Toyota", model: "Corolla" }, { make: "Toyota", model: "Corolla Hybrid" }], "Corolla Hybrid").map((car) => car.model),
+    ["Corolla Hybrid"],
+  );
+});
+
 Deno.test("a run of pages comes back as every page in it, and the page headers reach the prompt", () => {
   const answer = parseIdentifyAnswer(
     { doc_type: "owners_manual", page_offset: 4, pages: [{ pdf_page: 3 }, { from: 524, to: 530, reason: "Specifications" }, { from: 600, to: 610 }] },
@@ -470,17 +576,59 @@ Deno.test("a date, a market and a document type are read the way people write th
   assertEquals(toDocType("maintenance sheet"), "schedule");
   assertEquals(toDocType("点検整備方式"), "schedule");
   assertEquals(toDocType("invoice"), null);
+  // BU-ENG-23: a navigation / multimedia book has its own type, and Toyota's own English title for it contains
+  // "Owner's Manual", so the navigation words must be read before the owner's-manual ones.
+  assertEquals(toDocType("navigation manual"), "navigation");
+  assertEquals(toDocType("Navigation System Owner's Manual"), "navigation");
+  assertEquals(toDocType("ナビゲーションシステム取扱書"), "navigation");
+  assertEquals(toDocType("multimedia book"), "navigation");
+  assertEquals(toDocType("マルチメディア取扱書"), "navigation");
+  assertEquals(toDocType("maintenance list"), "schedule");
+  // Owner, 4 Dec: a file that is not a car manual at all has its own type, in the same words the browser's reader uses.
+  assertEquals(toDocType("not_a_manual"), "not_a_manual");
+  assertEquals(toDocType("not a car manual"), "not_a_manual");
+  assertEquals(toDocType("sales brochure"), "not_a_manual");
+  assertEquals(toDocType("カタログ"), "not_a_manual");
+  assertEquals(toDocType("accessories catalogue"), "not_a_manual");
+  assertEquals(toDocType("純正アクセサリー"), "not_a_manual");
+  assertEquals(toDocType("warranty booklet"), "not_a_manual");
+  // The owner's own word still wins for a real book: it must never be refused for a warranty mention in its answer.
+  assertEquals(toDocType("owner's manual (warranty information at the back)"), "owners_manual");
 });
 
-Deno.test("a document the reader cannot place on the form still gets a title and a schedule type", () => {
+Deno.test("an unknown document type is never a maintenance note: it is a question for the owner (owner, 4 Dec)", () => {
+  // It used to answer "schedule" for every answer it could not read: any other PDF became a schedule and was read.
+  assertEquals(parseIdentifyAnswer({}, 10).doc_type, null);
+  assertEquals(parseIdentifyAnswer({ doc_type: "invoice" }, 10).doc_type, null);
+  assertEquals(parseIdentifyAnswer({ doc_type: "not_a_manual" }, 10).doc_type, "not_a_manual");
+  // The rest of the form is filled exactly as it always was.
   const answer = parseIdentifyAnswer({}, 10);
-  assertEquals(answer.doc_type, "schedule");
   assertEquals(answer.title, "Car document");
   assertEquals(answer.page_offset, 0);
   assertEquals(answer.pages, []);
   assertEquals(answer.fields.make.sure, false);
   // A nonsense offset is not carried into the form.
   assertEquals(parseIdentifyAnswer({ page_offset: 999 }, 10).page_offset, 0);
+});
+
+Deno.test("the book's own facts say what it is: the upload never trusts the body over the book (owner, 4 Dec)", () => {
+  const fact = (value: unknown) => ({ value, pdf_page: null, rule: "test", sure: true });
+  const facts = (extra: Record<string, unknown>) => ({
+    navigation: fact(false),
+    not_a_manual: fact(null),
+    ...extra,
+  });
+  // A real book, an older client, and facts that carry neither fact: nothing to refuse.
+  assertEquals(bookKindFromBookFacts(null), null);
+  assertEquals(bookKindFromBookFacts(facts({})), null);
+  // The navigation fact keeps BU-ENG-23's own answer.
+  assertEquals(bookKindFromBookFacts(facts({ navigation: fact(true) }))?.kind, "navigation");
+  // A file that is not a car manual, with the book's own plain reason.
+  const refused = bookKindFromBookFacts(facts({ not_a_manual: fact({ kind: "brochure", reason: "a sales brochure" }) }));
+  assertEquals(refused?.kind, "not_a_manual");
+  assertEquals(refused?.reason, "a sales brochure");
+  // The reason is optional: the route then says the generic line.
+  assertEquals(bookKindFromBookFacts(facts({ not_a_manual: fact({ kind: "no_text" }) }))?.reason, null);
 });
 
 
@@ -830,11 +978,357 @@ Deno.test("BU-ENG-07: the upload finds the book's car by the same name rule as t
     { make: "Toyota", model: "Probox" },
     { make: "Toyota", model: "Succeed" },
   ];
-  // The 2010 book's title: refused at upload before ("Roam could not tell which vehicle this book is for").
+  // The 2010 book's title: the name rule finds the catalogue's Probox (and since BU-ENG-34 a name it cannot find is
+  // kept as the book prints it instead of refusing the book).
   assertEquals(carByModelName(cars, "Probox Van & Wagon")?.model, "Probox");
   assertEquals(carByModelName(cars, "Probox")?.model, "Probox");
   assertEquals(carByModelName(cars, "Corolla"), undefined);
   const suzuki = [{ make: "Suzuki", model: "Every" }, { make: "Suzuki", model: "Every Wagon" }];
   assertEquals(carByModelName(suzuki, "Every Wagon")?.model, "Every Wagon");
   assertEquals(carByModelName(suzuki, "Every Van")?.model, "Every");
+});
+
+Deno.test("BU-ENG-34: a name the book's families lack takes the catalogue's spelling from the whole make", () => {
+  // The live catalogue: one car named "Regiusace" (1KD-FTV, the van's KDH201V family) and the same van as "Hiace".
+  const toyota = [
+    { make: "Toyota", model: "Regiusace" },
+    { make: "Toyota", model: "Hiace" },
+  ];
+  // The 2018 book matched the Hiace family, whose cars are all "Hiace": the spelling still comes from the make.
+  assertEquals(carsByBookName(toyota, "Regius Ace")[0]?.model, "Regiusace");
+  // A name no car of the make carries finds nothing: the upload then keeps the book's own words, never a refusal.
+  assertEquals(carsByBookName(toyota, "Regius Ace Super Custom"), []);
+  assertEquals(carsByBookName(toyota, "Corolla"), []);
+});
+
+// ---------------------------------------------------------------------------
+// BU-ENG-29 — a book whose car is not in the catalogue still proves its build start
+// ---------------------------------------------------------------------------
+
+Deno.test("BU-ENG-29: the prompt reads a new Toyota back cover's printing line (Printed in Japan 01-2605)", () => {
+  const prompt = buildIdentifyPrompt({
+    fileName: "NOAH_OM_JP_M28A81_1_2605.pdf",
+    pageCount: 400,
+    pages: [{ pdf_page: 362, text: "360 8-1. 仕様一覧 車両仕様 名称 型式 エンジン 駆動方式 ノア MZRA92W M20A-FKS （2.0 L ガソリン） FF（前輪駆動） MZRA97W 4WD（4 輪駆動）" }],
+    hasImages: true,
+    imagePages: [1, 399, 400],
+  });
+  // The owner's 400-page Noah book prints no 初版 line anywhere in its text; its back cover (PDF p.400, a picture)
+  // prints "Printed in Japan 01-2605 ノア" instead. The prompt must spell that code out or the reader answers null.
+  assertEquals(prompt.includes("Printed in Japan 01-2605"), true);
+  assertEquals(prompt.includes("2605 = May 2026"), true);
+  assertEquals(prompt.includes("01 = first edition"), true);
+  assertEquals(prompt.includes("first_edition_date"), true);
+});
+
+Deno.test("BU-ENG-29: an unmatched book's run is its own first edition, month included", () => {
+  // The Noah's back cover: first edition, May 2026. A month is what a catalogue match would have given it.
+  assertEquals(bookOwnRun({ first_edition_date: "2026-05-01", printed_date: null }), {
+    from_year: 2026, from_month: 5, to_year: null, to_month: null,
+  });
+  // No first edition printed: the printing date stands in, with its month.
+  assertEquals(bookOwnRun({ first_edition_date: null, printed_date: "2024-07-30" }), {
+    from_year: 2024, from_month: 7, to_year: null, to_month: null,
+  });
+  // A year-only date keeps no month; a book that prints no date at all proves none — never this year.
+  assertEquals(bookOwnRun({ first_edition_date: "2022", printed_date: null }), {
+    from_year: 2022, from_month: null, to_year: null, to_month: null,
+  });
+  assertEquals(bookOwnRun({ first_edition_date: null, printed_date: null }), null);
+  assertEquals(bookOwnRun({ first_edition_date: "", printed_date: "" }), null);
+  // The root cause in one line: with no family matched, the catalogue match carries no run at all.
+  const nought = matchCatalogueFamily(
+    [{ platform_id: "zrr", name: "Toyota Noah", make: "Toyota", model: "Noah", label: "ZRR80W — Toyota Noah", years: [{ from: 2014, to: 2022 }] }],
+    "Toyota",
+    "Noah",
+    ["MZRA92W"],
+    null,
+    { year: 2026, month: 5 },
+  );
+  assertEquals(nought.problem, "not_in_catalogue");
+  assertEquals(nought.run, null);
+});
+
+// ---------------------------------------------------------------------------
+// R5-02 (Step 5a item 5): the one tolerant JSON reader
+// ---------------------------------------------------------------------------
+
+Deno.test("R5-02: one JSON object is read as it stands", () => {
+  const answer = readJsonAnswer('{"make":"Toyota","model":"Roomy"}') as Record<string, unknown>;
+  assertEquals(answer.make, "Toyota");
+  // A code fence and a sentence around the object are not part of it.
+  const fenced = readJsonAnswer('Here you go:\n```json\n{"make":"Toyota","rows":[1,2]}\n```\n') as Record<string, unknown>;
+  assertEquals(fenced.rows, [1, 2]);
+});
+
+Deno.test("R5-02: an object with extra text after it is still the answer (the toyoacedump failure)", () => {
+  const answer = readJsonAnswer('{"make":"Toyota","model":"Dyna"}\nThat is what the page prints.') as Record<string, unknown>;
+  assertEquals(answer.model, "Dyna");
+  // A `}` inside a string does not end the object early.
+  const braces = readJsonAnswer('{"note":"a } inside a string","make":"Toyota"} trailing') as Record<string, unknown>;
+  assertEquals(braces.note, "a } inside a string");
+  assertEquals(braces.make, "Toyota");
+  // Claude review: a note after the answer that holds "[1]" or "{}" is not a second book.
+  const note = readJsonAnswer('{"make":"Toyota","model":"Dyna"}\nSee note [1] and {} below.') as Record<string, unknown>;
+  assertEquals(note.model, "Dyna");
+});
+
+Deno.test("R5-02: two objects mean more than one book, and the first one is never silently used", () => {
+  const two = '{"make":"Toyota","model":"Dyna"}\n{"make":"Toyota","model":"Toyoace"}';
+  let caught: unknown = null;
+  try {
+    readJsonAnswer(two);
+  } catch (err) {
+    caught = err;
+  }
+  assertEquals(caught instanceof MoreThanOneBookError, true);
+  assertEquals((caught as Error).message, MORE_THAN_ONE_BOOK_MESSAGE);
+  assertEquals(
+    MORE_THAN_ONE_BOOK_MESSAGE,
+    "This file looks like more than one book. Split it and upload each book.",
+  );
+  // A page is never "another book": live 4 Dec, Gemini sent a page's rows as objects one after another, so for a page
+  // they are joined into one list (manual_json_answer.test.ts has the mixed case that is still refused).
+  assertEquals(readJsonAnswer(two, { moreThanOneBook: false }), [
+    { make: "Toyota", model: "Dyna" },
+    { make: "Toyota", model: "Toyoace" },
+  ]);
+});
+
+Deno.test("R5-02: no complete object is a JSON error, never a made-up answer", () => {
+  for (const text of ["", "   ", "I could not read this page.", "{not json}"]) {
+    let caught: unknown = null;
+    try {
+      readJsonAnswer(text);
+    } catch (err) {
+      caught = err;
+    }
+    assertEquals(caught instanceof JsonAnswerError, true, `no JSON in ${JSON.stringify(text)}`);
+  }
+  // A truncated object is not read as a shorter one.
+  let truncated: unknown = null;
+  try {
+    readJsonAnswer('{"make":"Toyota","model":');
+  } catch (err) {
+    truncated = err;
+  }
+  assertEquals(truncated instanceof JsonAnswerError, true);
+});
+
+// ---------------------------------------------------------------------------
+// R8-02 (Step 8, the Honda test): a Fit book prints no model code and no date
+// ---------------------------------------------------------------------------
+
+/**
+ * The live catalogue's Honda Fit families, read on 4 Dec 2026: one platform family per chassis (GD1, GE6, GP1, GK3,
+ * GP5, GP5, GR1, GR3, GS4), each car with its own 排気量 and its own engine type. GE6's end is Aug 2013 — the value the
+ * data migration `20261204200249_mm_step8_honda_match` sets, and without which the Aug 2012 GE book finds no car.
+ */
+const HONDA_FIT = (
+  id: string,
+  chassis: string,
+  engineCc: number,
+  engineType: string,
+  years: Array<{ from: number; to: number | null; fromMonth?: number | null; toMonth?: number | null }>,
+): CatalogueFamily => ({
+  platform_id: id,
+  name: "Honda Fit",
+  make: "Honda",
+  model: "Fit",
+  label: `${chassis} — Honda Fit`,
+  years,
+  cars: [{
+    make: "Honda",
+    model: "Fit",
+    chassis_code: chassis,
+    engine_displacement_cc: engineCc,
+    engine_type: engineType,
+    years,
+  }],
+});
+
+const HONDA_FITS: CatalogueFamily[] = [
+  HONDA_FIT("gd1", "GD1", 1339, "Petrol", [
+    { from: 2001, to: 2004, fromMonth: 6, toMonth: 5 },
+    { from: 2004, to: 2007, fromMonth: 6, toMonth: 9 },
+  ]),
+  HONDA_FIT("ge6", "GE6", 1339, "Petrol", [{ from: 2007, to: 2013, fromMonth: 10, toMonth: 8 }]),
+  HONDA_FIT("gp1", "GP1", 1339, "Hybrid", [{ from: 2010, to: 2013, fromMonth: 10, toMonth: 8 }]),
+  HONDA_FIT("gk3", "GK3", 1317, "Petrol", [
+    { from: 2013, to: 2017, fromMonth: 9, toMonth: 5 },
+    { from: 2017, to: 2020, fromMonth: 6, toMonth: 1 },
+  ]),
+  HONDA_FIT("gk5", "GK5", 1496, "Petrol", [{ from: 2013, to: 2020, fromMonth: 9, toMonth: 1 }]),
+  HONDA_FIT("gp5", "GP5", 1496, "Hybrid", [{ from: 2013, to: 2020, fromMonth: 9, toMonth: 1 }]),
+  HONDA_FIT("gr1", "GR1", 1317, "Petrol", [{ from: 2020, to: 2022, fromMonth: 2, toMonth: 9 }]),
+  HONDA_FIT("gr3", "GR3", 1496, "Hybrid", [{ from: 2020, to: null, fromMonth: 2, toMonth: null }]),
+  HONDA_FIT("gs4", "GS4", 1496, "Hybrid", [{ from: 2022, to: null, fromMonth: 10, toMonth: null }]),
+];
+
+/** The three clues a Honda book gives: the date its file was made, its 排気量 figures, and its petrol / hybrid proof. */
+function hondaClues(made: string, engineCc: number[], powertrain: string) {
+  return { fileMade: parseFileMade(made), engineCc, powertrain };
+}
+
+Deno.test("R8-02: a Fit book that prints no code and no date is placed by the file's made date and its 排気量", () => {
+  const place = (made: string, engineCc: number[], powertrain: string) =>
+    matchCatalogueFamily(HONDA_FITS, "Honda", "Fit", [], null, null, hondaClues(made, engineCc, powertrain));
+
+  // 1. T5A 6013/6100/6210/6320, 2014–2018, 1,317 + 1,496 petrol → the 1.3 and the 1.5 petrol cars, GK3 + GK5 (they are
+  //    one generation, as the Roomy 2WD / 4WD pair is; the 1.5 HYBRID GP5 is not this book's car).
+  for (const made of ["2014-05", "2015-12", "2018-02"]) {
+    const match = place(made, [1317, 1496], "ice");
+    assertEquals(ids(match), ["gk3", "gk5"], made);
+    assertEquals(match.problem, null);
+    assertEquals(match.family, null);
+    // R8-05h: the run is the cars' own months (GK3 + GK5, Sep 2013 – Jan 2020), never the date the file was made — so
+    // the Feb 2020 GR cars are outside it.
+    assertEquals(match.run, { from_year: 2013, from_month: 9, to_year: 2020, to_month: 1 }, made);
+  }
+  // R8-05h: the hybrid GR3 book runs from the GR3's own Feb 2020, still open.
+  assertEquals(place("2021-03", [1496], "hev").run, { from_year: 2020, from_month: 2, to_year: null, to_month: null });
+
+  // 2. T5C 6030/6101/6210/6310, 2014–2018, 1,496 hybrid → GP5 only.
+  for (const made of ["2014-06", "2015-12", "2018-03"]) {
+    const match = place(made, [1496], "hev");
+    assertEquals(ids(match), ["gp5"], made);
+    assertEquals(match.family?.platform_id, "gp5");
+  }
+
+  // 3. TF0 6101/6201/6400, 2009–2012, 1,339 (+1,496) petrol → GE6. The Aug 2012 book (30TF06400) lands here only with
+  //    GE6's end at Aug 2013 — the catalogue fix this step also carries.
+  assertEquals(ids(place("2009-11", [1339, 1496], "ice")), ["ge6"]);
+  assertEquals(ids(place("2012-08", [1339, 1496], "ice")), ["ge6"]);
+
+  // 4. TF2 6102/6300, 2012, 1,339 hybrid → GP1, never the 1,339 petrol GE6.
+  assertEquals(ids(place("2012-02", [1339], "hev")), ["gp1"]);
+
+  // 5. TZA 6003/6100, 2021, 1,317 petrol → GR1 (the 1,496 hybrid GR3 is not it).
+  assertEquals(ids(place("2021-04", [1317], "ice")), ["gr1"]);
+
+  // 6. TZA 6210/6300, 2024/2026, 1,496 petrol → not in the catalogue: the newer Fit's 1.5 PETROL car is missing, so
+  //    Roam adds it from the book (the hybrid GR3 / GS4 are not it).
+  for (const made of ["2024-06", "2026-07"]) {
+    const match = place(made, [1496], "ice");
+    assertEquals(match.problem, "not_in_catalogue", made);
+    assertEquals(match.families, []);
+  }
+
+  // 7. TZB 6002/6100/6210/6300, 2021–2026, 1,496 hybrid → GR3; GR3 and GS4 from Oct 2022.
+  assertEquals(ids(place("2021-03", [1496], "hev")), ["gr3"]);
+  assertEquals(ids(place("2021-04", [1496], "hev")), ["gr3"]);
+  assertEquals(ids(place("2024-06", [1496], "hev")), ["gr3", "gs4"]);
+  assertEquals(ids(place("2026-04", [1496], "hev")), ["gr3", "gs4"]);
+});
+
+Deno.test("R8-02: a book that prints a code and a date keeps the answer it always had", () => {
+  const before = { from: 2016, to: 2020, fromMonth: 11, toMonth: 8 };
+  const after = { from: 2020, to: null, fromMonth: 9, toMonth: null };
+  const family = (id: string): CatalogueFamily => ({
+    platform_id: id,
+    name: "Toyota Roomy",
+    make: "Toyota",
+    model: "Roomy",
+    label: `${id} — Toyota Roomy`,
+    years: [before, after],
+    cars: [{ make: "Toyota", model: "Roomy", years: [before, after] }],
+  });
+  const families = [family("m900"), family("m910")];
+  const asBefore = matchCatalogueFamily(families, "Toyota", "Roomy", ["M900A", "M910A"], 2019, { year: 2018, month: 11 });
+  // The file's own date and the engine clues are never read for a book that prints its codes and its edition.
+  const withClues = matchCatalogueFamily(
+    families,
+    "Toyota",
+    "Roomy",
+    ["M900A", "M910A"],
+    2019,
+    { year: 2018, month: 11 },
+    { fileMade: { year: 2026, month: 1 }, engineCc: [1496], powertrain: "hev", printedDate: "2026-01-01" },
+  );
+  assertEquals(withClues, asBefore);
+  assertEquals(ids(asBefore), ["m900", "m910"]);
+  assertEquals(asBefore.run, { from_year: 2018, from_month: 11, to_year: 2020, to_month: 8 });
+});
+
+Deno.test("R8-02: no code, no date and no file date still asks which Fit it is", () => {
+  // The engine and the powertrain are not a generation: with no date to pick one, they narrow nothing and the owner is
+  // asked, exactly as before (the families nearest the name are offered as picks).
+  const match = matchCatalogueFamily(HONDA_FITS, "Honda", "Fit", [], null, null, { engineCc: [1496], powertrain: "hev" });
+  assertEquals(match.problem, "several_generations");
+  assertEquals(match.family, null);
+  assertEquals(match.families, []);
+  assertEquals(match.close.map((f) => f.platform_id).includes("gp5"), true);
+});
+
+// ---------------------------------------------------------------------------
+// R8-05 (Step 8, R8-05a / R8-05b): the engine size on a book's own specifications pages
+// ---------------------------------------------------------------------------
+
+/**
+ * The car the owner added from a Honda book at 20:25 (`5a7b0680…`): make + model only, so no years and no engine size
+ * until the migration gives it the 1,496 cc / Petrol its own book (30TZA6210, the newer 1.5 petrol Fit) prints.
+ */
+const HONDA_FIT_2024_ADDED: CatalogueFamily = {
+  platform_id: "fit-2024",
+  name: "Honda Fit",
+  make: "Honda",
+  model: "Fit",
+  label: "— Honda Fit",
+  years: [{ from: null, to: null }],
+  cars: [{
+    make: "Honda",
+    model: "Fit",
+    chassis_code: null,
+    engine_displacement_cc: 1496,
+    engine_type: "Petrol",
+    years: [{ from: null, to: null }],
+  }],
+};
+
+Deno.test("R8-05b: a book that prints a size for every matched car's engine asks nothing", () => {
+  const gk3 = HONDA_FITS.find((family) => family.platform_id === "gk3")!;
+  const gk5 = HONDA_FITS.find((family) => family.platform_id === "gk5")!;
+  // The 3-GK book: 仕様：13G prints 1,317 and 仕様：15X / RS print 1,496; GK3 is 1,317 and GK5 is 1,496.
+  assertEquals(engineCoversEveryCars([gk3, gk5], [1317, 1496]), true);
+  // The order the figures were read in does not matter.
+  assertEquals(engineCoversEveryCars([gk3, gk5], [1496, 1317]), true);
+  // One matched car is never a "Choose one" question.
+  assertEquals(engineCoversEveryCars([gk5], [1496]), false);
+  // A size the book does not print leaves that car uncovered.
+  assertEquals(engineCoversEveryCars([gk3, gk5], [1317]), false);
+  // A car the catalogue gives no size is never counted as covered (fail closed).
+  const noSize = { ...gk5, cars: [{ ...(gk5.cars ?? [])[0], engine_displacement_cc: null }] };
+  assertEquals(engineCoversEveryCars([gk3, noSize], [1317, 1496]), false);
+  // A book that prints no 排気量 at all answers nothing.
+  assertEquals(engineCoversEveryCars([gk3, gk5], []), false);
+  assertEquals(engineCoversEveryCars([gk3, gk5], null), false);
+});
+
+Deno.test("R8-05a: the car added from a book is found by its own book, and never competes with a dated generation", () => {
+  const fits = [...HONDA_FITS, HONDA_FIT_2024_ADDED];
+  const place = (made: string, engineCc: number[], powertrain: string) =>
+    matchCatalogueFamily(fits, "Honda", "Fit", [], null, null, hondaClues(made, engineCc, powertrain));
+
+  // The 463-page newer 1.5 petrol book (made 2024): no dated Fit generation holds a 1,496 cc PETROL car (GR3 / GS4 are
+  // the 1,496 hybrid), so the car added from the book — no years, 1,496 cc, Petrol — is the match instead of "Not in
+  // catalogue", and a second copy of the car is never offered.
+  const found = place("2024-06", [1496], "ice");
+  assertEquals(ids(found), ["fit-2024"]);
+  assertEquals(found.problem, null);
+  assertEquals(found.family?.platform_id, "fit-2024");
+
+  // A dated generation that does hold the book's engine wins: the 3-GK book's 1,317 + 1,496 petrol lands on GK3 + GK5,
+  // never on the no-year 1,496 car as well (the no-year family is only the last resort).
+  assertEquals(ids(place("2014-05", [1317, 1496], "ice")), ["gk3", "gk5"]);
+  // The newer Fit Hybrid books stay on their dated hybrid generation, not the no-year petrol car.
+  assertEquals(ids(place("2024-06", [1496], "hev")), ["gr3", "gs4"]);
+});
+
+Deno.test("R8-05b: the page → engine-size map the browser sends keeps only real pages and real sizes", () => {
+  assertEquals(parsePageEngineCc({ "280": 1317, "282": "1496" }, 295), { "280": 1317, "282": 1496 });
+  // A page the PDF does not have, an impossible size, and a word are all left out; nothing left is null.
+  assertEquals(parsePageEngineCc({ "0": 1317, "999": 1317, "280": 0, "281": "x" }, 295), null);
+  assertEquals(parsePageEngineCc(null, 295), null);
+  assertEquals(parsePageEngineCc([1317], 295), null);
+  assertEquals(parsePageEngineCc({}, 295), null);
 });

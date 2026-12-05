@@ -2999,3 +2999,43 @@ Deno.test("AT: a question answered twice is refused the second time", async () =
   const again = await answer(db, pageId, row.lineNo, { yes: true });
   assertEquals(again.kind, "error");
 });
+
+Deno.test("Owner 27 Nov: a row with an open end date ('09.2020 - ...') reads without crashing; its end day is empty", async () => {
+  const db = new FakeDb();
+  const out = await run(db, brakePageHtml({ rows: [shoeRow("33333-S1001", "11.2016", "...")] }), { ai: fakeAi(db, [SHOE_SPEC]) });
+  assertEquals(out.kind, "done");
+  if (out.kind !== "done") return;
+  const rows = (out.row.result.rows ?? []) as Array<Record<string, any>>;
+  assertEquals(rows[0].to, null);
+  assertEquals([rows[0].group, rows[0].reason, rows[0].datesText], ["saved", null, "11.2016 – now"]);
+});
+
+Deno.test("1 Dec: a 336-line page is read in three pieces at once; each row kept once, with its page line number", async () => {
+  const { readSavedPageInPieces, savedPageChunks } = await import("./research_saved_page_routes.ts");
+  assertEquals(savedPageChunks(336).map((p) => [p.contextFrom, p.from, p.to]), [[1, 1, 120], [91, 121, 240], [211, 241, 336]]);
+  assertEquals(savedPageChunks(143).length, 2);
+  assertEquals(savedPageChunks(120).length, 1);
+
+  const lines = Array.from({ length: 336 }, (_, i) => `line ${i + 1}`);
+  const calls: Array<{ first: number; listFrom: number; count: number }> = [];
+  const fake: SavedPageAi = (input) => {
+    const first = input.firstLineNo ?? 1;
+    calls.push({ first, listFrom: input.listFrom ?? first, count: input.lines.length });
+    // The fake lists a row on every 10th line it was shown, context lines included, as a careless read might.
+    const rows = input.lines.map((_, i) => first + i).filter((n) => n % 10 === 0).map((n) => ({
+      lineNo: n, groupLineNo: null, partType: "other", axle: null, side: null, number: `N-${n}`, dates: null, fitNote: null,
+    }));
+    return Promise.resolve(rows);
+  };
+  const base = { route: "t", lines, partTypes: [], car: {} as SavedPageAiInput["car"], buildText: "", instruction: 1 as const };
+  const rows = await readSavedPageInPieces(fake, base);
+  assertEquals(calls, [{ first: 1, listFrom: 1, count: 120 }, { first: 91, listFrom: 121, count: 150 }, { first: 211, listFrom: 241, count: 126 }]);
+  assertEquals(rows.length, 33);
+  assertEquals(new Set(rows.map((r) => r.lineNo)).size, 33);
+  assert(rows.every((r) => r.number === `N-${r.lineNo}`));
+
+  // A small page is one read of the whole page, as before.
+  calls.length = 0;
+  await readSavedPageInPieces(fake, { ...base, lines: lines.slice(0, 77) });
+  assertEquals(calls, [{ first: 1, listFrom: 1, count: 77 }]);
+});

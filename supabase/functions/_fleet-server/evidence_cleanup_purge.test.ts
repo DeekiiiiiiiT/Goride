@@ -85,3 +85,30 @@ Deno.test("evidence purge: a failed R2 delete is reported, the row is still mark
     Deno.env.delete("EVIDENCE_TTL_ENABLED");
   }
 });
+
+Deno.test("evidence purge: a row on a deleted old bucket (M7) is marked deleted without a storage call", async () => {
+  Deno.env.set("EVIDENCE_TTL_ENABLED", "true");
+  try {
+    const supabase = fakeSupabase([{
+      id: "e3",
+      bucket_id: "ephemeral-evidence",
+      storage_path: "org-a/fuel_receipt/old.jpg",
+      public_url: null,
+      org_id: "org-a",
+    }]);
+    // A Supabase Storage call would throw: the fake has no `storage`.
+    let r2Called = false;
+    const result = await runEvidenceCleanup(supabase, kv, {
+      r2Remove: () => {
+        r2Called = true;
+        return Promise.resolve();
+      },
+    });
+    assertEquals(result.purged, 1);
+    assertEquals(result.errors, []);
+    assertEquals(r2Called, false);
+    assertEquals(supabase.updates[0]?.status, "deleted");
+  } finally {
+    Deno.env.delete("EVIDENCE_TTL_ENABLED");
+  }
+});

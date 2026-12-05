@@ -34,6 +34,16 @@ describe("pickBookEngine", () => {
   it("the book's words fit no offered engine: asked, never a guess", () => {
     expect(pickBookEngine({ engine: "diesel", engines: chr })).toBeNull();
   });
+
+  it("BU-ENG-34: a printed engine code the catalogue's cars lack is still the book's answer", () => {
+    // The Regius Ace book prints 1TR-FE; the family it matched offers only the Hiace's 1GD-FTV. The catalogue is raw
+    // data the book corrects, so the printed code is kept and the missing car is offered by the book.
+    expect(pickBookEngine({ engine: null, engine_codes: ["1TR-FE"], engines: [{ code: "1GD-FTV", type: "Diesel", cars: 1 }] })).toEqual(["1TR-FE"]);
+    expect(pickBookEngine({ engine: null, engine_codes: ["1gd-ftv", "1tr-fe"], engines: [{ code: "1GD-FTV", type: "Diesel", cars: 1 }] })).toEqual([
+      "1GD-FTV",
+      "1TR-FE",
+    ]);
+  });
 });
 
 describe("the book's own engine codes narrow the model codes (BU-ENG-17)", () => {

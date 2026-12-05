@@ -308,6 +308,7 @@ export function MaintenanceDueItemsDrawer({
               vehicleId={vehicle.vehicleId}
               canEdit={canEditMaintenance}
               onLogItNow={onLogFoundWork}
+              lastOdometer={() => (vehicle.odometer != null && vehicle.odometer > 0 ? vehicle.odometer : null)}
               onChanged={onFoundChanged}
               onAddToInspection={onAddToInspection}
               phone={mobileCompact}

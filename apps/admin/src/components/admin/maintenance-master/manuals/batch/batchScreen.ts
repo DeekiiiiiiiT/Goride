@@ -4,7 +4,7 @@
  */
 import { statusCounts, summaryLine, type BatchRow, type RowStatus } from "./rowStatus";
 
-export type BatchFilter = "all" | "ready" | "needs_you" | "already" | "problems";
+export type BatchFilter = "all" | "ready" | "needs_you" | "already" | "copy" | "problems";
 
 const PROBLEMS: RowStatus[] = ["not_in_catalogue", "wrong_car", "could_not_read", "not_sent"];
 
@@ -21,6 +21,7 @@ export function filterCounts(rows: BatchRow[]): Record<BatchFilter, number> {
     ready: c.ready,
     needs_you: c.needs_you,
     already: c.already,
+    copy: c.copy,
     problems: PROBLEMS.reduce((sum, status) => sum + (c[status] ?? 0), 0),
   };
 }
@@ -95,4 +96,17 @@ export function summaryOf(rows: BatchRow[]): { title: string; needYou: string | 
     title: c.uploaded ? `${c.uploaded} uploaded` : "Nothing was sent",
     needYou: waiting.length ? `${waiting.length} still need${waiting.length === 1 ? "s" : ""} you: ${list}.` : null,
   };
+}
+
+/**
+ * The rows the summary lists after a send: a refused row (so it can be sent again), the books that went to the library,
+ * and the files kept in the list with their plain reason and nothing to do — a navigation manual (BU-ENG-23) and a file
+ * that is not a car manual at all (owner, 4 Dec), so a skipped file is never silently gone.
+ */
+export function summaryRows(rows: BatchRow[]): BatchRow[] {
+  return [
+    ...rows.filter((row) => row.status !== "uploaded" && (row.status === "not_sent" || row.refusal != null)),
+    ...rows.filter((row) => row.status === "uploaded"),
+    ...rows.filter((row) => row.status === "navigation" || row.status === "not_a_manual"),
+  ];
 }

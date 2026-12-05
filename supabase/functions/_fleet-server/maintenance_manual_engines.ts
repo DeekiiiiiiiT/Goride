@@ -88,9 +88,13 @@ export function engineCarFromRow(row: Record<string, unknown>): EngineCar {
 }
 
 export function bookEngines(cars: EngineCar[], scope: EngineScope): OfferedEngine[] {
-  let pool = cars.filter((c) => String(c.engineCode ?? "").trim());
+  // R8-05c: the book's own family is chosen over every car, coded or not. A family whose only car has no engine code
+  // (a car the owner just added) offers no engine, so nothing is asked: it never falls back to every other car of the
+  // model name (an added Honda Fit was offered L13A · L13B · L15B · LDA · LEB · LEB-H5 and asked "Choose one").
+  let pool = cars;
   const ids = new Set(scope.platformIds.filter(Boolean));
   if (ids.size) pool = keepIfAny(pool, (c) => c.platformId != null && ids.has(c.platformId));
+  pool = pool.filter((c) => String(c.engineCode ?? "").trim());
   pool = keepIfAny(pool, (c) => builtInside(c, scope));
   const market = String(scope.market ?? "").trim().toUpperCase();
   if (market) pool = keepIfAny(pool, (c) => !c.market || c.market.trim().toUpperCase() === market);

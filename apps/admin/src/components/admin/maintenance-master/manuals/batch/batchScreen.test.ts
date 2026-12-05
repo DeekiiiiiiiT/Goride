@@ -5,8 +5,9 @@
 import { describe, expect, it } from "vitest";
 import type { IdentifyResult, OnFileManual } from "../manualsApi";
 import { addFiles } from "./batchFiles";
-import { batchHeader, canClose, familyWords, closeQuestion, countLine, filterCounts, filterRows, summaryOf, unsentCount } from "./batchScreen";
-import { applyIdentify, applyLibrary, markCouldNotRead, markReading, markUploaded, markUploading, type BatchRow } from "./rowStatus";
+import { batchHeader, canClose, familyWords, closeQuestion, countLine, filterCounts, filterRows, summaryOf, summaryRows, unsentCount } from "./batchScreen";
+import { applyIdentify, applyLibrary, applyNavigation, applyNotAManual, markCouldNotRead, markDuplicateInBatch, markNotSent, markReading, markUploaded, markUploading, newRow, type BatchRow } from "./rowStatus";
+import { NOT_A_MANUAL_REASONS } from "../bookFacts";
 
 const book = (over: Partial<IdentifyResult> = {}): IdentifyResult => ({
   make: "Toyota",
@@ -86,9 +87,22 @@ describe("the check list (S3, S10)", () => {
   it("counts and filters describe exactly the rows drawn", () => {
     const rows = batch();
     expect(countLine(rows)).toBe("4 ready · 2 need you · 2 already in library · 1 not in catalogue · 1 could not read");
-    expect(filterCounts(rows)).toEqual({ all: 10, ready: 4, needs_you: 2, already: 2, problems: 2 });
+    expect(filterCounts(rows)).toEqual({ all: 10, ready: 4, needs_you: 2, already: 2, copy: 0, problems: 2 });
     expect(filterRows(rows, "problems").map((row) => row.fileName)).toEqual(["corolla.pdf", "scan.jpg"]);
     expect(batchHeader(rows).title).toBe("Add car documents");
+  });
+
+  it("a copy in this list has its own filter and its own count words (BU-ENG-47)", () => {
+    const rows = batch();
+    // The Raize drop: five byte-identical copies in one list, each with its own status.
+    for (const row of [rows[0], rows[1], rows[2], rows[3], rows[8]]) markDuplicateInBatch(row, null);
+    expect(filterCounts(rows).copy).toBe(5);
+    expect(filterRows(rows, "copy")).toHaveLength(5);
+    expect(countLine(rows)).toContain("5 copies");
+    expect(countLine(rows)).not.toContain("5 already in library");
+    // One copy says "1 copy", never "1 copies".
+    markDuplicateInBatch(rows[1], rows[0]);
+    expect(countLine([rows[1]])).toBe("0 ready · 1 copy");
   });
 
   it("nothing ready still says 0 ready, so the owner sees why nothing can go (S10)", () => {
@@ -134,6 +148,28 @@ describe("test 10 — the summary (S6)", () => {
 
   it("nothing uploaded says so", () => {
     expect(summaryOf(batch().slice(4, 6)).title).toBe("Nothing was sent");
+  });
+
+  it("lists a skipped file with its plain reason: a navigation manual and a file that is not a car manual (owner, 4 Dec)", () => {
+    const uploaded = newRow({ name: "uploaded.pdf", size: 1000 });
+    markUploaded(uploaded);
+    const refused = newRow({ name: "refused.pdf", size: 1000 });
+    markNotSent(refused, "This file is already in your library.");
+    const navi = newRow({ name: "navi.pdf", size: 1000 });
+    applyNavigation(navi, 636);
+    const brochure = newRow({ name: "brochure.pdf", size: 1000 });
+    applyNotAManual(brochure, 3, { kind: "brochure", reason: NOT_A_MANUAL_REASONS.brochure });
+    const ready = newRow({ name: "ready.pdf", size: 1000 });
+    // The summary shows the refused row first, then the uploaded books, then the skipped files with their reasons; a
+    // ready row is not in it (it is still in the list above).
+    expect(summaryRows([uploaded, refused, navi, brochure, ready]).map((row) => row.fileName)).toEqual([
+      "refused.pdf",
+      "uploaded.pdf",
+      "navi.pdf",
+      "brochure.pdf",
+    ]);
+    expect(countLine([navi, brochure])).toBe("0 ready · 1 navigation manual skipped · 1 file was not a car manual");
+    expect(summaryRows([uploaded, refused, navi, brochure, ready]).includes(ready)).toBe(false);
   });
 });
 

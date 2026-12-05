@@ -4,21 +4,28 @@ import { addFiles } from "./batchFiles";
 import {
   applyIdentify,
   applyLibrary,
+  applyNavigation,
+  applyNotAManual,
+  canUpload,
   clearPlacement,
   markDuplicateInBatch,
   markNotSent,
   needsPlacement,
+  newRow,
   placeFamily,
+  refreshRow,
   refusalAction,
   rowAdded,
   rowBuiltRun,
   rowCar,
   rowCountry,
   rowKind,
+  setDocType,
   statusCounts,
   summaryLine,
   uploadAllLabel,
 } from "./rowStatus";
+import { NOT_A_MANUAL_REASONS } from "../bookFacts";
 
 const manual = (over: Partial<IdentifyResult> = {}): IdentifyResult => ({
   make: "Toyota",
@@ -179,11 +186,13 @@ describe("a row's status and the summary line (finding 3, R4, R5)", () => {
     const counts = statusCounts(rows);
     expect(counts.ready).toBe(4);
     expect(counts.needs_you).toBe(2);
-    expect(counts.already).toBe(2);
+    // BU-ENG-47: only the book the library really has is "already in library"; the copy in this drop is its own status.
+    expect(counts.already).toBe(1);
+    expect(counts.copy).toBe(1);
     expect(counts.not_in_catalogue).toBe(1);
     expect(counts.could_not_read).toBe(1);
     expect(counts.wrong_car).toBe(0);
-    expect(summaryLine(rows)).toBe("4 ready · 2 need you · 2 already in library · 1 not in catalogue · 1 could not read");
+    expect(summaryLine(rows)).toBe("4 ready · 2 need you · 1 already in library · 1 copy · 1 not in catalogue · 1 could not read");
     expect(uploadAllLabel(rows)).toBe("Upload all ready (4)");
   });
 
@@ -215,12 +224,82 @@ describe("a row's status and the summary line (finding 3, R4, R5)", () => {
     expect(rowAdded(row)).toBe("Added 28 Nov 2026");
   });
 
-  it("the duplicate row is /Already in library/ and says it is the same file in this list", () => {
+  it("a book whose car is not in the catalogue shows the run its own first edition proves (BU-ENG-29)", () => {
+    // The owner's 400-page Noah book: nothing matched, so the server sent no run; its back cover (PDF p.400) prints
+    // "Printed in Japan 01-2605" — first edition, May 2026 — which the reader answers as first_edition_date.
+    const row = newRow({ name: "NOAH_OM_JP_M28A81_1_2605.pdf", size: 9 * 1024 * 1024, type: "application/pdf" });
+    applyIdentify(row, manual({
+      make: "Toyota",
+      model: "Noah",
+      title: "Toyota Noah owner's manual",
+      printed_date: null,
+      page_count: 400,
+      pages: [{ pdf_page: 362, printed_page: 360, reason: "specifications" }],
+      model_year: null,
+      families: [],
+      close_families: [],
+      match_problem: "not_in_catalogue",
+      year_from: null,
+      year_to: null,
+      month_from: null,
+      month_to: null,
+      first_edition_date: "2026-05-01",
+    }));
+
+    expect(row.status).toBe("not_in_catalogue");
+    expect([row.book?.year_from, row.book?.month_from]).toEqual([2026, 5]);
+    expect(rowBuiltRun(row)).toBe("May 2026 – now");
+    // A run the read answered is never replaced by the first edition.
+    const answered = newRow({ name: "2024_toyota_noah_om.pdf", size: 9 * 1024 * 1024, type: "application/pdf" });
+    applyIdentify(answered, manual({
+      make: "Toyota",
+      model: "Noah",
+      year_from: 2024,
+      year_to: null,
+      month_from: 4,
+      month_to: null,
+      first_edition_date: "2022-01-13",
+    }));
+    expect([answered.book?.year_from, answered.book?.month_from]).toEqual([2024, 4]);
+  });
+
+  it("the Town Ace book's own 2020年 6月22日 初版 gives the row its run (BU-ENG-30)", () => {
+    const row = newRow({ name: "TOWN-ACE_OM_JP_MBZ226_5_2311.pdf", size: 12 * 1024 * 1024, type: "application/pdf" });
+    applyIdentify(row, manual({
+      make: "Toyota",
+      model: "Town Ace",
+      title: "Toyota Town Ace 2023 owner's manual",
+      printed_date: "2023-11-15",
+      page_count: 356,
+      pages: [{ pdf_page: 326, printed_page: 322, reason: "specifications" }],
+      model_codes: ["S403M", "S413M", "S403U", "S413U"],
+      engine_codes: ["2NR-VE"],
+      model_year: null,
+      families: [],
+      close_families: [],
+      match_problem: "not_in_catalogue",
+      year_from: null,
+      year_to: null,
+      month_from: null,
+      month_to: null,
+      first_edition_date: "2020-06",
+    }));
+
+    expect(row.status).toBe("not_in_catalogue");
+    expect([row.book?.year_from, row.book?.month_from]).toEqual([2020, 6]);
+    expect(rowBuiltRun(row)).toBe("June 2020 – now");
+  });
+
+  it("the copy in this list has its own status and names the row it copies (BU-ENG-47)", () => {
     const rows = mixedBatch();
     fillBatch(rows);
     const copy = rows.find((one) => one.fileName === "roomy_2019_om_copy.pdf")!;
-    expect(copy.status).toBe("already");
-    expect(copy.reason).toBe("The same file is already in this list.");
+    expect(copy.status).toBe("copy");
+    expect(copy.reason).toBe("Same file as Toyota Roomy 2019 owner's manual above.");
+    // It is still read nowhere and sent nowhere, and it is not part of the library answer.
+    expect(copy.book).toBeNull();
+    expect(canUpload(copy)).toBe(false);
+    expect(copy.copyOfId).toBe(rows.find((one) => one.fileName === "2019_toyota_roomy_om.pdf")!.id);
   });
 
   it("a needs-you row says which one answer is missing", () => {
@@ -244,19 +323,22 @@ describe("a refused book says which answer fixes it (BU-ENG-17)", () => {
     return row;
   };
 
-  it("a car refusal offers the Place the car panel, not Try again", () => {
-    const row = refused("Roam could not tell which vehicle this book is for. Upload it again so Roam can read its cover.");
+  it("a family the server cannot find offers the Place the car panel, not Try again", () => {
+    const row = refused("That model family was not found.");
     expect(row.refusal).toBe("car");
     expect(refusalAction(row)).toBe("place_car");
-    // Even though the read already matched a family: the server still could not place the car.
     expect(needsPlacement(row)).toBe(true);
   });
 
-  it("a missing model family or a car not in the catalogue is the same refusal", () => {
-    expect(refused("That model family was not found.").refusal).toBe("car");
-    expect(refused("One of the other model families was not found.").refusal).toBe("car");
-    expect(refused("This car is not in the catalogue. Add it to the catalogue first, then upload the document.").refusal).toBe("car");
-    expect(refused("Toyota Probox is not in your catalogue yet.").refusal).toBe("car");
+  it("BU-ENG-34: the catalogue never refuses the book, so no catalogue sentence is a car answer", () => {
+    // These were the two Regius Ace refusals. Both are gone: the book is saved and its missing cars are flagged,
+    // so a row that somehow carried such a sentence is not sent to the car panel any more.
+    expect(refused("Roam could not tell which vehicle this book is for. Upload it again so Roam can read its cover.").refusal).toBe("other");
+    expect(refused("None of the Toyota Regiusace cars has the engine 1TR-FE.").refusal).toBe("other");
+    expect(refused("This car is not in the catalogue. Add it to the catalogue first, then upload the document.").refusal).toBe("other");
+    expect(refused("Toyota Probox is not in your catalogue yet.").refusal).toBe("other");
+    expect(refusalAction(refused("Toyota Probox is not in your catalogue yet."))).toBe("try_again");
+    expect(needsPlacement(refused("Toyota Probox is not in your catalogue yet."))).toBe(false);
   });
 
   it("a network refusal keeps Try again: placing a car cannot fix it", () => {
@@ -267,7 +349,7 @@ describe("a refused book says which answer fixes it (BU-ENG-17)", () => {
   });
 
   it("after the owner places the car, the refused row is sendable again", () => {
-    const row = refused("Roam could not tell which vehicle this book is for.");
+    const row = refused("That model family was not found.");
     placeFamily(row, { platform_id: "probox", name: "Probox", label: null, make: "Toyota", model: "Probox", years: [] });
     expect(row.status).toBe("ready");
     expect(row.refusal).toBe("car");
@@ -277,5 +359,182 @@ describe("a refused book says which answer fixes it (BU-ENG-17)", () => {
     clearPlacement(row);
     expect(row.status).toBe("not_sent");
     expect(refusalAction(row)).toBe("place_car");
+  });
+});
+
+describe("BU-ENG-34 - a Regius Ace book whose cars the catalogue lacks", () => {
+  /** The 2018 book (1GD-FTV + 1TR-FE): its matched family GDH201V holds only the catalogue's 1GD-FTV Hiace. */
+  const regius = (over: Partial<IdentifyResult> = {}) => manual({
+    make: "Toyota",
+    model: "Regius Ace",
+    title: "Toyota Regius Ace 2018 owner's manual",
+    engine_codes: ["1GD-FTV", "1TR-FE"],
+    engine: null,
+    engines: [{ code: "1GD-FTV", type: "Diesel", cars: 1, litres: 2.8, fuel: "Diesel" }],
+    families: [{ platform_id: "gdh201v", name: "Hiace", label: "GDH201V — Hiace", make: "Toyota", model: "Hiace", years: [{ from: 2004, to: 2020 }] }],
+    year_from: 2018,
+    year_to: 2019,
+    month_from: null,
+    month_to: null,
+    ...over,
+  });
+
+  it("sends the engines the book prints, including the one no catalogue car has, and asks nothing", () => {
+    const row = addFiles([{ name: "regiusace_201803.pdf", size: 9 * 1024 * 1024, type: "application/pdf" }]).rows[0];
+    applyIdentify(row, regius());
+    expect(row.status).toBe("ready");
+    expect(row.engineChoice).toEqual(["1GD-FTV", "1TR-FE"]);
+    expect(canUpload(row)).toBe(true);
+    // Nothing about the catalogue's gap is a question: the book is saved and its missing cars are flagged.
+    expect(needsPlacement(row)).toBe(false);
+    expect(refusalAction(row)).toBeNull();
+  });
+
+  it("a book whose names match no car is still sent: the read never holds the book back", () => {
+    const row = addFiles([{ name: "regiusace_201003.pdf", size: 9 * 1024 * 1024, type: "application/pdf" }]).rows[0];
+    applyIdentify(row, regius({ year_from: 2010, year_to: 2017 }));
+    expect(canUpload(row)).toBe(true);
+    expect(row.reason).toBe("");
+  });
+});
+
+describe("BU-ENG-23 — a navigation manual keeps its own status and is never sent", () => {
+  const navigationRow = () => {
+    const row = newRow({ name: "voxy_navi_201410.pdf", size: 11_000_000 });
+    applyNavigation(row, 636);
+    return row;
+  };
+
+  it("gives the row its own kind, the plain reason, and no car at all", () => {
+    const row = navigationRow();
+    expect(row.status).toBe("navigation");
+    expect(rowKind(row)).toBe("Navigation manual");
+    expect(row.reason).toContain("navigation manual");
+    expect(row.reason).toContain("holds no maintenance values");
+    expect(row.book?.families).toEqual([]);
+    expect(row.book?.engines).toEqual([]);
+    expect(row.pageCount).toBe(636);
+  });
+
+  it("is never sent and never asks the owner to place a car", () => {
+    const row = navigationRow();
+    expect(canUpload(row)).toBe(false);
+    expect(needsPlacement(row)).toBe(false);
+    expect(uploadAllLabel([row])).toBe("Upload all ready (0)");
+  });
+
+  it("keeps its status when the row is worked out again (Keep, a market pick, a pass)", () => {
+    const row = navigationRow();
+    refreshRow(row);
+    expect(row.status).toBe("navigation");
+    expect(row.docType).toBe("navigation");
+  });
+
+  it("is counted in the summary in its own words", () => {
+    const rows = [navigationRow()];
+    expect(summaryLine(rows)).toBe("1 navigation manual skipped");
+    expect(statusCounts(rows).navigation).toBe(1);
+  });
+});
+
+describe("owner, 4 Dec — a file that is not a car manual keeps its own kind and is never sent", () => {
+  const brochureRow = () => {
+    const row = newRow({ name: "noah_brochure_2022.pdf", size: 4_000_000 });
+    applyNotAManual(row, 3, { kind: "brochure", reason: NOT_A_MANUAL_REASONS.brochure });
+    return row;
+  };
+
+  it("gives the row its own kind, the plain reason, and no car at all", () => {
+    const row = brochureRow();
+    expect(row.status).toBe("not_a_manual");
+    expect(rowKind(row)).toBe("Not a car manual");
+    expect(row.reason).toBe(NOT_A_MANUAL_REASONS.brochure);
+    expect(row.reason).toContain("sales brochure");
+    expect(row.reason).toContain("will not read it");
+    expect(row.book?.doc_type).toBe("not_a_manual");
+    expect(row.book?.families).toEqual([]);
+    expect(row.pageCount).toBe(3);
+  });
+
+  it("is never sent, never offers a Try again, and never asks the owner to place a car (no override)", () => {
+    const row = brochureRow();
+    expect(canUpload(row)).toBe(false);
+    expect(needsPlacement(row)).toBe(false);
+    expect(refusalAction(row)).toBeNull();
+    expect(row.canRetry).toBe(false);
+    expect(uploadAllLabel([row])).toBe("Upload all ready (0)");
+  });
+
+  it("keeps its status when the row is worked out again (Keep, a market pick, a pass)", () => {
+    const row = brochureRow();
+    refreshRow(row);
+    expect(row.status).toBe("not_a_manual");
+    expect(row.docType).toBe("not_a_manual");
+    expect(row.reason).toBe(NOT_A_MANUAL_REASONS.brochure);
+  });
+
+  it("is counted in the summary in its own words, as not an error", () => {
+    const rows = [brochureRow(), { ...brochureRow(), id: "second" }];
+    expect(summaryLine(rows)).toBe("2 files were not car manuals");
+    expect(statusCounts(rows).not_a_manual).toBe(2);
+    expect(summaryLine([brochureRow()])).toBe("1 file was not a car manual");
+  });
+
+  it("the reader's own not_a_manual answer lands on the row, never as an owner's manual", () => {
+    const row = newRow({ name: "accessories.pdf", size: 4_000_000 });
+    applyIdentify(row, manual({
+      doc_type: "not_a_manual",
+      make: null,
+      model: null,
+      families: [],
+      fields: { doc_type: { sure: true, reason: "an accessories catalogue with part numbers and prices" } },
+    }));
+    expect(row.status).toBe("not_a_manual");
+    expect(row.notManual?.kind).toBe("catalogue");
+    expect(row.reason).toBe(NOT_A_MANUAL_REASONS.catalogue);
+  });
+
+  it("an unknown kind is a question for the owner, never a guessed maintenance note", () => {
+    const row = addFiles([{ name: "unknown_document.pdf", size: 2_000_000, type: "application/pdf" }]).rows[0];
+    applyIdentify(row, manual({ doc_type: null }));
+    expect(row.docTypeUnknown).toBe(true);
+    expect(row.status).toBe("needs_you");
+    expect(row.reason).toBe("Roam could not tell what kind of document this is. Choose Owner's manual or Maintenance note.");
+    // The owner's answer settles it: it is never read as a maintenance note by itself.
+    setDocType(row, "owners_manual");
+    expect(row.docTypeUnknown).toBe(false);
+    expect(row.status).toBe("ready");
+  });
+});
+
+describe("a book printed for two badges (BU-ENG-32)", () => {
+  it("the row is Ready on the family both cars are in, and shows both badges as the book prints them", () => {
+    // The owner's townacevan_201006.pdf: the read answer says "Lite Ace / Town Ace"; the chassis code S402M matched
+    // family b707cc77, which holds the catalogue's Liteace and Townace. The screen calls it Ready, and the upload now
+    // accepts the same book (the server saves it for both badges).
+    const row = newRow({ name: "townacevan_201006.pdf", size: 3384803 });
+    applyIdentify(row, manual({
+      make: "Toyota",
+      model: "Lite Ace / Town Ace",
+      title: "Toyota Lite Ace / Town Ace 2010 owner's manual",
+      year_from: 2010,
+      year_to: null,
+      month_from: 6,
+      month_to: null,
+      engine_codes: ["3SZ-VE"],
+      engines: [],
+      families: [{
+        platform_id: "b707cc77-2a20-4b60-b973-1a14f1a49c06",
+        name: "Toyota Liteace / Townace",
+        label: null,
+        make: "Toyota",
+        model: "Liteace",
+        years: [{ from: 2008, to: null }],
+      }],
+    }));
+    expect(row.status).toBe("ready");
+    expect(canUpload(row)).toBe(true);
+    expect(rowCar(row)).toBe("Toyota Lite Ace / Town Ace");
+    expect(row.book?.families).toHaveLength(1);
   });
 });

@@ -7,6 +7,8 @@ import { FLEET_OAUTH_INTENT_KEY, FLEET_OAUTH_INTENT_VALUE } from '../../utils/fl
 import { provisionFleetOwnerAccount } from '../../services/fleetOwnerAuth';
 import { needsFleetOwnerProvision } from '../../utils/fleetOwnerUser';
 import { fetchTeamAccess, type TeamAccess } from '../../services/teamAccess';
+import { toast } from 'sonner';
+import { SIGN_IN_REJECTED_EVENT } from '../../services/signInRejected';
 
 type UserRole = 'admin' | 'manager' | 'viewer' | 'driver' | 'superadmin';
 
@@ -127,6 +129,51 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       subscription.unsubscribe();
     };
   }, [hydrate]);
+
+  /**
+   * The server can end a sign-in this tab still holds (e.g. signing in to Fleet Admin on the
+   * same address). Check once when the server refuses a request or the tab comes back into view:
+   * a dead sign-in goes to the sign-in screen; a newer one from another tab is picked up.
+   */
+  useEffect(() => {
+    let checking = false;
+    const checkSignIn = async () => {
+      if (checking) return;
+      checking = true;
+      try {
+        const { data: { session: stored } } = await supabase.auth.getSession();
+        if (!stored) {
+          if (session) await hydrate(null);
+          return;
+        }
+        const { error } = await supabase.auth.getUser(stored.access_token);
+        if (!error) {
+          if (stored.access_token !== session?.access_token) await hydrate(stored);
+          return;
+        }
+        const status = (error as { status?: number }).status;
+        if (status === 401 || status === 403) {
+          await supabase.auth.signOut({ scope: 'local' });
+          await hydrate(null);
+          toast.error('You were signed out. Please sign in again.');
+        }
+      } catch {
+        /* offline or network blip: leave the session alone */
+      } finally {
+        checking = false;
+      }
+    };
+    const onRejected = () => void checkSignIn();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && session) void checkSignIn();
+    };
+    window.addEventListener(SIGN_IN_REJECTED_EVENT, onRejected);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener(SIGN_IN_REJECTED_EVENT, onRejected);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [session, hydrate]);
 
   /** Google OAuth on /signup: provision fleet owner when intent flag is set */
   useEffect(() => {

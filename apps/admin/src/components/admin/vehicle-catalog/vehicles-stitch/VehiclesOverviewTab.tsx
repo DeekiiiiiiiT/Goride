@@ -12,7 +12,6 @@ import { D_CARD, D_MONO, D_MUTED, D_TXT, DIcon } from "../../parts-database/add-
 import { PowertrainCard } from "./PowertrainCard";
 import { MakerSpecsCards } from "./MakerSpecsCards";
 import { useManualVerification, verificationLine, VerifiedPill } from "./manualVerification";
-import { ScheduleSourcesCard } from "./ScheduleSourcesCard";
 
 type SpecRow = { specKey?: string; value?: string | null };
 type JobRow = { status?: string; section?: string };
@@ -100,7 +99,6 @@ export function VehiclesOverviewTab({ car, specs, jobs, sisters, logoByMake, ite
           ))}
         </div>
       </section>
-      <ScheduleSourcesCard token={token} vehicleCatalogId={car.id} />
       </div>
 
       <aside className={`${D_CARD} flex h-fit flex-col gap-5 p-6`}>

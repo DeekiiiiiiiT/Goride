@@ -163,6 +163,13 @@ export type SavedPageAiInput = {
   car: CarFacts;
   buildText: string;
   instruction: 1 | 2;
+  /**
+   * A big page is read in pieces (1 Dec: a 336-line page ran past the read limit). `lines` is then one piece,
+   * `firstLineNo` is the page line number of its first line (default 1), and rows are listed only from `listFrom` on;
+   * the lines before it are there so the heading above the piece's first rows is known.
+   */
+  firstLineNo?: number;
+  listFrom?: number;
 };
 
 export type SavedPageAi = (input: SavedPageAiInput) => Promise<AiPartRow[]>;
@@ -315,7 +322,9 @@ function savedPagePrompt(input: SavedPageAiInput): string {
     const words = axleWordsFor(t).join("/");
     return `- ${t.name}${position ? ` (sits at a place: ${words})` : ""}`;
   });
-  const lines = input.lines.slice(0, 3000).map((line, i) => `${i + 1}: ${line}`).join("\n");
+  const firstNo = input.firstLineNo ?? 1;
+  const lines = input.lines.slice(0, 3000).map((line, i) => `${i + firstNo}: ${line}`).join("\n");
+  const listFrom = input.listFrom ?? firstNo;
   const first = input.instruction === 1;
   return [
     first
@@ -331,8 +340,54 @@ function savedPagePrompt(input: SavedPageAiInput): string {
     lines,
     "",
     "For every row that shows a part number, return: lineNo (the number above), groupLineNo (the heading or group row above it, else null), partType (one of the names above or \"other\"), axle (front/rear/none), side (left/right/both/none), number (exactly as the page writes it), dates (the dates on the row as fromMonth/fromYear/toMonth/toYear, or null), fitNote (notes on the row as written, or null).",
+    ...(listFrom > firstNo
+      ? [`Lines ${firstNo}–${listFrom - 1} are only there so you know the heading above. List part numbers only from line ${listFrom} on.`]
+      : []),
     "Only list numbers written on the page. Never invent one. No prices.",
   ].join("\n");
+}
+
+/** A page longer than this is read in pieces, so each read finishes well inside SAVED_PAGE_READ_TIMEOUT_MS. */
+export const SAVED_PAGE_CHUNK_LINES = 120;
+/** Lines shown before each later piece so its first rows still have their heading. */
+export const SAVED_PAGE_CHUNK_CONTEXT = 30;
+
+/** The pieces of a page of `total` lines: page line numbers, 1-based and inclusive. */
+export function savedPageChunks(
+  total: number,
+  size = SAVED_PAGE_CHUNK_LINES,
+  context = SAVED_PAGE_CHUNK_CONTEXT,
+): Array<{ contextFrom: number; from: number; to: number }> {
+  const out: Array<{ contextFrom: number; from: number; to: number }> = [];
+  for (let from = 1; from <= total; from += size) {
+    out.push({ contextFrom: Math.max(1, from - context), from, to: Math.min(total, from + size - 1) });
+  }
+  return out;
+}
+
+/**
+ * One full read of the page (instruction 1 or 2): every piece at the same time, rows kept only for each piece's own
+ * lines, one row per line. A small page is a single piece and reads exactly as before.
+ */
+export async function readSavedPageInPieces(
+  ai: SavedPageAi,
+  input: Omit<SavedPageAiInput, "firstLineNo" | "listFrom">,
+): Promise<AiPartRow[]> {
+  const all = input.lines.slice(0, 3000);
+  const pieces = savedPageChunks(all.length);
+  if (pieces.length <= 1) return await ai({ ...input, lines: all });
+  const results = await Promise.all(pieces.map((p) =>
+    ai({ ...input, lines: all.slice(p.contextFrom - 1, p.to), firstLineNo: p.contextFrom, listFrom: p.from })
+      .then((rows) => rows.filter((r) => r.lineNo >= p.from && r.lineNo <= p.to))
+  ));
+  const seen = new Set<number>();
+  const out: AiPartRow[] = [];
+  for (const r of results.flat()) {
+    if (seen.has(r.lineNo)) continue;
+    seen.add(r.lineNo);
+    out.push(r);
+  }
+  return out;
 }
 
 /**
@@ -694,7 +749,14 @@ export async function runSavedPage(
       // The two reads are independent (SP-29 still counts both toward the cap), so they run at the same
       // time: one after the other took twice as long and pushed the upload past the server limit.
       const read = (instruction: 1 | 2) =>
-        ai({ route: "catalog_research/saved_page_read", lines: page.lines, partTypes: types, car: carFacts, buildText: carBuildText, instruction });
+        readSavedPageInPieces(ai, {
+          route: "catalog_research/saved_page_read",
+          lines: page.lines,
+          partTypes: types,
+          car: carFacts,
+          buildText: carBuildText,
+          instruction,
+        });
       [read1, read2] = await Promise.all([read(1), read(2)]);
     } catch (err) {
       // SP-45: the raw provider text stays in the server log; the screen only ever gets the plain line.

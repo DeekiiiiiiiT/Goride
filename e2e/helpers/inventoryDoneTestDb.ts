@@ -133,11 +133,12 @@ export function kitComplianceDailyCount(org: string): number {
   return Number(raw) || 0;
 }
 
+/** Stock-item lines on live kits. Kits hold stock items only since Rev 57 (toll tag / fuel card lines are dropped on save). */
 export function kitTemplateLineCount(org: string): number {
   const raw = queryInventoryDb(`
     SELECT count(*)::text FROM fleet.kit_template_line ktl
     JOIN fleet.kit_template_version ktv ON ktv.id = ktl.version_id AND ktv.organization_id = ktl.organization_id
-    WHERE ktl.organization_id = '${org}' AND ktv.status = 'production'
+    WHERE ktl.organization_id = '${org}' AND ktv.status = 'production' AND ktl.line_type = 'item'
   `);
   return Number(raw) || 0;
 }

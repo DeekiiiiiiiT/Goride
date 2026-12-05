@@ -46,6 +46,36 @@ export async function readPagesText(doc: PdfDoc, pages: number[]): Promise<Array
   return out;
 }
 
+/** One text run of a page, with where it sits on the page (PDF points, bottom-left origin). */
+export type PdfTextItem = { str: string; x: number; y: number; width: number };
+
+/** A page's text runs with their places. A page whose layout carries a date (Toyota's back page) needs them. */
+export type PdfPageItems = { pdf_page: number; items: PdfTextItem[] };
+
+/**
+ * The text runs of each listed page, each with its place on the page (BU-ENG-30). `readPagesText` joins them into one
+ * string; a back page that prints `2020年 0月00日 初版` and overprints the month and day as separate runs can only be
+ * read aright with their places, so this keeps them. Not an extra read: the same page text already in hand.
+ */
+export async function readPagesItems(doc: PdfDoc, pages: number[]): Promise<PdfPageItems[]> {
+  const out: PdfPageItems[] = [];
+  for (const p of pages) {
+    if (p < 1 || p > doc.numPages) continue;
+    try {
+      const page = await doc.getPage(p);
+      const content = await page.getTextContent();
+      const items = content.items
+        .filter((i): i is Extract<typeof i, { str: string }> => "str" in i)
+        .filter((i) => String(i.str ?? "").trim() !== "")
+        .map((i) => ({ str: i.str, x: i.transform[4], y: i.transform[5], width: i.width }));
+      out.push({ pdf_page: p, items });
+    } catch {
+      out.push({ pdf_page: p, items: [] });
+    }
+  }
+  return out;
+}
+
 /** One page as a JPEG data URL (no "data:" prefix), for a scanned document with no text layer. */
 export async function pageAsJpegBase64(doc: PdfDoc, pageNo: number, width = 900): Promise<string> {
   const canvas = document.createElement("canvas");
@@ -56,7 +86,8 @@ export async function pageAsJpegBase64(doc: PdfDoc, pageNo: number, width = 900)
   canvas.height = viewport.height;
   const ctx = canvas.getContext("2d");
   if (!ctx) return "";
-  await page.render({ canvasContext: ctx, viewport }).promise;
+  // pdf.js 5 (the locked version) wants `canvas`; 4 does not know it. A cast keeps both type-correct.
+  await page.render({ canvas, canvasContext: ctx, viewport } as Parameters<typeof page.render>[0]).promise;
   return canvas.toDataURL("image/jpeg", 0.8).replace(/^data:image\/jpeg;base64,/, "");
 }
 
@@ -86,6 +117,12 @@ export async function readPdfFile(file: File): Promise<PdfInfo> {
 }
 
 /** Opens a PDF from a link (the one-page PDFs the server cuts). Throws when the browser may not read it. */
+/** BU-ENG-74: a PDF already in hand as bytes (a stored page fetched from fleet-ops). */
+export async function openPdfBytes(bytes: ArrayBuffer): Promise<PdfDoc> {
+  const lib = await pdfjs();
+  return lib.getDocument({ data: new Uint8Array(bytes), ...PDF_OPTIONS }).promise;
+}
+
 export async function openPdfUrl(url: string): Promise<PdfDoc> {
   const lib = await pdfjs();
   return lib.getDocument({ url, ...PDF_OPTIONS }).promise;
@@ -103,5 +140,6 @@ export async function drawPage(doc: PdfDoc, pageNo: number, canvas: HTMLCanvasEl
   canvas.style.height = `${(viewport.height / viewport.width) * width}px`;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  await page.render({ canvasContext: ctx, viewport }).promise;
+  // pdf.js 5 (the locked version) wants `canvas`; 4 does not know it. A cast keeps both type-correct.
+  await page.render({ canvas, canvasContext: ctx, viewport } as Parameters<typeof page.render>[0]).promise;
 }

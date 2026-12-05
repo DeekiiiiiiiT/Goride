@@ -2,7 +2,26 @@
  * The two steps every upload screen shares (the one-file dialog and the bulk overlay): reading a PDF so Roam can
  * identify it, and turning the check step's answers into the upload's start request. One implementation, so the two
  * screens can never drift apart.
+ *
+ * R9-2: the book's own readers live in `bookFacts.ts` now, and `readBookFacts` is run once here, before the identify
+ * call, so the answer, the Add-car form and the upload all read the same facts. The names this file used to define are
+ * re-exported at the top, so every caller and test keeps working.
  */
+import {
+  bookSpecPages,
+  coversEveryEngine,
+  editionDate,
+  NOT_A_MANUAL_REASONS,
+  notAManualKindOf,
+  printedPageOf,
+  readBookFacts,
+  specificationPages,
+  petrolCarSplitPages,
+  type BookEdition,
+  type BookFacts,
+  type BookFactsNotAManual,
+  type BookPage,
+} from "./bookFacts";
 import {
   familyYears,
   identifyDocument,
@@ -12,7 +31,52 @@ import {
   type Market,
   type UploadStart,
 } from "./manualsApi";
-import { pageAsJpegBase64, readPagesText, type PdfInfo } from "./pdfTools";
+import { pageAsJpegBase64, readPagesText, readPagesItems, type PdfInfo, type PdfTextItem } from "./pdfTools";
+
+// ---------------------------------------------------------------------------------------------------------------
+// R9-2: the book readers themselves live in bookFacts.ts. These names are the ones this file always exported, so the
+// screens and the tests that import them from here keep working unchanged.
+// ---------------------------------------------------------------------------------------------------------------
+export {
+  bookEngineCcs,
+  bookPowertrainClue,
+  bookPowertrainOf,
+  bookSpecPages,
+  contentsNameBothFuels,
+  coversEveryEngine,
+  displacementCcIn,
+  displacementCcsIn,
+  editionDate,
+  engineCodesIn,
+  engineColumnIn,
+  engineOnlySpecBlock,
+  firstChapterPageOf,
+  firstEditionFromPages,
+  gearboxProofPages,
+  gradeHeaderOf,
+  manualGearboxProofPages,
+  MANUAL_GEAR_OIL,
+  MANUAL_GEARBOX_ROW,
+  motorColumnIn,
+  nameAndSizeSpecBlock,
+  navigationManual,
+  pageEngineCcMap,
+  petrolCarParts,
+  petrolCarSplitPages,
+  pdfFileMade,
+  powertrainWords,
+  printedPageOf,
+  readBookFacts,
+  specificationPages,
+  uploadPowertrainOfFacts,
+  vehicleSpecTable,
+  type BookEdition,
+  type BookFact,
+  type BookFacts,
+  type BookPage,
+  type BookPowertrain,
+  type BookPowertrainKind,
+} from "./bookFacts";
 
 /** "402–407, 412, 520" (printed) → PDF page list. */
 export function parsePrintedPages(input: string, offset: number, pageCount: number): number[] {
@@ -64,83 +128,21 @@ export function realWordCount(text: string): number {
 }
 
 /**
- * An engine code as books print it: 8NR-FTS, 2ZR-FXE, M20A-FXS, 1KR-VET. At least one digit in the part before the
- * dash, so a hyphenated word ("BLU-RAY", "FAIL-SAFE", "IN-CAR", "ON-OFF", "B-CAS") is never read as an engine and
- * never scores a page as a specifications page (BU-ENG-05).
- *
- * Read through NFKC and with spaces around the dash (BU-ENG-18): the 型式 table can print a code full-width
- * (１ＮＺ－ＦＮＥ), and pdf.js can join it as "1NZ - FNE"; both are the same code a catalogue car has.
+ * The reader's answer with the book's own first edition applied (BU-ENG-30). The read answer cannot be trusted for it:
+ * its printing date can be a later reprint (the Town Ace's 5th edition, Nov 2023), and a back page that prints its
+ * 初版 line as a template plus overprinted digits is not a date a reader can read. When no catalogue family matched,
+ * any run the answer carries came from those own dates, so the book's line wins; a matched book keeps its run.
  */
-const ENGINE_CODE = /\b(?=[A-Z0-9]*\d)[A-Z0-9]{1,5}\s*-\s*[A-Z]{2,4}\b/g;
-
-/** Every engine code this text prints, full-width and spaced forms read as "1NZ-FNE" (BU-ENG-18). */
-export function engineCodesIn(text: string): string[] {
-  return (String(text ?? "").normalize("NFKC").match(ENGINE_CODE) ?? []).map((code) =>
-    code.replace(/\s+/g, "").toUpperCase(),
-  );
-}
-
-/**
- * Toyota's own note that a book is written for petrol and hybrid cars alike: "ハイブリッド車特有の語句はガソリン車特有
- * の語句の後ろに書かれています" ("words only a hybrid car uses come after the words only a petrol car uses"), and the
- * English books' "petrol and hybrid" wording.
- */
-const BOTH_FUELS =
-  /ガソリン車特有|ハイブリッド車特有|ガソリン車[／/・]ハイブリッド車|ガソリン車とハイブリッド車|petrol (and|or|\/) hybrid|gasoline (and|or|\/) hybrid/i;
-
-/** A car's specifications page: the 型式 (model code) row, or an English "model code" header. */
-const SPECIFICATIONS_PAGE = /型式|model code/i;
-
-/**
- * Whether the book is written for every engine of its car rather than one (BU-ENG-05): a book that says, in its own
- * words, that its petrol and hybrid wording are both meant (Toyota's ガソリン車／ハイブリッド車 note) and that prints
- * no specifications page (型式) and no engine code anywhere is not a one-engine book. Its engine is then "every
- * engine it names", answered — the owner is only asked when the book truly does not say.
- *
- * A car's owner's manual always prints 型式 (the eight C-HR books print it on three pages) and its engine code, so
- * those books never take this path: their own codes settle the engine first. A book that never prints them, like the
- * C-HR multimedia book (c-hr_mm_202007.pdf, 244 pages, no 型式, no engine code), is the case this rule is for.
- */
-export function coversEveryEngine(pages: Array<{ pdf_page: number; text: string }>): boolean {
-  let both = false;
-  for (const page of pages) {
-    const text = page.text;
-    if (!text) continue;
-    // It prints its own car's specifications, or an engine code: the book knows one engine, so it is never "every".
-    if (SPECIFICATIONS_PAGE.test(text)) return false;
-    if (engineCodesIn(text).length) return false;
-    if (BOTH_FUELS.test(text)) both = true;
-  }
-  return both;
-}
-
-/**
- * The specifications pages that name the car's model code and engine (BU-ENG-02, 29 Nov): a Japanese Toyota book
- * prints `車両仕様 · 型式 · エンジン · NGX10 8NR-FTS` deep in 仕様一覧 (p. 467 of 512), past the 100-character head
- * the reader gets for every other page, so the reader never saw the book's own codes and Roam asked for the engine.
- * Pages are scored by those headings and by printed engine codes; the best `max` pages with a model-code table or
- * an engine code win, best first. Pages already sent in full are left out by the caller.
- */
-export function specificationPages(
-  pages: Array<{ pdf_page: number; text: string }>,
-  max = 2,
-): Array<{ pdf_page: number; text: string }> {
-  const scored = pages.map((page) => {
-    const t = String(page.text ?? "").normalize("NFKC");
-    const codes = new Set(engineCodesIn(t)).size;
-    const table = (/型式/.test(t) && /エンジン/.test(t)) || (/\bmodel code\b/i.test(t) && /\bengine\b/i.test(t));
-    let score = 0;
-    if (table) score += 4;
-    if (/車両仕様|主要諸元/.test(t) || /\bvehicle specifications?\b/i.test(t)) score += 2;
-    if (/仕様一覧/.test(t) || /\bspecifications\b/i.test(t)) score += 1;
-    score += Math.min(codes, 3);
-    return { page, score, useful: table || codes > 0 };
-  });
-  return scored
-    .filter((s) => s.useful && s.score >= 3)
-    .sort((a, b) => b.score - a.score || a.page.pdf_page - b.page.pdf_page)
-    .slice(0, max)
-    .map((s) => s.page);
+export function withBookEdition(answer: IdentifyResult, edition: BookEdition | null): IdentifyResult {
+  if (!edition) return answer;
+  const ownRun = (answer.families ?? []).length === 0;
+  return {
+    ...answer,
+    first_edition_date: editionDate(edition),
+    ...(ownRun || answer.year_from == null
+      ? { year_from: edition.year, month_from: edition.month, year_to: null, month_to: null }
+      : {}),
+  };
 }
 
 /**
@@ -152,11 +154,16 @@ export function specificationPages(
  * The model codes the same page prints are added the same way (`model_codes`), because BU-ENG-17 intersects the two:
  * without the missing code, the model-code step would narrow the freshly added engine straight back out. Only a code
  * an offered car has is added, so the Probox's six printed codes become the six cars' codes, nothing else.
+ *
+ * R9-2: the printed codes are the facts' own `engine_codes` / `model_codes`, so this reads the facts when it is given
+ * them (the identify step already has them) and reads the pages when it is not (the older callers and the tests).
  */
 export function addPrintedCodes(
   result: IdentifyResult,
-  pages: Array<{ pdf_page: number; text: string }>,
+  pages: Array<{ pdf_page: number; text: string }> | BookFacts,
+  known?: BookFacts | null,
 ): IdentifyResult {
+  const facts = known ?? (Array.isArray(pages) ? readBookFacts(pages as BookPage[]) : (pages as BookFacts));
   const offeredEngines = new Map<string, string>();
   const offeredModels = new Map<string, string>();
   for (const engine of result.engines ?? []) {
@@ -174,22 +181,21 @@ export function addPrintedCodes(
   );
   const addedEngines: string[] = [];
   const addedModels: string[] = [];
-  for (const page of specificationPages(pages)) {
-    for (const printed of engineCodesIn(page.text)) {
-      const key = printed.toUpperCase();
-      const code = offeredEngines.get(key);
-      if (!code || haveEngines.has(key)) continue;
-      haveEngines.add(key);
-      addedEngines.push(code);
-    }
-    // Model codes are short whole tokens (NCP52V). Only the pages specificationPages picked are read, so a feature
-    // page that mentions a code never adds it.
-    for (const token of String(page.text ?? "").normalize("NFKC").toUpperCase().split(/[^A-Z0-9]+/)) {
-      const code = offeredModels.get(token);
-      if (!token || !code || haveModels.has(token)) continue;
-      haveModels.add(token);
-      addedModels.push(code);
-    }
+  for (const printed of facts.engine_codes.value) {
+    const key = printed.toUpperCase();
+    const code = offeredEngines.get(key);
+    if (!code || haveEngines.has(key)) continue;
+    haveEngines.add(key);
+    addedEngines.push(code);
+  }
+  // Model codes are short whole tokens (NCP52V). Only the codes the book's own specifications pages print are read, so
+  // a feature page that mentions a code never adds it.
+  for (const printed of facts.model_codes.value) {
+    const token = String(printed).normalize("NFKC").trim().toUpperCase();
+    const code = offeredModels.get(token);
+    if (!token || !code || haveModels.has(token)) continue;
+    haveModels.add(token);
+    addedModels.push(code);
   }
   if (!addedEngines.length && !addedModels.length) return result;
   return {
@@ -199,17 +205,34 @@ export function addPrintedCodes(
   };
 }
 
+/** What reading one PDF came to: the reader's answer, or a navigation book recognised here without spending a call. */
+export type ReadOutcome = {
+  /** The reader's answer; null for a navigation manual (Roam recognised it from the book's own text, no AI call). */
+  result: IdentifyResult | null;
+  scanned: boolean;
+  /** The specifications pages' text, already read here: the Add vehicle form is filled from them (BU-ENG-20). */
+  specifications: Array<{ pdf_page: number; text: string }>;
+  /** True: the book is a navigation / multimedia manual (BU-ENG-23). It is never read, uploaded or put on a car. */
+  navigation: boolean;
+  /**
+   * The file is not a car maker's manual at all (a scan, a sales brochure, an accessories or parts catalogue, a
+   * warranty booklet, or a document that is not about a car). Recognised from the book's own text before any reader
+   * call, or from the reader's own answer. It is never read for values, never uploaded and never put on a car.
+   */
+  notManual?: BookFactsNotAManual | null;
+  /**
+   * R9-2: what the book says, read once from every page. The upload sends it and the server saves it in `identified`.
+   * Optional only for a caller that read no pages (an older test double); `identifyPdf` always gives it.
+   */
+  facts?: BookFacts;
+};
+
 /** Read the pages Roam needs and ask it what the document is. `scanned`: the PDF has no text layer. */
 export async function identifyPdf(
   token: string,
   fileName: string,
   read: PdfInfo,
-): Promise<{
-  result: IdentifyResult;
-  scanned: boolean;
-  /** The specifications pages' text, already read here: the Add vehicle form is filled from them (BU-ENG-20). */
-  specifications: Array<{ pdf_page: number; text: string }>;
-}> {
+): Promise<ReadOutcome> {
   const first = Array.from({ length: Math.min(15, read.pageCount) }, (_, i) => i + 1);
   // The last pages too: a book prints its edition and model year there (2019年10月 発行). They go first so they
   // always fit inside the size the server reads.
@@ -219,6 +242,45 @@ export async function identifyPdf(
   // The first words of every page (its running header), read here for free, so the reader can find the
   // specifications chapter at the back of a 500-page book.
   const everyPage = isScan ? [] : await readPagesText(read.doc, Array.from({ length: read.pageCount }, (_, i) => i + 1));
+  // R9-2: the book's own facts, read ONCE from every page the browser holds, before the reader is asked anything. The
+  // grade headers (`仕様：13G`) and the edition line (初版) need the page's own text runs, so those pages' runs are
+  // read here too — they are the only two readers that need the layout.
+  const metadata = await read.doc.getMetadata().catch(() => null);
+  const itemsByPage = new Map<number, PdfTextItem[]>();
+  const gradePageNumbers = everyPage
+    // R9-2 review (R9-2-01): only a page that prints a `仕様：<grade>` header — the one form `gradeHeaderOf` reads. A
+    // Toyota book says 仕様 in ordinary sentences on hundreds of pages; re-reading all their runs only slows the read.
+    .filter((page) => /仕\s*様\s*[:：]/.test(String(page.text ?? "").normalize("NFKC")))
+    .map((page) => page.pdf_page);
+  if (gradePageNumbers.length) {
+    for (const page of await readPagesItems(read.doc, gradePageNumbers)) itemsByPage.set(page.pdf_page, page.items);
+  }
+  if (last.length) {
+    for (const page of await readPagesItems(read.doc, last)) {
+      if (!itemsByPage.has(page.pdf_page)) itemsByPage.set(page.pdf_page, page.items);
+    }
+  }
+  const factPages: BookPage[] = [];
+  for (const page of everyPage) {
+    factPages.push({ pdf_page: page.pdf_page, text: page.text, items: itemsByPage.get(page.pdf_page) });
+  }
+  // A scanned book has no text: its back pages' runs are still the only edition line it may give.
+  for (const [pdfPage, items] of itemsByPage) {
+    if (!factPages.some((page) => page.pdf_page === pdfPage)) factPages.push({ pdf_page: pdfPage, text: "", items });
+  }
+  const facts = readBookFacts(factPages, (metadata?.info ?? {}) as Record<string, unknown>);
+  // A navigation / multimedia book is not an owner's manual: it holds no maintenance values, and its own 目次 says so.
+  // Recognised from the facts, before any reader call, so the book costs nothing and is never queued (BU-ENG-23).
+  if (facts.navigation.value) {
+    return { result: null, scanned: false, specifications: [], navigation: true, facts };
+  }
+  // A file that is not a car maker's manual at all — a scan with no readable text, a sales brochure, an accessories or
+  // parts catalogue, a warranty booklet, or a document that is not about a car (owner, 4 Dec) — is refused here, from
+  // the book's own text, before the reader call: it costs nothing and is never queued, saved or put on a car.
+  const notManual = facts.not_a_manual.value;
+  if (notManual) {
+    return { result: null, scanned: isScan, specifications: [], navigation: false, notManual, facts };
+  }
   const heads = everyPage
     .map((t) => ({ pdf_page: t.pdf_page, text: t.text.slice(0, 100) }))
     .filter((t) => t.text.length > 0);
@@ -227,8 +289,15 @@ export async function identifyPdf(
   const sentInFull = new Set(texts.map((t) => t.pdf_page));
   // Every specifications page, kept whole for the Add vehicle form (BU-ENG-20); the server gets the first 6,000
   // characters of the same pages only when they were not already sent in full.
-  const allSpecs = specificationPages(everyPage);
-  const specs = allSpecs
+  // BU-ENG-48: the page that proves which engine is the petrol one is a specifications page too (the Raize radiator
+  // table), so it is read and sent with them; `bookSpecPages` also adds the book's memo when the table prints no 総排気量.
+  const specPicks = specificationPages(everyPage);
+  const splitPages = petrolCarSplitPages(everyPage).filter(
+    (page) => !specPicks.some((spec) => spec.pdf_page === page.pdf_page),
+  );
+  const readSpecs = [...specPicks, ...splitPages];
+  const bookPages = bookSpecPages(everyPage);
+  const specs = readSpecs
     .filter((t) => !sentInFull.has(t.pdf_page))
     .map((t) => ({ pdf_page: t.pdf_page, text: t.text.slice(0, 6000) }));
   // A scan: pictures of the first pages. A typed book can still print its cover and back pages as pictures
@@ -256,18 +325,95 @@ export async function identifyPdf(
     page_images: images.map((s) => s.data),
     page_images_pages: images.map((s) => s.p),
     page_images_type: "image/jpeg",
+    // R9-2: the clues a quiet book gives, read from the facts (R8-02): the date the file was made, every 排気量 its
+    // pages print, the petrol / hybrid kind, and each specifications page's own engine size (R8-05b). The facts travel
+    // with them, so the server reads the same record instead of a second copy of the same numbers.
+    file_made: facts.file_made.value,
+    engine_cc: facts.engine_cc.value,
+    powertrain: facts.powertrain_clue.value,
+    page_engine_cc: facts.page_engine_cc.value,
+    book_facts: facts,
   });
+  // The reader's own answer can name a file the browser's readers could not decide as not a manual (a brochure that
+  // prints a specifications page, a foreign-language warranty booklet). It becomes its own kind, in the same plain
+  // words, and is never kept as an owner's manual or a schedule: an unknown answer is never "schedule" either.
+  if (result.doc_type === "not_a_manual") {
+    const kind = notAManualKindOf(result.fields?.doc_type?.reason);
+    return {
+      result: null,
+      scanned: isScan,
+      specifications: [],
+      navigation: false,
+      notManual: { kind, reason: NOT_A_MANUAL_REASONS[kind] },
+      facts,
+    };
+  }
   // The engine the book settles itself is already read from its codes; when it prints none, its own words say
   // whether it is for one engine or for all of them (BU-ENG-05). A scan has no words: it stays a question.
-  const every = coversEveryEngine(everyPage);
+  const every = facts.covers_every_engine.value;
   // The reader can miss a code the specifications page prints: add every offered engine and model code it prints
   // (BU-ENG-18), so a missed model code cannot narrow the missed engine back out.
-  const filled = addPrintedCodes(result, everyPage);
+  const filled = addPrintedCodes(result, facts);
+  // The book's own first edition, read here from the back page's own places (BU-ENG-30). It beats the reader's guess
+  // and is the build start when nothing in the catalogue matched; a book that prints none keeps whatever was answered.
+  const editionFact = facts.edition.value;
+  const edition: BookEdition | null = editionFact
+    ? { year: editionFact.year, month: editionFact.month, pdf_page: facts.edition.pdf_page ?? 0 }
+    : null;
+  const withEdition = withBookEdition(filled, edition);
+  // BU-ENG-36: the book's own specifications page is always read for the row. The reader usually names it, but when
+  // it does not, the page the browser proved is still added — the engine on the Pixis Van lives on that page.
+  const havePage = new Set(withEdition.pages.map((page) => page.pdf_page));
+  const pagesWithSpecs = [
+    ...withEdition.pages,
+    ...readSpecs
+      .filter((page) => !havePage.has(page.pdf_page))
+      .map((page) => ({ pdf_page: page.pdf_page, printed_page: printedPageOf(String(page.text ?? "").normalize("NFKC"), page.pdf_page), reason: "specifications" })),
+  ].sort((a, b) => a.pdf_page - b.pdf_page);
+  // BU-ENG-41: the powertrain the book's own words prove, so the car it adds carries the catalogue's words and the
+  // trigger derives the right family. Read from every page's text, which the browser already holds.
+  const proof = facts.powertrain.value?.proved ? facts.powertrain.value : null;
   return {
-    result: every ? { ...filled, engine_covers_every: true } : filled,
+    result: {
+      ...(every ? { ...withEdition, engine_covers_every: true } : withEdition),
+      pages: pagesWithSpecs,
+      // BU-ENG-41: the powertrain the book's own words prove, so the car it adds carries the catalogue's words and the
+      // trigger derives the right family. A clue is never sent here: it is the matcher's, not a proof.
+      ...(proof
+        ? {
+          book_powertrain: {
+            kind: proof.kind,
+            fuel_type: proof.fuel_type,
+            fuel_category: proof.fuel_category,
+            engine_type: proof.engine_type,
+            evidence: proof.evidence,
+            pdf_page: facts.powertrain.pdf_page ?? 0,
+          },
+        }
+        : {}),
+    },
     scanned: isScan,
-    specifications: allSpecs.map((page) => ({ pdf_page: page.pdf_page, text: page.text })),
+    specifications: bookPages.map((page) => ({ pdf_page: page.pdf_page, text: page.text })),
+    navigation: false,
+    facts,
   };
+}
+
+/**
+ * R8-05h: the powertrain saved on the book at upload, read from a read answer (the older shape). R9-2: the upload reads
+ * it from the book's own facts (`uploadPowertrainOfFacts` in `bookFacts.ts`); this keeps the shape the screens and tests
+ * have always called, so an answer still answers the same.
+ */
+export function uploadPowertrain(result: {
+  book_powertrain?: { kind?: string | null } | null;
+  powertrain_clue?: string | null;
+  model_codes?: string[] | null;
+  engine_codes?: string[] | null;
+}): string | null {
+  const proved = result.book_powertrain?.kind ?? null;
+  if (proved) return proved;
+  if ((result.model_codes ?? []).length || (result.engine_codes ?? []).length) return null;
+  return result.powertrain_clue ?? null;
 }
 
 /** True when the server works out the build run (it sends month_from); an older one sends years only. */
@@ -280,6 +426,10 @@ export function hasBuildRun(found: IdentifyResult | null): boolean {
  * read once and checked once; each value goes to the cars its own label names. The opened family is the main one.
  * `engineCodes` travels whenever the book's engine is settled — one engine or several (BU-ENG-22). Only a book
  * Roam truly could not answer leaves it out (null), and placement then waits for the owner.
+ *
+ * R9-2: the book's facts and the identify answer travel with it. The server writes the columns placement already reads
+ * (`engine_codes`, `model_codes`, `powertrain`, `page_engine_cc`, the years) FROM the facts, and saves the whole record
+ * — `{ v: 1, facts, identify_answer }` — in `maintenance_manual.identified`.
  */
 export function buildUploadStart(input: {
   found: IdentifyResult;
@@ -294,18 +444,40 @@ export function buildUploadStart(input: {
   pdfPages: number[];
   offset: number;
   engineCodes?: string[];
+  /** The cars this book added to the catalogue (BU-ENG-36): the upload stamps them as added from this book. */
+  addedCarIds?: string[];
+  /** BU-ENG-41: the powertrain the book proves (`phev`, `fcev`, …), so the server's placement and approve judge it too. */
+  powertrain?: string | null;
+  /** BU-ENG-41: the 型式 codes the book's own table prints. */
+  modelCodes?: string[] | null;
+  /** R9-2: what the book says. Sent with the upload and saved in `maintenance_manual.identified`. */
+  facts?: BookFacts | null;
+  /** R9-2: the identify answer the owner checked, saved beside the facts in `identified`. */
+  identifyAnswer?: IdentifyResult | null;
   country: string | null;
 }): UploadStart {
   const { found, targets } = input;
+  const facts = input.facts ?? null;
   const main = targets.find((t) => t.platform_id === input.presetPlatformId) ?? targets[0];
   const others = targets.filter((t) => t.platform_id !== main.platform_id).map((t) => t.platform_id);
   // Without a build run from the book, the years are the widest the covered families span.
+  // R9-2: the book's edition is its facts' (`edition`), and the answer already carries it (`withBookEdition`); the hint
+  // reads the fact as well, so a book whose answer left the year out still sends the year its own back page prints.
+  const edition = facts?.edition.value ?? null;
   const modelYear = manualYear(found);
-  const yearHint = { printed_date: modelYear ? String(modelYear) : found.printed_date ?? null, year_from: found.year_from ?? null };
+  const yearHint = {
+    printed_date: modelYear ? String(modelYear) : found.printed_date ?? (edition ? String(edition.year) : null),
+    year_from: found.year_from ?? edition?.year ?? null,
+  };
   const spans = targets.map((t) => familyYears(t, yearHint));
   const froms = spans.map((y) => y.from).filter((y): y is number => y != null);
   const tos = spans.map((y) => y.to);
   const span = { from: froms.length ? Math.min(...froms) : null, to: tos.some((y) => y == null) ? null : Math.max(...(tos as number[])) };
+  // R9-2: the book's own 型式 codes and page → engine map come from its facts; the answer's list is still merged in, so
+  // a code the reader named but no specifications page prints is never dropped.
+  const factModels = facts?.model_codes.value ?? [];
+  const modelCodes = [...new Set([...(input.modelCodes ?? []), ...factModels])];
+  const pageEngineCc = facts ? facts.page_engine_cc.value : found.page_engine_cc ?? null;
   return {
     platform_id: main.platform_id,
     extra_platform_ids: others,
@@ -328,6 +500,14 @@ export function buildUploadStart(input: {
       : { year_from: span.from, year_to: span.to }),
     printed_date: found.printed_date ?? null,
     ...(input.engineCodes ? { engine_codes: input.engineCodes } : {}),
+    ...(input.powertrain ? { powertrain: input.powertrain } : {}),
+    ...(modelCodes.length ? { model_codes: modelCodes } : {}),
+    // R8-05b: the book's own page → engine-size map travels with the upload, so the values of a `仕様：13G` page are
+    // placed on that grade's engine for as long as the book is in the library.
+    ...(pageEngineCc && Object.keys(pageEngineCc).length ? { page_engine_cc: pageEngineCc } : {}),
+    ...(input.addedCarIds?.length ? { added_car_ids: [...new Set(input.addedCarIds)] } : {}),
+    ...(facts ? { book_facts: facts } : {}),
+    ...(input.identifyAnswer ? { identify_answer: input.identifyAnswer } : {}),
     country: input.country || null,
   };
 }

@@ -154,9 +154,11 @@ import {
   appendCanonicalTripFaresIfEligibleWithStats,
   buildCanonicalTripFareEventsFromTrip,
   appendCanonicalWalletCreditIfEligible,
+  appendCanonicalWalletBonusIfEligible,
   appendCanonicalFuelReimbursementIfEligible,
   buildCanonicalFuelExpenseEvent,
   buildCanonicalWalletCreditEvent,
+  buildCanonicalWalletBonusEvent,
   buildCanonicalFuelReimbursementEvent,
   appendCanonicalFixedExpenseIfEligible,
   buildCanonicalFixedExpenseEvents,
@@ -200,6 +202,7 @@ import {
 import { syncLinkedExpenseTransaction } from "./fuel_transaction_sync.ts";
 import { resolveFuelPaymentSource } from "./fuel_payment_source.ts";
 import { ensureFuelEntryForApprovedTx } from "./fuel_posted_guarantee.ts";
+import { linkApprovedFillStation } from "./fuel_driver_claim_station.ts";
 import {
   buildFuelTxCascadePlan,
   collectRelatedTxIdsForEntry,
@@ -270,8 +273,6 @@ import { registerRushSettlementRoutes } from "./rush_settlement_routes.ts";
 import { registerReconRoutes } from "./recon_routes.ts";
 import { ensureCustomerOrganization } from "./ensure_customer_org.ts";
 import {
-  buildEphemeralStoragePath,
-  EPHEMERAL_EVIDENCE_BUCKET,
   extractEvidenceUrlsFromRecord,
   isEvidenceTtlEnabled,
   registerEvidenceFile,
@@ -286,7 +287,6 @@ import {
 } from "./evidence_storage.ts";
 import { r2FromEnv } from "../_shared/objectStorage/r2Client.ts";
 import { signFileLink } from "../_shared/objectStorage/fileLink.ts";
-import { ensureBucket } from "./storage_buckets.ts";
 import { detectFileMagicBytes, extForMime, IMAGE_AND_PDF_MIMES } from "./file_magic.ts";
 import { registerPendingVehicleCatalogRoutes } from "./pending_vehicle_catalog_routes.ts";
 import { registerPartSourcingRoutes } from "./part_sourcing_routes.ts";
@@ -2992,6 +2992,60 @@ export function registerResidualMonolithRoutes(app: Hono) {
           if (!transaction.paymentMethod) transaction.paymentMethod = "Digital Wallet";
       }
 
+      // ── InDrive Wallet Bonus — credit InDrive itself put on a driver's InDrive wallet.
+      // Ledger: wallet_bonus inflow (NEVER wallet_credit — it is not fleet money out).
+      // Same permission as loads: transactions.edit.
+      const INDRIVE_WALLET_BONUS_CATEGORY = "InDrive Wallet Bonus";
+      if (transaction.category === INDRIVE_WALLET_BONUS_CATEGORY) {
+          const rbacUser = c.get("rbacUser") as RbacUser | undefined;
+          if (!rbacUser || !hasPermission(rbacUser.resolvedRole, "transactions.edit")) {
+              return c.json(
+                  {
+                      error: "Forbidden",
+                      message:
+                          'Logging InDrive wallet bonuses requires the "transactions.edit" permission (same as editing transactions).',
+                      required: "transactions.edit",
+                  },
+                  403
+              );
+          }
+          const amt = Number(transaction.amount);
+          if (!Number.isFinite(amt) || amt <= 0) {
+              return c.json({ error: "InDrive Wallet Bonus requires a positive, finite amount" }, 400);
+          }
+          if (!transaction.driverId || String(transaction.driverId).trim() === "") {
+              return c.json({ error: "InDrive Wallet Bonus requires driverId" }, 400);
+          }
+          if (transaction.type === "Expense" || transaction.type === "Payout") {
+              return c.json(
+                  {
+                      error:
+                          "InDrive Wallet Bonus cannot use type Expense or Payout — use Adjustment so the ledger records an inflow",
+                  },
+                  400
+              );
+          }
+          if (transaction.type && transaction.type !== "Adjustment") {
+              return c.json(
+                  { error: "InDrive Wallet Bonus must use type Adjustment" },
+                  400
+              );
+          }
+          if (!transaction.type) transaction.type = "Adjustment";
+          if (transaction.platform && transaction.platform !== "InDrive") {
+              return c.json({ error: "InDrive Wallet Bonus requires platform InDrive" }, 400);
+          }
+          transaction.platform = "InDrive";
+          if (!transaction.description?.trim()) {
+              transaction.description = "InDrive bonus — InDrive digital wallet";
+          }
+          if (!transaction.status) transaction.status = "Completed";
+          if (transaction.isReconciled === undefined || transaction.isReconciled === null) {
+              transaction.isReconciled = true;
+          }
+          if (!transaction.paymentMethod) transaction.paymentMethod = "InDrive Bonus";
+      }
+
       const genericTransactionPreview = buildCanonicalGenericTransactionEvent(transaction);
       const isCashRetag = Boolean(transaction?.metadata?.cashRetag);
       if (genericTransactionPreview || isCashRetag) {
@@ -3413,14 +3467,18 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const nextGeneric = genericTransactionPreview;
       const previousWasWallet =
         previousTransaction && typeof previousTransaction === "object"
-          ? (previousTransaction as Record<string, unknown>).category === "InDrive Wallet Credit"
+          ? (previousTransaction as Record<string, unknown>).category === "InDrive Wallet Credit" ||
+            (previousTransaction as Record<string, unknown>).category === INDRIVE_WALLET_BONUS_CATEGORY
           : false;
       const nextIsWallet = transaction.category === "InDrive Wallet Credit";
-      if (previousGeneric || nextGeneric || previousWasWallet || nextIsWallet) {
+      const nextIsWalletBonus = transaction.category === INDRIVE_WALLET_BONUS_CATEGORY;
+      if (previousGeneric || nextGeneric || previousWasWallet || nextIsWallet || nextIsWalletBonus) {
         await deleteCanonicalLedgerBySource("transaction", [String(transaction.id)]);
       }
       if (nextIsWallet) {
           await appendCanonicalWalletCreditIfEligible(transaction, c);
+      } else if (nextIsWalletBonus) {
+          await appendCanonicalWalletBonusIfEligible(transaction, c);
       } else if (nextGeneric) {
           await appendCanonicalGenericTransactionIfEligible(transaction, c);
       }
@@ -4228,32 +4286,24 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const lostClaim = () =>
         c.json({ error: "Someone else decided this fill first. Refresh the Review Queue.", code: "NOT_PENDING" }, 409);
 
-      /** Admin Review Queue: optional verified station (same workflow as manual log entry). */
-      let adminResolvedStation: any = null;
-      const rawAdminStation = adminMatchedStationId != null ? String(adminMatchedStationId).trim() : "";
-      if (rawAdminStation) {
-          const st = await kv.get(`station:${rawAdminStation}`);
-          if (st && st.status === "verified") {
-              adminResolvedStation = st;
-              tx.matchedStationId = st.id;
-              tx.vendor = st.name;
-              tx.metadata = {
-                  ...tx.metadata,
-                  matchedStationId: st.id,
-                  locationStatus: "verified",
-                  verificationMethod: "admin_approval_station",
-                  stationLocation:
-                      (typeof adminStationLocation === "string" && adminStationLocation.trim()) ||
-                      st.address ||
-                      tx.metadata?.stationLocation,
-                  stationGateHold: false,
-                  holdReason: undefined,
-                  holdTimestamp: undefined,
-              };
-              console.log(`[ApproveHandler] Admin linked verified station "${st.name}" (${st.id}) for transaction ${id}`);
-          } else {
-              console.warn(`[ApproveHandler] Ignoring matchedStationId "${rawAdminStation}" — not found or not verified`);
-          }
+      /** Admin Review Queue: optional verified station (same workflow as manual log entry).
+       *  "From location" sends none — then the phone's own station claim (metadata.driverClaim)
+       *  links, but only for a real verified station the driver did not leave. Never guessed. */
+      const stationLink = await linkApprovedFillStation(tx as Record<string, unknown>, {
+          adminStationId: adminMatchedStationId,
+          adminStationLocation: adminStationLocation,
+          organizationId: getOrgId(c) || tx.organizationId || null,
+          getStation: (stationId) => kv.get(`station:${stationId}`),
+      });
+      const resolvedStation: any = stationLink.station;
+      if (stationLink.source === "admin") {
+          console.log(`[ApproveHandler] Admin linked verified station "${resolvedStation.name}" (${resolvedStation.id}) for transaction ${id}`);
+      } else if (stationLink.source === "driver_claim") {
+          console.log(`[ApproveHandler] Linked driver GPS station claim "${resolvedStation.name}" (${resolvedStation.id}) for transaction ${id}`);
+      } else if (stationLink.reason === "admin_station_missing" || stationLink.reason === "admin_station_not_verified") {
+          console.warn(`[ApproveHandler] Ignoring matchedStationId "${adminMatchedStationId}" — not found or not verified`);
+      } else if (stationLink.reason !== "no_claim") {
+          console.log(`[ApproveHandler] Driver station claim not linked for ${id}: ${stationLink.reason}`);
       }
 
       // If admin provides an odometer reading (Log Review flow), apply it
@@ -4283,8 +4333,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
           if (!(await stillHoldsClaim(String(id), claimToken))) return lostClaim();
           const approveResult = await ensureFuelEntryForApprovedTx(tx, {
               source: 'Manual Approval',
-              stationName: adminResolvedStation?.name,
-              matchedStation: adminResolvedStation,
+              stationName: resolvedStation?.name,
+              matchedStation: resolvedStation,
               decisionReason: 'ADMIN_APPROVED',
               stamp: (rec) => stampOrg(rec, c),
           });
@@ -4713,16 +4763,25 @@ export function registerResidualMonolithRoutes(app: Hono) {
         ? filterByOrg(await kv.getByPrefix('transaction:'), c)
         : [];
 
-      // 4. InDrive Wallet Credit → wallet_credit
+      // 4. InDrive Wallet Credit → wallet_credit; InDrive Wallet Bonus → wallet_bonus
       if (allowedTypes.has('indrive')) {
-        console.log('[CanonicalBackfill] Processing InDrive Wallet Credits...');
+        console.log('[CanonicalBackfill] Processing InDrive Wallet Credits + Bonuses...');
         const indriveTx = allTransactions.filter((tx: any) => tx?.category === 'InDrive Wallet Credit');
-        stats.indrive.scanned = indriveTx.length;
+        const indriveBonusTx = allTransactions.filter((tx: any) => tx?.category === 'InDrive Wallet Bonus');
+        stats.indrive.scanned = indriveTx.length + indriveBonusTx.length;
 
         const batch: Record<string, unknown>[] = [];
         for (const tx of indriveTx) {
           if (!tx?.id) continue;
           const ev = buildCanonicalWalletCreditEvent(tx as Record<string, unknown>);
+          if (ev) {
+            stats.indrive.eligible++;
+            batch.push(ev);
+          }
+        }
+        for (const tx of indriveBonusTx) {
+          if (!tx?.id) continue;
+          const ev = buildCanonicalWalletBonusEvent(tx as Record<string, unknown>);
           if (ev) {
             stats.indrive.eligible++;
             batch.push(ev);
@@ -5118,48 +5177,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
         return c.json({ url: linkUrl });
       }
 
-      const bucketName = useEphemeral ? EPHEMERAL_EVIDENCE_BUCKET : "make-37f42386-docs";
-      await ensureBucket(
-        supabase,
-        useEphemeral ? "ephemeral-evidence" : "make-37f42386-docs",
-      );
-      const fixedStorageKey = fixedFillKey("supabase");
-      const filePath = fixedStorageKey ?? (useEphemeral
-        ? buildEphemeralStoragePath(resolvedOrgId, evidenceType as EvidenceType, fileExt)
-        : `driver-docs/${crypto.randomUUID()}.${fileExt}`);
-
-      const { error } = await supabase.storage
-          .from(bucketName)
-          .upload(filePath, buffer, {
-              contentType: detected,
-              upsert: Boolean(fixedStorageKey)
-          });
-
-      if (error) throw error;
-
-      const { data: signedData } = await supabase.storage
-          .from(bucketName)
-          .createSignedUrl(filePath, 60 * 60 * 24 * 365);
-
-      const signedUrl = signedData?.signedUrl;
-
-      if (useEphemeral && signedUrl && !(fixedStorageKey && (await evidenceAlreadyRegistered(filePath)))) {
-        await registerEvidenceFile(supabase, {
-          bucketId: bucketName,
-          storagePath: filePath,
-          evidenceType: evidenceType as EvidenceType,
-          sourceType: sourceType as "transaction" | "fuel_entry" | "maintenance_log",
-          sourceId,
-          orgId: resolvedOrgId,
-          publicUrl: signedUrl,
-          parentStatus,
-          retentionClass: 'ephemeral',
-          fileSizeBytes: buffer.byteLength,
-          contentType: detected,
-        });
-      }
-
-      return c.json({ url: signedUrl });
+      // M7 (3 Dec 2026): the old Supabase buckets are deleted, so there is no fallback any more.
+      // Reaching here means R2 is switched off (FILE_LINK_SECRET or R2 keys missing).
+      console.error("Upload refused: R2 file storage is not configured");
+      return c.json({ error: "File storage is not available right now. Please try again later." }, 503);
     } catch (e: any) {
       console.error("Upload error:", e);
       const status = e.statusCode === '413' || e.status === 413 ? 413 : 500;

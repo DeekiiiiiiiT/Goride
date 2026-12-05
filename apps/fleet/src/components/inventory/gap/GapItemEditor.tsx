@@ -59,7 +59,7 @@ export function GapItemEditor(p: { itemId?: string | null; onClose?: () => void 
         <input className={`${inputCls} font-body-md text-body-md`} type="text" readOnly={readOnly} value={form.name} onChange={(e) => form.setName(e.target.value)} />
         </label>
         <label className="col-span-12 flex flex-col gap-1 font-caption text-caption text-on-surface-variant font-medium">Code (SKU)
-        <input className={`${inputCls} font-label-code text-label-code`} type="text" readOnly={readOnly} value={form.sku} onChange={(e) => form.setSku(e.target.value)} />
+        <input className={`${inputCls} font-label-code text-label-code`} type="text" readOnly={readOnly} value={form.sku} placeholder="Leave blank to make one from the name" onChange={(e) => form.setSku(e.target.value)} />
         </label>
         <label className="col-span-12 flex flex-col gap-1 font-caption text-caption text-on-surface-variant font-medium">Description
         <textarea className="p-space-md bg-surface-container-low focus:bg-surface-container-lowest rounded-lg font-body-sm text-body-sm text-on-surface focus:outline-none focus:ring-1 focus:ring-primary resize-none shadow-sm" rows={2} readOnly={readOnly} value={form.description} onChange={(e) => form.setDescription(e.target.value)} />
@@ -76,7 +76,7 @@ export function GapItemEditor(p: { itemId?: string | null; onClose?: () => void 
         <button disabled={readOnly} className={`py-2 px-space-md rounded font-body-sm text-body-sm transition-all ${form.tracking === 'quantity' ? 'bg-surface-container-lowest shadow-sm text-on-surface font-semibold' : 'text-on-surface-variant hover:text-on-surface'}`} type="button" onClick={() => form.setTracking('quantity')}>Count by quantity</button>
         <button disabled={readOnly} className={`py-2 px-space-md rounded font-body-sm text-body-sm transition-all ${form.tracking === 'serial' ? 'bg-surface-container-lowest shadow-sm text-on-surface font-semibold' : 'text-on-surface-variant hover:text-on-surface'}`} type="button" onClick={() => form.setTracking('serial')}>Track by serial number</button>
         </div>
-        <p className="font-body-sm text-body-sm text-on-surface-variant">Serial tracking gives each unit its own page on the Assets tab.</p>
+        <p className="font-body-sm text-body-sm text-on-surface-variant">Serial tracking gives each unit its own page under Stock → Serial-numbered.</p>
         <label className="flex flex-col gap-1 font-caption text-caption text-on-surface-variant font-medium">Unit
         <select disabled={readOnly} className={`${inputCls} font-body-sm text-body-sm cursor-pointer`} value={form.unitOfMeasure} onChange={(e) => form.setUnitOfMeasure(e.target.value)}>
         <option value="each">each</option>
@@ -106,10 +106,12 @@ export function GapItemEditor(p: { itemId?: string | null; onClose?: () => void 
         {!readOnly ? (
         <footer className="p-space-lg bg-surface-container-lowest flex flex-col gap-space-sm shrink-0 border-t border-surface-container">
         <div className="flex items-center justify-between">
-        <button type="button" disabled={form.isNew || form.submit.saving} onClick={() => form.archiveSteps.openConfirm()} className="px-space-md py-2 rounded-lg bg-error-container text-error font-body-sm text-body-sm font-semibold flex items-center gap-1 disabled:opacity-60" id="archive-toggle-btn">
+        {form.isNew ? <span /> : (
+        <button type="button" disabled={form.submit.saving} onClick={() => form.archiveSteps.openConfirm()} className="px-space-md py-2 rounded-lg bg-error-container text-error font-body-sm text-body-sm font-semibold flex items-center gap-1 disabled:opacity-60" id="archive-toggle-btn">
         <span aria-hidden="true" className="material-symbols-outlined text-[16px]">archive</span>
                   Archive item
                 </button>
+        )}
         <div className="flex items-center gap-space-sm">
         <button className="px-space-lg py-2 rounded-lg bg-error-container text-error font-body-sm text-body-sm font-semibold" id="cancel-drawer-btn" type="button" onClick={closeDrawer}>
                     Cancel

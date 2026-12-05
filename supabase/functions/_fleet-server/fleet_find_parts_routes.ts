@@ -42,9 +42,7 @@ import { publicMediaUrl } from "../_shared/objectStorage/index.ts";
 import { isR2PrivateLinksEnabled, r2FromEnv, signFileLink } from "../_shared/objectStorage/index.ts";
 import { detectFileMagicBytes, extForMime } from "../_shared/fileMagic.ts";
 import {
-  buildLegacyPartsPhotoPath,
   buildPartsPhotoR2Key,
-  PARTS_PHOTO_BUCKET,
   PARTS_PHOTO_MAX_BYTES,
   PARTS_PHOTO_MIMES,
 } from "./parts_request_photo_storage.ts";
@@ -680,9 +678,8 @@ export function registerFleetFindPartsRoutes(app: RouteApp, supabase: SupabaseCl
       if (!(file instanceof File)) return c.json({ error: "Choose a photo" }, 400);
       const bytes = new Uint8Array(await file.arrayBuffer());
 
-      // Cloudflare R2 (roam-private/parts-requests/<org>/) when switched on. The answer is
-      // still one address per file, so the app needs no change. Without the switch the old
-      // Supabase upload below runs exactly as before.
+      // Cloudflare R2 (roam-private/parts-requests/<org>/). The old Supabase bucket was deleted
+      // (M7, Dec 2026), so without the switch the upload is refused.
       if (isR2PrivateLinksEnabled()) {
         const detected = detectFileMagicBytes(bytes);
         if (!detected || !PARTS_PHOTO_MIMES.includes(detected)) {
@@ -701,13 +698,8 @@ export function registerFleetFindPartsRoutes(app: RouteApp, supabase: SupabaseCl
         return c.json({ photo_url: linkUrl });
       }
 
-      const path = buildLegacyPartsPhotoPath(orgId, file.name);
-      const { error } = await supabase.storage.from(PARTS_PHOTO_BUCKET).upload(path, bytes, {
-        contentType: file.type || "image/jpeg",
-        upsert: false,
-      });
-      if (error) throw error;
-      return c.json({ photo_url: path });
+      console.error("[find-parts] photo upload refused: R2 file storage is not configured");
+      return c.json({ error: "Photo upload is not available right now. Please try again later." }, 503);
     } catch (error) {
       return c.json({ error: errorText(error) }, 500);
     }

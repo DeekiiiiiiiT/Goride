@@ -17,6 +17,9 @@
 .fleet-inventory-stitch .bg-surface { background-color: #f7f9fb; }
 .fleet-inventory-stitch .text-on-surface { color: #191c1e; }
 .fleet-inventory-stitch .text-on-surface-variant { color: #47464c; }
+/* Stitch "secondary" is a mid grey text colour; Fleet's shared --secondary is a
+   near-white button fill, which made labels, headers and codes almost invisible. */
+.fleet-inventory-stitch .text-secondary { color: #5d5d6d; }
 
 /* Stitch typography + spacing (fleet_operational_engine/DESIGN.md) */
 .fleet-inventory-stitch .font-label-plate,

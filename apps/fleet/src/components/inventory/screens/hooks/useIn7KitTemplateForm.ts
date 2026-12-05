@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { inventoryApi } from '../../inventoryApi';
 import { asPagedItems, numField, strField } from '../../inventoryData';
-import { downloadBlob } from '../../inventoryDownload';
-import { formatJmd } from '../../inventoryFormat';
+import { formatJmd, formatShortWhen } from '../../inventoryFormat';
+import { useFleetTimezone } from '../../../../utils/timezoneDisplay';
 import { buildKitTemplateLineRow } from '../../inventoryViewRows';
 import { useGapLoad } from '../../gap/useGapLoad';
 import { useInScreenBase, type Row } from './useInShared';
 import type { InventoryTabId } from '../../InventoryTabs';
-import type { KitTemplateLineRow, KitTemplateVersionRow } from '../../inventoryTypes';
+import type { KitTemplateLineRow } from '../../inventoryTypes';
 
 export type KitTemplateLine = {
   key: string;
@@ -20,6 +20,8 @@ export type KitTemplateLine = {
   installPosition: string;
   variantNote: string;
 };
+
+export type KitVersionRow = { version: string; dateLabel: string; inUse: boolean };
 
 export type KitTemplateEditorLineRow = KitTemplateLineRow & {
   key: string;
@@ -45,6 +47,7 @@ function isItemLine(row: Row): boolean {
 export function useIn7KitTemplateForm(templateId?: string | null) {
   const base = useInScreenBase();
   const { shell, submit } = base;
+  const timezone = useFleetTimezone();
 
   const load = useGapLoad(async () => {
     const res = await inventoryApi.kitsTemplates();
@@ -53,8 +56,9 @@ export function useIn7KitTemplateForm(templateId?: string | null) {
     return { templates, items };
   }, []);
 
-  const templates = load.data?.templates ?? [];
-  const catalogItems = load.data?.items ?? [];
+  // Stable arrays: a fresh [] each render re-runs the effects below forever while loading.
+  const templates = useMemo(() => load.data?.templates ?? [], [load.data]);
+  const catalogItems = useMemo(() => load.data?.items ?? [], [load.data]);
 
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(templateId ?? '');
   const [lines, setLines] = useState<KitTemplateLine[]>([]);
@@ -75,7 +79,8 @@ export function useIn7KitTemplateForm(templateId?: string | null) {
 
   // No kit passed in (Vehicle kits → Edit kit): open the kit the cars are on, else the first one.
   useEffect(() => {
-    if (selectedTemplateId || !templates.length) return;
+    if (!templates.length) return;
+    if (selectedTemplateId && templates.some((t) => strField(t, 'id', '') === selectedTemplateId)) return;
     const carKitCode = strField(shell.kitComplianceRows[0] ?? {}, 'kit_code', '');
     const onCars = templates.find((t) => strField(t, 'code', '') === carKitCode);
     setSelectedTemplateId(strField(onCars ?? templates[0], 'id', ''));
@@ -124,13 +129,8 @@ export function useIn7KitTemplateForm(templateId?: string | null) {
   }, [selectedTemplateId, templates]);
 
   const mapLinesPayload = () => {
+    // Kits hold stock items only (toll tag / fuel card checks were removed from the kit editor).
     const out: Record<string, unknown>[] = [];
-    if (linkedTollTag) {
-      out.push({ line_type: 'linked_toll_tag', qty_required: 1, required: true });
-    }
-    if (linkedFuelCard) {
-      out.push({ line_type: 'linked_fuel_card', qty_required: 1, required: true });
-    }
     for (const l of lines) {
       out.push({
         line_type: 'item',
@@ -178,34 +178,61 @@ export function useIn7KitTemplateForm(templateId?: string | null) {
     submit.run(async () => {
       const name = newKitName.trim();
       if (!name) throw new Error('Enter a kit name');
-      const res = (await inventoryApi.createKitTemplate({
-        name,
-        classification: newKitClassification,
-      })) as { template?: Record<string, unknown> };
+      const res = (await inventoryApi.createKitTemplate({ name })) as { template?: Record<string, unknown> };
       const id = strField(res.template ?? res, 'id', '');
       if (!id) throw new Error('Kit create failed');
       setNewKitOpen(false);
+      await Promise.all([load.reload(), shell.refresh()]);
       setSelectedTemplateId(id);
       setLines([]);
       setLinkedTollTag(false);
       setLinkedFuelCard(false);
-      await load.reload();
     });
 
-  const compare = () => shell.openGap('kit-compare', { itemId: selectedTemplateId ?? null });
 
-  const exportSpec = () =>
+
+  const [nameDraft, setNameDraft] = useState('');
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+
+  useEffect(() => {
+    const tpl = templates.find((t) => strField(t, 'id', '') === selectedTemplateId);
+    setNameDraft(strField(tpl ?? {}, 'name', ''));
+    setDeleteConfirmOpen(false);
+  }, [selectedTemplateId, templates]);
+
+  const renameKit = () =>
     submit.run(async () => {
-      const res = await inventoryApi.kitsSpecPdf(selectedTemplateId ?? undefined);
-      if (res.kind === 'pdf') downloadBlob('kit-spec.pdf', res.blob);
+      const name = nameDraft.trim();
+      if (!selectedTemplateId) throw new Error('Pick a kit first');
+      if (!name) throw new Error('Enter a kit name');
+      await inventoryApi.renameKitTemplate(selectedTemplateId, name);
+      await Promise.all([load.reload(), shell.refresh()]);
+    });
+
+  const deleteKit = () =>
+    submit.run(async () => {
+      if (!selectedTemplateId) throw new Error('Pick a kit first');
+      await inventoryApi.deleteKitTemplate(selectedTemplateId);
+      setDeleteConfirmOpen(false);
+      await Promise.all([load.reload(), shell.refresh()]);
+      setSelectedTemplateId('');
+      setLines([]);
+      setLinkedTollTag(false);
+      setLinkedFuelCard(false);
+      setDraftVersionId('');
     });
 
   const deleteLine = (lineKey: string) => setLines((prev) => prev.filter((l) => l.key !== lineKey));
 
-  const openLinePicker = () => {
-    if (!catalogItems.length) return;
-    setPickerOpen(true);
-  };
+  const openLinePicker = () => setPickerOpen(true);
+
+  /** Stock items not already in this kit (archived items left out). */
+  const pickableItems = useMemo(() => {
+    const inKit = new Set(lines.map((l) => l.itemId));
+    return catalogItems.filter(
+      (i) => !inKit.has(strField(i, 'id', '')) && strField(i, 'status', 'active') !== 'archived' && i.is_active !== false,
+    );
+  }, [catalogItems, lines]);
 
   const closeLinePicker = () => setPickerOpen(false);
 
@@ -257,11 +284,29 @@ export function useIn7KitTemplateForm(templateId?: string | null) {
     await persistDraft();
   });
 
+  /** Save kit: save the list and make it the kit's live list; cars on this kit use it straight away. */
   const requestPublishModal = () =>
     submit.run(async () => {
-      await persistDraft();
-      setShowMoveModal(true);
+      const versionId = await persistDraft();
+      if (!selectedTemplateId) throw new Error('Pick a kit first');
+      await inventoryApi.publishKitTemplate(selectedTemplateId, {
+        version_id: versionId,
+        move_vehicles: true,
+        idempotency_key: crypto.randomUUID(),
+      });
+      await shell.refresh();
+      await load.reload();
+      setSavedAt(Date.now());
     });
+
+  /** "Kit saved" shows for a few seconds after Save kit. */
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (!savedAt) return;
+    const t = window.setTimeout(() => setSavedAt(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [savedAt]);
+  const justSaved = savedAt !== null;
 
   const cancelMoveModal = () => setShowMoveModal(false);
 
@@ -281,7 +326,12 @@ export function useIn7KitTemplateForm(templateId?: string | null) {
 
   const selectedTemplate =
     templates.find((t) => strField(t, 'id', '') === selectedTemplateId) ?? null;
-  const versionLabel = strField(selectedTemplate ?? {}, 'version', '1');
+  /** Version number the cars use; '' when the kit was never saved. */
+  const versionLabel = strField(
+    ((selectedTemplate?.productionVersion as Record<string, unknown> | null | undefined) ?? {}),
+    'version',
+    '',
+  );
   const applyVehicleCount = Number(strField(selectedTemplate ?? {}, 'vehicle_count', '0'));
 
   const linkedIntegrationCount = (linkedTollTag ? 1 : 0) + (linkedFuelCard ? 1 : 0);
@@ -325,39 +375,26 @@ export function useIn7KitTemplateForm(templateId?: string | null) {
     [lines, catalogItems],
   );
 
-  const hasAnyLine = lines.length > 0 || linkedTollTag || linkedFuelCard;
+  const hasAnyLine = lines.length > 0;
   const canPublish = Boolean(selectedTemplateId) && hasAnyLine;
   const publishDisabledReason = !selectedTemplateId
-    ? 'Select a kit template'
+    ? 'Pick a kit first'
     : !hasAnyLine
-      ? 'Add at least one equipment line or linked record'
+      ? 'Add at least one item first'
       : '';
   const addLineDisabledReason = catalogItems.length ? '' : 'Load catalog items before adding lines';
 
   const editorAuthorLabel = strField(selectedTemplate ?? {}, 'author_name', '—');
 
-  const versionHistoryRows: KitTemplateVersionRow[] = useMemo(() => {
-    const raw = (selectedTemplate?.version_history as Record<string, unknown>[] | undefined) ?? [];
-    if (raw.length) {
-      return raw.map((v) => ({
-        version: strField(v, 'version', '—'),
-        dateLabel: strField(v, 'published_at', strField(v, 'date', '—')),
-        changeSummary: strField(v, 'summary', strField(v, 'change', '—')),
-        authorLabel: strField(v, 'author_name', '—'),
-        syncLabel: strField(v, 'sync_label', strField(v, 'status', '—')),
-      }));
-    }
-    if (!selectedTemplate) return [];
-    return [
-      {
-        version: versionLabel,
-        dateLabel: strField(selectedTemplate, 'updated_at', '—'),
-        changeSummary: strField(selectedTemplate, 'change_summary', 'Current template'),
-        authorLabel: strField(selectedTemplate, 'author_name', '—'),
-        syncLabel: strField(selectedTemplate, 'sync_status', '—'),
-      },
-    ];
-  }, [selectedTemplate, versionLabel]);
+  /** Real saved versions only (server `saved_versions`, newest first). Nothing saved → empty. */
+  const versionHistoryRows: KitVersionRow[] = useMemo(() => {
+    const raw = (selectedTemplate?.saved_versions as Record<string, unknown>[] | undefined) ?? [];
+    return raw.map((v) => ({
+      version: strField(v, 'version', '—'),
+      dateLabel: formatShortWhen(strField(v, 'saved_at', ''), timezone),
+      inUse: strField(v, 'status', '') === 'production',
+    }));
+  }, [selectedTemplate, timezone]);
 
   return {
     ...base,
@@ -366,6 +403,8 @@ export function useIn7KitTemplateForm(templateId?: string | null) {
     load,
     templates,
     catalogItems,
+    pickableItems,
+    justSaved,
     selectedTemplateId,
     selectedTemplate,
     selectTemplate,
@@ -378,6 +417,12 @@ export function useIn7KitTemplateForm(templateId?: string | null) {
     toggleLinkedTollTag,
     toggleLinkedFuelCard,
     newTemplate: openNewKitDialog,
+    nameDraft,
+    setNameDraft,
+    renameKit,
+    deleteKit,
+    deleteConfirmOpen,
+    setDeleteConfirmOpen,
     newKitOpen,
     setNewKitOpen,
     newKitName,
@@ -385,8 +430,6 @@ export function useIn7KitTemplateForm(templateId?: string | null) {
     newKitClassification,
     setNewKitClassification,
     createNewKit,
-    compare,
-    exportSpec,
     requestPublishModal,
     confirmPublish,
     cancelMoveModal,

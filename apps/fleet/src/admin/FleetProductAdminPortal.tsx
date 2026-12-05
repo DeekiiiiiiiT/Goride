@@ -4,7 +4,6 @@ import {
   hasProductAdminRole,
   jwtPrimaryRole,
   useForgotPassword,
-  hasAnyJwtRole,
   ADMIN_INCORRECT_CREDENTIALS,
   consumeAdminLoginErrorFlash,
   flashAdminLoginError,
@@ -215,6 +214,14 @@ export function FleetProductAdminPortal() {
       }
       setLoading(false);
     });
+    // Keep the token current: two-step login and hourly refresh both issue a new one.
+    // Without this, screens keep sending the pre-two-step token and the server answers 403.
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'SIGNED_OUT' || !s) return;
+      if (!hasProductAdminRole(s.user, 'fleet')) return;
+      setSession((prev) => (prev && prev.access_token !== s.access_token ? s : prev));
+    });
+    return () => sub.subscription.unsubscribe();
   }, []);
 
   const loadCustomers = useCallback(async () => {
@@ -235,9 +242,6 @@ export function FleetProductAdminPortal() {
   }, [session?.access_token]);
 
   const userRole = session?.user ? jwtPrimaryRole(session.user) : null;
-  const canDelete = session?.user
-    ? hasAnyJwtRole(session.user, new Set(['fleet_admin', 'platform_owner', 'superadmin']))
-    : false;
 
   const doSuspend = async () => {
     if (!session?.access_token || !selectedCustomer || !reason.trim()) return;
@@ -555,7 +559,7 @@ export function FleetProductAdminPortal() {
         )}
 
         {page === 'storage' && (
-          <StorageCenterPage accessToken={token} canPurge={canDelete} />
+          <StorageCenterPage accessToken={token} />
         )}
         {page === 'parts' && (
           <FleetAdminPartsDesk token={token} />

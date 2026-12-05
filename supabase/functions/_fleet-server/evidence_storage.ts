@@ -1,8 +1,7 @@
 /**
  * Ephemeral evidence storage helpers — 14-day retention after approve/reject.
- * New files live in Cloudflare R2 (roam-private) when FILE_LINK_SECRET + R2 keys are set;
- * older files stay in the Supabase buckets until the M4 copy. See
- * docs/cloudflare-r2-storage-migration-audit.md.
+ * Every file lives in Cloudflare R2 (roam-private). The old Supabase buckets were deleted at M7
+ * (3 Dec 2026); see docs/cloudflare-r2-storage-migration-audit.md.
  */
 import {
   isR2PrivateLinksEnabled,
@@ -16,8 +15,10 @@ export { R2_PRIVATE_BUCKET_ID, removeStoredFiles };
 export type { RemoveObjects, RemoveR2Objects };
 
 export const EVIDENCE_RETENTION_DAYS = 14;
+/** Old Supabase bucket names, deleted at M7. Kept only to recognise old addresses. */
 export const EPHEMERAL_EVIDENCE_BUCKET = "ephemeral-evidence";
 export const LEGACY_DOCS_BUCKET = "make-37f42386-docs";
+const DELETED_BUCKETS = new Set<string>([EPHEMERAL_EVIDENCE_BUCKET, LEGACY_DOCS_BUCKET]);
 
 export type EvidenceType =
   | "fuel_receipt"
@@ -277,113 +278,6 @@ export function recordOrganizationId(
   return null;
 }
 
-/** Legacy docs paths referenced from KV (optionally scoped to one org). */
-export async function collectReferencedLegacyPaths(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  kv: { getByPrefix: (p: string) => Promise<any[]> },
-  orgId?: string | null,
-): Promise<Set<string>> {
-  const referenced = new Set<string>();
-  const txs = await kv.getByPrefix("transaction:");
-  const fuel = await kv.getByPrefix("fuel_entry:");
-  const maint = await kv.getByPrefix("maintenance_log:");
-  for (const rec of [...(txs || []), ...(fuel || []), ...(maint || [])]) {
-    if (orgId) {
-      const recOrg = recordOrganizationId(rec);
-      if (recOrg !== orgId) continue;
-    }
-    for (const url of extractEvidenceUrlsFromRecord(rec)) {
-      const parsed = parseStoragePathFromUrl(url);
-      if (parsed?.bucket === LEGACY_DOCS_BUCKET) {
-        referenced.add(parsed.path);
-      }
-    }
-  }
-  return referenced;
-}
-
-export type LinkedLegacyRef = {
-  path: string;
-  sourceType: EvidenceSourceType;
-  sourceId: string;
-  orgId: string | null;
-};
-
-/** Linked legacy paths with source metadata (for org drill-in / scoped purge). */
-export async function collectLinkedLegacyRefs(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  kv: { getByPrefix: (p: string) => Promise<any[]> },
-  orgId?: string | null,
-): Promise<LinkedLegacyRef[]> {
-  const byPath = new Map<string, LinkedLegacyRef>();
-  const batches: { prefix: string; sourceType: EvidenceSourceType }[] = [
-    { prefix: "transaction:", sourceType: "transaction" },
-    { prefix: "fuel_entry:", sourceType: "fuel_entry" },
-    { prefix: "maintenance_log:", sourceType: "maintenance_log" },
-  ];
-  for (const { prefix, sourceType } of batches) {
-    const rows = await kv.getByPrefix(prefix);
-    for (const rec of rows || []) {
-      const recOrg = recordOrganizationId(rec);
-      if (orgId && recOrg !== orgId) continue;
-      const sourceId = String(rec?.id ?? "").trim();
-      if (!sourceId) continue;
-      for (const url of extractEvidenceUrlsFromRecord(rec)) {
-        const parsed = parseStoragePathFromUrl(url);
-        if (parsed?.bucket !== LEGACY_DOCS_BUCKET) continue;
-        if (!byPath.has(parsed.path)) {
-          byPath.set(parsed.path, {
-            path: parsed.path,
-            sourceType,
-            sourceId,
-            orgId: recOrg,
-          });
-        }
-      }
-    }
-  }
-  return [...byPath.values()];
-}
-
-export type LinkedVehicleRef = {
-  path: string;
-  vehicleId: string;
-  licensePlate: string | null;
-  orgId: string | null;
-};
-
-export async function collectLinkedVehicleRefs(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  kv: { getByPrefix: (p: string) => Promise<any[]> },
-  orgId?: string | null,
-): Promise<LinkedVehicleRef[]> {
-  const byPath = new Map<string, LinkedVehicleRef>();
-  const vehicles = await kv.getByPrefix("vehicle:");
-  for (const rec of vehicles || []) {
-    const recOrg = recordOrganizationId(rec);
-    if (orgId && recOrg !== orgId) continue;
-    const imageUrl =
-      (typeof rec?.image === "string" && rec.image) ||
-      (typeof rec?.imageUrl === "string" && rec.imageUrl) ||
-      "";
-    if (!imageUrl) continue;
-    const parsed = parseStoragePathFromUrl(imageUrl);
-    if (!parsed || parsed.bucket !== "make-37f42386-vehicles") continue;
-    const vehicleId = String(rec?.id ?? "").trim();
-    if (!vehicleId) continue;
-    if (!byPath.has(parsed.path)) {
-      byPath.set(parsed.path, {
-        path: parsed.path,
-        vehicleId,
-        licensePlate:
-          typeof rec?.licensePlate === "string" ? rec.licensePlate : null,
-        orgId: recOrg,
-      });
-    }
-  }
-  return [...byPath.values()];
-}
-
 export async function runEvidenceCleanup(
   supabase: SupabaseClient,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -431,6 +325,11 @@ export async function runEvidenceCleanup(
   let filesDeleted = 0;
   const errors: string[] = [];
   for (const [bucket, paths] of byBucket) {
+    // M7: the old buckets are gone, so their files are already removed.
+    if (DELETED_BUCKETS.has(bucket)) {
+      filesDeleted += paths.length;
+      continue;
+    }
     const res = await removeStoredFiles(supabase, bucket, paths, options.r2Remove);
     filesDeleted += res.removed;
     errors.push(...res.errors);

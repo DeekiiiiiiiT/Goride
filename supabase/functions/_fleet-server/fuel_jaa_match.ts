@@ -160,8 +160,10 @@ export function applyFuelMatchLinks(
     },
   };
 
-  if (stmtMeta.jaaFuelType && !driver.fuelType) {
+  // The card statement is the record of what was pumped: it beats anything the driver picked.
+  if (stmtMeta.jaaFuelType) {
     driver.fuelType = String(stmtMeta.jaaFuelType);
+    (driver.metadata as Record<string, unknown>).fuelType = String(stmtMeta.jaaFuelType);
   }
 
   return { statement, driver };
@@ -318,6 +320,11 @@ export async function persistFuelMatchPair(
         drvMeta.splitDerivedCashAmount != null)
     ) {
       const tx = await loadCashSiblingTx(fillGroupId);
+      const stmtFuelType = metaOf(linked.statement).jaaFuelType;
+      if (tx && stmtFuelType) {
+        // Same pump, same grade: the cash part takes the statement's fuel type too.
+        tx.metadata = { ...metaOf(tx), fuelType: String(stmtFuelType) };
+      }
       if (tx) {
         const tm = metaOf(tx);
         const reconciled = drvMeta.splitReconciled === true;
@@ -387,10 +394,12 @@ export async function persistFuelMatchPair(
                 const em = metaOf(entry);
                 await kv.set(`fuel_entry:${linkedEntryId}`, {
                   ...entry,
+                  ...(stmtFuelType ? { fuelType: String(stmtFuelType) } : {}),
                   amount: applied.fuelEntryAmount,
                   metadata: {
                     ...em,
                     ...applied.fuelEntryMeta,
+                    ...(stmtFuelType ? { fuelType: String(stmtFuelType) } : {}),
                   },
                 });
               }

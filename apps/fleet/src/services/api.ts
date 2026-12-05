@@ -2,6 +2,7 @@ import { getSupabaseFunctionsBaseUrl } from '../utils/supabase/info';
 import { supabase } from '../utils/supabase/client';
 import { AuthRequiredError, getHeaders as sharedGetHeaders, requireAuthHeaders } from '../utils/authHeaders';
 export { AuthRequiredError };
+import { noteSignInRejected } from './signInRejected';
 
 /** Failed fleet-core request with HTTP status for Find parts state cards. */
 export class FleetCoreRequestError extends Error {
@@ -160,6 +161,7 @@ export async function fetchWithRetry(url: string, options: RequestInit = {}, ret
   // WRA-27 / WRA-69: lane header when needed; recon desk returns X-Recon-Week-Version on its own saves.
   const week = withReconWeekHeader(url, options);
   const response = await fetchWithRetryInner(url, week.options, retries, backoff);
+  noteSignInRejected(response);
   await noteReconWeekResponse(week.sent, response, url, options.method);
   announceReconWeekSave(url, options.method, response.ok);
   return response;
@@ -3028,6 +3030,55 @@ export const api = {
         idempotentReplay?: boolean;
       };
       return json;
+  },
+
+  /**
+   * Edit a finished service (owner 2 Dec): saves the corrected copy as a new service and voids the old one, in one
+   * server step. Same body as createWorkOrder; the same idempotencyKey on a retry finishes a half-done save.
+   */
+  async replaceWorkOrder(
+    oldWorkOrderId: string,
+    payload: {
+      vehicleId: string;
+      status?: MaintenanceWorkOrderStatus;
+      performedAtDate?: string | null;
+      odometer?: number | null;
+      provider?: string | null;
+      currency?: string;
+      templateId?: string | null;
+      packageComplete?: boolean;
+      logMode?: "package" | "quick_job";
+      notes?: string | null;
+      invoiceUrl?: string | null;
+      lines?: MaintenanceLogLine[];
+      completeNow?: boolean;
+      idempotencyKey: string;
+      discount?: number;
+    },
+  ) {
+      const response = await fetchWithRetry(
+        `${API_ENDPOINTS.fleetOps}/maintenance-work-orders/${encodeURIComponent(oldWorkOrderId)}/replace`,
+        {
+          method: "POST",
+          headers: await getHeaders(),
+          body: JSON.stringify({ ...payload, completeNow: true }),
+        },
+      );
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({})) as { code?: string; error?: string };
+        if (err.code === "odometer_required") {
+          throw new MaintenanceSaveError(response.status, { ...err, error: "Odometer is required and must be greater than zero" }, "");
+        }
+        throw new MaintenanceSaveError(response.status, err, "Couldn't save the changes");
+      }
+      return response.json() as Promise<{
+        item?: MaintenanceWorkOrder;
+        data?: MaintenanceWorkOrder;
+        ledgerPosted?: boolean;
+        ledgerWarning?: string;
+        idempotentReplay?: boolean;
+        replacedWorkOrderId?: string;
+      }>;
   },
 
   async reserveMaintenanceLogNumber(idempotencyKey?: string) {
@@ -6593,7 +6644,7 @@ export const api = {
     return json.data as IndriveWalletSummary;
   },
 
-  /** Fleet-wide InDrive wallet summaries — one call replaces Wallet Center N+1. Canonical loads + fees. */
+  /** Fleet-wide InDrive wallet summaries — one call replaces Wallet Center N+1. Canonical loads + bonuses + fees. */
   async getIndriveWalletFleet(params: {
     startDate: string;
     endDate: string;
@@ -6601,14 +6652,18 @@ export const api = {
     success: boolean;
     totals: {
       periodLoads: number;
+      /** InDrive bonuses credited in the period — never part of loads. */
+      periodBonuses: number;
       periodFees: number;
       shortDriverCount: number;
     };
     drivers: Array<{
       driverId: string;
       periodLoads: number;
+      periodBonuses: number;
       periodFees: number;
       lifetimeLoads: number;
+      lifetimeBonuses: number;
       lifetimeInDriveFees: number;
       estimatedBalance: number;
     }>;
@@ -6630,6 +6685,7 @@ export const api = {
       success: true,
       totals: {
         periodLoads: Number(json.totals?.periodLoads) || 0,
+        periodBonuses: Number(json.totals?.periodBonuses) || 0,
         periodFees: Number(json.totals?.periodFees) || 0,
         shortDriverCount: Number(json.totals?.shortDriverCount) || 0,
       },
@@ -6782,45 +6838,6 @@ export const api = {
     if (!response.ok) {
       const err = await response.json().catch(() => ({}));
       throw new Error((err as { error?: string }).error || 'Evidence storage summary failed');
-    }
-    return response.json();
-  },
-
-  async auditLegacyEvidenceStorage(): Promise<{
-    success: boolean;
-    bucket: string;
-    scanned: number;
-    linkedCount: number;
-    orphanCount: number;
-    orphans: string[];
-  }> {
-    const headers = await getHeaders('application/json');
-    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/admin/evidence-storage/audit-legacy`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({}),
-    });
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      throw new Error((err as { error?: string }).error || 'Legacy evidence audit failed');
-    }
-    return response.json();
-  },
-
-  async purgeLegacyEvidenceStorage(payload?: { paths?: string[]; orphanOnly?: boolean }): Promise<{
-    success: boolean;
-    deleted: number;
-    pathsProcessed: number;
-  }> {
-    const headers = await getHeaders('application/json');
-    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/admin/evidence-storage/purge-legacy`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(payload ?? { orphanOnly: true }),
-    });
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      throw new Error((err as { error?: string }).error || 'Legacy evidence purge failed');
     }
     return response.json();
   },
