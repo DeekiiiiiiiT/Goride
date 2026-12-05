@@ -508,6 +508,15 @@ async function versionBookPass(
   if (!toRead.length && !found.typed && book.spec_pages.length) {
     toRead = book.spec_pages.slice(0, 2).filter((p) => p <= Math.max(1, book.page_count));
   }
+  // Live check (5 Dec, Toyota Noah JP): many Japanese books have no usable text layer at all, and mark no spec pages,
+  // so nothing above finds a page. Their 主要諸元 table opens the 仕様 section: on the first page the book's own capacity
+  // / fuel figures came from, or just before it. Those pages are read (at most 3, stopping once the table is found).
+  if (!toRead.length && !found.typed) {
+    const first = Math.min(...(book.evidence_pages ?? []).filter((p) => p >= 1));
+    if (Number.isFinite(first)) {
+      toRead = [first, first - 1, first - 2].filter((p) => p >= 1 && p <= Math.max(1, book.page_count));
+    }
+  }
 
   if (!toRead.length) {
     // The book prints no page to read: stamp it (0 rows) so it is never looked for again.
