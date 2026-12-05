@@ -19,6 +19,8 @@ Deno.test("BU-ENG-74: a fill line keeps its facts and checks each one against wh
     }],
     books: [{ manual_id: BOOK, model_codes: ["NGX10", "NGX50"], evidence: "p.443" }],
     reason: "Cars this book prints",
+    // Step 7 wrong-car removals: none asked for here.
+    removes: [],
   });
 });
 
@@ -35,5 +37,6 @@ Deno.test("BU-ENG-74: a line with nothing to set and a book with no codes are dr
     lines: [],
     books: [],
     reason: "",
+    removes: [],
   });
 });
