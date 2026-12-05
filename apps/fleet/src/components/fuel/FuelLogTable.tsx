@@ -939,7 +939,9 @@ export function FuelLogTable({
           <div>
             {unlinkedCardChargesOnly ? (
               <div className="mb-4 flex items-start gap-3 rounded-2xl bg-[#fffbeb] p-4 dark:bg-[#451a03]">
-                <span className="material-symbols-outlined flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[18px] text-[#b45309]">warning</span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#b45309]">
+                  <span className="material-symbols-outlined text-[18px] leading-none">warning</span>
+                </span>
                 <div>
                   <p className="text-[15px] font-semibold text-[#92400e] dark:text-[#fbbf24]">Card charges with no fill</p>
                   <p className="text-[13px] text-[#b45309] dark:text-[#fbbf24]">

@@ -13,11 +13,16 @@ import { CheckNumbersPage } from "./CheckNumbersPage";
 import { ManualDocumentPage } from "./ManualDocumentPage";
 import { ManualMakerPage } from "./ManualMakerPage";
 import { ManualModelPage, fitsText } from "./ManualModelPage";
-import { getLibrary, listModelFamilies, type LibraryResponse, type ModelFamilyRow } from "./manualsApi";
+import { docKindLabel, decideReasonLabel, decideRunName, getDecideDryRun, getDecideRuns, getDecideSettings, getLibrary, listModelFamilies, replaceAllDrafts, runDecideBatch, runSecondReadBatch, saveDecideCount, setDecideSettings, undoDecideRun, type DecideDryRun, type DecideRunRow, type LibraryResponse, type ModelFamilyRow } from "./manualsApi";
+import { ManualsHealthCard } from "./ManualsHealthCard";
+import { setAsideLine } from "./setAsideText";
+import { doneText, failedText, progressText, replaceEveryBook, type ReplaceRun } from "./replaceDraftsProgress";
 import { dateText } from "./manualsUi";
 import { AddManualsDialog } from "./batch/AddManualsDialog";
+import { CheckEveryModel } from "./batch/CheckEveryModel";
+import type { ModelCheck } from "./batch/modelBookCheck";
 import { CoverageBar } from "./library/Coverage";
-import { coverageOf, docYear, groupLibrary, periodLabel, statusCounts, type LibDoc, type LibModel } from "./library/libraryModel";
+import { coverageOf, docMatches, docYear, groupLibrary, periodLabel, problemCount, sectionLabel, statusCounts, type LibDoc, type LibModel } from "./library/libraryModel";
 import {
   AlphabetBar,
   BTN_GLASS,
@@ -45,9 +50,18 @@ export type ModelRef = { key: string; name: string; platformIds: string[] };
 type View =
   | { kind: "list" }
   | { kind: "maker"; make: string }
-  | { kind: "model"; model: ModelRef }
-  | { kind: "doc"; model: ModelRef; docKey: string }
+  | { kind: "model"; model: ModelRef; bookCars?: ModelCheck | null; back?: View }
+  | { kind: "doc"; model: ModelRef; docKey: string; back?: View }
   | { kind: "check"; model: ModelRef; manualId: string; back: View };
+
+/** One step up from a view: where the owner came from, else the library (a document: its own model). */
+function upOf(view: View): View | null {
+  if (view.kind === "list") return null;
+  if (view.kind === "check") return view.back;
+  if (view.kind === "doc") return view.back ?? { kind: "model", model: view.model };
+  if (view.kind === "model") return view.back ?? { kind: "list" };
+  return { kind: "list" };
+}
 
 type Props = {
   token: string;
@@ -62,27 +76,47 @@ type Props = {
   onRulesChanged: () => void;
   /** A car was added from the upload window: the catalogue list is reloaded. */
   onCatalogChanged?: () => void;
+  /** The page's round Back arrow asks this first: it steps up inside Manuals and answers true, or answers false
+   *  on the library itself so the arrow leaves Manuals. */
+  registerBack?: (stepUp: (() => boolean) | null) => void;
 };
 
 type StatusFilter = "all" | "waiting_check" | "reading" | "checked";
-type KindFilter = "all" | "owners_manual" | "schedule";
+type KindFilter = "all" | "owners_manual" | "schedule" | "navigation";
 type MakerSort = "models" | "az" | "documents";
 
 export function modelRefOf(m: LibModel): ModelRef {
-  return { key: m.key, name: `${m.make} ${m.model}`, platformIds: m.families.map((f) => f.platform_id) };
+  return { key: m.key, name: [m.make, m.model, m.body].filter(Boolean).join(" "), platformIds: m.families.map((f) => f.platform_id) };
+}
+
+/** "Toyota Liteace Van"; a body not recorded is named only beside a sibling body of the same model (BU-ENG-40). */
+function sectionTitle(m: LibModel, all: LibModel[]): string {
+  const sibling = all.some((x) => x.key !== m.key && x.make === m.make && x.model === m.model && x.body != null);
+  return sectionLabel(m, sibling);
 }
 
 function coverOf(m: LibModel, d: LibDoc) {
   return {
     make: m.make,
-    model: m.model,
-    kind: d.docType === "owners_manual" ? "Owner's manual" : "Maintenance note",
+    model: [m.model, m.body].filter(Boolean).join(" "),
+    kind: docKindLabel(d.docType),
     year: docYear(d.title, d.run),
   };
 }
 
-export function ManualsTab({ token, catalog, rules, categories, canEdit, canApprove, uploadRequest, onCountChanged, onRulesChanged, onCatalogChanged }: Props) {
+export function ManualsTab({ token, catalog, rules, categories, canEdit, canApprove, uploadRequest, onCountChanged, onRulesChanged, onCatalogChanged, registerBack }: Props) {
   const [view, setView] = useState<View>({ kind: "list" });
+  useEffect(() => {
+    if (!registerBack) return;
+    registerBack(() => {
+      const up = upOf(view);
+      if (!up) return false;
+      setView(up);
+      window.scrollTo({ top: 0 });
+      return true;
+    });
+    return () => registerBack(null);
+  }, [registerBack, view]);
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [searchRows, setSearchRows] = useState<ModelFamilyRow[]>([]);
@@ -92,11 +126,31 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [upload, setUpload] = useState<{ platformId: string; name: string } | null | "free">(null);
+  /** BU-ENG-66: the stuck book the add dialog was opened for. Its title is shown in the dialog, so the owner adds it again. */
+  const [readd, setReadd] = useState<{ title: string; sha256: string | null } | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  /** BU-ENG-74: the Manuals home's "Check every model" panel is open. */
+  const [checkAll, setCheckAll] = useState(false);
   // After a bulk upload: "4 documents added. Roam is reading them now." (S7), until the owner closes it.
   const [added, setAdded] = useState(0);
+  /** S1-S5 "Re-check every book's cars": the walk's progress, shown in place (never a pop-up). */
+  const [replace, setReplace] = useState<{ busy: boolean; text: string }>({ busy: false, text: "" });
+  /**
+   * Step 3 - the decide step (G1 + G7): the switch, the dry run, the walk and the undo. Everything shows in place;
+   * nothing waits on a pop-up.
+   */
+  const [decide, setDecide] = useState<{
+    loaded: boolean;
+    on: boolean;
+    busy: boolean;
+    dry: DecideDryRun | null;
+    text: string;
+    runs: DecideRunRow[];
+  }>({ loaded: false, on: false, busy: false, dry: null, text: "", runs: [] });
   const [status, setStatus] = useState<StatusFilter>("all");
   const [kind, setKind] = useState<KindFilter>("all");
+  /** R9-4: "Has problems" — only the books the health view flags (it stays on while a status or a kind is chosen). */
+  const [problemsOnly, setProblemsOnly] = useState(false);
   const [sort, setSort] = useState<MakerSort>("models");
   const [letter, setLetter] = useState("");
   const [makerLimit, setMakerLimit] = useState(20);
@@ -156,16 +210,288 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
     onRulesChanged();
   };
 
+  /**
+   * S1-S5: the values already stored were placed by the rules of their day, so each book's waiting values are placed
+   * again by the current rule — the same `retickDrafts` the engine save runs, 20 books a call. The progress and the
+   * result are shown in place under the button, never as a pop-up.
+   */
+  const recheckEveryBook = async () => {
+    if (replace.busy) return;
+    let last: ReplaceRun = { books: 0, changed: 0, left: 0, failures: [], batches: 0 };
+    setReplace({ busy: true, text: "Re-checking the books…" });
+    try {
+      const run = await replaceEveryBook(
+        (after) => replaceAllDrafts(token, after),
+        (progress) => {
+          last = progress;
+          setReplace({ busy: true, text: progressText(progress) });
+        },
+      );
+      setReplace({ busy: false, text: run.left > 0 ? progressText(run) : doneText(run) });
+      setRefreshKey((k) => k + 1);
+      onRulesChanged();
+    } catch (e: unknown) {
+      setReplace({ busy: false, text: failedText(last, e) });
+    }
+  };
+
+  /**
+   * Step 3 - the decide step (G1 + G7). The switch and the dry run are read from the server; the dry run is the same
+   * question the write path asks, counted only, so it never writes and never pays for a second read. The walk takes
+   * the waiting values in batches (like "Re-check every book's cars") and shows its progress in place.
+   */
+  const refreshDecide = async (): Promise<boolean | null> => {
+    try {
+      const [settings, runs] = await Promise.all([
+        getDecideSettings(token),
+        getDecideRuns(token).catch(() => ({ runs: [] as DecideRunRow[] })),
+      ]);
+      setDecide((d) => ({ ...d, loaded: true, on: settings.auto_approve, runs: runs.runs ?? [] }));
+      return settings.auto_approve;
+    } catch {
+      setDecide((d) => ({ ...d, loaded: true }));
+      return null;
+    }
+  };
+
+  const countDryRun = async () => {
+    if (decide.busy) return;
+    setDecide((d) => ({ ...d, busy: true, text: "Counting the waiting values…" }));
+    try {
+      // The server counts about 6,000 values per call; carry on from where it stopped until every value is counted,
+      // adding the parts up, so the panel always shows the whole library (R3-05).
+      let total: DecideDryRun | null = null;
+      let after: string | null = null;
+      for (let call = 0; call < 20; call += 1) {
+        const part: DecideDryRun = await getDecideDryRun(token, null, after);
+        const prev = total as DecideDryRun | null;
+        const byCode: Record<string, number> = { ...(prev?.byCode ?? {}) };
+        for (const [code, n] of Object.entries(part.byCode ?? {})) byCode[code] = (byCode[code] ?? 0) + n;
+        total = {
+          ...part,
+          rows: (prev?.rows ?? 0) + part.rows,
+          approved: (prev?.approved ?? 0) + part.approved,
+          secondBook: (prev?.secondBook ?? 0) + part.secondBook,
+          catalogue: (prev?.catalogue ?? 0) + part.catalogue,
+          secondReadApproved: (prev?.secondReadApproved ?? 0) + part.secondReadApproved,
+          needsSecondRead: (prev?.needsSecondRead ?? 0) + part.needsSecondRead,
+          // The pages behind those reads are counted per call; adding them up can only overstate the estimate, never
+          // understate it, which is the safe way round for a cost shown to a person.
+          pagesNeedingRead: (prev?.pagesNeedingRead ?? 0) + part.pagesNeedingRead,
+          estimatedCostUsd: (prev?.estimatedCostUsd ?? 0) + part.estimatedCostUsd,
+          maxBatchMs: Math.max(prev?.maxBatchMs ?? 0, part.maxBatchMs ?? 0),
+          waiting: (prev?.waiting ?? 0) + part.waiting,
+          // Step 5c item 1: set-aside values are decided, not waiting, and are counted on their own line.
+          setAside: (prev?.setAside ?? 0) + (part.setAside ?? 0),
+          setAsideOlderEdition: (prev?.setAsideOlderEdition ?? 0) + (part.setAsideOlderEdition ?? 0),
+          setAsideDuplicate: (prev?.setAsideDuplicate ?? 0) + (part.setAsideDuplicate ?? 0),
+          byCode,
+        };
+        const shown: DecideDryRun = total;
+        setDecide((d) => ({
+          ...d,
+          dry: shown,
+          text: shown.complete ? "" : `Counting… ${shown.rows.toLocaleString("en-US")} done, ${shown.rowsLeft.toLocaleString("en-US")} to go.`,
+        }));
+        if (part.complete || !part.after || part.after === after || part.rows === 0) break;
+        after = part.after;
+      }
+      const dry = total;
+      setDecide((d) => ({
+        ...d,
+        dry,
+        busy: false,
+        text: !dry || dry.complete ? "" : `Counted ${dry.rows} waiting values so far; ${dry.rowsLeft} still to count.`,
+      }));
+      // Step 6 item 3: the finished count is saved, so the health card can name the top reasons without counting
+      // again (a full count takes seconds on live; the card must answer at once).
+      if (dry?.complete && dry.rows > 0) {
+        await saveDecideCount(token, {
+          rows: dry.rows,
+          would_approve: dry.approved,
+          waiting: dry.waiting,
+          set_aside: dry.setAside,
+          by_code: dry.byCode,
+        }).catch(() => undefined);
+        setRefreshKey((k) => k + 1);
+      }
+    } catch (e: unknown) {
+      setDecide((d) => ({ ...d, busy: false, text: e instanceof Error ? e.message : "The count could not be made." }));
+    }
+  };
+
+  const toggleDecide = async () => {
+    if (decide.busy || !decide.loaded) return;
+    const next = !decide.on;
+    setDecide((d) => ({ ...d, busy: true, text: next ? "Turning Roam's rule on…" : "Turning Roam's rule off…" }));
+    try {
+      const answer = await setDecideSettings(token, next);
+      setDecide((d) => ({ ...d, busy: false, on: answer.auto_approve, text: answer.message ?? "" }));
+    } catch (e: unknown) {
+      setDecide((d) => ({ ...d, busy: false, text: e instanceof Error ? e.message : "The switch could not be saved." }));
+    }
+  };
+
+  // R3-06: the walk decides a few books per call (3) and the screen leaves the database alone for a few seconds
+  // between calls, so the small instance is never handed back-to-back batches again.
+  const WALK_PAUSE_MS = 4_000;
+
+  const runEverythingWaiting = async () => {
+    if (decide.busy) return;
+    let approved = 0;
+    let waited = 0;
+    let setAside = 0;
+    let books = 0;
+    let left = 0;
+    let needed = 0;
+    let done = false;
+    let cursor: string | null = null;
+    // One run for the whole walk, so its undo button undoes all of it.
+    let runId: string | null = null;
+    let guard = 0;
+    setDecide((d) => ({ ...d, busy: true, text: "Roam is deciding the waiting values…" }));
+    try {
+      while (!done && guard < 2000) {
+        guard += 1;
+        const answer = await runDecideBatch(token, cursor, runId);
+        runId = answer.run_id ?? runId;
+        if (answer.skipped) {
+          // Another decide (the worker or a second tab) holds the lock. Nothing was written; wait and ask again.
+          setDecide((d) => ({ ...d, text: "Another decide is running; waiting a few seconds…" }));
+          await new Promise((r) => setTimeout(r, WALK_PAUSE_MS));
+          continue;
+        }
+        books += answer.books_done ?? 0;
+        approved += answer.approved ?? 0;
+        waited += answer.waited ?? 0;
+        setAside += answer.set_aside ?? 0;
+        needed += answer.second_reads_needed ?? 0;
+        left = answer.books_left ?? left;
+        cursor = answer.next_after ?? null;
+        done = answer.done === true || !cursor || left === 0 || (answer.books_done ?? 0) === 0;
+        setDecide((d) => ({
+          ...d,
+          text: `Decided ${books} book${books === 1 ? "" : "s"}: Roam approved ${approved} value${approved === 1 ? "" : "s"} by itself; ${waited} wait for a person` +
+            (setAside ? `; ${setAside} set aside (an older edition, or the same lamp printed twice — not waiting)` : "") +
+            `; ${left} book${left === 1 ? "" : "s"} still to go.`,
+        }));
+        if (!done) await new Promise((r) => setTimeout(r, WALK_PAUSE_MS));
+      }
+      setDecide((d) => ({
+        ...d,
+        busy: false,
+        text: done
+          ? `Decided ${books} book${books === 1 ? "" : "s"}: Roam approved ${approved} value${approved === 1 ? "" : "s"} by itself. ${waited} wait for a person` +
+            (setAside ? `; ${setAside} set aside (an older edition, or the same lamp printed twice — not waiting)` : "") +
+            `; ${needed} need a second read and the worker will read them. Every waiting book has been decided.`
+          : `Roam approved ${approved} so far; ${left} book${left === 1 ? "" : "s"} still to go. Press the button again to carry on.`,
+      }));
+      await refreshDecide();
+      setRefreshKey((k) => k + 1);
+      onRulesChanged();
+    } catch (e: unknown) {
+      setDecide((d) => ({ ...d, busy: false, text: e instanceof Error ? e.message : "The walk stopped." }));
+    }
+  };
+
+  /**
+   * Step 4e: "Do the second reads". It walks the books that still hold a value waiting for a second read, a few books
+   * a call, the same way the walk does: one run for the whole press (so its Undo undoes all of it), the progress in
+   * place, and the server stops by itself when the reader's budget is used up (and says so).
+   */
+  const runSecondReads = async () => {
+    if (decide.busy) return;
+    let runId: string | null = null;
+    let cursor: string | null = null;
+    let done = false;
+    let guard = 0;
+    let approved = 0;
+    let pages = 0;
+    let left = 0;
+    let needed = 0;
+    let stopText = "";
+    setDecide((d) => ({ ...d, busy: true, text: "Roam is reading the pages that need a second read…" }));
+    try {
+      while (!done && guard < 2000) {
+        guard += 1;
+        const answer = await runSecondReadBatch(token, cursor, runId);
+        runId = answer.run_id ?? runId;
+        if (answer.skipped) {
+          setDecide((d) => ({ ...d, text: "Another decide is running; waiting a few seconds…" }));
+          await new Promise((r) => setTimeout(r, WALK_PAUSE_MS));
+          continue;
+        }
+        approved += answer.approved ?? 0;
+        pages += answer.pages_read ?? 0;
+        left = answer.books_left ?? left;
+        needed += answer.second_reads_needed ?? 0;
+        cursor = answer.next_after ?? cursor;
+        done = answer.done === true;
+        if (answer.stopped === "budget") stopText = answer.message ?? "Roam stopped: the budget is used up.";
+        setDecide((d) => ({
+          ...d,
+          text: `Read ${pages} page${pages === 1 ? "" : "s"}: Roam approved ${approved} value${approved === 1 ? "" : "s"} by the second read` +
+            (left ? `; ${left} book${left === 1 ? "" : "s"} still to go.` : "."),
+        }));
+        if (!done) await new Promise((r) => setTimeout(r, 1_000));
+      }
+      setDecide((d) => ({
+        ...d,
+        busy: false,
+        text: stopText ||
+          (done && pages === 0
+            ? "Nothing is waiting for a second read. Roam records a book's second reads while it decides the book, so press \"Run on everything waiting\" first if this looks empty."
+            : `Read ${pages} page${pages === 1 ? "" : "s"}: Roam approved ${approved} value${approved === 1 ? "" : "s"} by the second read.` +
+              (left ? ` ${left} book${left === 1 ? "" : "s"} still to go — press the button again to carry on.` : " Every value that needed a second read has one now.")),
+      }));
+      await refreshDecide();
+      setRefreshKey((k) => k + 1);
+      onRulesChanged();
+    } catch (e: unknown) {
+      setDecide((d) => ({ ...d, busy: false, text: e instanceof Error ? e.message : "The second reads stopped." }));
+    }
+  };
+
+  const undoRun = async (runId: string) => {
+    if (decide.busy) return;
+    setDecide((d) => ({ ...d, busy: true, text: "Putting the old values back…" }));
+    try {
+      const answer = await undoDecideRun(token, runId);
+      setDecide((d) => ({ ...d, busy: false, text: answer.message ?? "Undone." }));
+      await refreshDecide();
+      setRefreshKey((k) => k + 1);
+      onRulesChanged();
+    } catch (e: unknown) {
+      setDecide((d) => ({ ...d, busy: false, text: e instanceof Error ? e.message : "The undo did not work." }));
+    }
+  };
+
+  // Once, when the panel can be used: read the switch, then count what the rule would approve today.
+  useEffect(() => {
+    if (!canApprove) return;
+    let live = true;
+    void (async () => {
+      const on = await refreshDecide();
+      if (!live || on == null) return;
+      await countDryRun();
+    })();
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canApprove, token]);
+
   const shelf = useMemo(() => groupLibrary(withManual), [withManual]);
   const allModels = useMemo(() => shelf.flatMap((mk) => mk.models), [shelf]);
   const allDocs = useMemo(() => allModels.flatMap((m) => m.docs.map((d) => ({ m, d }))), [allModels]);
   const counts = useMemo(() => statusCounts(allDocs.map(({ d }) => d)), [allDocs]);
+  // R9-4: how many books the server's health view flags ("Has problems 12").
+  const problems = useMemo(() => problemCount(allDocs.map(({ d }) => d)), [allDocs]);
   const searchModels = useMemo(() => groupLibrary(searchRows).flatMap((mk) => mk.models), [searchRows]);
 
-  const docShown = (d: LibDoc) => (status === "all" || d.status === status) && (kind === "all" || d.docType === kind);
-  const continueRow = [...allDocs.filter(({ d }) => d.status === "waiting_check"), ...allDocs.filter(({ d }) => d.status === "reading")]
-    .filter(({ d }) => kind === "all" || d.docType === kind)
-    .slice(0, 2);
+  const docShown = (d: LibDoc) => docMatches(d, { status, kind, problemsOnly });
+  /** R9-4: the status list is also the screen for "Has problems" on its own, with no status chosen. */
+  const showingList = status !== "all" || problemsOnly;
   const reading = allDocs.find(({ d }) => d.status === "reading");
 
   const totals = library?.totals;
@@ -194,9 +520,14 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
         token={token}
         catalog={catalog}
         preset={upload && upload !== "free" ? upload : null}
-        onClose={() => setUpload(null)}
+        stuck={readd}
+        onClose={() => {
+          setUpload(null);
+          setReadd(null);
+        }}
         onDone={(count) => {
           setUpload(null);
+          setReadd(null);
           setAdded(count);
           changed();
         }}
@@ -238,6 +569,13 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
   );
 
   const makeOfRef = (ref: ModelRef) => ref.name.split(" ")[0] || "";
+  /** The decide panel's small derived text: the wait reasons in plain words, and the runs that can be undone. */
+  const decideReasonsText = decide.dry
+    ? Object.entries(decide.dry.byCode).sort((a, b) => b[1] - a[1]).map(([code, n]) => `${n} ${decideReasonLabel(code)}`).join(", ")
+    : "";
+  // Step 5c item 1: set-aside values are decided, counted on their own line, never in "wait".
+  const setAsideCountText = decide.dry ? setAsideLine(decide.dry.setAsideOlderEdition, decide.dry.setAsideDuplicate) : null;
+  const runsUndo = decide.runs.filter((run) => run.approved > 0 && !run.undone_at).slice(0, 5);
 
   if (view.kind === "check") {
     return (
@@ -270,7 +608,7 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
           canEdit={canEdit}
           refreshKey={refreshKey}
           onLibrary={() => setView({ kind: "list" })}
-          onOpenModel={(model) => setView({ kind: "model", model })}
+          onOpenModel={(model) => setView({ kind: "model", model, back: view })}
           onOpenCheck={(manualId, model) => setView({ kind: "check", model, manualId, back: view })}
           onUpload={(platformId, name) => setUpload(platformId ? { platformId, name } : "free")}
         />
@@ -293,9 +631,10 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
           onBack={() => setView({ kind: "list" })}
           onMaker={(make) => setView({ kind: "maker", make: make || makeOfRef(view.model) })}
           onOpenCheck={(manualId) => setView({ kind: "check", model: view.model, manualId, back: view })}
-          onOpenDoc={(docKey) => setView({ kind: "doc", model: view.model, docKey })}
+          onOpenDoc={(docKey) => setView({ kind: "doc", model: view.model, docKey, back: view })}
           onUpload={(platformId, name) => setUpload({ platformId, name })}
           onChanged={changed}
+          bookCarsCheck={view.bookCars ?? null}
         />
         {dialog}
       </>
@@ -312,7 +651,7 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
           canEdit={canEdit}
           canApprove={canApprove}
           refreshKey={refreshKey}
-          onBack={() => setView({ kind: "model", model: view.model })}
+          onBack={() => setView(upOf(view) ?? { kind: "list" })}
           onOpenCheck={(manualId) => setView({ kind: "check", model: view.model, manualId, back: view })}
           onUpload={(platformId, name) => setUpload({ platformId, name })}
           onChanged={changed}
@@ -337,6 +676,16 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
           <KindChip docType={d.docType} />
           <CountryChip market={d.market} />
           <StatusChip status={d.status} />
+          {d.hasProblems ? (
+            <span
+              className="inline-flex min-h-[28px] items-center gap-1 rounded-full bg-[#ffe4e6] px-3 text-[12px] font-bold text-[#be123c]"
+              data-testid="mlib-doc-problems"
+              title="Problems Roam found by checking this book against the car catalogue"
+            >
+              <LIcon name="report_problem" className="text-[15px]" />
+              {d.problemCount} problem{d.problemCount === 1 ? "" : "s"}
+            </span>
+          ) : null}
         </div>
         <h4 className={`${HEAD} text-[19px] font-bold`}>{d.title}</h4>
         <ul className={`space-y-1 text-[13px] ${SOFT}`}>
@@ -348,20 +697,48 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
           </li>
           {d.uploadedAt ? <li>Uploaded {dateText(d.uploadedAt)}</li> : null}
         </ul>
-        {d.status === "waiting_check" ? (
+        {d.status === "reading" && d.stuck ? (
+          <p className="rounded-2xl bg-[#fff3d6] p-3 text-[13px] font-medium text-[#b45309]" role="alert">
+            <LIcon name="error" className="mr-1 align-middle text-[16px]" />
+            Upload didn't finish — add the file again.
+          </p>
+        ) : d.status === "waiting_check" && d.docType !== "navigation" ? (
           <p className="rounded-2xl bg-[#fff3d6] p-3 text-[13px] font-medium text-[#b45309]">
             <LIcon name="auto_awesome" className="mr-1 align-middle text-[16px]" />
             Roam has read it. Check the numbers against the pages, then approve.
           </p>
+        ) : d.docType === "navigation" ? (
+          <p className="rounded-2xl bg-[#f1f5f9] p-3 text-[13px] font-medium text-[#475569]">
+            <LIcon name="explore" className="mr-1 align-middle text-[16px]" />
+            A navigation manual: it holds no maintenance values, so there is nothing to check and no car uses it.
+          </p>
         ) : null}
         <div className="flex flex-wrap gap-2 pt-1">
-          {d.status === "waiting_check" ? (
+          {d.status === "waiting_check" && d.docType !== "navigation" ? (
             <button type="button" className={BTN_MAIN} onClick={() => openCheck(m, d, listView)}>
               {d.docType === "owners_manual" ? "Check specs" : "Check numbers"}
               <LIcon name="arrow_forward" className="text-[18px]" />
             </button>
+          ) : d.status === "reading" && d.stuck ? (
+            <>
+              <button
+                type="button"
+                className={BTN_MAIN}
+                onClick={() => {
+                  setReadd({ title: d.title, sha256: d.copies[0]?.manual.file_sha256 ?? null });
+                  setUpload("free");
+                }}
+                data-testid="mlib-add-file-again"
+              >
+                <LIcon name="upload" className="text-[18px]" />
+                Add the file again
+              </button>
+              <button type="button" className={BTN_GLASS} onClick={() => setView({ kind: "doc", model: modelRefOf(m), docKey: d.key, back: listView })}>
+                See progress
+              </button>
+            </>
           ) : d.status === "reading" ? (
-            <button type="button" className={BTN_GLASS} onClick={() => setView({ kind: "doc", model: modelRefOf(m), docKey: d.key })}>
+            <button type="button" className={BTN_GLASS} onClick={() => setView({ kind: "doc", model: modelRefOf(m), docKey: d.key, back: listView })}>
               See progress
             </button>
           ) : d.status === "checked" ? (
@@ -379,9 +756,9 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
   );
 
   const STATUS_TITLE: Record<Exclude<StatusFilter, "all">, [string, string]> = {
-    waiting_check: ["Waiting for you", "Roam has read these documents. Check the numbers against the pages, then approve."],
-    reading: ["Being read", "Roam is reading these documents now. You can leave the page; it carries on."],
-    checked: ["Checked", "Every car of these models uses their numbers."],
+    waiting_check: ["Waiting for you", "Roam has read these documents. Check the numbers against the pages, then approve. A value set aside (an older edition, or the same lamp printed twice) does not wait for you."],
+    reading: ["Being read", "Roam is reading these documents now. You can leave the page; it carries on. A file whose upload didn't finish says so, with a button to add it again."],
+    checked: ["Checked", "Roam has decided every value: the cars use the figures, and a value an older edition gave is kept in the book as evidence."],
   };
 
   return (
@@ -446,7 +823,7 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
               <p className={`${HEAD} text-[16px] font-extrabold`}>
                 {allModels.length} model{allModels.length === 1 ? "" : "s"} <span className={`text-[13px] font-semibold ${SOFT}`}>with a document</span>
               </p>
-              <p className={`truncate text-[12px] ${SOFT}`}>{allModels.map((m) => `${m.make} ${m.model}`).join(", ") || "None yet"}</p>
+              <p className={`truncate text-[12px] ${SOFT}`}>{allModels.map((m) => sectionTitle(m, allModels)).join(", ") || "None yet"}</p>
             </div>
           </div>
           <button type="button" className="flex min-h-[44px] min-w-0 items-center gap-3 rounded-2xl bg-[#faf5ff] p-3 text-left hover:bg-[#f3ecff]" onClick={() => setStatus("reading")}>
@@ -483,6 +860,177 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
         </div>
       </section>
 
+      {/* Step 6 item 3: ONE health card, above Roam's rule. Green when nothing needs the owner; otherwise one line per
+          problem, each with a button that opens the place to fix it. Every number comes from mm_health. */}
+      <ManualsHealthCard
+        token={token}
+        refreshKey={refreshKey}
+        canApprove={canApprove}
+        decideOn={decide.on}
+        onShowWaiting={() => {
+          setStatus("waiting_check");
+          setView({ kind: "list" });
+        }}
+        onShowReading={() => {
+          setStatus("reading");
+          setView({ kind: "list" });
+        }}
+        onRunEverything={() => void runEverythingWaiting()}
+        onOpenBook={(manualId) => {
+          const hit = allDocs.find(({ d }) => d.copies.some((c) => c.manual.id === manualId));
+          if (hit) setView({ kind: "doc", model: modelRefOf(hit.m), docKey: hit.d.key, back: listView });
+          else setStatus("reading");
+        }}
+        onShowStalled={() => {
+          document.querySelector('[data-testid="mlib-stalled-cars"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
+        onSeeRule={() => {
+          document.querySelector('[data-testid="mm-decide-panel"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
+      />
+
+      {/* Step 3: Roam's own rule - the switch, what it would approve, the walk and the undo. No pop-ups. */}
+      {canApprove ? (
+        <section className={`${GLASS_SOFT} space-y-4 p-5`} data-testid="mm-decide-panel">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className={`${HEAD} flex items-center gap-2 text-[18px] font-bold`}>
+                <LIcon name="auto_awesome" className="text-[20px] text-[#6d4aff]" fill />
+                Roam&apos;s rule
+              </p>
+              <p className={`mt-1 max-w-2xl text-[13px] ${SOFT}`}>
+                The maker&apos;s book is the truth. Roam puts a waiting value live by itself when another book prints the
+                same figure for the same car, the catalogue already holds it, or a second reader reads the same page the
+                same way. Roam&apos;s own normal range never overrules the book: it only points a person at an unusual
+                figure. Everything else stays on the check screen with its reason.
+              </p>
+            </div>
+            <button
+              type="button"
+              className={`${decide.on ? BTN_MAIN : BTN_GLASS} min-h-[44px]`}
+              aria-pressed={decide.on}
+              disabled={decide.busy || !decide.loaded}
+              onClick={() => void toggleDecide()}
+              data-testid="mm-decide-switch"
+            >
+              <LIcon name={decide.on ? "toggle_on" : "toggle_off"} className="text-[20px]" />
+              {decide.on ? "On — Roam may approve proved values" : "Off — every value waits for a person"}
+            </button>
+          </div>
+
+          {decide.dry ? (
+            <div className="rounded-2xl bg-[#f6f2ff] px-4 py-3 text-[14px] text-[#484556]" data-testid="mm-decide-dry-run">
+              <p>
+                Roam would approve{" "}
+                <b className="text-[#5427e6]">{decide.dry.approved.toLocaleString("en-US")}</b> value
+                {decide.dry.approved === 1 ? "" : "s"} (second book {decide.dry.secondBook.toLocaleString("en-US")},
+                catalogue {decide.dry.catalogue.toLocaleString("en-US")}, second read{" "}
+                {decide.dry.secondReadApproved.toLocaleString("en-US")});{" "}
+                <b>{decide.dry.waiting.toLocaleString("en-US")}</b> wait
+                {decideReasonsText ? ` — ${decideReasonsText}` : ""};{" "}
+                <b>{decide.dry.needsSecondRead.toLocaleString("en-US")}</b> need a second read
+                {decide.dry.pagesNeedingRead
+                  ? ` (${decide.dry.pagesNeedingRead.toLocaleString("en-US")} page${decide.dry.pagesNeedingRead === 1 ? "" : "s"}, about $${decide.dry.estimatedCostUsd.toFixed(2)})`
+                  : ""}
+                .
+              </p>
+              {/* Step 5c item 1: set aside is not waiting. Its own line, in plain words; the book screen names both books. */}
+              {setAsideCountText ? (
+                <p className="mt-1" data-testid="mm-decide-set-aside">{setAsideCountText}</p>
+              ) : null}
+              <p className={`mt-1 text-[12px] ${SOFT}`}>
+                Counted on {decide.dry.rows.toLocaleString("en-US")} value
+                {decide.dry.rows === 1 ? "" : "s"}
+                {decide.dry.complete ? "" : ` — ${decide.dry.rowsLeft.toLocaleString("en-US")} still to count`}. The dry
+                run writes nothing and pays for no second read.
+                {decide.dry.maxBatchMs
+                  ? ` Slowest batch ${(decide.dry.maxBatchMs / 1000).toFixed(1)} s (must stay under 20 s).`
+                  : ""}
+              </p>
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className={`${BTN_GLASS} min-h-[44px]`}
+              disabled={decide.busy}
+              onClick={() => void countDryRun()}
+              data-testid="mm-decide-count"
+            >
+              <LIcon name="calculate" className="text-[18px]" />
+              {decide.dry ? "Count again" : "See what Roam would approve"}
+            </button>
+            {decide.on ? (
+              <button
+                type="button"
+                className={`${BTN_MAIN} min-h-[44px]`}
+                disabled={decide.busy}
+                onClick={() => void runEverythingWaiting()}
+                data-testid="mm-decide-run-everything"
+              >
+                <LIcon name="play_arrow" className="text-[18px]" />
+                Run on everything waiting
+              </button>
+            ) : null}
+            {decide.on ? (
+              <button
+                type="button"
+                className={`${BTN_GLASS} min-h-[44px]`}
+                disabled={decide.busy}
+                onClick={() => void runSecondReads()}
+                data-testid="mm-decide-second-reads"
+                title="Read the pages whose values only one book prints, with the other reader. Same guards, one run, one Undo."
+              >
+                <LIcon name="menu_book" className="text-[18px]" />
+                Do the second reads
+              </button>
+            ) : null}
+          </div>
+
+          {decide.text ? (
+            <p
+              role="status"
+              aria-live="polite"
+              className="rounded-2xl bg-[#fff3d6] px-4 py-3 text-[13px] text-[#b45309]"
+              data-testid="mm-decide-progress"
+            >
+              {decide.text}
+            </p>
+          ) : null}
+
+          {runsUndo.length ? (
+            <div className="space-y-2" data-testid="mm-decide-runs">
+              <p className={`text-[11px] font-bold uppercase tracking-wider ${SOFT}`}>Rule approvals from a run</p>
+              <ul className="space-y-2">
+                {runsUndo.map((run) => (
+                  <li
+                    key={run.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#ffffff]/80 px-4 py-3 text-[13px]"
+                  >
+                    <span>
+                      <b>{decideRunName(run)}</b> · {run.approved} approved · {run.waited} wait
+                      {run.set_aside ? ` · ${run.set_aside} set aside (not waiting)` : ""}
+                      {run.stopped ? ` · stopped: ${run.stopped}` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      className={`${BTN_GLASS} min-h-[44px]`}
+                      disabled={decide.busy}
+                      onClick={() => void undoRun(run.id)}
+                      data-testid="mm-decide-undo"
+                    >
+                      <LIcon name="undo" className="text-[18px]" />
+                      Undo Roam&apos;s approvals from this run
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
       {/* A car the worker could not match to its books after 5 tries (BU-ENG-16): shown here, on the library. */}
       {(library?.stalled_cars?.length ?? 0) > 0 ? (
         <section className="rounded-2xl border border-[#fecaca] bg-[#fef2f2] p-4" data-testid="mlib-stalled-cars">
@@ -502,39 +1050,6 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
           <p className={`mt-2 text-[12px] ${SOFT}`}>
             Roam tries again as soon as the car is edited in the catalogue. Nothing on the books changed.
           </p>
-        </section>
-      ) : null}
-
-      {/* Continue where you left off */}
-      {continueRow.length && status === "all" && !query ? (
-        <section className="space-y-4" data-testid="mlib-continue">
-          <h2 className={`${HEAD} flex items-center gap-2 text-[22px] font-bold`}>
-            <span className="h-2.5 w-2.5 rounded-full bg-[#ffb020]" />
-            Continue where you left off
-          </h2>
-          <div className="grid gap-5 lg:grid-cols-2">
-            {continueRow.map(({ m, d }) => (
-              <div key={d.key} className={`${GLASS_SOFT} flex items-center gap-4 p-4`}>
-                <BookCover {...coverOf(m, d)} width={64} />
-                <div className="min-w-0 flex-1">
-                  <p className={`${HEAD} truncate text-[17px] font-bold`}>{d.title}</p>
-                  <div className="mt-1.5">
-                    <StatusChip status={d.status} />
-                  </div>
-                </div>
-                {d.status === "waiting_check" ? (
-                  <button type="button" className={BTN_MAIN} onClick={() => openCheck(m, d, listView)}>
-                    {d.docType === "owners_manual" ? "Check specs" : "Check numbers"}
-                    <LIcon name="arrow_forward" className="text-[18px]" />
-                  </button>
-                ) : (
-                  <button type="button" className={BTN_GLASS} onClick={() => setView({ kind: "doc", model: modelRefOf(m), docKey: d.key })}>
-                    See progress
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
         </section>
       ) : null}
 
@@ -582,22 +1097,46 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
               <button
                 key={k}
                 type="button"
-                aria-pressed={status === k}
+                aria-pressed={!checkAll && status === k}
                 className={`min-h-[40px] rounded-full px-4 text-[13px] font-semibold transition ${
-                  status === k ? "bg-gradient-to-r from-[#6d4aff] to-[#8127cf] text-[#ffffff] shadow-[0_6px_16px_-4px_rgba(109,74,255,0.5)]" : "bg-[#ffffff]/80 text-[#484556] hover:bg-[#ffffff]"
+                  !checkAll && status === k ? "bg-gradient-to-r from-[#6d4aff] to-[#8127cf] text-[#ffffff] shadow-[0_6px_16px_-4px_rgba(109,74,255,0.5)]" : "bg-[#ffffff]/80 text-[#484556] hover:bg-[#ffffff]"
                 }`}
-                onClick={() => setStatus(k)}
+                onClick={() => {
+                  setStatus(k);
+                  setCheckAll(false);
+                }}
               >
                 {label}
                 {n != null ? ` ${n}` : ""}
               </button>
             ))}
+            {/* R9-4: what Roam found when it checked every book against the car catalogue. */}
+            <button
+              type="button"
+              aria-pressed={!checkAll && problemsOnly}
+              data-testid="mm-has-problems-filter"
+              title="Books with a value on a car the book does not cover, or a word Roam has no word for"
+              className={`flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition ${
+                !checkAll && problemsOnly
+                  ? "bg-gradient-to-r from-[#e11d48] to-[#f97316] text-[#ffffff] shadow-[0_6px_16px_-4px_rgba(225,29,72,0.5)]"
+                  : "bg-[#ffffff]/80 text-[#484556] hover:bg-[#ffffff]"
+              }`}
+              onClick={() => {
+                setProblemsOnly((on) => !on);
+                setCheckAll(false);
+              }}
+            >
+              <LIcon name="report_problem" className="text-[18px]" />
+              Has problems{problems ? ` ${problems}` : ""}
+            </button>
           </div>
           {canEdit ? (
-            <button type="button" className={BTN_MAIN} onClick={() => setUpload("free")}>
-              <LIcon name="add" className="text-[18px]" />
-              Add a document
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={BTN_MAIN} onClick={() => setUpload("free")}>
+                <LIcon name="add" className="text-[18px]" />
+                Add a document
+              </button>
+            </div>
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -607,20 +1146,53 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
                 ["all", "All kinds"],
                 ["owners_manual", "Owner's manuals"],
                 ["schedule", "Maintenance notes"],
+                ["navigation", "Navigation manuals"],
               ] as Array<[KindFilter, string]>
             ).map(([k, label]) => (
               <button
                 key={k}
                 type="button"
-                aria-pressed={kind === k}
-                className={`min-h-[36px] rounded-full px-3 text-[12px] font-semibold ${kind === k ? "bg-[#ffffff] text-[#5427e6] shadow-sm" : "text-[#484556]"}`}
-                onClick={() => setKind(k)}
+                aria-pressed={!checkAll && kind === k}
+                className={`min-h-[36px] rounded-full px-3 text-[12px] font-semibold ${!checkAll && kind === k ? "bg-[#ffffff] text-[#5427e6] shadow-sm" : "text-[#484556]"}`}
+                onClick={() => {
+                  setKind(k);
+                  setCheckAll(false);
+                }}
               >
                 {label}
               </button>
             ))}
           </div>
-          {status === "all" && !query ? (
+          {canEdit ? (
+            <div className="flex items-center rounded-full bg-[#f0ebff] p-1" role="group" aria-label="Cars the books print">
+              <button
+                type="button"
+                aria-pressed={checkAll}
+                className={`flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold ${checkAll ? "bg-[#ffffff] text-[#5427e6] shadow-sm" : "text-[#484556]"}`}
+                onClick={() => setCheckAll(true)}
+                data-testid="mm-check-every-model-open"
+              >
+                <LIcon name="directions_car" className="text-[16px]" />
+                Cars the books print
+              </button>
+            </div>
+          ) : null}
+          {canEdit ? (
+            <button
+              type="button"
+              className={`flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold disabled:opacity-60 ${
+                replace.busy ? "bg-[#ffffff] text-[#5427e6] shadow-sm" : "bg-[#ffffff]/80 text-[#484556] hover:bg-[#ffffff]"
+              }`}
+              onClick={() => void recheckEveryBook()}
+              disabled={replace.busy}
+              data-testid="mm-recheck-every-book"
+              title="Place every book's stored values again by the current placement rule"
+            >
+              <LIcon name="published_with_changes" className="text-[16px]" />
+              {replace.busy ? "Re-checking…" : "Re-check every book's cars"}
+            </button>
+          ) : null}
+          {!showingList && !query && !checkAll ? (
             <label className="flex min-h-[40px] items-center gap-2 rounded-full bg-[#ffffff]/80 px-3 text-[13px] font-semibold text-[#484556]">
               <LIcon name="swap_vert" className="text-[18px] text-[#6d4aff]" />
               <select className="bg-transparent outline-none" value={sort} onChange={(e) => setSort(e.target.value as MakerSort)} aria-label="Sort makers">
@@ -633,11 +1205,26 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
         </div>
       </section>
 
+      {replace.text ? (
+        <p
+          className="rounded-2xl bg-[#f6f2ff] px-4 py-3 text-[13px] text-[#484556]"
+          role="status"
+          aria-live="polite"
+          data-testid="mm-recheck-every-book-progress"
+        >
+          {replace.text}
+        </p>
+      ) : null}
+
+      {checkAll && canEdit ? (
+        <CheckEveryModel token={token} models={allModels} onOpen={(m, check) => setView({ kind: "model", model: modelRefOf(m), bookCars: check })} />
+      ) : null}
+
       {error ? <p className="rounded-2xl bg-[#fff3d6] px-4 py-3 text-[14px] text-[#b45309]">{error}</p> : null}
       {loading ? <p className={`text-[14px] ${SOFT}`}>Loading the library…</p> : null}
 
       {/* Search: makers and models */}
-      {!loading && query ? (
+      {!loading && query && !(checkAll && canEdit) ? (
         <section className="space-y-6" data-testid="mlib-search">
           <p className={`flex items-center gap-2 text-[15px] ${SOFT}`}>
             <span className="h-2 w-2 rounded-full bg-[#6d4aff]" />
@@ -675,7 +1262,7 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
                         {m.docs.length ? <FannedStack covers={m.docs.map((d) => coverOf(m, d))} width={130} /> : <EmptyCover label={m.model} width={130} />}
                       </div>
                       <h4 className={`${HEAD} text-[17px] font-bold`}>
-                        {m.make} {m.model}
+                        {sectionTitle(m, searchModels)}
                       </h4>
                       {m.alsoSoldAs.length ? <p className={`text-[13px] ${SOFT}`}>Also sold as {m.alsoSoldAs.join(", ")}</p> : null}
                       {m.versions.length ? <p className={`text-[12px] font-semibold ${SOFT}`}>{m.versions.join(" · ")}</p> : null}
@@ -724,12 +1311,18 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
         </section>
       ) : null}
 
-      {/* Status lists: documents to act on, grouped by maker */}
-      {!loading && !query && status !== "all" ? (
+      {/* Status lists: documents to act on, grouped by maker — and R9-4's "Has problems" list */}
+      {!loading && !query && showingList && !(checkAll && canEdit) ? (
         <section className="space-y-6" data-testid="mlib-status-list">
           <div>
-            <h2 className={`${HEAD} text-[40px] font-extrabold tracking-tight`}>{STATUS_TITLE[status][0]}</h2>
-            <p className={`text-[15px] ${SOFT}`}>{STATUS_TITLE[status][1]}</p>
+            <h2 className={`${HEAD} text-[40px] font-extrabold tracking-tight`}>
+              {status !== "all" ? STATUS_TITLE[status][0] : "Books with problems"}
+            </h2>
+            <p className={`text-[15px] ${SOFT}`}>
+              {status !== "all"
+                ? STATUS_TITLE[status][1]
+                : "Checked against the car catalogue right now: a value on a car the book does not cover, or a word Roam has no word for."}
+            </p>
           </div>
           {shelf
             .map((mk) => ({ mk, rows: mk.models.flatMap((m) => m.docs.filter(docShown).map((d) => ({ m, d }))) }))
@@ -745,14 +1338,23 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
               </div>
             ))}
           {!allDocs.some(({ d }) => docShown(d)) ? (
-            <section className={`${GLASS} p-8 text-center text-[15px] ${SOFT}`}>Nothing here right now.</section>
+            <section className={`${GLASS} p-8 text-center text-[15px] ${SOFT}`}>
+              {problemsOnly && status === "all" ? "No book has a problem right now." : "Nothing here right now."}
+            </section>
           ) : null}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className={`flex items-center gap-2 text-[14px] ${SOFT}`}>
               <LIcon name="verified" className="text-[18px] text-[#6d4aff]" />
               When you approve, every car of that model uses the numbers.
             </p>
-            <button type="button" className={BTN_GLASS} onClick={() => setStatus("all")}>
+            <button
+              type="button"
+              className={BTN_GLASS}
+              onClick={() => {
+                setStatus("all");
+                setProblemsOnly(false);
+              }}
+            >
               <LIcon name="arrow_back" className="text-[18px]" />
               Back to the library
             </button>
@@ -761,7 +1363,7 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
       ) : null}
 
       {/* The whole library: every maker */}
-      {!loading && !query && status === "all" ? (
+      {!loading && !query && !showingList && !(checkAll && canEdit) ? (
         library ? (
           <section className="space-y-5" data-testid="mlib-makers">
             <AlphabetBar letters={makerLetters} active={letter} onPick={setLetter} />
@@ -797,7 +1399,7 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
                       <FannedStack covers={m.docs.map((d) => coverOf(m, d))} width={140} />
                     </div>
                     <h4 className={`${HEAD} mt-4 text-[17px] font-bold`}>
-                      {m.make} {m.model}
+                      {sectionTitle(m, mk.models)}
                     </h4>
                     {m.periods.length ? (
                       <div className="mt-3">

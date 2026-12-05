@@ -16,6 +16,5 @@ export const inventoryGapEntryPoints = {
   locationsBins: 'locations-bins',
   registerAsset: 'register-asset',
   snoozeSettings: 'snooze-settings',
-  kitCompare: 'kit-compare',
   driverReportUpdate: 'driver-report-update',
 } as const satisfies Record<string, InventoryModalId>;

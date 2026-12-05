@@ -137,7 +137,18 @@ export async function createVehicleCatalog(
     headers: edgeHeaders(accessToken, "application/json"),
     body: jsonBodyOmitNullish(payload),
   });
-  if (!res.ok) throw new Error(await parseError(res));
+  if (!res.ok) {
+    // A second Create of a car the catalogue already has answers 409 `ALREADY_IN_CATALOGUE` (BU-ENG-23): carry the
+    // code and the status so the caller can treat it as success instead of showing the owner an error (BU-ENG-24).
+    const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    const error = new Error(apiErrorBodyToString(body.error ?? body.message, `HTTP ${res.status}`)) as Error & {
+      code?: string;
+      status?: number;
+    };
+    if (typeof body.code === "string" && body.code) error.code = body.code;
+    error.status = res.status;
+    throw error;
+  }
   const data = await res.json();
   return data.item as VehicleCatalogRecord;
 }

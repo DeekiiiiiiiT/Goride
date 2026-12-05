@@ -30,6 +30,8 @@ export interface PhotoReaderDeps {
   readPump: (dataUrl: string) => Promise<{ amount: number | null; liters: number | null; odometer: number | null }>;
   readOdometer: (dataUrl: string) => Promise<number | null>;
   now: () => Date;
+  /** Clean fills approve themselves (fuel_auto_approve.ts). Optional: tests may leave it out. */
+  autoApprove?: (fill: Rec) => Promise<"approved" | "kept" | "skipped">;
 }
 
 export interface PhotoReaderRun {
@@ -38,12 +40,13 @@ export interface PhotoReaderRun {
   needsLook: number;
   retry: number;
   gone: number;
+  autoApproved: number;
 }
 
 const RETRY_MINUTES = [10, 30, 120];
 
 export async function runFuelPhotoReader(deps: PhotoReaderDeps, limit = 5): Promise<PhotoReaderRun> {
-  const out: PhotoReaderRun = { claimed: 0, read: 0, needsLook: 0, retry: 0, gone: 0 };
+  const out: PhotoReaderRun = { claimed: 0, read: 0, needsLook: 0, retry: 0, gone: 0, autoApproved: 0 };
   const due = await deps.claim(limit);
   out.claimed = due.length;
 
@@ -86,6 +89,14 @@ export async function runFuelPhotoReader(deps: PhotoReaderDeps, limit = 5): Prom
       await deps.finish(job.transaction_id, outcome, null, null);
       if (outcome === "read") out.read++;
       else out.needsLook++;
+      if (outcome === "read" && deps.autoApprove) {
+        try {
+          if ((await deps.autoApprove(next)) === "approved") out.autoApproved++;
+        } catch (e) {
+          // The fill stays Pending in the Review Queue; the owner approves it by hand.
+          console.warn("[photo-read] auto-approve failed", job.transaction_id, e instanceof Error ? e.message : e);
+        }
+      }
     } catch (e) {
       const reason = "Couldn't read the photos";
       const detail = e instanceof Error ? e.message : String(e);

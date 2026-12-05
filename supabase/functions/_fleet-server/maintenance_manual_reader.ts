@@ -21,6 +21,7 @@ import { GEMINI_TEXT_MODEL } from "./gemini_models.ts";
 import { appendManualPageText } from "./maintenance_manual_prompt.ts";
 import type { ManualReaderName } from "./maintenance_manual_settings.ts";
 import { isTypedPageText, readPageText } from "./maintenance_manual_text.ts";
+import { JsonAnswerError, readJsonAnswer } from "./manual_json_answer.ts";
 import type { ManualPageRead, ManualPageReadInput, ManualPageReader } from "./maintenance_manual_worker.ts";
 
 /** A Gemini page read may take this long. */
@@ -83,6 +84,11 @@ export type GeminiReaderDeps = {
   /** Test seams for the shared guards / call log; production leaves both out. */
   guards?: () => Promise<void>;
   log?: (entry: ProviderCallEntry) => Promise<void>;
+  /**
+   * How long one page may take. The worker keeps MANUAL_READ_TIMEOUT_MS; the decide step's second read passes more,
+   * because Gemini on a dense specs page often takes 45 s+ (4 Dec: 4 of 6 second reads cut off at 45 s and lost).
+   */
+  timeoutMs?: number;
 };
 
 /**
@@ -101,7 +107,7 @@ export function callGeminiManualPageReader(
     const base64 = Buffer.from(input.pdfBytes).toString("base64");
     const url =
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(input.model)}:generateContent`;
-    const gate = timeoutSignal(MANUAL_READ_TIMEOUT_MS);
+    const gate = timeoutSignal(deps.timeoutMs ?? MANUAL_READ_TIMEOUT_MS);
 
     try {
       const answer = await trackedProviderCall<GeminiAnswer>({
@@ -123,7 +129,13 @@ export function callGeminiManualPageReader(
                   { inlineData: { mimeType: "application/pdf", data: base64 } },
                 ],
               }],
-              generationConfig: { responseMimeType: "application/json", temperature: 0 },
+              generationConfig: {
+                responseMimeType: "application/json",
+                temperature: 0,
+                // 4 Dec: copying figures off a page needs little reasoning. Default thinking made manual reads ~20 s
+                // (often 45 s+, cut off); "low" is what the saved-page reader uses on the same model (24 s → 14 s).
+                thinkingConfig: { thinkingLevel: "low" },
+              },
             }),
           });
           if (!res.ok) {
@@ -140,7 +152,9 @@ export function callGeminiManualPageReader(
 
       const text = answer.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
       if (!text.trim()) throw new Error("The page reader answered with nothing.");
-      return JSON.parse(text) as unknown;
+      // R5-02: the same tolerant reader as the document reader — a sentence around the object is fine, two objects are
+      // a page read this caller cannot use.
+      return readJsonAnswer(text, { moreThanOneBook: false });
     } finally {
       gate.done();
     }
@@ -179,9 +193,14 @@ function answerJson(answer: DeepSeekChatAnswer): unknown {
   const text = answer.choices?.[0]?.message?.content ?? "";
   if (!text.trim()) throw new ManualReaderJsonError("The page reader answered with nothing.");
   try {
-    return JSON.parse(text) as unknown;
-  } catch {
-    throw new ManualReaderJsonError("The page reader answered with something that is not JSON.");
+    // R5-02: the one tolerant reader — a sentence before or after the object is ignored, and a second object is a bad
+    // answer worth asking again (it never silently reads the first one).
+    return readJsonAnswer(text, { moreThanOneBook: false });
+  } catch (err) {
+    if (err instanceof JsonAnswerError) {
+      throw new ManualReaderJsonError("The page reader answered with something that is not JSON.");
+    }
+    throw err;
   }
 }
 

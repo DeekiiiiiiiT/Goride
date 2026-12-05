@@ -107,6 +107,7 @@ export function LogServiceWizardChrome({
   children,
   footer,
   mobileSummary,
+  title,
 }: {
   activeStep: LogServiceWizardStep;
   vehicle: LogServiceVehicleStrip;
@@ -116,6 +117,8 @@ export function LogServiceWizardChrome({
   footer?: React.ReactNode;
   /** Phone only: the running total pinned above the footer. */
   mobileSummary?: React.ReactNode;
+  /** Header title; "Log service" unless set (e.g. "Edit service"). */
+  title?: string;
 }) {
   const odo =
     vehicle.odometerKm != null && vehicle.odometerKm > 0 ? `${vehicle.odometerKm.toLocaleString()} km` : null;
@@ -130,7 +133,7 @@ export function LogServiceWizardChrome({
             <Wrench className="w-[22px] h-[22px]" />
           </span>
           <div className="flex flex-col">
-            <h2 className={`${LT.headlineMd} leading-tight ${LS.text}`}>{LOG_SERVICE_COPY.dialogTitle}</h2>
+            <h2 className={`${LT.headlineMd} leading-tight ${LS.text}`}>{title ?? LOG_SERVICE_COPY.dialogTitle}</h2>
             <span className={`${LT.bodySm} ${LS.muted}`} data-testid="log-service-step-caption">
               <span className="sm:hidden">{LOG_SERVICE_COPY.stepCaption(activeStep, STEP_LABELS[activeStep - 1])}</span>
               <span className="hidden sm:inline">Vehicle maintenance &amp; repair ledger entry</span>

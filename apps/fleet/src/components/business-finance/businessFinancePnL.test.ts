@@ -575,3 +575,50 @@ describe('P&L golden month — payout_cash is not an expense', () => {
     expect(pnl.lines.find((l) => l.id === 'driver_commission')?.amount).toBe(-25000);
   });
 });
+
+describe('P&L — InDrive bonus credits', () => {
+  const week: BusinessFinancePeriod = {
+    preset: 'custom',
+    startYmd: '2026-11-23',
+    endYmd: '2026-11-29',
+  };
+
+  const bonus = {
+    eventType: 'wallet_bonus',
+    date: '2026-11-24',
+    netAmount: 1000,
+    grossAmount: 1000,
+    direction: 'inflow',
+    platform: 'InDrive',
+    sourceType: 'transaction',
+    sourceId: 'tx-1',
+  };
+
+  it('shows the period sum on its own income line', () => {
+    const pnl = buildPnLFromCanonicalEvents([bonus], week);
+    const line = pnl.lines.find((l) => l.id === 'indrive_bonus_credits');
+    expect(line?.label).toBe('InDrive bonus credits');
+    expect(line?.amount).toBe(1000);
+  });
+
+  it('is not fleet income: operating profit ignores it', () => {
+    const pnl = buildPnLFromCanonicalEvents([bonus], week);
+    expect(pnl.lines.find((l) => l.id === 'operating_profit')?.amount).toBe(0);
+  });
+
+  it('does not count a wallet_credit load as a bonus', () => {
+    const pnl = buildPnLFromCanonicalEvents(
+      [{ ...bonus, eventType: 'wallet_credit', netAmount: 5000, grossAmount: 5000 }],
+      week,
+    );
+    expect(pnl.lines.find((l) => l.id === 'indrive_bonus_credits')?.amount).toBe(0);
+  });
+
+  it('excludes bonuses outside the period', () => {
+    const pnl = buildPnLFromCanonicalEvents(
+      [{ ...bonus, date: '2026-11-02' }],
+      week,
+    );
+    expect(pnl.lines.find((l) => l.id === 'indrive_bonus_credits')?.amount).toBe(0);
+  });
+});

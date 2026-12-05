@@ -1,7 +1,7 @@
 /** Ported from Stitch — do not simplify layout (audit §0.4). */
 import { useIn2StockForm } from './hooks/useIn2StockForm';
 import { In2StockTable } from '../In2StockTable';
-import { InventoryPrimaryTabs } from '../InventoryPrimaryTabs';
+import { InventoryHistoryButton, InventoryPrimaryTabs, StockViewSwitch } from '../InventoryPrimaryTabs';
 import { useInventoryLive } from '../inventoryLive';
 import { useInventoryShell } from '../InventoryShellContext';
 import { chainCheckLine } from '../inventoryData';
@@ -37,6 +37,8 @@ export function In2Stock() {
 
       <InventoryPrimaryTabs variant="pill" />
 
+      <StockViewSwitch />
+
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-space-md">
       <div className="flex items-center gap-space-sm">
       <h2 className="font-headline-sm text-headline-sm text-on-surface font-semibold">Stock Inventory</h2>
@@ -59,6 +61,13 @@ export function In2Stock() {
       <span aria-hidden="true" className="material-symbols-outlined absolute right-2.5 top-2.5 text-[16px] text-secondary pointer-events-none">arrow_drop_down</span>
       </div>
 
+      <InventoryHistoryButton />
+      {!shell.readOnly ? (
+      <button type="button" onClick={() => shell.openGap('item-editor', { itemId: null })} className="h-9 px-space-md bg-surface-container-lowest text-on-surface rounded font-body-sm text-body-sm font-semibold flex items-center gap-space-xs hover:bg-surface-container transition-colors shadow-sm" data-testid="stock-add-item">
+      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">add_box</span>
+      <span>Add item</span>
+      </button>
+      ) : null}
       {!shell.readOnly ? (
       <div className="relative group">
       <button type="button" onClick={() => shell.openModal('receive')} className="h-9 px-space-md bg-primary text-on-primary rounded font-body-sm text-body-sm font-semibold flex items-center gap-space-xs hover:bg-surface-tint transition-colors shadow-sm">

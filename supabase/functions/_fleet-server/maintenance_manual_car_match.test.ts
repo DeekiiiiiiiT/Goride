@@ -9,6 +9,8 @@ import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import {
   planCarMatch,
+  repointMergedValueLinks,
+  resolveMergedCarId,
   runCarMatchQueue,
   toSetAsideKind,
   writeApprovedValues,
@@ -16,6 +18,14 @@ import {
   type MatchSpec,
 } from "./maintenance_manual_car_match.ts";
 import type { SpecVersion } from "./maintenance_manual_specs_prompt.ts";
+import {
+  engineTypeProofs,
+  fuelToEngineType,
+  marketProofs,
+  planMissingBuilds,
+  type BookFacts,
+  type ProofCar,
+} from "./maintenance_manual_cars.ts";
 
 const car = (id: string, market: string, engineCode = "3ZR-FAE"): SpecVersion => ({
   id,
@@ -82,6 +92,28 @@ Deno.test("approved values are written to the new car, once", () => {
   assertEquals(planCarMatch([{ ...approved, version_ids: ["us1", "us2"] }], [car("us1", "US"), car("us2", "US")], US_BOOK, "us2").write, []);
 });
 
+Deno.test("R5-07: an approved option figure ('with rear heater') reaches a car added after it was approved", () => {
+  const n04c = (id: string): SpecVersion => ({ ...car(id, "JP", "N04C"), label: `Dyna N04C ${id}`, engineType: "Diesel" });
+  const book = { engineCodes: ["N04C"], market: "JP", marketGate: true };
+  const coolant = (id: string, value: string, appliesTo: string) =>
+    spec(id, {
+      key: "coolant_capacity_l",
+      value: { value, unit: "L" },
+      applies_to: appliesTo,
+      status: "active",
+      set_aside_kind: null,
+      reject_reason: null,
+      version_ids: ["old"],
+    });
+  const plan = planCarMatch(
+    [coolant("with", "15.2", "N04C, with rear heater"), coolant("without", "14.2", "N04C, without rear heater")],
+    [n04c("old"), n04c("new")],
+    book,
+    "new",
+  );
+  assertEquals(plan.write.map((s) => s.id).sort(), ["with", "without"]);
+});
+
 Deno.test("a book with waiting values places them again", () => {
   const plan = planCarMatch([spec("w", { status: "draft", set_aside_kind: null })], [car("us1", "US")], US_BOOK, "us1");
   assertEquals(plan.retick, true);
@@ -94,6 +126,30 @@ Deno.test("the set-aside type the screen sends is checked", () => {
   assertEquals(toSetAsideKind(undefined), "other");
 });
 
+Deno.test("step 5c: a car a newer edition decides for is never written, never offered and never retried", async () => {
+  // The decide step keeps those cars on the row as evidence (newer_edition_car_ids) and never writes them.
+  const approved = spec("oil", { status: "active", set_aside_kind: null, version_ids: ["us1"], newer_edition_car_ids: ["us2"] });
+  const other = spec("cool", { status: "active", set_aside_kind: null, version_ids: ["us1"] });
+  const plan = planCarMatch([approved, other], [car("us1", "US"), car("us2", "US")], US_BOOK, "us2");
+  assertEquals(plan.write.map((s) => s.id), ["cool"], "only the value the newer edition does not decide for is written");
+
+  // A set-aside value covered by the newer edition is not reopened for that car either.
+  const covered = spec("side", { set_aside_kind: "newer_edition", newer_edition_car_ids: ["us2"] });
+  assertEquals(planCarMatch([covered], [car("us1", "US"), car("us2", "US")], US_BOOK, "us2").reopen, []);
+
+  // And the write path never asks the database for a refusal it already knows (no retry, no stall).
+  const calls: string[] = [];
+  const client = {
+    rpc: (name: string) => {
+      calls.push(name);
+      return Promise.resolve({ error: null });
+    },
+  } as unknown as SupabaseClient;
+  const out = await writeApprovedValues(client, [approved], "us2");
+  assertEquals(calls, []);
+  assertEquals(out, { written: 0, failures: [] });
+});
+
 // ---------------------------------------------------------------------------
 // BU-ENG-16 (code review, 29 Nov): a failed write is never silently dropped, and one value goes on one more car
 // in one database step. The row's own state (its other cars, status, verified_by / verified_at, the history line
@@ -102,11 +158,30 @@ Deno.test("the set-aside type the screen sends is checked", () => {
 // ---------------------------------------------------------------------------
 
 /** The queue table with one row per car, as the worker sees it: every write it is asked to make is recorded. */
-function fakeQueue(rows: Array<{ vehicle_catalog_id: string; queued_at: string; attempts: number }>) {
+type FakeQueueRow = {
+  vehicle_catalog_id: string;
+  queued_at: string;
+  attempts: number;
+  vehicle_catalog?: { id: string; merged_into_id: string | null; status: string } | null;
+};
+
+function fakeQueue(
+  rows: FakeQueueRow[],
+  cars: Record<string, { id: string; merged_into_id: string | null; status: string }> = {},
+) {
   const state = rows.map((r) => ({ ...r, last_error: null as string | null }));
   const writes: string[] = [];
   const client = {
     from(table: string) {
+      if (table === "vehicle_catalog") {
+        return {
+          select: () => ({
+            eq: (_column: string, id: string) => ({
+              maybeSingle: () => Promise.resolve({ data: cars[id] ?? null, error: null }),
+            }),
+          }),
+        };
+      }
       if (table !== "maintenance_manual_car_match") throw new Error(`unexpected table ${table}`);
       return {
         select: () => ({
@@ -116,6 +191,13 @@ function fakeQueue(rows: Array<{ vehicle_catalog_id: string; queued_at: string; 
             }),
           }),
         }),
+        upsert(row: { vehicle_catalog_id: string; queued_at: string; attempts: number; last_error: string | null }) {
+          writes.push("upsert");
+          if (!state.some((r) => r.vehicle_catalog_id === row.vehicle_catalog_id)) {
+            state.push({ ...row });
+          }
+          return Promise.resolve({ error: null });
+        },
         update(patch: { attempts: number; last_error: string | null }) {
           writes.push("update");
           return {
@@ -239,6 +321,119 @@ Deno.test("BU-ENG-16: a newer-edition skip leaves no failure, so the car leaves 
   assertEquals(q.state, [], "the expected skip must not keep a car queued for ever");
 });
 
+Deno.test("step 7 item 5: the words on a value excluding the car is a skip, never a failure", async () => {
+  const client = {
+    rpc: () => Promise.resolve({
+      error: { message: "the words on this value exclude that car: the catalogue records it as 4WD, so the differential_oil_grade figure is another car's figure" },
+    }),
+  } as unknown as SupabaseClient;
+  const out = await writeApprovedValues(client, [spec("oil", { status: "active", version_ids: ["us1"] })], "us2");
+  assertEquals(out, { written: 0, failures: [] });
+});
+
+Deno.test("step 7 item 5: an excluded car leaves the queue instead of being tried every minute", async () => {
+  const client = {
+    rpc: () => Promise.resolve({
+      error: { message: "the words on this value exclude that car: the catalogue records it as 4WD" },
+    }),
+  } as unknown as SupabaseClient;
+  const q = fakeQueue([{ vehicle_catalog_id: "car-1", queued_at: "2026-12-04T18:00:00Z", attempts: 0 }]);
+  const run = await runCarMatchQueue(q.client, {
+    match: async (carId) => {
+      const wrote = await writeApprovedValues(client, [spec("oil", { status: "active", version_ids: ["us1"] })], carId);
+      return matched(carId, wrote);
+    },
+  });
+  assertEquals(run.retrying, 0);
+  assertEquals(run.written, 0);
+  assertEquals(q.state, [], "the expected skip must not keep a car queued for ever");
+});
+
+// ---------------------------------------------------------------------------
+// BU-ENG-63: a merged car is never worked on; its queue row and its value links go to the kept car.
+// ---------------------------------------------------------------------------
+
+Deno.test("BU-ENG-63: merged_into_id is followed to the end of the chain", async () => {
+  const chain: Record<string, { id: string; merged_into_id: string | null }> = {
+    old: { id: "old", merged_into_id: "mid" },
+    mid: { id: "mid", merged_into_id: "kept" },
+    kept: { id: "kept", merged_into_id: null },
+  };
+  const client = {
+    from: () => ({
+      select: () => ({
+        eq: (_column: string, id: string) => ({
+          maybeSingle: () => Promise.resolve({ data: chain[id] ?? null, error: null }),
+        }),
+      }),
+    }),
+  } as unknown as SupabaseClient;
+  assertEquals(await resolveMergedCarId(client, "old"), "kept");
+  assertEquals(await resolveMergedCarId(client, "kept"), "kept");
+  assertEquals(await resolveMergedCarId(client, "missing"), "missing");
+});
+
+Deno.test("BU-ENG-63: a queue row on a retired car moves to the kept car, and is never matched on the copy", async () => {
+  const q = fakeQueue(
+    [{
+      vehicle_catalog_id: "old",
+      queued_at: "2026-12-01T20:00:00Z",
+      attempts: 0,
+      vehicle_catalog: { id: "old", merged_into_id: "kept", status: "retired" },
+    }],
+    {
+      old: { id: "old", merged_into_id: "kept", status: "retired" },
+      kept: { id: "kept", merged_into_id: null, status: "active" },
+    },
+  );
+  let matchedCar = "";
+  const run = await runCarMatchQueue(q.client, {
+    match: (carId) => {
+      matchedCar = carId;
+      return Promise.resolve(matched(carId));
+    },
+  });
+  assertEquals(matchedCar, "", "the retired car is never matched");
+  assertEquals(run.cars, 0);
+  assertEquals(q.state.map((r) => r.vehicle_catalog_id), ["kept"], "the kept car is queued once");
+});
+
+Deno.test("BU-ENG-63: a value link left on a merged car is repointed at the kept car, and its value is untouched", async () => {
+  const rows = [
+    { id: "r1", version_ids: ["old", "x"] },
+    { id: "r2", version_ids: ["x"] },
+  ];
+  const updates: Array<{ id: string; next: string[] }> = [];
+  const client = {
+    from(table: string) {
+      if (table === "vehicle_catalog") {
+        return {
+          select: () => ({
+            eq: (_column: string, _id: string) => Promise.resolve({ data: [{ id: "old" }], error: null }),
+          }),
+        };
+      }
+      if (table !== "maintenance_manual_spec_row") throw new Error(`unexpected table ${table}`);
+      return {
+        select: () => ({
+          overlaps: (_column: string, _ids: string[]) => Promise.resolve({ data: rows, error: null }),
+        }),
+        update(patch: { version_ids: string[] }) {
+          return {
+            eq: (_column: string, id: string) => {
+              updates.push({ id, next: patch.version_ids });
+              return Promise.resolve({ error: null });
+            },
+          };
+        },
+      };
+    },
+  } as unknown as SupabaseClient;
+  const changed = await repointMergedValueLinks(client, "kept");
+  assertEquals(changed, 1);
+  assertEquals(updates, [{ id: "r1", next: ["kept", "x"] }]);
+});
+
 Deno.test("BU-ENG-16: every written car is counted, and the row is never touched by the worker", async () => {
   let touched = 0;
   let calls = 0;
@@ -256,4 +451,164 @@ Deno.test("BU-ENG-16: every written car is counted, and the row is never touched
   assertEquals(out, { written: 2, failures: [] });
   assertEquals(calls, 2);
   assertEquals(touched, 0, "no draft → approve dance, no version_ids update from the worker");
+});
+
+// ---------------------------------------------------------------------------
+// Step 5a (docs/manuals-self-running-audit.md §5): cars and markets from the book
+// ---------------------------------------------------------------------------
+
+const book = (over: Partial<BookFacts> = {}): BookFacts => ({
+  id: "book-1",
+  make: "Toyota",
+  model: "Dyna",
+  market: "JP",
+  title: "Toyota Dyna 2014 owner's manual",
+  model_codes: ["XZU605"],
+  engine_codes: ["N04C"],
+  type_codes: null,
+  year_from: 2011,
+  year_to: 2016,
+  month_from: 1,
+  month_to: 12,
+  ...over,
+});
+
+const proofCar = (over: Partial<ProofCar> = {}): ProofCar => ({
+  id: "car-1",
+  make: "Toyota",
+  model: "Dyna",
+  chassis_code: "XZU605",
+  engine_code: "N04C",
+  engine_type: null,
+  market: null,
+  market_source: null,
+  drivetrain: "2WD",
+  ...over,
+});
+
+Deno.test("5a-1: the model code AND the engine code prove the market", () => {
+  const proofs = marketProofs(book(), [proofCar()]);
+  assertEquals(proofs.length, 1);
+  assertEquals(proofs[0].market, "JP");
+  // The evidence names the printed code, the engine, the book and the page (the cover when no 型式 row printed one).
+  assertEquals(proofs[0].evidence.includes("型式 XZU605, N04C"), true);
+  assertEquals(proofs[0].evidence.includes("Toyota Dyna 2014 owner's manual"), true);
+  assertEquals(proofs[0].evidence.includes("the cover"), true);
+});
+
+Deno.test("5a-2 / 5a-3: the code alone, or the engine alone, proves nothing", () => {
+  assertEquals(marketProofs(book(), [proofCar({ engine_code: "1KD-FTV" })]), []);
+  assertEquals(marketProofs(book(), [proofCar({ chassis_code: "KDH201V" })]), []);
+  // A car with no engine code on record is never proven: "the car's engine code is one the book prints" needs one.
+  assertEquals(marketProofs(book(), [proofCar({ engine_code: null })]), []);
+  // The make is the book's own: another maker's car with the same code is not this book's.
+  assertEquals(marketProofs(book(), [proofCar({ make: "Hino" })]), []);
+});
+
+Deno.test("5a-4: an owner's answer is never overwritten, and neither is a proven market", () => {
+  assertEquals(marketProofs(book(), [proofCar({ market: "JP", market_source: "owner" })]), []);
+  assertEquals(marketProofs(book(), [proofCar({ market: "JP", market_source: "jp_type_code" })]), []);
+  // A book with no market of its own proves none: it cannot give a market it does not have.
+  assertEquals(marketProofs(book({ market: null }), [proofCar()]), []);
+  // Nothing printed, nothing proven.
+  assertEquals(marketProofs(book({ model_codes: [], engine_codes: [] }), [proofCar()]), []);
+});
+
+Deno.test("5a-1 + 5a-2: the printed 型式 row is the evidence and its page is named", () => {
+  const proofs = marketProofs(
+    book({
+      type_codes: [{ code: "XZU605", engine: "N04C", drive: "2WD", gearbox: "mt", fuel: "ディーゼル", page: 339 }],
+    }),
+    [proofCar()],
+  );
+  assertEquals(proofs.length, 1);
+  assertEquals(proofs[0].evidence.includes("PDF p. 339"), true);
+  assertEquals(proofs[0].evidence.includes("the cover"), false);
+});
+
+Deno.test("5a-3: the engine type is filled only from a row that printed the fuel", () => {
+  assertEquals(fuelToEngineType("ガソリン"), "Petrol");
+  assertEquals(fuelToEngineType("ディーゼル"), "Diesel");
+  assertEquals(fuelToEngineType("hybrid"), "Hybrid");
+  assertEquals(fuelToEngineType("LPG"), "LPG");
+  assertEquals(fuelToEngineType("something else entirely"), null);
+
+  const printed = book({
+    type_codes: [{ code: "XZU605", engine: "N04C", drive: "2WD", gearbox: "mt", fuel: "ディーゼル", page: 402 }],
+  });
+  const proofs = engineTypeProofs(printed, [proofCar()]);
+  assertEquals(proofs.length, 1);
+  assertEquals(proofs[0].engine_type, "Diesel");
+  assertEquals(proofs[0].evidence.includes("ディーゼル"), true);
+  assertEquals(proofs[0].evidence.includes("PDF p. 402"), true);
+
+  // The engine code without its fuel is never enough.
+  const noFuel = book({ type_codes: [{ code: "XZU605", engine: "N04C", drive: "2WD", gearbox: "mt", fuel: null, page: 402 }] });
+  assertEquals(engineTypeProofs(noFuel, [proofCar()]), []);
+  // A label the car already holds is never changed.
+  assertEquals(engineTypeProofs(printed, [proofCar({ engine_type: "Petrol" })]), []);
+  // Two rows printing two different fuels: Roam does not pick one.
+  const twoFuels = book({
+    type_codes: [
+      { code: "XZU605", engine: "N04C", drive: "2WD", gearbox: "mt", fuel: "ディーゼル", page: 402 },
+      { code: "XZU605", engine: "N04C", drive: "4WD", gearbox: "mt", fuel: "ガソリン", page: 402 },
+    ],
+  });
+  assertEquals(engineTypeProofs(twoFuels, [proofCar()]), []);
+});
+
+Deno.test("5a-4: a missing build is added only from a printed 型式 row", () => {
+  const printed = book({
+    type_codes: [{ code: "XZU605", engine: "N04C", drive: "4WD", gearbox: "mt", fuel: "ディーゼル", page: 339 }],
+  });
+  // The catalogue has the code only with 2WD: the 4WD build is missing, and the row printed it.
+  const builds = planMissingBuilds(printed, [proofCar()]);
+  assertEquals(builds.length, 1);
+  assertEquals(builds[0].kind, "drivetrain");
+  assertEquals(builds[0].key, "4WD");
+  assertEquals(builds[0].code, "XZU605");
+  assertEquals(builds[0].page, 339);
+
+  // The catalogue already has exactly that build: nothing is added.
+  assertEquals(planMissingBuilds(printed, [proofCar({ drivetrain: "4WD" })]), []);
+  // A row with no page was not read on a page: it is never a build.
+  const noPage = book({ type_codes: [{ code: "XZU605", engine: "N04C", drive: "4WD", gearbox: "mt", fuel: null, page: 0 }] });
+  assertEquals(planMissingBuilds(noPage, [proofCar()]), []);
+  // No 型式 row at all: a book never makes a car up from a code it did not print on a page.
+  assertEquals(planMissingBuilds(book(), [proofCar()]), []);
+  // A code of its own whose engine the catalogue already has: another load class / body of the same car.
+  const ownCode = book({
+    type_codes: [{ code: "XZU615", engine: "N04C", drive: "2WD", gearbox: "mt", fuel: null, page: 341 }],
+  });
+  const codeBuilds = planMissingBuilds(ownCode, [proofCar()]);
+  assertEquals(codeBuilds.length, 1);
+  assertEquals(codeBuilds[0].kind, "code");
+  assertEquals(codeBuilds[0].key, "XZU615");
+  // A printed engine no car of the model has: the engine is what is missing.
+  const newEngine = book({
+    engine_codes: ["N04C", "1KD-FTV"],
+    type_codes: [{ code: "XZU605", engine: "1KD-FTV", drive: "2WD", gearbox: "mt", fuel: null, page: 342 }],
+  });
+  const engineBuilds = planMissingBuilds(newEngine, [proofCar()]);
+  assertEquals(engineBuilds.length, 1);
+  assertEquals(engineBuilds[0].kind, "engine");
+  assertEquals(engineBuilds[0].key, "1KD-FTV");
+  // Claude review: the same row when the book's identify read never saw 1KD-FTV — one reading only, so no car.
+  assertEquals(planMissingBuilds({ ...newEngine, engine_codes: ["N04C"] }, [proofCar()]), []);
+  // A row with no engine at all adds no car either.
+  const noEngine = book({ type_codes: [{ code: "XZU615", engine: null, drive: "2WD", gearbox: "mt", fuel: null, page: 341 }] });
+  assertEquals(planMissingBuilds(noEngine, [proofCar()]), []);
+});
+
+Deno.test("5a-4: a drive the model already has under another code is never a new car", () => {
+  const printed = book({
+    type_codes: [{ code: "XZU605", engine: "N04C", drive: "4WD", gearbox: "mt", fuel: null, page: 339 }],
+  });
+  // The catalogue has a 4WD car of this model, under its own code: the book's 4WD figure is placed on it by the rule.
+  assertEquals(
+    planMissingBuilds(printed, [proofCar(), proofCar({ id: "car-2", chassis_code: "XZU610", drivetrain: "4WD" })]),
+    [],
+  );
+  // With no 4WD car at all, the printed 4WD build is missing.
+  assertEquals(planMissingBuilds(printed, [proofCar()])[0].kind, "drivetrain");
 });

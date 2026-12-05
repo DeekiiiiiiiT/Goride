@@ -22,6 +22,12 @@ import {
   MaintenanceHubLoadingState,
 } from "./maintenance-logging/MaintenanceHubStates";
 import { MaintenanceServiceHistoryPanel } from "./maintenance-logging/MaintenanceServiceHistoryPanel";
+import {
+  SERVICE_EDIT_COPY,
+  canEditService,
+  editDraftFromWorkOrder,
+  type ServiceEditTarget,
+} from "./maintenance-logging/serviceEdit";
 import { LogOdometerDialog } from "./maintenance-logging/LogOdometerDialog";
 import { OdometerHistoryDrawer } from "./maintenance-logging/OdometerHistoryDrawer";
 import { LogServiceWhichCarDialog } from "./maintenance-logging/log-service";
@@ -35,6 +41,7 @@ import type {
   FoundWorkCounts,
   FoundWorkItem,
   MaintenanceLog,
+  MaintenanceWorkOrder,
   VehicleMaintenanceScheduleRowApi,
 } from "../../types/maintenance";
 import { toast } from "sonner";
@@ -179,6 +186,8 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
   const [startOnPart, setStartOnPart] = useState<{ categoryId: string } | null>(null);
   /** LC-14: Log service opened to add jobs to a saved inspection. */
   const [addToInspection, setAddToInspection] = useState<AddToInspectionTarget | null>(null);
+  /** Edit a finished service: Log service opened prefilled; Save changes replaces it. */
+  const [editService, setEditService] = useState<ServiceEditTarget | null>(null);
 
   const [driverRequests, setDriverRequests] = useState<DriverRequestRow[]>([]);
   const [requestsLoading, setRequestsLoading] = useState(false);
@@ -397,6 +406,27 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
 
   /** Reloads the Not done yet tab after a save (Log it now takes a job off it). */
   const [foundListKey, setFoundListKey] = useState(0);
+  /** Service history → Edit: open the finished service in Log service, filled in. */
+  const openEditService = useCallback(
+    async (workOrderId: string) => {
+      try {
+        const res = await api.getWorkOrder(workOrderId);
+        const wo = ((res as { item?: MaintenanceWorkOrder }).item ?? res) as MaintenanceWorkOrder;
+        if (!canEditService(wo)) {
+          toast.error(SERVICE_EDIT_COPY.notEditable);
+          return;
+        }
+        const { initialLog, target } = editDraftFromWorkOrder(wo);
+        await prepareLogForVehicle(wo.vehicleId, initialLog);
+        setEditService(target);
+      } catch (e) {
+        console.error(e);
+        toast.error(SERVICE_EDIT_COPY.loadFailed);
+      }
+    },
+    [prepareLogForVehicle],
+  );
+
   const handleLogSaved = useCallback(() => {
     void load();
     setFoundListKey((k) => k + 1);
@@ -410,6 +440,15 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
     [items],
   );
 
+
+  /** The Done overlay on Not done yet: the car's last odometer reading. */
+  const lastOdometerOf = useCallback(
+    (vehicleId: string) => {
+      const odo = items.find((i) => i.vehicleId === vehicleId)?.odometer;
+      return typeof odo === "number" && Number.isFinite(odo) && odo > 0 ? odo : null;
+    },
+    [items],
+  );
 
   /** LC-14: "Add a job" on an inspection → the Log service window in add-to-inspection mode. */
   const openAddToInspection = useCallback(
@@ -605,7 +644,7 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
         </div>
 
         <TabsContent value="service-ledger" className="mt-0 space-y-4">
-          {loading ? <MaintenanceHubLoadingState /> : <MaintenanceServiceHistoryPanel vehicles={items} onAddToInspection={openAddToInspection} />}
+          {loading ? <MaintenanceHubLoadingState /> : <MaintenanceServiceHistoryPanel vehicles={items} onAddToInspection={openAddToInspection} onEditService={(id) => void openEditService(id)} />}
         </TabsContent>
 
         <TabsContent value="find-parts" className="mt-0">
@@ -629,6 +668,7 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
               key={foundListKey}
               canEdit={canEditMaintenance}
               carLabel={carLabelOf}
+              lastOdometer={lastOdometerOf}
               phone={mobileCompact}
               onLogItNow={(item) => void prepareLogForVehicle(item.vehicleId, null, item)}
               onChanged={() => void loadFoundCounts()}
@@ -804,6 +844,7 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
               setFromFoundWork(null);
               setStartOnPart(null);
               setAddToInspection(null);
+              setEditService(null);
             }
           }}
           vehicleId={logVehicleId}
@@ -816,6 +857,7 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
           fromFoundWork={fromFoundWork}
           startOnPart={startOnPart}
           addToInspection={addToInspection}
+          editService={editService}
         />
       ) : null}
     </div>

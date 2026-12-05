@@ -213,7 +213,7 @@ export function FuelAwaitingStatementPanel({
   const iconTile = (icon: string, tone: 'red' | 'blue' | 'amber') => (
     <span
       className={
-        'material-symbols-outlined flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-[22px] ' +
+        'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ' +
         (tone === 'red'
           ? 'bg-[#ffdad6] text-[#ba1a1a]'
           : tone === 'amber'
@@ -221,7 +221,8 @@ export function FuelAwaitingStatementPanel({
             : 'bg-[#e6eeff] text-[#0d1c2e] dark:bg-zinc-800 dark:text-zinc-100')
       }
     >
-      {icon}
+      {/* The icon font's own display rule beats `flex` on the same element, so the glyph gets its own span. */}
+      <span className="material-symbols-outlined text-[22px] leading-none">{icon}</span>
     </span>
   );
   const daysChip = (days: number | null, stale: boolean) =>
@@ -238,7 +239,9 @@ export function FuelAwaitingStatementPanel({
     );
   const nothing = (text: string) => (
     <div className="flex items-center justify-center gap-4 rounded-2xl bg-white p-8 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-[#2a2a2d]">
-      <span className="material-symbols-outlined flex h-11 w-11 items-center justify-center rounded-full bg-[#82f5c1] text-[22px] text-[#00714e]">check</span>
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#82f5c1] text-[#00714e]">
+        <span className="material-symbols-outlined text-[22px] leading-none">check</span>
+      </span>
       <span className="text-[17px] font-semibold text-[#0d1c2e] dark:text-zinc-50">{text}</span>
     </div>
   );

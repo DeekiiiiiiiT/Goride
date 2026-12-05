@@ -8,8 +8,15 @@ import { ProviderBlockedError } from "./api_usage_logger.ts";
 import type { DraftRuleRow } from "./maintenance_manual_draft.ts";
 import type { ManualJobDb, ManualRow, PageJobRow } from "./maintenance_manual_job_db.ts";
 import type { CategoryRow } from "./maintenance_manual_match.ts";
+import { PdfProblemError } from "./maintenance_manual_pdf.ts";
 import type { ManualReaderName } from "./maintenance_manual_settings.ts";
-import { runMaintenanceManualWorker } from "./maintenance_manual_worker.ts";
+import {
+  EMPTY_MEASURE_PER_RUN,
+  EMPTY_REREADS_PER_RUN,
+  otherReaderName,
+  pageHasFigureWords,
+  runMaintenanceManualWorker,
+} from "./maintenance_manual_worker.ts";
 
 const MANUAL_ID = "0f0f0f0f-1111-4222-8333-444455556666";
 
@@ -46,11 +53,17 @@ class FakeDb implements ManualJobDb {
   calls: Call[] = [];
   queue: PageJobRow[];
   manuals = new Map<string, ManualRow | null>();
-  finished: Array<{ id: string; status: string; rows: number | null; error: string | null; reader: string | null }> =
+  finished: Array<{ id: string; status: string; rows: number | null; error: string | null; reader: string | null; rowsDropped: number | null }> =
     [];
   replaced: Array<{ manualId: string; pageNo: number; rows: DraftRuleRow[] }> = [];
   requeued: Array<{ id: string; gaveBack: boolean; reason?: string | null }> = [];
   leaseAcquired = true;
+  /** U1: the books `maintenance_manual_stuck_uploads` answers, and what the worker did with them. */
+  stuck: Array<{ manual_id: string; file_key: string; pages: number[]; uploaded_at: string | null }> = [];
+  queuedPages: Array<{ manualId: string; pages: number[] }> = [];
+  stoppedUploads: Array<{ manualId: string; reason: string }> = [];
+  stuckMinutesAsked: number | null = null;
+  stuckLimitAsked: number | null = null;
 
   constructor(pages: number[]) {
     this.queue = pages.map((pageNo, index) => ({
@@ -61,6 +74,7 @@ class FakeDb implements ManualJobDb {
       attempts: 0,
       error: null,
       rows_found: null,
+      rows_dropped: null,
       reader: null,
       lease_until: null,
       next_attempt_at: null,
@@ -83,6 +97,19 @@ class FakeDb implements ManualJobDb {
   async sweepStuck() {
     return 0;
   }
+  async sweepStuckUploads(minutes: number, limit: number) {
+    this.stuckMinutesAsked = minutes;
+    this.stuckLimitAsked = limit;
+    return this.stuck;
+  }
+  async queuePages(manualId: string, pages: number[]) {
+    this.queuedPages.push({ manualId, pages });
+    return pages.length;
+  }
+  async stopStuckUpload(manualId: string, reason: string) {
+    this.stoppedUploads.push({ manualId, reason });
+    return true;
+  }
   async incrementAttempts(jobId: string) {
     this.calls.push({ name: "attempt", args: [jobId] });
     return 1;
@@ -99,8 +126,9 @@ class FakeDb implements ManualJobDb {
     rows: number | null,
     error: string | null,
     reader?: ManualReaderName | null,
+    rowsDropped?: number | null,
   ) {
-    this.finished.push({ id: jobId, status, rows, error, reader: reader ?? null });
+    this.finished.push({ id: jobId, status, rows, error, reader: reader ?? null, rowsDropped: rowsDropped ?? null });
   }
   async loadManual(manualId: string) {
     return this.manuals.has(manualId) ? this.manuals.get(manualId)! : null;
@@ -111,6 +139,45 @@ class FakeDb implements ManualJobDb {
   }
   async loadCategories() {
     return CATEGORIES;
+  }
+  // Step 6 item 3: the worker's heartbeat.
+  beat: Array<{ stopped: string | null; pagesRead: number; pagesFailed: number }> = [];
+  async saveBeat(stopped: string | null, pagesRead: number, pagesFailed: number) {
+    this.beat.push({ stopped, pagesRead, pagesFailed });
+  }
+  // Step 6 item 4: the empty pages.
+  emptyToMeasure: PageJobRow[] = [];
+  emptyToReread: PageJobRow[] = [];
+  measures: Array<{ id: string; words: boolean }> = [];
+  rereadsMarked: Array<{ id: string; reader: string }> = [];
+  specsReplaced: Array<{ manualId: string; pageNo: number; rows: unknown[] }> = [];
+  measureLimit: number | null = null;
+  rereadLimit: number | null = null;
+  async listEmptyPagesToMeasure(limit: number) {
+    this.measureLimit = limit;
+    return this.emptyToMeasure.slice(0, limit);
+  }
+  async listEmptyPagesToReread(limit: number) {
+    this.rereadLimit = limit;
+    return this.emptyToReread.slice(0, limit);
+  }
+  async savePageFigureWords(jobId: string, figureWords: boolean) {
+    this.measures.push({ id: jobId, words: figureWords });
+    return true;
+  }
+  async markPageReread(jobId: string, reader: string) {
+    this.rereadsMarked.push({ id: jobId, reader });
+    return true;
+  }
+  async replacePageSpecs(manualId: string, pageNo: number, rows: unknown[]) {
+    this.specsReplaced.push({ manualId, pageNo, rows });
+    return rows.length;
+  }
+  async loadVersions() {
+    return [];
+  }
+  async loadSpecRows() {
+    return [];
   }
 }
 
@@ -237,6 +304,32 @@ Deno.test("a page of a stopped manual is skipped, not read", async () => {
   assertEquals(db.finished[0].status, "skipped");
 });
 
+Deno.test("a page of a navigation manual is skipped without a reader call (BU-ENG-23)", async () => {
+  const db = new FakeDb([2]);
+  db.manuals.set(MANUAL_ID, manual({ doc_type: "navigation" }));
+  const pdf = await madeUpPdf(6);
+  const time = clock();
+  let readCalls = 0;
+
+  const result = await runMaintenanceManualWorker({
+    now: time.now,
+    jobDb: db,
+    store: { read: async () => pdf, put: async () => {} },
+    readPage: async () => {
+      readCalls += 1;
+      return { raw: ONE_ROW_ANSWER, reader: "deepseek" };
+    },
+    checkGuards: async () => {},
+    model: "test-model",
+  });
+
+  // No AI page is ever spent on a navigation book, and nothing is written from it.
+  assertEquals(readCalls, 0);
+  assertEquals(result.pagesRead, 0);
+  assertEquals(db.finished[0].status, "skipped");
+  assertEquals(db.replaced.length, 0);
+});
+
 Deno.test("a read page writes its drafts to that page and caches the one-page PDF", async () => {
   const db = new FakeDb([4]);
   db.manuals.set(MANUAL_ID, manual());
@@ -344,3 +437,427 @@ Deno.test("a page tried again keeps the real reason, also for a database error (
   if (!retry?.reason?.includes("clash with rules already saved")) throw new Error(`expected the reason on the retry, got ${retry?.reason}`);
   if (!retry.reason.includes("duplicate key")) throw new Error("the database's own words must be kept too");
 });
+
+/** U1 (CR-07): the Prado 2018 case — "reading", no page job at all, since 1 Dec 22:14. */
+function stuckBook() {
+  return {
+    manual_id: MANUAL_ID,
+    file_key: `maintenance-manuals/${MANUAL_ID}.pdf`,
+    pages: [12, 13, 41],
+    uploaded_at: "2026-12-01T22:14:36Z",
+  };
+}
+
+Deno.test("U1: a book stuck at reading with no jobs is given its pages when its file is in storage", async () => {
+  const db = new FakeDb([]);
+  db.stuck = [stuckBook()];
+  const heads: string[] = [];
+
+  const result = await runMaintenanceManualWorker({
+    now: clock().now,
+    jobDb: db,
+    store: {
+      // The sweep must not download the book to answer "is it there": one HEAD is enough.
+      read: async () => {
+        throw new Error("the sweep must not read the whole file");
+      },
+      head: async (_bucket, key) => {
+        heads.push(key);
+        return { size: 12_345_678 };
+      },
+      put: async () => {},
+    },
+    readPage: async () => {
+      throw new Error("no page was queued by this run");
+    },
+    checkGuards: async () => {},
+    model: "test-model",
+  });
+
+  assertEquals(result.skipped, false);
+  // The 15-minute rule, and the file it asked about: the book's own.
+  assertEquals(db.stuckMinutesAsked, 15);
+  assertEquals(db.stuckLimitAsked, 5);
+  assertEquals(heads, [`maintenance-manuals/${MANUAL_ID}.pdf`]);
+  // Its three listed pages are queued, and it is never stopped.
+  assertEquals(db.queuedPages, [{ manualId: MANUAL_ID, pages: [12, 13, 41] }]);
+  assertEquals(db.stoppedUploads.length, 0);
+});
+
+Deno.test("U1: a stuck book whose file never arrived is stopped with a plain reason", async () => {
+  const db = new FakeDb([]);
+  db.stuck = [stuckBook()];
+
+  await runMaintenanceManualWorker({
+    now: clock().now,
+    jobDb: db,
+    store: {
+      read: async () => {
+        throw new Error("no read");
+      },
+      head: async () => null,
+      put: async () => {},
+    },
+    readPage: async () => {
+      throw new Error("no read");
+    },
+    checkGuards: async () => {},
+    model: "test-model",
+  });
+
+  assertEquals(db.queuedPages.length, 0);
+  assertEquals(db.stoppedUploads.length, 1);
+  assertEquals(db.stoppedUploads[0].manualId, MANUAL_ID);
+  // Plain words the screen can show as they are.
+  assertEquals(db.stoppedUploads[0].reason.includes("file never arrived"), true);
+  assertEquals(db.stoppedUploads[0].reason.includes("Upload the book again"), true);
+});
+
+Deno.test("U1: a storage hiccup stops nothing: the next run asks again", async () => {
+  const db = new FakeDb([]);
+  db.stuck = [stuckBook()];
+
+  await runMaintenanceManualWorker({
+    now: clock().now,
+    jobDb: db,
+    store: {
+      read: async () => {
+        throw new Error("no read");
+      },
+      head: async () => {
+        throw new Error("R2 HEAD 503");
+      },
+      put: async () => {},
+    },
+    readPage: async () => {
+      throw new Error("no read");
+    },
+    checkGuards: async () => {},
+    model: "test-model",
+  });
+
+  assertEquals(db.queuedPages.length, 0);
+  assertEquals(db.stoppedUploads.length, 0);
+});
+
+/* ----------------------------------------------------------------------------------------------------------------
+ * Step 6 item 4: pages read with nothing found — measured, then read once more by the other reader
+ * -------------------------------------------------------------------------------------------------------------- */
+
+function emptyPage(over: Partial<PageJobRow> = {}): PageJobRow {
+  return {
+    id: "job-empty-1",
+    manual_id: MANUAL_ID,
+    page_no: 4,
+    status: "done",
+    attempts: 1,
+    error: null,
+    rows_found: 0,
+    rows_dropped: null,
+    reader: "deepseek",
+    lease_until: null,
+    next_attempt_at: null,
+    started_at: null,
+    finished_at: "2026-11-27T11:00:00.000Z",
+    ...over,
+  };
+}
+
+const SPECS_ANSWER = {
+  rows: [{ kind: "fluid", key: "coolant_capacity_l", value: { value: "4.6", unit: "L" }, applies_to: null, confidence: "high" }],
+  type_codes: [],
+  intervals: [],
+};
+
+Deno.test("step 6 item 4: the figure words a page must print to be worth a second read", () => {
+  // A specs page prints a number with a unit, or the plain word a spec table uses.
+  assertEquals(pageHasFigureWords("Engine coolant 5.2 L"), true);
+  assertEquals(pageHasFigureWords("Tyre pressure  230 kPa"), true);
+  assertEquals(pageHasFigureWords("12V 21W"), true);
+  assertEquals(pageHasFigureWords("SAE 0W-20"), true);
+  assertEquals(pageHasFigureWords("バッテリー 12V"), true);
+  assertEquals(pageHasFigureWords("冷却水の容量"), true);
+  // A drawing, a blank page, a table of contents: nothing to miss.
+  assertEquals(pageHasFigureWords(""), false);
+  assertEquals(pageHasFigureWords("   "), false);
+  assertEquals(pageHasFigureWords("Contents\nForeword\nSafety notices"), false);
+  assertEquals(pageHasFigureWords("2015"), false);
+});
+
+Deno.test("step 6 item 4: the second read asks the reader that did NOT read the page", () => {
+  assertEquals(otherReaderName("deepseek", "deepseek"), "gemini");
+  assertEquals(otherReaderName("gemini", "gemini"), "deepseek");
+  // A page read before its reader was recorded: the other one of the reader configured now.
+  assertEquals(otherReaderName(null, "deepseek"), "gemini");
+  assertEquals(otherReaderName("", "gemini"), "deepseek");
+});
+
+Deno.test("step 6 item 4: an empty page's own text is measured, and a blank page is never called a miss", async () => {
+  const db = new FakeDb([]);
+  db.manuals.set(MANUAL_ID, manual());
+  db.emptyToMeasure = [emptyPage()];
+  const pdf = await madeUpPdf(6);
+
+  await runMaintenanceManualWorker({
+    now: clock().now,
+    jobDb: db,
+    store: { read: async () => pdf, put: async () => {} },
+    readPage: async () => ({ raw: ONE_ROW_ANSWER, reader: "deepseek" }),
+    checkGuards: async () => {},
+    model: "test-model",
+  });
+
+  assertEquals(db.measureLimit, EMPTY_MEASURE_PER_RUN);
+  // The page has no text layer at all, so it prints no figure: measured, and not worth a paid read.
+  assertEquals(db.measures, [{ id: "job-empty-1", words: false }]);
+  assertEquals(db.rereadsMarked.length, 0);
+  assertEquals(db.beat.length, 1, "the run still says it happened");
+});
+
+Deno.test("step 6 item 4: a page that prints figures is read once more by the other reader, then left alone", async () => {
+  const db = new FakeDb([]);
+  db.manuals.set(MANUAL_ID, manual({ doc_type: "owners_manual" }));
+  db.emptyToReread = [emptyPage()];
+  const pdf = await madeUpPdf(6);
+  const asked: string[] = [];
+  const spends: Array<{ reader: string; usd: number }> = [];
+
+  const result = await runMaintenanceManualWorker({
+    now: clock().now,
+    jobDb: db,
+    store: { read: async () => pdf, put: async () => {} },
+    readPage: async () => ({ raw: ONE_ROW_ANSWER, reader: "deepseek" }),
+    readPageAs: (reader) => async () => {
+      asked.push(reader);
+      return { raw: SPECS_ANSWER, reader };
+    },
+    readerChoice: "deepseek",
+    checkGuardsForReader: async () => {},
+    noteSecondReadSpend: async (reader, usd) => {
+      spends.push({ reader, usd });
+    },
+    checkGuards: async () => {},
+    model: "test-model",
+  });
+
+  assertEquals(db.rereadLimit, EMPTY_REREADS_PER_RUN);
+  assertEquals(db.rereadsMarked, [{ id: "job-empty-1", reader: "gemini" }], "the attempt is recorded BEFORE the read");
+  assertEquals(asked, ["gemini"], "the reader that did not read it first");
+  assertEquals(db.finished.at(-1)?.status, "done");
+  assertEquals(db.finished.at(-1)?.reader, "gemini");
+  assertEquals(db.finished.at(-1)?.rows, 1, "the values it found are written as drafts");
+  assertEquals(spends.length, 1, "the page's price is put on today's second-read figure");
+  assertEquals(spends[0].reader, "gemini");
+  assertEquals(result.pagesRead, 1);
+});
+
+Deno.test("step 6 item 4: the day's cap stops the second read before any page is paid for", async () => {
+  const db = new FakeDb([]);
+  db.manuals.set(MANUAL_ID, manual({ doc_type: "owners_manual" }));
+  db.emptyToReread = [emptyPage()];
+  const pdf = await madeUpPdf(6);
+
+  const result = await runMaintenanceManualWorker({
+    now: clock().now,
+    jobDb: db,
+    store: { read: async () => pdf, put: async () => {} },
+    readPage: async () => ({ raw: ONE_ROW_ANSWER, reader: "deepseek" }),
+    readPageAs: () => async () => {
+      throw new Error("no page may be sent");
+    },
+    readerChoice: "deepseek",
+    checkGuardsForReader: async () => {
+      throw new ProviderBlockedError("gemini", "budget_daily", "Daily budget exceeded.");
+    },
+    checkGuards: async () => {},
+    model: "test-model",
+  });
+
+  assertEquals(result.stopped, "budget");
+  assertEquals(db.rereadsMarked.length, 0, "nothing is marked, so the page waits for a day with budget");
+  assertEquals(db.finished.filter((f) => f.status === "failed").length, 0);
+});
+
+Deno.test("step 6 item 4: a first read's whole page's time is needed, so the last seconds are never spent on one", async () => {
+  const db = new FakeDb([2, 3, 4, 5, 6]);
+  db.manuals.set(MANUAL_ID, manual({ doc_type: "owners_manual" }));
+  db.emptyToReread = [emptyPage()];
+  const pdf = await madeUpPdf(6);
+  const time = clock();
+  const asked: string[] = [];
+
+  await runMaintenanceManualWorker({
+    now: time.now,
+    jobDb: db,
+    store: { read: async () => pdf, put: async () => {} },
+    readPage: async () => {
+      // Each page read eats 40 s of the 90 s run: after two, a model read no longer has room.
+      time.advance(40_000);
+      return { raw: ONE_ROW_ANSWER, reader: "deepseek" };
+    },
+    readPageAs: (reader) => async () => {
+      asked.push(reader);
+      return { raw: SPECS_ANSWER, reader };
+    },
+    readerChoice: "deepseek",
+    checkGuardsForReader: async () => {},
+    checkGuards: async () => {},
+    model: "test-model",
+  });
+
+  assertEquals(asked, [], "no second read was started with too little time left");
+  assertEquals(db.rereadsMarked.length, 0);
+});
+
+/* ----------------------------------------------------------------------------------------------------------------
+ * R9-1: one whole-book download and one PDF parse per book per run — and none at all when the page copies exist
+ * -------------------------------------------------------------------------------------------------------------- */
+
+const BOOK_KEY = `maintenance-manuals/${MANUAL_ID}.pdf`;
+const pageKey = (pageNo: number) => `maintenance-manuals/${MANUAL_ID}/page-${pageNo}.pdf`;
+
+Deno.test("R9-1: a page whose one-page copy exists is read without opening the stored book", async () => {
+  const db = new FakeDb([4]);
+  db.manuals.set(MANUAL_ID, manual({ doc_type: "owners_manual" }));
+  const copy = await madeUpPdf(1);
+  const keys: string[] = [];
+  const puts: string[] = [];
+  let opened = 0;
+  let sent: Uint8Array | null = null;
+
+  await runMaintenanceManualWorker({
+    now: clock().now,
+    jobDb: db,
+    store: {
+      // Both the page's copy and the page above's copy are already in storage.
+      head: async (_bucket, key) => ({ size: key.includes("/page-") ? copy.length : 0 }),
+      read: async (_bucket, key) => {
+        keys.push(key);
+        return copy;
+      },
+      put: async (_bucket, key) => {
+        puts.push(key);
+      },
+    },
+    readPage: async (input) => {
+      sent = input.pdfBytes;
+      return { raw: ONE_ROW_ANSWER, reader: "deepseek" };
+    },
+    pageText: async () => "the page above",
+    openBook: async () => {
+      opened += 1;
+      return async () => {
+        throw new Error("the stored book must not be opened while its page copies exist");
+      };
+    },
+    checkGuards: async () => {},
+    model: "test-model",
+  });
+
+  assertEquals(keys.filter((key) => key === BOOK_KEY), [], "the stored book is never downloaded");
+  assertEquals(opened, 0, "and never opened to cut the page");
+  assertEquals(puts, [], "a page read from its copy is not saved again");
+  assertEquals(sent === copy, true, "the page the reader gets is the cached one-page copy");
+  assertEquals(db.finished[0].status, "done");
+});
+
+Deno.test("R9-1: a book with no page copies is downloaded and opened ONCE for the run, page above included", async () => {
+  const db = new FakeDb([4, 5, 6, 7]);
+  db.manuals.set(MANUAL_ID, manual({ doc_type: "owners_manual" }));
+  const bookReads: string[] = [];
+  const puts: string[] = [];
+  const cuts: number[] = [];
+  const abovePages: number[] = [];
+  let opened = 0;
+
+  await runMaintenanceManualWorker({
+    now: clock().now,
+    jobDb: db,
+    store: {
+      // No one-page copy for any page yet: every page must be cut out of the book.
+      head: async () => null,
+      read: async (_bucket, key) => {
+        bookReads.push(key);
+        return await madeUpPdf(8);
+      },
+      put: async (_bucket, key) => {
+        puts.push(key);
+      },
+    },
+    readPage: async () => ({ raw: ONE_ROW_ANSWER, reader: "deepseek" }),
+    pageText: async (pageBytes) => {
+      abovePages.push(pageBytes[0]);
+      return `page ${pageBytes[0]}`;
+    },
+    openBook: async () => {
+      opened += 1;
+      return async (pageNo) => {
+        cuts.push(pageNo);
+        return new Uint8Array([pageNo, 0, 0]);
+      };
+    },
+    checkGuards: async () => {},
+    model: "test-model",
+  });
+
+  // Four pages, two claimed batches, one book: one download and one parse for the whole run.
+  assertEquals(bookReads, [BOOK_KEY], "the stored book is downloaded once per run however many pages");
+  assertEquals(opened, 1, "the book is opened (parsed) once per run, never per page");
+  // The page AND the page above both come from that one cutter: 4 above 3, 5 above 4, 6 above 5, 7 above 6.
+  assertEquals(cuts, [4, 3, 5, 4, 6, 5, 7, 6]);
+  assertEquals(abovePages, [3, 4, 5, 6], "the page above is cut, not downloaded, and its text is sent");
+  assertEquals(puts, [4, 5, 6, 7].map(pageKey), "each cut page is saved as its own copy, as before");
+  assertEquals(db.finished.length, 4);
+  assertEquals(db.finished.every((f) => f.status === "done"), true);
+});
+
+Deno.test("R9-1: a book that cannot be downloaded gives the page back, it is never failed for storage", async () => {
+  const db = new FakeDb([4]);
+  db.manuals.set(MANUAL_ID, manual());
+  let opened = 0;
+
+  const result = await runMaintenanceManualWorker({
+    now: clock().now,
+    jobDb: db,
+    store: {
+      head: async () => null,
+      read: async () => {
+        throw new Error("R2 GET 503");
+      },
+      put: async () => {},
+    },
+    readPage: async () => ({ raw: ONE_ROW_ANSWER, reader: "deepseek" }),
+    openBook: async () => {
+      opened += 1;
+      return async () => new Uint8Array([1]);
+    },
+    checkGuards: async () => {},
+    model: "test-model",
+  });
+
+  assertEquals(db.finished.length, 0, "the page is not failed: the book, not the page, was unreadable");
+  assertEquals(db.requeued.filter((r) => r.gaveBack).length, 1, "its attempt is given back and it waits");
+  assertEquals(opened, 0, "nothing is opened when the bytes never arrived");
+  assertEquals(result.pagesFailed, 0);
+});
+
+Deno.test("R9-1: a page that cannot be cut out of the book still fails with the PDF's own reason", async () => {
+  const db = new FakeDb([4]);
+  db.manuals.set(MANUAL_ID, manual());
+
+  await runMaintenanceManualWorker({
+    now: clock().now,
+    jobDb: db,
+    store: { head: async () => null, read: async () => await madeUpPdf(2), put: async () => {} },
+    readPage: async () => ({ raw: ONE_ROW_ANSWER, reader: "deepseek" }),
+    openBook: async () => {
+      throw new PdfProblemError("This PDF is locked with a password. Save an unlocked copy and upload that.");
+    },
+    checkGuards: async () => {},
+    model: "test-model",
+  });
+
+  assertEquals(db.finished[0].status, "failed");
+  assertEquals(db.finished[0].error?.includes("locked with a password"), true);
+});
+

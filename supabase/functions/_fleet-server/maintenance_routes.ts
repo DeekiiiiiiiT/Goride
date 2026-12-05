@@ -522,6 +522,11 @@ const DUE_KIND_ERROR = "due_kind must be service_package, statutory_inspection, 
  * bare "/maintenance-work-orders/…" internal request is a route miss (404) and leaves the
  * new work order stuck "in_progress".
  */
+/** Marks the void of a service replaced by an edit, so a retry with the same save key can finish. */
+export function replaceVoidMarker(idempotencyKey: string): string {
+  return `[replace:${idempotencyKey}]`;
+}
+
 export function workOrdersBasePath(requestPath: string): string {
   const marker = "/maintenance-work-orders";
   const i = requestPath.indexOf(marker);
@@ -5386,6 +5391,182 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
         if (msg.includes("cannot be edited")) {
           return c.json({ error: "Completed services can't be changed — void it and log again." }, 409);
         }
+        return c.json({ error: msg }, 500);
+      }
+    },
+  );
+
+  /**
+   * Edit a finished service (owner 2 Dec): finished services are locked, so the corrected copy is saved as a new
+   * service and the old one is voided (kept as a record). Everything the new copy needs is checked first, because
+   * a void can't be undone; the void reason carries the save key so a retry after a half-done save just finishes.
+   */
+  route.post(
+    "/maintenance-work-orders/:id/replace",
+    requireAuth(),
+    requirePermission("vehicles.edit"),
+    async (c) => {
+      try {
+        const orgId = getOrgId(c);
+        if (!orgId) return c.json({ error: "Organization required" }, 400);
+        const id = c.req.param("id");
+        if (!isUuid(id)) return c.json({ error: "Invalid id" }, 400);
+        const body = (await c.req.json()) as Record<string, unknown>;
+        const idempotencyKey = String(body.idempotencyKey ?? body.idempotency_key ?? "").trim();
+        if (!idempotencyKey) return c.json({ error: "idempotencyKey is required" }, 400);
+        const vehicleId = String(body.vehicleId ?? body.vehicle_id ?? "").trim();
+        if (!vehicleId) return c.json({ error: "vehicleId is required" }, 400);
+
+        const { data: old, error: oldErr } = await supabase
+          .from("maintenance_work_orders")
+          .select("*")
+          .eq("id", id)
+          .eq("organization_id", orgId)
+          .maybeSingle();
+        if (oldErr) throw oldErr;
+        if (!old) return c.json({ error: "Not found" }, 404);
+        const plannedBlocked = plannedWorkOrderGuardResponse(c, old as Record<string, unknown>);
+        if (plannedBlocked) return plannedBlocked;
+        if (String(old.status) !== "completed") {
+          return c.json({ code: "not_completed", error: "Only finished services are edited this way." }, 400);
+        }
+        if (String(old.vehicle_id) !== vehicleId) {
+          return c.json({ code: "wrong_car", error: "That service belongs to a different car." }, 400);
+        }
+
+        const marker = replaceVoidMarker(idempotencyKey);
+        const honoApp = app as {
+          request: (path: string, init?: RequestInit, env?: unknown) => Promise<Response>;
+        };
+        const base = workOrdersBasePath(c.req.path);
+        const createBody = { ...body, completeNow: true, idempotencyKey };
+
+        if (old.voided_at != null) {
+          // Only this same edit may continue past a void (it voided the old one, then the save didn't finish).
+          if (!String(old.void_reason ?? "").includes(marker)) {
+            return c.json({ code: "already_voided", error: "This service was already removed. Reload the list." }, 409);
+          }
+        } else {
+          // 1. Check the corrected service exactly as a new save would, before anything changes.
+          const odoCheck = parseRequiredOdometer(body);
+          if (typeof odoCheck === "object") return odometerRequiredResponse(c);
+          const rawLines = Array.isArray(body.lines) ? body.lines : [];
+          const [inspectionFindingsEnabled, itemsEnabled] = await Promise.all([
+            isFeatureEnabled(FEATURE_FLAGS.INSPECTION_FINDINGS, orgId),
+            isFeatureEnabled(FEATURE_FLAGS.SERVICE_ITEMS, orgId),
+          ]);
+          const findingsBlocked = await inspectionFindingsOffResponse(c, orgId, rawLines, inspectionFindingsEnabled);
+          if (findingsBlocked) return findingsBlocked;
+          const prepared = await prepareWorkOrderLines(supabase, {
+            orgId,
+            vehicleId,
+            workOrderId: null,
+            rawLines,
+            itemsEnabled,
+          });
+          if (!prepared.ok) return c.json({ code: prepared.code, error: prepared.error }, prepared.status);
+          const partFitBlocked = await partsGapsLinePartFitGuard(c, supabase, orgId, vehicleId, null, rawLines);
+          if (partFitBlocked) return partFitBlocked;
+          const discountParsed = parseDiscount(body.discount ?? body.discount_amount);
+          const discountEnabled = await loadDiscountEnabled(orgId);
+          const discountReject = respondDiscountRejection(
+            c,
+            discountParsed,
+            discountEnabled,
+            prepared.lines,
+            discountParsed ?? 0,
+          );
+          if (discountReject) return discountReject;
+
+          // 2. Found jobs: the new copy may only close a found job that is open or was closed by this old service,
+          //    and jobs this old service found must not already be closed by a later service.
+          const fromIds = [
+            ...new Set(
+              rawLines
+                .map((l) => (l && typeof l === "object" ? (l as Record<string, unknown>) : {}))
+                .map((l) => String(l.fromFoundLineId ?? l.from_found_line_id ?? "").trim())
+                .filter((s) => isUuid(s)),
+            ),
+          ];
+          const { data: oldFound, error: oldFoundErr } = await supabase
+            .from("maintenance_work_order_lines")
+            .select("id")
+            .eq("work_order_id", id)
+            .eq("recommended", true)
+            .is("voided_at", null);
+          if (oldFoundErr) throw oldFoundErr;
+          const oldFoundIds = ((oldFound || []) as { id: string }[]).map((r) => String(r.id));
+          const linkCheckIds = [...new Set([...fromIds, ...oldFoundIds])];
+          if (linkCheckIds.length) {
+            const { data: links, error: linkErr } = await supabase
+              .from("maintenance_work_order_lines")
+              .select("from_found_line_id, work_order_id")
+              .in("from_found_line_id", linkCheckIds)
+              .neq("work_order_id", id)
+              .is("voided_at", null);
+            if (linkErr) throw linkErr;
+            const linkRows = (links || []) as Record<string, unknown>[];
+            const otherWoIds = [
+              ...new Set(linkRows.map((r) => String(r.work_order_id ?? "")).filter((s) => isUuid(s))),
+            ];
+            if (otherWoIds.length) {
+              const { data: liveWos, error: liveErr } = await supabase
+                .from("maintenance_work_orders")
+                .select("id")
+                .in("id", otherWoIds)
+                .eq("organization_id", orgId)
+                .is("voided_at", null);
+              if (liveErr) throw liveErr;
+              const live = new Set(((liveWos || []) as { id: string }[]).map((w) => String(w.id)));
+              const blocking = linkRows.filter((r) => live.has(String(r.work_order_id)));
+              if (blocking.some((r) => oldFoundIds.includes(String(r.from_found_line_id)))) {
+                return c.json({
+                  code: "found_jobs_done_later",
+                  error: "A job this service found was done in a later service, so this one can't be edited. " +
+                    "Remove it and log it again instead.",
+                }, 409);
+              }
+              if (blocking.length) {
+                return c.json({
+                  code: "found_line_not_open",
+                  error: "This found job is already closed. The list has been refreshed.",
+                }, 409);
+              }
+            }
+          }
+
+          // 3. Void the old service (ledger, odometer reading and due dates follow the void).
+          const voidRes = await honoApp.request(
+            `${base}/${id}/void`,
+            {
+              method: "POST",
+              headers: c.req.raw.headers,
+              body: JSON.stringify({ reason: `Edited — replaced by a corrected service ${marker}` }),
+            },
+            c.env,
+          );
+          if (!voidRes.ok) return voidRes;
+        }
+
+        // 4. Save the corrected service through the normal save (same key → a retry finishes, never doubles).
+        const createRes = await honoApp.request(
+          base,
+          { method: "POST", headers: c.req.raw.headers, body: JSON.stringify(createBody) },
+          c.env,
+        );
+        if (!createRes.ok) {
+          const failed = (await createRes.json().catch(() => ({}))) as Record<string, unknown>;
+          return c.json({
+            ...failed,
+            code: "replace_unfinished",
+            error: "The old service was set aside but the corrected one didn't save. Press Save changes again to finish." +
+              (failed.error ? ` (${String(failed.error)})` : ""),
+          }, 409);
+        }
+        const created = (await createRes.json()) as Record<string, unknown>;
+        return c.json({ ...created, replacedWorkOrderId: id });
+      } catch (e: unknown) {
+        const msg = e instanceof Error ? e.message : String(e);
         return c.json({ error: msg }, 500);
       }
     },

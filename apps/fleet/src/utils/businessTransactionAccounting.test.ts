@@ -30,6 +30,7 @@ describe('classifyPostedBusinessTransaction', () => {
     expect(classifyPostedBusinessTransaction('Fuel', 'Completed')).toBeNull();
     expect(classifyPostedBusinessTransaction('Tolls', 'Completed')).toBeNull();
     expect(classifyPostedBusinessTransaction('InDrive Wallet Credit', 'Completed')).toBeNull();
+    expect(classifyPostedBusinessTransaction('InDrive Wallet Bonus', 'Completed')).toBeNull();
     expect(classifyPostedBusinessTransaction('Fare Earnings', 'Completed')).toBeNull();
   });
 });

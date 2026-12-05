@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { MARKETS, addMissingVehicle, addToFamily, approveAllSpecs, approveSpec, marketLabel, patchSpec, rejectSpec, setCarsMarket, setManualEngine, setManualMarket, type Market, type ManualDetail, type MissingVehicleProposal, type SpecRow } from "./manualsApi";
+import { MARKETS, OUTSIDE_RANGE_NOTE, addMissingVehicle, addToFamily, approveAllSpecs, approveSpec, marketLabel, patchSpec, rejectSpec, setCarsMarket, setManualEngine, setManualMarket, type Market, type ManualDetail, type MissingVehicleProposal, type SpecRow } from "./manualsApi";
 import { dateText } from "./manualsUi";
-import { SPEC_GROUPS, nowText, placeBookOf, placeSpec, specLabel, specValueText, type ScreenTick } from "./specsFormat";
+import { BULB_POSITION_GROUPS, conditionCode, conditionIsOption, conditionMisfitName, conditionOf, placingRemark, specConditionName } from "@roam/vehicle-catalog-core";
+import { SPEC_GROUPS, bulbPositionLabel, nowText, placeBookOf, placeSpec, specLabel, specValueText, type ScreenTick } from "./specsFormat";
+import { isSetAsideDraft as setAsideDraftRow, setAsideReason } from "./setAsideText";
 import { BottomBar, CheckHeader, GlassDialog, INPUT, PagePanel, PagePicker, TEXTAREA, type Crumbs } from "./library/checkUi";
 import { BTN_GLASS, BTN_MAIN, BTN_STOP, Chip, CountryChip, GLASS_SOFT, HEAD, IconBlob, LIcon, SOFT } from "./library/libraryUi";
 
@@ -32,6 +34,51 @@ const GROUP_COLOURS: Record<string, [string, string]> = {
   bulb: ["#38bdf8", "#6366f1"],
 };
 
+/** G9-6: the order bulbs are listed in — the lamp list's groups, then the position, then the words the page printed. */
+function compareBulbs(a: SpecRow, b: SpecRow): number {
+  const ka = bulbPositionLabel(a.key, a.value);
+  const kb = bulbPositionLabel(b.key, b.value);
+  const groupOrder = (label: { group: ReturnType<typeof bulbPositionLabel>["group"] }) => {
+    const at = BULB_POSITION_GROUPS.findIndex((g) => g.group === label.group);
+    return at < 0 ? BULB_POSITION_GROUPS.length : at;
+  };
+  return groupOrder(ka) - groupOrder(kb) || ka.sort - kb.sort || (ka.printed || ka.name).localeCompare(kb.printed || kb.name);
+}
+
+/** G9-6: a bulb is named by the lamp list, with the words the page printed under it; every other kind is unchanged. */
+function SpecRowName({ row }: { row: SpecRow }) {
+  if (row.kind !== "bulb") return <p className={`${HEAD} text-[17px] font-bold`}>{specLabel(row)}</p>;
+  const label = bulbPositionLabel(row.key, row.value);
+  return (
+    <>
+      <p className={`${HEAD} text-[17px] font-bold`}>{label.name || "Lamp"}</p>
+      {label.printed && label.printed !== label.name ? <p className={`text-[13px] ${SOFT}`}>{label.printed}</p> : null}
+    </>
+  );
+}
+
+/**
+ * C4c-7: the condition word a value's own remark maps to, as a small chip beside "As printed". "<code>" is the option
+ * (its name alone); "!<code>" is the base figure ("Except rear heater"); "?<code>" is a word Roam knows but this
+ * figure's key cannot carry ("… — not for this figure"). No condition word: no chip.
+ */
+function ConditionChip({ row }: { row: SpecRow }) {
+  const note = conditionOf(row.kind, row.key, placingRemark(row.kind, row.key, row.applies_to ?? null, row.value));
+  const code = conditionCode(note);
+  if (!code) return null;
+  const misfit = conditionMisfitName(note);
+  if (misfit) {
+    return <Chip tone="amber" className="!min-h-0 px-2 py-0.5">{misfit} — not for this figure</Chip>;
+  }
+  if (!conditionIsOption(note)) {
+    // "Except rear heater": the base figure, read as a sentence after "Except".
+    const name = specConditionName(code);
+    const lower = /^[A-Z][a-z]/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name;
+    return <Chip tone="slate" className="!min-h-0 px-2 py-0.5">Except {lower}</Chip>;
+  }
+  return <Chip tone="aqua" className="!min-h-0 px-2 py-0.5">{specConditionName(code)}</Chip>;
+}
+
 /** The new vehicle in plain words, in the order a person reads a car. */
 function vehicleFacts(gap: MissingVehicleProposal): Array<[string, string]> {
   const v = gap.preview;
@@ -56,9 +103,14 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
   const m = detail.manual;
   const offset = Number(m.page_offset ?? 0);
   const specs = useMemo(() => (detail.specs ?? []).filter((s) => s.status !== "rejected"), [detail.specs]);
+  // Step 5c item 1: a draft the rule set aside (an older edition, or the same lamp printed twice) is DECIDED. It is
+  // shown with the set-aside values, never counted as waiting, and never offered for approval.
+  const setAsideDrafts = useMemo(() => specs.filter(setAsideDraftRow), [specs]);
+  const waitingSpecs = useMemo(() => specs.filter((s) => !setAsideDraftRow(s)), [specs]);
   // Values Roam read but that were set aside (a person or a rule rejected them, with a reason): shown apart, so a
   // book whose values all went aside never looks like Roam found nothing.
   const setAside = useMemo(() => (detail.specs ?? []).filter((s) => s.status === "rejected"), [detail.specs]);
+  const setAsideAll = useMemo(() => [...setAsideDrafts, ...setAside], [setAsideDrafts, setAside]);
   // A book can cover several families (2WD + 4WD): list the cars grouped by drivetrain, then by name.
   const versions = useMemo(
     () =>
@@ -86,16 +138,18 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
   // The ONE placement rule (the server uses the same file): every waiting value is placed here from the page's own
   // remark and the book's engine, so ticks stored by an older rule are never trusted. Fail-closed: what Roam cannot
   // prove has no car. The person can still change the ticks.
-  const book = useMemo(() => placeBookOf(m as { engine_codes?: string[] | null; market?: string | null }), [m]);
+  const book = useMemo(() => placeBookOf(m as { engine_codes?: string[] | null; market?: string | null; powertrain?: string | null; model_codes?: string[] | null; platform_id?: string | null; extra_platform_ids?: string[] | null }), [m]);
   const auto = useMemo(() => {
     const out: Record<string, ScreenTick> = {};
     for (const row of specs) {
       if (row.status === "active") continue;
-      const t = placeSpec(row, versions, book);
-      // Newest edition wins: cars a newer edition already gives this figure for are not offered here.
+      const t = placeSpec(row, versions, book, specs);
+      // Newest edition wins: cars a newer edition already gives this figure for are not offered here. Step 5c item 3
+      // adds the cars the decide step proved a newer edition decides for, even when that newer figure is not approved yet.
       const newer = detail.superseded?.[row.id];
-      if (newer && t.ids.some((id) => newer.cars.includes(id))) {
-        const ids = t.ids.filter((id) => !newer.cars.includes(id));
+      const covered = [...new Set([...(newer?.cars ?? []), ...(row.newer_edition_car_ids ?? [])])];
+      if (covered.length && t.ids.some((id) => covered.includes(id))) {
+        const ids = t.ids.filter((id) => !covered.includes(id));
         out[row.id] = { ...t, ids, resolved: t.resolved && ids.length > 0 };
       } else {
         out[row.id] = t;
@@ -132,7 +186,7 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
   const isSure = (s: SpecRow) =>
     (ownerTicked(s) && s.version_ids.length > 0) || !newerOf(s) && Boolean(auto[s.id]?.resolved && auto[s.id].ids.length) && !/hard to read/.test(s.draft_note ?? "") && !missingOf(s) && !otherMarketOf(s);
   /** Values that wait for the owner to say which engine the book is for. */
-  const waitingForEngine = specs.filter((s) => s.status !== "active" && auto[s.id]?.ask === "engine").length;
+  const waitingForEngine = waitingSpecs.filter((s) => s.status !== "active" && auto[s.id]?.ask === "engine").length;
   const engines = useMemo(() => {
     const byCode = new Map<string, { code: string; type: string; cars: number }>();
     for (const v of versions) {
@@ -173,7 +227,8 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
     }, codes.length ? `This book is for the ${codes.join(", ")}.` : "This book is for the whole line.");
 
   const approved = specs.filter((s) => s.status === "active").length;
-  const left = specs.filter((s) => s.status !== "active");
+  // Step 5c item 1: set-aside values are decided, so they are not "left" to check; the ring counts them as done.
+  const left = waitingSpecs.filter((s) => s.status !== "active");
   const sureLeft = left.filter(isSure);
   const missingLeft = left.filter((s) => missingOf(s));
   const otherMarketLeft = left.filter((s) => !missingOf(s) && (otherMarketOf(s) || newerOf(s)));
@@ -188,10 +243,10 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
   const readOnly = left.length === 0 && specs.length > 0;
   // A front page before printed page 1 has no printed number: it is named the way the upload form names it.
   const printed = (pdf: number) => (pdf - offset >= 1 ? String(pdf - offset) : `Front page ${pdf}`);
-  const onPage = specs.filter((s) => s.evidence_page === page);
-  const shown = onPage.length ? onPage : specs;
-  const asideOnPage = setAside.filter((s) => s.evidence_page === page);
-  const asideShown = asideOnPage.length ? asideOnPage : setAside;
+  const onPage = waitingSpecs.filter((s) => s.evidence_page === page);
+  const shown = onPage.length ? onPage : waitingSpecs;
+  const asideOnPage = setAsideAll.filter((s) => s.evidence_page === page);
+  const asideShown = asideOnPage.length ? asideOnPage : setAsideAll;
 
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true);
@@ -225,6 +280,9 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
           await onChanged();
           throw new Error(res.message || `${res.failures.length} could not be written: ${res.failures[0]}`);
         }
+        // CR-06: every car the database refused is named in the message (the book does not cover it, or a newer
+        // edition does). The other cars of that value were written.
+        if (res.refused?.length) toast.message(res.message ?? `${res.refused.length} car(s) were refused.`);
       }
       setAllMode(null);
     }, allMode === "match" ? "Approved. The catalogue already had these." : "Approved. The catalogue now follows the manual.");
@@ -237,7 +295,7 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
     run(async () => {
       const res = await addMissingVehicle(token, m.id, gap.key);
       setAdding(null);
-      if (res.failures?.length) throw new Error(`${res.message ?? "Added."} ${res.failures.length} value(s) could not be written: ${res.failures[0]}`);
+      if (res.failures?.length) throw new Error(`${res.message ?? "Added."} ${res.failures.length} value(s) could not be written: ${res.failures.join("; ")}`);
       if (res.message) toast.message(res.message);
     }, "Vehicle added to the catalogue.");
 
@@ -265,7 +323,7 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
               </span>
             </>
           }
-          done={approved}
+          done={approved + setAsideDrafts.length}
           total={specs.length}
           needChecking={needChecking}
           crumbs={{ ...crumbs, onModel: onBack }}
@@ -444,8 +502,10 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
               {missingVehicles.map((g) => (
                 <li key={g.key} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#f3e8ff] px-4 py-3 text-[14px] text-[#6b21a8]">
                   <span>
-                    <b>{g.title}</b>, built {g.built} · {g.spec_ids.length} value{g.spec_ids.length === 1 ? "" : "s"} on page
-                    {g.pages.length === 1 ? "" : "s"} {g.pages.map(printed).join(", ")}
+                    <b>{g.title}</b>, built {g.built} ·{" "}
+                    {g.spec_ids.length
+                      ? <>{g.spec_ids.length} value{g.spec_ids.length === 1 ? "" : "s"} on page{g.pages.length === 1 ? "" : "s"} {g.pages.map(printed).join(", ")}</>
+                      : <>named on the book&apos;s cover; its values arrive as the book is read</>}
                   </span>
                   {canEdit ? (
                     <button type="button" className={BTN_MAIN} disabled={busy} onClick={() => setAdding(g)} data-testid="mm-add-missing-vehicle">
@@ -462,7 +522,7 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
         <PagePicker
           pages={pdfPages}
           page={page}
-          hasValues={(p) => specs.some((s) => s.evidence_page === p) || setAside.some((s) => s.evidence_page === p)}
+          hasValues={(p) => waitingSpecs.some((s) => s.evidence_page === p) || setAsideAll.some((s) => s.evidence_page === p)}
           label={printed}
           onPick={setPage}
         />
@@ -471,23 +531,26 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
           <PagePanel token={token} manualId={m.id} page={page} pages={pdfPages} label={printed} onPick={setPage} />
 
           <section className="space-y-6">
-            {!onPage.length && specs.length ? <p className={`text-[13px] ${SOFT}`}>No specs on this page. Showing every spec found.</p> : null}
-            {!specs.length && !setAside.length ? <div className={`${GLASS_SOFT} p-6 text-[14px] ${SOFT}`}>Roam found no specs in this manual yet.</div> : null}
-            {!specs.length && setAside.length ? (
+            {!onPage.length && waitingSpecs.length ? <p className={`text-[13px] ${SOFT}`}>No specs on this page. Showing every spec found.</p> : null}
+            {!specs.length && !setAsideAll.length ? <div className={`${GLASS_SOFT} p-6 text-[14px] ${SOFT}`}>Roam found no specs in this manual yet.</div> : null}
+            {!waitingSpecs.length && setAsideAll.length ? (
               <div className={`${GLASS_SOFT} space-y-2 border-l-4 border-[#a855f7] p-6 text-[14px]`} data-testid="mm-specs-all-set-aside">
                 <p className={`${HEAD} flex items-center gap-3 text-[18px] font-bold`}>
                   <IconBlob icon="inventory_2" from="#a855f7" to="#6d4aff" />
-                  Roam found {setAside.length} spec{setAside.length === 1 ? "" : "s"} in this book, all set aside
+                  Roam found {setAsideAll.length} spec{setAsideAll.length === 1 ? "" : "s"} in this book, all set aside
                 </p>
                 <p className={SOFT}>
-                  None of them goes on a car yet. They stay in the book as evidence. Each one below says why it was set aside,
-                  and those set aside only because no car fitted come back on their own when one is added.
+                  Nothing here is waiting for you. Each one below says why it was set aside: an older edition of the same
+                  market prints the figure (the newest edition wins), the same lamp is printed twice, or no car fitted yet.
+                  They stay in the book as evidence, and those set aside only for a missing car come back on their own.
                 </p>
               </div>
             ) : null}
             {SPEC_GROUPS.map((g) => {
               const rows = shown.filter((s) => s.kind === g.kind);
               if (!rows.length) return null;
+              // G9-6: bulbs follow the fixed lamp list (outside front → side → rear → inside), not the page's order.
+              if (g.kind === "bulb") rows.sort(compareBulbs);
               const [c1, c2] = GROUP_COLOURS[g.kind] ?? ["#6d4aff", "#a855f7"];
               const unsure = rows.filter((s) => s.status !== "active" && !missingOf(s) && !isSure(s)).length;
               return (
@@ -522,11 +585,16 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div>
-                              <p className={`${HEAD} text-[17px] font-bold`}>{specLabel(s)}</p>
-                              {s.applies_to ? <p className={`text-[13px] ${SOFT}`}>As printed: {s.applies_to}</p> : null}
+                              <SpecRowName row={s} />
+                              {s.applies_to ? (
+                                <p className={`flex flex-wrap items-center gap-2 text-[13px] ${SOFT}`}>
+                                  <span>As printed: {s.applies_to}</span>
+                                  <ConditionChip row={s} />
+                                </p>
+                              ) : null}
                             </div>
                             {isApproved ? (
-                              <Chip tone="mint" icon="check">Approved</Chip>
+                              <Chip tone="mint" icon="check">{s.approved_by_rule ? "Approved by Roam" : "Approved"}</Chip>
                             ) : missing ? (
                               <Chip tone="lilac" icon="directions_car">For {missing} cars</Chip>
                             ) : newerOf(s) ? (
@@ -541,6 +609,26 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
                               <Chip tone="mint" icon="check">Catalogue already right</Chip>
                             ) : null}
                           </div>
+                          {isApproved && s.approved_by_rule && s.approval_reason ? (
+                            <p
+                              className="mt-3 flex items-start gap-2 rounded-2xl bg-[#dcfce7] px-4 py-3 text-[14px] font-semibold text-[#047857]"
+                              data-testid="mm-spec-approved-by-roam"
+                            >
+                              <LIcon name="auto_awesome" className="text-[18px]" />
+                              Approved by Roam: {s.approval_reason}
+                            </p>
+                          ) : null}
+                          {/* Step 4e: the range is information only. The maker printed this figure; Roam's range did
+                              not expect it. Never a wait, never a doubt about the book. */}
+                          {isApproved && s.outside_range ? (
+                            <p
+                              className="mt-3 flex items-start gap-2 rounded-2xl bg-[#fff7e6] px-4 py-3 text-[14px] text-[#92400e]"
+                              data-testid="mm-spec-outside-range"
+                            >
+                              <LIcon name="straighten" className="text-[18px]" />
+                              {OUTSIDE_RANGE_NOTE}
+                            </p>
+                          ) : null}
                           {fromPage ? (
                             <p className="mt-3 flex items-start gap-2 rounded-2xl bg-[#ede9fe] px-4 py-3 text-[14px] text-[#5427e6]">
                               <LIcon name="auto_awesome" className="text-[18px]" />
@@ -641,6 +729,20 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
                                   Leave it out
                                 </button>
                               ) : null}
+                            </div>
+                          ) : (s.newer_edition_car_ids ?? []).length && !isApproved ? (
+                            // Step 5c item 3: a newer edition decides for SOME of this value's cars. The value is
+                            // decided for the other cars on its own proof, and the covered cars are never written.
+                            <div className="mt-3 space-y-2 rounded-2xl bg-[#f3e8ff] px-4 py-3 text-[14px] text-[#6b21a8]" data-testid="mm-spec-newer-edition-cars">
+                              <p className="flex items-start gap-2">
+                                <LIcon name="history_edu" className="text-[18px]" />
+                                <span>
+                                  A newer edition of the same market decides for{" "}
+                                  <b>{(s.newer_edition_car_ids ?? []).map((id) => versions.find((v) => v.id === id)?.label ?? "a car").join(", ")}</b>.
+                                  Those cars are not offered here; the value is decided for the other cars on its own proof,
+                                  and this book stays as evidence for the cars the newer edition decides.
+                                </span>
+                              </p>
                             </div>
                           ) : otherMarket ? (
                             <div className="mt-3 space-y-3 rounded-2xl bg-[#f3e8ff] px-4 py-3 text-[14px] text-[#6b21a8]" data-testid="mm-spec-other-market">
@@ -780,41 +882,64 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
               );
             })}
 
-            {setAside.length ? (
+            {setAsideAll.length ? (
               <div className="space-y-3" data-testid="mm-specs-set-aside">
                 <p className={`${HEAD} flex items-center gap-3 text-[20px] font-bold`}>
                   <IconBlob icon="inventory_2" from="#a855f7" to="#6d4aff" />
                   Set aside
-                  <Chip tone="lilac">{setAside.length}</Chip>
+                  <Chip tone="lilac">{setAsideAll.length}</Chip>
+                </p>
+                <p className={`text-[13px] ${SOFT}`}>
+                  Set aside is decided, not waiting: nothing here needs you. Each one says which book keeps the figure.
                 </p>
                 {!asideOnPage.length ? <p className={`text-[13px] ${SOFT}`}>None set aside on this page. Showing every one.</p> : null}
                 <ul className="space-y-3">
-                  {asideShown.map((s) => (
-                    <li key={s.id} className={`${GLASS_SOFT} border-l-4 border-[#c4b5fd] p-5`} data-testid="mm-spec-set-aside-row">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <p className={`${HEAD} text-[17px] font-bold`}>{specLabel(s)}</p>
-                          {s.applies_to ? <p className={`text-[13px] ${SOFT}`}>As printed: {s.applies_to}</p> : null}
+                  {asideShown.map((s) => {
+                    const setAsideLine = setAsideDraftRow(s)
+                      ? setAsideReason({
+                          kind: s.set_aside_kind,
+                          newerTitle: detail.superseded?.[s.id]?.title ?? null,
+                          carLabels: (s.newer_edition_car_ids ?? [])
+                            .map((id) => versions.find((v) => v.id === id)?.label ?? "")
+                            .filter(Boolean),
+                        })
+                      : s.reject_reason || "Set aside, with no reason recorded.";
+                    return (
+                      <li key={s.id} className={`${GLASS_SOFT} border-l-4 border-[#c4b5fd] p-5`} data-testid="mm-spec-set-aside-row">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <SpecRowName row={s} />
+                            {s.applies_to ? (
+                              <p className={`flex flex-wrap items-center gap-2 text-[13px] ${SOFT}`}>
+                                <span>As printed: {s.applies_to}</span>
+                                <ConditionChip row={s} />
+                              </p>
+                            ) : null}
+                          </div>
+                          <Chip tone="lilac" icon="inventory_2">Set aside</Chip>
                         </div>
-                        <Chip tone="lilac" icon="inventory_2">Set aside</Chip>
-                      </div>
-                      <p className="mt-3 flex items-start gap-2 rounded-2xl bg-[#f3e8ff] px-4 py-3 text-[14px] text-[#6b21a8]">
-                        <LIcon name="info" className="text-[18px]" />
-                        {s.reject_reason || "Set aside, with no reason recorded."}
-                      </p>
-                      <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-[#f6f2ff] px-4 py-3">
-                        <span className={`text-[12px] font-bold uppercase tracking-wider ${SOFT}`}>Manual</span>
-                        <b className={`${HEAD} text-[18px] text-[#5427e6]`}>{specValueText(s)}</b>
-                        <span className={`ml-auto text-[13px] ${SOFT}`}>Written to no car</span>
-                      </div>
-                      <p className={`mt-4 text-[13px] ${SOFT}`}>
-                        Found on page {s.printed_page ?? "—"} ·{" "}
-                        {s.set_aside_kind === "no_car" || s.set_aside_kind === "newer_edition"
-                          ? "Comes back on its own when a car it fits is added to the catalogue."
-                          : "Stays set aside."}
-                      </p>
-                    </li>
-                  ))}
+                        <p className="mt-3 flex items-start gap-2 rounded-2xl bg-[#f3e8ff] px-4 py-3 text-[14px] text-[#6b21a8]">
+                          <LIcon name="info" className="text-[18px]" />
+                          {setAsideLine}
+                        </p>
+                        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-[#f6f2ff] px-4 py-3">
+                          <span className={`text-[12px] font-bold uppercase tracking-wider ${SOFT}`}>Manual</span>
+                          <b className={`${HEAD} text-[18px] text-[#5427e6]`}>{specValueText(s)}</b>
+                          <span className={`ml-auto text-[13px] ${SOFT}`}>Written to no car</span>
+                        </div>
+                        <p className={`mt-4 text-[13px] ${SOFT}`}>
+                          Found on page {s.printed_page ?? "—"} ·{" "}
+                          {setAsideDraftRow(s)
+                            ? s.set_aside_kind === "duplicate"
+                              ? "Stays set aside: the earlier row keeps the value."
+                              : "Comes back on its own if the newer edition stops printing the figure."
+                            : s.set_aside_kind === "no_car" || s.set_aside_kind === "newer_edition"
+                              ? "Comes back on its own when a car it fits is added to the catalogue."
+                              : "Stays set aside."}
+                        </p>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             ) : null}
@@ -822,7 +947,9 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
         </div>
 
         {readOnly ? (
-          <BottomBar text={`Every ${modelName.replace(/\s\d{4}.*$/, "")} version these specs are ticked for uses them.`}>
+          <BottomBar text={approved
+            ? `Every ${modelName.replace(/\s\d{4}.*$/, "")} version these specs are ticked for uses them.`
+            : "Nothing here is waiting for you: every value is set aside and kept in the book as evidence."}>
             <button type="button" className={BTN_GLASS} onClick={onBack}>
               <LIcon name="arrow_back" className="text-[18px]" />
               Back to the model
@@ -934,10 +1061,20 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
                     const v = { ...((editing.value ?? {}) as Record<string, unknown>) };
                     if (editing.kind === "tyre") v.size = editValue.trim();
                     else if (editing.kind === "bulb") {
-                      const [ref, w] = editValue.split("·").map((x) => x.trim());
-                      v.bulb_ref = ref;
-                      if (w) v.wattage_w = w.replace(/\s*W$/i, "");
-                      v.is_led = /^led$/i.test(ref);
+                      const [first, w] = editValue.split("·").map((x) => x.trim());
+                      // BU-ENG-57: "21 W" is the wattage alone (the page printed no bulb number); keep it as watts.
+                      if (!w && /^\d+(?:\.\d+)?\s*W$/i.test(first)) {
+                        delete v.bulb_ref;
+                        delete v.wattage_w;
+                        v.watts = first.replace(/\s*W$/i, "");
+                        v.is_led = false;
+                      } else {
+                        const ref = first;
+                        const watts = w ? w.replace(/\s*W$/i, "") : "";
+                        if (ref && !v.is_led) v.bulb_ref = ref;
+                        if (watts) v.watts = watts;
+                        v.is_led = /^led$/i.test(ref);
+                      }
                     } else v.value = editValue.trim();
                     // Cars are only sent when the owner changed them; otherwise the rule keeps placing the value.
                     await patchSpec(token, editing.id, { value: v, ...(ticks[editing.id] !== undefined || ownerTicked(editing) ? { version_ids: ticked(editing) } : {}) });

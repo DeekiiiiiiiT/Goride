@@ -18,14 +18,21 @@ export type ManualReaderName = "deepseek" | "gemini";
 export type ManualSettingsKv = {
   /** Which reader reads the pages. Default "deepseek"; anything else falls back to the default. */
   manual_reader?: string | null;
+  /**
+   * Step 3: may Roam put a proved waiting value live by itself? OFF unless it is stored as true. Read fresh by the
+   * worker and by the admin routes, the same way `manual_reader` is; the dry run works whether it is on or off.
+   */
+  auto_approve?: boolean | null;
 };
 
 export type ManualSettings = {
   manual_reader: ManualReaderName;
+  auto_approve: boolean;
 };
 
 export const DEFAULT_MANUAL_SETTINGS: ManualSettings = {
   manual_reader: "deepseek",
+  auto_approve: false,
 };
 
 function readerName(raw: unknown): ManualReaderName {
@@ -33,10 +40,18 @@ function readerName(raw: unknown): ManualReaderName {
   return text === "gemini" || text === "deepseek" ? text : DEFAULT_MANUAL_SETTINGS.manual_reader;
 }
 
+/** Only the literal true turns the decide step on: a string, a 1 or a stale value never does. */
+function autoApprove(raw: unknown): boolean {
+  return raw === true;
+}
+
 /** Merge a stored object over the defaults. A missing, blank or unknown reader is the default, never an error. */
 export function mergeManualSettings(raw: ManualSettingsKv | null | undefined): ManualSettings {
   const base = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
-  return { manual_reader: readerName(base.manual_reader) };
+  return {
+    manual_reader: readerName(base.manual_reader),
+    auto_approve: autoApprove(base.auto_approve),
+  };
 }
 
 /**
@@ -44,6 +59,8 @@ export function mergeManualSettings(raw: ManualSettingsKv | null | undefined): M
  * page still gets read (with the default reader), instead of the whole run failing.
  */
 export async function loadManualSettings(): Promise<ManualSettings> {
+  // Tests only (same shape as maintenance_manual_storage's setManualStorageEnabledForTests): answer these without kv.
+  if (settingsForTests != null) return { ...settingsForTests };
   try {
     const raw = await kv.get(MANUAL_SETTINGS_KEY);
     return mergeManualSettings(
@@ -55,10 +72,21 @@ export async function loadManualSettings(): Promise<ManualSettings> {
   }
 }
 
-/** Save a patch over the stored settings (used by a settings route or the owner's SQL; never by the worker). */
+/** Save a patch over the stored settings (used by the settings route; never by the worker). */
 export async function saveManualSettings(patch: Partial<ManualSettingsKv>): Promise<ManualSettings> {
-  const current = await loadManualSettings();
+  const current = settingsForTests ?? await loadManualSettings();
   const next = mergeManualSettings({ ...current, ...patch });
+  if (settingsForTests != null) {
+    settingsForTests = next;
+    return { ...next };
+  }
   await kv.set(MANUAL_SETTINGS_KEY, next);
   return next;
+}
+
+let settingsForTests: ManualSettings | null = null;
+
+/** Tests only: make load/save answer this object instead of the kv store. `null` restores the real store. */
+export function setManualSettingsForTests(value: ManualSettings | null): void {
+  settingsForTests = value ? { ...value } : null;
 }

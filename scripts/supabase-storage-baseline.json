@@ -28,49 +28,12 @@
       ],
       "reason": "outside focus (courier/haul); old direct upload until slice 7's scan key + their next release"
     },
-    "supabase/functions/_fleet-server/evidence_routes.ts": {
-      "count": 4,
-      "kinds": [
-        "list:78",
-        "list:143",
-        "list:195",
-        "remove:215"
-      ],
-      "reason": "switch-off branch of a migrated route, kept until the old buckets go at M7"
-    },
-    "supabase/functions/_fleet-server/fleet_admin_storage_routes.ts": {
-      "count": 6,
-      "kinds": [
-        "list:49",
-        "list:76",
-        "list:121",
-        "list:496",
-        "list:594",
-        "remove:622"
-      ],
-      "reason": "switch-off branch of a migrated route, kept until the old buckets go at M7"
-    },
-    "supabase/functions/_fleet-server/fleet_find_parts_routes.ts": {
-      "count": 1,
-      "kinds": [
-        "upload:703"
-      ],
-      "reason": "switch-off branch of a migrated route, kept until the old buckets go at M7"
-    },
-    "supabase/functions/_fleet-server/register_residual_monolith_routes.tsx": {
-      "count": 2,
-      "kinds": [
-        "upload:5131",
-        "createSignedUrl:5140"
-      ],
-      "reason": "switch-off branch of a migrated route, kept until the old buckets go at M7"
-    },
     "supabase/functions/_shared/objectStorage/storedFiles.ts": {
       "count": 1,
       "kinds": [
         "remove:40"
       ],
-      "reason": "switch-off branch of a migrated route, kept until the old buckets go at M7"
+      "reason": "delete of an old bucket path; every old bucket is deleted (M7, Dec 2026) so this only returns an error. Kept so the outside-focus delivery/freight tests keep their shape"
     },
     "supabase/functions/delivery/customerAccountRoutes.ts": {
       "count": 5,
@@ -81,14 +44,14 @@
         "upload:638",
         "createSignedUrl:647"
       ],
-      "reason": "switch-off branch of a migrated route, kept until the old buckets go at M7"
+      "reason": "outside focus; switch-off branch used only if R2 is off. Its bucket is deleted (M7), so it would fail"
     },
     "supabase/functions/delivery/merchant_application_routes.ts": {
       "count": 1,
       "kinds": [
         "upload:726"
       ],
-      "reason": "switch-off branch of a migrated route, kept until the old buckets go at M7"
+      "reason": "outside focus; switch-off branch used only if R2 is off. Its bucket is deleted (M7), so it would fail"
     },
     "supabase/functions/delivery/merchantAssetsUpload.ts": {
       "count": 2,
@@ -96,29 +59,14 @@
         "upload:102",
         "getPublicUrl:111"
       ],
-      "reason": "switch-off branch of a migrated route, kept until the old buckets go at M7"
-    },
-    "supabase/functions/explorer/index.ts": {
-      "count": 2,
-      "kinds": [
-        "upload:725",
-        "createSignedUrl:967"
-      ],
-      "reason": "switch-off branch of a migrated route, kept until the old buckets go at M7"
+      "reason": "outside focus; switch-off branch used only if R2 is off. Its bucket is deleted (M7), so it would fail"
     },
     "supabase/functions/freight/orgFiles.ts": {
       "count": 1,
       "kinds": [
         "upload:136"
       ],
-      "reason": "switch-off branch of a migrated route, kept until the old buckets go at M7"
-    },
-    "supabase/functions/petrojam-prices/index.ts": {
-      "count": 1,
-      "kinds": [
-        "upload:203"
-      ],
-      "reason": "switch-off branch of a migrated route, kept until the old buckets go at M7"
+      "reason": "outside focus; switch-off branch used only if R2 is off. Its bucket is deleted (M7), so it would fail"
     }
   }
 }

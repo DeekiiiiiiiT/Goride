@@ -4,23 +4,26 @@
  * Every action of the old model page is kept: check, see the numbers, read again, stop reading, read failed pages
  * again, choose different pages, the model's specs and what every car of the model uses now.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { MaintenanceServiceCategory } from "../../../../types/maintenance";
 import type { MaintenanceRule } from "../maintenanceMasterApi";
 import type { ModelRef } from "./ManualsTab";
-import { getManual, listModelFamilies, rereadPages, stopManual, type ManualDetail, type ManualSummary, type ModelFamilyRow } from "./manualsApi";
+import { MARKETS, docKindLabel, getManual, listModelFamilies, marketLabel, rereadPages, stopManual, type ManualDetail, type ManualSummary, type ModelFamilyRow } from "./manualsApi";
 import { dateText } from "./manualsUi";
 import { pageListText } from "./specsFormat";
-import { CoverageLegend } from "./library/Coverage";
+import { isSetAsideValue } from "./setAsideText";
+import { CoverageLegend, type StatusPick } from "./library/Coverage";
 import { ModelSpecsPanel, ModelTabBar, type ModelTab } from "./library/ModelSpecsPanel";
 import {
   assignShelves,
   coverageOf,
+  coveringShelves,
   docYear,
   groupLibrary,
   retryLines,
   periodLabel,
+  sectionLabel,
   type LibCopy,
   type LibDoc,
   type LibModel,
@@ -34,7 +37,6 @@ import {
   Chip,
   CountryChip,
   EmptyCover,
-  FannedStack,
   GLASS,
   GLASS_SOFT,
   HEAD,
@@ -46,6 +48,9 @@ import {
   StatusChip,
 } from "./library/libraryUi";
 import { makerColours } from "./library/libraryModel";
+import { markModelAdded } from "./batch/CheckEveryModel";
+import { ModelBookCars } from "./batch/ModelBookCars";
+import { storedBooksOf, type ModelCheck } from "./batch/modelBookCheck";
 
 type Props = {
   token: string;
@@ -62,6 +67,8 @@ type Props = {
   onOpenCheck: (manualId: string) => void;
   onOpenDoc: (docKey: string) => void;
   onUpload: (platformId: string, modelName: string) => void;
+  /** BU-ENG-74: a "Check every model" result for this model (Manuals home → Open), shown without a second read. */
+  bookCarsCheck?: ModelCheck | null;
   onChanged: () => void;
 };
 
@@ -72,14 +79,27 @@ export function useModelShelf(token: string, model: ModelRef, refreshKey: number
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
 
-  const load = useCallback(async () => {
+  // 74-22: a model's books were all fetched at once (Noah + Voxy ≈ 40 full books): each took 10–30 s (1,890 loads on
+  // 2 Dec, median 21 s), loads overlapped, and "Add these cars" waited behind them for minutes. Now 4 books at a time,
+  // and a load asked for while one runs waits for it and runs once after.
+  const running = useRef<Promise<void> | null>(null);
+  const again = useRef(false);
+  const loadOnce = useCallback(async () => {
     try {
       const lists = await Promise.all(model.platformIds.map((id) => listModelFamilies(token, { platformId: id })));
       const fams = lists.flatMap((l) => l.items);
       setRows(fams);
-      const ds = await Promise.all(fams.flatMap((f) => f.manuals).map((m) => getManual(token, m.id).catch(() => null)));
+      const ids = fams.flatMap((f) => f.manuals).map((m) => m.id);
       const map: Record<string, ManualDetail> = {};
-      for (const d of ds) if (d) map[d.manual.id] = d;
+      let next = 0;
+      const worker = async () => {
+        while (next < ids.length) {
+          const id = ids[next++];
+          const d = await getManual(token, id).catch(() => null);
+          if (d) map[d.manual.id] = d;
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(4, ids.length) }, worker));
       setDetails(map);
       setError("");
     } catch (e: unknown) {
@@ -88,6 +108,27 @@ export function useModelShelf(token: string, model: ModelRef, refreshKey: number
       setLoaded(true);
     }
   }, [token, model.platformIds]);
+  // The rerun uses the latest model's load, never the one the first call captured.
+  const latest = useRef(loadOnce);
+  latest.current = loadOnce;
+  const load = useCallback(async () => {
+    if (running.current) {
+      again.current = true;
+      return running.current;
+    }
+    const run = (async () => {
+      do {
+        again.current = false;
+        await latest.current();
+      } while (again.current);
+    })();
+    running.current = run;
+    try {
+      await run;
+    } finally {
+      running.current = null;
+    }
+  }, [loadOnce]);
 
   useEffect(() => {
     void load();
@@ -101,12 +142,16 @@ export function useModelShelf(token: string, model: ModelRef, refreshKey: number
     return () => window.clearInterval(t);
   }, [reading, load]);
 
-  // The families of a model can also hold other models' cars; pick the model this page was opened for.
+  // The families of a model can also hold other models' cars; pick the section this page was opened for.
   const lib: LibModel | null = useMemo(() => {
     const all = groupLibrary(rows).flatMap((mk) => mk.models);
     return all.find((m) => m.key === model.key) ?? all[0] ?? null;
   }, [rows, model.key]);
-  return { rows, details, error, loaded, lib, load };
+  const siblingBody = useMemo(() => {
+    const all = groupLibrary(rows).flatMap((mk) => mk.models);
+    return all.some((x) => x.key !== model.key && x.make === lib?.make && x.model === lib?.model && x.body != null);
+  }, [rows, model.key, lib?.make, lib?.model]);
+  return { rows, details, error, loaded, lib, siblingBody, load };
 }
 
 /** A book's edition date: the date it prints, else the first build month it covers, else when it was uploaded. */
@@ -153,13 +198,70 @@ export function pagesText(doc: LibDoc, details: Record<string, ManualDetail>): s
   return `${doc.pageCount} pages · ${reading}${list ? `pages ${list}` : `${doc.pagesToRead} pages`}`;
 }
 
-export function ManualModelPage({ token, model, rules, categories, canEdit, canApprove, refreshKey, onBack, onMaker, onOpenCheck, onOpenDoc, onUpload, onChanged }: Props) {
-  const { rows, details, error, loaded, lib, load } = useModelShelf(token, model, refreshKey);
+/** 74-30: the country the books are written for, as one small button that opens a short list (an in-page menu). */
+function RegionPicker({ regions, value, onPick }: { regions: Array<{ code: string; n: number; name: string; flag: string }>; value: string | null; onPick: (code: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+  const now = regions.find((r) => r.code === value) ?? regions[0];
+  const flagOf = (r: { flag: string }) => (r.flag ? <span aria-hidden>{r.flag}</span> : <LIcon name="public" className="text-[16px]" />);
+  return (
+    <div ref={box} className="relative" data-testid="mm-region-tabs">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className="inline-flex min-h-[36px] items-center gap-2 rounded-full border border-[#e4e1ee] bg-[#ffffff] px-3 text-[13px] font-semibold text-[#1b1b24] hover:border-[#c4b5fd]"
+        onClick={() => setOpen((o) => !o)}
+      >
+        {flagOf(now)}
+        {now.name}
+        <span className="text-[12px] font-bold text-[#7a7689]">{now.n}</span>
+        <LIcon name="expand_more" className="text-[18px] text-[#7a7689]" />
+      </button>
+      {open ? (
+        <ul role="listbox" className="absolute left-0 z-20 mt-1 min-w-[200px] rounded-2xl border border-[#e4e1ee] bg-[#ffffff] p-1 shadow-[0_16px_32px_-12px_rgba(29,27,58,0.3)]">
+          {regions.map((r) => (
+            <li key={r.code}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={r.code === now.code}
+                className={`flex min-h-[40px] w-full items-center gap-2 rounded-xl px-3 text-left text-[13px] font-semibold ${r.code === now.code ? "bg-[#f6f2ff] text-[#6d4aff]" : "text-[#1b1b24] hover:bg-[#f6f2ff]"}`}
+                onClick={() => {
+                  onPick(r.code);
+                  setOpen(false);
+                }}
+              >
+                {flagOf(r)}
+                <span className="flex-1">{r.name}</span>
+                <span className="text-[12px] font-bold text-[#7a7689]">{r.n}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+export function ManualModelPage({ token, model, rules, categories, canEdit, canApprove, refreshKey, onBack, onMaker, onOpenCheck, onOpenDoc, onUpload, onChanged, bookCarsCheck }: Props) {
+  const { rows, details, error, loaded, lib, siblingBody, load } = useModelShelf(token, model, refreshKey);
   const [busy, setBusy] = useState(false);
   // Documents (the shelves), Specs, Service schedule: one at a time.
   const [pageTab, setPageTab] = useState<ModelTab>("documents");
+  // 74-28: the header's "Check this model's books for cars" button and the check's progress.
+  const [carsAsk, setCarsAsk] = useState(false);
+  const [carsProgress, setCarsProgress] = useState<string | null>(null);
 
-  const name = lib ? `${lib.make} ${lib.model}` : model.name || "This model";
+  const name = lib ? sectionLabel(lib, siblingBody) : model.name || "This vehicle";
   const firstFamily = rows[0]?.platform_id ?? model.platformIds[0];
   const firstUsed = useMemo(() => usedFirstIds(rows), [rows]);
   const [ca] = makerColours(lib?.make ?? "");
@@ -209,15 +311,56 @@ export function ManualModelPage({ token, model, rules, categories, canEdit, canA
 
   const docs = lib?.docs ?? [];
   const periods = lib?.periods ?? [];
-  const segments = coverageOf(periods, docs);
-  const shelves = assignShelves(periods, docs);
+
+  // Region tabs inside Documents: one per market the books are written for, most books first.
+  const regionOf = (d: LibDoc) => {
+    const code = String(d.market ?? "").toUpperCase();
+    return MARKETS.some((x) => x.value === code) ? code : "NONE";
+  };
+  const regions = useMemo(() => {
+    const count = new Map<string, number>();
+    for (const d of docs) count.set(regionOf(d), (count.get(regionOf(d)) ?? 0) + 1);
+    const order = (c: string) => (c === "NONE" ? 999 : MARKETS.findIndex((x) => x.value === c));
+    return [...count.entries()].sort((a, b) => b[1] - a[1] || order(a[0]) - order(b[0])).map(([code, n]) => ({ code, n }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [docs]);
+  const [regionPick, setRegionPick] = useState<string | null>(null);
+  const region = regions.some((r) => r.code === regionPick) ? regionPick : (regions[0]?.code ?? null);
+  const regionDocs = region ? docs.filter((d) => regionOf(d) === region) : docs;
+  const regionName = (code: string) => (code === "NONE" ? "Region not set" : marketLabel(code).label);
+
+  const segments = coverageOf(periods, regionDocs);
+  const shelves = assignShelves(periods, regionDocs);
+  // 74-26: a shelf whose years a book on another shelf covers is covered, not "No document yet".
+  const covering = coveringShelves(periods, shelves);
+  // 74-27: the status key is a row of tabs; each shows only the documents in that state ("No document yet": only the
+  // build years no book covers).
+  const [statusPick, setStatusPick] = useState<StatusPick>("all");
+  const docState = (d: LibDoc): StatusPick | null =>
+    d.status === "checked" ? "checked" : d.status === "waiting_check" ? "waiting" : d.status === "reading" ? "reading" : null;
+  const emptyShelves = periods.filter((_, i) => !(shelves.get(i) ?? []).length && !(covering.get(i) ?? []).length).length;
+  const statusCounts: Record<StatusPick, number> = {
+    all: regionDocs.length,
+    checked: regionDocs.filter((d) => docState(d) === "checked").length,
+    reading: regionDocs.filter((d) => docState(d) === "reading").length,
+    waiting: regionDocs.filter((d) => docState(d) === "waiting").length,
+    none: emptyShelves,
+  };
+  const shownOf = (i: number): LibDoc[] | null => {
+    const own = shelves.get(i) ?? [];
+    if (statusPick === "all") return !own.length && (covering.get(i) ?? []).length ? null : own;
+    if (statusPick === "none") return !own.length && !(covering.get(i) ?? []).length ? [] : null;
+    const picked = own.filter((d) => docState(d) === statusPick);
+    return picked.length ? picked : null;
+  };
+  const anyShown = periods.some((_, i) => shownOf(i) !== null);
   const order = periods.map((_, i) => i).reverse();
   const checkedRuns = docs.filter((d) => d.status === "checked" && d.run).map((d) => d.run);
 
   const cover = (d: LibDoc) => ({
     make: lib?.make ?? "",
-    model: lib?.model ?? "",
-    kind: d.docType === "owners_manual" ? "Owner's manual" : "Maintenance note",
+    model: [lib?.model, lib?.body].filter(Boolean).join(" "),
+    kind: docKindLabel(d.docType),
     year: docYear(d.title, d.run),
   });
 
@@ -235,7 +378,9 @@ export function ManualModelPage({ token, model, rules, categories, canEdit, canA
     const found = (c: LibCopy) => (details[c.manual.id]?.rows ?? []).filter((r) => r.status !== "active").length;
     // Only the specs waiting for a decision: after "Read again" the ones approved before (still in use) and the
     // ones rejected before stay in the list, and counting them made "37 found" read as "73 found".
-    const specs = (c: LibCopy) => (details[c.manual.id]?.specs ?? []).filter((s) => s.status !== "active" && s.status !== "rejected").length;
+    // Step 5c item 1: a draft set aside (an older edition, or the same lamp printed twice) is decided, not waiting.
+    const specs = (c: LibCopy) => (details[c.manual.id]?.specs ?? []).filter((s) => s.status !== "active" && s.status !== "rejected" && !isSetAsideValue(s.set_aside_kind)).length;
+    const specsSetAside = (c: LibCopy) => (details[c.manual.id]?.specs ?? []).filter((s) => isSetAsideValue(s.set_aside_kind)).length;
     const approvedBefore = (c: LibCopy) => (details[c.manual.id]?.specs ?? []).filter((s) => s.status === "active").length;
     const glow = d.status === "waiting_check" ? "shadow-[0_18px_36px_-12px_rgba(255,176,32,0.45)]" : "";
     return (
@@ -338,13 +483,20 @@ export function ManualModelPage({ token, model, rules, categories, canEdit, canA
             </div>
           ) : null}
 
-          {d.status === "waiting_check" && waiting[0] ? (
+          {d.docType === "navigation" ? (
+            <p className="rounded-2xl bg-[#f1f5f9] p-3 text-[13px] font-medium text-[#475569]">
+              <LIcon name="explore" className="mr-1 align-middle text-[16px]" />
+              A navigation manual: it holds no maintenance values, so there is nothing to check and no car uses it.
+            </p>
+          ) : d.status === "waiting_check" && waiting[0] ? (
             <p className="rounded-2xl bg-[#fff3d6] p-3 text-[13px] font-medium text-[#b45309]">
               <LIcon name="emoji_objects" className="mr-1 align-middle text-[16px]" fill />
               {isOwners
-                ? `${specs(waiting[0])} spec${specs(waiting[0]) === 1 ? "" : "s"} to check${found(waiting[0]) ? ` and ${found(waiting[0])} interval${found(waiting[0]) === 1 ? "" : "s"}` : ""}. Check them against the pages, then approve.${
-                    approvedBefore(waiting[0]) ? ` The ${approvedBefore(waiting[0])} you approved before stay in use until you approve the new ones.` : ""
-                  }`
+                ? specs(waiting[0]) || found(waiting[0])
+                  ? `${specs(waiting[0])} spec${specs(waiting[0]) === 1 ? "" : "s"} to check${found(waiting[0]) ? ` and ${found(waiting[0])} interval${found(waiting[0]) === 1 ? "" : "s"}` : ""}. Check them against the pages, then approve.${
+                      approvedBefore(waiting[0]) ? ` The ${approvedBefore(waiting[0])} you approved before stay in use until you approve the new ones.` : ""
+                    }`
+                  : `Nothing is waiting for you.${specsSetAside(waiting[0]) ? ` ${specsSetAside(waiting[0])} value${specsSetAside(waiting[0]) === 1 ? "" : "s"} are set aside: an older edition of the same market prints the figure, or the same lamp is printed twice. They stay in the book as evidence.` : ""}`
                 : `${found(waiting[0])} number${found(waiting[0]) === 1 ? "" : "s"} found. Check them against the pages, then approve.`}
             </p>
           ) : null}
@@ -359,9 +511,13 @@ export function ManualModelPage({ token, model, rules, categories, canEdit, canA
           ) : null}
 
           <div className="flex flex-wrap gap-2 pt-1">
-            {d.status === "waiting_check" && waiting[0] ? (
+            {d.status === "waiting_check" && waiting[0] && d.docType !== "navigation" ? (
               <button type="button" className={BTN_MAIN} onClick={() => onOpenCheck(waiting[0].manual.id)}>
-                {isOwners ? "Check specs" : failed.length ? `Check the ${found(waiting[0])} numbers found` : "Check numbers"}
+                {isOwners
+                  ? specs(waiting[0]) || found(waiting[0])
+                    ? "Check specs"
+                    : "See what was set aside"
+                  : failed.length ? `Check the ${found(waiting[0])} numbers found` : "Check numbers"}
                 <LIcon name="arrow_forward" className="text-[18px]" />
               </button>
             ) : null}
@@ -430,41 +586,48 @@ export function ManualModelPage({ token, model, rules, categories, canEdit, canA
         parts={[
           { label: "Library", onClick: onBack },
           ...(lib ? [{ label: lib.make, onClick: onMaker ? () => onMaker(lib.make) : undefined }] : []),
-          { label: lib?.model ?? name },
+          { label: lib?.model ? sectionLabel(lib, siblingBody) : name },
         ]}
       />
       {/* Hero in the maker's colour world */}
       <section
-        className="relative overflow-hidden rounded-[32px] p-8 text-[#ffffff] shadow-[0_24px_48px_-16px_rgba(29,27,58,0.35)] lg:p-10"
+        className="relative overflow-hidden rounded-[24px] px-6 py-4 text-[#ffffff] shadow-[0_16px_32px_-16px_rgba(29,27,58,0.35)]"
         style={{ backgroundImage: `linear-gradient(120deg, ${makerColours(lib?.make ?? "")[0]}, ${makerColours(lib?.make ?? "")[1]})` }}
       >
-        <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-[#ffffff]/20 blur-3xl" />
-        <div className="relative flex flex-col items-center gap-10 md:flex-row md:items-center">
-          {docs.length ? <FannedStack covers={docs.map(cover)} width={170} /> : <EmptyCover label={lib?.model ?? "No document"} width={170} />}
-          <div className="space-y-3">
-            <h2 className={`${HEAD} text-[40px] font-extrabold leading-tight tracking-tight`}>{name}</h2>
-            {lib?.alsoSoldAs.length ? <p className="text-[15px] opacity-90">Also sold as {lib.alsoSoldAs.join(", ")}</p> : null}
-            <div className="flex flex-wrap gap-2">
-              {lib?.versions.map((v) => (
-                <span key={v} className="inline-flex h-8 items-center rounded-full bg-[#ffffff]/25 px-3 text-[13px] font-semibold backdrop-blur">
-                  {v}
-                </span>
-              ))}
-              <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#ffffff]/25 px-3 text-[13px] font-semibold backdrop-blur">
-                <LIcon name="library_books" className="text-[16px]" />
-                {docs.length} document{docs.length === 1 ? "" : "s"}
-              </span>
-            </div>
+        {/* 74-29: a slim banner — name on the left, the two actions on the right (owner: "way thinner"). */}
+        <div className="relative flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className={`${HEAD} text-[26px] font-extrabold leading-tight tracking-tight`}>{name}</h2>
+            {lib?.alsoSoldAs.length ? <p className="text-[13px] opacity-90">Also sold as {lib.alsoSoldAs.join(", ")}</p> : null}
+          </div>
+          <div>
             {canEdit ? (
-              <button
-                type="button"
-                className="mt-2 inline-flex min-h-[48px] items-center gap-2 rounded-2xl bg-[#ffffff] px-5 text-[14px] font-bold shadow-[0_12px_24px_-8px_rgba(29,27,58,0.35)] hover:bg-[#ffffff]/90"
-                style={{ color: ca }}
-                onClick={() => onUpload(firstFamily, name)}
-              >
-                <LIcon name="add" className="text-[20px]" />
-                Add a document
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl bg-[#ffffff] px-4 text-[14px] font-bold shadow-[0_12px_24px_-8px_rgba(29,27,58,0.35)] hover:bg-[#ffffff]/90"
+                  style={{ color: ca }}
+                  onClick={() => onUpload(firstFamily, name)}
+                >
+                  <LIcon name="add" className="text-[20px]" />
+                  Add a document
+                </button>
+                {/* 74-28: the books-for-cars check starts here; its list still shows under the tabs. */}
+                <button
+                  type="button"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl bg-[#ffffff]/25 px-4 text-[14px] font-bold text-[#ffffff] ring-1 ring-[#ffffff]/60 backdrop-blur hover:bg-[#ffffff]/35 disabled:opacity-60"
+                  disabled={Boolean(carsProgress) || !docs.length}
+                  aria-busy={Boolean(carsProgress)}
+                  data-testid="mm-model-book-cars-check"
+                  onClick={() => {
+                    setPageTab("documents");
+                    setCarsAsk(true);
+                  }}
+                >
+                  <LIcon name={carsProgress ? "progress_activity" : "directions_car"} className={`text-[20px] ${carsProgress ? "animate-spin" : ""}`} />
+                  {carsProgress ?? "Check this model's books for cars"}
+                </button>
+              </div>
             ) : null}
           </div>
         </div>
@@ -490,14 +653,54 @@ export function ManualModelPage({ token, model, rules, categories, canEdit, canA
 
       {pageTab === "documents" ? (
       <>
-      <CoverageLegend />
+      {/* BU-ENG-74: the cars this model's books print — added above the shelves; the shelves are unchanged. */}
+      {canEdit ? (
+        <ModelBookCars
+          key={model.key}
+          token={token}
+          make={lib?.make ?? null}
+          books={storedBooksOf(docs.flatMap((d) => d.copies.map((c) => c.manual)), details)}
+          initial={bookCarsCheck ?? null}
+          showButton={false}
+          runAsk={carsAsk}
+          onRunTaken={() => setCarsAsk(false)}
+          onProgress={setCarsProgress}
+          onAdded={() => markModelAdded(model.key)}
+          onChanged={() => {
+            void load();
+            onChanged();
+          }}
+        />
+      ) : null}
+      {/* 74-30: one thin filter row — the country picker on the left, the status chips on the right. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {regions.length ? (
+          <RegionPicker
+            regions={regions.map((r) => ({ code: r.code, n: r.n, name: regionName(r.code), flag: r.code === "NONE" ? "" : marketLabel(r.code).flag }))}
+            value={region}
+            onPick={setRegionPick}
+          />
+        ) : (
+          <span />
+        )}
+        <CoverageLegend pick={statusPick} counts={statusCounts} onPick={setStatusPick} />
+      </div>
 
       {!loaded ? (
         <p className={`text-[14px] ${SOFT}`}>Loading this model…</p>
+      ) : periods.length && !anyShown ? (
+        <section className={`${GLASS} p-6 text-[15px] ${SOFT}`} data-testid="mlib-status-empty">
+          {statusPick === "none"
+            ? `Every build year of the ${name} has a document in this region.`
+            : `Nothing here: no ${name} document is ${statusPick === "checked" ? "checked" : statusPick === "reading" ? "being read" : "waiting for you"} in this region.`}
+        </section>
       ) : periods.length ? (
         order.map((i) => {
           const p = periods[i];
-          const list = shelves.get(i) ?? [];
+          // 74-26: a section with no book of its own whose years a book on another section covers is not shown.
+          // 74-27: and only the documents in the picked status.
+          const list = shownOf(i);
+          if (list === null) return null;
           const seg = segments.filter((s) => s.period.from_year != null && list.some((d) => s.docs.includes(d)));
           const dot = list.length ? STATE_COLOUR[seg[0]?.state ?? "none"] : STATE_COLOUR.none;
           return (
@@ -532,9 +735,9 @@ export function ManualModelPage({ token, model, rules, categories, canEdit, canA
             </section>
           );
         })
-      ) : docs.length ? (
+      ) : regionDocs.length ? (
         <section className="grid gap-5 xl:grid-cols-2">
-          {docs.map((d) => (
+          {regionDocs.map((d) => (
             <DocCard key={d.key} d={d} />
           ))}
         </section>

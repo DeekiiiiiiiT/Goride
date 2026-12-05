@@ -108,15 +108,6 @@ export const inventoryApi = {
     if (type.includes('text/csv')) return { kind: 'csv' as const, text: await res.text() };
     return { kind: 'json' as const, data: await res.json() };
   },
-  kitsSpecPdf: async (templateId?: string) => {
-    const qs = templateId ? `?template_id=${encodeURIComponent(templateId)}` : '';
-    const res = await invFetchRaw(`/kits/spec.pdf${qs}`);
-    const type = res.headers.get('content-type') || '';
-    if (type.includes('application/pdf')) {
-      return { kind: 'pdf' as const, blob: await res.blob() };
-    }
-    return { kind: 'json' as const, data: await res.json() };
-  },
   returnStock: (body: unknown, idempotencyKey: string) =>
     invFetch('/return', {
       method: 'POST',
@@ -289,15 +280,30 @@ export const inventoryApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     }),
-  kitsCompare: (params?: URLSearchParams) =>
-    invFetch(`/kits/compare${params?.toString() ? `?${params}` : ''}`),
   kitsTemplates: () => invFetch('/kits/templates'),
+  /** Every car with the kit it is on (template_id null = no kit). */
+  kitVehicles: () => invFetch('/kits/vehicles'),
+  /** Put a car on a kit, or take it off with templateId null. */
+  setVehicleKit: (vehicleId: string, templateId: string | null) =>
+    invFetch(`/kits/vehicles/${encodeURIComponent(vehicleId)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ template_id: templateId }),
+    }),
   createKitTemplate: (body: unknown) =>
     invFetch('/kits/templates', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     }),
+  renameKitTemplate: (templateId: string, name: string) =>
+    invFetch(`/kits/templates/${encodeURIComponent(templateId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    }),
+  deleteKitTemplate: (templateId: string) =>
+    invFetch(`/kits/templates/${encodeURIComponent(templateId)}`, { method: 'DELETE' }),
   publishKitTemplate: (templateId: string, body: unknown) =>
     invFetch(`/kits/templates/${encodeURIComponent(templateId)}/publish`, {
       method: 'POST',

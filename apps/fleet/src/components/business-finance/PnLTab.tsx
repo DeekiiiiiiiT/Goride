@@ -449,7 +449,12 @@ export function PnLTab({ pnl }: { pnl: BusinessFinancePnL }) {
                     line.kind === 'subtotal' && 'font-medium',
                   )}
                 >
-                  <span className="text-slate-700 dark:text-slate-300">{line.label}</span>
+                  <span className="text-slate-700 dark:text-slate-300">
+                    {line.label}
+                    {line.hint && (
+                      <span className="block text-[11px] font-normal text-slate-400">{line.hint}</span>
+                    )}
+                  </span>
                   <span
                     className={cn(
                       'tabular-nums',

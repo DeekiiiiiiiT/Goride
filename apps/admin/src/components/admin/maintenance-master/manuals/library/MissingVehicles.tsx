@@ -24,7 +24,9 @@ export function vehicleFacts(gap: MissingVehicleProposal): Array<[string, string
     ["Body", [text(v.body_type), text(v.doors) ? `${text(v.doors)} doors` : ""].filter(Boolean).join(" · ")],
     ["Model code", text(v.chassis_code) || text(v.generation_code)],
     ["Fuel", text(v.fuel_type)],
-    ["From the book", `${gap.spec_ids.length} item${gap.spec_ids.length === 1 ? "" : "s"} for this ${what}`],
+    ["From the book", gap.spec_ids.length
+      ? `${gap.spec_ids.length} item${gap.spec_ids.length === 1 ? "" : "s"} for this ${what}`
+      : `Named on the book's cover; its values arrive as the book is read`],
   ];
   return rows.filter(([, val]) => val);
 }
@@ -78,8 +80,10 @@ export function MissingVehiclesBanner({
           {gaps.map((g) => (
             <li key={g.key} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#f3e8ff] px-4 py-3 text-[14px] text-[#6b21a8]">
               <span>
-                <b>{g.title}</b>, built {g.built} · {g.spec_ids.length} item{g.spec_ids.length === 1 ? "" : "s"} on page
-                {g.pages.length === 1 ? "" : "s"} {g.pages.map(pageLabel).join(", ")}
+                <b>{g.title}</b>, built {g.built} ·{" "}
+                {g.spec_ids.length
+                  ? <>{g.spec_ids.length} item{g.spec_ids.length === 1 ? "" : "s"} on page{g.pages.length === 1 ? "" : "s"} {g.pages.map(pageLabel).join(", ")}</>
+                  : <>named on the book&apos;s cover; its values arrive as the book is read</>}
               </span>
               {canEdit ? (
                 <button type="button" className={BTN_MAIN} disabled={busy} onClick={() => setAdding(g)} data-testid="mm-add-missing-vehicle">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { specificationPages } from "./identifyFile";
+import { nameAndSizeSpecBlock, specificationPages, uploadPowertrain } from "./identifyFile";
 
 // Text as pdf.js reads it (with the CJK cmaps) from the owner's Japanese C-HR books, 29 Nov (BU-ENG-02).
 const petrolOil = {
@@ -42,5 +42,36 @@ describe("specificationPages: the page that prints the book's model code and eng
 
   it("oil grades and tyre sizes are not engine codes", () => {
     expect(specificationPages([{ pdf_page: 5, text: "SAE 0W-20 SN PLUS 215/60R17 T145/90D16" }])).toEqual([]);
+  });
+});
+
+describe("R8-05e: a Honda specifications page names the car and its engine size", () => {
+  // Facts of the 250-page Fit book (30TF26102) PDF p.241: no 型式 table, no engine code, フィット printed only here.
+  const honda = "資料 240 仕様 ■ 仕様 ■ 調節 ■ 確認 ■ 燃料 名称 フィット 排気量 1,339 cm 3 車体形状 4 ドアステーションワゴン 乗車定員 5 名";
+  it("is picked, so the reader sees the car's name", () => {
+    const pages = [
+      { pdf_page: 1, text: "クイックガイド ビジュアル目次 ECON スイッチ (P109)" },
+      { pdf_page: 240, text: "239 資料 この章には、仕様に関する情報が記載されています。 仕様 ........ 240" },
+      { pdf_page: 241, text: honda },
+    ];
+    expect(specificationPages(pages).map((p) => p.pdf_page)).toEqual([241]);
+  });
+  it("needs both the name and the size: a page that only mentions a switch name is not one", () => {
+    expect(nameAndSizeSpecBlock("スイッチの名称を表しています。")).toBe(false);
+    expect(nameAndSizeSpecBlock("排気量 1,339 cm3")).toBe(false);
+    expect(nameAndSizeSpecBlock(honda)).toBe(true);
+  });
+});
+
+describe("R8-05h: the powertrain saved on the book at upload", () => {
+  it("a quiet (Honda) book saves the clue it was matched by", () => {
+    expect(uploadPowertrain({ book_powertrain: null, powertrain_clue: "ice", model_codes: [], engine_codes: [] })).toBe("ice");
+    expect(uploadPowertrain({ powertrain_clue: "hev" })).toBe("hev");
+  });
+  it("the book's own proof wins, and a book that prints codes never saves a clue", () => {
+    expect(uploadPowertrain({ book_powertrain: { kind: "phev" }, powertrain_clue: "hev" })).toBe("phev");
+    expect(uploadPowertrain({ powertrain_clue: "hev", model_codes: ["MXPA10"] })).toBeNull();
+    expect(uploadPowertrain({ powertrain_clue: "ice", engine_codes: ["8NR-FTS"] })).toBeNull();
+    expect(uploadPowertrain({})).toBeNull();
   });
 });

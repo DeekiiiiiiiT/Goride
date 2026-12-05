@@ -102,11 +102,11 @@ export function FuelLogKpiRow({
                 <span
                   aria-hidden
                   className={cn(
-                    'material-symbols-outlined flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[18px]',
+                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
                     toneIcon[tone],
                   )}
                 >
-                  {t.icon}
+                  <span className="material-symbols-outlined text-[18px] leading-none">{t.icon}</span>
                 </span>
               ) : null}
             </div>

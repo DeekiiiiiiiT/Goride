@@ -12,6 +12,7 @@ import { PartsButton } from "../../parts-database/PartsButton";
 import { D_CARD, D_MONO, D_MUTED, D_TXT, DIcon } from "../../parts-database/add-parts/catalog/dominionKit";
 import { RePill } from "../../research-engine/ReKit";
 import { specSourceLine } from "../../research-engine/researchModel";
+import { OUTSIDE_RANGE_NOTE, getVehicleMakerSpecs, makerOptionText, type VehicleMakerSpecs } from "../../maintenance-master/manuals/manualsApi";
 import { VEHICLE_SPEC_GROUP_DEFS } from "./vehiclesSpecGroups";
 import { manualFigure, useManualVerification } from "./manualVerification";
 
@@ -96,6 +97,9 @@ export function VehiclesCarSpecsTab({ car, specKeys, specs, onAddSpec, onEditSpe
   const token = session?.access_token ?? "";
   const [cov, setCov] = useState<CarCoverage | null>(null);
   const [busy, setBusy] = useState(false);
+  // C4c-7: the car's option figures, shown under the base figure of the same key (the same cheap call the overview
+  // tab makes). No options: nothing changes.
+  const [makerSpecs, setMakerSpecs] = useState<VehicleMakerSpecs | null>(null);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -108,8 +112,40 @@ export function VehiclesCarSpecsTab({ car, specKeys, specs, onAddSpec, onEditSpe
   useEffect(() => {
     void load();
   }, [load]);
+  useEffect(() => {
+    if (!token || !car.id) return;
+    let live = true;
+    void getVehicleMakerSpecs(token, car.id)
+      .then((d) => live && setMakerSpecs(d))
+      .catch(() => live && setMakerSpecs(null));
+    return () => {
+      live = false;
+    };
+  }, [token, car.id]);
 
   const rows = useMemo(() => buildSpecTableRows(car, specKeys, specs, cov?.allSpecs ?? []), [car, specKeys, specs, cov]);
+  const optionsOf = useMemo(() => {
+    const byKey = new Map<string, VehicleMakerSpecs["options"]>();
+    for (const option of makerSpecs?.options ?? []) {
+      const at = byKey.get(option.key);
+      if (at) at.push(option);
+      else byKey.set(option.key, [option]);
+    }
+    return byKey;
+  }, [makerSpecs]);
+  // Step 4e: the keys whose maker figure sits outside Roam's own normal range (information only, never a doubt about
+  // the book). One map, built from the same small call the option figures come from.
+  const outsideRangeOf = useMemo(() => {
+    const set = new Set<string>();
+    for (const spec of makerSpecs?.specs ?? []) if (spec.outside_range) set.add(spec.key);
+    return set;
+  }, [makerSpecs]);
+  // C4c-7 (Claude R4d-02): option figures for keys the table has no row for (coolant, washer, differential…). They are
+  // listed under the table, grouped by key, so no stored option figure is invisible on the car page.
+  const otherOptions = useMemo(() => {
+    const shown = new Set(rows.map((r) => r.key));
+    return [...optionsOf.entries()].filter(([key]) => !shown.has(key));
+  }, [rows, optionsOf]);
   // Which figures a maker's manual stands behind; the rest is placeholder data (Dominion only).
   const verification = useManualVerification(token, [car.id]).get(car.id);
   const fromManual = rows.filter((r) => r.value && manualFigure(verification, r.key)).length;
@@ -191,11 +227,31 @@ export function VehiclesCarSpecsTab({ car, specKeys, specs, onAddSpec, onEditSpe
                     </div>
                   </td>
                   <td className="px-4 py-4 align-top">
-                    {r.value ? (
-                      <span className={`text-[13px] font-semibold ${D_MONO} ${D_TXT}`}>{r.value}</span>
-                    ) : (
-                      <span className="text-[14px] italic text-[#737686]">Not on file</span>
-                    )}
+                    <div className="flex flex-col items-start gap-0.5">
+                      {r.value ? (
+                        <span className={`text-[13px] font-semibold ${D_MONO} ${D_TXT}`}>{r.value}</span>
+                      ) : (
+                        <span className="text-[14px] italic text-[#737686]">Not on file</span>
+                      )}
+                      {/* Step 4e: the maker prints a figure Roam's own range did not expect. Information only. */}
+                      {outsideRangeOf.has(r.key) ? (
+                        <span className="text-[12px] font-medium text-[#92400e] dark:text-[#fbbf24]" data-testid="spec-outside-range">
+                          {OUTSIDE_RANGE_NOTE}
+                        </span>
+                      ) : null}
+                      {(optionsOf.get(r.key) ?? []).map((option) => (
+                        <span key={`${option.key}-${option.condition}`} className="flex flex-col items-start gap-0.5">
+                          <span className={`text-[12px] ${D_MUTED}`} data-testid="spec-option">
+                            {makerOptionText(option)}
+                          </span>
+                          {option.outside_range ? (
+                            <span className="text-[12px] font-medium text-[#92400e] dark:text-[#fbbf24]" data-testid="spec-option-outside-range">
+                              {OUTSIDE_RANGE_NOTE}
+                            </span>
+                          ) : null}
+                        </span>
+                      ))}
+                    </div>
                   </td>
                   <td className="px-4 py-4 align-top">
                     {r.trust === "confirmed" ? (
@@ -247,6 +303,25 @@ export function VehiclesCarSpecsTab({ car, specKeys, specs, onAddSpec, onEditSpe
           </table>
         </div>
       </div>
+
+      {otherOptions.length ? (
+        <div className={`${D_CARD} p-6`} data-testid="spec-other-options">
+          <h3 className={`text-[16px] font-semibold ${D_TXT}`}>Option figures from the maker&apos;s manual</h3>
+          <p className={`mt-1 text-[13px] ${D_MUTED}`}>Figures the manual prints for one option of this car (a rear heater, cold climate, a gearbox).</p>
+          <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+            {otherOptions.map(([key, options]) => (
+              <div key={key} className="flex flex-col gap-1" data-testid="spec-other-option-key">
+                <dt className={`text-[14px] font-semibold ${D_TXT}`}>{options[0]?.label || plainKey(key)}</dt>
+                {options.map((option) => (
+                  <dd key={`${option.key}-${option.condition}`} className={`text-[13px] ${D_MONO} ${D_TXT}`} data-testid="spec-option">
+                    {makerOptionText(option)}
+                  </dd>
+                ))}
+              </div>
+            ))}
+          </dl>
+        </div>
+      ) : null}
     </div>
   );
 }

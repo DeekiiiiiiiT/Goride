@@ -78,8 +78,10 @@ describe("Found by inspection in the Due items drawer (Stitch screens 7, 8, 12, 
     expect(screen.getAllByTestId("found-group")).toHaveLength(1);
     expect(screen.getByTestId("found-group-title")).toHaveTextContent("Inspection / diagnostic fee · 17 Nov 2026 · Northside Auto");
     expect(screen.getByTestId("found-group-summary")).toHaveTextContent("2 jobs waiting · 3 days");
+    // Owner 2 Dec: Done opens its own overlay (the long form is only behind "Open full form").
     fireEvent.click(within(cards[0]).getByTestId("found-log-it-now"));
-    expect(onLogItNow).toHaveBeenCalledWith(rotor);
+    expect(await screen.findByTestId("found-done-dialog")).toHaveTextContent("Confirm Brake rotor is done");
+    expect(onLogItNow).not.toHaveBeenCalled();
     // Stitch invented these; they must not be built.
     expect(screen.queryByText(/UNSCHEDULED/i)).toBeNull();
     expect(screen.queryByText(/Esc to close/i)).toBeNull();
@@ -123,7 +125,7 @@ describe("Found by inspection in the Due items drawer (Stitch screens 7, 8, 12, 
     apiMock.listFoundWork.mockResolvedValue({ items: [rotor] });
     render(<FoundByInspectionSection startOpen vehicleId="car-1" canEdit onLogItNow={vi.fn()} phone />);
     await screen.findByTestId("found-card");
-    expect(screen.getByTestId("found-status").className).toContain("w-full");
+    expect(screen.getByTestId("found-log-it-now").className).toContain("w-full");
     expect(screen.getByTestId("found-log-it-now").className).toContain("h-12");
     expect(screen.getByTestId("found-not-needed").className).toContain("w-full");
   });
@@ -343,7 +345,10 @@ describe("Planned jobs on Not done yet (Slice C, Stitch screen 6)", () => {
     // No prices, stock or invented Stitch text.
     expect(screen.queryByText(/OEM Direct Match|In stock|J\$ 28/i)).toBeNull();
     fireEvent.click(within(card).getByTestId("found-log-it-now"));
-    expect(onLogItNow).toHaveBeenCalledWith(planned);
+    expect(await screen.findByTestId("found-done-dialog")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByTestId("found-done-dialog")).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByTestId("found-done-dialog")).toBeNull());
+    expect(onLogItNow).not.toHaveBeenCalled();
     fireEvent.click(within(card).getByTestId("found-not-needed"));
     expect(await screen.findByTestId("found-not-needed-dialog")).toHaveTextContent(FOUND_UI_COPY.confirmBodyPlanned);
   });
@@ -484,8 +489,8 @@ describe("Parts to buy only for part jobs", () => {
   });
 });
 
-describe("LC-15 quote + Pending / Done", () => {
-  it("shows the garage quote (not paid), the quoted total, and Pending selected; Done opens the log", async () => {
+describe("LC-15 quote + Done", () => {
+  it("shows the garage quote (not paid), the quoted total, and a Done button that opens the Done overlay", async () => {
     const quoted: FoundWorkItem = { ...rotor, quoteAmount: 12000 };
     const shockQuoted: FoundWorkItem = { ...shock, quoteAmount: 26500.5 };
     apiMock.listFoundWork.mockResolvedValue({ items: [quoted, shockQuoted] });
@@ -495,9 +500,10 @@ describe("LC-15 quote + Pending / Done", () => {
     expect(screen.getAllByTestId("found-card-quote")[0].textContent).toContain("Garage quote J$ 12,000");
     expect(screen.getAllByTestId("found-card-quote")[0].textContent).toContain("not paid");
     expect(screen.getByTestId("found-quoted-total").textContent).toBe("J$ 38,500.5 quoted, waiting");
-    expect(screen.getAllByTestId("found-status-pending")[0].getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByTestId("found-status-pending")).toBeNull();
     fireEvent.click(screen.getAllByTestId("found-log-it-now")[0]);
-    expect(onLogItNow).toHaveBeenCalledWith(quoted);
+    expect(await screen.findByTestId("found-done-dialog")).toBeInTheDocument();
+    expect(onLogItNow).not.toHaveBeenCalled();
   });
 
   it("no quote: no quote line and no total", async () => {
@@ -510,7 +516,7 @@ describe("LC-15 quote + Pending / Done", () => {
 });
 
 describe("LC-17 Add quote / Edit quote", () => {
-  it("no quote yet: Add quote; with a quote: Edit quote — both open the job's quote form for that line", async () => {
+  it("no quote yet: Add quote; with a quote: Edit quote — both open the quote overlay; Open full form opens the long form", async () => {
     const quoted: FoundWorkItem = { ...shock, quoteAmount: 26500 };
     apiMock.listFoundWork.mockResolvedValue({ items: [rotor, quoted] });
     const onAddToInspection = vi.fn();
@@ -521,6 +527,10 @@ describe("LC-17 Add quote / Edit quote", () => {
     expect(screen.getByText("No garage quote yet")).toBeTruthy();
     expect(editBtn.textContent).toContain("Edit quote");
     fireEvent.click(editBtn);
+    const dialog = await screen.findByTestId("found-edit-quote-dialog");
+    expect(within(dialog).getByTestId("found-edit-quote-note")).toHaveValue("Rear left leaking");
+    expect(onAddToInspection).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByTestId("found-edit-quote-full"));
     expect(onAddToInspection).toHaveBeenCalledWith(expect.objectContaining({ workOrderId: "wo-1", editLine: quoted }));
   });
 

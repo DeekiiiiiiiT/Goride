@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { getVehicleMakerSpecs, type VehicleMakerSpecs } from "../../maintenance-master/manuals/manualsApi";
+import { BULB_POSITION_GROUPS } from "@roam/vehicle-catalog-core";
+import { OUTSIDE_RANGE_NOTE, getVehicleMakerSpecs, makerOptionText, type VehicleMakerSpecs } from "../../maintenance-master/manuals/manualsApi";
 
 /**
  * Build step 6b, screen 6: the car maker's tyres, battery and bulbs for one catalogue version, read from the owner's
@@ -49,6 +50,23 @@ export function MakerSpecsCards({ token, vehicleCatalogId }: { token: string; ve
     return String(v ?? "");
   };
   const positionWord = (p: string) => (p === "spare" ? "Spare" : p === "front" ? "Front" : p === "rear" ? "Rear" : p);
+  // G9-6: bulbs are listed by the fixed lamp list, grouped outside front / side / rear / inside, with the words the
+  // page printed kept under each lamp. A lamp Roam does not know yet waits under one last heading.
+  const bulbOrder = (a: VehicleMakerSpecs["bulbs"][number], b: VehicleMakerSpecs["bulbs"][number]) =>
+    a.position_sort - b.position_sort || a.position_name.localeCompare(b.position_name);
+  const knownGroups = new Set<string>(BULB_POSITION_GROUPS.map((g) => g.group));
+  const bulbSections = [
+    ...BULB_POSITION_GROUPS.map((g) => ({
+      key: g.group,
+      label: g.label,
+      rows: data.bulbs.filter((b) => b.position_group === g.group).sort(bulbOrder),
+    })),
+    {
+      key: "not_listed",
+      label: "Not on the lamp list",
+      rows: data.bulbs.filter((b) => !b.position_group || !knownGroups.has(b.position_group)).sort(bulbOrder),
+    },
+  ].filter((g) => g.rows.length);
 
   return (
     <div className="mt-6 grid gap-4 lg:grid-cols-2" data-testid="vehicle-maker-specs">
@@ -94,10 +112,30 @@ export function MakerSpecsCards({ token, vehicleCatalogId }: { token: string; ve
           </div>
           {battery.map((b) => {
             const o = (b.value && typeof b.value === "object" ? b.value : {}) as Record<string, unknown>;
+            // C4c-7: an option figure sits under the base one it qualifies ("95D23L — Cold climate specification").
+            const optionFigures = (data.options ?? []).filter((option) => option.key === b.key);
             return (
               <div key={b.key} className="mt-3">
                 <p className={`font-mono text-[20px] font-semibold ${TXT}`}>{valueText(b.value)}</p>
                 {o.note ? <p className={`text-[13px] ${MUTED}`}>{String(o.note)}</p> : null}
+                {/* Step 4e: the maker prints a figure Roam's own range did not expect. Information only. */}
+                {b.outside_range ? (
+                  <p className="text-[13px] font-medium text-[#92400e] dark:text-[#fbbf24]" data-testid="maker-spec-outside-range">
+                    {OUTSIDE_RANGE_NOTE}
+                  </p>
+                ) : null}
+                {optionFigures.map((option) => (
+                  <div key={`${option.key}-${option.condition}`}>
+                    <p className={`text-[13px] ${MUTED}`} data-testid="maker-spec-option">
+                      {makerOptionText(option)}
+                    </p>
+                    {option.outside_range ? (
+                      <p className="text-[13px] font-medium text-[#92400e] dark:text-[#fbbf24]" data-testid="maker-spec-option-outside-range">
+                        {OUTSIDE_RANGE_NOTE}
+                      </p>
+                    ) : null}
+                  </div>
+                ))}
               </div>
             );
           })}
@@ -112,16 +150,26 @@ export function MakerSpecsCards({ token, vehicleCatalogId }: { token: string; ve
             <h3 className={`text-[17px] font-semibold ${TXT}`}>Bulbs</h3>
             <MakerPill />
           </div>
-          <ul className={`mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 text-[14px] ${TXT}`}>
-            {data.bulbs.map((b) => (
-              <li key={b.id} className="flex justify-between gap-2">
-                <span>{b.position}</span>
-                <span className="font-mono">
-                  {b.is_led ? "LED" : b.bulb_ref === "Unknown" ? "—" : [b.bulb_ref, b.wattage_w ? `${b.wattage_w.replace(/\s*W$/i, "")} W` : ""].filter(Boolean).join(" ")}
-                </span>
-              </li>
+          <div className="mt-3 space-y-4">
+            {bulbSections.map((g) => (
+              <div key={g.key}>
+                <p className={`text-[12px] uppercase tracking-wide ${MUTED}`}>{g.label}</p>
+                <ul className={`mt-1.5 space-y-1.5 text-[14px] ${TXT}`}>
+                  {g.rows.map((b) => (
+                    <li key={b.id} className="flex justify-between gap-2">
+                      <span>
+                        <span>{b.position_name}</span>
+                        {b.printed_name ? <span className={`block text-[13px] ${MUTED}`}>{b.printed_name}</span> : null}
+                      </span>
+                      <span className="font-mono">
+                        {b.is_led ? "LED" : b.bulb_ref === "Unknown" ? "—" : [b.bulb_ref, b.wattage_w ? `${b.wattage_w.replace(/\s*W$/i, "")} W` : ""].filter(Boolean).join(" ")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
           <PageLine page={data.bulbs[0]?.printed_page} />
         </section>
       ) : null}

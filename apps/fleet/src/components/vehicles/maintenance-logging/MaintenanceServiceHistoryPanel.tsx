@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { HighVoltageChip, NotUsualChip } from "./log-service/JobFitUi";
 import { LS, LT } from "./log-service/logServiceStitch";
-import { ChevronRight, Eye, Loader2, Trash2 } from "lucide-react";
+import { ChevronRight, Eye, Loader2, Pencil, Trash2 } from "lucide-react";
 import { groupJobsPreview, groupServiceHistoryRows } from "./serviceHistoryGroups";
 import {
   ServiceHistoryDeleteDialog,
@@ -64,10 +64,13 @@ function formatDate(iso: unknown, dateUnknown?: boolean): string {
 export function MaintenanceServiceHistoryPanel({
   vehicles,
   onAddToInspection,
+  onEditService,
 }: {
   vehicles: VehicleOption[];
   /** LC-14: "Add a job to this inspection" in Service details opens Log service in add mode. */
   onAddToInspection?: (target: AddToInspectionRequest) => void;
+  /** Edit a finished service: opens Log service filled in; Save changes replaces it. */
+  onEditService?: (workOrderId: string) => void;
 }) {
   const [vehicleFilter, setVehicleFilter] = useState<string>("all");
   const partFilter = "";
@@ -436,6 +439,18 @@ export function MaintenanceServiceHistoryPanel({
                                               className={`w-7 h-7 rounded-lg inline-flex items-center justify-center ${LS.mid} ${LS.hoverHigh} ${LS.text}`}
                                             >
                                               <Eye className="w-4 h-4" />
+                                            </button>
+                                          ) : null}
+                                          {workOrderId && onEditService ? (
+                                            <button
+                                              type="button"
+                                              title="Edit service"
+                                              aria-label="Edit service"
+                                              data-testid="service-history-edit"
+                                              onClick={() => onEditService(workOrderId)}
+                                              className={`w-7 h-7 rounded-lg inline-flex items-center justify-center ${LS.mid} ${LS.hoverHigh} ${LS.text}`}
+                                            >
+                                              <Pencil className="w-4 h-4" />
                                             </button>
                                           ) : null}
                                           {lineId ? (

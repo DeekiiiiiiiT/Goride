@@ -17,6 +17,21 @@ engine's checks and save, and changes nothing about how the step-by-step browser
 
 ## START HERE (new chat)
 
+**1 Dec — SP-50 (big page timed out).** Amayama Roomy "Switch & relay & computer" page (336 lines, ~99 numbers, row
+2 Dec 04:38 UTC, `ai_failed`) ran past the 100s read limit → "Reading the page took too long". Fix in
+`research_saved_page_routes.ts`: pages over 120 lines are read in 120-line pieces at the same time (each piece also
+sees the 30 lines above it for the heading; rows kept only for the piece's own lines, one per line). Pages of 120
+lines or fewer read exactly as before. Test added (97/97 here, 96/96 in the deploy copy). Copied into
+`C:/Roam/Goride-bu25-deploy`; live once the owner runs `pnpm run deploy:platform-catalog` there. Not on main.
+
+**2 Dec — SP-51 (name sort stuck).** The worker gave its one AI sort to the oldest waiting page, even when that page
+had nothing for the AI. The 26 Nov Roomy pages (298f1475, 741719e8) held 20 names "waiting" with the old
+`research_page_read_owner_has_checker` error (fixed 26 Nov by migration 20261126201702, but those rows were never
+retried), so every newer upload stayed on "Roam will sort this shortly". Fix in `saved_page_auto_sort_run.ts`: the AI
+slot goes to the oldest page that actually uses it (new test `saved_page_auto_sort_run.test.ts`). Data repair
+`docs/saved_page_stuck_names_LIVE_apply.sql` hands the 20 names back to the sorter (trial-run on live with rollback:
+2 pages, 20 names, 0 left). Copied to the deploy copy; live after `pnpm run deploy:catalog-research` + the paste.
+
 **26 Nov — SP-49 (first live upload failed, fixed locally, not live yet).** The owner's first real upload (Amayama
 Roomy front shock page, 136 lines) ran past the 150s server limit → "HTTP 504", and the row
 `c49835ff-…` was left on status `reading`. Cause: the two Gemini reads ran one after the other at full thinking

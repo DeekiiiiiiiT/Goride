@@ -1,6 +1,12 @@
 /**
  * Fixed picklists for Super Admin motor vehicle catalog — Engine tab.
  * Wording matches the reference UI (including Hybrid(petrol) spacing).
+ *
+ * BU-ENG-41: the fuel words are the catalogue's own — the ones `vehicle_catalog_derive_powertrain` reads, so the
+ * powertrain column is derived from whatever the owner picks. `Electric` is a battery car; a plug-in hybrid is
+ * `Hybrid(petrol)` with the engine type `Plug-in Hybrid`; a fuel-cell car is `Hydrogen` with `Fuel Cell`. The old
+ * `Electric Vehicles`, `Plug-in Hybrid(petrol)` and `Fuel Cell (hydrogen)` words were read by nothing and left the
+ * car's powertrain empty.
  */
 
 export const VEHICLE_FUEL_TYPE_OPTIONS: readonly string[] = [
@@ -8,13 +14,13 @@ export const VEHICLE_FUEL_TYPE_OPTIONS: readonly string[] = [
   "Diesel",
   "LPG",
   "CNG",
-  "Electric Vehicles",
+  "CNG/LNG",
+  "Electric",
   "Hybrid(petrol)",
   "Hybrid(diesel)",
-  "Plug-in Hybrid(petrol)",
-  "Plug-in Hybrid(diesel)",
-  "Fuel Cell (hydrogen)",
-  "LNG",
+  "Hydrogen",
+  "Petrol/Electric",
+  "Petrol/E85",
 ];
 
 export const VEHICLE_TRANSMISSION_OPTIONS: readonly string[] = [

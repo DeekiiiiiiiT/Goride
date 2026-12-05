@@ -273,6 +273,12 @@ jobs:
       - name: Deno test places review chips
         run: deno test --allow-read --allow-env supabase/functions/explorer/place_admin.test.ts
 
+      - name: Deno test approved driver station claim
+        run: >
+          deno test --allow-read --allow-env
+          supabase/functions/_fleet-server/fuel_driver_claim_station.test.ts
+          supabase/functions/_fleet-server/fuel_driver_claim_backfill.test.ts
+
       - name: Typecheck Plug
         env:
           VITE_SUPABASE_URL: https://ci-placeholder.supabase.co

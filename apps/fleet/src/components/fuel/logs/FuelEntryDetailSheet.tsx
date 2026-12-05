@@ -178,9 +178,9 @@ export function FuelEntryDetailSheet({
             type="button"
             onClick={close}
             aria-label="Close"
-            className="material-symbols-outlined flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eff4ff] text-[20px] text-[#0d1c2e] hover:bg-[#e6eeff] dark:bg-zinc-800 dark:text-zinc-100"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eff4ff] text-[#0d1c2e] hover:bg-[#e6eeff] dark:bg-zinc-800 dark:text-zinc-100"
           >
-            close
+            <span aria-hidden className="material-symbols-outlined text-[20px] leading-none">close</span>
           </button>
         </div>
 

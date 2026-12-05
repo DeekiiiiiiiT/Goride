@@ -47,7 +47,8 @@ function allFiles(dir, out = []) {
       continue;
     }
     if (!/\.(ts|tsx|css)$/.test(ent.name)) continue;
-    if (/\.test\.(ts|tsx)$/.test(ent.name) || ent.name.endsWith('.d.ts')) continue;
+    // Test-only data files (bookFixtures.ts, *.fixtures.ts) are read by tests, never by the app.
+    if (/\.test\.(ts|tsx)$/.test(ent.name) || /(?:Fixtures|\.fixtures)\.ts$/.test(ent.name) || ent.name.endsWith('.d.ts')) continue;
     if (full.includes(`${path.sep}components${path.sep}ui${path.sep}`)) continue;
     out.push(full);
   }

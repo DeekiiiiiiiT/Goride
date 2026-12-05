@@ -1,6 +1,11 @@
 /**
  * Business Finance → InDrive Wallet Center
- * Multi-driver top-ups, period fees/balances, recent loads. Wallet funding only — not passenger cash.
+ * Multi-driver top-ups, InDrive bonuses, period fees/balances, recent credits.
+ * Wallet funding only — not passenger cash.
+ *
+ * Two credit kinds, same screen:
+ * - Fleet top-up (`InDrive Wallet Credit` → ledger `wallet_credit`) — fleet money out.
+ * - InDrive bonus (`InDrive Wallet Bonus` → ledger `wallet_bonus`) — InDrive paid it, not the fleet.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -8,14 +13,21 @@ import { endOfWeek, format, parseISO, startOfWeek } from 'date-fns';
 import { Loader2, RefreshCw, Trash2, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '../../services/api';
-import { buildIndriveWalletLoadTransaction } from '../../utils/indriveWalletLoad';
+import { buildIndriveWalletCreditTransaction } from '../../utils/indriveWalletLoad';
+import type { IndriveWalletCreditMode } from '../../utils/indriveWalletLoad';
+import {
+  INDRIVE_WALLET_BONUS_DEFAULT_DESCRIPTION,
+  INDRIVE_WALLET_LOAD_DEFAULT_DESCRIPTION,
+} from '../../utils/indriveWalletLoad';
 import { usePermissions } from '../../hooks/usePermissions';
 import type { IndriveWalletSummary, LedgerEntry } from '../../types/data';
 import { BusinessFinanceDeskChrome } from '../business-finance/BusinessFinanceDeskChrome';
 import { Button } from '../ui/button';
+import { Badge } from '../ui/badge';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
+import { cn } from '../ui/utils';
 import {
   Table,
   TableBody,
@@ -40,9 +52,30 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '../ui/alert-dialog';
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from '../ui/responsive-dialog';
 
 const MONEY = (n: number) =>
   n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Toggle labels — a bonus is never called a top-up. */
+const CREDIT_MODE_LABEL: Record<IndriveWalletCreditMode, string> = {
+  load: 'Fleet top-up',
+  bonus: 'InDrive bonus',
+};
+
+const BONUS_HELP = "Credit InDrive added to the driver's wallet. Not paid by the fleet.";
+
+const CREDIT_MODE_HINT: Record<IndriveWalletCreditMode, string> = {
+  load: 'Select a driver and record money loaded onto their InDrive app.',
+  bonus: BONUS_HELP,
+};
 
 function driverIdOf(d: any): string {
   return String(d?.id || d?.roamId || '').trim();
@@ -59,6 +92,51 @@ function defaultWeekRange(): { from: string; to: string } {
   return { from: format(from, 'yyyy-MM-dd'), to: format(to, 'yyyy-MM-dd') };
 }
 
+/** Two-option segmented toggle: Fleet top-up (default) / InDrive bonus. Buttons, 44px targets. */
+function CreditModeToggle({
+  mode,
+  onChange,
+  disabled,
+  idPrefix,
+}: {
+  mode: IndriveWalletCreditMode;
+  onChange: (mode: IndriveWalletCreditMode) => void;
+  disabled?: boolean;
+  idPrefix: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Credit type"
+      className="inline-flex flex-wrap gap-1 rounded-md border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-900/60"
+    >
+      {(['load', 'bonus'] as const).map((m) => {
+        const active = mode === m;
+        return (
+          <Button
+            key={m}
+            id={`${idPrefix}-${m}`}
+            type="button"
+            size="sm"
+            variant={active ? 'default' : 'ghost'}
+            aria-pressed={active}
+            disabled={disabled}
+            onClick={() => onChange(m)}
+            className={cn(
+              'min-h-[44px] px-4 text-xs font-medium',
+              active
+                ? 'bg-emerald-600 text-white hover:bg-emerald-600'
+                : 'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-300',
+            )}
+          >
+            {CREDIT_MODE_LABEL[m]}
+          </Button>
+        );
+      })}
+    </div>
+  );
+}
+
 type DriverWalletRow = {
   driverId: string;
   name: string;
@@ -66,16 +144,18 @@ type DriverWalletRow = {
   error?: string;
 };
 
-type RecentTopUp = {
+type RecentCredit = {
   id: string;
   dayKey: string;
   driverId: string;
   driverName: string;
   amount: number;
   description: string;
+  kind: IndriveWalletCreditMode;
   transactionId?: string;
 };
 
+/** Loads and bonuses together — same ledger read, both event types, org + range bounded. */
 async function fetchWalletCreditsPage(
   driverIds: string[],
   startDate: string,
@@ -90,7 +170,7 @@ async function fetchWalletCreditsPage(
       driverIds,
       startDate,
       endDate,
-      eventTypes: ['wallet_credit'],
+      eventTypes: ['wallet_credit', 'wallet_bonus'],
       platform: 'InDrive',
       limit,
       cursor,
@@ -131,16 +211,29 @@ export function IndriveWalletCenterPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialDateFrom, initialDateTo]);
 
+  const [quickMode, setQuickMode] = useState<IndriveWalletCreditMode>('load');
   const [loadDriverId, setLoadDriverId] = useState('');
   const [loadAmount, setLoadAmount] = useState('');
   const [loadDate, setLoadDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [loadNote, setLoadNote] = useState('');
   const [loadSubmitting, setLoadSubmitting] = useState(false);
 
+  // Per-driver overlay (row "Log top-up" / "Log bonus") — in-app dialog, no browser pop-ups.
+  const [creditTarget, setCreditTarget] = useState<{
+    driverId: string;
+    driverName: string;
+    mode: IndriveWalletCreditMode;
+  } | null>(null);
+  const [creditAmount, setCreditAmount] = useState('');
+  const [creditDate, setCreditDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
+  const [creditNote, setCreditNote] = useState('');
+  const [creditSubmitting, setCreditSubmitting] = useState(false);
+
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePending, setDeletePending] = useState<{
     transactionId: string;
     amountLabel: string;
+    kind: IndriveWalletCreditMode;
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -178,7 +271,12 @@ export function IndriveWalletCenterPage({
     enabled: rangeReady && driverIds.length > 0,
     queryFn: async (): Promise<{
       rows: DriverWalletRow[];
-      totals: { periodLoads: number; periodFees: number; shortDriverCount: number };
+      totals: {
+        periodLoads: number;
+        periodBonuses: number;
+        periodFees: number;
+        shortDriverCount: number;
+      };
     }> => {
       // Single fleet call — replaces N+1 getDriverIndriveWallet.
       const fleet = await api.getIndriveWalletFleet({
@@ -197,14 +295,18 @@ export function IndriveWalletCenterPage({
           summary: s
             ? {
                 periodLoads: s.periodLoads,
+                periodBonuses: s.periodBonuses,
                 periodFees: s.periodFees,
                 lifetimeLoads: s.lifetimeLoads,
+                lifetimeBonuses: s.lifetimeBonuses,
                 estimatedBalance: s.estimatedBalance,
               }
             : {
                 periodLoads: 0,
+                periodBonuses: 0,
                 periodFees: 0,
                 lifetimeLoads: 0,
+                lifetimeBonuses: 0,
                 estimatedBalance: 0,
               },
         });
@@ -216,8 +318,10 @@ export function IndriveWalletCenterPage({
           name: driverNameById[s.driverId] || s.driverId,
           summary: {
             periodLoads: s.periodLoads,
+            periodBonuses: s.periodBonuses,
             periodFees: s.periodFees,
             lifetimeLoads: s.lifetimeLoads,
+            lifetimeBonuses: s.lifetimeBonuses,
             estimatedBalance: s.estimatedBalance,
           },
         });
@@ -229,11 +333,17 @@ export function IndriveWalletCenterPage({
   const recentQuery = useQuery({
     queryKey: ['indrive-wallet-center', 'recent', dateFrom, dateTo, driverIds.join(',')],
     enabled: rangeReady && driverIds.length > 0,
-    queryFn: async (): Promise<RecentTopUp[]> => {
+    queryFn: async (): Promise<RecentCredit[]> => {
       const entries = await fetchWalletCreditsPage(driverIds, dateFrom, dateTo);
-      const rows: RecentTopUp[] = [];
+      const rows: RecentCredit[] = [];
       for (const e of entries) {
-        if (e.eventType !== 'wallet_credit') continue;
+        const kind: IndriveWalletCreditMode | null =
+          e.eventType === 'wallet_credit'
+            ? 'load'
+            : e.eventType === 'wallet_bonus'
+              ? 'bonus'
+              : null;
+        if (!kind) continue;
         const dayKey = (e.date || '').split('T')[0];
         if (!dayKey) continue;
         const did = String(e.driverId || '').trim();
@@ -246,7 +356,12 @@ export function IndriveWalletCenterPage({
           driverId: did,
           driverName: driverNameById[did] || did || '—',
           amount,
-          description: e.description || 'Fleet load — InDrive digital wallet',
+          description:
+            e.description ||
+            (kind === 'bonus'
+              ? INDRIVE_WALLET_BONUS_DEFAULT_DESCRIPTION
+              : INDRIVE_WALLET_LOAD_DEFAULT_DESCRIPTION),
+          kind,
           transactionId: transactionId || undefined,
         });
       }
@@ -273,21 +388,25 @@ export function IndriveWalletCenterPage({
     if (server) {
       return {
         topUps: Math.round(server.periodLoads * 100) / 100,
+        bonuses: Math.round(server.periodBonuses * 100) / 100,
         fees: Math.round(server.periodFees * 100) / 100,
         shortCount: server.shortDriverCount,
       };
     }
     let topUps = 0;
+    let bonuses = 0;
     let fees = 0;
     let shortCount = 0;
     for (const r of summariesQuery.data?.rows || []) {
       if (!r.summary) continue;
       topUps += r.summary.periodLoads || 0;
+      bonuses += r.summary.periodBonuses || 0;
       fees += r.summary.periodFees || 0;
       if ((r.summary.estimatedBalance || 0) < -0.005) shortCount++;
     }
     return {
       topUps: Math.round(topUps * 100) / 100,
+      bonuses: Math.round(bonuses * 100) / 100,
       fees: Math.round(fees * 100) / 100,
       shortCount,
     };
@@ -297,7 +416,7 @@ export function IndriveWalletCenterPage({
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['indrive-wallet-center'] }),
       queryClient.invalidateQueries({ queryKey: ['drivers', 'indrive-wallet-center'] }),
-      // Keep list/tx views and any ledger caches in sync after load/delete.
+      // Keep list/tx views and any ledger caches in sync after load/bonus/delete.
       queryClient.invalidateQueries({ queryKey: ['ledger'] }),
       queryClient.invalidateQueries({ queryKey: ['transactions'] }),
     ]);
@@ -311,7 +430,7 @@ export function IndriveWalletCenterPage({
   const handleQuickLoad = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canEdit) {
-      toast.error('You do not have permission to record wallet loads.');
+      toast.error('You do not have permission to record wallet credits.');
       return;
     }
     if (!loadDriverId) {
@@ -330,23 +449,81 @@ export function IndriveWalletCenterPage({
     setLoadSubmitting(true);
     try {
       await api.saveTransaction(
-        buildIndriveWalletLoadTransaction({
+        buildIndriveWalletCreditTransaction(quickMode, {
           driverId: loadDriverId,
           amount: amt,
           date: loadDate,
           description: loadNote.trim(),
         }),
       );
-      toast.success('InDrive wallet load recorded');
+      toast.success(
+        quickMode === 'bonus' ? 'InDrive bonus recorded' : 'InDrive wallet load recorded',
+      );
       setLoadAmount('');
       setLoadNote('');
       await invalidateAll();
       await Promise.all([summariesQuery.refetch(), recentQuery.refetch()]);
     } catch (err) {
-      console.error('[IndriveWalletCenter] load failed', err);
-      toast.error(err instanceof Error ? err.message : 'Failed to save load');
+      console.error('[IndriveWalletCenter] credit save failed', err);
+      toast.error(err instanceof Error ? err.message : 'Failed to save');
     } finally {
       setLoadSubmitting(false);
+    }
+  };
+
+  const openCreditDialog = (row: DriverWalletRow, mode: IndriveWalletCreditMode) => {
+    setCreditTarget({ driverId: row.driverId, driverName: row.name, mode });
+    setCreditAmount('');
+    setCreditNote('');
+    setCreditDate(format(new Date(), 'yyyy-MM-dd'));
+  };
+
+  const closeCreditDialog = () => {
+    if (creditSubmitting) return;
+    setCreditTarget(null);
+    setCreditAmount('');
+    setCreditNote('');
+  };
+
+  const handleCreditDialogSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!creditTarget) return;
+    if (!canEdit) {
+      toast.error('You do not have permission to record wallet credits.');
+      return;
+    }
+    const amt = parseFloat(creditAmount.replace(/,/g, ''));
+    if (!Number.isFinite(amt) || amt <= 0) {
+      toast.error('Enter an amount greater than zero.');
+      return;
+    }
+    if (!creditDate) {
+      toast.error('Pick a date.');
+      return;
+    }
+    setCreditSubmitting(true);
+    try {
+      await api.saveTransaction(
+        buildIndriveWalletCreditTransaction(creditTarget.mode, {
+          driverId: creditTarget.driverId,
+          amount: amt,
+          date: creditDate,
+          description: creditNote.trim(),
+        }),
+      );
+      toast.success(
+        creditTarget.mode === 'bonus' ? 'InDrive bonus recorded' : 'InDrive wallet load recorded',
+      );
+      setCreditTarget(null);
+      setCreditAmount('');
+      setCreditNote('');
+      await invalidateAll();
+      await Promise.all([summariesQuery.refetch(), recentQuery.refetch()]);
+    } catch (err) {
+      console.error('[IndriveWalletCenter] credit save failed', err);
+      toast.error(err instanceof Error ? err.message : 'Failed to save');
+    } finally {
+      setCreditSubmitting(false);
     }
   };
 
@@ -355,13 +532,13 @@ export function IndriveWalletCenterPage({
     setDeleting(true);
     try {
       await api.deleteTransaction(deletePending.transactionId);
-      toast.success('Top up removed');
+      toast.success(deletePending.kind === 'bonus' ? 'Bonus removed' : 'Top up removed');
       setDeleteOpen(false);
       setDeletePending(null);
       await invalidateAll();
       await Promise.all([summariesQuery.refetch(), recentQuery.refetch()]);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not delete top up');
+      toast.error(err instanceof Error ? err.message : 'Could not delete');
     } finally {
       setDeleting(false);
     }
@@ -370,6 +547,9 @@ export function IndriveWalletCenterPage({
   const loadingDrivers = driversQuery.isLoading;
   const loadingSummaries = summariesQuery.isFetching;
   const loadingRecent = recentQuery.isFetching;
+
+  const deleteNoun = deletePending?.kind === 'bonus' ? 'bonus' : 'top up';
+  const deleteVerb = deletePending?.kind === 'bonus' ? 'Delete bonus' : 'Delete top up';
 
   return (
     <div className="space-y-6">
@@ -382,10 +562,11 @@ export function IndriveWalletCenterPage({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this top up?</AlertDialogTitle>
+            <AlertDialogTitle>Delete this {deleteNoun}?</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes the fleet wallet load ({deletePending?.amountLabel}) and updates InDrive wallet
-              totals. This cannot be undone.
+              {deletePending?.kind === 'bonus'
+                ? `This removes the InDrive bonus (${deletePending?.amountLabel}) and updates InDrive wallet totals. InDrive paid this credit — no fleet money moves. This cannot be undone.`
+                : `This removes the fleet wallet load (${deletePending?.amountLabel}) and updates InDrive wallet totals. This cannot be undone.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -397,12 +578,107 @@ export function IndriveWalletCenterPage({
                   Deleting…
                 </>
               ) : (
-                'Delete top up'
+                deleteVerb
               )}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Per-driver overlay — same fields as Quick load, mode pre-picked */}
+      <ResponsiveDialog
+        open={!!creditTarget}
+        onOpenChange={(open) => {
+          if (!open) closeCreditDialog();
+        }}
+      >
+        <ResponsiveDialogContent className="sm:max-w-md">
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>
+              {creditTarget ? CREDIT_MODE_LABEL[creditTarget.mode] : 'InDrive wallet credit'}
+            </ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>
+              {creditTarget ? `${creditTarget.driverName} — ${CREDIT_MODE_HINT[creditTarget.mode]}` : ''}
+            </ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          {creditTarget ? (
+            <form onSubmit={(e) => void handleCreditDialogSave(e)} className="space-y-4 px-4 pb-2 sm:px-0">
+              <div className="space-y-1">
+                <Label className="text-xs text-slate-500">Credit type</Label>
+                <CreditModeToggle
+                  mode={creditTarget.mode}
+                  onChange={(mode) => setCreditTarget({ ...creditTarget, mode })}
+                  disabled={creditSubmitting}
+                  idPrefix="credit-dialog-mode"
+                />
+              </div>
+              <p className="text-xs text-slate-500">{CREDIT_MODE_HINT[creditTarget.mode]}</p>
+              <div className="space-y-1">
+                <Label htmlFor="credit-amt" className="text-xs text-slate-500">
+                  Amount
+                </Label>
+                <Input
+                  id="credit-amt"
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step="0.01"
+                  placeholder="0.00"
+                  value={creditAmount}
+                  onChange={(e) => setCreditAmount(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="credit-date" className="text-xs text-slate-500">
+                  Date
+                </Label>
+                <Input
+                  id="credit-date"
+                  type="date"
+                  value={creditDate}
+                  onChange={(e) => setCreditDate(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="credit-note" className="text-xs text-slate-500">
+                  Note (optional)
+                </Label>
+                <Input
+                  id="credit-note"
+                  value={creditNote}
+                  onChange={(e) => setCreditNote(e.target.value)}
+                  placeholder={creditTarget.mode === 'bonus' ? 'e.g. weekly bonus' : 'e.g. batch ref'}
+                />
+              </div>
+              <ResponsiveDialogFooter className="px-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-[44px]"
+                  disabled={creditSubmitting}
+                  onClick={closeCreditDialog}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" className="min-h-[44px]" disabled={creditSubmitting}>
+                  {creditSubmitting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      Saving…
+                    </>
+                  ) : creditTarget.mode === 'bonus' ? (
+                    'Save bonus'
+                  ) : (
+                    'Save load'
+                  )}
+                </Button>
+              </ResponsiveDialogFooter>
+            </form>
+          ) : null}
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
 
       {onBackToBusinessFinance && (
         <BusinessFinanceDeskChrome deskLabel="InDrive Wallet" onBack={onBackToBusinessFinance} />
@@ -412,8 +688,8 @@ export function IndriveWalletCenterPage({
         <div>
           <h1 className="hidden md:block text-2xl font-semibold text-slate-900 dark:text-slate-100">InDrive Wallet</h1>
           <p className="hidden md:block text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
-            Fleet top-ups for driver InDrive apps — who needs funding and what you loaded. Passenger cash
-            collection stays on Cash Wallet; this page is wallet funding only.
+            Fleet top-ups and InDrive bonuses for driver InDrive apps — who needs funding and what was
+            credited. Passenger cash collection stays on Cash Wallet; this page is wallet funding only.
           </p>
         </div>
         <Button
@@ -472,20 +748,30 @@ export function IndriveWalletCenterPage({
         </Button>
       </div>
 
-      {/* Quick load */}
+      {/* Quick load / quick bonus */}
       <Card className="border-emerald-100/80 dark:border-emerald-900/40 shadow-sm">
         <CardHeader className="pb-2">
-          <div className="flex items-center gap-2">
-            <Wallet className="h-4 w-4 text-emerald-600" />
-            <CardTitle className="text-sm font-medium text-slate-700 dark:text-slate-200">
-              Quick load
-            </CardTitle>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Wallet className="h-4 w-4 text-emerald-600" />
+              <CardTitle className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                {quickMode === 'bonus' ? 'Quick bonus' : 'Quick load'}
+              </CardTitle>
+            </div>
+            {canEdit ? (
+              <CreditModeToggle
+                mode={quickMode}
+                onChange={setQuickMode}
+                disabled={loadSubmitting}
+                idPrefix="quick-mode"
+              />
+            ) : null}
           </div>
-          <CardDescription>Select a driver and record money loaded onto their InDrive app.</CardDescription>
+          <CardDescription>{CREDIT_MODE_HINT[quickMode]}</CardDescription>
         </CardHeader>
         <CardContent>
           {!canEdit ? (
-            <p className="text-sm text-slate-500">You do not have permission to record wallet loads.</p>
+            <p className="text-sm text-slate-500">You do not have permission to record wallet credits.</p>
           ) : (
             <form
               onSubmit={(e) => void handleQuickLoad(e)}
@@ -494,7 +780,7 @@ export function IndriveWalletCenterPage({
               <div className="space-y-1 lg:col-span-1">
                 <Label className="text-xs text-slate-500">Driver</Label>
                 <Select value={loadDriverId || undefined} onValueChange={setLoadDriverId}>
-                  <SelectTrigger>
+                  <SelectTrigger className="min-h-[44px]">
                     <SelectValue placeholder={loadingDrivers ? 'Loading…' : 'Select driver'} />
                   </SelectTrigger>
                   <SelectContent>
@@ -521,6 +807,7 @@ export function IndriveWalletCenterPage({
                   min={0}
                   step="0.01"
                   placeholder="0.00"
+                  className="min-h-[44px]"
                   value={loadAmount}
                   onChange={(e) => setLoadAmount(e.target.value)}
                   required
@@ -533,6 +820,7 @@ export function IndriveWalletCenterPage({
                 <Input
                   id="iw-date"
                   type="date"
+                  className="min-h-[44px]"
                   value={loadDate}
                   onChange={(e) => setLoadDate(e.target.value)}
                   required
@@ -544,17 +832,20 @@ export function IndriveWalletCenterPage({
                 </Label>
                 <Input
                   id="iw-note"
+                  className="min-h-[44px]"
                   value={loadNote}
                   onChange={(e) => setLoadNote(e.target.value)}
-                  placeholder="e.g. batch ref"
+                  placeholder={quickMode === 'bonus' ? 'e.g. weekly bonus' : 'e.g. batch ref'}
                 />
               </div>
-              <Button type="submit" disabled={loadSubmitting || loadingDrivers}>
+              <Button type="submit" className="min-h-[44px]" disabled={loadSubmitting || loadingDrivers}>
                 {loadSubmitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin mr-2" />
                     Saving…
                   </>
+                ) : quickMode === 'bonus' ? (
+                  'Save bonus'
                 ) : (
                   'Save load'
                 )}
@@ -580,11 +871,17 @@ export function IndriveWalletCenterPage({
               Loading summaries…
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
               <div>
                 <p className="text-[11px] uppercase tracking-wide text-slate-500">Period top ups</p>
                 <p className="text-lg font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
                   ${MONEY(fleetTotals.topUps)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase tracking-wide text-slate-500">Period bonuses</p>
+                <p className="text-lg font-semibold text-sky-700 dark:text-sky-400 tabular-nums">
+                  ${MONEY(fleetTotals.bonuses)}
                 </p>
               </div>
               <div>
@@ -609,8 +906,8 @@ export function IndriveWalletCenterPage({
         <CardHeader className="pb-2">
           <CardTitle className="text-base font-semibold">Who’s short</CardTitle>
           <CardDescription>
-            Est. balance is lifetime top-ups minus lifetime InDrive fees (fleet estimate). Negative = needs funding.
-            Sorted short first.
+            Est. balance is lifetime top-ups plus InDrive bonuses minus lifetime InDrive fees (fleet
+            estimate). Negative = needs funding. Sorted short first.
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -628,6 +925,7 @@ export function IndriveWalletCenterPage({
                   <TableRow className="bg-slate-50 dark:bg-slate-900/40">
                     <TableHead className="text-xs">Driver</TableHead>
                     <TableHead className="text-xs text-right">Period top ups</TableHead>
+                    <TableHead className="text-xs text-right">Period bonuses</TableHead>
                     <TableHead className="text-xs text-right">Period fees</TableHead>
                     <TableHead className="text-xs text-right">Est. balance</TableHead>
                     <TableHead className="text-xs text-right">Action</TableHead>
@@ -650,6 +948,9 @@ export function IndriveWalletCenterPage({
                             `$${MONEY(s?.periodLoads ?? 0)}`
                           )}
                         </TableCell>
+                        <TableCell className="text-sm text-right tabular-nums text-sky-700 dark:text-sky-400">
+                          {row.error ? '—' : `$${MONEY(s?.periodBonuses ?? 0)}`}
+                        </TableCell>
                         <TableCell className="text-sm text-right tabular-nums text-rose-700 dark:text-rose-400">
                           {row.error ? '—' : `−$${MONEY(s?.periodFees ?? 0)}`}
                         </TableCell>
@@ -657,19 +958,28 @@ export function IndriveWalletCenterPage({
                           {row.error ? '—' : `$${MONEY(s?.estimatedBalance ?? 0)}`}
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-7 text-xs"
-                            disabled={!canEdit}
-                            onClick={() => {
-                              setLoadDriverId(row.driverId);
-                              window.scrollTo({ top: 0, behavior: 'smooth' });
-                            }}
-                          >
-                            Log top-up
-                          </Button>
+                          <div className="flex flex-wrap justify-end gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="min-h-[44px] px-3 text-xs"
+                              disabled={!canEdit}
+                              onClick={() => openCreditDialog(row, 'load')}
+                            >
+                              Log top-up
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="min-h-[44px] px-3 text-xs border-sky-300 text-sky-800 hover:bg-sky-50 dark:border-sky-800 dark:text-sky-300"
+                              disabled={!canEdit}
+                              onClick={() => openCreditDialog(row, 'bonus')}
+                            >
+                              Log bonus
+                            </Button>
+                          </div>
                         </TableCell>
                       </TableRow>
                     );
@@ -681,11 +991,13 @@ export function IndriveWalletCenterPage({
         </CardContent>
       </Card>
 
-      {/* Recent top-ups */}
+      {/* Recent top-ups & bonuses */}
       <Card className="border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
         <CardHeader className="pb-2">
-          <CardTitle className="text-base font-semibold">Recent top-ups</CardTitle>
-          <CardDescription>Wallet credits in the selected date range across all drivers.</CardDescription>
+          <CardTitle className="text-base font-semibold">Recent top-ups &amp; bonuses</CardTitle>
+          <CardDescription>
+            Wallet loads and InDrive bonuses in the selected date range across all drivers.
+          </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           {loadingRecent && !recentQuery.data ? (
@@ -694,7 +1006,7 @@ export function IndriveWalletCenterPage({
               Loading top-ups…
             </div>
           ) : !(recentQuery.data?.length) ? (
-            <p className="text-sm text-slate-500 p-6">No top-ups in this range.</p>
+            <p className="text-sm text-slate-500 p-6">No top-ups or bonuses in this range.</p>
           ) : (
             <div className="border-t overflow-x-auto">
               <Table>
@@ -715,7 +1027,17 @@ export function IndriveWalletCenterPage({
                       </TableCell>
                       <TableCell className="text-sm font-medium">{r.driverName}</TableCell>
                       <TableCell className="text-sm text-right tabular-nums text-emerald-700 dark:text-emerald-400">
-                        +${MONEY(r.amount)}
+                        <span className="inline-flex items-center justify-end gap-2">
+                          {r.kind === 'bonus' ? (
+                            <Badge
+                              variant="outline"
+                              className="border-sky-300 text-sky-800 dark:border-sky-800 dark:text-sky-300"
+                            >
+                              Bonus
+                            </Badge>
+                          ) : null}
+                          <span>+${MONEY(r.amount)}</span>
+                        </span>
                       </TableCell>
                       <TableCell className="text-sm text-slate-500 max-w-[240px] truncate">
                         {r.description}
@@ -726,11 +1048,13 @@ export function IndriveWalletCenterPage({
                             type="button"
                             variant="ghost"
                             size="sm"
-                            className="h-7 w-7 p-0 text-rose-600 hover:text-rose-700"
+                            className="h-11 w-11 p-0 text-rose-600 hover:text-rose-700"
+                            aria-label={r.kind === 'bonus' ? 'Delete bonus' : 'Delete top up'}
                             onClick={() => {
                               setDeletePending({
                                 transactionId: r.transactionId!,
                                 amountLabel: `$${MONEY(r.amount)}`,
+                                kind: r.kind,
                               });
                               setDeleteOpen(true);
                             }}

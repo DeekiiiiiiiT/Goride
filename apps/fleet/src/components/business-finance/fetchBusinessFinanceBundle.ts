@@ -58,6 +58,18 @@ function driverName(d: Record<string, unknown>): string {
   );
 }
 
+/**
+ * Cash & Bank "Bank → InDrive wallet" and Overview Transfers both read this.
+ * Loads only: an InDrive bonus is credit InDrive put on the driver's wallet, so it is
+ * never a bank → wallet transfer. Reading `periodLoads` is what keeps bonuses out.
+ */
+export function bankToInDriveWalletTransfer(totals: {
+  periodLoads?: number;
+  periodBonuses?: number;
+}): number {
+  return round2(Number(totals?.periodLoads) || 0);
+}
+
 export async function fetchBusinessFinanceBundle(
   period: BusinessFinancePeriod,
   opts: {
@@ -273,14 +285,14 @@ export async function fetchBusinessFinanceBundle(
   }
 
   let walletShortDriverCount = 0;
-  let walletLoads = 0;
+  let walletTransfers = 0;
   try {
     const walletFleet = await api.getIndriveWalletFleet({
       startDate: period.startYmd,
       endDate: period.endYmd,
     });
     walletShortDriverCount = Number(walletFleet?.totals?.shortDriverCount) || 0;
-    walletLoads = Number(walletFleet?.totals?.periodLoads) || 0;
+    walletTransfers = bankToInDriveWalletTransfer(walletFleet?.totals ?? {});
   } catch {
     incomplete.push('InDrive wallet');
   }
@@ -410,7 +422,7 @@ export async function fetchBusinessFinanceBundle(
       fleetFuelCost: companyFuel,
     },
     transfers: {
-      bankToIndriveWallet: round2(walletLoads),
+      bankToIndriveWallet: walletTransfers,
       tagTopUps: weekRead?.tagTopUps || 0,
     },
     courier: weekRead
@@ -461,7 +473,7 @@ export async function fetchBusinessFinanceBundle(
       topDebtors: debtors.slice(0, 5),
     },
     walletLoads: {
-      periodLoads: round2(walletLoads),
+      periodLoads: walletTransfers,
       shortDriverCount: walletShortDriverCount,
     },
     businessPayments: {

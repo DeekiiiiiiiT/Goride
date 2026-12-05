@@ -9,11 +9,15 @@
  * The expensive parts are injected (`readPdf`, `onFile`, `identify`) so the queue is pure in a test: no browser, no
  * network. The screen passes the real pdfTools + manualsApi calls.
  */
-import type { IdentifyResult, OnFileAnswer } from "../manualsApi";
+import type { OnFileAnswer } from "../manualsApi";
+import type { ReadOutcome } from "../identifyFile";
+import type { VehicleCatalogRecord } from "../../../../../types/vehicleCatalog";
 import type { BatchFile } from "./batchFiles";
 import {
   applyIdentify,
   applyLibrary,
+  applyNavigation,
+  applyNotAManual,
   markCouldNotRead,
   markDuplicateInBatch,
   markReading,
@@ -31,8 +35,20 @@ export type ReadQueueDeps = {
   readPdf: (file: BatchFile) => Promise<PdfRead>;
   /** `POST /maintenance-manuals/on-file`, for one file's hash. */
   onFile: (hashes: string[]) => Promise<OnFileAnswer[]>;
-  /** The page text, the pictures and one identify call — only reached when the file is not already on file. */
-  identify: (row: BatchRow, pdf: PdfRead) => Promise<IdentifyResult>;
+  /** The page text, the pictures and one identify call — only reached when the file is not already on file. A
+   * navigation book comes back with `navigation: true` and no reader answer (BU-ENG-23). */
+  identify: (row: BatchRow, pdf: PdfRead) => Promise<ReadOutcome>;
+  /**
+   * The catalogue rows the screen already holds. BU-ENG-51: a row's "Built …" line is the run of the catalogue car its
+   * first 型式 code names, so the read needs them; an empty list simply keeps the book's own first edition.
+   */
+  catalog?: () => VehicleCatalogRecord[];
+  /**
+   * R9-3: the cars this book can fill, asked of the server as soon as the read gives an answer. Optional: a caller that
+   * passes none (an older screen, or a test) leaves the row exactly as it was. A failure here never fails the read —
+   * the preview is information, never the book.
+   */
+  scope?: (row: BatchRow) => Promise<void>;
   onChange?: (row: BatchRow) => void;
 };
 
@@ -87,7 +103,9 @@ export function createReadQueue(
       // Only a copy whose first row is still in the list is "already in this list"; a removed row's file reads again.
       const claimedBy = holderOf(pdf.sha256);
       if (claimedBy && claimedBy !== row.id) {
-        markDuplicateInBatch(row);
+        // BU-ENG-47: the copy names the row it is the same file as, so the screen never says "already in library" for a
+        // file the library has never seen.
+        markDuplicateInBatch(row, rows.find((one) => one.id === claimedBy) ?? null);
         notify(row);
         return;
       }
@@ -103,9 +121,26 @@ export function createReadQueue(
         notify(row);
         return;
       }
+      // BU-ENG-66: the library has this file as a row that never finished its upload (no page job). It is read again
+      // and uploaded normally; the row says why, so a second read is never a silent surprise. `upload-url` reuses it.
+      if (answer?.manual?.unfinished) row.restart = true;
 
-      const result = await deps.identify(row, pdf);
-      applyIdentify(row, result);
+      const outcome = await deps.identify(row, pdf);
+      // A file that is not a car manual at all keeps its own kind in the list: never read for values, never sent, never
+      // placed. It is not an error and has no override (owner, 4 Dec).
+      if (outcome.notManual) {
+        applyNotAManual(row, pdf.pageCount, outcome.notManual);
+      } else if (outcome.navigation) {
+        // A navigation / multimedia book is not an owner's manual and holds no maintenance values: it keeps its own
+        // status in the list, and nothing is sent or placed (BU-ENG-23).
+        applyNavigation(row, pdf.pageCount);
+      } else if (outcome.result) {
+        // R9-2: the facts the read found travel with the answer, so the upload sends the same record.
+        applyIdentify(row, outcome.result, outcome.specifications, deps.catalog?.() ?? [], outcome.facts);
+        notify(row);
+        // R9-3: "Cars this book can fill", shown under the row before it is sent.
+        await deps.scope?.(row);
+      }
       notify(row);
     } catch (err) {
       // A hash that never became a book must not make this row's own retry look like a duplicate of itself.

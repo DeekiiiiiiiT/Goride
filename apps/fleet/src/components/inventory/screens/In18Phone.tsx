@@ -2,11 +2,12 @@
 import { useIn18PhoneForm } from './hooks/useIn18PhoneForm';
 import { InventoryOverflowMenu } from '../InventoryOverflowMenu';
 import { firstAssetSerial, strField } from '../inventoryData';
+import { parentTabOf } from '../InventoryPrimaryTabs';
+import { InKitAssignPanel } from './InKitAssignPanel';
 export function In18Phone() {
   const form = useIn18PhoneForm();
   const { shell, live } = form;
-  const primary = live.primaryVehicle;
-  const secondary = live.secondaryVehicle;
+  const view = parentTabOf(shell.tab) ?? 'overview';
   const assetSerial = firstAssetSerial(live.assets);
   const sortLabel = form.sort === 'bin' ? 'Place' : form.sort === 'qty' ? 'Qty' : 'Name';
   const cycleSort = () => {
@@ -18,23 +19,25 @@ export function In18Phone() {
 
       <div className="w-full -mx-margin px-margin overflow-x-auto no-scrollbar pt-space-xs">
       <div className="flex items-center gap-space-xs w-max pb-space-xs">
-      <button type="button" onClick={() => shell.setTab('overview')} className="px-space-md py-1.5 rounded-full font-caption text-caption text-on-surface-variant bg-surface-container hover:bg-surface-container-high transition-colors">Overview</button>
-      <button type="button" onClick={() => shell.setTab('stock')} className="px-space-md py-1.5 rounded-full font-caption text-caption font-semibold text-on-primary bg-primary shadow-sm flex items-center gap-1">
-      <span>Stock</span>
-      <span className="w-1.5 h-1.5 rounded-full bg-secondary-fixed"></span>
-      </button>
-      <button type="button" onClick={() => shell.setTab('vehicle-kits')} className="px-space-md py-1.5 rounded-full font-caption text-caption text-on-surface-variant bg-surface-container hover:bg-surface-container-high transition-colors">Vehicle Kits</button>
-      <button type="button" onClick={() => shell.setTab('assets')} className="px-space-md py-1.5 rounded-full font-caption text-caption text-on-surface-variant bg-surface-container hover:bg-surface-container-high transition-colors">Assets</button>
-      <button type="button" onClick={() => shell.setTab('movements')} className="px-space-md py-1.5 rounded-full font-caption text-caption text-on-surface-variant bg-surface-container hover:bg-surface-container-high transition-colors">Movements</button>
-      <button type="button" onClick={() => shell.setTab('alerts')} className="px-space-md py-1.5 rounded-full font-caption text-caption text-error bg-error-container/60 hover:bg-error-container transition-colors flex items-center gap-1 font-semibold">
-      <span>Alerts</span>
-      {live.openAlertCount > 0 ? (
+      {([
+        ['overview', 'Overview'],
+        ['stock', 'Stock'],
+        ['vehicle-kits', 'Vehicle Kits'],
+      ] as const).map(([id, label]) => {
+        const active = parentTabOf(shell.tab) === id;
+        return (
+      <button key={id} type="button" onClick={() => shell.setTab(id)} className={`min-h-[44px] px-space-md py-1.5 rounded-full font-caption text-caption flex items-center gap-1 transition-colors ${active ? 'font-semibold text-on-primary bg-primary shadow-sm' : 'text-on-surface-variant bg-surface-container hover:bg-surface-container-high'}`}>
+      <span>{label}</span>
+      {id === 'overview' && live.openAlertCount > 0 ? (
       <span className="px-1.5 py-0.2 rounded-full bg-error text-on-error font-label-code text-[10px] leading-tight">{live.openAlertCount}</span>
       ) : null}
       </button>
+        );
+      })}
       </div>
       </div>
 
+      {view === 'overview' ? (
       <div className="grid grid-cols-2 gap-space-sm w-full">
       <div className="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col justify-between">
       <div className="flex items-center justify-between text-on-surface-variant">
@@ -48,19 +51,19 @@ export function In18Phone() {
       </div>
       <div className="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col justify-between">
       <div className="flex items-center justify-between text-on-surface-variant">
-      <span className="font-caption text-caption">Active Alerts</span>
+      <span className="font-caption text-caption">Open alerts</span>
       <span aria-hidden="true" className="material-symbols-outlined text-error text-[16px]">warning</span>
       </div>
       <div className="mt-space-sm">
-      <div className="flex items-baseline gap-space-xs">
-      <span className="font-label-price text-[20px] font-bold text-error">{live.openAlertCount}</span>
-      <span className="font-caption text-caption text-error font-semibold">critical</span>
-      </div>
-      <div className="font-caption text-caption text-on-surface-variant mt-0.5">Missing Kit: <span className="font-label-code font-semibold text-error">1 unit</span></div>
+      <div className={`font-label-price text-[20px] font-bold ${live.openAlertCount ? 'text-error' : 'text-on-surface'}`}>{live.openAlertCount}</div>
+      <div className="font-caption text-caption text-on-surface-variant mt-0.5">Missing from cars: <span className={`font-label-code font-semibold ${live.missingRequiredTotal ? 'text-error' : 'text-on-surface'}`}>{live.missingRequiredTotal}</span></div>
       </div>
       </div>
       </div>
+      ) : null}
 
+      {view === 'stock' ? (
+      <>
       <div className="bg-surface-container-lowest p-space-xs rounded-xl shadow-sm flex items-center gap-space-sm">
       <div className="flex items-center gap-space-xs flex-1 pl-space-sm">
       <span aria-hidden="true" className="material-symbols-outlined text-on-surface-variant text-[20px]">search</span>
@@ -92,7 +95,7 @@ export function In18Phone() {
         const raw = form.rows[index];
         const itemId = strField(raw ?? {}, 'item_id', row.id);
         return (
-      <div key={row.id} className="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col space-y-space-sm relative overflow-hidden group">
+      <div key={`${row.id}:${strField(raw ?? {}, 'location_id', String(index))}`} className="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col space-y-space-sm relative overflow-hidden group">
       <div className="flex items-start justify-between">
       <div className="flex items-start gap-space-sm min-w-0">
       <div className="w-12 h-12 rounded-lg bg-surface-container flex items-center justify-center shrink-0 text-on-surface-variant">
@@ -120,70 +123,53 @@ export function In18Phone() {
       })
       )}
       </div>
+      </>
+      ) : null}
 
+      {view === 'vehicle-kits' ? <InKitAssignPanel /> : null}
+
+      {view !== 'stock' ? (
       <div className="flex flex-col space-y-space-sm pt-space-xs">
       <div className="flex items-center justify-between">
       <div className="flex items-center gap-space-xs">
       <span className="font-headline-sm text-headline-sm text-on-surface">Vehicle Kits</span>
       <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-on-surface-variant">directions_car</span>
       </div>
-      <button type="button" className="font-caption text-caption text-on-surface-variant hover:text-on-surface font-semibold" onClick={() => shell.setTab('vehicle-kits')}>All {live.kitVehicleCount} Units →</button>
+      <span className="font-caption text-caption text-on-surface-variant font-semibold">{live.kitFullCount} of {live.kitVehicleCount} full</span>
       </div>
 
-      <div className="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col space-y-space-sm">
+      {live.kitVehicles.length === 0 ? (
+      <div className="bg-surface-container-lowest p-space-md rounded-xl shadow-sm text-center text-on-surface-variant font-body-sm">
+      No cars are on a kit yet.
+      </div>
+      ) : (
+      live.kitVehicles.map((v) => {
+        const missing = v.missingLines + v.shortLines;
+        return (
+      <div key={v.vehicleId} className="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col space-y-space-sm">
       <div className="flex items-center justify-between">
-      <div className="flex items-center gap-space-sm min-w-0">
-      <div className="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center font-label-code text-caption font-bold text-on-surface">
-                  5179
-                </div>
-      <div className="min-w-0 flex flex-col">
-      <span className="font-headline-sm text-body-md font-semibold text-on-surface">{primary?.plate ?? live.primaryPlate}</span>
-      <span className="font-label-plate text-caption text-on-surface-variant uppercase">{live.primaryPlate}</span>
+      <span className="font-label-plate text-label-plate font-semibold text-on-surface">{v.plate}</span>
+      <span className={`font-label-code text-caption font-bold ${v.pct >= 100 ? 'text-on-surface' : 'text-error'}`}>{v.pct}%</span>
       </div>
-      </div>
-      <span className="font-label-code text-caption font-bold text-on-surface">{primary ? `${primary.pct}%` : '—'}</span>
-      </div>
-
       <div className="w-full bg-surface-container rounded-full h-2 overflow-hidden">
-      <div className="bg-primary h-full rounded-full" style={{ width: `${primary?.pct ?? 0}%` }}></div>
+      <div className={`h-full rounded-full ${v.pct >= 100 ? 'bg-primary' : 'bg-error'}`} style={{ width: `${v.pct}%` }}></div>
       </div>
-      <div className="flex items-center justify-between text-on-surface-variant">
-      <span className="font-caption text-caption flex items-center gap-1 text-error font-medium">
-      <span aria-hidden="true" className="material-symbols-outlined text-[14px]">error</span>
-                {primary ? `${primary.missingLines + primary.shortLines} items missing` : 'No kit data'}
+      <div className="flex items-center justify-between gap-space-sm">
+      <span className={`font-caption text-caption font-medium ${missing ? 'text-error' : 'text-on-surface-variant'}`}>
+                {missing ? `${missing} item${missing === 1 ? '' : 's'} missing` : 'Full kit'}
               </span>
-      <button type="button" className="px-space-sm py-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-caption text-caption font-semibold transition-colors" onClick={() => form.issueToCar()}>
+      {missing && !shell.readOnly ? (
+      <button type="button" className="min-h-[44px] px-space-md rounded-lg bg-primary text-on-primary hover:opacity-90 font-caption text-caption font-semibold shadow-sm" onClick={() => shell.openIssue({ vehicleId: v.vehicleId })}>
                 Issue kit
               </button>
+      ) : null}
       </div>
       </div>
-
-      <div className="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col space-y-space-sm">
-      <div className="flex items-center justify-between">
-      <div className="flex items-center gap-space-sm min-w-0">
-      <div className="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center font-label-code text-caption font-bold text-on-surface">
-                  1505
-                </div>
-      <div className="min-w-0 flex flex-col">
-      <span className="font-headline-sm text-body-md font-semibold text-on-surface">{secondary?.plate ?? live.secondaryPlate}</span>
-      <span className="font-label-plate text-caption text-on-surface-variant uppercase">{live.secondaryPlate}</span>
+        );
+      })
+      )}
       </div>
-      </div>
-      <span className="font-label-code text-caption font-bold text-on-surface-variant">{secondary ? `${secondary.pct}%` : '—'}</span>
-      </div>
-
-      <div className="w-full bg-surface-container rounded-full h-2 overflow-hidden">
-      <div className="bg-primary h-full rounded-full" style={{ width: `${secondary?.pct ?? 0}%` }}></div>
-      </div>
-      <div className="flex items-center justify-between pt-0.5">
-      <span className="font-caption text-caption text-on-surface-variant">Unassigned package</span>
-      <button type="button" className="px-space-md py-1.5 rounded-lg bg-primary text-on-primary hover:opacity-90 font-caption text-caption font-semibold shadow-sm flex items-center gap-1 transition-opacity" onClick={() => form.issueWholeKit()}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[14px]">local_shipping</span>
-                Issue whole kit
-              </button>
-      </div>
-      </div>
-      </div>
+      ) : null}
 
       <div className="h-20 w-full shrink-0"></div>
 
