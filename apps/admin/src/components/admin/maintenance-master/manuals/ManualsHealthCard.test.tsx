@@ -89,9 +89,11 @@ describe("the health card's words", () => {
   });
 
   it("books to decide: only a problem once the oldest has waited over an hour", () => {
-    const young = maybeFacts({ to_decide: { count: 98, oldest_at: "2026-12-04T17:10:00Z", marked: 98, older_rule: 0 } });
+    // W-13: the reader ran a minute ago, so the only question here is the to-decide line's one-hour threshold.
+    const running = { last_ran_at: "2026-12-04T17:29:00Z", stopped: null };
+    const young = maybeFacts({ to_decide: { count: 98, oldest_at: "2026-12-04T17:10:00Z", marked: 98, older_rule: 0 }, worker: running });
     expect(healthLines(young, { canApprove: true, nowMs: NOW })).toEqual([]);
-    const old = maybeFacts({ to_decide: { count: 98, oldest_at: "2026-12-04T15:44:00Z", marked: 98, older_rule: 0 } });
+    const old = maybeFacts({ to_decide: { count: 98, oldest_at: "2026-12-04T15:44:00Z", marked: 98, older_rule: 0 }, worker: running });
     const lines = healthLines(old, { canApprove: true, nowMs: NOW });
     expect(lines[0]).toMatchObject({ key: "to-decide", button: "Decide them now", action: "run" });
     expect(lines[0].text).toContain("98 books still to decide");
@@ -116,6 +118,8 @@ describe("the health card's words", () => {
 
   it("a silent worker, a stopped run and stalled cars are lines too", () => {
     const facts = maybeFacts({
+      // W-13: the reader is only missed while it has work to do, so this line has a queued page behind it.
+      pages: { ...maybeFacts().pages, queued: 2 },
       worker: { last_ran_at: "2026-12-04T17:05:00Z", stopped: null },
       last_run: {
         id: "r-1",
@@ -133,6 +137,52 @@ describe("the health card's words", () => {
     expect(lines.map((l) => l.key)).toEqual(["worker-stale", "run-stopped", "car-match"]);
     expect(lines[1].text).toContain("the reader's day's budget was used up");
     expect(lines[1].button).toBe("Run it again");
+  });
+
+  it("W-13: a quiet reader with nothing to read is not a line", () => {
+    // Nothing queued and no book ready to decide: the reader is meant to be quiet, however long ago it last ran.
+    const quiet = maybeFacts({
+      pages: { ...maybeFacts().pages, queued: 0 },
+      to_decide: { count: 0, oldest_at: null, marked: 0, older_rule: 0 },
+      worker: { last_ran_at: "2026-12-04T16:10:00Z", stopped: null },
+    });
+    expect(healthLines(quiet, { canApprove: true, nowMs: NOW })).toEqual([]);
+    // ... and never started with nothing to read is not a line either.
+    const neverQuiet = maybeFacts({ worker: { last_ran_at: null, stopped: null } });
+    expect(healthLines(neverQuiet, { canApprove: true, nowMs: NOW })).toEqual([]);
+  });
+
+  it("W-13: a queued page and a reader silent for over ten minutes is a line; under ten is not", () => {
+    const queuedNow = maybeFacts({
+      pages: { ...maybeFacts().pages, queued: 3 },
+      worker: { last_ran_at: "2026-12-04T17:28:00Z", stopped: null },
+    });
+    expect(healthLines(queuedNow, { canApprove: true, nowMs: NOW })).toEqual([]);
+    const queuedStale = maybeFacts({
+      pages: { ...maybeFacts().pages, queued: 3 },
+      worker: { last_ran_at: "2026-12-04T17:19:00Z", stopped: null },
+    });
+    const lines = healthLines(queuedStale, { canApprove: true, nowMs: NOW });
+    expect(lines.map((l) => l.key)).toEqual(["worker-stale"]);
+    expect(lines[0].text).toBe("Roam's page reader last ran 11 minutes ago.");
+    expect(lines[0].button).toBe("Show what it is reading");
+    // MaybeFacts' default worker never ran: with a queued page that is its own line.
+    const queuedNever = maybeFacts({ pages: { ...maybeFacts().pages, queued: 1 } });
+    expect(healthLines(queuedNever, { canApprove: true, nowMs: NOW })[0]).toMatchObject({ key: "worker-never" });
+  });
+
+  it("W-13: books ready to decide and a reader silent for over ten minutes is a line", () => {
+    const facts = maybeFacts({
+      // The books are ready but the oldest has not waited an hour, so only the reader line shows.
+      to_decide: { count: 4, oldest_at: "2026-12-04T17:20:00Z", marked: 4, older_rule: 0 },
+      worker: { last_ran_at: "2026-12-04T17:12:00Z", stopped: null },
+    });
+    const lines = healthLines(facts, { canApprove: true, nowMs: NOW });
+    expect(lines.map((l) => l.key)).toEqual(["worker-stale"]);
+    expect(lines[0].text).toBe("Roam's page reader last ran 18 minutes ago.");
+    // With no book ready and no queued page, the same reader age is no line at all.
+    const nothing = maybeFacts({ worker: { last_ran_at: "2026-12-04T17:12:00Z", stopped: null } });
+    expect(healthLines(nothing, { canApprove: true, nowMs: NOW })).toEqual([]);
   });
 
   it("Step 7: a figure on a car its own words exclude is a line, and nothing when there is none", () => {
