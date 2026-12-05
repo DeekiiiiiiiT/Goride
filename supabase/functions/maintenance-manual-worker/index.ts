@@ -143,6 +143,7 @@ Deno.serve(async (req) => {
       cars = { error: err instanceof Error ? err.message : String(err) };
     }
 
+    // (5 Dec live check: a book with no text layer reads the first pages of its specs section; see #34.)
     // Step E (E-1): one book's version page, read once. This is what lets Step D's car adder add a 4WD / manual /
     // turbo version: on live only one book holds version rows, so nothing is added until each book's 型式 page is read.
     // One book a minute, inside the same 150 s call, behind the same guards and the same spend note. Its own try: a
