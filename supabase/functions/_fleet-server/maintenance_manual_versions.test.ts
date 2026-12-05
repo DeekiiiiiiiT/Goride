@@ -15,6 +15,7 @@ import {
   runVersionPagePass,
   VERSION_PAGES_PER_BOOK,
   versionPageCandidates,
+  versionPageScore,
   versionPageWords,
   versionRowPayload,
   type VersionPassDeps,
@@ -369,4 +370,63 @@ Deno.test("Claude review R-E4: the pages beside the book's own capacity figures 
   assert(pages.indexOf(512) < pages.indexOf(1));
   // Never outside the book.
   assertEquals(versionPageCandidates({ evidence_pages: [600], page_count: 600 }).includes(601), false);
+});
+
+/* ----------------------------------------------------------------------------------------------------------------
+ * Claude go-live review (5 Dec): the page finder, typed books, failed tries
+ * -------------------------------------------------------------------------------------------------------------- */
+
+/** A capacity / tyre page: it names the engine's 型式 and prints oil grades and tyre sizes, but no version table. */
+const CAPACITY_PAGE = [
+  "仕様",
+  "エンジン型式 L15B",
+  "エンジンオイル 0W-20 3.4 L",
+  "タイヤサイズ 185/60R15 84H 185/55R16 83V",
+  "冷却水 4.4 L",
+].join("\n");
+
+Deno.test("go-live review: tyre sizes and oil grades are not codes, and the real table outranks a capacity page", async () => {
+  assertEquals(codeTokensIn("0W-20 185/60R15 84H 185/55R16 83V"), 0);
+  assertEquals(versionPageScore(CAPACITY_PAGE), 0);
+  assertEquals(versionPageScore(VERSION_PAGE), 2);
+  // The engine's 型式 alone is a weak hint (1); a page that names the car's own 型式 is the table (2).
+  assertEquals(versionPageScore("エンジン型式 L15B L13B LEB"), 1);
+
+  // Three weak pages come first in the candidates, the table is fourth: the table is still read first.
+  const found = await findVersionPages({
+    candidates: [440, 441, 442, 444],
+    textOfPage: async (pageNo) => (pageNo === 444 ? VERSION_PAGE : "エンジン型式 L15B L13B LEB"),
+  });
+  assertEquals(found.pages[0], 444);
+});
+
+Deno.test("go-live review: a typed book with no version table never pays for its spec pages", async () => {
+  const { client, calls } = fakeClient({ books: [{ ...BOOK, spec_pages: [280], book_pages: [10] }] });
+  let reads = 0;
+  const pass = await runVersionPagePass(deps(client, {
+    // A real text layer on every page, and none prints the table.
+    pageText: async () => INTERVAL_PAGE.repeat(10),
+    readPage: async () => {
+      reads += 1;
+      return { type_codes: [] };
+    },
+  }), { books: 1 });
+  assertEquals(reads, 0);
+  assertEquals(pass.books[0].stamp, "stamped");
+  assertEquals(calls.find((c) => c.name === "mm_version_rows_checked")?.args.p_found, 0);
+});
+
+Deno.test("go-live review: a failed read counts a try, saves nothing and leaves the book unstamped", async () => {
+  const { client, calls } = fakeClient({ books: [{ ...BOOK, spec_pages: [], book_pages: [10, 11] }] });
+  const pass = await runVersionPagePass(deps(client, {
+    pageText: async (bytes) => (bytes[0] === 10 || bytes[0] === 11 ? VERSION_PAGE : ""),
+    readPage: async (_reader, input) => {
+      if (input.pageNo === 11) throw new Error("the reader timed out");
+      return { type_codes: [{ code: "GK5", engine: "L15Z", engine_cc: 1496, drive: "4WD", gearbox: "MT" }] };
+    },
+  }), { books: 1 });
+  assertEquals(pass.books[0].stamp, "not_stamped");
+  assertEquals(calls.some((c) => c.name === "mm_version_rows_save"), false, "a half-read table is not saved");
+  assertEquals(calls.some((c) => c.name === "mm_version_rows_checked"), false);
+  assertEquals(calls.filter((c) => c.name === "mm_version_rows_try_failed").length, 1);
 });

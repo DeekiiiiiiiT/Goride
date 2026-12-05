@@ -4865,6 +4865,15 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
     const denied = assertCatalogGovernResponse(c);
     if (denied) return denied;
     try {
+      // Claude go-live review: the pass can add cars, so it follows Roam's rule switch here too (as the worker does).
+      const settings = await loadManualSettings();
+      if (!settings.auto_approve) {
+        return c.json({
+          error: "Roam's rule is off. Turn the switch on first: reading the version pages can add cars from the book.",
+          auto_approve: false,
+        }, 400);
+      }
+
       const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
       const rawAfter = String(body.after ?? "").trim();
       const after = isUuid(rawAfter) ? rawAfter : null;

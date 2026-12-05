@@ -35,9 +35,15 @@ ALTER TABLE public.maintenance_manual
   ADD COLUMN IF NOT EXISTS version_rows_checked_at timestamptz;
 ALTER TABLE public.maintenance_manual
   ADD COLUMN IF NOT EXISTS version_rows_found integer;
+-- Claude go-live review: a book whose version page could not be read is tried again, but only 3 times. Without this
+-- one unreadable book (the first in id order) is picked every minute for ever and the walk never reaches the rest.
+ALTER TABLE public.maintenance_manual
+  ADD COLUMN IF NOT EXISTS version_rows_tries integer NOT NULL DEFAULT 0;
 
 COMMENT ON COLUMN public.maintenance_manual.version_rows_checked_at IS
   'Step E (E-1): when the book''s version / specifications page was looked for and read. A book with this stamp is never read for version rows again (0 rows means the book prints no version table).';
+COMMENT ON COLUMN public.maintenance_manual.version_rows_tries IS
+  'Step E (E-1): how many version-page reads of this book failed (nothing read, or the rows not saved). After 3 the book leaves the paced list unstamped, so the walk moves on.';
 COMMENT ON COLUMN public.maintenance_manual.version_rows_found IS
   'Step E (E-1): how many 型式 / version rows that one read left on the book. 0 = the book prints no version table; null = not looked at yet.';
 
@@ -130,6 +136,7 @@ AS $fn$
            private.mm_spec_pages_of_book(m.identified, m.page_count) AS spec_pages
     FROM public.maintenance_manual m
     WHERE m.version_rows_checked_at IS NULL
+      AND COALESCE(m.version_rows_tries, 0) < 3
       -- A book that already holds version rows has what the adder needs: no read, no stamp.
       AND COALESCE(jsonb_array_length(
             CASE WHEN jsonb_typeof(m.type_codes) = 'array' THEN m.type_codes ELSE '[]'::jsonb END), 0) = 0
@@ -261,6 +268,27 @@ COMMENT ON FUNCTION public.mm_version_rows_checked(uuid, integer) IS
 
 REVOKE ALL ON FUNCTION public.mm_version_rows_checked(uuid, integer) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.mm_version_rows_checked(uuid, integer) TO service_role;
+
+-- Claude go-live review: one failed try of a book (nothing could be read, or its rows were not saved). The book stays
+-- unstamped; after 3 tries it leaves the paced list, so one unreadable book never stops the walk.
+CREATE OR REPLACE FUNCTION public.mm_version_rows_try_failed(p_manual_id uuid)
+RETURNS integer
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = ''
+AS $fn$
+  UPDATE public.maintenance_manual m
+  SET version_rows_tries = COALESCE(m.version_rows_tries, 0) + 1
+  WHERE m.id = p_manual_id
+    AND m.version_rows_checked_at IS NULL
+  RETURNING m.version_rows_tries;
+$fn$;
+
+COMMENT ON FUNCTION public.mm_version_rows_try_failed(uuid) IS
+  'Step E (E-1): count one failed version-page try of the book. After 3 the book leaves the paced list (unstamped).';
+
+REVOKE ALL ON FUNCTION public.mm_version_rows_try_failed(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.mm_version_rows_try_failed(uuid) TO service_role;
 
 -- ---------------------------------------------------------------------------
 -- 6. E-2 (W-14): the values whose reads still differ after the third read
@@ -432,6 +460,7 @@ BEGIN
     AND EXISTS (
       SELECT 1 FROM public.maintenance_manual m
       WHERE m.version_rows_checked_at IS NULL
+        AND COALESCE(m.version_rows_tries, 0) < 3
         AND m.status IN ('waiting_check', 'checked')
         AND m.doc_type IN ('owners_manual', 'schedule')
         AND m.page_count >= 1
@@ -465,4 +494,5 @@ BEGIN
   RETURN req_id;
 END;
 $function$;
+
 INSERT INTO supabase_migrations.schema_migrations (version, name) VALUES ('20261205180408', 'mm_waiting_stepe_versions') ON CONFLICT (version) DO NOTHING;

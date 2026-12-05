@@ -1346,7 +1346,7 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
                       <span className={`block text-[12px] ${SOFT}`}>Place every book&apos;s values again by today&apos;s rule</span>
                     </span>
                   </button>
-                  {canApprove ? (
+                  {canApprove && decide.on ? (
                     <button
                       type="button"
                       role="menuitem"

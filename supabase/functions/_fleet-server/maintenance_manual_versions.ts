@@ -66,10 +66,17 @@ const VERSION_TABLE_WEAK = /仕様|specifications?/i;
 /** A chassis type or engine code: letters AND digits together (GK5, NCP58G, L15Z, 1NZ-FE). A bare word is never one. */
 const CODE_TOKEN = /[A-Z]{1,4}[- ]?\d{1,4}[A-Z]{0,3}/g;
 
+/**
+ * Claude go-live review: a capacity / tyre page prints tyre sizes ("185/60R15 84H") and oil grades ("0W-20"), whose
+ * letter + digit parts ("R15", "W20", "84H") look like codes. They are taken out before the codes are counted, so a
+ * specifications page is not mistaken for the version table.
+ */
+const NOT_A_CODE = /\b[A-Z]?\d{3}\/\d{2}\s*Z?R\s*\d{2}(?:\s*\d{2,3}\s*[A-Z])?|\b\d{1,2}\s*W\s*-?\s*\d{2}\b/gi;
+
 /** How many chassis / engine codes the page prints (distinct). A code is at least three characters ("GK5"). */
 export function codeTokensIn(text: string): number {
   const set = new Set<string>();
-  for (const m of String(text ?? "").toUpperCase().matchAll(CODE_TOKEN)) {
+  for (const m of String(text ?? "").replace(NOT_A_CODE, " ").toUpperCase().matchAll(CODE_TOKEN)) {
     const token = m[0].replace(/[\s-]/g, "");
     if (token.length >= 3 && /[0-9]/.test(token) && /[A-Z]/.test(token)) set.add(token);
   }
@@ -88,6 +95,19 @@ export function versionPageWords(text: string | null | undefined): boolean {
   const weak = VERSION_TABLE_WEAK.test(value);
   if (!strong && !weak) return false;
   return codeTokensIn(value) >= (strong ? 2 : 3);
+}
+
+/**
+ * Claude go-live review: how sure the page is the version table, for ordering. 2 = it names the table itself
+ * (主要諸元 / 車両型式 / 諸元表 / model code / chassis type, or a 型式 that is not the engine's エンジン型式); 1 = only a weak
+ * heading or the engine's 型式 (a capacity page prints those too); 0 = not a table page.
+ */
+export function versionPageScore(text: string | null | undefined): number {
+  if (!versionPageWords(text)) return 0;
+  const value = String(text ?? "");
+  const named = /車両型式|主要諸元|諸元表|\bmodel\s*codes?\b|\bchassis\s*(?:type|code|number)\b|\bvehicle\s*type\b/i.test(value) ||
+    /型式/.test(value.replace(/エンジン\s*型式/g, ""));
+  return named ? 2 : 1;
 }
 
 /**
@@ -155,11 +175,13 @@ export async function findVersionPages(args: {
 }): Promise<{ pages: number[]; probed: number; typed: boolean }> {
   const maxPages = Math.max(1, args.maxPages ?? VERSION_PAGES_PER_BOOK);
   const maxProbes = Math.max(1, args.maxProbes ?? VERSION_PAGE_PROBES);
-  const pages: number[] = [];
+  const hits: Array<{ page: number; score: number; order: number }> = [];
   let probed = 0;
   let typed = false;
   for (const pageNo of args.candidates) {
-    if (pages.length >= maxPages || probed >= maxProbes) break;
+    // Claude go-live review: the pages are ranked before any is read, so a capacity page tried first can no longer take
+    // every slot from the real table beside it. Probing stops early only once enough pages NAME the table.
+    if (hits.filter((h) => h.score >= 2).length >= maxPages || probed >= maxProbes) break;
     if (args.timeLeft && args.timeLeft() < (args.minTimeMs ?? 5_000)) break;
     let text = "";
     try {
@@ -170,8 +192,13 @@ export async function findVersionPages(args: {
     probed += 1;
     // A page with a usable text layer: a version table would have been found here if it printed one.
     if (text.trim().length >= 200) typed = true;
-    if (versionPageWords(text)) pages.push(pageNo);
+    const score = versionPageScore(text);
+    if (score > 0) hits.push({ page: pageNo, score, order: hits.length });
   }
+  const pages = hits
+    .sort((a, b) => b.score - a.score || a.order - b.order)
+    .slice(0, maxPages)
+    .map((h) => h.page);
   return { pages, probed, typed };
 }
 
@@ -458,7 +485,7 @@ async function versionBookPass(
   } catch {
     candidates = [];
   }
-  let found: { pages: number[]; probed: number };
+  let found: { pages: number[]; probed: number; typed: boolean };
   try {
     found = await findVersionPages({
       candidates,
@@ -470,13 +497,15 @@ async function versionBookPass(
     });
   } catch (err) {
     outcome.note = err instanceof Error ? err.message : "the book could not be opened";
+    await tryFailed(deps, book.manual_id);
     return outcome;
   }
   outcome.pages_probed = found.probed;
 
   // A scanned book (no usable text layer) keeps its table on the page it already marks as a specification page.
+  // Claude go-live review: only a scanned book. A typed book's text was measured, so no table there means none.
   let toRead = found.pages;
-  if (!toRead.length && book.spec_pages.length) {
+  if (!toRead.length && !found.typed && book.spec_pages.length) {
     toRead = book.spec_pages.slice(0, 2).filter((p) => p <= Math.max(1, book.page_count));
   }
 
@@ -490,9 +519,14 @@ async function versionBookPass(
   // 2. Read ONLY those pages, version rows only, from the page's picture (a table keeps which figure is in which row).
   const rowsByPage: Array<{ page: number; rows: ParsedTypeCode[] }> = [];
   let lastError: string | null = null;
+  let readFailed = false;
+  let cutShort = false;
   for (const pageNo of toRead) {
+    // Claude go-live review: once a page printed rows, only the page right beside it can be the same table going on.
+    if (rowsByPage.length && !rowsByPage.some((r) => Math.abs(r.page - pageNo) === 1)) continue;
     if (opts.timeLeft() < 10_000) {
       lastError = lastError ?? "time";
+      cutShort = true;
       break;
     }
     try {
@@ -516,13 +550,21 @@ async function versionBookPass(
         return outcome;
       }
       lastError = err instanceof Error ? err.message : String(err);
+      readFailed = true;
       console.error("[maintenance-manual-versions] version page not read", err);
     }
   }
 
-  if (!outcome.pages_read.length) {
-    // Nothing was read: the book is NOT stamped, so the next call tries it again.
+  if (readFailed) {
+    // Claude go-live review: a page that could not be read leaves the book half-read. Nothing is saved and the book is
+    // NOT stamped; the next call tries it again, at most 3 times, so one unreadable book never stops the walk.
     outcome.note = lastError ?? "no page could be read";
+    await tryFailed(deps, book.manual_id);
+    return outcome;
+  }
+  if (cutShort && !rowsByPage.length) {
+    // The call ran out of time before the table was found: not a failure, the next call carries on.
+    outcome.note = "time";
     return outcome;
   }
 
@@ -574,9 +616,19 @@ async function versionBookPass(
   } catch (err) {
     outcome.note = err instanceof Error ? err.message : String(err);
     console.error("[maintenance-manual-versions] rows not saved", err);
+    await tryFailed(deps, book.manual_id);
   }
 
   return outcome;
+}
+
+/** Claude go-live review: count one failed try of the book (after 3 it leaves the paced list). Best effort. */
+async function tryFailed(deps: VersionPassDeps, manualId: string): Promise<void> {
+  try {
+    await rpc(deps.supabase, "mm_version_rows_try_failed", { p_manual_id: manualId });
+  } catch (err) {
+    console.error("[maintenance-manual-versions] failed try not counted", err);
+  }
 }
 
 /** The stamp, best effort: a failure is reported, never thrown (the next call reads the book again). */
