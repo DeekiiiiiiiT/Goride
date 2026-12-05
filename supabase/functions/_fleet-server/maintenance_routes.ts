@@ -82,8 +82,10 @@ import { buildLogServiceContext } from "./maintenance_log_service_context.ts";
 import { buildSystemSections } from "./maintenance_system_sections.ts";
 import { assertCatalogWriteResponse, governWriteOrProposal } from "./catalog_access.ts";
 import { FEATURE_FLAGS, isFeatureEnabled } from "./feature_flags.ts";
+import { runServiceReplace, type ReplaceHttpResult } from "./maintenance_wo_replace.ts";
 import {
   callSaveWorkOrder,
+  mapSaveWorkOrderError,
   isBoardOnlyBody,
   isContentEditBody,
   isMixedPatchBody,
@@ -531,6 +533,123 @@ export function workOrdersBasePath(requestPath: string): string {
   const marker = "/maintenance-work-orders";
   const i = requestPath.indexOf(marker);
   return i >= 0 ? requestPath.slice(0, i + marker.length) : marker;
+}
+
+/** The new service's row as fleet_save_work_order takes it (shared by a new save and an edit's corrected copy). */
+export function buildNewWorkOrderPayload(
+  body: Record<string, unknown>,
+  opts: { woId: string; idempotencyKey: string; logNumber: string | null; discount: number },
+): { ok: true; workOrder: Record<string, unknown> } | { ok: false; error: string } {
+  const logModeRaw = String(body.logMode ?? body.log_mode ?? "quick_job").trim();
+  const log_mode = logModeRaw === "package" ? "package" : "quick_job";
+  const templateParsed = parseOptionalUuidField(body.templateId ?? body.template_id);
+  if (!templateParsed.ok) return { ok: false, error: "Invalid templateId" };
+  const currencyRaw = body.currency != null ? String(body.currency).trim().toUpperCase() : "JMD";
+  const currency = currencyRaw || "JMD";
+  const vehicleId = String(body.vehicleId ?? body.vehicle_id ?? "").trim();
+  return {
+    ok: true,
+    workOrder: {
+      id: opts.woId,
+      vehicle_id: vehicleId,
+      log_mode,
+      idempotency_key: opts.idempotencyKey || null,
+      log_number: opts.logNumber,
+      performed_at_date: body.performedAtDate != null || body.performed_at_date != null
+        ? String(body.performedAtDate ?? body.performed_at_date).slice(0, 10)
+        : null,
+      odometer: body.odometer != null ? Number(body.odometer) : null,
+      provider: body.provider != null ? String(body.provider) : null,
+      currency,
+      template_id: templateParsed.value,
+      package_complete: body.packageComplete === true || body.package_complete === true,
+      notes: body.notes != null ? String(body.notes) : null,
+      invoice_url: body.invoiceUrl != null
+        ? String(body.invoiceUrl)
+        : (body.invoice_url != null ? String(body.invoice_url) : null),
+      discount_amount: opts.discount,
+    },
+  };
+}
+
+const REPLACE_SAVE_ERRORS: Record<string, { status: number; error: string }> = {
+  not_completed: { status: 400, error: "Only finished services are edited this way." },
+  already_voided: { status: 409, error: "This service was already removed. Reload the list." },
+  wrong_car: { status: 400, error: "That service belongs to a different car." },
+};
+
+/** fleet_replace_work_order errors: its own refusals, else the normal save's messages. */
+export function mapReplaceSaveError(rawMessage: string): { status: number; code: string; error: string } {
+  const msg = String(rawMessage ?? "");
+  const code = Object.keys(REPLACE_SAVE_ERRORS).find((k) => msg.includes(k));
+  if (code) return { code, ...REPLACE_SAVE_ERRORS[code] };
+  return mapSaveWorkOrderError(msg);
+}
+
+/**
+ * What follows a service's void: its finance rows go, its service-history rows and odometer reading are voided,
+ * due dates are worked out again, and the void is logged. Safe to run twice; `record` false skips the log lines.
+ */
+async function postServiceVoidEffects(
+  supabase: SupabaseClient,
+  args: {
+    orgId: string;
+    wo: Record<string, unknown>;
+    reason: string;
+    before: Record<string, unknown>;
+    after: Record<string, unknown>;
+    record: boolean | "if_first";
+  },
+): Promise<void> {
+  const { orgId, wo, reason } = args;
+  const id = String(wo.id);
+  const recordId = wo.maintenance_record_id != null ? String(wo.maintenance_record_id) : null;
+  if (recordId) {
+    try {
+      await deleteCanonicalLedgerBySource("financial_event", [recordId]);
+    } catch (ledgerErr) {
+      console.error("[maintenance void] ledger reversal failed:", ledgerErr);
+    }
+  }
+
+  // A voided service must stop counting toward due dates and stop being an odometer reading.
+  const voidedAtIso = new Date().toISOString();
+  const { data: svcVoided, error: svcLedgerErr } = await supabase
+    .from("maintenance_service_ledger")
+    .update({ voided_at: voidedAtIso })
+    .eq("work_order_id", id)
+    .eq("organization_id", orgId)
+    .is("voided_at", null)
+    .select("id");
+  if (svcLedgerErr) throw svcLedgerErr;
+  if (recordId) {
+    try {
+      await voidOdometerReading(
+        { vehicleId: String(wo.vehicle_id), source: "service", referenceId: recordId },
+        `Service voided: ${reason}`,
+      );
+    } catch (odoErr) {
+      console.error("[maintenance void] odometer reading void failed:", odoErr);
+    }
+  }
+
+  await recomputeScheduleForVehicle(supabase, String(wo.vehicle_id));
+  const record = args.record === "if_first" ? ((svcVoided || []) as unknown[]).length > 0 : args.record;
+  if (!record) return;
+  await insertMaintenanceEvent(supabase, {
+    organizationId: orgId,
+    vehicleId: String(wo.vehicle_id),
+    type: "service.voided",
+    payload: { workOrderId: id, reason },
+  });
+  await insertMaintenanceAuditLog(supabase, {
+    organizationId: orgId,
+    entityType: "maintenance_work_order",
+    entityId: id,
+    reason,
+    before: args.before,
+    after: args.after,
+  });
 }
 
 function legacyMaintenanceLogPayloadExtra(log: Record<string, unknown>): Record<string, unknown> {
@@ -4366,12 +4485,9 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
 
         const statusRaw = String(body.status ?? (completeNow ? "in_progress" : "draft")).trim();
         const status = ["draft", "in_progress"].includes(statusRaw) ? statusRaw : "draft";
-        const logModeRaw = String(body.logMode ?? body.log_mode ?? "quick_job").trim();
-        const log_mode = logModeRaw === "package" ? "package" : "quick_job";
-        const templateParsed = parseOptionalUuidField(body.templateId ?? body.template_id);
-        if (!templateParsed.ok) return c.json({ error: "Invalid templateId" }, 400);
-        const currencyRaw = body.currency != null ? String(body.currency).trim().toUpperCase() : "JMD";
-        const currency = currencyRaw || "JMD";
+        if (!parseOptionalUuidField(body.templateId ?? body.template_id).ok) {
+          return c.json({ error: "Invalid templateId" }, 400);
+        }
         const woId = crypto.randomUUID();
         const rawLines = Array.isArray(body.lines) ? body.lines : [];
         const [inspectionFindingsEnabled, itemsEnabled] = await Promise.all([
@@ -4417,26 +4533,9 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
           logNumber = null;
         }
 
-        const pWorkOrder: Record<string, unknown> = {
-          id: woId,
-          vehicle_id: vehicleId,
-          log_mode,
-          idempotency_key: idempotencyKey || null,
-          log_number: logNumber,
-          performed_at_date: body.performedAtDate != null || body.performed_at_date != null
-            ? String(body.performedAtDate ?? body.performed_at_date).slice(0, 10)
-            : null,
-          odometer: body.odometer != null ? Number(body.odometer) : null,
-          provider: body.provider != null ? String(body.provider) : null,
-          currency,
-          template_id: templateParsed.value,
-          package_complete: body.packageComplete === true || body.package_complete === true,
-          notes: body.notes != null ? String(body.notes) : null,
-          invoice_url: body.invoiceUrl != null
-            ? String(body.invoiceUrl)
-            : (body.invoice_url != null ? String(body.invoice_url) : null),
-          discount_amount: discount,
-        };
+        const built = buildNewWorkOrderPayload(body, { woId, idempotencyKey, logNumber, discount });
+        if (!built.ok) return c.json({ error: built.error }, 400);
+        const pWorkOrder = built.workOrder;
 
         const saveRes = await callSaveWorkOrder(supabase, {
           orgId,
@@ -5340,49 +5439,13 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
           .single();
         if (upErr) throw upErr;
 
-        const recordId = wo.maintenance_record_id != null ? String(wo.maintenance_record_id) : null;
-        if (recordId) {
-          try {
-            await deleteCanonicalLedgerBySource("financial_event", [recordId]);
-          } catch (ledgerErr) {
-            console.error("[maintenance void] ledger reversal failed:", ledgerErr);
-          }
-        }
-
-        // A voided service must stop counting toward due dates and stop being an odometer reading.
-        const voidedAtIso = new Date().toISOString();
-        const { error: svcLedgerErr } = await supabase
-          .from("maintenance_service_ledger")
-          .update({ voided_at: voidedAtIso })
-          .eq("work_order_id", id)
-          .eq("organization_id", orgId)
-          .is("voided_at", null);
-        if (svcLedgerErr) throw svcLedgerErr;
-        if (recordId) {
-          try {
-            await voidOdometerReading(
-              { vehicleId: String(wo.vehicle_id), source: "service", referenceId: recordId },
-              `Service voided: ${reason}`,
-            );
-          } catch (odoErr) {
-            console.error("[maintenance void] odometer reading void failed:", odoErr);
-          }
-        }
-
-        await recomputeScheduleForVehicle(supabase, String(wo.vehicle_id));
-        await insertMaintenanceEvent(supabase, {
-          organizationId: orgId,
-          vehicleId: String(wo.vehicle_id),
-          type: "service.voided",
-          payload: { workOrderId: id, reason },
-        });
-        await insertMaintenanceAuditLog(supabase, {
-          organizationId: orgId,
-          entityType: "maintenance_work_order",
-          entityId: id,
+        await postServiceVoidEffects(supabase, {
+          orgId,
+          wo: wo as Record<string, unknown>,
           reason,
           before,
           after: voided as Record<string, unknown>,
+          record: true,
         });
 
         return c.json({ item: voided });
@@ -5398,8 +5461,9 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
 
   /**
    * Edit a finished service (owner 2 Dec): finished services are locked, so the corrected copy is saved as a new
-   * service and the old one is voided (kept as a record). Everything the new copy needs is checked first, because
-   * a void can't be undone; the void reason carries the save key so a retry after a half-done save just finishes.
+   * service and the old one is voided (kept as a record). Everything is checked first; the database then voids the
+   * old one and saves the copy in one transaction, and puts the old one back if the copy can't be finished
+   * (maintenance_wo_replace.ts). The void reason carries the save key so a retry after a part-finished save finishes.
    */
   route.post(
     "/maintenance-work-orders/:id/replace",
@@ -5440,6 +5504,8 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
         };
         const base = workOrdersBasePath(c.req.path);
         const createBody = { ...body, completeNow: true, idempotencyKey };
+        let preparedLines: Record<string, unknown>[] = [];
+        let discount = 0;
 
         if (old.voided_at != null) {
           // Only this same edit may continue past a void (it voided the old one, then the save didn't finish).
@@ -5477,6 +5543,8 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
             discountParsed ?? 0,
           );
           if (discountReject) return discountReject;
+          preparedLines = prepared.lines;
+          discount = discountParsed ?? 0;
 
           // 2. Found jobs: the new copy may only close a found job that is open or was closed by this old service,
           //    and jobs this old service found must not already be closed by a later service.
@@ -5534,37 +5602,92 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
               }
             }
           }
-
-          // 3. Void the old service (ledger, odometer reading and due dates follow the void).
-          const voidRes = await honoApp.request(
-            `${base}/${id}/void`,
-            {
-              method: "POST",
-              headers: c.req.raw.headers,
-              body: JSON.stringify({ reason: `Edited — replaced by a corrected service ${marker}` }),
-            },
-            c.env,
-          );
-          if (!voidRes.ok) return voidRes;
         }
 
-        // 4. Save the corrected service through the normal save (same key → a retry finishes, never doubles).
-        const createRes = await honoApp.request(
-          base,
-          { method: "POST", headers: c.req.raw.headers, body: JSON.stringify(createBody) },
-          c.env,
-        );
-        if (!createRes.ok) {
-          const failed = (await createRes.json().catch(() => ({}))) as Record<string, unknown>;
-          return c.json({
-            ...failed,
-            code: "replace_unfinished",
-            error: "The old service was set aside but the corrected one didn't save. Press Save changes again to finish." +
-              (failed.error ? ` (${String(failed.error)})` : ""),
-          }, 409);
-        }
-        const created = (await createRes.json()) as Record<string, unknown>;
-        return c.json({ ...created, replacedWorkOrderId: id });
+        // 3. Void the old service and save the copy in one database transaction, finish the copy, and only then
+        //    post the old service's ledger / odometer / due-date changes (maintenance_wo_replace.ts).
+        const voidReason = `Edited — replaced by a corrected service ${marker}`;
+        const asResult = async (res: Response): Promise<ReplaceHttpResult> => ({
+          status: res.status,
+          body: (await res.json().catch(() => ({}))) as Record<string, unknown>,
+        });
+        const result = await runServiceReplace({
+          saveAndVoid: async () => {
+            const actorId = rbacUserId(c);
+            if (!actorId) return { ok: false, status: 401, code: "actor_required", error: "Sign in again." };
+            const newId = crypto.randomUUID();
+            let logNumber: string | null = null;
+            try {
+              logNumber = await reserveMaintenanceLogNumber(supabase);
+            } catch {
+              logNumber = null;
+            }
+            const built = buildNewWorkOrderPayload(body, { woId: newId, idempotencyKey, logNumber, discount });
+            if (!built.ok) return { ok: false, status: 400, code: "invalid_template", error: built.error };
+            const { data, error } = await supabase.rpc("fleet_replace_work_order", {
+              p_organization_id: orgId,
+              p_actor_id: actorId,
+              p_old_work_order_id: id,
+              p_void_reason: voidReason,
+              p_status: "in_progress",
+              p_work_order: built.workOrder,
+              p_lines: preparedLines,
+            });
+            if (error) return { ok: false, ...mapReplaceSaveError(error.message ?? String(error)) };
+            const saved = (data ?? {}) as Record<string, unknown>;
+            const savedWo = (saved.work_order ?? {}) as Record<string, unknown>;
+            return {
+              ok: true,
+              newWorkOrderId: String(savedWo.id ?? newId),
+              voidedAt: String(saved.voided_at ?? ""),
+            };
+          },
+          completeNew: async (newId) =>
+            asResult(
+              await honoApp.request(
+                `${base}/${newId}/complete`,
+                { method: "POST", headers: c.req.raw.headers, body: JSON.stringify(createBody) },
+                c.env,
+              ),
+            ),
+          createOrReplay: async () =>
+            asResult(
+              await honoApp.request(
+                base,
+                { method: "POST", headers: c.req.raw.headers, body: JSON.stringify(createBody) },
+                c.env,
+              ),
+            ),
+          undoReplace: async (voidedAt, newId) => {
+            const { error } = await supabase.rpc("fleet_undo_replace_work_order", {
+              p_organization_id: orgId,
+              p_old_work_order_id: id,
+              p_voided_at: voidedAt,
+              p_new_work_order_id: newId,
+            });
+            if (error) return { ok: false, code: "undo_refused", error: error.message ?? String(error) };
+            return { ok: true };
+          },
+          postOldVoidEffects: async () => {
+            const { data: after, error: afterErr } = await supabase
+              .from("maintenance_work_orders")
+              .select("*")
+              .eq("id", id)
+              .eq("organization_id", orgId)
+              .maybeSingle();
+            if (afterErr) throw afterErr;
+            await postServiceVoidEffects(supabase, {
+              orgId,
+              wo: old as Record<string, unknown>,
+              reason: voidReason,
+              before: old as Record<string, unknown>,
+              after: (after ?? old) as Record<string, unknown>,
+              // A retry after the old service's changes were already posted must not log the void twice.
+              record: old.voided_at != null ? "if_first" : true,
+            });
+          },
+        }, { oldWorkOrderId: id, oldAlreadyVoided: old.voided_at != null });
+        return c.json(result.body, result.status);
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : String(e);
         return c.json({ error: msg }, 500);

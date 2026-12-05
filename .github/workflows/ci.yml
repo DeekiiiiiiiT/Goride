@@ -318,6 +318,7 @@ jobs:
           supabase/functions/_fleet-server/service_items_line_items.test.ts
           supabase/functions/_fleet-server/service_items_save.test.ts
           supabase/functions/_fleet-server/maintenance_completion.test.ts
+          supabase/functions/_fleet-server/maintenance_wo_replace_flow.test.ts
           supabase/functions/_fleet-server/log_service_unknown_parts.test.ts
           supabase/functions/_fleet-server/parts_sourcing_drain.test.ts
           supabase/functions/_fleet-server/pending_parts_group.test.ts
