@@ -106,17 +106,26 @@ Deno.test({
 });
 
 Deno.test({
-  name: "POST kits/templates derives code and requires classification",
+  // Rev 57 (3 Dec): a kit needs only a name; the type (classification) is optional, but a wrong one is refused.
+  name: "POST kits/templates derives code; needs a name; type optional but checked",
   ignore: !runIntegration,
   fn: async () => {
     await ensureKitOrgFixture(serviceClient());
     const app = createInventoryTestApp(testInventoryUser({ organizationId: KIT_ORG }));
-    const bad = await app.request(`${INVENTORY_API_PREFIX}/kits/templates`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: "Reflective vest" }),
-    });
-    assertEquals(bad.status, 400);
+    const post = (body: Record<string, unknown>) =>
+      app.request(`${INVENTORY_API_PREFIX}/kits/templates`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    assertEquals((await post({ classification: "delivery" })).status, 400);
+    assertEquals((await post({ name: "Reflective vest", classification: "boat" })).status, 400);
+    const nameOnly = await post({ name: "Reflective vest" });
+    assertEquals(nameOnly.status, 200);
+    const nameOnlyBody = await nameOnly.json();
+    if (nameOnlyBody.template?.id) {
+      await serviceClient().from("fleet_inv_kit_template").delete().eq("id", nameOnlyBody.template.id);
+    }
     const ok = await app.request(`${INVENTORY_API_PREFIX}/kits/templates`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
