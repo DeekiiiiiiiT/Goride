@@ -430,3 +430,21 @@ Deno.test("go-live review: a failed read counts a try, saves nothing and leaves 
   assertEquals(calls.some((c) => c.name === "mm_version_rows_checked"), false);
   assertEquals(calls.filter((c) => c.name === "mm_version_rows_try_failed").length, 1);
 });
+
+Deno.test("live check: a book with no text layer and no marked spec page reads its 仕様 section's first pages", async () => {
+  const { client } = fakeClient({ books: [{ ...BOOK, spec_pages: [], book_pages: [1, 534, 535], evidence_pages: [536, 534, 537], page_count: 576 }] });
+  const read: number[] = [];
+  const pass = await runVersionPagePass(deps(client, {
+    pageText: async () => "■ ■",
+    readPage: async (_reader, input) => {
+      read.push(input.pageNo);
+      // The 主要諸元 table is the page just before the first capacity page.
+      return input.pageNo === 533
+        ? { type_codes: [{ code: "6AA-ZWR90W", engine: "2ZR-FXE", engine_cc: 1797, drive: "2WD", gearbox: "CVT" }] }
+        : { type_codes: [] };
+    },
+  }), { books: 1 });
+  assertEquals(read, [534, 533, 532]);
+  assertEquals(pass.books[0].found, true);
+  assertEquals(pass.books[0].stamp, "stamped");
+});
