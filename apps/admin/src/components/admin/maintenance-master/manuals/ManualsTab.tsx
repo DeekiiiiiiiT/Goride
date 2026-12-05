@@ -85,6 +85,14 @@ type StatusFilter = "all" | "waiting_check" | "reading" | "checked";
 type KindFilter = "all" | "owners_manual" | "schedule" | "navigation";
 type MakerSort = "models" | "az" | "documents";
 
+/** One row of the Tools menu. */
+const TOOL_ITEM =
+  "flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] text-[#1c1a2e] hover:bg-[#f6f2ff] disabled:opacity-60";
+
+/** A small secondary button (show more / less). Looks like a button, never like a link. */
+const SMALL_PILL =
+  "inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#e4dcff] bg-[#ffffff] px-3 text-[12px] font-semibold text-[#5427e6] hover:bg-[#f6f2ff]";
+
 export function modelRefOf(m: LibModel): ModelRef {
   return { key: m.key, name: [m.make, m.model, m.body].filter(Boolean).join(" "), platformIds: m.families.map((f) => f.platform_id) };
 }
@@ -135,6 +143,26 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
   const [added, setAdded] = useState(0);
   /** S1-S5 "Re-check every book's cars": the walk's progress, shown in place (never a pop-up). */
   const [replace, setReplace] = useState<{ busy: boolean; text: string }>({ busy: false, text: "" });
+  /** 5 Dec tidy-up: Roam's rule and the book tools sit behind one button each, so the library comes first. */
+  const [ruleOpen, setRuleOpen] = useState(false);
+  const [ruleHowOpen, setRuleHowOpen] = useState(false);
+  const [dryDetailsOpen, setDryDetailsOpen] = useState(false);
+  const [pastRunsOpen, setPastRunsOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  useEffect(() => {
+    if (!toolsOpen) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !(e.target as Element | null)?.closest?.("#mm-tools-menu, [data-testid='mm-tools-open']")) {
+        setToolsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [toolsOpen]);
   /**
    * Step 3 - the decide step (G1 + G7): the switch, the dry run, the walk and the undo. Everything shows in place;
    * nothing waits on a pop-up.
@@ -761,6 +789,16 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
     checked: ["Checked", "Roam has decided every value: the cars use the figures, and a value an older edition gave is kept in the book as evidence."],
   };
 
+  /** A tile picks its status; the same tile again goes back to everything. Leaves "Cars the books print". */
+  const pickStatus = (next: Exclude<StatusFilter, "all">) => {
+    setStatus(!checkAll && status === next ? "all" : next);
+    setCheckAll(false);
+  };
+  const tileClass = (active: boolean, bg: string) =>
+    `flex min-h-[44px] min-w-0 items-center gap-3 rounded-2xl p-3 text-left transition ${bg} ${
+      active ? "ring-2 ring-[#6d4aff] ring-offset-2" : "hover:brightness-[0.98]"
+    }`;
+
   return (
     <LibraryCanvas testId="mm-manuals-tab">
       {/* Header, how full the library is, and the four counts — one panel */}
@@ -772,6 +810,27 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
           <p className={`mt-1 text-[14px] ${SOFT}`}>
             Every car maker and model in your catalogue. Add an owner&apos;s manual or maintenance note once, and every car of that model uses it.
           </p>
+          {canApprove ? (
+            <button
+              type="button"
+              className={`${BTN_GLASS} mt-3 min-h-[44px]`}
+              aria-expanded={ruleOpen}
+              aria-controls="mm-decide-panel"
+              onClick={() => setRuleOpen((o) => !o)}
+              data-testid="mm-rule-open"
+            >
+              <LIcon name="auto_awesome" className="text-[18px] text-[#6d4aff]" fill />
+              Roam&apos;s rule
+              <span
+                className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                  decide.on ? "bg-[#dcfce7] text-[#15803d]" : "bg-[#f1f5f9] text-[#475569]"
+                }`}
+              >
+                {decide.loaded ? (decide.on ? "On" : "Off") : "…"}
+              </span>
+              <LIcon name={ruleOpen ? "expand_less" : "expand_more"} className="text-[18px]" />
+            </button>
+          ) : null}
         </div>
         {/* A small bookshelf: skinny upright books, a few gaps still waiting for a document */}
         <div className="hidden w-[210px] shrink-0 rounded-xl bg-[#ffffff]/60 px-3 pt-3 shadow-sm md:block" aria-hidden="true">
@@ -816,7 +875,11 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
           </>
         ) : null}
 
-        <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 ${totals ? "mt-4" : ""}`} data-testid="mlib-stats">
+        {/* The tiles ARE the status filters (5 Dec): click one to list those books, click it again for everything. */}
+        <div
+          className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${counts.reading ? "lg:grid-cols-4" : "lg:grid-cols-3"} ${totals ? "mt-4" : ""}`}
+          data-testid="mlib-stats"
+        >
           <div className="flex min-w-0 items-center gap-3 rounded-2xl bg-[#faf5ff] p-3">
             <IconBlob icon="menu_book" from="#6d4aff" to="#8127cf" />
             <div className="min-w-0">
@@ -826,29 +889,34 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
               <p className={`truncate text-[12px] ${SOFT}`}>{allModels.map((m) => sectionTitle(m, allModels)).join(", ") || "None yet"}</p>
             </div>
           </div>
-          <button type="button" className="flex min-h-[44px] min-w-0 items-center gap-3 rounded-2xl bg-[#faf5ff] p-3 text-left hover:bg-[#f3ecff]" onClick={() => setStatus("reading")}>
-            <IconBlob icon="sync" from="#3b82f6" to="#6366f1" spin={counts.reading > 0} />
-            <div className="min-w-0">
-              <p className={`${HEAD} text-[16px] font-extrabold`}>{counts.reading} being read</p>
-              <p className={`truncate text-[12px] ${SOFT}`}>{reading ? reading.d.title : "Nothing being read"}</p>
-            </div>
-          </button>
-          <div className={`flex min-w-0 items-center gap-3 rounded-2xl p-3 ${counts.waiting_check ? "bg-[#fff3d6]" : "bg-[#faf5ff]"}`}>
+          {counts.reading ? (
+            <button
+              type="button"
+              aria-pressed={!checkAll && status === "reading"}
+              className={tileClass(!checkAll && status === "reading", "bg-[#faf5ff]")}
+              onClick={() => pickStatus("reading")}
+              data-testid="mlib-tile-reading"
+            >
+              <IconBlob icon="sync" from="#3b82f6" to="#6366f1" spin />
+              <div className="min-w-0">
+                <p className={`${HEAD} text-[16px] font-extrabold`}>{counts.reading} being read</p>
+                <p className={`truncate text-[12px] ${SOFT}`}>{reading ? reading.d.title : "Roam is reading"}</p>
+              </div>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            aria-pressed={!checkAll && status === "waiting_check"}
+            className={tileClass(!checkAll && status === "waiting_check", counts.waiting_check ? "bg-[#fff3d6]" : "bg-[#faf5ff]")}
+            onClick={() => pickStatus("waiting_check")}
+            data-testid="mlib-tile-waiting"
+          >
             <IconBlob icon="priority_high" from="#ffb020" to="#f59e0b" />
             <div className="min-w-0 flex-1">
               <p className={`${HEAD} text-[16px] font-extrabold`}>{counts.waiting_check} waiting for you</p>
               <p className={`truncate text-[12px] ${SOFT}`}>Check the numbers and approve</p>
             </div>
-            {counts.waiting_check ? (
-              <button
-                type="button"
-                className="min-h-[36px] shrink-0 rounded-full bg-[#ffffff] px-3 text-[12px] font-bold text-[#b45309] hover:bg-[#ffe8b0]"
-                onClick={() => setStatus("waiting_check")}
-              >
-                Show them
-              </button>
-            ) : null}
-          </div>
+          </button>
           <div className="flex min-w-0 items-center gap-3 rounded-2xl bg-[#faf5ff] p-3">
             <IconBlob icon="verified_user" from="#a855f7" to="#c084fc" />
             <div className="min-w-0">
@@ -875,7 +943,10 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
           setStatus("reading");
           setView({ kind: "list" });
         }}
-        onRunEverything={() => void runEverythingWaiting()}
+        onRunEverything={() => {
+          setRuleOpen(true);
+          void runEverythingWaiting();
+        }}
         onOpenBook={(manualId) => {
           const hit = allDocs.find(({ d }) => d.copies.some((c) => c.manual.id === manualId));
           if (hit) setView({ kind: "doc", model: modelRefOf(hit.m), docKey: hit.d.key, back: listView });
@@ -885,25 +956,43 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
           document.querySelector('[data-testid="mlib-stalled-cars"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
         }}
         onSeeRule={() => {
-          document.querySelector('[data-testid="mm-decide-panel"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
+          setRuleOpen(true);
+          window.setTimeout(() => {
+            document.querySelector('[data-testid="mm-decide-panel"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }, 0);
         }}
       />
 
-      {/* Step 3: Roam's own rule - the switch, what it would approve, the walk and the undo. No pop-ups. */}
-      {canApprove ? (
-        <section className={`${GLASS_SOFT} space-y-4 p-5`} data-testid="mm-decide-panel">
+      {/* Step 3: Roam's own rule - the switch, what it would approve, the walk and the undo. No pop-ups.
+          5 Dec: it opens from the "Roam's rule" button at the top, so the library comes first. */}
+      {canApprove && ruleOpen ? (
+        <section id="mm-decide-panel" className={`${GLASS_SOFT} space-y-4 p-5`} data-testid="mm-decide-panel">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <p className={`${HEAD} flex items-center gap-2 text-[18px] font-bold`}>
                 <LIcon name="auto_awesome" className="text-[20px] text-[#6d4aff]" fill />
                 Roam&apos;s rule
               </p>
-              <p className={`mt-1 max-w-2xl text-[13px] ${SOFT}`}>
-                The maker&apos;s book is the truth. Roam puts a waiting value live by itself when another book prints the
-                same figure for the same car, the catalogue already holds it, or a second reader reads the same page the
-                same way. Roam&apos;s own normal range never overrules the book: it only points a person at an unusual
-                figure. Everything else stays on the check screen with its reason.
-              </p>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <p className={`text-[13px] ${SOFT}`}>The maker&apos;s book is the truth. Roam approves a waiting value only when it is proved.</p>
+                <button
+                  type="button"
+                  className={SMALL_PILL}
+                  aria-expanded={ruleHowOpen}
+                  onClick={() => setRuleHowOpen((o) => !o)}
+                  data-testid="mm-decide-how"
+                >
+                  {ruleHowOpen ? "Hide how it works" : "How it works"}
+                </button>
+              </div>
+              {ruleHowOpen ? (
+                <p className={`mt-2 max-w-2xl text-[13px] ${SOFT}`}>
+                  Roam puts a waiting value live by itself when another book prints the same figure for the same car,
+                  the catalogue already holds it, or a second reader reads the same page the same way. Roam&apos;s own
+                  normal range never overrules the book: it only points a person at an unusual figure. Everything else
+                  stays on the check screen with its reason.
+                </p>
+              ) : null}
             </div>
             <button
               type="button"
@@ -920,33 +1009,55 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
 
           {decide.dry ? (
             <div className="rounded-2xl bg-[#f6f2ff] px-4 py-3 text-[14px] text-[#484556]" data-testid="mm-decide-dry-run">
-              <p>
-                Roam would approve{" "}
-                <b className="text-[#5427e6]">{decide.dry.approved.toLocaleString("en-US")}</b> value
-                {decide.dry.approved === 1 ? "" : "s"} (second book {decide.dry.secondBook.toLocaleString("en-US")},
-                catalogue {decide.dry.catalogue.toLocaleString("en-US")}, second read{" "}
-                {decide.dry.secondReadApproved.toLocaleString("en-US")});{" "}
-                <b>{decide.dry.waiting.toLocaleString("en-US")}</b> wait
-                {decideReasonsText ? ` — ${decideReasonsText}` : ""};{" "}
-                <b>{decide.dry.needsSecondRead.toLocaleString("en-US")}</b> need a second read
-                {decide.dry.pagesNeedingRead
-                  ? ` (${decide.dry.pagesNeedingRead.toLocaleString("en-US")} page${decide.dry.pagesNeedingRead === 1 ? "" : "s"}, about $${decide.dry.estimatedCostUsd.toFixed(2)})`
-                  : ""}
-                .
-              </p>
-              {/* Step 5c item 1: set aside is not waiting. Its own line, in plain words; the book screen names both books. */}
-              {setAsideCountText ? (
-                <p className="mt-1" data-testid="mm-decide-set-aside">{setAsideCountText}</p>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2" data-testid="mm-decide-summary">
+                <span>
+                  <b className="text-[18px] text-[#5427e6]">{decide.dry.approved.toLocaleString("en-US")}</b> Roam would approve
+                </span>
+                <span>
+                  <b className="text-[18px]">{decide.dry.waiting.toLocaleString("en-US")}</b> wait for a person
+                </span>
+                {decide.dry.needsSecondRead ? (
+                  <span>
+                    <b className="text-[18px]">{decide.dry.needsSecondRead.toLocaleString("en-US")}</b> need a second read
+                  </span>
+                ) : null}
+                <button
+                  type="button"
+                  className={SMALL_PILL}
+                  aria-expanded={dryDetailsOpen}
+                  onClick={() => setDryDetailsOpen((o) => !o)}
+                  data-testid="mm-decide-details"
+                >
+                  {dryDetailsOpen ? "Hide details" : "Show details"}
+                </button>
+              </div>
+              {dryDetailsOpen ? (
+                <div className="mt-3 space-y-1 border-t border-[#e4dcff] pt-3 text-[13px]">
+                  <p>
+                    Approve: second book {decide.dry.secondBook.toLocaleString("en-US")}, catalogue{" "}
+                    {decide.dry.catalogue.toLocaleString("en-US")}, second read{" "}
+                    {decide.dry.secondReadApproved.toLocaleString("en-US")}.
+                  </p>
+                  {decideReasonsText ? <p>Wait: {decideReasonsText}.</p> : null}
+                  {decide.dry.pagesNeedingRead ? (
+                    <p>
+                      Second read: {decide.dry.pagesNeedingRead.toLocaleString("en-US")} page
+                      {decide.dry.pagesNeedingRead === 1 ? "" : "s"}, about ${decide.dry.estimatedCostUsd.toFixed(2)}.
+                    </p>
+                  ) : null}
+                  {/* Step 5c item 1: set aside is not waiting. Its own line, in plain words; the book screen names both books. */}
+                  {setAsideCountText ? <p data-testid="mm-decide-set-aside">{setAsideCountText}</p> : null}
+                  <p className={`text-[12px] ${SOFT}`}>
+                    Counted on {decide.dry.rows.toLocaleString("en-US")} value
+                    {decide.dry.rows === 1 ? "" : "s"}
+                    {decide.dry.complete ? "" : ` — ${decide.dry.rowsLeft.toLocaleString("en-US")} still to count`}. The
+                    count writes nothing and pays for no second read.
+                    {decide.dry.maxBatchMs
+                      ? ` Slowest batch ${(decide.dry.maxBatchMs / 1000).toFixed(1)} s (must stay under 20 s).`
+                      : ""}
+                  </p>
+                </div>
               ) : null}
-              <p className={`mt-1 text-[12px] ${SOFT}`}>
-                Counted on {decide.dry.rows.toLocaleString("en-US")} value
-                {decide.dry.rows === 1 ? "" : "s"}
-                {decide.dry.complete ? "" : ` — ${decide.dry.rowsLeft.toLocaleString("en-US")} still to count`}. The dry
-                run writes nothing and pays for no second read.
-                {decide.dry.maxBatchMs
-                  ? ` Slowest batch ${(decide.dry.maxBatchMs / 1000).toFixed(1)} s (must stay under 20 s).`
-                  : ""}
-              </p>
             </div>
           ) : null}
 
@@ -973,37 +1084,28 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
                 Run on everything waiting
               </button>
             ) : null}
-            {decide.on ? (
-              <button
-                type="button"
-                className={`${BTN_GLASS} min-h-[44px]`}
-                disabled={decide.busy}
-                onClick={() => void runSecondReads()}
-                data-testid="mm-decide-second-reads"
-                title="Read the pages whose values only one book prints, with the other reader. Same guards, one run, one Undo."
-              >
-                <LIcon name="menu_book" className="text-[18px]" />
-                Do the second reads
-              </button>
-            ) : null}
           </div>
-
-          {decide.text ? (
-            <p
-              role="status"
-              aria-live="polite"
-              className="rounded-2xl bg-[#fff3d6] px-4 py-3 text-[13px] text-[#b45309]"
-              data-testid="mm-decide-progress"
-            >
-              {decide.text}
-            </p>
-          ) : null}
 
           {runsUndo.length ? (
             <div className="space-y-2" data-testid="mm-decide-runs">
-              <p className={`text-[11px] font-bold uppercase tracking-wider ${SOFT}`}>Rule approvals from a run</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className={`text-[11px] font-bold uppercase tracking-wider ${SOFT}`}>
+                  {pastRunsOpen ? "Rule approvals from a run" : "Latest run"}
+                </p>
+                {runsUndo.length > 1 ? (
+                  <button
+                    type="button"
+                    className={SMALL_PILL}
+                    aria-expanded={pastRunsOpen}
+                    onClick={() => setPastRunsOpen((o) => !o)}
+                    data-testid="mm-decide-past-runs"
+                  >
+                    {pastRunsOpen ? "Hide past runs" : `Past runs (${runsUndo.length - 1})`}
+                  </button>
+                ) : null}
+              </div>
               <ul className="space-y-2">
-                {runsUndo.map((run) => (
+                {(pastRunsOpen ? runsUndo : runsUndo.slice(0, 1)).map((run) => (
                   <li
                     key={run.id}
                     className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#ffffff]/80 px-4 py-3 text-[13px]"
@@ -1021,7 +1123,7 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
                       data-testid="mm-decide-undo"
                     >
                       <LIcon name="undo" className="text-[18px]" />
-                      Undo Roam&apos;s approvals from this run
+                      Undo this run
                     </button>
                   </li>
                 ))}
@@ -1029,6 +1131,18 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
             </div>
           ) : null}
         </section>
+      ) : null}
+
+      {/* A run's progress stays in sight even with Roam's rule closed (no pop-ups). */}
+      {canApprove && decide.text ? (
+        <p
+          role="status"
+          aria-live="polite"
+          className="rounded-2xl bg-[#fff3d6] px-4 py-3 text-[13px] text-[#b45309]"
+          data-testid="mm-decide-progress"
+        >
+          {decide.text}
+        </p>
       ) : null}
 
       {/* A car the worker could not match to its books after 5 tries (BU-ENG-16): shown here, on the library. */}
@@ -1088,9 +1202,8 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="View">
             {(
               [
+                // Waiting and Reading are the tiles above (5 Dec): one place each, not two.
                 ["all", "All", null],
-                ["waiting_check", "Waiting for you", counts.waiting_check],
-                ["reading", "Reading", counts.reading],
                 ["checked", "Checked", counts.checked],
               ] as Array<[StatusFilter, string, number | null]>
             ).map(([k, label, n]) => (
@@ -1131,11 +1244,85 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
             </button>
           </div>
           {canEdit ? (
-            <div className="flex flex-wrap gap-2">
+            <div className="relative flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={`${BTN_GLASS} min-h-[44px]`}
+                aria-expanded={toolsOpen}
+                aria-controls="mm-tools-menu"
+                onClick={() => setToolsOpen((o) => !o)}
+                data-testid="mm-tools-open"
+              >
+                <LIcon name="build" className="text-[18px]" />
+                Tools
+                <LIcon name={toolsOpen ? "expand_less" : "expand_more"} className="text-[18px]" />
+              </button>
               <button type="button" className={BTN_MAIN} onClick={() => setUpload("free")}>
                 <LIcon name="add" className="text-[18px]" />
                 Add a document
               </button>
+              {toolsOpen ? (
+                // Jobs you run on the whole library (not filters). In-page menu, never a browser pop-up.
+                <div
+                  id="mm-tools-menu"
+                  role="menu"
+                  className="absolute right-0 top-full z-20 mt-2 w-[320px] space-y-1 rounded-2xl border border-[#e4dcff] bg-[#ffffff] p-2 shadow-[0_16px_40px_-12px_rgba(76,29,149,0.35)]"
+                  data-testid="mm-tools-menu"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={TOOL_ITEM}
+                    onClick={() => {
+                      setCheckAll(true);
+                      setToolsOpen(false);
+                    }}
+                    data-testid="mm-check-every-model-open"
+                  >
+                    <LIcon name="directions_car" className="text-[18px] text-[#6d4aff]" />
+                    <span>
+                      <span className="block font-semibold">Cars the books print</span>
+                      <span className={`block text-[12px] ${SOFT}`}>Every car each book covers</span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={TOOL_ITEM}
+                    disabled={replace.busy}
+                    onClick={() => {
+                      setToolsOpen(false);
+                      void recheckEveryBook();
+                    }}
+                    data-testid="mm-recheck-every-book"
+                  >
+                    <LIcon name="published_with_changes" className="text-[18px] text-[#6d4aff]" />
+                    <span>
+                      <span className="block font-semibold">{replace.busy ? "Re-checking…" : "Re-check every book's cars"}</span>
+                      <span className={`block text-[12px] ${SOFT}`}>Place every book&apos;s values again by today&apos;s rule</span>
+                    </span>
+                  </button>
+                  {canApprove && decide.on ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={TOOL_ITEM}
+                      disabled={decide.busy}
+                      onClick={() => {
+                        setToolsOpen(false);
+                        void runSecondReads();
+                      }}
+                      data-testid="mm-decide-second-reads"
+                    >
+                      <LIcon name="menu_book" className="text-[18px] text-[#6d4aff]" />
+                      <span>
+                        <span className="block font-semibold">Do the second reads</span>
+                        <span className={`block text-[12px] ${SOFT}`}>Read single-book pages again with the other reader</span>
+                      </span>
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -1163,33 +1350,17 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
               </button>
             ))}
           </div>
-          {canEdit ? (
-            <div className="flex items-center rounded-full bg-[#f0ebff] p-1" role="group" aria-label="Cars the books print">
-              <button
-                type="button"
-                aria-pressed={checkAll}
-                className={`flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold ${checkAll ? "bg-[#ffffff] text-[#5427e6] shadow-sm" : "text-[#484556]"}`}
-                onClick={() => setCheckAll(true)}
-                data-testid="mm-check-every-model-open"
-              >
-                <LIcon name="directions_car" className="text-[16px]" />
-                Cars the books print
-              </button>
-            </div>
-          ) : null}
-          {canEdit ? (
+          {checkAll && canEdit ? (
+            // Opened from Tools: say what is showing, with a clear way back.
             <button
               type="button"
-              className={`flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold disabled:opacity-60 ${
-                replace.busy ? "bg-[#ffffff] text-[#5427e6] shadow-sm" : "bg-[#ffffff]/80 text-[#484556] hover:bg-[#ffffff]"
-              }`}
-              onClick={() => void recheckEveryBook()}
-              disabled={replace.busy}
-              data-testid="mm-recheck-every-book"
-              title="Place every book's stored values again by the current placement rule"
+              className="flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#ffffff] px-3 text-[12px] font-semibold text-[#5427e6] shadow-sm hover:bg-[#f6f2ff]"
+              onClick={() => setCheckAll(false)}
+              data-testid="mm-check-every-model-close"
             >
-              <LIcon name="published_with_changes" className="text-[16px]" />
-              {replace.busy ? "Re-checking…" : "Re-check every book's cars"}
+              <LIcon name="directions_car" className="text-[16px]" />
+              Showing: cars the books print
+              <LIcon name="close" className="text-[16px]" />
             </button>
           ) : null}
           {!showingList && !query && !checkAll ? (

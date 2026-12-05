@@ -173,7 +173,6 @@ describe("the health card", () => {
     await waitFor(() => expect(screen.getByTestId("mm-health-title").textContent).toBe("Roam is handling everything"));
     expect(screen.getByTestId("mm-health-card").dataset.state).toBe("green");
     expect(screen.queryByTestId("mm-health-lines")).toBeNull();
-    expect(screen.getByTestId("mm-health-facts").textContent).toContain("0 books waiting");
   });
 
   it("one line per problem, and every button does something real", async () => {
@@ -208,9 +207,11 @@ describe("the health card", () => {
     expect(onOpenBook).toHaveBeenCalledWith("m-9");
   });
 
-  it("says so, plainly, when the server is older", async () => {
+  it("stays out of the way when it cannot load (no dead card)", async () => {
     vi.mocked(api.getHealth).mockRejectedValue(new Error("404"));
     render(<ManualsHealthCard token="t" refreshKey={0} canApprove decideOn onShowWaiting={() => {}} onShowReading={() => {}} onRunEverything={() => {}} onOpenBook={() => {}} onShowStalled={() => {}} onSeeRule={() => {}} />);
-    await waitFor(() => expect(screen.getByTestId("mm-health-loading").textContent).toContain("latest server"));
+    await waitFor(() => expect(api.getHealth).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByTestId("mm-health-card")).toBeNull();
   });
 });

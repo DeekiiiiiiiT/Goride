@@ -43,3 +43,17 @@ Deno.test("ordinary fuel routes still require a user login", async () => {
   const body = await res.json();
   assertEquals(body.error, "Unauthorized: No token provided");
 });
+
+Deno.test("manuals health card keeps the login gate (it is a staff screen, not an uptime check)", async () => {
+  const app = new Hono();
+  app.use("*", requireAuth({ strict: true }));
+  app.get("/fleet-ops/maintenance-manuals/health", (c) => c.json({ reached: true }));
+  app.get("/fleet-ops/maintenance-manuals/abc/health", (c) => c.json({ reached: true }));
+  app.get("/fleet-ops/health", (c) => c.json({ reached: true }));
+  for (const path of ["/fleet-ops/maintenance-manuals/health", "/fleet-ops/maintenance-manuals/abc/health"]) {
+    const res = await app.request(path);
+    assertEquals(res.status, 401, path);
+  }
+  // The plain uptime check still answers without a login.
+  assertEquals((await app.request("/fleet-ops/health")).status, 200);
+});

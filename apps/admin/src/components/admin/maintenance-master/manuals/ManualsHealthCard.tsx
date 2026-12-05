@@ -231,14 +231,10 @@ export function ManualsHealthCard({
     };
   }, [token, refreshKey]);
 
+  // 5 Dec: nothing to show until the facts arrive; a card that cannot load stays out of the way.
   if (!facts) {
-    return (
-      <section className={`${GLASS} p-5`} data-testid="mm-health-card" aria-busy={!failed}>
-        <p className={`text-[13px] ${SOFT}`} data-testid="mm-health-loading">
-          {failed ? "The health card needs the latest server." : "Checking how Roam is doing…"}
-        </p>
-      </section>
-    );
+    void failed;
+    return null;
   }
 
   const lines = healthLines(facts, { canApprove, decideOn });
@@ -255,7 +251,7 @@ export function ManualsHealthCard({
 
   return (
     <section
-      className={`${GLASS} relative overflow-hidden p-5`}
+      className={`${GLASS} relative overflow-hidden ${green ? "px-5 py-3" : "p-5"}`}
       data-testid="mm-health-card"
       data-state={green ? "green" : "attention"}
     >
@@ -279,12 +275,11 @@ export function ManualsHealthCard({
             </p>
           </div>
         </div>
-        <p className={`text-[12px] font-semibold ${SOFT}`} data-testid="mm-health-facts">
-          {plural(facts.books.waiting, "book")} waiting · {plural(facts.books.checked, "book")} checked
-          {last
-            ? ` · last decide ${decideRunName(last)}: ${plural(last.approved, "value")} by Roam`
-            : ""}
-        </p>
+        {last ? (
+          <p className={`text-[12px] font-semibold ${SOFT}`} data-testid="mm-health-facts">
+            Last decide {decideRunName(last)}: {plural(last.approved, "value")} by Roam
+          </p>
+        ) : null}
       </div>
 
       {green ? null : (
@@ -313,13 +308,6 @@ export function ManualsHealthCard({
         </ul>
       )}
 
-      {facts.count ? (
-        <p className={`mt-3 text-[12px] ${SOFT}`} data-testid="mm-health-count">
-          Last count ({(facts.count.at ?? "").slice(0, 10)}): {facts.count.would_approve.toLocaleString("en-US")} would
-          approve, {facts.count.waiting.toLocaleString("en-US")} wait, {facts.count.set_aside.toLocaleString("en-US")} set
-          aside.
-        </p>
-      ) : null}
     </section>
   );
 }
