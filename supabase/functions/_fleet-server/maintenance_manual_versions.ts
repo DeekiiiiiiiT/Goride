@@ -36,6 +36,8 @@ export const VERSION_BOOKS_PER_RUN = 1;
 export const VERSION_BOOKS_MAX = 3;
 /** A version table is one page of a book; a second and third page are only read when the table continues. */
 export const VERSION_PAGES_PER_BOOK = 3;
+/** Live 3-book check: the most spec pages read as pictures when the text finds no version table (one per grade). */
+export const VERSION_EVIDENCE_PAGES_MAX = 6;
 /** Pages whose own text is measured per book (free, no model call) before any page is read. */
 export const VERSION_PAGE_PROBES = 18;
 /** A run's own budget: the edge call has 150 s, and this pass is never the only thing in it. */
@@ -508,13 +510,18 @@ async function versionBookPass(
   if (!toRead.length && !found.typed && book.spec_pages.length) {
     toRead = book.spec_pages.slice(0, 2).filter((p) => p <= Math.max(1, book.page_count));
   }
-  // Live check (5 Dec, Toyota Noah JP): many Japanese books have no usable text layer at all, and mark no spec pages,
-  // so nothing above finds a page. Their 主要諸元 table opens the 仕様 section: on the first page the book's own capacity
-  // / fuel figures came from, or just before it. Those pages are read (at most 3, stopping once the table is found).
-  if (!toRead.length && !found.typed) {
-    const first = Math.min(...(book.evidence_pages ?? []).filter((p) => p >= 1));
-    if (Number.isFinite(first)) {
-      toRead = [first, first - 1, first - 2].filter((p) => p >= 1 && p <= Math.max(1, book.page_count));
+  // Live 3-book check (5 Dec): Japanese books often have no readable Japanese text (only page numbers come out), so
+  // the text finder can never see 型式, and their index pages make the book look "typed". A Honda book prints each
+  // grade's 型式 on its own 仕様 page — the very pages the book's capacity / tyre / fuel figures came from. So when the
+  // text finds nothing, those pages are read as pictures: every one of them (one per grade), at most 6, about $0.01.
+  let readAll = false;
+  if (!toRead.length) {
+    const evidence = [...new Set((book.evidence_pages ?? []).filter((p) => p >= 1 && p <= Math.max(1, book.page_count)))]
+      .sort((x, y) => x - y)
+      .slice(0, VERSION_EVIDENCE_PAGES_MAX);
+    if (evidence.length) {
+      toRead = evidence;
+      readAll = true;
     }
   }
 
@@ -530,14 +537,8 @@ async function versionBookPass(
   let lastError: string | null = null;
   let readFailed = false;
   let cutShort = false;
-  for (const pageNo of toRead) {
-    // Claude go-live review: once a page printed rows, only the page right beside it can be the same table going on.
-    if (rowsByPage.length && !rowsByPage.some((r) => Math.abs(r.page - pageNo) === 1)) continue;
-    if (opts.timeLeft() < 10_000) {
-      lastError = lastError ?? "time";
-      cutShort = true;
-      break;
-    }
+  let blocked = false;
+  const readOne = async (pageNo: number): Promise<void> => {
     try {
       const raw = await deps.readPage(opts.reader, {
         model: deps.model,
@@ -555,13 +556,39 @@ async function versionBookPass(
       if (parsed.length) rowsByPage.push({ page: pageNo, rows: parsed });
     } catch (err) {
       if (err instanceof ProviderBlockedError) {
-        outcome.note = "budget";
-        return outcome;
+        blocked = true;
+        return;
       }
       lastError = err instanceof Error ? err.message : String(err);
       readFailed = true;
       console.error("[maintenance-manual-versions] version page not read", err);
     }
+  };
+  if (readAll) {
+    // Live 3-book check: one page per grade, read side by side so a 6-page book fits the worker's one-minute slot.
+    if (opts.timeLeft() < 15_000) {
+      outcome.note = "time";
+      return outcome;
+    }
+    await Promise.all(toRead.map((pageNo) => readOne(pageNo)));
+    rowsByPage.sort((x, y) => x.page - y.page);
+    outcome.pages_read.sort((x, y) => x - y);
+  } else {
+    for (const pageNo of toRead) {
+      // Claude go-live review: once a page printed rows, only the page right beside it can be the same table going on.
+      if (rowsByPage.length && !rowsByPage.some((r) => Math.abs(r.page - pageNo) === 1)) continue;
+      if (opts.timeLeft() < 10_000) {
+        lastError = lastError ?? "time";
+        cutShort = true;
+        break;
+      }
+      await readOne(pageNo);
+      if (blocked) break;
+    }
+  }
+  if (blocked) {
+    outcome.note = "budget";
+    return outcome;
   }
 
   if (readFailed) {
