@@ -94,13 +94,35 @@ export function familiesOf(row: Record<string, unknown>): string[] {
 
 /** The cars the book may fill: every version of its make + model (one scope, every badge it prints), inside its dates. */
 export async function placeCarsOf(supabase: SupabaseClient, row: Record<string, unknown>): Promise<SpecVersion[]> {
-  const all = await createManualJobDb(supabase).loadVersions(familiesOf(row), {
+  const all = await loadBookCars(supabase, row);
+  const num = (v: unknown) => (v == null ? null : Number(v));
+  return versionsInYears(all, num(row.year_from), num(row.year_to), num(row.month_from), num(row.month_to));
+}
+
+function loadBookCars(supabase: SupabaseClient, row: Record<string, unknown>): Promise<SpecVersion[]> {
+  return createManualJobDb(supabase).loadVersions(familiesOf(row), {
     make: row.make == null ? null : String(row.make),
     model: row.model == null ? null : String(row.model),
     models: Array.isArray(row.models) ? (row.models as unknown[]).map(String) : null,
   });
+}
+
+/** 6 Dec: said on a waiting value when the book's make + model has cars but none was built inside the book's years. */
+export const YEARS_MISS_NOTE = "No car this book covers was built inside the book's years - check the book's dates.";
+
+/**
+ * The cars a book's waiting values are PLACED on (`retickDrafts`), plus whether the book's years reached none of its
+ * make + model's cars. 6 Dec: placement never falls back to "every car" — a 2026 Camry book is not pre-ticked onto
+ * 2017–2023 Camrys. The upload preview and the new-car match keep `placeCarsOf` (the screens are unchanged).
+ */
+export async function placeCarsAndYears(
+  supabase: SupabaseClient,
+  row: Record<string, unknown>,
+): Promise<{ versions: SpecVersion[]; yearsMiss: boolean }> {
+  const all = await loadBookCars(supabase, row);
   const num = (v: unknown) => (v == null ? null : Number(v));
-  return versionsInYears(all, num(row.year_from), num(row.year_to), num(row.month_from), num(row.month_to));
+  const versions = versionsInYears(all, num(row.year_from), num(row.year_to), num(row.month_from), num(row.month_to), { strict: true });
+  return { versions, yearsMiss: all.length > 0 && versions.length === 0 };
 }
 
 /** Notes on a waiting value that are not about which cars (kept when the value is placed again — review 7.5). */
@@ -132,8 +154,8 @@ export type DraftTick = { id: string; skip: boolean; version_ids: string[]; conf
  * car and key (S4). `retickDrafts` writes what this returns; the S1-S5 measurement runs the same function over the
  * live rows, so what is measured is exactly what ships.
  */
-export function planDraftTicks(args: { drafts: DraftTickInput[]; versions: SpecVersion[]; book: PlaceBook }): DraftTick[] {
-  const { drafts, versions, book } = args;
+export function planDraftTicks(args: { drafts: DraftTickInput[]; versions: SpecVersion[]; book: PlaceBook; yearsMiss?: boolean }): DraftTick[] {
+  const { drafts, versions, book, yearsMiss } = args;
   const bookRows = drafts.map((d) => ({ kind: d.kind, key: d.key, appliesTo: d.applies_to, value: d.value }));
 
   // Pass 1: the one placement rule, per value.
@@ -148,7 +170,8 @@ export function planDraftTicks(args: { drafts: DraftTickInput[]; versions: SpecV
         // R8-05b: the row's own page (and the book's page_engine_cc) keep a page's figure on the engine it is for.
         const row = { kind: d.kind, key: d.key, appliesTo: d.applies_to, value: d.value, evidencePage: d.evidence_page ?? null };
         const tick = placeRow(row, versions, book, bookRows, placeCondition(d.kind, d.key, placingRemark(d.kind, d.key, d.applies_to, d.value), versions));
-        const why = tickNote(tick, d.applies_to);
+        // 6 Dec: no car of the book's make + model was built inside its years: say that, not a car-word reason.
+        const why = yearsMiss && !tick.ids.length ? YEARS_MISS_NOTE : tickNote(tick, d.applies_to);
         const notes = [...(why ? [why] : []), ...keptNotes(d.draft_note)];
         const hardToRead = /hard to read/.test(String(d.draft_note ?? ""));
         return {
@@ -186,7 +209,7 @@ export function planDraftTicks(args: { drafts: DraftTickInput[]; versions: SpecV
  * what makes "one book, one value per car and key" true at the moment a value is written.
  */
 export async function retickDrafts(supabase: SupabaseClient, row: Record<string, unknown>): Promise<number> {
-  const versions = await placeCarsOf(supabase, row);
+  const { versions, yearsMiss } = await placeCarsAndYears(supabase, row);
   const book = placeBookOf(row);
   const { data: drafts, error: draftError } = await supabase
     .from("maintenance_manual_spec_row")
@@ -195,7 +218,7 @@ export async function retickDrafts(supabase: SupabaseClient, row: Record<string,
     .eq("status", "draft");
   if (draftError) throw draftError;
   const all = (drafts ?? []) as DraftTickInput[];
-  const ticks = planDraftTicks({ drafts: all, versions, book });
+  const ticks = planDraftTicks({ drafts: all, versions, book, yearsMiss });
 
   let changed = 0;
   for (const tick of ticks) {

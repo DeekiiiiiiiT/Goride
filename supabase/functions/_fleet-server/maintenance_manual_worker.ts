@@ -761,7 +761,8 @@ async function processPage(
         // 1,317) a page's figure is ticked on that engine's car only, tyres and bulbs included.
         evidencePage: page.page_no,
         // Only the versions the document's years cover are pre-ticked; the owner can tick more.
-        versions: versionsInYears(cache.versions.get(versionKey) ?? [], manual.year_from, manual.year_to, manual.month_from ?? null, manual.month_to ?? null),
+        // 6 Dec: strict — a book whose years reach none of the cars pre-ticks none (never "every car").
+        versions: versionsInYears(cache.versions.get(versionKey) ?? [], manual.year_from, manual.year_to, manual.month_from ?? null, manual.month_to ?? null, { strict: true }),
         // The engine the owner confirmed for this book; until then Roam ticks only what the page itself proves.
         // BU-ENG-41: and the powertrain the book proves from its own words, and the 型式 codes it prints.
         book: {

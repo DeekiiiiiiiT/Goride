@@ -15,7 +15,7 @@
  */
 import type { ManualRowConfidence, ParsedManualRow } from "./maintenance_manual_prompt.ts";
 import { parseManualPage } from "./maintenance_manual_prompt.ts";
-import { reserveTankNote, tyreSizeText, withoutTyreSize } from "./maintenance_manual_item.ts";
+import { reserveTankNote, specLabelFor, specLabelKey, tyreSizeText, withoutTyreSize } from "./maintenance_manual_item.ts";
 import {
   BULB_POSITIONS,
   BULB_POSITION_GROUPS,
@@ -733,10 +733,13 @@ function rowValueText(row: { value: unknown }): string {
  * never changed.
  */
 export function resolveDraftClashes(rows: DraftRow[], frozen?: Set<DraftRow>, versions?: PlaceCar[]): void {
-  type Entry = { row: DraftRow; key: string; core: string };
+  type Entry = { row: DraftRow; key: string; core: string; label: string };
   const entries: Entry[] = rows.map((row) => {
     const key = specKeyFor(row.kind, row.key, row.appliesTo).key;
-    return { row, key, core: specValueCore(row.kind, key, row.value) };
+    // 6 Dec: the book's own words for this figure ("4WD, wide body"), compared by one spelling. Two figures under
+    // different words are two options of the car, not a clash (the HiAce rear-diff table); same words or none = a clash.
+    const label = specLabelKey(specLabelFor(row.kind, row.key, row.appliesTo, row.value as Record<string, unknown> | null)) ?? "";
+    return { row, key, core: specValueCore(row.kind, key, row.value), label };
   });
   // C4c-2: two values are only two values for one car under the SAME condition. A book's "with rear heater" coolant
   // and its plain one are two figures, not a clash; the diesel grade and the gasoline grade are two cars' figures.
@@ -755,7 +758,7 @@ export function resolveDraftClashes(rows: DraftRow[], frozen?: Set<DraftRow>, ve
     // as two vehicle_tyre rows), so a tyre row is never part of this rule.
     if (e.row.kind === "tyre") continue;
     for (const car of e.row.version_ids ?? []) {
-      const id = `${e.row.kind}\u0000${e.key}\u0000${car}\u0000${conditionFor(e.row, e.key, car)}`;
+      const id = `${e.row.kind}\u0000${e.key}\u0000${car}\u0000${conditionFor(e.row, e.key, car)}\u0000${e.label}`;
       const list = claims.get(id);
       if (list) list.push(e);
       else claims.set(id, [e]);
@@ -818,8 +821,27 @@ export function versionsInYears(
   yearTo: number | null,
   monthFrom: number | null = null,
   monthTo: number | null = null,
+  opts: { strict?: boolean } = {},
 ): SpecVersion[] {
   if (yearFrom == null && yearTo == null) return versions;
+  // 6 Dec (strict, placement only): never "every car" when the book's years reach none of them. A car whose build
+  // years overlap the book's years still counts (a 2021 book for a car built from 2019); a car built wholly outside
+  // them never does (a 2026 Camry book on 2017–2023 cars). The screens keep the old fallback.
+  if (opts.strict) {
+    const at = (y: number, m: number | null | undefined, end: boolean) => y * 12 + ((m != null && m >= 1 && m <= 12 ? m : end ? 12 : 1) - 1);
+    const docStart = yearFrom == null ? -Infinity : at(yearFrom, monthFrom, false);
+    const docEnd = yearTo == null ? Infinity : at(yearTo, monthTo, true);
+    const overlaps = (v: SpecVersion) => {
+      if (v.yearFrom == null) return true;
+      const start = at(v.yearFrom, v.monthFrom, false);
+      const end = v.yearTo == null ? Infinity : at(v.yearTo, v.monthTo, true);
+      return start <= docEnd && end >= docStart;
+    };
+    // The old rule's answer, minus any car built wholly outside the book's years; if that leaves none, the cars that
+    // overlap (possibly none).
+    const narrowed = versionsInYears(versions, yearFrom, yearTo, monthFrom, monthTo).filter(overlaps);
+    return narrowed.length ? narrowed : versions.filter(overlaps);
+  }
   // A document known to the month: a version is kept when the cars it was built for overlap the document's run
   // (a Nov 2018 – Aug 2020 book is the Nov 2016 – Aug 2020 Roomy, never the Sep 2020 one).
   if (yearFrom != null && monthFrom != null) {
