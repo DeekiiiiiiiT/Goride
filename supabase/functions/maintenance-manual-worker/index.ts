@@ -43,6 +43,7 @@ import {
 import { runCarMatchQueue, retickDrafts } from "../_fleet-server/maintenance_manual_car_match.ts";
 import { readPageText } from "../_fleet-server/maintenance_manual_text.ts";
 import {
+  PageNotSavedError,
   runVersionPagePass,
   VERSION_BOOKS_PER_RUN,
   type VersionPassResult,
@@ -150,17 +151,13 @@ Deno.serve(async (req) => {
     // version page problem never hides the pages' result, and the next minute's run picks the walk up again.
     let versions: VersionPassResult | { error: string } | null = null;
     try {
-      const versionBooks = new Map<string, ManualBookRun>();
+      // 6 Dec fix: saved one-page copies only. The whole book is never downloaded or opened here (a 533-page book ran
+      // this worker out of memory every minute); a page with no copy is skipped by the pass.
       const versionPage = async (manual: DecideManual, pageNo: number): Promise<Uint8Array> => {
         if (!store) throw new Error("file storage is off");
         const copy = await cachedPagePdf(store, manual.id, pageNo);
         if (copy) return copy;
-        return await cutPageFromBook({
-          store,
-          run: manualBookRunOf(versionBooks, manual.id),
-          fileKey: manual.fileKey,
-          pageNo,
-        });
+        throw new PageNotSavedError(pageNo);
       };
       const left = startedAt + 115_000 - Date.now();
       // Claude review R-E2: the pass can add cars, so it follows the same switch as the decide step (Roam's rule).

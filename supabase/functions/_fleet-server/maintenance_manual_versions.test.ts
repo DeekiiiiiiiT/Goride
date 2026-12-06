@@ -11,6 +11,7 @@ import {
   buildVersionPagePrompt,
   codeTokensIn,
   findVersionPages,
+  PageNotSavedError,
   parseVersionPage,
   runVersionPagePass,
   VERSION_PAGES_PER_BOOK,
@@ -451,4 +452,60 @@ Deno.test("live 3-book check: when the text finds nothing, every page the book's
   assertEquals(pass.books[0].found, true);
   assertEquals(calls.filter((c) => c.name === "mm_version_rows_save").map((c) => c.args.p_page), [280, 282, 284]);
   assertEquals(pass.books[0].stamp, "stamped");
+});
+
+Deno.test("6 Dec fix: the try is counted before any page of the book is touched", async () => {
+  // A run that dies inside the book (out of memory) never reaches a "failed" line, so the try must already be counted.
+  const order: string[] = [];
+  const { client } = fakeClient({
+    books: [BOOK],
+    onAnswer: (name) => {
+      if (name === "mm_version_rows_try_failed") order.push("try");
+      return undefined;
+    },
+  });
+  await runVersionPagePass(deps(client, {
+    pagePdf: async (_manual, pageNo) => {
+      order.push("page");
+      return pageBytes(pageNo);
+    },
+  }), { books: 1 });
+  assertEquals(order[0], "try");
+  assertEquals(order.filter((o) => o === "try").length, 1, "one try per book, never a second on a failure");
+});
+
+Deno.test("6 Dec fix: pages with no saved copy are skipped; the book takes what it got and is stamped", async () => {
+  const { client, calls } = fakeClient({ books: [{ ...BOOK, spec_pages: [], book_pages: [10, 11] }] });
+  const read: number[] = [];
+  const pass = await runVersionPagePass(deps(client, {
+    // Only page 10 was saved when the book was first read.
+    pagePdf: async (_manual, pageNo) => {
+      if (pageNo !== 10) throw new PageNotSavedError(pageNo);
+      return pageBytes(pageNo);
+    },
+    readPage: async (_reader, input) => {
+      read.push(input.pageNo);
+      return { type_codes: [{ code: "GK5", engine: "L15Z", engine_cc: 1496, drive: "4WD", gearbox: "MT" }] };
+    },
+  }), { books: 1 });
+  assertEquals(read, [10]);
+  assertEquals(pass.books[0].stamp, "stamped");
+  assertEquals(calls.some((c) => c.name === "mm_version_rows_save"), true);
+});
+
+Deno.test("6 Dec fix: a book with no saved pages at all is stamped with nothing, never retried forever", async () => {
+  const { client, calls } = fakeClient({ books: [{ ...BOOK, spec_pages: [280], book_pages: [10, 11], evidence_pages: [280] }] });
+  let reads = 0;
+  const pass = await runVersionPagePass(deps(client, {
+    pagePdf: async (_manual, pageNo) => {
+      throw new PageNotSavedError(pageNo);
+    },
+    readPage: async () => {
+      reads += 1;
+      return { type_codes: [] };
+    },
+  }), { books: 1 });
+  assertEquals(reads, 0);
+  assertEquals(pass.books[0].stamp, "stamped");
+  assertEquals(calls.find((c) => c.name === "mm_version_rows_checked")?.args.p_found, 0);
 });

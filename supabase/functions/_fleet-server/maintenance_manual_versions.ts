@@ -30,6 +30,18 @@ import {
   type ParsedTypeCode,
 } from "./maintenance_manual_specs_prompt.ts";
 
+/**
+ * 6 Dec fix: the version pass reads ONLY the one-page copies saved when the book was first read. A page with no saved
+ * copy is skipped; the pass never downloads and opens the whole book (a 533-page book ran the worker out of memory
+ * every minute for 4 hours). Whatever the saved pages give is what the book gets.
+ */
+export class PageNotSavedError extends Error {
+  constructor(pageNo: number) {
+    super(`page ${pageNo} has no saved copy`);
+    this.name = "PageNotSavedError";
+  }
+}
+
 /** One book a run in the minute worker: a few books a minute, never a walk of the library in one call. */
 export const VERSION_BOOKS_PER_RUN = 1;
 /** "Measure it on 3 books first": the most one admin call may take. */
@@ -480,6 +492,10 @@ async function versionBookPass(
     return bytes;
   };
 
+  // 6 Dec fix: the try is counted BEFORE the book is touched. A run that dies on the book (out of memory, timeout) never
+  // reaches a "failed" line, so counting afterwards let one book block the line forever. After 3 tries it is skipped.
+  await countTry(deps, book.manual_id);
+
   // 1. The version page(s): the book's own text layer first.
   let candidates: number[];
   try {
@@ -499,7 +515,6 @@ async function versionBookPass(
     });
   } catch (err) {
     outcome.note = err instanceof Error ? err.message : "the book could not be opened";
-    await tryFailed(deps, book.manual_id);
     return outcome;
   }
   outcome.pages_probed = found.probed;
@@ -559,6 +574,8 @@ async function versionBookPass(
         blocked = true;
         return;
       }
+      // 6 Dec fix: no saved copy of this page — skip it and take what the other pages give.
+      if (err instanceof PageNotSavedError) return;
       lastError = err instanceof Error ? err.message : String(err);
       readFailed = true;
       console.error("[maintenance-manual-versions] version page not read", err);
@@ -595,7 +612,6 @@ async function versionBookPass(
     // Claude go-live review: a page that could not be read leaves the book half-read. Nothing is saved and the book is
     // NOT stamped; the next call tries it again, at most 3 times, so one unreadable book never stops the walk.
     outcome.note = lastError ?? "no page could be read";
-    await tryFailed(deps, book.manual_id);
     return outcome;
   }
   if (cutShort && !rowsByPage.length) {
@@ -652,14 +668,13 @@ async function versionBookPass(
   } catch (err) {
     outcome.note = err instanceof Error ? err.message : String(err);
     console.error("[maintenance-manual-versions] rows not saved", err);
-    await tryFailed(deps, book.manual_id);
   }
 
   return outcome;
 }
 
-/** Claude go-live review: count one failed try of the book (after 3 it leaves the paced list). Best effort. */
-async function tryFailed(deps: VersionPassDeps, manualId: string): Promise<void> {
+/** 6 Dec fix: count one try of the book BEFORE it is opened (after 3 it leaves the paced list). Best effort. */
+async function countTry(deps: VersionPassDeps, manualId: string): Promise<void> {
   try {
     await rpc(deps.supabase, "mm_version_rows_try_failed", { p_manual_id: manualId });
   } catch (err) {
