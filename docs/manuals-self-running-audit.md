@@ -91,7 +91,8 @@ itself, including its second reads.
 ## 2. Still to deploy / check (do these first in a new chat)
 
 **Batch C "the book is the law" (6 Dec): code done + tested in Goride-vfix (commits 83e24da3e … be5c8587c, branch
-fix/version-pass-no-whole-book, local only). NOT live yet.** Plan: `C:/Users/deeki/.claude/plans/nested-questing-sloth-of-57b3b547-8cf4-4b94-9254-5630dfef2d80.md`.
+fix/version-pass-no-whole-book, local only, not on main). LIVE 6 Dec ~17:45 UTC: Claude ran the SQL and deployed
+worker + fleet-ops on the owner's word.** Plan: `C:/Users/deeki/.claude/plans/nested-questing-sloth-of-57b3b547-8cf4-4b94-9254-5630dfef2d80.md`.
 Starting point: 483 values (205 tables, 144 books) waited for the owner; Coaster GDB120 (super long) carried short/long
 frame coolant options.
 - **C1** model-code page read in full: body / grade columns, FR → 2WD, rows kept apart by body; a page with no saved copy
@@ -116,7 +117,12 @@ frame coolant options.
   `maintenance-manual-worker` and `fleet-ops` from Goride-vfix → owner pastes `docs/manuals_batch_c1_reset_LIVE_apply.sql`
   and `docs/manuals_batch_c3b_LIVE_apply.sql` (re-place queues). Optional check: `supabase/tests/mm_batch_c_CHECK.sql`
   (rolls back).
-- **Not done:** "T/M" rows to the second-read list (C4 sub-item). Done check after go-live: recount the waiting set;
+- **C4 T/M (LIVE 18:05 UTC):** a cut-off gearbox word ("T/M", "T車") puts the value on the second-read list
+  (`mm_unsure_pages`); the second reader's line with the same figure and the gearbox in full gives its words
+  (`mm_spec_words_fix`, migration `20261206180248`). All 9 Pixis Van values fixed ("T/M" was "Turbo" / "M/T").
+- **Live state 18:16 UTC:** waiting 483 → 413; 1,741 page copies saved (0 failed); 473 books re-reading their
+  model-code page (~1 a minute, ~8 h); re-place queue 109 books.
+- **Queue SQL bug fixed:** `SELECT DISTINCT manual_id, clock_timestamp()` did not dedupe; paste files now use DISTINCT ON. Done check after go-live: recount the waiting set;
   Coaster GDB120 coolant only super-long figures, GDB100 only short; HiAce 2020 standard + wide both labelled.
 
 **B4 "Choose the right figure" (6 Dec): server + SQL LIVE and tested on real books (save + undo, Coaster 2026 / HiAce Van 2020 / Prado 2019, all put back). Screens wait for main.**
