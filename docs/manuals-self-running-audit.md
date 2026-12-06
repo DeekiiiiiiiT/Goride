@@ -14,7 +14,25 @@ The owner said on 3 Dec: "i should just upload a manual and my app can literally
 read wrong, or (2) it is unclear which car it is for. It never waits because Roam doubts the maker. Roam's normal
 ranges never overrule a book.
 
-**Where we are (5 Dec):** steps 1 to 8 done; **R9** (one book reader for every maker, §4) in progress: R9-1 and R9-2 LIVE; **R9-3 LIVE**; **R9-4 LIVE** (book health: "N problems" + "Has problems"); **refusing non-manual uploads LIVE** (NM-01 scan fix by Claude; 3 Hilux navigation books removed); then everything to main (§5 "Last step").
+**Where we are (6 Dec, 18:20 UTC) — Batch C LIVE, check due after 02:15 UTC 7 Dec (9:15 pm Jamaica 6 Dec):**
+- Batch C (C1–C5 + T/M, §2 "Batch C") is built, tested and LIVE. Code lives ONLY in `C:/Roam/Goride-vfix`, branch
+  `fix/version-pass-no-whole-book` (last commit b19375acd). Not on main: a server deploy from main would undo it.
+- Running by itself: the worker re-reads the model-code page of 473 books (~1 a minute, ~8 h from 18:15 UTC).
+- Waiting values: 483 at start → 413 at 18:16 UTC.
+- **Next (in this order):**
+  1. Read-only check that the re-read finished: `select count(*) from maintenance_manual where doc_type in
+     ('owners_manual','schedule') and status in ('waiting_check','checked') and version_rows_checked_at is null` → ~0.
+     How many found rows; how many cars got `vehicle_catalog.book_details`.
+  2. Recount the waiting set (status draft, no cars, set_aside_kind null, note "Choose the right one." or "Choose the
+     cars."). Group what is left by reason; anything not a genuine reading doubt is the next fix.
+  3. Coaster check: GDB120 (super long) coolant options only super-long-frame figures; GDB100 only short. Coaster books'
+     `version_rows_found` > 0.
+  4. HiAce 2020: standard and wide rear-diff figures both on its cars, each labelled.
+  5. Ask the owner before putting the branch on main (owner phrasebook: never push/PR/merge unless told).
+- Traps: my live SQL may be refused unless the owner says "you paste the sql"; queue inserts need DISTINCT ON
+  (not DISTINCT + clock_timestamp); Bash heredocs strip backslashes in regex — use the Edit tool or String.raw.
+
+**Before (5 Dec):** steps 1 to 8 done; **R9** (one book reader for every maker, §4) in progress: R9-1 and R9-2 LIVE; **R9-3 LIVE**; **R9-4 LIVE** (book health: "N problems" + "Has problems"); **refusing non-manual uploads LIVE** (NM-01 scan fix by Claude; 3 Hilux navigation books removed); then everything to main (§5 "Last step").
 
 **How we work:**
 1. Claude writes the plan in this file.
