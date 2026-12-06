@@ -467,7 +467,9 @@ Deno.test("Batch C1: the book's own frame words on the cars place a frame figure
   assertEquals(bookDetailNarrow("super long frame", coaster).matched, ["super long frame"]);
   // Words no car carries change nothing.
   assertEquals(bookDetailNarrow("with rear heater", coaster).matched, []);
-  // A phrase the cars carry, but no single car carries all of: no car, and the words are named.
-  assertEquals(bookDetailNarrow("short frame and long frame", coaster).cars, []);
-  assertEquals(bookDetailNarrow("short frame and long frame", coaster).missing !== null, true);
+  // "Long frame / super long frame": either frame (each car carries one of the two).
+  assertEquals(tick("Long frame / super long frame, preschool bus", coaster, book).ids.includes("gdb100"), false);
+  assertEquals(bookDetailNarrow("long frame super long frame preschool bus", coaster).cars.map((c) => c.id), ["gdb110", "gdb120"]);
+  // "bus" is on every car: it tells none apart.
+  assertEquals(bookDetailNarrow("bus", coaster).cars.length, 3);
 });

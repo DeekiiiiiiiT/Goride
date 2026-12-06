@@ -612,3 +612,31 @@ Deno.test("5a-4: a drive the model already has under another code is never a new
   // With no 4WD car at all, the printed 4WD build is missing.
   assertEquals(planMissingBuilds(printed, [proofCar()])[0].kind, "drivetrain");
 });
+
+Deno.test("Batch C2: on the super-long Coaster, short- and long-frame figures come off; its own and shared ones stay", () => {
+  const coaster = (id: string, frame: string): SpecVersion => ({
+    ...car(id, "JP", "3GD-FTV"),
+    label: `Coaster ${id}`,
+    yearFrom: 2025,
+    yearTo: null,
+    drivetrain: "2WD",
+    transmission: "AT",
+    bookDetails: ["bus", frame],
+  });
+  const cars = [coaster("gdb100", "short frame"), coaster("gdb110", "long frame"), coaster("gdb120", "super long frame")];
+  const live = (id: string, applies_to: string): MatchSpec =>
+    spec(id, { key: "coolant_capacity_l", applies_to, status: "active", version_ids: ["gdb100", "gdb110", "gdb120"], set_aside_kind: null, reject_reason: null });
+  const specs = [
+    live("short", "Short frame vehicle, with heater, standard vehicle"),
+    live("long", "Long frame, with reheat mechanism, standard"),
+    live("super", "Super long frame, with reheat mechanism, standard"),
+    live("both", "Long frame / super long frame, preschool bus"),
+    live("plain", "with heater"),
+  ];
+  const book = { engineCodes: ["3GD-FTV"], market: "JP", marketGate: true };
+  assertEquals(planCarMatch(specs, cars, book, "gdb120").remove.map((s) => s.id), ["short", "long"]);
+  assertEquals(planCarMatch(specs, cars, book, "gdb100").remove.map((s) => s.id), ["long", "super", "both"]);
+  // A car with no words from its book is never taken off by words.
+  const bare = cars.map((c) => ({ ...c, bookDetails: null }));
+  assertEquals(planCarMatch(specs, bare, book, "gdb120").remove, []);
+});

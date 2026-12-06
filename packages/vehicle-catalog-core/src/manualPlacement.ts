@@ -216,17 +216,20 @@ export function bookDetailNarrow(
   const phrases = [...new Set(cars.flatMap(detailsOf))].sort((a, b) => b.length - a.length);
   if (!phrases.length) return { cars, note, matched: [], missing: null };
   let rest = ` ${note} `;
-  let kept = cars;
   const matched: string[] = [];
   for (const phrase of phrases) {
     if (!rest.includes(` ${phrase} `)) continue;
     rest = rest.replace(` ${phrase} `, " ");
     matched.push(phrase);
-    kept = kept.filter((car) => detailsOf(car).includes(phrase));
   }
   const out = rest.replace(/\s+/g, " ").trim();
-  if (matched.length && !kept.length) return { cars: [], note: out, matched, missing: matched.join(", ").toUpperCase() };
-  return { cars: kept, note: out, matched, missing: null };
+  // A phrase every car carries ("bus") tells no car apart. The cars that carry the MOST of the other phrases win:
+  // "van, short frame" → the short-frame van; "Long frame / super long frame" → both frames (one phrase each).
+  const telling = matched.filter((p) => !cars.every((car) => detailsOf(car).includes(p)));
+  if (!telling.length) return { cars, note: out, matched, missing: null };
+  const score = (car: PlaceCar) => telling.filter((p) => detailsOf(car).includes(p)).length;
+  const best = Math.max(...cars.map(score));
+  return { cars: cars.filter((car) => score(car) === best), note: out, matched, missing: null };
 }
 
 export type PlaceBook = {
