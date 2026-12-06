@@ -13,12 +13,15 @@ export function PdfPagePreview({
   page,
   width = 480,
   zoomable = true,
+  showNumber = true,
 }: {
   token: string;
   manualId: string;
   page: number;
   width?: number;
   zoomable?: boolean;
+  /** B4: the choose-figure page names the printed page itself, so it hides the PDF page number. */
+  showNumber?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [state, setState] = useState<"loading" | "drawn" | "frame" | "error">("loading");
@@ -72,7 +75,7 @@ export function PdfPagePreview({
         ) : null}
         <canvas ref={canvasRef} className={state === "drawn" ? "block" : "hidden"} />
       </div>
-      <span className="rounded-full bg-[#f1f5f9] px-3 py-0.5 font-mono text-[12px] text-[#475569]">{page}</span>
+      {showNumber ? <span className="rounded-full bg-[#f1f5f9] px-3 py-0.5 font-mono text-[12px] text-[#475569]">{page}</span> : null}
       {zoomable && state === "drawn" ? (
         <div className="flex items-center gap-2">
           <button

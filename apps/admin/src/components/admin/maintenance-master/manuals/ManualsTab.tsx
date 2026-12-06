@@ -11,6 +11,7 @@ import type { VehicleCatalogRecord } from "../../../../types/vehicleCatalog";
 import type { MaintenanceRule } from "../maintenanceMasterApi";
 import { CheckNumbersPage } from "./CheckNumbersPage";
 import { ManualDocumentPage } from "./ManualDocumentPage";
+import { ChooseFigurePage } from "./ChooseFigurePage";
 import { ManualMakerPage } from "./ManualMakerPage";
 import { ManualModelPage, fitsText } from "./ManualModelPage";
 import { docKindLabel, decideReasonLabel, decideRunName, getDecideDryRun, getDecideRuns, getDecideSettings, getLibrary, listModelFamilies, replaceAllDrafts, runDecideBatch, runSecondReadBatch, runVersionPages, saveDecideCount, setDecideSettings, undoDecideRun, type DecideDryRun, type DecideRunRow, type LibraryResponse, type ModelFamilyRow } from "./manualsApi";
@@ -53,12 +54,13 @@ type View =
   | { kind: "maker"; make: string }
   | { kind: "model"; model: ModelRef; bookCars?: ModelCheck | null; back?: View }
   | { kind: "doc"; model: ModelRef; docKey: string; back?: View }
-  | { kind: "check"; model: ModelRef; manualId: string; back: View };
+  | { kind: "check"; model: ModelRef; manualId: string; back: View }
+  | { kind: "figure"; model: ModelRef; manualId: string; tableId: string; bookTitle: string; back: View };
 
 /** One step up from a view: where the owner came from, else the library (a document: its own model). */
 function upOf(view: View): View | null {
   if (view.kind === "list") return null;
-  if (view.kind === "check") return view.back;
+  if (view.kind === "check" || view.kind === "figure") return view.back;
   if (view.kind === "doc") return view.back ?? { kind: "model", model: view.model };
   if (view.kind === "model") return view.back ?? { kind: "list" };
   return { kind: "list" };
@@ -701,6 +703,25 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
           onBack={() => setView(upOf(view) ?? { kind: "list" })}
           onOpenCheck={(manualId) => setView({ kind: "check", model: view.model, manualId, back: view })}
           onUpload={(platformId, name) => setUpload({ platformId, name })}
+          onChanged={changed}
+          onOpenTable={(manualId, tableId, bookTitle) => setView({ kind: "figure", model: view.model, manualId, tableId, bookTitle, back: view })}
+        />
+        {dialog}
+      </>
+    );
+  }
+
+  if (view.kind === "figure") {
+    return (
+      <>
+        <ChooseFigurePage
+          token={token}
+          manualId={view.manualId}
+          bookTitle={view.bookTitle}
+          tableId={view.tableId}
+          canDecide={canApprove}
+          onBack={() => setView(view.back)}
+          onOpenBook={() => setView({ kind: "check", model: view.model, manualId: view.manualId, back: view })}
           onChanged={changed}
         />
         {dialog}
