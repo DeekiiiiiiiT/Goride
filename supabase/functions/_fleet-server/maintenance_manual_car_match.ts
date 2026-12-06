@@ -63,6 +63,8 @@ export function toSpecVersion(car: Record<string, unknown>): SpecVersion {
     powertrain: t(car.powertrain),
     modelCode: t(car.chassis_code),
     platformId: t(car.platform_id),
+    // Batch C: the words the book's own model-code table prints for this car ("bus", "short frame").
+    bookDetails: Array.isArray(car.book_details) ? (car.book_details as unknown[]).map(String) : null,
   };
 }
 

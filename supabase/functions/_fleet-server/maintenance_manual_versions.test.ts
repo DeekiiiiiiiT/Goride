@@ -12,6 +12,7 @@ import {
   codeTokensIn,
   findVersionPages,
   PageNotSavedError,
+  pagesAfterEvidence,
   parseVersionPage,
   runVersionPagePass,
   VERSION_PAGES_PER_BOOK,
@@ -141,6 +142,8 @@ Deno.test("a parsed row reaches the database saver in the shape it keeps (kind-s
     gearbox: "mt",
     fuel: "ガソリン",
     page: 21,
+    body: [],
+    grade: null,
   }]);
 });
 
@@ -493,7 +496,7 @@ Deno.test("6 Dec fix: pages with no saved copy are skipped; the book takes what 
   assertEquals(calls.some((c) => c.name === "mm_version_rows_save"), true);
 });
 
-Deno.test("6 Dec fix: a book with no saved pages at all is stamped with nothing, never retried forever", async () => {
+Deno.test("Batch C: a book whose pages have no saved copy is NOT stamped (no copy is not no table)", async () => {
   const { client, calls } = fakeClient({ books: [{ ...BOOK, spec_pages: [280], book_pages: [10, 11], evidence_pages: [280] }] });
   let reads = 0;
   const pass = await runVersionPagePass(deps(client, {
@@ -506,6 +509,50 @@ Deno.test("6 Dec fix: a book with no saved pages at all is stamped with nothing,
     },
   }), { books: 1 });
   assertEquals(reads, 0);
-  assertEquals(pass.books[0].stamp, "stamped");
-  assertEquals(calls.find((c) => c.name === "mm_version_rows_checked")?.args.p_found, 0);
+  assertEquals(pass.books[0].stamp, "not_stamped");
+  assertEquals(pass.books[0].pages_not_saved, [280]);
+  assertEquals(pass.books[0].note, "pages not saved: 280");
+  assertEquals(calls.some((c) => c.name === "mm_version_rows_checked"), false);
+  // The try is still counted, so a book whose pages are never saved leaves the paced list after 3 tries.
+  assertEquals(calls.filter((c) => c.name === "mm_version_rows_try_failed").length, 1);
+});
+
+Deno.test("Batch C: Toyota's 型式 table sits a few pages AFTER the capacity pages, and is read when they print none", async () => {
+  // Coaster 2026: figures on 376-381, the 型式 table on p.384 (a scanned page: no text layer).
+  const { client, calls } = fakeClient({
+    books: [{ ...BOOK, spec_pages: [], book_pages: [], evidence_pages: [376, 378, 381], page_count: 420 }],
+  });
+  const read: number[] = [];
+  const pass = await runVersionPagePass(deps(client, {
+    pageText: async () => "",
+    readPage: async (_reader, input) => {
+      read.push(input.pageNo);
+      return input.pageNo === 384
+        ? { type_codes: [{ code: "GDB120", engine: "3GD-FTV", drive: "FR", gearbox: "AT", body_en: "bus, super long frame" }] }
+        : { type_codes: [] };
+    },
+  }), { books: 1 });
+  const sorted = [...read].sort((x, y) => x - y);
+  assertEquals(sorted, [376, 378, 381, 382, 383, 384, 385, 386, 387]);
+  assertEquals(pass.books[0].found, true);
+  const save = calls.find((c) => c.name === "mm_version_rows_save");
+  assertEquals(save?.args.p_page, 384);
+  const row = (save?.args.p_rows as Array<Record<string, unknown>>)[0];
+  assertEquals(row.drive, "2WD", "FR is a two-wheel drive, kept as 2WD");
+  assertEquals(row.body, ["bus", "super long frame"]);
+  // The new cars get the book's words too.
+  assertEquals(calls.some((c) => c.name === "mm_book_details_write"), true);
+});
+
+Deno.test("Batch C: the pages after the spec pages stay inside the book and skip pages already read", () => {
+  assertEquals(pagesAfterEvidence([376, 381], 420), [382, 383, 384, 385, 386, 387]);
+  assertEquals(pagesAfterEvidence([418], 420), [419, 420]);
+  assertEquals(pagesAfterEvidence([], 420), []);
+});
+
+Deno.test("Batch C: the prompt asks for each row's body / frame words and grade", () => {
+  const prompt = buildVersionPagePrompt({ pageNo: 384, manualTitle: "Coaster", market: "JP" });
+  assert(prompt.includes('"body_en"'));
+  assert(prompt.includes('"grade"'));
+  assert(prompt.includes("super long frame"));
 });

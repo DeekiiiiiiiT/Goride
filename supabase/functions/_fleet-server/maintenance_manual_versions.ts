@@ -50,6 +50,8 @@ export const VERSION_BOOKS_MAX = 3;
 export const VERSION_PAGES_PER_BOOK = 3;
 /** Live 3-book check: the most spec pages read as pictures when the text finds no version table (one per grade). */
 export const VERSION_EVIDENCE_PAGES_MAX = 6;
+/** Batch C: Toyota prints its 型式 table a few pages AFTER the capacity pages (Coaster p.384, HiAce p.521). */
+export const VERSION_AFTER_EVIDENCE_PAGES = 6;
 /** Pages whose own text is measured per book (free, no model call) before any page is read. */
 export const VERSION_PAGE_PROBES = 18;
 /** A run's own budget: the edge call has 150 s, and this pass is never the only thing in it. */
@@ -237,7 +239,10 @@ export function buildVersionPagePrompt(args: { pageNo: number; manualTitle: stri
     "Return JSON only, in this exact shape:",
     '{"type_codes":[{"code":"<型式 / chassis type, e.g. NCP58G>","engine":"<engine code, e.g. 1NZ-FE, or null>",',
     `"engine_cc":"<the 排気量 / engine size in cc, e.g. 1496, or null>","drive":"<2WD|4WD or null>",`,
-    '"gearbox":"<AT|MT|CVT or null>","fuel":"<the fuel word printed for that row, or null>","page":' + pageNo + "}]}",
+    '"gearbox":"<AT|MT|CVT or null>","fuel":"<the fuel word printed for that row, or null>",',
+    '"body":"<the 車両形状 / body / frame words printed for that row, as printed, or null>",',
+    '"body_en":"<the same body words in English, comma-separated, e.g. bus, short frame - or null>",',
+    '"grade":"<the grade printed for that row, e.g. DX, or null>","page":' + pageNo + "}]}",
     "",
     "Rules:",
     "- One object per PRINTED row of the table. Every figure of a row stays on that row: never take a number from the row",
@@ -248,6 +253,11 @@ export function buildVersionPagePrompt(args: { pageNo: number; manualTitle: stri
     "- engine_cc is the 排気量 / engine size printed in the SAME row, in cc (1496, never 1.5). Null when the row prints none.",
     "- drive is the printed 2WD / 4WD (or FF / FR / RR); gearbox is the printed AT / MT / CVT / DCT / AMT.",
     "- fuel is the fuel word the page prints for that row (ガソリン, ディーゼル, LPG, hybrid). Null when the row prints none.",
+    "- body is every body / shape / frame / roof / width word the SAME row prints (the 車両形状 column, e.g.",
+    "  バス（ショートフレーム車）, バン, ワイド, ハイルーフ). body_en is the same words in plain English, one phrase per printed",
+    '  idea, comma-separated: バス（ショートフレーム車） → "bus, short frame"; 超ロングフレーム → "super long frame";',
+    '  ワイド → "wide body". Null when the row prints none.',
+    "- grade is the grade / trim name printed in the SAME row (DX, GL, X). Null when the row prints none.",
     `- page is the PDF page you are reading: ${pageNo}.`,
     '- Answer {"type_codes":[]} when the page prints no such table. Never guess one row to have something to answer.',
     "- Answer with the JSON object only: no prose, no markdown, no code fence.",
@@ -275,6 +285,8 @@ export function versionRowPayload(rows: ParsedTypeCode[]): Array<Record<string, 
     gearbox: row.gearbox,
     fuel: row.fuel,
     page: row.page,
+    body: row.body ?? [],
+    grade: row.grade ?? null,
   }));
 }
 
@@ -314,6 +326,8 @@ export type VersionBookResult = {
   drafts_placed: number;
   /** TRUE when the book printed a version table. */
   found: boolean;
+  /** Batch C: pages the read wanted that have no saved one-page copy yet (the book stays "not read yet"). */
+  pages_not_saved?: number[];
   stamp: "stamped" | "not_stamped";
   note: string | null;
 };
@@ -530,6 +544,7 @@ async function versionBookPass(
   // grade's 型式 on its own 仕様 page — the very pages the book's capacity / tyre / fuel figures came from. So when the
   // text finds nothing, those pages are read as pictures: every one of them (one per grade), at most 6, about $0.01.
   let readAll = false;
+  let afterEvidence: number[] = [];
   if (!toRead.length) {
     const evidence = [...new Set((book.evidence_pages ?? []).filter((p) => p >= 1 && p <= Math.max(1, book.page_count)))]
       .sort((x, y) => x - y)
@@ -537,6 +552,10 @@ async function versionBookPass(
     if (evidence.length) {
       toRead = evidence;
       readAll = true;
+      // After the LAST page any figure came from (not only the first 6 read here), skipping the pages just read.
+      const allEvidence = (book.evidence_pages ?? []).filter((p) => p >= 1 && p <= Math.max(1, book.page_count));
+      afterEvidence = pagesAfterEvidence(allEvidence.length ? allEvidence : evidence, book.page_count)
+        .filter((p) => !evidence.includes(p));
     }
   }
 
@@ -549,6 +568,7 @@ async function versionBookPass(
 
   // 2. Read ONLY those pages, version rows only, from the page's picture (a table keeps which figure is in which row).
   const rowsByPage: Array<{ page: number; rows: ParsedTypeCode[] }> = [];
+  const notSaved: number[] = [];
   let lastError: string | null = null;
   let readFailed = false;
   let cutShort = false;
@@ -575,7 +595,10 @@ async function versionBookPass(
         return;
       }
       // 6 Dec fix: no saved copy of this page — skip it and take what the other pages give.
-      if (err instanceof PageNotSavedError) return;
+      if (err instanceof PageNotSavedError) {
+        notSaved.push(pageNo);
+        return;
+      }
       lastError = err instanceof Error ? err.message : String(err);
       readFailed = true;
       console.error("[maintenance-manual-versions] version page not read", err);
@@ -588,6 +611,10 @@ async function versionBookPass(
       return outcome;
     }
     await Promise.all(toRead.map((pageNo) => readOne(pageNo)));
+    // Batch C: no rows on the spec pages → the pages right after them (Toyota's 型式 table), side by side again.
+    if (!rowsByPage.length && !blocked && afterEvidence.length && opts.timeLeft() >= 15_000) {
+      await Promise.all(afterEvidence.map((pageNo) => readOne(pageNo)));
+    }
     rowsByPage.sort((x, y) => x.page - y.page);
     outcome.pages_read.sort((x, y) => x - y);
   } else {
@@ -612,6 +639,13 @@ async function versionBookPass(
     // Claude go-live review: a page that could not be read leaves the book half-read. Nothing is saved and the book is
     // NOT stamped; the next call tries it again, at most 3 times, so one unreadable book never stops the walk.
     outcome.note = lastError ?? "no page could be read";
+    return outcome;
+  }
+  outcome.pages_not_saved = [...new Set(notSaved)].sort((x, y) => x - y);
+  if (!rowsByPage.length && notSaved.length) {
+    // Batch C: a page with no saved copy is not "no table". The book is NOT stamped; the page-copy job saves the
+    // listed pages and the next call reads them.
+    outcome.note = `pages not saved: ${outcome.pages_not_saved.join(", ")}`;
     return outcome;
   }
   if (cutShort && !rowsByPage.length) {
@@ -647,6 +681,12 @@ async function versionBookPass(
       } catch (err) {
         console.error("[maintenance-manual-versions] car adder failed", err);
       }
+      // Batch C1: the cars the adder just made carry the book's body / frame words too. Best effort.
+      try {
+        await rpc(deps.supabase, "mm_book_details_write", { p_manual_id: book.manual_id });
+      } catch (err) {
+        console.error("[maintenance-manual-versions] book words not written on cars", err);
+      }
 
       // Place the book's waiting drafts again, so a value the new car now proves is ticked on it. Best effort.
       try {
@@ -671,6 +711,17 @@ async function versionBookPass(
   }
 
   return outcome;
+}
+
+/** Batch C: the pages right after the last spec page the book's figures came from, inside the book. */
+export function pagesAfterEvidence(evidence: number[], pageCount: number | null | undefined, n = VERSION_AFTER_EVIDENCE_PAGES): number[] {
+  if (!evidence.length) return [];
+  const last = Math.max(...evidence);
+  const cap = Number(pageCount ?? 0) > 0 ? Number(pageCount) : last + n;
+  const seen = new Set(evidence);
+  const out: number[] = [];
+  for (let p = last + 1; p <= Math.min(cap, last + n); p += 1) if (!seen.has(p)) out.push(p);
+  return out;
 }
 
 /** 6 Dec fix: count one try of the book BEFORE it is opened (after 3 it leaves the paced list). Best effort. */

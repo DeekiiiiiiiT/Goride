@@ -195,7 +195,40 @@ export type PlaceCar = {
   modelCode?: string | null;
   /** The car's model family (vehicle_catalog.platform_id): the family a book is linked to covers its cars. */
   platformId?: string | null;
+  /**
+   * Batch C (6 Dec 2026, the book is the law): the words a book's own model-code (型式) table prints beside this car's
+   * code, in English, one phrase each ("bus", "super long frame"). Written from the book (vehicle_catalog.book_details).
+   */
+  bookDetails?: string[] | null;
 };
+
+/**
+ * Batch C: a remark that names a phrase the book's own model-code table printed for some of the cars ("Super long
+ * frame, standard") narrows the cars to the ones the book printed it for, and the phrase leaves the remark; what is left
+ * places as before. Longest phrase first, so "super long frame" is never read as "long frame". A phrase every car in
+ * scope carries narrows nothing. A phrase no car in scope carries means the book's figure is for a car Roam does not
+ * have yet: `missing` names it, so the value is set aside until that car exists.
+ */
+export function bookDetailNarrow(
+  note: string,
+  cars: PlaceCar[],
+): { cars: PlaceCar[]; note: string; matched: string[]; missing: string | null } {
+  const detailsOf = (car: PlaceCar) => (car.bookDetails ?? []).map((d) => flatWords(d)).filter((d) => d.length >= 3);
+  const phrases = [...new Set(cars.flatMap(detailsOf))].sort((a, b) => b.length - a.length);
+  if (!phrases.length) return { cars, note, matched: [], missing: null };
+  let rest = ` ${note} `;
+  let kept = cars;
+  const matched: string[] = [];
+  for (const phrase of phrases) {
+    if (!rest.includes(` ${phrase} `)) continue;
+    rest = rest.replace(` ${phrase} `, " ");
+    matched.push(phrase);
+    kept = kept.filter((car) => detailsOf(car).includes(phrase));
+  }
+  const out = rest.replace(/\s+/g, " ").trim();
+  if (matched.length && !kept.length) return { cars: [], note: out, matched, missing: matched.join(", ").toUpperCase() };
+  return { cars: kept, note: out, matched, missing: null };
+}
 
 export type PlaceBook = {
   /**
@@ -1445,6 +1478,17 @@ function place(note: string, printed: string, cars: PlaceCar[], book: PlaceBook 
   if (DRAIN_WORDS.test(note)) {
     note = note.replace(new RegExp(DRAIN_WORDS.source, "gi"), " ").replace(/\s+/g, " ").trim();
     if (!note) return wholeScope(cars);
+  }
+
+  // Batch C: the book's own model-code table decides first ("short frame" → the codes the book printed as short frame).
+  if (!narrowed) {
+    const byBook = bookDetailNarrow(note, cars);
+    if (byBook.missing) return { ids: [], resolved: false, missing: byBook.missing };
+    if (byBook.matched.length) {
+      cars = byBook.cars;
+      note = byBook.note;
+      if (!note) return wholeScope(cars);
+    }
   }
 
   // BU-ENG-55: in a book that covers a hybrid AND a non-hybrid car, a remark that STARTS with the bare fuel word is the

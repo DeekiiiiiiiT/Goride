@@ -138,6 +138,13 @@ export type ParsedTypeCode = {
   fuel: string | null;
   /** The PDF page this row was printed on. */
   page: number;
+  /**
+   * Batch C: the row's body / frame words in English, one phrase each ("bus", "short frame"), as the book's 車両形状 /
+   * body column prints them. Empty when the row prints none.
+   */
+  body?: string[];
+  /** Batch C: the grade the row prints (G, X, DX), or null. */
+  grade?: string | null;
 };
 
 /** A 型式 table has a dozen rows; a bigger answer is a confused read. */
@@ -296,9 +303,21 @@ export function parseTypeCodes(raw: unknown, pageNo: number): ParsedTypeCode[] {
     let engineCc = numberOrNull(row.engine_cc ?? row.engine_displacement_cc ?? row.engine_size);
     if (engineCc != null && engineCc < 100) engineCc = Math.round(engineCc * 1000);
     if (engineCc != null && (engineCc < 500 || engineCc > 8000)) engineCc = null;
-    const drive = textOf(row.drive ?? row.drivetrain, 12).toUpperCase();
+    const rawDrive = textOf(row.drive ?? row.drivetrain, 12).toUpperCase();
+    // Batch C: the book prints FF / FR / RR for a two-wheel-drive row; it is 2WD (it used to be dropped).
+    const drive = /^(FF|FR|RR|MR)$/.test(rawDrive) ? "2WD" : rawDrive;
     const gearbox = textOf(row.gearbox ?? row.transmission, 12).toLowerCase();
-    const key = [code, engine, drive].join("|");
+    const bodyRaw = row.body_en ?? row.body;
+    const body = [
+      ...new Set(
+        (Array.isArray(bodyRaw) ? bodyRaw : String(bodyRaw ?? "").split(/[,;/、]/))
+          .map((w) => textOf(w, 40).toLowerCase().replace(/\s+/g, " ").trim())
+          .filter((w) => /[a-z]/.test(w) && w.length >= 2),
+      ),
+    ].slice(0, 6);
+    const grade = textOf(row.grade, 20) || null;
+    // Batch C: short and long frame rows can share a code, engine and drive; the body keeps them apart.
+    const key = [code, engine, drive, body.join(",")].join("|");
     if (seen.has(key)) continue;
     seen.add(key);
     const printedPage = Number(row.pdf_page ?? row.page);
@@ -310,6 +329,8 @@ export function parseTypeCodes(raw: unknown, pageNo: number): ParsedTypeCode[] {
       gearbox: /^(at|mt|cvt|dct|amt|ecvt|e-cvt|e.cvt)$/.test(gearbox) ? gearbox : null,
       fuel: textOf(row.fuel ?? row.fuel_word, 40) || null,
       page: Number.isInteger(printedPage) && printedPage >= 1 ? printedPage : pageNo,
+      body,
+      grade,
     });
   }
   return out;

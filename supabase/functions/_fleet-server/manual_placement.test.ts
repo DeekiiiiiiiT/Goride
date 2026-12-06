@@ -450,3 +450,24 @@ Deno.test("R8-05b: a page that names its grade's engine narrows the cars by engi
   assertEquals(alone.resolved, false);
   assertEquals((alone.note ?? "").includes("1496 cc"), true);
 });
+
+Deno.test("Batch C1: the book's own frame words on the cars place a frame figure on that frame only", async () => {
+  const { bookDetailNarrow, tickVersions: tick } = await import("./manual_placement.ts");
+  const base = { engineCode: "3GD-FTV", fuelType: "Diesel", fuelCategory: "Diesel", drivetrain: "2WD", transmission: "AT", market: "JP", yearFrom: 2025 };
+  const coaster = [
+    { id: "gdb100", label: "GDB100", ...base, bookDetails: ["bus", "short frame"] },
+    { id: "gdb110", label: "GDB110", ...base, bookDetails: ["bus", "long frame"] },
+    { id: "gdb120", label: "GDB120", ...base, bookDetails: ["bus", "super long frame"] },
+  ];
+  const book = { engineCodes: ["3GD-FTV"], market: "JP", marketGate: true };
+  assertEquals(tick("Short frame vehicle", coaster, book).ids, ["gdb100"]);
+  assertEquals(tick("Long frame vehicle", coaster, book).ids, ["gdb110"]);
+  // The longest phrase wins: "super long frame" is never read as "long frame".
+  assertEquals(tick("Super long frame", coaster, book).ids, ["gdb120"]);
+  assertEquals(bookDetailNarrow("super long frame", coaster).matched, ["super long frame"]);
+  // Words no car carries change nothing.
+  assertEquals(bookDetailNarrow("with rear heater", coaster).matched, []);
+  // A phrase the cars carry, but no single car carries all of: no car, and the words are named.
+  assertEquals(bookDetailNarrow("short frame and long frame", coaster).cars, []);
+  assertEquals(bookDetailNarrow("short frame and long frame", coaster).missing !== null, true);
+});
