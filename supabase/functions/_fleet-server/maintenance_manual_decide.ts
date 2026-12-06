@@ -59,6 +59,8 @@ export const DECIDE_WALK_BOOKS = 3;
 export const DECIDE_WALK_PAUSE_MS = 4_000;
 /** The dry run walks the waiting rows in batches and stops starting a new batch after this long. */
 export const DRY_RUN_BUDGET_MS = 60_000;
+/** Values the dry run classifies per database call (each call must finish well inside the 30 s statement limit). */
+export const DRY_RUN_BATCH_ROWS = 40;
 /**
  * Step 4e: how many books one "Do the second reads" call takes, and how many pages it may pay for in that call.
  */
@@ -1119,7 +1121,10 @@ export async function dryRun(
 ): Promise<DryRunCounts> {
   // R5-09: 200 rows a batch, not 600. The newer-edition check costs about 20 ms per value + car it has to ask, so a
   // 600-row batch reached 25.8–27 s on live (limit 20 s). Smaller batches give the same counts, just in more calls.
-  const batch = Math.max(1, Math.min(opts.batch ?? 200, 2000));
+  // Claude go-live (5 Dec): Step D's second / third-read check made a value cost about 0.2 s on live (each value
+  // re-reads the printed words of every other value on its cars), so 200 rows took about 42 s and the database stopped
+  // the call at 30 s ("canceling statement due to statement timeout"). 40 rows take about 9 s.
+  const batch = Math.max(1, Math.min(opts.batch ?? DRY_RUN_BATCH_ROWS, 2000));
   const maxBatches = Math.max(1, opts.maxBatches ?? 40);
   const counts: DryRunCounts = {
     rows: 0,
