@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { runUnsurePass, type UnsureDeps, unsureMatch } from "./maintenance_manual_unsure.ts";
+import { CUT_GEARBOX, fullGearboxWords, runUnsurePass, type UnsureDeps, unsureMatch } from "./maintenance_manual_unsure.ts";
 import { decideValueText } from "./maintenance_manual_decide.ts";
 import { conditionRemark, specLabelFor } from "./maintenance_manual_item.ts";
 import { type ParsedSpecRow, specKeyFor } from "./maintenance_manual_specs_prompt.ts";
@@ -193,4 +193,31 @@ Deno.test("unsure pass: 'not found' saves nothing", async () => {
   const res = await runUnsurePass(deps(client, { readPage: async () => ({ specs: [] }) }), { defaultReader: "deepseek", deadline: far() });
   assertEquals(res.notFound, 2);
   assertEquals(calls.some((c) => c.name === "mm_second_read_save" || c.name === "mm_unsure_confirm"), false);
+});
+
+// Batch C4 (T/M): Pixis Van 2012 p.258 - the first reader wrote "T/M, without rear heater" for the page's M/T車 / A/T車.
+Deno.test("T/M: a cut-off gearbox word is spotted; the full words are not", () => {
+  for (const w of ["T/M, without rear heater", "T車", "T車, with rear heater", "T / M"]) {
+    assertEquals(CUT_GEARBOX.test(w), true, w);
+  }
+  for (const w of ["M/T, without rear heater", "A/T車", "AT/MT", "Automatic transmission", "Turbo", "M/T車"]) {
+    assertEquals(CUT_GEARBOX.test(w), false, w);
+  }
+});
+
+Deno.test("T/M: the second reader's line with the same figure gives the full gearbox words", () => {
+  const row = unsureRow("fluid", "coolant_capacity_l", "T/M, without rear heater", { value: "5.3", unit: "L" });
+  const page = [
+    line("fluid", "coolant_capacity_l", "M/T, without rear heater", { value: "5.3", unit: "L" }),
+    line("fluid", "coolant_capacity_l", "A/T, without rear heater", { value: "5.4", unit: "L" }),
+  ];
+  assertEquals(fullGearboxWords(page, row), "M/T, without rear heater");
+  // The second reader cut it off as well, or printed no gearbox: nothing is taken.
+  assertEquals(fullGearboxWords([line("fluid", "coolant_capacity_l", "T/M", { value: "5.3", unit: "L" })], row), null);
+  assertEquals(fullGearboxWords([line("fluid", "coolant_capacity_l", "Without rear heater", { value: "5.3", unit: "L" })], row), null);
+  // Two lines with the same figure and different gearboxes: the page does not say which, nothing is taken.
+  assertEquals(fullGearboxWords([
+    line("fluid", "coolant_capacity_l", "M/T", { value: "5.3", unit: "L" }),
+    line("fluid", "coolant_capacity_l", "A/T", { value: "5.3", unit: "L" }),
+  ], row), null);
 });

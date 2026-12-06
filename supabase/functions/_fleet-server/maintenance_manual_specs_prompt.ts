@@ -596,6 +596,8 @@ export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string
     "- A front differential and a rear differential are two parts: say which one the page means in applies_to",
     '  ("Front, 4WD" / "Rear, 4WD"). Brake fluid and clutch fluid are two parts too, and power-steering fluid is',
     "  neither the brake fluid nor the washer fluid.",
+    '- Write the gearbox whole, as the page means it: "A/T" for A/T車 / オートマチック車, "M/T" for M/T車 / マニュアル車.',
+    '  Never shorten it to "T/M" or "T車".',
     "- Copy the page's option words exactly as printed when they decide which cars a figure is for (\"with rear",
     '  heater", "cold-weather specification", "rear wiper", "with LSD"). Never drop them: a remark that keeps them',
     '  waits for a person instead of being put on every car. Use "rear heater" only when the page itself splits the',

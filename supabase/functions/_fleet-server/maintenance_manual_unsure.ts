@@ -15,6 +15,7 @@ import { ProviderBlockedError } from "./api_usage_logger.ts";
 import { manualPageReadCostUSD } from "./api_pricing.ts";
 import {
   classify,
+  decideValueText,
   type DecideDeps,
   manualOf,
   otherReader,
@@ -22,6 +23,7 @@ import {
   secondReadMatch,
 } from "./maintenance_manual_decide.ts";
 import { bulbPosition } from "./bulb_position.ts";
+import { specValueCore } from "./manual_placement.ts";
 import { conditionRemark, specLabelFor } from "./maintenance_manual_item.ts";
 import type { ManualReaderName } from "./maintenance_manual_settings.ts";
 import {
@@ -79,6 +81,35 @@ export function unsureMatch(
   return { verdict: "not_found", value: null, unit: null };
 }
 
+/**
+ * Batch C4 (T/M): the first reader sometimes cuts the book's gearbox word off - "T/M" or "T車" for the page's A/T車 /
+ * M/T車. The rule never guesses a gearbox from that. The page is read again, and the line of the SAME item with the SAME
+ * figure whose words name the gearbox in full gives this value its words. Keep in step with private.mm_cut_gearbox
+ * (SQL, migration 20261206180248).
+ */
+export const CUT_GEARBOX = /(?:^|[^A-Za-zＡ-Ｚａ-ｚ/／])T\s*[/／]\s*M(?![A-Za-z])|(?:^|[^AMＡＭ/／])T車/i;
+const FULL_GEARBOX = /\b(?:A\s*\/\s*T|M\s*\/\s*T|AT|MT|CVT|automatic|manual)\b|[AMＡＭ]\s*[/／]\s*T\s*車|オートマ|マニュアル/i;
+
+/** The second reader's words for this value when they name its gearbox in full and only one line fits; else null. */
+export function fullGearboxWords(
+  rows: ParsedSpecRow[],
+  row: { kind: string; spec_key: string; value_text: string },
+): string | null {
+  const core = specValueCore(row.kind, row.spec_key, { value: row.value_text });
+  if (!core) return null;
+  const words = new Set<string>();
+  for (const r of rows) {
+    if (r.kind !== row.kind) continue;
+    const key = r.kind === "bulb" ? (bulbPosition(r.key, r.appliesTo) ?? r.key) : specKeyFor(r.kind, r.key, r.appliesTo).key;
+    if (key !== row.spec_key) continue;
+    if (specValueCore(r.kind, row.spec_key, { value: decideValueText(r.kind, r.value) }) !== core) continue;
+    const w = String(r.appliesTo ?? "").trim();
+    if (!w || CUT_GEARBOX.test(w) || !FULL_GEARBOX.test(w)) continue;
+    words.add(w);
+  }
+  return words.size === 1 ? [...words][0] : null;
+}
+
 /** Pages read again per worker run: a few a minute, never a walk of the library. */
 export const UNSURE_PAGES_PER_RUN = 2;
 /** A page is only started with this much time left (one read plus the saves). */
@@ -95,6 +126,8 @@ export type UnsureResult = {
   disagreed: number;
   /** The second reader printed nothing that is clearly this item (nothing saved; not a disagreement). */
   notFound: number;
+  /** Batch C4 (T/M): values whose cut-off gearbox word the second reader printed in full. */
+  wordsFixed: number;
   skipped: number;
   pagesLeft: number;
   stopped: string | null;
@@ -111,7 +144,7 @@ export async function runUnsurePass(
   opts: { defaultReader: ManualReaderName; deadline: number; pages?: number; now?: () => number },
 ): Promise<UnsureResult> {
   const now = opts.now ?? (() => Date.now());
-  const result: UnsureResult = { pagesRead: 0, confirmed: 0, disagreed: 0, notFound: 0, skipped: 0, pagesLeft: 0, stopped: null };
+  const result: UnsureResult = { pagesRead: 0, confirmed: 0, disagreed: 0, notFound: 0, wordsFixed: 0, skipped: 0, pagesLeft: 0, stopped: null };
 
   const due = await rpc<Array<Record<string, unknown>>>(deps, "mm_unsure_pages", {
     p_limit: Math.max(1, Math.min(opts.pages ?? UNSURE_PAGES_PER_RUN, 10)),
@@ -184,6 +217,15 @@ export async function runUnsurePass(
         if (!row) {
           result.skipped += 1;
           continue;
+        }
+        // Batch C4 (T/M): the database takes these words only when this value's own words are cut off.
+        const words = fullGearboxWords(parsed.rows, row);
+        if (words) {
+          const fixed = await rpc<boolean>(deps, "mm_spec_words_fix", { p_spec_id: specId, p_reader: reader, p_applies_to: words });
+          if (fixed) {
+            result.wordsFixed += 1;
+            continue;
+          }
         }
         const match = unsureMatch(parsed.rows, row);
         if (match.verdict === "agree") {
