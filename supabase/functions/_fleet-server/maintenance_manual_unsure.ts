@@ -1,8 +1,9 @@
 /**
  * 6 Dec 2026 — "unsure" values settle themselves with a second read.
  *
- * A value the first reader marked "uncertain" waits, because under the owner's rule a page that may have been read
- * wrong is a real reason to wait. This pass reads that page again with the OTHER reader, a couple of pages a minute:
+ * A value the first reader found hard to read waits, because under the owner's rule a page that may have been read
+ * wrong is a real reason to wait. (6 Dec A5: `mm_unsure_pages` picks only those — "uncertain" values Roam could not
+ * place are not a reading doubt.) This pass reads that page again with the OTHER reader, a couple of pages a minute:
  *   - the second reader prints the same figure -> `mm_unsure_confirm` marks the value likely and asks for its book to be
  *     decided again (the worker's own rule then puts it live through its usual tests);
  *   - it prints a different figure or nothing   -> the answer is saved (`mm_second_read_save`) and the value keeps

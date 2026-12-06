@@ -43,6 +43,7 @@ import {
 import { runCarMatchQueue, retickDrafts } from "../_fleet-server/maintenance_manual_car_match.ts";
 import { readPageText } from "../_fleet-server/maintenance_manual_text.ts";
 import { runUnsurePass, type UnsureResult } from "../_fleet-server/maintenance_manual_unsure.ts";
+import { type ReplaceResult, runReplacePass } from "../_fleet-server/maintenance_manual_replace.ts";
 import {
   PageNotSavedError,
   runVersionPagePass,
@@ -143,6 +144,22 @@ Deno.serve(async (req) => {
     } catch (err) {
       console.error("[maintenance-manual-worker] car match failed", err);
       cars = { error: err instanceof Error ? err.message : String(err) };
+    }
+
+    // 6 Dec Batch A (A4): place a couple of listed books' WAITING values again with today's rules (draft rows only,
+    // no page read, no model call). Its own try and its own 15 s, so it never starves the readers or the decide step.
+    let replace: ReplaceResult | { error: string } | null = null;
+    if (settings.auto_approve) {
+      try {
+        replace = await runReplacePass(
+          { supabase, retick: (book) => retickDrafts(supabase, book) },
+          { deadline: Math.min(Date.now() + 15_000, startedAt + 115_000) },
+        );
+        if (replace.books || replace.failed) console.log("[maintenance-manual-worker] replace " + JSON.stringify(replace));
+      } catch (err) {
+        console.error("[maintenance-manual-worker] replace failed", err);
+        replace = { error: err instanceof Error ? err.message : String(err) };
+      }
     }
 
     // (5 Dec live check: a book with no text layer reads the first pages of its specs section; see #34.)
@@ -318,7 +335,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    return json({ success: true, reader: settings.manual_reader, ...result, cars, versions, decide, selfDecide, unsure });
+    return json({ success: true, reader: settings.manual_reader, ...result, cars, replace, versions, decide, selfDecide, unsure });
   } catch (err) {
     console.error("[maintenance-manual-worker] run failed", err);
     return json({ error: err instanceof Error ? err.message : String(err) }, 500);
