@@ -40,6 +40,7 @@ import {
 } from "./maintenance_manual_specs_prompt.ts";
 import { MANUAL_BUCKET, manualPagePdfKey } from "./maintenance_manual_storage.ts";
 import { readPageText } from "./maintenance_manual_text.ts";
+import { withBeamsFromBulbs } from "./bulb_position.ts";
 
 /** The R2 surface the worker uses (R2Client satisfies it; tests pass a fake). */
 export type ManualObjectStore = {
@@ -756,7 +757,8 @@ async function processPage(
         }));
       }
       const specRows = buildSpecDraftRows({
-        parsed: parsed.rows,
+        // Batch C4: a page that prints an H11 and an HB3 for one headlamp prints its low and its high beam.
+        parsed: withBeamsFromBulbs(parsed.rows),
         // R8-05b: the page these rows were read from. With the book's own page → engine-size map (`仕様：13G` prints
         // 1,317) a page's figure is ticked on that engine's car only, tyres and bulbs included.
         evidencePage: page.page_no,

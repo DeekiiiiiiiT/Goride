@@ -753,6 +753,11 @@ function rowValueText(row: { value: unknown }): string {
  * `frozen` rows are the owner's own ticks (`confidence = confirmed`): they are counted (they are part of the book) but
  * never changed.
  */
+/** Batch C4: the note on an oil line that names only the brand, when the book prints the grade beside it. */
+export const BRAND_ONLY_OIL_NOTE = "This line names the oil brand only; the grade the book prints beside it is the car's figure.";
+/** Batch C4: the note on a row that names no figure, when another row of the book gives it. */
+export const EMPTY_FIGURE_NOTE = "This line names no figure; the same line beside it gives the car's figure.";
+
 export function resolveDraftClashes(rows: DraftRow[], frozen?: Set<DraftRow>, versions?: PlaceCar[]): void {
   type Entry = { row: DraftRow; key: string; core: string; label: string };
   const entries: Entry[] = rows.map((row) => {
@@ -797,6 +802,34 @@ export function resolveDraftClashes(rows: DraftRow[], frozen?: Set<DraftRow>, ve
   for (const [id, list] of claims) {
     if (list.length < 2) continue;
     const car = id.split("\u0000")[2];
+    // Batch C4: an oil line that names only the brand ("Toyota Genuine Castle Motor Oil") prints no grade, so it is not
+    // a second grade for the car. When the book prints a grade beside it, the grade is the figure and the brand line
+    // gives up this car (it stays in the book as evidence) — never a question to the owner.
+    // Batch C4: a row that names no figure at all (a bulb row with no bulb, a blank value) is the same line read twice
+    // without its figure: when another row gives the figure, the empty one gives up this car. Never a question.
+    if (list.some((e) => e.core === "") && list.some((e) => e.core !== "")) {
+      for (const e of list) {
+        if (e.core !== "" || frozen?.has(e.row)) continue;
+        addNote(e.row, e.key === "engine_oil_grade" ? BRAND_ONLY_OIL_NOTE : EMPTY_FIGURE_NOTE);
+        const set = lost.get(e.row) ?? new Set<string>();
+        set.add(car);
+        lost.set(e.row, set);
+      }
+      list.splice(0, list.length, ...list.filter((e) => e.core !== ""));
+      if (list.length < 2) continue;
+    }
+    const isGrade = (e: Entry) => /^\d{1,2}w-\d{1,2}$/.test(e.core);
+    if (list.some((e) => e.key === "engine_oil_grade" && isGrade(e)) && list.some((e) => e.key === "engine_oil_grade" && !isGrade(e))) {
+      for (const e of list) {
+        if (isGrade(e) || frozen?.has(e.row)) continue;
+        addNote(e.row, BRAND_ONLY_OIL_NOTE);
+        const set = lost.get(e.row) ?? new Set<string>();
+        set.add(car);
+        lost.set(e.row, set);
+      }
+      list.splice(0, list.length, ...list.filter(isGrade));
+      if (list.length < 2) continue;
+    }
     const cores = [...new Set(list.map((e) => e.core))];
     if (cores.length < 2) {
       // S3: one value written two ways. Keep the longer wording as a note on the shorter row, so nothing the book

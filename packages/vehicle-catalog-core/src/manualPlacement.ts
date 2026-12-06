@@ -1123,8 +1123,8 @@ export function specValueCore(kind: string, key: string, value: unknown): string
   if (!text) return "";
   // A number is its value: 4.6 and 4.60 are one figure.
   if (/^\d+(?:\.\d+)?$/.test(text)) return String(Number(text));
-  // A viscosity grade is the grade, whatever the brand printed beside it.
-  const grade = /\b(\d{1,2})\s*w\s*-\s*(\d{2})\b/.exec(text);
+  // A viscosity grade is the grade, whatever the brand printed beside it. Batch C4: "0W-8" has a one-digit second number.
+  const grade = /\b(\d{1,2})\s*w\s*-\s*(\d{1,2})\b/.exec(text);
   if (grade) return `${grade[1]}w-${grade[2]}`;
   // A fuel is its own words: "Regular unleaded gasoline" is "Regular unleaded".
   const FUEL_CORE: Array<[RegExp, string]> = [
