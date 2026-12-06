@@ -90,6 +90,35 @@ itself, including its second reads.
 
 ## 2. Still to deploy / check (do these first in a new chat)
 
+**Batch C "the book is the law" (6 Dec): code done + tested in Goride-vfix (commits 83e24da3e … be5c8587c, branch
+fix/version-pass-no-whole-book, local only). NOT live yet.** Plan: `C:/Users/deeki/.claude/plans/nested-questing-sloth-of-57b3b547-8cf4-4b94-9254-5630dfef2d80.md`.
+Starting point: 483 values (205 tables, 144 books) waited for the owner; Coaster GDB120 (super long) carried short/long
+frame coolant options.
+- **C1** model-code page read in full: body / grade columns, FR → 2WD, rows kept apart by body; a page with no saved copy
+  never stamps "0 rows" (the book stays "not read"); 6 pages after the evidence page are read when the evidence page is
+  empty. New `vehicle_catalog.book_details text[]` (+ manual id, page) written by `mm_book_details_write`, which also fills
+  blank drive / gearbox / engine code (never `*_source = 'owner'`). Placement narrows by the book's words
+  (`bookDetailNarrow`: most matching phrases wins; phrases every car carries tell nothing). Migration
+  `20261206171240_mm_book_details_on_cars.sql`. Backfill script `scripts/manuals-save-version-pages.ts --save` cuts the
+  1,741 missing one-page copies (473 books) to R2 — run from Claude's machine on 6 Dec.
+- **C2** wrong figures off: the car-match pass removes an ACTIVE figure whose words name another frame of the same book
+  (`mm_book_words_wrong_car_remove` → `private.mm_wrong_car_remove_book`, undoable). Migration `20261206172454`.
+- **C3** two option words on one figure = one `printed_option` labelled with the book's words, never `?a+b`
+  (migration `20261206172950`). **C3b**: "without … / except …" remarks are the book's own figure on every car the rest
+  of the remark places, never a wait (TS only; SQL already reads them as the plain figure).
+- **C4** reading slips: oil grade `0W-8` (one-digit) read as a grade (migration `20261206173415`); a brand-only oil line
+  or a line with no figure gives up the car to the line with one; headlamp H11/HB4/9006/H7 = low, HB3/9005/H9 = high when
+  the page has both.
+- **C5** "Choose the right figure" shows a clash only when the book prints two DIFFERENT figures under the SAME words;
+  "Choose the cars." rows still show. Server only (the card shows what the server sends).
+- **Tests:** Deno manuals 519/519, vehicle-catalog-core 221/221, migration validator.
+- **Go-live order:** owner pastes `docs/manuals_batch_c1_LIVE_apply.sql`, `_c2_`, `_c3_`, `_c4_` → Claude deploys
+  `maintenance-manual-worker` and `fleet-ops` from Goride-vfix → owner pastes `docs/manuals_batch_c1_reset_LIVE_apply.sql`
+  and `docs/manuals_batch_c3b_LIVE_apply.sql` (re-place queues). Optional check: `supabase/tests/mm_batch_c_CHECK.sql`
+  (rolls back).
+- **Not done:** "T/M" rows to the second-read list (C4 sub-item). Done check after go-live: recount the waiting set;
+  Coaster GDB120 coolant only super-long figures, GDB100 only short; HiAce 2020 standard + wide both labelled.
+
 **B4 "Choose the right figure" (6 Dec): server + SQL LIVE and tested on real books (save + undo, Coaster 2026 / HiAce Van 2020 / Prado 2019, all put back). Screens wait for main.**
 - Server: `GET /maintenance-manuals/:id/tables-to-decide`, `POST /maintenance-manuals/:id/tables/decide`, `POST /maintenance-manuals/table-decisions/:id/undo` (`_fleet-server/maintenance_manual_tables.ts` + routes). fleet-ops deployed from Goride-vfix; the read works live.
 - SQL: `supabase/migrations/20261206153920_mm_table_decide.sql` (table `private.mm_table_decision`, `mm_table_decide`, `mm_table_decide_undo`). **Owner pastes `docs/mm_b4_LIVE_apply.sql`** — saving a table fails until then.
