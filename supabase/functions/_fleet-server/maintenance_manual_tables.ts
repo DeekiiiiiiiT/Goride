@@ -292,15 +292,27 @@ export function bookTables(rows: TableSpecRow[], versions: SpecVersion[]): BookT
     const [kind, ...rest] = id.split(":");
     const key = rest.join(":");
     const held = rows.filter((r) => r.status === "active" && r.kind === kind && tableKeyOf(r) === key && (r.version_ids ?? []).length);
-    const sorted = [...list].sort((a, b) => (Number(a.evidence_page ?? 0) - Number(b.evidence_page ?? 0)) || a.id.localeCompare(b.id));
+    const all = [...list].sort((a, b) => (Number(a.evidence_page ?? 0) - Number(b.evidence_page ?? 0)) || a.id.localeCompare(b.id));
+    // Batch C5: the book is the law, so a clash is only a reading doubt when the book prints two DIFFERENT figures under
+    // the SAME words (waiting or already on cars). Figures the book tells apart by its words are placed by Roam (the
+    // re-place pass), never put to a person. A "Choose the cars." row stays: no rule can tie it to a car.
+    const heldFigures = held.map((r) => toFigure(r, key, versions));
+    const waitingFigures = all.map((r) => toFigure(r, key, versions));
+    const pool = [...waitingFigures, ...heldFigures];
+    const sorted = all.filter((r, i) => {
+      if (!String(r.draft_note ?? "").includes(CLASH_WORDS)) return true;
+      const f = waitingFigures[i];
+      return pool.some((o) => o.id !== f.id && o.label_key === f.label_key && o.core !== f.core);
+    });
+    if (!sorted.length) continue;
     tables.push({
       id,
       kind,
       key,
       pages: [...new Set(sorted.map((r) => Number(r.evidence_page)).filter((p) => Number.isInteger(p) && p > 0))],
       clash: sorted.some((r) => String(r.draft_note ?? "").includes(CLASH_WORDS)),
-      figures: sorted.map((r) => toFigure(r, key, versions)),
-      held: held.map((r) => toFigure(r, key, versions)),
+      figures: sorted.map((r) => waitingFigures[all.indexOf(r)]),
+      held: heldFigures,
     });
   }
   tables.sort((a, b) => (a.pages[0] ?? 0) - (b.pages[0] ?? 0) || a.id.localeCompare(b.id));

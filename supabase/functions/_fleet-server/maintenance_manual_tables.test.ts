@@ -61,8 +61,8 @@ Deno.test("B4: only waiting rows with a clash or choose-the-cars note make a tab
 
 Deno.test("B4: one item of the book is one table across its pages; approved figures count as held", () => {
   const rows = [
-    row("a", "17.5", "Diesel, without power heater"),
-    row("b", "22", "Diesel, with power heater", { evidence_page: 216 }),
+    row("a", "17.5", "Diesel"),
+    row("b", "22", "Diesel", { evidence_page: 216 }),
     row("held", "18", null, { status: "active", version_ids: ["c3"], confidence: "confirmed", draft_note: null }),
     row("oil", "5.5", null, { key: "engine_oil_capacity_l" }),
   ];
@@ -72,10 +72,27 @@ Deno.test("B4: one item of the book is one table across its pages; approved figu
   assertEquals(coolant.pages, [215, 216]);
   assertEquals(coolant.held.map((f) => f.id), ["held"]);
   assertEquals(coolant.figures[0].value_text, "17.5 L");
-  assertEquals(coolant.figures[0].words, "Diesel, without power heater");
-  assertEquals(answer.tables.length, 2);
+  assertEquals(coolant.figures[0].words, "Diesel");
+  // Batch C5: a lone clash figure with nothing to doubt against is left to the re-place pass, never a table.
+  assertEquals(answer.tables.length, 1);
   assertEquals(answer.on_cars, 1);
   assertEquals(Object.keys(coolant.figures[0].condition_by_car).sort(), ["c1", "c2", "c3"]);
+});
+
+Deno.test("Batch C5: figures the book tells apart by its words are never a table; same words, two figures are", () => {
+  const told = bookTables([
+    row("a", "17.5", "Diesel, without power heater"),
+    row("b", "22", "Diesel, with power heater"),
+  ], CARS);
+  assertEquals(told.tables.length, 0);
+  const doubt = bookTables([row("a", "17.5", "Diesel"), row("b", "22", "Diesel")], CARS);
+  assertEquals(doubt.tables.length, 1);
+  assertEquals(doubt.tables[0].figures.map((f) => f.id), ["a", "b"]);
+  // The same figure written twice is not a doubt either.
+  assertEquals(bookTables([row("a", "17.5", "Diesel"), row("b", "17.50", "Diesel")], CARS).tables.length, 0);
+  // A row no rule can tie to a car still shows.
+  const cars = bookTables([row("a", "17.5", "Rear", { draft_note: "Roam cannot tell which cars that is. Choose the cars." })], CARS);
+  assertEquals(cars.tables.length, 1);
 });
 
 Deno.test("B4: two figures with no words on one car are refused (the worker's own clash rule)", () => {
@@ -109,7 +126,8 @@ Deno.test("B4: a figure on a car that already holds another figure of the book i
 });
 
 Deno.test("B4: the same value written twice on one car is not a clash", () => {
-  const rows = [row("a", "2.9", null), row("b", "2.90", null)];
+  // A third, different figure makes the table (Batch C5: the same value twice alone is no doubt).
+  const rows = [row("a", "2.9", null), row("b", "2.90", null), row("c", "3.4", null)];
   const table = bookTables(rows, CARS).tables[0];
   assertEquals(tableProblems(rows, table, [
     { figure_id: "a", car_ids: ["c1"] },
