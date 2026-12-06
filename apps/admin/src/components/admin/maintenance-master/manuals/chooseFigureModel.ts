@@ -24,10 +24,55 @@ export function toneOf(index: number) {
   return FIGURE_TONES[index % FIGURE_TONES.length];
 }
 
+/** How a table opens: each figure starts with the cars Roam could tell from its words (the person checks them). */
 export function emptyPicks(table: DecideTable): Picks {
   const out: Picks = {};
-  for (const f of table.figures) out[f.id] = { cars: [], aside: false };
+  for (const f of table.figures) out[f.id] = { cars: [...(f.suggested ?? [])], aside: false };
   return out;
+}
+
+/** Every phrase Roam cannot check, once each, in the order the figures print them. */
+export function lookUpWords(table: Pick<DecideTable, "figures">): string[] {
+  const seen = new Map<string, string>();
+  for (const f of table.figures) {
+    for (const w of f.unchecked ?? []) {
+      const k = w.toLowerCase();
+      if (!seen.has(k)) seen.set(k, w);
+    }
+  }
+  return [...seen.values()];
+}
+
+/** The page's own instructions, in order, for this table. */
+export function guideSteps(table: DecideTable, cars: TableCar[]): string[] {
+  const item = tableItemName(table).toLowerCase();
+  const n = table.figures.length;
+  const ticked = table.figures.filter((f) => (f.suggested ?? []).length).length;
+  const look = lookUpWords(table);
+  const code = cars[0]?.name.split(" · ").pop() ?? "";
+  const steps = [
+    n === 1
+      ? `The book prints one ${item} figure here. Say which of your cars it is for.`
+      : `The book prints ${n} different ${item} figures here. Each is for a different kind of car — the words under each figure say which.`,
+  ];
+  if (ticked) {
+    steps.push(
+      ticked === n
+        ? "Roam already ticked the cars it could tell from the words (fuel, drive, gearbox, model or engine code). Check each one against the page."
+        : `Roam ticked the cars for ${ticked} of the ${n} figures from their words (fuel, drive, gearbox, model or engine code). Check those, then do the rest.`,
+    );
+  }
+  if (look.length) {
+    const shown = look.slice(0, 5).map((w) => `“${w}”`).join(", ");
+    const more = look.length > 5 ? " and more" : "";
+    const example = code ? ` (for example “Toyota ${code} ${look[0].toLowerCase()}”)` : "";
+    steps.push(
+      `Your cars don't record ${shown}${more}. Find out which of your cars have them — search the web for the model code${example}, or look at the car — then tick each figure's cars.`,
+    );
+  }
+  steps.push("A figure for a kind of car you don't have: press “Not for our cars”. A car can take two figures when their words differ — it keeps both as choices.");
+  steps.push("When every figure is done, press “Use these”. You can undo it straight after. Can't find out yet? Press “Set this table aside” — the figures stay in the book, and you can undo it.");
+  return steps;
 }
 
 /** The item in the owner's words ("Coolant amount"). */

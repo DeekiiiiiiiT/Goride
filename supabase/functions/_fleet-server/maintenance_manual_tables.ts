@@ -65,6 +65,12 @@ export type TableFigure = {
   cars: string[];
   /** Per car of the book: the condition that car would store this figure under ("" = its base figure). */
   condition_by_car: Record<string, string>;
+  /** The cars whose recorded details (fuel, drive, gearbox, model or engine code) the figure's words name — Roam's own
+   *  tick, which the person checks. Empty when the words name nothing the cars record. */
+  suggested: string[];
+  /** The phrases of the words Roam cannot check against the cars ("Short frame vehicle", "without heater"): what the
+   *  person looks up. */
+  unchecked: string[];
 };
 
 export type DecideTable = {
@@ -149,6 +155,68 @@ function yearsText(car: SpecVersion): string {
   return car.yearTo === car.yearFrom ? String(car.yearFrom) : `${car.yearFrom}–${car.yearTo}`;
 }
 
+const FACT_WORDS: Array<{ group: "fuel" | "drive" | "gearbox"; value: string; re: RegExp }> = [
+  { group: "fuel", value: "Diesel", re: /diesel|ディーゼル|軽油/i },
+  { group: "fuel", value: "Petrol", re: /gasoline|petrol|ガソリン/i },
+  { group: "fuel", value: "Hybrid", re: /hybrid|ハイブリッド/i },
+  { group: "fuel", value: "LPG", re: /\blpg\b/i },
+  { group: "drive", value: "4WD", re: /\b(4wd|awd|4x4)\b|four[- ]wheel drive/i },
+  { group: "drive", value: "2WD", re: /\b(2wd|ff|fr|2x4)\b|two[- ]wheel drive/i },
+  { group: "gearbox", value: "Manual", re: /\bmanual\b|\bm\/t\b|\b\d?mt\b/i },
+  { group: "gearbox", value: "Automatic", re: /\bautomatic\b|\ba\/t\b|\b\d+at\b|\b(e-?)?cvt\b/i },
+];
+
+const compact = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+const codesOf = (car: SpecVersion) =>
+  [car.modelCode, car.engineCode].map((c) => compact(String(c ?? ""))).filter((c) => c.length >= 3);
+const tokensOf = (text: string) => new Set(text.split(/[\s,;:()（）、・/]+/).map(compact).filter((t) => t.length >= 3));
+
+/**
+ * The parts of a figure's printed words Roam cannot check against the cars (frame length, heater, body width …): the
+ * comma-separated phrases that name no fuel, drive, gearbox or model/engine code the book's cars carry. These are what
+ * the person looks up.
+ */
+export function uncheckedWords(words: string | null, versions: SpecVersion[]): string[] {
+  const text = String(words ?? "").trim();
+  if (!text) return [];
+  const codes = new Set(versions.flatMap(codesOf));
+  return text
+    .split(/[,;、]+/)
+    .map((part) => part.trim())
+    .filter((part) => part && !FACT_WORDS.some((f) => f.re.test(part)) && ![...tokensOf(part)].some((t) => codes.has(t)));
+}
+
+/**
+ * The cars a figure's printed words name, from what the catalogue records about each car. Every kind of detail the
+ * words name must match (words "Diesel, 4WD" → diesel 4WD cars only); a car the catalogue says nothing about for that
+ * detail is not ticked. Words naming nothing the cars record (frame length, heater) give no cars.
+ */
+export function suggestCars(words: string | null, versions: SpecVersion[]): string[] {
+  const text = String(words ?? "").trim();
+  if (!text || !versions.length) return [];
+  const named = new Map<string, Set<string>>();
+  for (const f of FACT_WORDS) {
+    if (!f.re.test(text)) continue;
+    const set = named.get(f.group) ?? new Set<string>();
+    set.add(f.value);
+    named.set(f.group, set);
+  }
+  const tokens = tokensOf(text);
+  const namedCodes = new Set(versions.flatMap(codesOf).filter((c) => tokens.has(c)));
+  if (!named.size && !namedCodes.size) return [];
+  return versions
+    .filter((car) => {
+      const facts: Record<string, string | null> = { fuel: fuelWord(car), drive: driveWord(car), gearbox: gearboxWord(car) };
+      for (const [group, values] of named) {
+        const have = facts[group];
+        if (!have || !values.has(have)) return false;
+      }
+      if (namedCodes.size && !codesOf(car).some((c) => namedCodes.has(c))) return false;
+      return true;
+    })
+    .map((car) => car.id);
+}
+
 /** A car chip: its fuel and model code, then whatever else tells it apart from the book's other cars. */
 export function tableCars(versions: SpecVersion[]): TableCar[] {
   const cars = versions.map((car) => {
@@ -197,6 +265,8 @@ function toFigure(row: TableSpecRow, key: string, versions: SpecVersion[]): Tabl
     core: specValueCore(row.kind, key, row.value),
     cars: [...(row.version_ids ?? [])],
     condition_by_car,
+    suggested: suggestCars(words || null, versions),
+    unchecked: uncheckedWords(words || null, versions),
   };
 }
 

@@ -129,3 +129,20 @@ Deno.test("B4: a save names every figure once, with cars the book covers", () =>
   assert(tableRequestProblem(table, cars, [{ figure_id: "a", car_ids: [] }], ["b"]));
   assert(tableRequestProblem(table, cars, [], ["a", "b", "x"]));
 });
+
+Deno.test("Roam ticks the cars the words name, and lists the words it cannot check", async () => {
+  const { suggestCars, uncheckedWords } = await import("./maintenance_manual_tables.ts");
+  const cars = [
+    { id: "d1", fuelType: "Diesel", modelCode: "GDJ150W", engineCode: "1GD-FTV", drivetrain: "4WD", transmission: "6AT" },
+    { id: "p1", fuelType: "Petrol", modelCode: "TRJ150W", engineCode: "2TR-FE", drivetrain: "4WD", transmission: "6AT" },
+    { id: "d2", fuelType: "Diesel", modelCode: "KDH206V", engineCode: "1KD-FTV", drivetrain: "2WD", transmission: "5MT" },
+  ] as never[];
+  assertEquals(suggestCars("Diesel", cars), ["d1", "d2"]);
+  assertEquals(suggestCars("Diesel, 4WD", cars), ["d1"]);
+  assertEquals(suggestCars("1KD-FTV", cars), ["d2"]);
+  assertEquals(suggestCars("Short frame vehicle, without heater", cars), []);
+  assertEquals(suggestCars(null, cars), []);
+  assertEquals(uncheckedWords("Diesel, cold-weather specification, with power heater", cars), ["cold-weather specification", "with power heater"]);
+  assertEquals(uncheckedWords("2TR-FE, without rear heater", cars), ["without rear heater"]);
+  assertEquals(uncheckedWords("Diesel", cars), []);
+});

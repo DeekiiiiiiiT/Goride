@@ -21,6 +21,7 @@ import {
   conflictLine,
   decideBody,
   emptyPicks,
+  guideSteps,
   figureConflicts,
   figureStatus,
   pagesText,
@@ -111,10 +112,52 @@ function CarChip({ car, picked, index, onToggle, disabled }: { car: TableCar; pi
 }
 
 function Words({ figure }: { figure: TableFigure }) {
-  return figure.words ? (
-    <p className={`rounded-[12px] bg-[#f6f4ff] px-4 py-2 text-[15px] italic ${INKC}`}>&ldquo;{figure.words}&rdquo;</p>
-  ) : (
-    <p className="rounded-[12px] bg-[#f1f5f9] px-4 py-2 text-[15px] italic text-[#475569]">The book prints no words for this figure</p>
+  const ticked = figure.suggested?.length ?? 0;
+  const look = figure.unchecked ?? [];
+  return (
+    <div className="flex flex-col gap-2">
+      {figure.words ? (
+        <p className={`rounded-[12px] bg-[#f6f4ff] px-4 py-2 text-[15px] italic ${INKC}`}>&ldquo;{figure.words}&rdquo;</p>
+      ) : (
+        <p className="rounded-[12px] bg-[#f1f5f9] px-4 py-2 text-[15px] italic text-[#475569]">The book prints no words for this figure</p>
+      )}
+      {ticked ? (
+        <p className="flex items-start gap-2 text-[14px] text-[#047857]" data-testid={`mlib-figure-ticked-${figure.id}`}>
+          <LIcon name="auto_awesome" className="text-[18px]" />
+          {`Roam ticked ${ticked} car${ticked === 1 ? "" : "s"} from these words. Check ${ticked === 1 ? "it" : "them"}.`}
+        </p>
+      ) : null}
+      {look.length ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-[12px] bg-[#fff7e6] px-4 py-2 text-[14px] text-[#92400e]" data-testid={`mlib-figure-lookup-${figure.id}`}>
+          <LIcon name="travel_explore" className="text-[18px]" />
+          <span className="font-semibold">Find out which cars have:</span>
+          {look.map((w) => (
+            <span key={w} className="rounded-full bg-[#ffffff] px-3 py-1 font-semibold">
+              {w}
+            </span>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function HowToFinish({ steps }: { steps: string[] }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-[20px] border border-[#c4b5fd] bg-[#f6f4ff] p-6" data-testid="mlib-choose-figure-guide">
+      <h3 className={`${HEAD} flex items-center gap-2 text-[18px] font-bold ${INKC}`}>
+        <LIcon name="lightbulb" className="text-[22px] text-[#6d4aff]" />
+        How to finish this table
+      </h3>
+      <ol className="flex flex-col gap-2">
+        {steps.map((step, i) => (
+          <li key={step} className={`flex items-start gap-3 text-[15px] ${INKC}`}>
+            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#6d4aff] text-[13px] font-bold text-white">{i + 1}</span>
+            <span>{step}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -379,6 +422,7 @@ function TablePanel(props: {
         </div>
 
         <div className="flex flex-col gap-6 lg:col-span-7">
+          <HowToFinish steps={guideSteps(table, cars)} />
           <p className={`text-[15px] font-semibold ${SOFTC}`}>
             {total} figure{total === 1 ? "" : "s"} · {cars.length} car version{cars.length === 1 ? "" : "s"} · give each figure its cars
           </p>

@@ -184,6 +184,28 @@ describe("ChooseFigurePage", () => {
     expect(screen.queryByTestId("mlib-figure-1-conflict")).toBeNull();
   });
 
+  it("the page says what to do: Roam's ticks start checked, and the words to look up are named", async () => {
+    const guided: DecideTable = {
+      ...oil,
+      id: "fluid:engine_oil_grade",
+      key: "engine_oil_grade",
+      figures: [
+        { ...fig("g1", "0W-30", "Diesel"), suggested: ["c1", "c2"], unchecked: [] },
+        { ...fig("g2", "5W-30", "Short frame vehicle, without heater"), suggested: [], unchecked: ["Short frame vehicle", "without heater"] },
+      ],
+    };
+    vi.mocked(api.getBookTables).mockResolvedValue({ ...answer, tables: [guided] });
+    open(guided.id);
+    const guide = await screen.findByTestId("mlib-choose-figure-guide", undefined, { timeout: 5000 });
+    expect(guide.textContent).toContain("How to finish this table");
+    expect(guide.textContent).toContain("Roam ticked the cars for 1 of the 2 figures");
+    expect(guide.textContent).toContain("Your cars don't record “Short frame vehicle”, “without heater”");
+    expect(guide.textContent).toContain("Use these");
+    expect(screen.getByTestId("mlib-figure-ticked-g1").textContent).toContain("Roam ticked 2 cars from these words. Check them.");
+    expect(screen.getByTestId("mlib-figure-lookup-g2").textContent).toContain("Short frame vehicle");
+    expect(within(screen.getByTestId("mlib-figure-0")).getByText("2 cars")).toBeTruthy();
+  });
+
   it("screen 5: undo puts the table back to deciding", async () => {
     vi.mocked(api.decideTable).mockResolvedValue({ decision_id: "d-2", run_id: "r-2", figures: [], set_aside: 2, decided_at: "" });
     vi.mocked(api.undoTableDecision).mockResolvedValue({ rows_returned: 2, values_restored: 0 });

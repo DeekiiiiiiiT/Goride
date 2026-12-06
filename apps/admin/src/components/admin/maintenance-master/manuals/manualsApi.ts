@@ -1285,6 +1285,10 @@ export type TableFigure = {
   core: string;
   cars: string[];
   condition_by_car: Record<string, string>;
+  /** The cars Roam ticked because the words name their fuel, drive, gearbox or model/engine code. */
+  suggested?: string[];
+  /** The phrases of the words Roam cannot check against the cars: what the person looks up. */
+  unchecked?: string[];
 };
 
 export type DecideTable = {
