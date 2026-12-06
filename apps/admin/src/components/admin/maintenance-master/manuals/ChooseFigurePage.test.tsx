@@ -131,7 +131,7 @@ describe("ChooseFigurePage", () => {
       run_id: "r-1",
       figures: [
         { row_id: "f1", cars: ["c1", "c2"], written: 2, refused: [] },
-        { row_id: "f2", cars: ["c1", "c2"], written: 2, refused: [] },
+        { row_id: "f2", cars: ["c1", "c2"], written: 1, refused: [{ car_id: "c2", reason: "a newer edition already gives this figure for that car: Coaster 2016" }] },
       ],
       set_aside: 1,
       decided_at: "2026-12-06T14:41:00Z",
@@ -158,7 +158,11 @@ describe("ChooseFigurePage", () => {
       ],
       set_aside: ["f3"],
     });
-    expect(screen.getAllByText("On 2 cars")).toHaveLength(2);
+    expect(screen.getAllByText("On 2 cars")).toHaveLength(1);
+    expect(screen.getByText("On 1 car")).toBeTruthy();
+    expect(screen.getByTestId("mlib-choose-figure-saved").textContent).toContain(
+      "1 car was left out: a newer edition already gives this figure for that car: Coaster 2016.",
+    );
     expect(screen.getByText("Not for our cars")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Next table: .* →/ })).toBeTruthy();
   });

@@ -583,11 +583,19 @@ function SavedView({
   const item = tableItemName(table);
   const written = new Map(answer.figures.map((f) => [f.row_id, f]));
   const allAside = table.figures.every((f) => picks[f.id]?.aside);
-  const refused = answer.figures.reduce((n, f) => n + (f.refused?.length ?? 0), 0);
+  // Cars the database would not write, grouped by its own reason (newer edition, another car's figure, …).
+  const refusedByReason = new Map<string, number>();
+  for (const f of answer.figures) {
+    for (const r of f.refused ?? []) refusedByReason.set(r.reason, (refusedByReason.get(r.reason) ?? 0) + 1);
+  }
+  const refusedLines = [...refusedByReason].map(([reason, n]) => {
+    const why = reason.replace(/[.\s]+$/, "");
+    return `${n} car${n === 1 ? " was" : "s were"} left out: ${why}.`;
+  });
   const when = at.toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
   const line = [
     summaryLine(table, picks, cars),
-    refused ? `${refused} car${refused === 1 ? " was" : "s were"} left out because a newer edition already decides ${refused === 1 ? "it" : "them"}.` : "",
+    ...refusedLines,
     `Saved ${when}.`,
   ]
     .filter(Boolean)

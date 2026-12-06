@@ -3359,7 +3359,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
     if (manualError) throw manualError;
     if (!manual) return null;
     const row = manual as Record<string, unknown>;
-    const [{ versions }, specs] = await Promise.all([
+    const [{ versions: placed }, specs] = await Promise.all([
       placeCarsAndYears(supabase, row),
       supabase
         .from("maintenance_manual_spec_row")
@@ -3368,6 +3368,12 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         .in("status", ["draft", "active"]),
     ]);
     if (specs.error) throw specs.error;
+    // Offer only the cars the writer accepts for this book (its printed 型式 codes, families, years, powertrain), so a
+    // person is never shown a car the save would then refuse.
+    const covers = await Promise.all(
+      placed.map((v) => supabase.rpc("mm_manual_covers_car", { p_manual_id: id, p_car_id: v.id })),
+    );
+    const versions = placed.filter((_, i) => !covers[i].error && covers[i].data == null);
     const rows = ((specs.data ?? []) as Array<Record<string, unknown>>).map((r) => ({
       id: String(r.id),
       evidence_page: r.evidence_page == null ? null : Number(r.evidence_page),
