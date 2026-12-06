@@ -519,18 +519,12 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
     }
   };
 
-  // Once, when the panel can be used: read the switch, then count what the rule would approve today.
+  // Once, when the panel can be used: read the switch only. 6 Dec: the full count is NEVER started by opening the page
+  // (it ran on every open and helped freeze the live database at 00:12 UTC). The health card shows the last saved
+  // count; the "Count again" button still counts on purpose.
   useEffect(() => {
     if (!canApprove) return;
-    let live = true;
-    void (async () => {
-      const on = await refreshDecide();
-      if (!live || on == null) return;
-      await countDryRun();
-    })();
-    return () => {
-      live = false;
-    };
+    void refreshDecide();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canApprove, token]);
 

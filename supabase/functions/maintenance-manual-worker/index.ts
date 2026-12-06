@@ -42,6 +42,7 @@ import {
 } from "../_fleet-server/maintenance_manual_worker.ts";
 import { runCarMatchQueue, retickDrafts } from "../_fleet-server/maintenance_manual_car_match.ts";
 import { readPageText } from "../_fleet-server/maintenance_manual_text.ts";
+import { runUnsurePass, type UnsureResult } from "../_fleet-server/maintenance_manual_unsure.ts";
 import {
   PageNotSavedError,
   runVersionPagePass,
@@ -281,7 +282,43 @@ Deno.serve(async (req) => {
       }
     }
 
-    return json({ success: true, reader: settings.manual_reader, ...result, cars, versions, decide, selfDecide });
+    // 6 Dec: values the first reader marked "unsure" are read again by the other reader, a couple of pages a minute.
+    // Same figure -> no longer unsure, and the book is decided again by the rule above (next minute). Different or
+    // nothing -> both answers are kept and the value waits for a person. Saved page copies only; the try is counted
+    // before the read. Follows Roam's rule switch like the decide steps.
+    let unsure: UnsureResult | { error: string } | null = null;
+    if (settings.auto_approve && store) {
+      try {
+        unsure = await runUnsurePass(
+          {
+            supabase,
+            model: MANUAL_READ_MODEL,
+            readPage: (reader, input) => (reader === "gemini" ? gemini(input) : deepseek(input)),
+            pagePdf: async (manual, pageNo) => {
+              const copy = await cachedPagePdf(store, manual.id, pageNo);
+              if (copy) return copy;
+              throw new PageNotSavedError(pageNo);
+            },
+            checkGuardsFor: (reader) => manualProviderGuards(reader),
+            noteSecondReadSpend: async (provider, usd) => {
+              const { error } = await supabase.rpc("mm_second_read_spend_add", {
+                p_provider: provider,
+                p_usd: usd,
+                p_pages: 1,
+              });
+              if (error) throw error;
+            },
+          },
+          { defaultReader: settings.manual_reader, deadline: startedAt + 135_000 },
+        );
+        if (unsure.pagesRead || unsure.skipped) console.log("[maintenance-manual-worker] unsure " + JSON.stringify(unsure));
+      } catch (err) {
+        console.error("[maintenance-manual-worker] unsure pass failed", err);
+        unsure = { error: err instanceof Error ? err.message : String(err) };
+      }
+    }
+
+    return json({ success: true, reader: settings.manual_reader, ...result, cars, versions, decide, selfDecide, unsure });
   } catch (err) {
     console.error("[maintenance-manual-worker] run failed", err);
     return json({ error: err instanceof Error ? err.message : String(err) }, 500);
