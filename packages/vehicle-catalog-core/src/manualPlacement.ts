@@ -509,6 +509,13 @@ const STANDARD_CODE = /^(en\d{3,}|iso\d{3,}|din\d{3,}|jis[a-z]\d{3,}|sae[a-z]?\d
  */
 const NOT_ENGINE = /^\d+[- ]?(speed|seater|seat|door|doors|wd|person|persons|passenger|passengers)$/;
 
+/**
+ * 6 Dec Batch B (B3): a load or a tyre size is never an engine either. `100kg or more load` is a load class, and
+ * `185/55R16` splits at the slash into `55R16`; both made rows ask for a "100KG" / "55R16" car the catalogue can never
+ * have. Tested on the compacted word.
+ */
+const NOT_ENGINE_SIZE = /^(\d+(kg|kgs|lb|lbs)|\d{2,3}z?r\d{2}c?)$/;
+
 /** The engine codes as the page prints them ("1KR-VET"), without fluid or fuel standards. */
 export function printedEngineCodes(appliesTo: string | null | undefined): string[] {
   return String(appliesTo ?? "")
@@ -516,7 +523,7 @@ export function printedEngineCodes(appliesTo: string | null | undefined): string
     .map((w) => w.replace(/^[^a-z0-9]+|[^a-z0-9]+$/gi, ""))
     .filter((w) => {
       const c = compactCode(w);
-      return c.length >= 4 && /[a-z]/.test(c) && /\d/.test(c) && !STANDARD_CODE.test(c) && !NOT_ENGINE.test(w.trim());
+      return c.length >= 4 && /[a-z]/.test(c) && /\d/.test(c) && !STANDARD_CODE.test(c) && !NOT_ENGINE.test(w.trim()) && !NOT_ENGINE_SIZE.test(c);
     });
 }
 
@@ -2007,6 +2014,14 @@ export function placeRow(
   return withCondition(first, row, scope, book, siblings, condition);
 }
 
+/** 6 Dec Batch B (B2): the remark is only the position word(s) the key itself already names ("Front", "front"). */
+export function positionOnlyOfKey(key: string, appliesTo: string | null | undefined): boolean {
+  const words = String(appliesTo ?? "").toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  if (!words.length || !words.every((w) => w === "front" || w === "rear")) return false;
+  const keyWords = String(key ?? "").toLowerCase().split("_");
+  return words.every((w) => keyWords.includes(w));
+}
+
 /** One pass of the placement rule for a row, on one remark. */
 function placeRowOnce(
   row: PlaceRowLike,
@@ -2029,6 +2044,13 @@ function placeRowOnce(
   if (row.kind === "tyre" || row.kind === "bulb") return tickWholeBook(versions, book, appliesTo);
   if (choice.wait) return { ids: [], resolved: false, ask: "remark", note: choice.wait };
   const key = choice.key;
+  // 6 Dec Batch B (B2): a remark that only repeats the position the item's own key already names ("Front" on
+  // washer_front_capacity_l) says nothing about which car: it is read as no remark. "Rear" on a differential is NOT
+  // this (the key names no position, and a rear differential is a rear-drive / 4WD car's), and a footnote mark (※1)
+  // is not either (the footnote may name the cars), so both still wait.
+  // The row's OWN key is compared (a differential's "Front" is turned into the front-differential key above, and that
+  // figure belongs to the front-drive and 4WD cars only), and a drive part is never read this way.
+  if (appliesTo && !/differential|diff|axle|transfer/.test(`${row.key} ${key}`) && positionOnlyOfKey(row.key, appliesTo)) appliesTo = null;
   // C4c-5: another row of this book already allows this very grade ("Also allowed: 0W-20"), so the page printed one
   // value twice. The recommended row keeps the cars and its note lists the other grade; this row waits and says so.
   if (key === "engine_oil_grade") {
