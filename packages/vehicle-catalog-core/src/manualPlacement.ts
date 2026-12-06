@@ -1370,8 +1370,8 @@ function leftoverTick(rest: string, cars: PlaceCar[]): Tick {
   // A trim or code the catalogue does record ("Deluxe") is a proof, exactly as the last branch of `place` reads it.
   const trim = trimMatch(left, cars);
   if (trim.length) return { ids: trim, resolved: true };
-  // The negation is read on the remark itself: `leftoverWords` takes the filler "without" out.
-  if (NEGATION_IN_REMARK.test(flatWords(rest))) return { ids: [], resolved: false, ask: "remark" };
+  // Batch C3 (6 Dec, the book is the law): a "without / except" remark the book ties to no car field is the book's own
+  // labelled option on every car the rest of the remark covers ("Without steering heater"), never a wait.
   return wholeScope(cars);
 }
 
@@ -1811,7 +1811,8 @@ function place(note: string, printed: string, cars: PlaceCar[], book: PlaceBook 
     if (namesVersion(rest)) return place(rest, rest, fit, book, false, true, labelRule, negated);
     // Step 5b item 4: what a part's own row leaves ("sub-radiator", "steering heater") is the figure's option on the
     // cars the part placed, never a wait; "without / except" it keeps waiting (which cars lack it is not proved).
-    if (rest) return negated ? { ids: [], resolved: false, ask: "remark" } : wholeScope(fit);
+    // Batch C3: "without / except" it is the book's own labelled option too.
+    if (rest) return wholeScope(fit);
     return wholeScope(fit);
   }
 
@@ -1829,8 +1830,7 @@ function place(note: string, printed: string, cars: PlaceCar[], book: PlaceBook 
   // BU-ENG-42's guard is untouched by Step 5b: a bare rear-drive word with nothing else around it names no engine, so
   // Roam still asks instead of filling every rear-drive car (the Crown books print one FR figure for both engines).
   if (/\bfr\b|\brwd\b|rear wheel/.test(note)) return { ids: [], resolved: false, ask: "remark" };
-  // The negation is read on the whole remark, not on what is left: `leftoverWords` takes the filler "without" out.
-  if (negated) return { ids: [], resolved: false, ask: "remark" };
+  // Batch C3: a "without / except" remark is the book's own labelled option on these cars, never a wait.
   return wholeScope(cars);
 }
 

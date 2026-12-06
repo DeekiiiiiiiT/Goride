@@ -33,13 +33,14 @@ const cars = [
   { id: "4wd", label: "4WD", drivetrain: "4WD", engineCode: "1NZ-FE" },
 ];
 
-Deno.test("B2: 'Front' on the front washer goes on every car; 'Rear' on a differential and a footnote mark still wait", () => {
+Deno.test("B2: 'Front' on the front washer goes on every car; 'Rear' on a differential and a footnote mark still wait; Except is the book's option", () => {
   const front = placeRow({ kind: "fluid", key: "washer_front_capacity_l", appliesTo: "Front", value: { value: "2.5", unit: "L" } }, cars as never);
   assertEquals(front.ids.sort(), ["4wd", "ff"]);
   const foot = placeRow({ kind: "fluid", key: "coolant_capacity_l", appliesTo: "※1", value: { value: "5.1", unit: "L" } }, cars as never);
   assertEquals(foot.ids, []);
   const except = placeRow({ kind: "fluid", key: "coolant_capacity_l", appliesTo: "Except RC grade", value: { value: "5.1", unit: "L" } }, cars as never);
-  assertEquals(except.ids, []);
+  // Batch C3: "Except RC grade" is the book's labelled option on every car it covers, never a wait.
+  assertEquals(except.ids.sort(), ["4wd", "ff"]);
 });
 
 Deno.test("B2: a differential's Front / Rear keep their drive rule (never every car)", () => {

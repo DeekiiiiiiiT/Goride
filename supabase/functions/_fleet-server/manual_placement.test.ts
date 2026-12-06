@@ -60,8 +60,8 @@ Deno.test("Step 5b item 4: an equipment word is an option on every car; only par
   // A remark left with nothing but a part / figure word still proves no car: that one keeps waiting.
   assertEquals(tickVersions("Rear", ROOMY, { engineCodes: [] }).ids, []);
   assertEquals(tickVersions("Rear", ROOMY, { engineCodes: [] }).ask, "remark");
-  // "Without the thing" says which cars lack it without saying which they are, so it waits as well.
-  assertEquals(tickVersions("without the electric parking brake", ROOMY, { engineCodes: [] }).ids, []);
+  // Batch C3: "without the thing" is the book's labelled option on every car it covers.
+  assertEquals(tickVersions("without the electric parking brake", ROOMY, { engineCodes: [] }).ids.length, ROOMY.length);
 });
 
 Deno.test("BU-ENG-21: the Probox CNG note goes on the CNG van only (NCP52V)", () => {
@@ -248,14 +248,15 @@ Deno.test("BU-ENG-38 (d): drain still places; total capacity and an option word 
   // option of the car. Step 5b item 3: an option word is an option on any key, so "with rear heater" and
   // "cold-weather specification" are kept as that option on every car instead of waiting; "without rear heater" is
   // the opposite figure and which cars lack it is not proved, so it still waits (rule 1: the car is unclear).
-  for (const note of ["total capacity", "without rear heater"]) {
+  for (const note of ["total capacity"]) {
     const t = place(note);
     assertEquals(t.ids, [], note);
     assertEquals(t.resolved, false, note);
     assertEquals(t.ask, "remark", note);
     assertEquals(tickNote(t, note) != null, true, note);
   }
-  for (const note of ["with rear heater", "cold-weather specification"]) {
+  // Batch C3: "without rear heater" is the book's labelled option on every car too.
+  for (const note of ["with rear heater", "cold-weather specification", "without rear heater"]) {
     const t = place(note);
     assertEquals(t.ids, plain, note);
     assertEquals(t.condition != null || tickNote(t, note) == null, true, note);
