@@ -90,12 +90,12 @@ itself, including its second reads.
 
 ## 2. Still to deploy / check (do these first in a new chat)
 
-**B4 "Choose the right figure" (6 Dec, built, NOT fully live).**
+**B4 "Choose the right figure" (6 Dec): server + SQL LIVE and tested on real books (save + undo, Coaster 2026 / HiAce Van 2020 / Prado 2019, all put back). Screens wait for main.**
 - Server: `GET /maintenance-manuals/:id/tables-to-decide`, `POST /maintenance-manuals/:id/tables/decide`, `POST /maintenance-manuals/table-decisions/:id/undo` (`_fleet-server/maintenance_manual_tables.ts` + routes). fleet-ops deployed from Goride-vfix; the read works live.
 - SQL: `supabase/migrations/20261206153920_mm_table_decide.sql` (table `private.mm_table_decision`, `mm_table_decide`, `mm_table_decide_undo`). **Owner pastes `docs/mm_b4_LIVE_apply.sql`** — saving a table fails until then.
 - Screens (Dominion, Manuals): "N tables to decide" card on the book page → "Choose the right figure" page (page picture, figure cards with car chips, rose card for two no-words figures on one car, set aside, saved view with undo). Admin UI ships only when this branch reaches main.
 - Checked: deno 9/9 tables tests, admin manuals 628/628, real books Coaster 2024/2026 read-only. Not checked in a browser (local dev server blocked).
-- After the paste: save + undo one real table, then confirm its figures are on the cars and come back on undo.
+- Test 16:00 UTC: undo returns every row exactly as before (11 rows, 1 value). Fix 051d636de: the page offers only cars `mm_manual_covers_car` accepts (HiAce Van 14 → 7). Saved screen now shows the server's real refusal reason.
 
 1. **Deploy the worker.** The worker (`maintenance-manual-worker`, v56) was deployed about 01:00 UTC on 4 Dec, so it
    does **not** yet have:
