@@ -1,6 +1,9 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { runUnsurePass, type UnsureDeps } from "./maintenance_manual_unsure.ts";
+import { runUnsurePass, type UnsureDeps, unsureMatch } from "./maintenance_manual_unsure.ts";
+import { decideValueText } from "./maintenance_manual_decide.ts";
+import { conditionRemark, specLabelFor } from "./maintenance_manual_item.ts";
+import { type ParsedSpecRow, specKeyFor } from "./maintenance_manual_specs_prompt.ts";
 
 type Call = { name: string; args: Record<string, unknown> };
 
@@ -135,4 +138,59 @@ Deno.test("unsure: nothing due -> nothing read", async () => {
   }), { defaultReader: "deepseek", deadline: far() });
   assertEquals(reads, 0);
   assertEquals(res.pagesLeft, 0);
+});
+
+/** An unsure value as the decide rule describes it (its item key, label and printed remark). */
+function unsureRow(kind: string, key: string, appliesTo: string | null, value: Record<string, unknown>) {
+  return {
+    kind,
+    spec_key: specKeyFor(kind, key, appliesTo).key,
+    value_text: decideValueText(kind, value),
+    spec_label: specLabelFor(kind, key, appliesTo, value),
+    applies_note: conditionRemark(kind, appliesTo, value),
+    tyre_size: null,
+  };
+}
+const line = (kind: string, key: string, appliesTo: string | null, value: Record<string, unknown>) =>
+  ({ kind, key, appliesTo, value } as unknown as ParsedSpecRow);
+
+Deno.test("unsure match (live 6 Dec): the same figure with the condition worded differently agrees", () => {
+  const row = unsureRow("fluid", "differential_oil_capacity_l", "4WD, wide body", { value: "3.4", unit: "L" });
+  const page = [
+    line("fluid", "differential_oil_capacity_l", "Wide body (4WD)", { value: "3.4", unit: "L" }),
+    line("fluid", "differential_oil_capacity_l", "Standard body (4WD)", { value: "3.3", unit: "L" }),
+  ];
+  assertEquals(unsureMatch(page, row).verdict, "agree");
+});
+
+Deno.test("unsure match (live 6 Dec): an oil grade with or without its standard words agrees", () => {
+  const a = unsureRow("fluid", "engine_oil_grade", null, { value: "Toyota Genuine Motor Oil GLV-1 0W-8" });
+  assertEquals(unsureMatch([line("fluid", "engine_oil_grade", null, { value: "0W-8" })], a).verdict, "agree");
+  const b = unsureRow("fluid", "engine_oil_grade", null, { value: "0W-8" });
+  assertEquals(unsureMatch([line("fluid", "engine_oil_grade", null, { value: "JASO GLV-1 0W-8" })], b).verdict, "agree");
+});
+
+Deno.test("unsure match: a different oil grade disagrees", () => {
+  const row = unsureRow("fluid", "engine_oil_grade", null, { value: "0W-8" });
+  assertEquals(unsureMatch([line("fluid", "engine_oil_grade", null, { value: "0W-20" })], row).verdict, "disagree");
+});
+
+Deno.test("unsure match: the same item with a different figure, and no line printing ours, disagrees", () => {
+  const row = unsureRow("fluid", "coolant_capacity_l", null, { value: "6.6", unit: "L" });
+  const res = unsureMatch([line("fluid", "coolant_capacity_l", null, { value: "7.1", unit: "L" })], row);
+  assertEquals(res.verdict, "disagree");
+  assertEquals(res.value, "7.1");
+});
+
+Deno.test("unsure match: nothing for this item on the page is 'not found', never a disagreement", () => {
+  const row = unsureRow("fluid", "washer_capacity_l", "With rear wiper", { value: "4.8", unit: "L" });
+  assertEquals(unsureMatch([line("fluid", "coolant_capacity_l", null, { value: "6.6", unit: "L" })], row).verdict, "not_found");
+  assertEquals(unsureMatch([], row).verdict, "not_found");
+});
+
+Deno.test("unsure pass: 'not found' saves nothing", async () => {
+  const { client, calls } = fakeClient([PAGE]);
+  const res = await runUnsurePass(deps(client, { readPage: async () => ({ specs: [] }) }), { defaultReader: "deepseek", deadline: far() });
+  assertEquals(res.notFound, 2);
+  assertEquals(calls.some((c) => c.name === "mm_second_read_save" || c.name === "mm_unsure_confirm"), false);
 });

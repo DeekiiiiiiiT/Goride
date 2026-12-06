@@ -20,8 +20,63 @@ import {
   pageReaderOf,
   secondReadMatch,
 } from "./maintenance_manual_decide.ts";
+import { bulbPosition } from "./bulb_position.ts";
+import { conditionRemark, specLabelFor } from "./maintenance_manual_item.ts";
 import type { ManualReaderName } from "./maintenance_manual_settings.ts";
-import { buildSpecsPagePrompt, parseSpecsPage } from "./maintenance_manual_specs_prompt.ts";
+import {
+  buildSpecsPagePrompt,
+  parseSpecsPage,
+  type ParsedSpecRow,
+  specKeyFor,
+} from "./maintenance_manual_specs_prompt.ts";
+
+/** The oil grades printed in a text ("0W-8", "5W30"), upper-case and with the dash. */
+function viscosities(text: string): string[] {
+  return [...String(text ?? "").toUpperCase().matchAll(/\b(\d{1,2})\s*W\s*-?\s*(\d{1,2})\b/g)].map((m) => `${m[1]}W-${m[2]}`);
+}
+
+type MatchRow = { kind: string; spec_key: string; value_text: string; spec_label?: string | null; applies_note?: string | null; tyre_size?: string | null };
+
+/**
+ * 6 Dec: what the second reader said about ONE unsure value.
+ *   agree     - it printed the same figure for this item (strict), or the same figure for the same item key on the page
+ *               (its label / remark worded differently: "4WD, wide body" vs "Wide body 4WD"), or the same oil grade
+ *               ("0W-8" vs "JASO GLV-1 0W-8").
+ *   disagree  - it printed this very item (same label and remark) with a different figure, and no line of the page
+ *               for this item key prints this figure.
+ *   not_found - it printed nothing that is clearly this item: NOT a disagreement, nothing is saved.
+ */
+export function unsureMatch(
+  rows: ParsedSpecRow[],
+  row: MatchRow,
+): { verdict: "agree" | "disagree" | "not_found"; value: string | null; unit: string | null } {
+  const strict = secondReadMatch(rows, row.kind, row.spec_key, row.value_text, row);
+  if (strict?.agrees) return { verdict: "agree", value: strict.value, unit: strict.unit };
+
+  // The same item key on the page, each line compared under its OWN label and remark, so only the figure decides.
+  const sameKey = rows.filter((r) => {
+    if (r.kind !== row.kind) return false;
+    const key = r.kind === "bulb" ? (bulbPosition(r.key, r.appliesTo) ?? r.key) : specKeyFor(r.kind, r.key, r.appliesTo).key;
+    return key === row.spec_key;
+  });
+  for (const r of sameKey) {
+    const loose = secondReadMatch([r], row.kind, row.spec_key, row.value_text, {
+      spec_label: specLabelFor(r.kind, r.key, r.appliesTo, r.value),
+      applies_note: conditionRemark(r.kind, r.appliesTo, r.value),
+      tyre_size: row.tyre_size,
+    });
+    if (loose?.agrees) return { verdict: "agree", value: loose.value, unit: loose.unit };
+    // An oil grade printed with or without its maker / standard words is the same grade when the grade itself matches.
+    if (loose && /_grade$/.test(row.spec_key)) {
+      const mine = viscosities(row.value_text);
+      const theirs = viscosities(loose.value);
+      if (mine.length && theirs.length && mine[0] === theirs[0]) return { verdict: "agree", value: loose.value, unit: loose.unit };
+    }
+  }
+
+  if (strict && !strict.agrees) return { verdict: "disagree", value: strict.value, unit: strict.unit };
+  return { verdict: "not_found", value: null, unit: null };
+}
 
 /** Pages read again per worker run: a few a minute, never a walk of the library. */
 export const UNSURE_PAGES_PER_RUN = 2;
@@ -37,6 +92,8 @@ export type UnsureResult = {
   pagesRead: number;
   confirmed: number;
   disagreed: number;
+  /** The second reader printed nothing that is clearly this item (nothing saved; not a disagreement). */
+  notFound: number;
   skipped: number;
   pagesLeft: number;
   stopped: string | null;
@@ -53,7 +110,7 @@ export async function runUnsurePass(
   opts: { defaultReader: ManualReaderName; deadline: number; pages?: number; now?: () => number },
 ): Promise<UnsureResult> {
   const now = opts.now ?? (() => Date.now());
-  const result: UnsureResult = { pagesRead: 0, confirmed: 0, disagreed: 0, skipped: 0, pagesLeft: 0, stopped: null };
+  const result: UnsureResult = { pagesRead: 0, confirmed: 0, disagreed: 0, notFound: 0, skipped: 0, pagesLeft: 0, stopped: null };
 
   const due = await rpc<Array<Record<string, unknown>>>(deps, "mm_unsure_pages", {
     p_limit: Math.max(1, Math.min(opts.pages ?? UNSURE_PAGES_PER_RUN, 10)),
@@ -127,8 +184,8 @@ export async function runUnsurePass(
           result.skipped += 1;
           continue;
         }
-        const match = secondReadMatch(parsed.rows, row.kind, row.spec_key, row.value_text, row);
-        if (match?.agrees) {
+        const match = unsureMatch(parsed.rows, row);
+        if (match.verdict === "agree") {
           const ok = await rpc<boolean>(deps, "mm_unsure_confirm", {
             p_spec_id: specId,
             p_reader: reader,
@@ -137,12 +194,17 @@ export async function runUnsurePass(
           });
           if (ok) result.confirmed += 1;
           else result.skipped += 1;
+        } else if (match.verdict === "not_found") {
+          // Not a disagreement: nothing is saved. The try is counted; after 3 the value is left for a person as it was.
+          const lines = parsed.rows.filter((r) => r.kind === row.kind).map((r) => `${r.key}|${r.appliesTo ?? ""}`).slice(0, 12);
+          console.log("[maintenance-manual-unsure] not found " + JSON.stringify({ specId, key: row.spec_key, value: row.value_text, label: row.spec_label, note: row.applies_note, lines }));
+          result.notFound += 1;
         } else {
           await rpc(deps, "mm_second_read_save", {
             p_spec_id: specId,
             p_reader: reader,
-            p_value: match?.value ?? null,
-            p_unit: match?.unit ?? null,
+            p_value: match.value,
+            p_unit: match.unit,
             p_agrees: false,
           });
           result.disagreed += 1;
