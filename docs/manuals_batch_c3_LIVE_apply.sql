@@ -31,7 +31,7 @@ $mig$;
 
 -- The books holding such waiting values are decided again by the worker (one book a minute).
 INSERT INTO public.mm_decide_book_todo (manual_id, wanted_at, reason)
-SELECT DISTINCT s.manual_id, clock_timestamp(), 'Batch C3: two option words are one labelled option now'
+SELECT DISTINCT ON (s.manual_id) s.manual_id, clock_timestamp(), 'Batch C3: two option words are one labelled option now'
 FROM public.maintenance_manual_spec_row s
 WHERE s.status = 'draft'
   AND COALESCE(cardinality(s.version_ids), 0) = 0

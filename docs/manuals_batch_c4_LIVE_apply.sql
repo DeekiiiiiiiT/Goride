@@ -56,13 +56,13 @@ WITH w AS (
   RETURNING s.manual_id
 )
 INSERT INTO public.mm_replace_book_todo (manual_id, wanted_at, reason)
-SELECT DISTINCT manual_id, clock_timestamp(), 'Batch C4: headlamp low / high beam read from the bulbs'
+SELECT DISTINCT ON (manual_id) manual_id, clock_timestamp(), 'Batch C4: headlamp low / high beam read from the bulbs'
 FROM fixed
 ON CONFLICT (manual_id) DO UPDATE SET wanted_at = EXCLUDED.wanted_at, reason = EXCLUDED.reason, tries = 0;
 
 -- The books with waiting oil grades are placed again with the new grade reading (and the brand-only / no-figure rule).
 INSERT INTO public.mm_replace_book_todo (manual_id, wanted_at, reason)
-SELECT DISTINCT s.manual_id, clock_timestamp(), 'Batch C4: oil grades and lines with no figure'
+SELECT DISTINCT ON (s.manual_id) s.manual_id, clock_timestamp(), 'Batch C4: oil grades and lines with no figure'
 FROM public.maintenance_manual_spec_row s
 WHERE s.status = 'draft'
   AND COALESCE(cardinality(s.version_ids), 0) = 0
