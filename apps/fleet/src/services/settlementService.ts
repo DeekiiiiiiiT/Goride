@@ -20,6 +20,7 @@ import {
 } from '../utils/fuelPaidByDriver';
 import {
   isCashStyleFuelPaymentSource,
+  isCompanyCashFuelPaymentSource,
   normalizeFuelPaymentSourceEnum,
   fuelPaymentSourceToMeta,
 } from '../utils/fuelPaymentSource';
@@ -235,6 +236,18 @@ export const settlementService = {
                     return;
                 }
                 // Case A: Company Paid (Gas Card) — deduct driver share only
+                if (split.driver > FUEL_MONEY_EPS) {
+                    payoutDeduction = {
+                        type: 'Expense',
+                        category: 'Fuel Deduction',
+                        description: `Fuel Deduction: Driver Share of ${entry.location || 'Fuel'}`,
+                        amount: -Math.abs(split.driver),
+                        paymentMethod: 'Cash',
+                    };
+                }
+            } else if (isCompanyCashFuelPaymentSource(paymentSource)) {
+                // Case C: Company paid (petty cash / owner's own money) — driver spent
+                // nothing, so no credit back; deduct driver share only (like gas card).
                 if (split.driver > FUEL_MONEY_EPS) {
                     payoutDeduction = {
                         type: 'Expense',

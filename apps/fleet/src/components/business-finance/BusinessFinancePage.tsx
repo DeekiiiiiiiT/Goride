@@ -13,6 +13,7 @@ import { IncompleteDataBanner } from './IncompleteDataBanner';
 import { OverviewTab } from './OverviewTab';
 import { PnLTab } from './PnLTab';
 import { CashBankTab } from './CashBankTab';
+import { OwedToOwnerCard } from './OwedToOwnerCard';
 import { ExpensesTab } from './ExpensesTab';
 import { BudgetsTab } from './BudgetsTab';
 import { DriverBalancesTab } from './DriverBalancesTab';
@@ -215,6 +216,9 @@ export function BusinessFinancePage({
                 onOpenWallet={() => navigateWithPeriod('indrive-wallet')}
                 onOpenDriver={openDriver}
               />
+              <div className="mt-4">
+                <OwedToOwnerCard />
+              </div>
             </TabsContent>
             <TabsContent value="expenses" className="mt-0">
               <ExpensesTab

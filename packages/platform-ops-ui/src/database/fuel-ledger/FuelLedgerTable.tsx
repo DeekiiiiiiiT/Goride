@@ -94,7 +94,7 @@ const PAYMENT_SOURCE_LABELS: Record<string, string> = {
   RideShare_Cash: 'RideShare Cash',
   Gas_Card: 'Gas Card',
   Personal: 'Personal',
-  Petty_Cash: 'Petty Cash',
+  Petty_Cash: 'Company paid',
 };
 
 function getPaymentSourceLabel(source: string | undefined): string {

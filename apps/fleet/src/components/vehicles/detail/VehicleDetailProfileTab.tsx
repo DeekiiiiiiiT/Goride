@@ -21,6 +21,7 @@ import {
 } from '../../../utils/vehicleDocumentDisplay';
 import { VehicleDocumentDetailsDialog } from './VehicleDocumentDetailsDialog';
 import { VehicleCertificateCards } from './VehicleCertificateCards';
+import { VehicleGpsTrackerRow } from './VehicleGpsTrackerRow';
 
 export type VehicleDetailGeneralInfoFields = {
   make: string;
@@ -52,6 +53,8 @@ export interface VehicleDetailProfileTabProps {
   onSaveServiceLines?: (lines: VehicleServiceLine[]) => Promise<void>;
   /** Documents → Update on the fitness or registration card (opens the scan flow in update mode). */
   onUpdateCertificate?: (doc: 'fitness' | 'registration') => void;
+  /** Roam Tracking: save or remove this vehicle's GPS tracker ID. */
+  onSaveGpsTracker?: (trackerId: string | null) => Promise<void>;
 }
 
 const PLATFORM_OPTIONS: { id: VehicleServiceLine; label: string }[] = [
@@ -71,6 +74,7 @@ export function VehicleDetailProfileTab({
   orgServiceLines = ['rideshare'],
   onSaveServiceLines,
   onUpdateCertificate,
+  onSaveGpsTracker,
 }: VehicleDetailProfileTabProps) {
   const inventoryKitsEnabled = useInventoryPhase3Enabled();
   const showPlatformEditor = orgServiceLines.length > 1 && Boolean(onSaveServiceLines);
@@ -168,6 +172,10 @@ export function VehicleDetailProfileTab({
                                       <p className="font-medium text-slate-900 mt-0.5 font-mono text-sm tracking-wide">{generalInfoFields.vin}</p>
                                   </div>
                               </div>
+
+                              {onSaveGpsTracker ? (
+                                <VehicleGpsTrackerRow trackerId={vehicle.gpsTrackerId} onSave={onSaveGpsTracker} />
+                              ) : null}
 
                               {showPlatformEditor ? (
                                 <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-4 space-y-3">

@@ -361,6 +361,10 @@ export {
   normalizeFuelPaymentSourceEnum,
   resolveFuelPaymentSource,
   isCashStyleFuelPaymentSource,
+  isCompanyCashFuelPaymentSource,
+  isCompanyCashFuelEntry,
+  companyPaidFromOf,
+  type CompanyPaidFrom,
   fuelPaymentSourceDisplayLabel,
   fuelPaymentSourceToMeta,
   isGasCardFuelEntry as isGasCardFuelEntryFromPayment,
@@ -445,3 +449,12 @@ export {
   type DriverWeekFuelState,
   type DriverWeekLineRow,
 } from './driverWeekFuelLines.ts';
+export {
+  fuelFillLoggedFrom,
+  fuelFillEditRight,
+  fuelFillLockMessage,
+  isFuelFillWeekClosed,
+  type FuelFillLoggedFrom,
+  type FuelFillEditRight,
+  type FuelFillLike,
+} from './fuelFillEditRight.ts';

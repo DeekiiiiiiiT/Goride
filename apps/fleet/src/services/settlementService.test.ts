@@ -163,6 +163,28 @@ describe('commitWeeklyStatement', () => {
     expect(categories).toContain('Fuel Deduction');
   });
 
+  it('company paid (petty cash / owner) never credits the driver — share deduction only', async () => {
+    for (const companyPaidFrom of ['petty_cash', 'owner']) {
+      mocks.saveTransaction.mockClear();
+      await settlementService.commitWeeklyStatement(
+        report,
+        [
+          gasEntry({
+            id: `e-company-${companyPaidFrom}`,
+            type: 'Fuel_Manual_Entry',
+            paymentSource: 'Petty_Cash',
+            metadata: { paymentSource: 'petty_cash', companyPaidFrom },
+          } as Partial<FuelEntry>),
+        ],
+        preloaded,
+      );
+      const categories = mocks.saveTransaction.mock.calls.map((c) => c[0].category);
+      expect(categories).not.toContain('Fuel Reimbursement');
+      expect(categories).toEqual(['Fuel Deduction']);
+      expect(mocks.saveTransaction.mock.calls[0][0].amount).toBeLessThan(0);
+    }
+  });
+
   it('skips insert when an idempotency key already exists', async () => {
     const key = enterpriseFuelSyncIdempotencyKey(report.id, 'e-gas', 'deduction');
     mocks.getTransactions.mockResolvedValue([

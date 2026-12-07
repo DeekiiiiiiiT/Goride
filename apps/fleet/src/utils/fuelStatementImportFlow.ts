@@ -11,10 +11,11 @@ import {
 } from './csvHelpers';
 import type { ParsedRow } from '../types/data';
 import {
-  isJaaStatementDetails,
-  jaaFuelLinesToParsedRows,
-  parseJaaStatementDetailsMatrix,
-} from './jaaStatementDetailsParser';
+  isJaaStatementDetailsSheet,
+  isJaaStatementSummarySheet,
+  jaaStatementDetailsToRawRows,
+  type JaaStatementDetailsResult,
+} from '@roam/platform-ops-ui/fleet-customer/jaaStatementDetailsXls';
 import { fetchFleetTimezone } from '../services/api';
 import { api } from '../services/api';
 import { fuelService } from '../services/fuelService';
@@ -33,6 +34,32 @@ export function selfServeCompanyCodesFromPrograms(programs: JaaProgram[]): Set<s
   );
 }
 
+/**
+ * JAA's monthly Excel: Statement Details → JAA Raw rows (same path as the Raw CSV, matched by card).
+ * Statement Summary → refused (daily totals only). Anything else → null.
+ */
+export function readJaaStatementExcel(
+  sheetName: string,
+  matrix: unknown[][],
+  fileName = '',
+):
+  | { kind: 'details'; rows: ParsedRow[]; headers: string[]; details: JaaStatementDetailsResult }
+  | { kind: 'summary' }
+  | null {
+  if (isJaaStatementSummarySheet(sheetName, matrix) || /statementsummary/i.test(fileName)) return { kind: 'summary' };
+  if (!isJaaStatementDetailsSheet(sheetName, matrix) && !/statementdetails/i.test(fileName)) return null;
+  const details = jaaStatementDetailsToRawRows(matrix);
+  return {
+    kind: 'details',
+    rows: details.rows as ParsedRow[],
+    headers: ['CARD_CODE', 'COMPANY_CODE', 'RECEIPT_NUMBER', 'TRANS_DATE', 'AMOUNT'],
+    details,
+  };
+}
+
+export const JAA_SUMMARY_NOT_IMPORTABLE =
+  'This is the JAA Statement Summary (daily totals only). Upload Statement Details instead.';
+
 export async function parseFuelStatementFile(file: File): Promise<FileData> {
   const lower = file.name.toLowerCase();
   const isExcel = lower.endsWith('.xls') || lower.endsWith('.xlsx');
@@ -44,15 +71,14 @@ export async function parseFuelStatementFile(file: File): Promise<FileData> {
     const sheet = wb.Sheets[sheetName];
     const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' }) as unknown[][];
 
-    if (isJaaStatementDetails(sheetName, matrix) || /statementdetails/i.test(file.name)) {
-      const jaa = parseJaaStatementDetailsMatrix(matrix);
-      const rows = jaaFuelLinesToParsedRows(jaa.fuelLines) as ParsedRow[];
-      const headers = rows.length > 0 ? Object.keys(rows[0]) : ['Date', 'Liters', 'Amount', 'Vehicle Plate'];
+    const jaa = readJaaStatementExcel(sheetName, matrix, file.name);
+    if (jaa?.kind === 'summary') throw new Error(JAA_SUMMARY_NOT_IMPORTABLE);
+    if (jaa?.kind === 'details') {
       return {
         id: crypto.randomUUID(),
         name: file.name,
-        rows,
-        headers,
+        rows: jaa.rows,
+        headers: jaa.headers,
         type: 'fuel_statement',
       };
     }

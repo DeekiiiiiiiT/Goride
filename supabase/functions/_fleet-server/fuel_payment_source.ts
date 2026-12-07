@@ -57,9 +57,30 @@ export function resolveFuelPaymentSource(raw: string | null | undefined): {
   return { enum: enumVal, meta: fuelPaymentSourceToMeta(enumVal) };
 }
 
+/**
+ * Driver's money at the pump (own cash, or fare cash they hold) — the driver is
+ * paid back the full fill at week close. Company paid (Petty_Cash) is NOT
+ * driver money. Mirror of packages/fuel-core/src/fuelPaymentSource.ts.
+ */
 export function isCashStyleFuelPaymentSource(
   source: FuelPaymentSourceEnum | string | null | undefined
 ): boolean {
   const e = normalizeFuelPaymentSourceEnum(source ?? undefined);
-  return e === 'RideShare_Cash' || e === 'Personal' || e === 'Petty_Cash';
+  return e === 'RideShare_Cash' || e === 'Personal';
+}
+
+/** Company paid in cash (petty cash or owner's own money) — driver never paid back. */
+export function isCompanyCashFuelPaymentSource(
+  source: FuelPaymentSourceEnum | string | null | undefined
+): boolean {
+  if (source == null || String(source).trim() === '') return false;
+  return normalizeFuelPaymentSourceEnum(source) === 'Petty_Cash';
+}
+
+export type CompanyPaidFrom = 'petty_cash' | 'owner';
+
+/** Where Company paid money came from. Missing / unknown → petty cash. */
+export function companyPaidFromOf(entry: { metadata?: unknown }): CompanyPaidFrom {
+  const meta = entry.metadata as Record<string, unknown> | undefined;
+  return meta?.companyPaidFrom === 'owner' ? 'owner' : 'petty_cash';
 }

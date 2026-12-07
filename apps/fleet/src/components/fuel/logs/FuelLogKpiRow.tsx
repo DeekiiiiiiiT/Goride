@@ -20,7 +20,7 @@ export type KpiTile = {
   /** Material Symbols icon name for the round badge top-right. */
   icon?: string;
   /** Cash vs gas card lines under Spend. Shown only when they add up to the total. */
-  split?: { cash: string; gasCard: string };
+  split?: { cash: string; gasCard: string; companyPaid?: string };
   tone?: 'default' | 'warning' | 'danger' | 'success';
   /** When set, tile is a filter control. */
   filterable?: boolean;
@@ -124,6 +124,12 @@ export function FuelLogKpiRow({
                   <span className="text-[#47464c] dark:text-zinc-400">Gas Card</span>{' '}
                   <span className="font-semibold tabular-nums text-[#0d1c2e] dark:text-zinc-100">{t.split.gasCard}</span>
                 </span>
+                {t.split.companyPaid ? (
+                  <span>
+                    <span className="text-[#47464c] dark:text-zinc-400">Company paid</span>{' '}
+                    <span className="font-semibold tabular-nums text-[#0d1c2e] dark:text-zinc-100">{t.split.companyPaid}</span>
+                  </span>
+                ) : null}
               </div>
             ) : null}
             {t.hint ? (
@@ -178,10 +184,12 @@ export function cycleKpisToTiles(
 function spendSplit(kpis: TransactionKpis): KpiTile['split'] {
   const cash = Number(kpis.cashSpend) || 0;
   const gas = Number(kpis.gasCardSpend) || 0;
-  if (Math.abs(cash + gas - (Number(kpis.totalSpend) || 0)) > 0.05) return undefined;
+  const company = Number(kpis.companyCashSpend) || 0;
+  if (Math.abs(cash + gas + company - (Number(kpis.totalSpend) || 0)) > 0.05) return undefined;
   return {
     cash: formatFuelMoney(cash, 0),
     gasCard: formatFuelMoney(gas, 0),
+    ...(company > 0.005 ? { companyPaid: formatFuelMoney(company, 0) } : {}),
   };
 }
 

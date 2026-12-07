@@ -3,7 +3,10 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { CreditCard, Upload, Building2, AlertCircle, Loader2, CheckCircle2, Trash2, Link2, Clock } from 'lucide-react';
+import { CreditCard, Upload, Building2, AlertCircle, Loader2, CheckCircle2, Trash2, Link2, Clock, Wallet } from 'lucide-react';
+import { GasCardsProvidersTab } from './GasCardsProvidersTab';
+import { GasCardsFleetsTab } from './GasCardsFleetsTab';
+import { parseJaaStatementSummary } from './jaaStatementSummaryXls';
 import { ReconExternalQueuePanel } from './ReconExternalQueuePanel';
 import {
   AlertDialog,
@@ -35,6 +38,11 @@ import {
   type ParsedRow,
 } from './jaaRawFuelCsvParser';
 import { findFuelCardByCode, normalizeFuelCardCode } from './fuelCardMatch';
+import {
+  isJaaStatementDetailsSheet,
+  isJaaStatementSummarySheet,
+  jaaStatementDetailsToRawRows,
+} from './jaaStatementDetailsXls';
 import {
   buildJaaMatchUpdates,
   collectJaaStatementReceiptNumbers,
@@ -83,7 +91,37 @@ function weekLabel(monday: string): string {
 type JaaCardType = 'rental' | 'driver_tied';
 type GasCardScope = 'platform' | 'org';
 
-type TabId = 'programs' | 'cards' | 'import' | 'matched' | 'unmatched' | 'waiting-roam';
+type TabId = 'programs' | 'cards' | 'providers' | 'fleets' | 'matched' | 'unmatched' | 'waiting-roam';
+
+/** The month record a Statement Details upload saves on Roam's JAA account at Submit. */
+type PendingStatement = Record<string, unknown>;
+
+/** Which JAA file staff said they are uploading (picked in the upload overlay). */
+type StatementKind = 'details' | 'summary' | 'csv';
+
+const STATEMENT_KINDS: Array<{ kind: StatementKind; title: string; file: string; note: string; accept: string }> = [
+  {
+    kind: 'details',
+    title: 'Statement Details',
+    file: 'StatementDetails.xls (green Excel file)',
+    note: 'Every month. Every fill and card fee. You review it before it saves.',
+    accept: '.xls,.xlsx',
+  },
+  {
+    kind: 'summary',
+    title: 'Statement Summary',
+    file: 'StatementSummary.xls (green Excel file)',
+    note: "Optional. Roam's opening and closing balance with JAA. Saves straight away.",
+    accept: '.xls,.xlsx',
+  },
+  {
+    kind: 'csv',
+    title: 'Weekly JAA Raw CSV',
+    file: '.csv file',
+    note: 'The weekly file, if JAA sends one. You review it before it saves.',
+    accept: '.csv,text/csv',
+  },
+];
 
 type OrgOption = { id: string; name: string };
 
@@ -148,6 +186,10 @@ export function GasCardsOrgView({ scope = 'org' }: { scope?: GasCardScope }) {
   const [fileWeeks, setFileWeeks] = useState<string[]>([]);
   const [statementWeekChoice, setStatementWeekChoice] = useState('');
   const [registeringPast, setRegisteringPast] = useState(false);
+  const [pendingStatement, setPendingStatement] = useState<PendingStatement | null>(null);
+  const [statementsRefreshKey, setStatementsRefreshKey] = useState(0);
+  const [uploadPickerOpen, setUploadPickerOpen] = useState(false);
+  const uploadKindRef = useRef<StatementKind>('details');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Program form
@@ -310,16 +352,114 @@ export function GasCardsOrgView({ scope = 'org' }: { scope?: GasCardScope }) {
     }
   };
 
-  /** Parse CSV only — nothing saved until wizard Submit. */
-  const handleCsvUpload = async (file: File) => {
+  /** Read the monthly Statement Details (Excel) or the JAA Raw CSV — nothing saved until wizard Submit. */
+  const handleCsvUpload = async (file: File, kind: StatementKind) => {
+    const isExcel = /\.xlsx?$/i.test(file.name);
+    const kindTitle = STATEMENT_KINDS.find((k) => k.kind === kind)?.title || 'statement';
+    if ((kind === 'csv') === isExcel) {
+      const msg = `You picked ${kindTitle}, but ${file.name} is ${isExcel ? 'an Excel file' : 'not an Excel file'}. Press Upload statement and pick the right one.`;
+      setImportError(msg);
+      toast.error(msg);
+      return;
+    }
     setImporting(true);
     setLastImportSummary(null);
     setImportError(null);
     setSelectedFileName(file.name);
     try {
       toast.message(`Reading ${file.name}…`);
-      const text = await file.text();
-      const { headers, rows } = parseCsvText(text);
+      let headers: string[];
+      let rows: ParsedRow[];
+      let statementForSubmit: PendingStatement | null = null;
+      setPendingStatement(null);
+      if (/.xlsx?$/i.test(file.name)) {
+        const XLSX = await import('xlsx');
+        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+        const sheetName = wb.SheetNames[0] || '';
+        const matrix = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], {
+          header: 1,
+          raw: true,
+          defval: '',
+        }) as unknown[][];
+        const isSummary = isJaaStatementSummarySheet(sheetName, matrix);
+        if (kind === 'details' && isSummary) {
+          const msg = 'This file is the Statement Summary. Press Upload statement and pick Statement Summary.';
+          setImportError(msg);
+          toast.error(msg);
+          return;
+        }
+        if (kind === 'summary' && !isSummary) {
+          const msg = isJaaStatementDetailsSheet(sheetName, matrix)
+            ? 'This file is the Statement Details. Press Upload statement and pick Statement Details.'
+            : 'Not a JAA Statement Summary. Upload StatementSummary.xls from the JAA email.';
+          setImportError(msg);
+          toast.error(msg);
+          return;
+        }
+        if (isSummary) {
+          // Summary = Roam's balance with JAA for the month. No fills, so it saves straight away.
+          const sm = parseJaaStatementSummary(matrix);
+          await fleetCustomerOpsApi.saveJaaStatement({
+            companyCode: sm.companyCode,
+            invoiceNo: sm.invoiceNo,
+            periodStart: sm.periodStart,
+            periodEnd: sm.periodEnd,
+            summary: { ...sm, fileName: file.name },
+          });
+          const msg = `Statement Summary saved: closing balance J$${(sm.closingBalance ?? 0).toFixed(2)}.`;
+          setLastImportSummary(msg);
+          toast.success(msg);
+          setStatementsRefreshKey((k) => k + 1);
+          return;
+        }
+        if (!isJaaStatementDetailsSheet(sheetName, matrix)) {
+          const msg = 'Not a JAA Statement Details file. Upload StatementDetails.xls from the JAA email.';
+          setImportError(msg);
+          toast.error(msg);
+          return;
+        }
+        const details = jaaStatementDetailsToRawRows(matrix);
+        rows = details.rows as ParsedRow[];
+        const inv = await fleetCustomerOpsApi.getFuelCards();
+        const cardsOut = details.cards.map((c) => ({
+          ...c,
+          organizationId: findFuelCardByCode(inv, c.cardCode)?.organizationId || null,
+        }));
+        statementForSubmit = {
+          companyCode: details.companyCode,
+          invoiceNo: details.invoiceNo,
+          periodStart: details.periodStart,
+          periodEnd: details.periodEnd,
+          details: {
+            fileName: file.name,
+            fuelTotal: details.statementTotals.fuel ?? cardsOut.reduce((s, c) => s + c.fuelAmount, 0),
+            feesTotal: cardsOut.reduce((s, c) => s + c.jaaFee, 0),
+            paymentsTotal: details.paymentsTotal,
+            netCharge: details.statementTotals.netCharge ?? null,
+            litres: details.statementTotals.litres ?? null,
+            cards: cardsOut,
+          },
+        };
+        headers = ['CARD_CODE', 'COMPANY_CODE', 'RECEIPT_NUMBER', 'TRANS_DATE', 'AMOUNT'];
+        const fills = rows.filter((r) => Number(r.DISPLAY_FUEL_QUANTITY) > 0).length;
+        const total = rows.reduce((sum, r) => sum + (Number(r.AMOUNT) || 0), 0);
+        const net = details.statementTotals.netCharge;
+        const money = (n: number) => `J${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        if (net != null && Math.abs(total - net) > 0.01) {
+          toast.warning(`Read ${fills} fills, ${money(total)}, but the statement says ${money(net)}. Check the file before you submit.`);
+        } else {
+          toast.success(`Read ${fills} fills and ${rows.length - fills} card fee(s): ${money(total)}, same as the statement.`);
+        }
+        if (details.otherCharges.length) {
+          toast.warning(
+            `${details.otherCharges.length} charge(s) aren't fuel or a card fee and were left out: ${details.otherCharges
+              .map((o) => `${o.date} ${o.vendor} ${money(o.amount)}`)
+              .join('; ')}`,
+          );
+        }
+      } else {
+        ({ headers, rows } = parseCsvText(await file.text()));
+      }
       if (!isJaaRawFuelCsv(headers)) {
         const msg = 'Not a JAA Raw CSV (need CARD_CODE, TRANS_DATE, AMOUNT columns).';
         setImportError(msg);
@@ -367,6 +507,7 @@ export function GasCardsOrgView({ scope = 'org' }: { scope?: GasCardScope }) {
         }
       }
 
+      setPendingStatement(statementForSubmit);
       setImportPreview({
         fileName: file.name,
         parsedRows: rows.length,
@@ -408,7 +549,43 @@ export function GasCardsOrgView({ scope = 'org' }: { scope?: GasCardScope }) {
       let failed = 0;
       let lastFail = '';
       const savedEntries: FuelEntry[] = [];
-      for (const entry of payload.matchedEntries) {
+      // JAA's card fee is Roam's cost, never a fleet transaction: keep it on Roam's JAA account.
+      const isFeeEntry = (e: FuelEntry) => String((e.metadata as any)?.jaaRowKind || '') === 'fee';
+      const feeEntries = payload.matchedEntries.filter(isFeeEntry);
+      const fleetEntries = payload.matchedEntries.filter((e) => !isFeeEntry(e));
+      const feeUnmatched = payload.unmatchedRows.filter((r) => r.classification === 'fee');
+      const queueUnmatched = payload.unmatchedRows.filter((r) => r.classification !== 'fee');
+      const cardFees = [
+        ...feeEntries.map((e) => {
+          const m = (e.metadata || {}) as any;
+          return {
+            receipt: String(m.jaaReceiptNumber || `ENTRY-${e.id}`),
+            companyCode: String(m.jaaCompanyCode || ''),
+            cardCode: String(m.jaaCardCode || ''),
+            date: String(e.date || '').slice(0, 10),
+            amount: Math.abs(Number(e.amount) || 0),
+            vendor: String(m.jaaVendorRaw || 'CARD SERVICE FEE'),
+          };
+        }),
+        ...feeUnmatched.map((r) => ({
+          receipt: r.receiptNumber || `FEE-${r.cardCode}-${String(r.transDate || '').slice(0, 10)}`,
+          companyCode: r.companyCode,
+          cardCode: r.cardCode,
+          date: String(r.transDate || '').slice(0, 10),
+          amount: Math.abs(Number(r.amount) || 0),
+          vendor: r.vendor || 'CARD SERVICE FEE',
+        })),
+      ];
+      let feesKept = 0;
+      if (cardFees.length) {
+        feesKept = await fleetCustomerOpsApi.saveJaaCardFees(cardFees);
+      }
+      if (pendingStatement) {
+        await fleetCustomerOpsApi.saveJaaStatement(pendingStatement);
+        setPendingStatement(null);
+        setStatementsRefreshKey((k) => k + 1);
+      }
+      for (const entry of fleetEntries) {
         try {
           entry.metadata = {
             ...(entry.metadata || {}),
@@ -424,9 +601,9 @@ export function GasCardsOrgView({ scope = 'org' }: { scope?: GasCardScope }) {
         }
       }
 
-      if (payload.unmatchedRows.length) {
+      if (queueUnmatched.length) {
         await fleetCustomerOpsApi.saveJaaUnmatched(
-          payload.unmatchedRows.map((r) => ({ ...r, importId })),
+          queueUnmatched.map((r) => ({ ...r, importId })),
         );
       }
 
@@ -440,8 +617,7 @@ export function GasCardsOrgView({ scope = 'org' }: { scope?: GasCardScope }) {
       setWizardOpen(false);
       setImportPreview(null);
       setImporting(false);
-      if (payload.unmatchedRows.length) setTab('unmatched');
-      else if (saved) setTab('matched');
+      if (queueUnmatched.length) setTab('unmatched');
       if (failed && !saved) {
         setImportError(lastFail || 'All row saves failed — check console / auth.');
         toast.error(lastFail || 'Import failed to save any rows');
@@ -466,12 +642,13 @@ export function GasCardsOrgView({ scope = 'org' }: { scope?: GasCardScope }) {
       const summary =
         `Parsed ${importPreview.parsedRows} rows · saved ${saved}` +
         (failed ? ` · ${failed} failed` : '') +
-        ` · fuel ${fuel} · fees/other ${Math.max(0, payload.matchedEntries.length - fuel)}` +
+        ` · fuel ${fuel} · other ${Math.max(0, fleetEntries.length - fuel)}` +
+        ` · card fees to Roam's account ${cardFees.length}${feesKept < cardFees.length ? ` (${cardFees.length - feesKept} already there)` : ''}` +
         ` · auto-matched ${matchResult.matched}` +
         ` · unmatched fuel ${matchResult.unmatchedStatement}` +
         (matchResult.ambiguous ? ` · ambiguous ${matchResult.ambiguous}` : '') +
         ` · duplicates skipped ${importPreview.skippedDuplicates}` +
-        ` · unmatched queued ${payload.unmatchedRows.length}` +
+        ` · unmatched queued ${queueUnmatched.length}` +
         (dropped ? ` · unmatched dropped ${dropped}` : '') +
         '.';
 
@@ -481,11 +658,11 @@ export function GasCardsOrgView({ scope = 'org' }: { scope?: GasCardScope }) {
         uploadedAt: new Date().toISOString(),
         parsedRows: importPreview.parsedRows,
         savedEntries: saved,
-        unmatchedCount: payload.unmatchedRows.length,
+        unmatchedCount: queueUnmatched.length,
         skippedDuplicates: importPreview.skippedDuplicates,
         failedSaves: failed,
         summary,
-        status: failed && !saved ? 'failed' : 'completed',
+        status: failed && !saved && !cardFees.length ? 'failed' : 'completed',
         // RF-01: the server marks these weeks received for every Roam-card fleet.
         statementWeeks: statementWeekChoice ? [statementWeekChoice] : fileWeeks,
       });
@@ -744,7 +921,8 @@ export function GasCardsOrgView({ scope = 'org' }: { scope?: GasCardScope }) {
   const allTabs: { id: TabId; label: string; icon: React.ReactNode }[] = [
     { id: 'programs', label: 'Programs', icon: <Building2 className="h-4 w-4" /> },
     { id: 'cards', label: 'Cards', icon: <CreditCard className="h-4 w-4" /> },
-    { id: 'import', label: 'Statement import', icon: <Upload className="h-4 w-4" /> },
+    { id: 'providers', label: 'Providers', icon: <Building2 className="h-4 w-4" /> },
+    { id: 'fleets', label: 'Fleets', icon: <Wallet className="h-4 w-4" /> },
     {
       id: 'matched',
       label: `Matched (${matchedCards.length})`,
@@ -757,7 +935,8 @@ export function GasCardsOrgView({ scope = 'org' }: { scope?: GasCardScope }) {
     // RF-04: Roam's statement is uploaded here (Fleet Admin); Dominion keeps programs only.
     scope === 'org'
       ? item.id === 'cards' ||
-        item.id === 'import' ||
+        item.id === 'providers' ||
+        item.id === 'fleets' ||
         item.id === 'matched' ||
         item.id === 'unmatched' ||
         item.id === 'waiting-roam'
@@ -883,7 +1062,7 @@ export function GasCardsOrgView({ scope = 'org' }: { scope?: GasCardScope }) {
         ))}
       </div>
 
-      {tab === 'waiting-roam' && <ReconExternalQueuePanel onOpenImport={() => setTab('import')} />}
+      {tab === 'waiting-roam' && <ReconExternalQueuePanel onOpenImport={() => setTab('providers')} />}
 
       {tab === 'programs' && (
         <div className="grid gap-6 lg:grid-cols-2">
@@ -1013,7 +1192,7 @@ export function GasCardsOrgView({ scope = 'org' }: { scope?: GasCardScope }) {
                 type="button"
                 disabled={savingCard}
                 onClick={handleSaveCard}
-                className="bg-slate-900 text-white text-sm px-4 py-2 rounded-md w-full disabled:opacity-50"
+                className="min-h-[44px] bg-amber-500 text-slate-950 font-semibold hover:bg-amber-400 text-sm px-4 py-2 rounded-md w-full disabled:opacity-50"
               >
                 Issue card
               </button>
@@ -1054,22 +1233,60 @@ export function GasCardsOrgView({ scope = 'org' }: { scope?: GasCardScope }) {
         </div>
       )}
 
-      {tab === 'import' && (
-        <div className="space-y-4 max-w-2xl">
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            Upload Roam's weekly JAA statement (the JAA Raw CSV). You review it first: rows go to the
-            fleet holding each card, and every fleet with a Roam card is marked received for that week
-            in Week Reconciliation.
-          </p>
+      {tab === 'fleets' && <GasCardsFleetsTab orgs={orgs} />}
+
+      {tab === 'providers' && (
+        <GasCardsProvidersTab
+          programs={programs}
+          orgs={orgs}
+          refreshKey={statementsRefreshKey}
+          onProgramSaved={load}
+          uploadSection={
+        <div className="space-y-4">
+          <AlertDialog open={uploadPickerOpen} onOpenChange={setUploadPickerOpen}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Which file are you uploading?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Upload one file at a time. For the month, do Statement Details first, then Statement Summary.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <div className="space-y-2">
+                {STATEMENT_KINDS.map((k) => (
+                  <button
+                    key={k.kind}
+                    type="button"
+                    data-testid={`jaa-upload-kind-${k.kind}`}
+                    onClick={() => {
+                      uploadKindRef.current = k.kind;
+                      setUploadPickerOpen(false);
+                      if (fileInputRef.current) {
+                        fileInputRef.current.accept = k.accept;
+                        fileInputRef.current.click();
+                      }
+                    }}
+                    className="flex w-full min-h-[64px] flex-col items-start justify-center rounded-lg border border-slate-300 bg-white px-4 py-3 text-left hover:border-amber-500 hover:bg-amber-50"
+                  >
+                    <span className="text-sm font-semibold text-slate-900">{k.title}</span>
+                    <span className="text-xs text-slate-600">{k.file}</span>
+                    <span className="text-xs text-slate-500">{k.note}</span>
+                  </button>
+                ))}
+              </div>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           <input
             ref={fileInputRef}
             type="file"
-            accept=".csv,text/csv,.CSV"
+            accept=".xls,.xlsx,.csv,text/csv"
             className="hidden"
             disabled={importing}
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f) void handleCsvUpload(f);
+              if (f) void handleCsvUpload(f, uploadKindRef.current);
               e.target.value = '';
             }}
           />
@@ -1077,8 +1294,9 @@ export function GasCardsOrgView({ scope = 'org' }: { scope?: GasCardScope }) {
             <button
               type="button"
               disabled={importing}
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
+              onClick={() => setUploadPickerOpen(true)}
+              data-testid="jaa-upload-statement"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-amber-400 disabled:opacity-50"
             >
               {importing ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -1219,6 +1437,8 @@ export function GasCardsOrgView({ scope = 'org' }: { scope?: GasCardScope }) {
             )}
           </div>
         </div>
+          }
+        />
       )}
 
       {tab === 'matched' && (

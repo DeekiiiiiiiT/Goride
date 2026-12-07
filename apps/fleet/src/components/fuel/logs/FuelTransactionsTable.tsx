@@ -60,6 +60,8 @@ import {
   splitRowLiters,
 } from './splitFillDisplay';
 import { isUnlinkedCardCharge } from '../../../utils/jaaFuelStatementMatcher';
+import { companyPaidFromOf, isCompanyCashFuelPaymentSource } from '../../../utils/fuelPaymentSource';
+import { fuelFillEditRight, fuelFillLockMessage } from '@roam/fuel-core';
 
 function AuditBreakdownItem({ label, value, max }: { label: string; value?: number; max: number }) {
   const percentage = ((value || 0) / max) * 100;
@@ -96,7 +98,9 @@ function getTypeIcon(label: string) {
       return <Banknote className="h-4 w-4 text-emerald-500" />;
     case 'RideShare Cash':
       return <Banknote className="h-4 w-4 text-orange-500" />;
-    case 'Petty Cash':
+    case 'Company paid':
+    case 'Company paid · Owner':
+    case 'Company paid · Petty cash':
       return <Banknote className="h-4 w-4 text-amber-500" />;
     case 'Reimbursement':
       return <HelpCircle className="h-4 w-4 text-slate-400" />;
@@ -108,20 +112,20 @@ function getTypeIcon(label: string) {
 /** Detailed Paid By for overlays (RideShare Cash, Driver Cash, etc.). */
 export function resolvePaymentLabel(entry: FuelEntry): string {
   const source = entry.metadata?.paymentSource || (entry as FuelEntry & { paymentSource?: string }).paymentSource;
+  if (source && isCompanyCashFuelPaymentSource(source)) {
+    return companyPaidFromOf(entry) === 'owner' ? 'Company paid · Owner' : 'Company paid · Petty cash';
+  }
   if (source) {
     const labelMap: Record<string, string> = {
       driver_cash: 'Driver Cash',
       rideshare_cash: 'RideShare Cash',
       company_card: 'Gas Card',
-      petty_cash: 'Petty Cash',
       Personal: 'Driver Cash',
       RideShare_Cash: 'RideShare Cash',
       Gas_Card: 'Gas Card',
-      Petty_Cash: 'Petty Cash',
       Cash: 'Driver Cash',
       'RideShare Cash': 'RideShare Cash',
       'Gas Card': 'Gas Card',
-      Other: 'Petty Cash',
     };
     if (labelMap[source]) return labelMap[source];
   }
@@ -139,10 +143,12 @@ export function resolvePaymentLabel(entry: FuelEntry): string {
   }
 }
 
-/** Transaction Logs Paid By column — only Cash / Gas Card / Cash + Gas Card. */
+/** Transaction Logs Paid By column — Cash / Gas Card / Cash + Gas Card / Company paid · Owner|Petty cash. */
 export function resolvePaymentLogLabel(entry: FuelEntry, isSplit = false): string {
   if (isSplit) return 'Cash + Gas Card';
   const detailed = resolvePaymentLabel(entry);
+  // Company money is not the driver's cash — keep it visible in the list.
+  if (detailed.startsWith('Company paid')) return detailed;
   if (detailed === 'Gas Card') return 'Gas Card';
   if (detailed === 'Gas Card + Cash' || detailed === 'Cash + Gas Card') return 'Cash + Gas Card';
   return 'Cash';
@@ -354,8 +360,11 @@ export function FuelTransactionsTable({
               const editGate = classifyFuelLogEdit(entry, splitSiblings || []);
               const showResolve =
                 editGate.kind === 'resolve_split_cash' && !!onResolveSplitCash;
+              // Owner rule (6 Dec): only fills typed into Fleet, in an open week, can be edited or deleted.
+              const editRight = fuelFillEditRight(entry);
+              const lockMessage = fuelFillLockMessage(editRight);
               const editDisabled =
-                isLocked ||
+                editRight !== 'edit_delete' ||
                 !canEdit ||
                 editGate.kind === 'awaiting_card_readonly' ||
                 editGate.kind === 'awaiting_cash_readonly';
@@ -956,7 +965,7 @@ export function FuelTransactionsTable({
                               title={
                                 editGate.kind === 'awaiting_card_readonly'
                                   ? editGate.reason
-                                  : undefined
+                                  : lockMessage || undefined
                               }
                               className="cursor-pointer gap-2 text-xs"
                             >
@@ -967,12 +976,18 @@ export function FuelTransactionsTable({
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
                             onClick={() => onDelete(entry.id)}
-                            disabled={isLocked || !canDelete}
+                            disabled={editRight !== 'edit_delete' || !canDelete}
+                            title={lockMessage || undefined}
                             className="cursor-pointer gap-2 text-xs text-red-600 focus:text-red-600"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             Delete Log
                           </DropdownMenuItem>
+                          {lockMessage ? (
+                            <p className="max-w-[240px] px-2 py-1.5 text-[11px] leading-snug text-slate-500">
+                              {lockMessage}
+                            </p>
+                          ) : null}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>

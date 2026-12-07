@@ -32,6 +32,7 @@ import {
   fuelOpsSpendAmount,
   isGasCardFuelEntry,
 } from "../../../packages/fuel-core/src/fuelOpsEligibility.ts";
+import { isCompanyCashFuelEntry } from "../../../packages/fuel-core/src/fuelPaymentSource.ts";
 import { resolveFuelFillDriver } from "../../../packages/fuel-core/src/resolveFuelFillDriver.ts";
 import { sumTripRideshareKm } from "../../../packages/fuel-core/src/tripRideshareKm.ts";
 import { selectOdometerBucketsClosingInWeek } from "../../../packages/fuel-core/src/fuelWeekRange.ts";
@@ -643,9 +644,12 @@ export async function prepareFuelWeekReports(args: {
       const mine = byDriver.get(driverId) || [];
       let gas = 0;
       let cash = 0;
+      let companyCash = 0;
       for (const entry of mine) {
         const amount = fuelOpsSpendAmount(entry);
         if (isGasCardFuelEntry(entry)) gas += amount;
+        // Company paid (petty cash / owner) is not driver money — never in driverSpend.
+        else if (isCompanyCashFuelEntry(entry)) companyCash += amount;
         else cash += amount;
       }
       const scenario = pickScenarioForDriverMembership(scenarios as never, driverId, weekStart);
@@ -660,6 +664,7 @@ export async function prepareFuelWeekReports(args: {
         orgId,
         gasCardSpend: Math.round(gas * 100) / 100,
         driverSpend: Math.round(cash * 100) / 100,
+        companyCashSpend: Math.round(companyCash * 100) / 100,
         fuelRule,
         categoryCosts: {
           rideShareCost: Number.isFinite(rideShareCost) ? rideShareCost : null,

@@ -113,9 +113,13 @@ import {
 } from "./fuel_split_fill.ts";
 import { splitCashAwaitingSaveBlocked } from "../../../packages/fuel-core/src/fuelSplitCashLifecycle.ts";
 import { assessFillPlausibility, fillPlausibilityBlocksSave } from "../../../packages/fuel-core/src/fillPlausibility.ts";
+import { fuelFillEditRight, fuelFillLockMessage, fuelFillLoggedFrom } from "../../../packages/fuel-core/src/fuelFillEditRight.ts";
 import { getServiceClient } from "./service_client.ts";
 import { registerDriverPhoneOutboxRoutes } from "./driver_phone_outbox_routes.ts";
 import { registerFuelPhotoReaderRoutes } from "./fuel_photo_reader_routes.ts";
+import { registerFuelOwedToOwnerRoutes } from "./fuel_owed_to_owner_routes.ts";
+import { registerFuelJaaAccountRoutes } from "./fuel_jaa_account_routes.ts";
+import { registerTelematicsRoutes } from "./telematics_routes.ts";
 import { buildRefusedFillReview, captureIdOf, pickActiveCardForFill } from "./fuel_offline_fill.ts";
 import {
   normalizeStatementWeeks,
@@ -520,6 +524,14 @@ app.post(`${BASE_PATH}/jaa-programs`, requirePlatformStaff(), async (c) => {
       displayName: String(body.displayName || "").trim() || companyCode,
       mode,
       organizationId: mode === "self_serve" ? body.organizationId : (body.organizationId || null),
+      // What Roam charges a fleet per card per month (JAA charges Roam its own fee).
+      cardFeeToFleet: (() => {
+        const v = Number(body.cardFeeToFleet);
+        if (body.cardFeeToFleet != null && body.cardFeeToFleet !== "" && Number.isFinite(v) && v >= 0) {
+          return Math.round(v * 100) / 100;
+        }
+        return dup?.cardFeeToFleet ?? null;
+      })(),
       updatedAt: new Date().toISOString(),
       createdAt: dup?.createdAt || new Date().toISOString(),
     };
@@ -2064,6 +2076,7 @@ app.get(`${BASE_PATH}/fuel/log-summary`, requirePermission("fuel.view"), async (
       totalSpend: rolled.totalSpend,
       cashSpend: rolled.cashSpend,
       gasCardSpend: rolled.gasCardSpend,
+      companyCashSpend: rolled.companyCashSpend,
       totalVolume: rolled.totalVolume,
       totalKm: rolled.totalKm,
       sourcePortal: rolled.sourcePortal,
@@ -2326,6 +2339,12 @@ app.get(`${BASE_PATH}/fuel-entries/:id/corrections`, requirePermission("fuel.vie
 registerDriverPhoneOutboxRoutes(app, BASE_PATH);
 // --- Fuel offline-first S6 (photo reader, scheduler only) + S10 (driver adds numbers) ---
 registerFuelPhotoReaderRoutes(app, BASE_PATH);
+// --- Owed to owner: Company paid fuel the owner paid with their own money ---
+registerFuelOwedToOwnerRoutes(app, BASE_PATH);
+
+// --- Gas cards: Roam's JAA account (Providers) and fleet prepaid balances (Fleets) ---
+registerFuelJaaAccountRoutes(app, BASE_PATH);
+registerTelematicsRoutes(app, BASE_PATH);
 
 // --- Exception queue assignments (org-visible; service-role writes) ---
 app.get(`${BASE_PATH}/fuel/exception-assignments`, requirePermission("fuel.view"), async (c) => {
@@ -3754,6 +3773,20 @@ app.post(`${BASE_PATH}/fuel-entries`, async (c: Context) => {
       return c.json({ success: true, needsLook: true, data: review });
     };
 
+    // Where the fill was first logged — set by the server only, frozen after the first save.
+    {
+      const meta = { ...((entry.metadata || {}) as Record<string, unknown>) };
+      delete meta.loggedFrom;
+      if (existingEntry && typeof existingEntry === "object") {
+        meta.loggedFrom = fuelFillLoggedFrom(existingEntry as Record<string, unknown>);
+      } else {
+        meta.loggedFrom = !canFleetCreate || phoneCaptureId
+          ? "driver_app"
+          : fuelFillLoggedFrom({ ...(entry as Record<string, unknown>), metadata: meta });
+      }
+      entry.metadata = meta;
+    }
+
     if (existingEntry && typeof existingEntry === "object") {
       const cashGuard = splitCashAwaitingSaveBlocked(
         existingEntry as { amount?: number; status?: string; metadata?: Record<string, unknown> | null },
@@ -3786,12 +3819,37 @@ app.post(`${BASE_PATH}/fuel-entries`, async (c: Context) => {
             diffs[f] = { from: existingEntry[f] ?? null, to: (entry as Record<string, unknown>)[f] ?? null };
           }
         }
+        // Who paid changes money at week close — it is a real correction too.
+        if (existingEntry.paymentSource !== undefined && entry.paymentSource !== existingEntry.paymentSource) {
+          diffs.paymentSource = { from: existingEntry.paymentSource ?? null, to: entry.paymentSource ?? null };
+        }
+        const prevPaidFrom = (existingEntry.metadata as Record<string, unknown> | undefined)?.companyPaidFrom ?? null;
+        const nextPaidFrom = (entry.metadata as Record<string, unknown> | undefined)?.companyPaidFrom ?? null;
+        if (prevPaidFrom !== nextPaidFrom) {
+          diffs.companyPaidFrom = { from: prevPaidFrom, to: nextPaidFrom };
+        }
         if (Object.keys(diffs).length > 0) {
+          // Owner rule (6 Dec): only fills typed into Fleet, in an open week, can be corrected.
+          const right = fuelFillEditRight(existingEntry as Record<string, unknown>);
+          if (right !== "edit_delete") {
+            return c.json({ error: fuelFillLockMessage(right), code: right }, 403);
+          }
           correctionAuthorized = true;
           correctionDiffs = diffs;
           correctionPrevSig = (existingEntry.signature as string) || null;
           correctionPrevSnapshot = { ...(existingEntry as Record<string, unknown>) };
         }
+      }
+      // A locked fill (driver app, statement, closed week) keeps who paid unless a reasoned
+      // correction above was allowed — e.g. an expense sync can't quietly change it.
+      if (!correctionAuthorized && fuelFillEditRight(existingEntry as Record<string, unknown>) !== "edit_delete") {
+        if (existingEntry.paymentSource !== undefined) entry.paymentSource = existingEntry.paymentSource;
+        const prevMeta = (existingEntry.metadata as Record<string, unknown> | undefined) ?? {};
+        const nextMeta = { ...((entry.metadata as Record<string, unknown> | undefined) ?? {}) };
+        if (prevMeta.companyPaidFrom !== undefined) nextMeta.companyPaidFrom = prevMeta.companyPaidFrom;
+        else delete nextMeta.companyPaidFrom;
+        if (prevMeta.paymentSource !== undefined) nextMeta.paymentSource = prevMeta.paymentSource;
+        entry.metadata = nextMeta;
       }
     }
 
@@ -4196,6 +4254,10 @@ app.post(`${BASE_PATH}/fuel-entries`, async (c: Context) => {
         isDriverSubmitter,
         adminManual: !isDriverSubmitter && canFleetCreate,
       });
+    }
+    // A corrected signed fill is signed again, so the integrity check still passes.
+    if (correctionAuthorized && existingEntry?.signature) {
+      entry.signature = await auditLogic.generateRecordHash(entry);
     }
     await kv.set(`fuel_entry:${entry.id}`, entry);
 
@@ -5692,6 +5754,13 @@ app.delete(`${BASE_PATH}/fuel-entries/:id`, requirePermission("fuel.delete_entry
     const existing = await kv.get(`fuel_entry:${id}`);
     if (!existing) return c.json({ error: "Not found" }, 404);
     if (!belongsToOrg(existing, c)) return c.json({ error: "Forbidden" }, 403);
+    // Owner rule (6 Dec): only fills typed into Fleet, in an open week, can be deleted.
+    const right = fuelFillEditRight(existing as Record<string, unknown>);
+    if (right !== "edit_delete") {
+      return c.json({ error: fuelFillLockMessage(right), code: right }, 403);
+    }
+    const delBody = (await c.req.json().catch(() => null)) as { reason?: unknown } | null;
+    const deleteReason = typeof delBody?.reason === "string" ? delBody.reason.trim().slice(0, 500) : "";
     try {
       const { rejectFleetPriceReport } = await import("./plug_public_price.ts");
       await rejectFleetPriceReport(id);
@@ -5699,6 +5768,19 @@ app.delete(`${BASE_PATH}/fuel-entries/:id`, requirePermission("fuel.delete_entry
       console.warn("[plug-price] delete did not update the price report", priceErr);
     }
     await kv.del(`fuel_entry:${id}`);
+    try {
+      const user = (c as unknown as Context).get("rbacUser") as RbacUser | undefined;
+      await logAdminAction({
+        actorId: String(user?.userId || ""),
+        actorName: String(user?.email || user?.userId || ""),
+        action: "fuel_fill_deleted",
+        targetId: String(id),
+        targetEmail: "N/A",
+        details: `Deleted fuel fill ${id} (${String(existing.date || "").slice(0, 10)}, ${Number(existing.amount) || 0}). Reason: ${deleteReason || "none given"}`,
+      });
+    } catch (auditErr) {
+      console.warn("[DELETE fuel-entries] audit log failed (non-fatal)", (auditErr as Error)?.message);
+    }
     try {
       await deleteCanonicalLedgerBySource("transaction", [id]);
     } catch (le: any) {

@@ -105,3 +105,15 @@ describe('fuel log summary contract (client ≡ server core)', () => {
     expect(core.totalKm).toBe(300);
   });
 });
+
+describe('Company paid spend bucket', () => {
+  it('keeps petty cash / owner fills out of driver cash', () => {
+    const core = summarizeFuelLogEntries([
+      { id: 'p', date: '2026-08-18', amount: 2000, liters: 10, paymentSource: 'Petty_Cash', metadata: { paymentSource: 'petty_cash', companyPaidFrom: 'owner' } },
+      { id: 'c', date: '2026-08-18', amount: 500, liters: 3, paymentSource: 'Personal', metadata: { paymentSource: 'driver_cash' } },
+    ] as never);
+    expect(core.companyCashSpend).toBe(2000);
+    expect(core.cashSpend).toBe(500);
+    expect(core.totalSpend).toBe(2500);
+  });
+});

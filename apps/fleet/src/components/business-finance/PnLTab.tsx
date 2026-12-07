@@ -78,8 +78,13 @@ function FuelBreakdownPanel({ breakdown }: { breakdown: PnLFuelBreakdown }) {
     },
     {
       label: 'Driver cash at pump',
-      hint: 'RideShare / personal / petty cash — not the card',
+      hint: 'RideShare / personal cash — not the card',
       amount: breakdown.driverCashSpend,
+    },
+    {
+      label: 'Company paid',
+      hint: 'Petty cash or the owner\'s own money — drivers are not paid back',
+      amount: breakdown.companyCashSpend ?? 0,
     },
     {
       label: 'Already covered',
@@ -242,6 +247,7 @@ export function PnLTab({ pnl }: { pnl: BusinessFinancePnL }) {
         `"Fuel spend (gross)",${fuelBreakdown.grossSpend}`,
         `"Fleet card",${fuelBreakdown.gasCardSpend}`,
         `"Driver cash at pump",${fuelBreakdown.driverCashSpend}`,
+        `"Company paid (petty cash / owner)",${fuelBreakdown.companyCashSpend ?? 0}`,
         `"Already covered (driver share)",${fuelBreakdown.alreadyCovered}`,
         `"Reimbursed to drivers",${fuelBreakdown.reimbursedToDrivers}`,
         `"Fleet fuel loss",${fuelBreakdown.fleetLoss}`,

@@ -3,6 +3,7 @@ import {
   assembleWeekSnapshotsFromCalcInput,
   assembleWeekSnapshotsFromRawEntries,
   driverShareRatioFromFuelRule,
+  partitionWeekSnapSpend,
   weekSnapshotMoneyDelta,
 } from './weekSnapshotEngine';
 import { getCategoryCoverageSplit } from './fuelCoverageSplit.ts';
@@ -167,6 +168,33 @@ describe('weekSnapshotEngine', () => {
     expect(snaps[0].gasCardSpend).toBe(6500);
     expect(snaps[0].driverSpend).toBe(23800);
     expect(snaps[0].netPay).toBe(23800 - snaps[0].driverShare);
+  });
+
+  it('Company paid (petty / owner) is never driver spend and never gas card', () => {
+    const entries = [
+      { id: 'g', amount: 1000, paymentSource: 'Gas_Card', type: 'Card_Transaction' },
+      { id: 'c', amount: 500, paymentSource: 'Personal', type: 'Fuel_Manual_Entry' },
+      {
+        id: 'p',
+        amount: 2000,
+        paymentSource: 'Petty_Cash',
+        type: 'Fuel_Manual_Entry',
+        metadata: { paymentSource: 'petty_cash', companyPaidFrom: 'owner' },
+      },
+    ].map((e) => ({ ...e, date: '2026-08-18', driverId: 'd1', vehicleId: 'v1' }));
+    const part = partitionWeekSnapSpend(entries);
+    expect(part).toEqual({ gasCardSpend: 1000, driverSpend: 500, companyCashSpend: 2000 });
+
+    const snaps = assembleWeekSnapshotsFromRawEntries({
+      weekStart: '2026-08-17',
+      weekEnd: '2026-08-23',
+      orgId: 'org1',
+      entries,
+      fuelRuleByDriver: new Map([['d1', { coverageType: 'Full' }]]),
+    });
+    expect(snaps[0].driverSpend).toBe(500);
+    expect(snaps[0].totalGasCardCost).toBe(3500);
+    expect(snaps[0].netPay).toBe(500 - snaps[0].driverShare);
   });
 
   // F2: matched statement + ops log must not double gasCardSpend / totalGasCardCost

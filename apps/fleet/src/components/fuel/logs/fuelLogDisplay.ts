@@ -28,7 +28,7 @@ export function humanizeEntryType(raw?: string | null): string {
     Reimbursement: 'Reimbursement',
     Gas_Card: 'Gas Card',
     RideShare_Cash: 'RideShare Cash',
-    Petty_Cash: 'Petty Cash',
+    Petty_Cash: 'Company paid',
   };
   if (map[v]) return map[v];
   return v.replace(/_/g, ' ');

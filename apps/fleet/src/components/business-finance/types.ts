@@ -89,6 +89,8 @@ export type PnLFuelBreakdown = {
   gasCardSpend: number;
   /** Pump $ the driver paid in cash / fare cash (when paymentSource is known). */
   driverCashSpend: number;
+  /** Pump $ the company paid in cash — petty cash or the owner's own money. Optional on old bundles. */
+  companyCashSpend?: number;
   /** Driver-share offsets already removed from fleet loss. */
   alreadyCovered: number;
   /** Wallet fuel reimbursements to drivers (memo only; not netted into fleet loss). */

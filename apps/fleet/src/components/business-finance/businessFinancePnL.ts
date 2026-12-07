@@ -18,6 +18,7 @@ import {
 } from '../../utils/fuelFleetLossNetting';
 import {
   isCashStyleFuelPaymentSource,
+  isCompanyCashFuelPaymentSource,
   resolveFuelPaymentSource,
 } from '../../utils/fuelPaymentSource';
 import { recognizePlatformGrossAndFees } from '../../utils/platformFeeRecognition';
@@ -40,7 +41,7 @@ function signedFixedExpense(e: LedgerLike, magnitude: number): number {
   return magnitude;
 }
 
-function fuelExpensePumpPay(e: LedgerLike): 'card' | 'cash' | 'unknown' {
+function fuelExpensePumpPay(e: LedgerLike): 'card' | 'cash' | 'company' | 'unknown' {
   const meta =
     e.metadata && typeof e.metadata === 'object'
       ? (e.metadata as Record<string, unknown>)
@@ -49,6 +50,7 @@ function fuelExpensePumpPay(e: LedgerLike): 'card' | 'cash' | 'unknown' {
   if (raw == null || String(raw).trim() === '') return 'unknown';
   const enumVal = resolveFuelPaymentSource(String(raw)).enum;
   if (enumVal === 'Gas_Card') return 'card';
+  if (isCompanyCashFuelPaymentSource(enumVal)) return 'company';
   if (isCashStyleFuelPaymentSource(enumVal)) return 'cash';
   return 'unknown';
 }
@@ -84,15 +86,18 @@ export function buildPnLFromCanonicalEvents(
 
   let gasCardSpend = 0;
   let driverCashSpend = 0;
+  let companyCashSpend = 0;
   for (const e of scoped) {
     if (String(e.eventType || '') !== 'fuel_expense') continue;
     const amt = eventAmount(e);
     const pay = fuelExpensePumpPay(e);
     if (pay === 'card') gasCardSpend += amt;
+    else if (pay === 'company') companyCashSpend += amt;
     else if (pay === 'cash') driverCashSpend += amt;
   }
   gasCardSpend = round2(gasCardSpend);
   driverCashSpend = round2(driverCashSpend);
+  companyCashSpend = round2(companyCashSpend);
 
   // Wallet reimbursements — shown in Fuel accordion, not netted into fleet loss.
   let reimbursedToDrivers = 0;
@@ -112,6 +117,7 @@ export function buildPnLFromCanonicalEvents(
           grossSpend: fuelNet.gross,
           gasCardSpend,
           driverCashSpend,
+          companyCashSpend,
           alreadyCovered: fuelRecoveredMemo ?? 0,
           reimbursedToDrivers,
           fleetLoss: fuel,

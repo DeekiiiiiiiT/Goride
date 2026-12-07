@@ -24,6 +24,8 @@ export type FuelLogSummaryTotals = {
   totalSpend: number;
   cashSpend: number;
   gasCardSpend: number;
+  /** Company paid (petty cash / owner's own money) — never driver cash. */
+  companyCashSpend: number;
   totalVolume: number;
   totalKm: number;
   sourcePortal: number;
@@ -88,6 +90,17 @@ function isGasCardSpendBucket(entry: FuelLogSummaryEntry): boolean {
     (typeof entry.paymentSource === "string" ? entry.paymentSource.trim() : "");
   if (raw) return GAS_CARD_PAY.has(raw);
   return isGasCardFuelEntryCore(entry);
+}
+
+const COMPANY_CASH_PAY = new Set(["Petty_Cash", "petty_cash", "Petty Cash", "Other"]);
+
+/** Company paid bucket (petty cash / owner) — metadata wins, same as the Paid By column. */
+function isCompanyCashSpendBucket(entry: FuelLogSummaryEntry): boolean {
+  const metaPay = metaOf(entry).paymentSource;
+  const raw =
+    (typeof metaPay === "string" && metaPay.trim()) ||
+    (typeof entry.paymentSource === "string" ? entry.paymentSource.trim() : "");
+  return raw ? COMPANY_CASH_PAY.has(raw) : false;
 }
 
 function countsInGasCardSpendCore(entry: FuelLogSummaryEntry): boolean {
@@ -217,12 +230,14 @@ export function summarizeFuelLogEntries(
   const spendScope = periodEntries.filter(countsInFuelLogSpendCore);
   let cashSpend = 0;
   let gasCardSpend = 0;
+  let companyCashSpend = 0;
   for (const e of spendScope) {
     const amt = Number(e.amount) || 0;
     if (isGasCardSpendBucket(e)) gasCardSpend += amt;
+    else if (isCompanyCashSpendBucket(e)) companyCashSpend += amt;
     else cashSpend += amt;
   }
-  const totalSpend = cashSpend + gasCardSpend;
+  const totalSpend = cashSpend + gasCardSpend + companyCashSpend;
   const totalVolume = spendScope.reduce((s, e) => s + (Number(e.liters) || 0), 0);
   const totalKm = sumOdometerDeltasBetweenFillsCore(periodEntries);
 
@@ -231,6 +246,7 @@ export function summarizeFuelLogEntries(
     totalSpend: Math.round(totalSpend * 100) / 100,
     cashSpend: Math.round(cashSpend * 100) / 100,
     gasCardSpend: Math.round(gasCardSpend * 100) / 100,
+    companyCashSpend: Math.round(companyCashSpend * 100) / 100,
     totalVolume: Math.round(totalVolume * 100) / 100,
     totalKm,
     sourcePortal,

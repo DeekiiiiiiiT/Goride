@@ -16,7 +16,7 @@ import {
   humanizeEntryType,
 } from './fuelLogDisplay';
 import { buildSplitBreakdown, isPendingSplitEntry } from './splitFillDisplay';
-import { splitReconTolerance } from '@roam/fuel-core';
+import { fuelFillEditRight, fuelFillLockMessage, splitReconTolerance } from '@roam/fuel-core';
 import { classifyFuelLogEdit } from '../../../utils/fuelLogEditGate';
 
 /**
@@ -130,8 +130,11 @@ export function FuelEntryDetailSheet({
     stationAddressLabel && stationAddressLabel !== 'No GPS metadata' ? stationAddressLabel : entry.stationAddress || '';
   const entryTime = formatFuelEntryTime(entry);
   const isSealed = !!entry.signature || entry.isLocked === true || entry.status === 'Finalized';
+  // Owner rule (6 Dec): only fills typed into Fleet, in an open week, can be edited.
+  const editRight = fuelFillEditRight(entry);
+  const lockMessage = fuelFillLockMessage(editRight);
   const editBlocked =
-    isSealed ||
+    editRight !== 'edit_delete' ||
     editGate.kind === 'awaiting_card_readonly' ||
     editGate.kind === 'awaiting_cash_readonly' ||
     (editGate.kind === 'resolve_split_cash' && !onResolveSplitCash);
@@ -350,10 +353,10 @@ export function FuelEntryDetailSheet({
               The cash part waits for the gas card statement. Use Decide pay to set it — changes here would not apply.
             </div>
           ) : null}
-          {isSealed ? (
+          {lockMessage ? (
             <div className="flex items-center gap-2 text-[13px] text-[#47464c] dark:text-zinc-400">
               <span className="material-symbols-outlined text-[18px]">lock</span>
-              This fill is locked and can&apos;t be changed.
+              {lockMessage}
             </div>
           ) : null}
           <div className="flex items-center justify-between gap-3">
@@ -377,7 +380,7 @@ export function FuelEntryDetailSheet({
                   editGate.kind === 'awaiting_card_readonly' || editGate.kind === 'awaiting_cash_readonly'
                     ? editGate.reason
                     : editBlocked
-                      ? "This fill is locked and can't be changed."
+                      ? lockMessage || "This fill can't be changed."
                       : undefined
                 }
                 onClick={() => {

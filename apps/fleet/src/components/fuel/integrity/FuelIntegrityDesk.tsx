@@ -1,6 +1,6 @@
 /**
  * Fuel Integrity desk — Fill flags + Stop-to-stop under one week-scoped home.
- * Telematics tab hidden until a provider is wired (R5-4); the hook is the fill `source` field (fuel audit F-14).
+ * GPS km tab (Roam Tracking) shows only when at least one vehicle has a GPS tracker.
  */
 import { useEffect } from 'react';
 import { Button } from '../../ui/button';
@@ -9,6 +9,7 @@ import {
   type FuelFlagsPeriodOption,
 } from '../flags/FuelFlagsDesk';
 import { FuelStopToStopPanel } from './FuelStopToStopPanel';
+import { FuelTelematicsPanel } from './FuelTelematicsPanel';
 import type { FuelFlagDeskRow } from '../../../utils/fuelFillFlagClassify';
 import type { FuelEntry, MileageAdjustment } from '../../../types/fuel';
 import type { Trip, FinancialTransaction } from '../../../types/data';
@@ -19,11 +20,10 @@ export type FuelIntegritySubtab = 'fill-flags' | 'stop-to-stop' | 'telematics';
 
 export type { FuelFlagsPeriodOption };
 
-/** Live tabs only — telematics stays in the union for a future provider. */
-const INTEGRITY_VISIBLE_TABS = [
+const BASE_TABS: [FuelIntegritySubtab, string][] = [
   ['fill-flags', 'Fill flags'],
   ['stop-to-stop', 'Stop-to-stop'],
-] as const;
+];
 
 export type FuelIntegrityDeskProps = {
   periods: FuelFlagsPeriodOption[];
@@ -84,13 +84,17 @@ export function FuelIntegrityDesk({
 }: FuelIntegrityDeskProps) {
   const selected = periods.find((p) => p.weekStart === selectedWeekStart) || null;
 
-  // Stale telematics selection → Fill flags (tab hidden until provider wired).
+  // GPS km only when the fleet has at least one tracker; a stale selection falls back to Fill flags.
+  const hasTrackers = vehicles.some((v) => Boolean(v.gpsTrackerId));
   useEffect(() => {
-    if (subtab === 'telematics') onSubtabChange('fill-flags');
-  }, [subtab, onSubtabChange]);
+    if (subtab === 'telematics' && !hasTrackers) onSubtabChange('fill-flags');
+  }, [subtab, hasTrackers, onSubtabChange]);
 
-  const activeSubtab: 'fill-flags' | 'stop-to-stop' =
-    subtab === 'stop-to-stop' ? 'stop-to-stop' : 'fill-flags';
+  const visibleTabs: [FuelIntegritySubtab, string][] = hasTrackers
+    ? [...BASE_TABS, ['telematics', 'GPS km']]
+    : BASE_TABS;
+  const activeSubtab: FuelIntegritySubtab =
+    subtab === 'stop-to-stop' ? 'stop-to-stop' : subtab === 'telematics' && hasTrackers ? 'telematics' : 'fill-flags';
 
   return (
     <div className="space-y-4">
@@ -122,7 +126,7 @@ export function FuelIntegrityDesk({
           </Button>
         )}
         <div className="flex flex-wrap gap-1.5">
-          {INTEGRITY_VISIBLE_TABS.map(([id, label]) => (
+          {visibleTabs.map(([id, label]) => (
             <Button
               key={id}
               type="button"
@@ -142,7 +146,14 @@ export function FuelIntegrityDesk({
         ) : null}
       </div>
 
-      {activeSubtab === 'stop-to-stop' ? (
+      {activeSubtab === 'telematics' ? (
+        <FuelTelematicsPanel
+          vehicles={vehicles}
+          fuelEntries={fuelEntries}
+          weekStart={selected?.weekStart ?? null}
+          weekEnd={selected?.weekEnd ?? null}
+        />
+      ) : activeSubtab === 'stop-to-stop' ? (
         <FuelStopToStopPanel
           vehicles={vehicles}
           fuelEntries={fuelEntries}

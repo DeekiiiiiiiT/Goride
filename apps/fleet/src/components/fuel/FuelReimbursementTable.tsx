@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { driverNoteOf, isDriverPhoneFill, phoneStationOf } from './fuelReviewPhoneStation';
 import { 
     Table, 
     TableBody, 
@@ -41,6 +42,7 @@ import {
 import { formatFuelMoney } from '../../utils/formatFuelMoney';
 import { fuelEntryMatchesLineFilter } from '../../utils/fuelServiceLineFilter';
 import { fuelServiceLineUiLabel } from '../../utils/vocabulary';
+import { expectedClaimServiceLine, type ClaimServiceLine } from '../../utils/fuelClaimServiceLine';
 import { Checkbox } from '../ui/checkbox';
 import { toast } from 'sonner';
 import { ViewablePhoto } from './phone-fills/FuelPhotoViewer';
@@ -192,6 +194,9 @@ interface FuelReimbursementTableProps {
     onOpenAwaitingStatement?: () => void;
     /** Plate + car by vehicle id (same map the Needs a look cards use). */
     vehicles?: Record<string, VehicleLite>;
+    /** Full car + driver rows — their service lines decide a waiting fill's line. */
+    fleetVehicles?: Array<Record<string, unknown>>;
+    drivers?: Array<Record<string, unknown>>;
     isRefreshing?: boolean;
     /** Jump to Transaction Logs for a posted fuel entry */
     onViewInTransactionLogs?: (opts: { fuelEntryId?: string; date?: string; vehicleId?: string }) => void;
@@ -212,6 +217,8 @@ export function FuelReimbursementTable({
     onViewDriverLedger,
     onOpenAwaitingStatement,
     vehicles = {},
+    fleetVehicles = [],
+    drivers = [],
     isRefreshing = false,
     onViewInTransactionLogs,
     showServiceLineControls = false,
@@ -223,7 +230,11 @@ export function FuelReimbursementTable({
     const [isDetailsOpen, setIsDetailsOpen] = useState(false);
     const [notes, setNotes] = useState('');
     const [action, setAction] = useState<'approve' | 'reject' | null>(null);
-    const [approveServiceLine, setApproveServiceLine] = useState<'rideshare' | 'rush_delivery'>('rideshare');
+    // Only used when Roam can't tell the line itself — nothing is pre-picked.
+    const [approveServiceLine, setApproveServiceLine] = useState<ClaimServiceLine | null>(null);
+    useEffect(() => {
+        setApproveServiceLine(null);
+    }, [selectedTx?.id]);
 
     const [verifiedStations, setVerifiedStations] = useState<StationProfile[]>([]);
     const [stationsLoading, setStationsLoading] = useState(false);
@@ -337,6 +348,10 @@ export function FuelReimbursementTable({
         return walletCredit || null;
     };
 
+    /** Car → driver → company → driver app (Rideshare). Null = the office picks. */
+    const claimLineOf = (t: FinancialTransaction) =>
+        expectedClaimServiceLine(t, { vehicles: fleetVehicles, drivers });
+
     // Line lens must filter queue rows (chips alone were cosmetic).
     const scopedTransactions = useMemo(() => {
         if (lineFilter === 'all') return transactions;
@@ -344,10 +359,12 @@ export function FuelReimbursementTable({
             const linkedLog = logs.find(
                 (l) => l.transactionId === t.id || l.id === t.metadata?.sourceId,
             );
-            if (!linkedLog) return false;
-            return fuelEntryMatchesLineFilter(linkedLog, lineFilter);
+            if (linkedLog) return fuelEntryMatchesLineFilter(linkedLog, lineFilter);
+            // A waiting fill has no fuel log yet — use the line Roam works out.
+            const { line } = expectedClaimServiceLine(t, { vehicles: fleetVehicles, drivers });
+            return line == null || line === lineFilter;
         });
-    }, [transactions, logs, lineFilter]);
+    }, [transactions, logs, lineFilter, fleetVehicles, drivers]);
 
     // Clear stale selection when the lens or queue data changes.
     useEffect(() => {
@@ -381,10 +398,18 @@ export function FuelReimbursementTable({
         if (!selectedTx || !action) return;
         if (isStationGateHeld(selectedTx)) return;
         if (action === 'approve') {
+            // Car / driver lines are applied by the server itself; send only what it can't know.
+            let serviceLine: ClaimServiceLine | undefined;
+            if (showServiceLineControls) {
+                const auto = claimLineOf(selectedTx);
+                if (auto.line) serviceLine = auto.from === 'driver_app' ? auto.line : undefined;
+                else if (approveServiceLine) serviceLine = approveServiceLine;
+                else return;
+            }
             onApprove(selectedTx.id, notes, {
                 matchedStationId: approvalMatchedStationId || undefined,
                 stationLocation: approvalStationLocation || undefined,
-            }, showServiceLineControls ? approveServiceLine : undefined);
+            }, serviceLine);
         } else {
             onReject(selectedTx.id, notes);
         }
@@ -532,18 +557,25 @@ export function FuelReimbursementTable({
                     const isCard = String(tx.paymentMethod || m.paymentSource || '').toLowerCase().includes('card');
                     const source = String(m.source || '');
                     const typedInFleet = source === 'Manual' || source === 'Bulk Manual' || m.entrySource === 'admin-manual' || m.entrySource === 'bulk-import';
-                    const fromPhone = !typedInFleet && (typeof m.captureId === 'string' || source === 'Fuel Log' || m.entrySource === 'driver-portal');
                     const fromPhoto = Array.isArray(m.readFromPhoto) ? (m.readFromPhoto as string[]) : [];
                     const odoMethod = String(m.odometerMethod || '');
                     const odoRead = fromPhoto.includes('odometer') || odoMethod === 'ai_verified' || odoMethod === 'photo_read';
                     const pumpRead = fromPhoto.includes('amount');
                     const linkedLog = logs.find((l) => l.transactionId === tx.id || l.id === m.sourceId);
-                    const line = linkedLog ? String((linkedLog as { serviceLine?: string }).serviceLine || '') : '';
-                    const station = resolveDescription(tx);
+                    const line = linkedLog
+                        ? String((linkedLog as { serviceLine?: string }).serviceLine || '')
+                        : tx.status === 'Pending'
+                          ? claimLineOf(tx).line || ''
+                          : '';
+                    // The phone's station wins; the fixed word "Fuel" is not a station.
+                    const listPhoneStation = phoneStationOf(tx);
+                    const station = listPhoneStation?.name || resolveDescription(tx).replace(/^Fuel$/, '');
                     const rehome = describeSplitCashRehome(m);
+                    // Owner rule (6 Dec): driver app fills are never edited or deleted — reject instead.
+                    const phoneFill = isDriverPhoneFill(tx);
                     const canEditRow =
-                        Boolean(onEdit) && rowActions && (source === 'Manual' || source === 'Bulk Manual' || source === 'Manual Request' || !source);
-                    const canDeleteRow = Boolean(onDelete) && rowActions && tx.status === 'Pending' && (source === 'Manual' || !source);
+                        Boolean(onEdit) && rowActions && !phoneFill && (source === 'Manual' || source === 'Bulk Manual' || source === 'Manual Request' || !source);
+                    const canDeleteRow = Boolean(onDelete) && rowActions && !phoneFill && tx.status === 'Pending' && (source === 'Manual' || !source);
                     const entryId = bulkSelectEnabled ? resolveFuelEntryIdForTx(tx, logs) : null;
                     const selected = selectedTxIds.has(tx.id);
                     const open = (a: 'approve' | 'reject' | null) => {
@@ -619,14 +651,18 @@ export function FuelReimbursementTable({
                                             {station.replace(/^Fuel( Reimbursement)? Expense - /, '')}
                                         </span>
                                     ) : null}
-                                    {fromPhone ? <span className={chip}>From driver&apos;s phone</span> : null}
                                     {typedInFleet ? (
                                         <span className="rounded-full bg-[#fffbeb] px-3 py-1 text-[12px] font-semibold text-[#b45309] ring-1 ring-[#fde68a]">Typed in Fleet</span>
                                     ) : null}
                                     {showServiceLineControls ? (
                                         line ? (
                                             <span className={chip}>{fuelServiceLineUiLabel(line as 'rideshare' | 'rush_delivery')}</span>
+                                        ) : tx.status === 'Pending' ? (
+                                            <span className="flex items-center gap-1 rounded-full bg-[#fffbeb] px-3 py-1 text-[12px] font-semibold text-[#b45309]">
+                                                <span className="h-1.5 w-1.5 rounded-full bg-[#b45309]" /> Pick a line when you approve
+                                            </span>
                                         ) : (
+                                            // A waiting fill gets its line (from the car/driver) when it is approved — nothing to do yet.
                                             <span className="flex items-center gap-1 rounded-full bg-[#fffbeb] px-3 py-1 text-[12px] font-semibold text-[#b45309]">
                                                 <span className="h-1.5 w-1.5 rounded-full bg-[#b45309]" /> No service line yet
                                             </span>
@@ -799,7 +835,33 @@ export function FuelReimbursementTable({
                     </div>
                 )}
                 {/* RQ-05: held fills sit at the bottom with View only (rowActions is false for them). */}
-                {renderReadyCards([...pendingReadyForReview, ...stationHeldRows])}
+                {showServiceLineControls ? (
+                    // Two lines: one section each, plus fills Roam can't place.
+                    (() => {
+                        const rows = [...pendingReadyForReview, ...stationHeldRows];
+                        const groups: Array<{ key: string; title: string; rows: FinancialTransaction[] }> = [
+                            { key: 'pick', title: 'Pick a line', rows: rows.filter((t) => !claimLineOf(t).line) },
+                            { key: 'rideshare', title: fuelServiceLineUiLabel('rideshare'), rows: rows.filter((t) => claimLineOf(t).line === 'rideshare') },
+                            { key: 'rush_delivery', title: fuelServiceLineUiLabel('rush_delivery'), rows: rows.filter((t) => claimLineOf(t).line === 'rush_delivery') },
+                        ];
+                        return groups
+                            .filter((g) => g.rows.length > 0)
+                            .map((g) => (
+                                <div key={g.key} className="flex flex-col gap-3">
+                                    <h3 className="flex items-center gap-2 text-[17px] font-semibold text-[#0d1c2e] dark:text-zinc-50">
+                                        {g.title}
+                                        <span className="rounded-full bg-[#e6eeff] px-2.5 py-0.5 text-[12px] font-bold text-[#47464c] dark:bg-zinc-800 dark:text-zinc-300">{g.rows.length}</span>
+                                    </h3>
+                                    {g.key === 'pick' ? (
+                                        <p className="text-[13px] text-[#47464c] dark:text-zinc-400">Roam can&apos;t tell the line from the car or driver. Pick it when you approve.</p>
+                                    ) : null}
+                                    {renderReadyCards(g.rows)}
+                                </div>
+                            ));
+                    })()
+                ) : (
+                    renderReadyCards([...pendingReadyForReview, ...stationHeldRows])
+                )}
             </section>
             ) : null}
 
@@ -827,11 +889,14 @@ export function FuelReimbursementTable({
                         const station = resolveDescription(tx).replace(/^Fuel( Reimbursement)? Expense - /, '');
                         const matchingStations = approvalBrand ? getStationsForBrand(approvalBrand) : [];
                         const hasVerifiedStations = matchingStations.length > 0;
+                        // Phone already recorded the station → shown read-only, linked on Approve.
+                        const phoneStation = phoneStationOf(tx);
+                        const driverNote = driverNoteOf(tx);
                         const showFuelStationPicker =
-                            pending && (tx.category === 'Fuel' || tx.category === 'Fuel Reimbursement') && !held && action !== 'reject';
+                            pending && (tx.category === 'Fuel' || tx.category === 'Fuel Reimbursement') && !held && action !== 'reject' && !phoneStation;
                         const source = String(m.source || '');
                         const canEditHere =
-                            Boolean(onEdit) && pending && !held && (source === 'Manual' || source === 'Bulk Manual' || source === 'Manual Request' || !source);
+                            Boolean(onEdit) && pending && !held && !isDriverPhoneFill(tx) && (source === 'Manual' || source === 'Bulk Manual' || source === 'Manual Request' || !source);
                         const coords = pickTransactionCoords(tx);
                         const row = 'flex items-center justify-between gap-4 py-2';
                         const rowLabel = 'text-[15px] text-[#47464c] dark:text-zinc-400';
@@ -969,16 +1034,18 @@ export function FuelReimbursementTable({
                                                         <span className={rowValue}>
                                                             {held && coords
                                                                 ? String(m.stationLocation || m.locationAddress || `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`)
-                                                                : /station not known/i.test(station) ? '—' : station}
+                                                                : phoneStation
+                                                                    ? phoneStation.name
+                                                                    : /station not known/i.test(station) || /^Fuel$/.test(station) ? '—' : station}
                                                         </span>
                                                     </div>
                                                 ) : null}
                                             </div>
 
-                                            {tx.description && !/^Fuel( Reimbursement)? Expense/.test(tx.description) ? (
+                                            {driverNote ? (
                                                 <div className="rounded-xl bg-[#f8f9ff] p-4 text-[15px] text-[#0d1c2e] ring-1 ring-[#e6eeff] dark:bg-zinc-900 dark:text-zinc-100">
                                                     <span className="mb-1 block text-[12px] font-semibold uppercase tracking-wider text-[#47464c]">Driver&apos;s note</span>
-                                                    {tx.description}
+                                                    {driverNote}
                                                 </div>
                                             ) : null}
 
@@ -1081,9 +1148,15 @@ export function FuelReimbursementTable({
                                                 </div>
                                             ) : null}
 
-                                            {action === 'approve' && showServiceLineControls ? (
+                                            {action === 'approve' && showServiceLineControls && claimLineOf(tx).line ? (
+                                                <div className="flex items-center justify-between gap-3 rounded-xl bg-[#eff4ff] px-4 py-3 dark:bg-zinc-900">
+                                                    <span className="text-[15px] font-medium text-[#47464c] dark:text-zinc-400">Service line</span>
+                                                    <span className="text-[15px] font-semibold text-[#0d1c2e] dark:text-zinc-50">{fuelServiceLineUiLabel(claimLineOf(tx).line as ClaimServiceLine)}</span>
+                                                </div>
+                                            ) : null}
+                                            {action === 'approve' && showServiceLineControls && !claimLineOf(tx).line ? (
                                                 <div className="flex flex-col gap-2">
-                                                    <span className="text-[17px] font-semibold text-[#0d1c2e] dark:text-zinc-50">Service line</span>
+                                                    <span className="text-[17px] font-semibold text-[#0d1c2e] dark:text-zinc-50">Which line is this fill for?</span>
                                                     <div className="grid grid-cols-2 gap-3">
                                                         {(['rideshare', 'rush_delivery'] as const).map((l) => (
                                                             <button
@@ -1193,7 +1266,8 @@ export function FuelReimbursementTable({
                                                     <button
                                                         type="button"
                                                         onClick={() => (action === 'approve' ? confirmAction() : setAction('approve'))}
-                                                        className="flex min-h-[44px] items-center gap-2 rounded-xl bg-black px-6 text-[13px] font-medium text-white shadow-md hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900"
+                                                        disabled={action === 'approve' && showServiceLineControls && !claimLineOf(tx).line && !approveServiceLine}
+                                                        className="flex min-h-[44px] items-center gap-2 rounded-xl bg-black px-6 disabled:opacity-40 text-[13px] font-medium text-white shadow-md hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900"
                                                     >
                                                         <span className="material-symbols-outlined text-[18px] text-[#85f8c4]">check_circle</span>
                                                         {action === 'approve' ? 'Approve fill' : 'Approve'}

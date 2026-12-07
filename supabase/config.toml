@@ -487,6 +487,10 @@ verify_jwt = false
 [functions.fleet-picture-cron]
 verify_jwt = false
 
+# Roam Tracking server (track.roamfleet.co) sends day totals with the tracking secret; no user login.
+[functions.fleet-telematics-ingest]
+verify_jwt = false
+
 # Private R2 files (receipts, invoices, driver docs) open from signed links in plain <img> tags, so no login here.
 # The signature + expiry are the lock; it redirects to a 10-minute R2 link.
 [functions.file-link]

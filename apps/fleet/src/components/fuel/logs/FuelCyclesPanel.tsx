@@ -55,7 +55,9 @@ function getTypeIcon(label: string) {
       return <Banknote className="h-4 w-4 text-emerald-500" />;
     case 'RideShare Cash':
       return <Banknote className="h-4 w-4 text-orange-500" />;
-    case 'Petty Cash':
+    case 'Company paid':
+    case 'Company paid · Owner':
+    case 'Company paid · Petty cash':
       return <Banknote className="h-4 w-4 text-amber-500" />;
     case 'Reimbursement':
       return <HelpCircle className="h-4 w-4 text-slate-400" />;

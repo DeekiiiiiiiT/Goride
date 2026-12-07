@@ -9,6 +9,7 @@ import {
   type FuelCoverageRule,
 } from './fuelCoverageSplit.ts';
 import {
+  isCompanyCashFuelEntry,
   isGasCardFuelEntry,
   isOutOfPocketFuelEntry,
 } from './fuelPaymentSource.ts';
@@ -25,21 +26,25 @@ export function entryCountsInSpend(e: WeekSnapEntry): boolean {
   return (Number(e.amount) || 0) > 0;
 }
 
-/** F-10: partition settleable entries into gas card vs driver cash. */
+/** F-10: partition settleable entries into gas card vs driver cash vs company paid. */
 export function partitionWeekSnapSpend(entries: WeekSnapEntry[]): {
   gasCardSpend: number;
   driverSpend: number;
+  /** Company paid (petty cash / owner) — not driver money, never paid back to the driver. */
+  companyCashSpend: number;
 } {
   let gasCardSpend = 0;
   let driverSpend = 0;
+  let companyCashSpend = 0;
   for (const e of entries) {
     if (!entryCountsInSpend(e)) continue;
     const amt = Number(e.amount) || 0;
-    if (isOutOfPocketFuelEntry(e)) driverSpend += amt;
+    if (isCompanyCashFuelEntry(e)) companyCashSpend += amt;
+    else if (isOutOfPocketFuelEntry(e)) driverSpend += amt;
     else if (isGasCardFuelEntry(e)) gasCardSpend += amt;
     else gasCardSpend += amt; // unclassified settleable → gas (conservative)
   }
-  return { gasCardSpend, driverSpend };
+  return { gasCardSpend, driverSpend, companyCashSpend };
 }
 
 export type WeekSnapFuelRule = {

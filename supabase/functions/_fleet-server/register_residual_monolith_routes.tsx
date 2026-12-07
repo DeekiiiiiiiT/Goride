@@ -1974,6 +1974,35 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (previous && !belongsToOrg(previous as Record<string, unknown>, c)) {
         return c.json({ error: "Forbidden" }, 403);
       }
+      // Roam Tracking: one tracker per vehicle, across every company.
+      {
+        const { normalizeTrackerId } = await import("../_shared/telematics.ts");
+        const trackerId = normalizeTrackerId((vehicle as { gpsTrackerId?: unknown }).gpsTrackerId);
+        if (trackerId === false) {
+          return c.json(
+            { error: "Tracker ID must be 6 to 20 letters or digits.", code: "TRACKER_ID_INVALID" },
+            400,
+          );
+        }
+        (vehicle as Record<string, unknown>).gpsTrackerId = trackerId;
+        if (trackerId) {
+          const { data: other, error: otherErr } = await supabase
+            .from("fleet_vehicles")
+            .select("id")
+            .eq("gps_tracker_id", trackerId)
+            .neq("id", String(vehicle.id))
+            .limit(1);
+          if (otherErr) {
+            return c.json({ error: "Could not check the tracker ID. Try again." }, 503);
+          }
+          if (other?.length) {
+            return c.json(
+              { error: "This tracker is already on another vehicle.", code: "TRACKER_IN_USE" },
+              409,
+            );
+          }
+        }
+      }
       // Normalize platform tags (legacy / missing → rideshare)
       {
         const raw = (vehicle as { serviceLines?: unknown; service_lines?: unknown }).serviceLines

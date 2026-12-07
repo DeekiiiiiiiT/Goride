@@ -334,10 +334,23 @@ describe('buildPnLFromCanonicalEvents — fuel netting', () => {
       grossSpend: 1000,
       gasCardSpend: 0,
       driverCashSpend: 0,
+      companyCashSpend: 0,
       alreadyCovered: 300,
       reimbursedToDrivers: 0,
       fleetLoss: 700,
     });
+  });
+
+  it('puts Company paid (petty cash / owner) on its own line, not driver cash', () => {
+    const pnl = buildPnLFromCanonicalEvents(
+      [
+        fuelExpense({ id: 'fe-petty', paymentSource: 'Petty_Cash', netAmount: 2000, grossAmount: 2000 }),
+        fuelExpense({ id: 'fe-cash', paymentSource: 'Personal', netAmount: 500, grossAmount: 500 }),
+      ],
+      period,
+    );
+    expect(pnl.fuelBreakdown?.companyCashSpend).toBe(2000);
+    expect(pnl.fuelBreakdown?.driverCashSpend).toBe(500);
   });
 
   it('fully offset fuel nets to $0 but keeps event count for fallback', () => {

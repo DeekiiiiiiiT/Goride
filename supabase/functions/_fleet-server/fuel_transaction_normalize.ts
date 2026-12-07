@@ -4,7 +4,7 @@
  */
 import * as kv from "./kv_store.tsx";
 import { queryFleet } from "./repos/baseRepo.ts";
-import { isCashStyleFuelPaymentSource } from "./fuel_payment_source.ts";
+import { isCashStyleFuelPaymentSource, isCompanyCashFuelPaymentSource } from "./fuel_payment_source.ts";
 
 function txMetadata(tx: Record<string, unknown>): Record<string, unknown> {
   const m = tx.metadata;
@@ -17,7 +17,9 @@ function isAdminManualCashFuelTx(tx: Record<string, unknown>): boolean {
 
   const m = txMetadata(tx);
   const payRaw = m.paymentSource ?? tx.paymentSource ?? tx.paymentMethod;
-  if (!isCashStyleFuelPaymentSource(payRaw as string | null | undefined)) return false;
+  // Company paid (petty cash / owner) is still a cash expense — same debit sign.
+  const pay = payRaw as string | null | undefined;
+  if (!isCashStyleFuelPaymentSource(pay) && !isCompanyCashFuelPaymentSource(pay)) return false;
 
   const entrySrc = m.entrySource ?? tx.entrySource;
   const src = m.source;

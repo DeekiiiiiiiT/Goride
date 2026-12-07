@@ -97,3 +97,13 @@ Deno.test("never uses cycle-distance semantics for totalKm", () => {
   const core = summarizeFuelLogEntries(FIXTURE as any);
   assertEquals(core.totalKm, 300);
 });
+
+Deno.test("Company paid (petty cash / owner) is its own bucket, not driver cash", () => {
+  const core = summarizeFuelLogEntries([
+    { id: "p", date: "2026-08-18", amount: 2000, liters: 10, paymentSource: "Petty_Cash", metadata: { paymentSource: "petty_cash", companyPaidFrom: "owner" } },
+    { id: "c", date: "2026-08-18", amount: 500, liters: 3, paymentSource: "Personal", metadata: { paymentSource: "driver_cash" } },
+  ] as any);
+  assertEquals(core.companyCashSpend, 2000);
+  assertEquals(core.cashSpend, 500);
+  assertEquals(core.totalSpend, 2500);
+});

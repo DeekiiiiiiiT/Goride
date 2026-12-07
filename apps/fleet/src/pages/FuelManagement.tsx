@@ -50,6 +50,7 @@ import { settlementService } from '../services/settlementService';
 import { purgeFuelExpense, saveFuelExpense } from '../services/fuelExpenseMutationService';
 import { FuelDisputeService } from '../services/fuelDisputeService';
 import { api } from '../services/api';
+import { RoamCardAccount } from '../components/fuel/RoamCardAccount';
 import { FuelReconciliationDashboard } from '../components/fuel/reconciliation/FuelReconciliationDashboard';
 import { useFuelSettlementReopenGate } from '../components/fuel/reconciliation/useFuelSettlementReopenGate';
 import { useFuelForceClientMoneyDialog } from '../components/fuel/reconciliation/useFuelForceClientMoneyDialog';
@@ -103,6 +104,7 @@ import {
 } from '../components/ui/alert-dialog';
 import { Checkbox } from '../components/ui/checkbox';
 import { Label } from '../components/ui/label';
+import { Textarea } from '../components/ui/textarea';
 import { toast } from 'sonner';
 import { DateRange } from 'react-day-picker';
 import type { FuelCard, FuelEntry, FuelScenario, MileageAdjustment, FuelDispute, WeeklyFuelReport, FinalizedFuelReport, JaaProgram } from '../types/fuel';
@@ -119,7 +121,7 @@ import { countUnlinkedCardCharges } from '../utils/jaaFuelStatementMatcher';
 import { fuelCardMatchesLine } from '../utils/fuelCardServiceLine';
 import { integrityVehiclesForLine } from '../utils/fuelIntegrityServiceLine';
 import { FuelPhoneWaitingCard, FuelReviewTiles, useFuelPhoneOutbox } from '../components/fuel/phone-fills/FuelPhoneWaitingCard';
-import { isPendingTabRow } from '@roam/fuel-core';
+import { fuelFillEditRight, fuelFillLockMessage, isPendingTabRow } from '@roam/fuel-core';
 import {
   FuelNeedsLookPanel,
   isFillNeedingLook,
@@ -379,6 +381,7 @@ function FuelManagementInner({
   const [deleteConfirmationId, setDeleteConfirmationId] = useState<string | null>(null);
   const [deleteLogConfirmationId, setDeleteLogConfirmationId] = useState<string | null>(null);
   const [cascadeDelete, setCascadeDelete] = useState(true);
+  const [deleteLogReason, setDeleteLogReason] = useState('');
 
   // Adjustment State
   const [adjustments, setAdjustments] = useState<MileageAdjustment[]>([]);
@@ -1556,6 +1559,7 @@ function FuelManagementInner({
   const handleDeleteLog = useCallback(async (id: string) => {
       setDeleteLogConfirmationId(id);
       setCascadeDelete(true);
+      setDeleteLogReason('');
   }, []);
 
   const handleApproveLogReview = useCallback(async (
@@ -1813,6 +1817,18 @@ function FuelManagementInner({
         setDeleteLogConfirmationId(null);
         return;
       }
+      // Owner rule (6 Dec): check before anything linked is removed — the server refuses the same.
+      const deleteRight = fuelFillEditRight(logEntry);
+      if (deleteRight !== 'edit_delete') {
+        toast.error(fuelFillLockMessage(deleteRight));
+        setDeleteLogConfirmationId(null);
+        return;
+      }
+      const reasonTrim = deleteLogReason.trim();
+      if (!reasonTrim) {
+        toast.error("Say why you're deleting this fill");
+        return;
+      }
 
       setIsSyncing(true);
       try {
@@ -1835,7 +1851,7 @@ function FuelManagementInner({
           }
 
           try {
-              await fuelService.deleteFuelEntry(deleteLogConfirmationId);
+              await fuelService.deleteFuelEntry(deleteLogConfirmationId, reasonTrim);
           } catch (entryErr) {
               // The ledger delete above may already have removed this fuel log.
               const stillThere = await fuelService.getFuelEntry(deleteLogConfirmationId);
@@ -2200,7 +2216,11 @@ function FuelManagementInner({
         description={pageDescription}
         hideDescriptionOnMobile={activeTab === 'logs'}
         embedded={embedded}
-        serviceLineCounts={serviceLineCounts}
+        // Transaction Logs and Review Queue show one week/queue at a time; an all-time count on the
+        // Rideshare / Delivery tabs would not match the rows on screen, so those pages show no count.
+        serviceLineCounts={
+          !deskWeekStart && (activeTab === 'logs' || activeTab === 'reimbursements') ? undefined : serviceLineCounts
+        }
         headerActions={
           activeTab === 'logs' && !embedded ? (
             <Button
@@ -2298,6 +2318,8 @@ function FuelManagementInner({
               // The page's All / Rideshare / Delivery tabs are the only line lens here.
               lineFilter={apiFilter === 'rush_delivery' ? 'rush_delivery' : apiFilter === 'rideshare' ? 'rideshare' : 'all'}
               vehicles={phoneFillVehicles}
+              fleetVehicles={vehicles}
+              drivers={drivers}
               onOpenAwaitingStatement={() => {
                   sessionStorage.setItem(FUEL_LOGS_OPEN_VIEW_KEY, 'awaiting');
                   setActiveTab('logs');
@@ -2527,7 +2549,10 @@ function FuelManagementInner({
                 </Button>
             </div>
             
-            <FuelCardList 
+            <RoamCardAccount>
+              {(cardStats) => (
+            <FuelCardList
+                cardStats={cardStats}
                 cards={displayCards}
                 loading={cardsLoading}
                 loadError={cardsLoadError}
@@ -2539,6 +2564,8 @@ function FuelManagementInner({
                 getVehicleName={getVehicleName}
                 getDriverName={getDriverName}
             />
+              )}
+            </RoamCardAccount>
         </div>
       )}
 
@@ -2877,6 +2904,19 @@ function FuelManagementInner({
             <AlertDialogDescription asChild>
               <div className="space-y-3">
                 <p>This will remove the fuel consumption record from the audit timeline. This may affect "Stop-to-Stop" calculations for this vehicle.</p>
+                <div className="space-y-1.5">
+                  <Label htmlFor="delete-fill-reason" className="text-sm font-semibold text-slate-900">
+                    Why are you deleting it?
+                  </Label>
+                  <Textarea
+                    id="delete-fill-reason"
+                    value={deleteLogReason}
+                    onChange={(e) => setDeleteLogReason(e.target.value)}
+                    placeholder="For example: logged twice, wrong car"
+                    className="h-20 text-sm"
+                  />
+                  <p className="text-xs text-slate-500">Required. Saved in the history.</p>
+                </div>
                 
                 {logs.find(l => l.id === deleteLogConfirmationId)?.transactionId && (
                   <div className="flex items-start space-x-3 p-3 bg-amber-50 border border-amber-100 rounded-lg mt-2">
@@ -2901,7 +2941,17 @@ function FuelManagementInner({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDeleteLog} className="bg-red-600 hover:bg-red-700">
+            <AlertDialogAction
+              onClick={(e) => {
+                if (!deleteLogReason.trim()) {
+                  e.preventDefault();
+                  toast.error("Say why you're deleting this fill");
+                  return;
+                }
+                void confirmDeleteLog();
+              }}
+              className="min-h-11 bg-red-600 hover:bg-red-700"
+            >
               Delete Entry
             </AlertDialogAction>
           </AlertDialogFooter>

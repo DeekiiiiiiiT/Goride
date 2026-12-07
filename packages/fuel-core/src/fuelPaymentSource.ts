@@ -60,25 +60,56 @@ export function resolveFuelPaymentSource(raw: string | null | undefined): {
   return { enum: enumVal, meta: fuelPaymentSourceToMeta(enumVal) };
 }
 
+/**
+ * Driver's money at the pump (own cash, or fare cash they hold) — the driver is
+ * paid back the full fill at week close. Company paid (Petty_Cash) is NOT
+ * driver money: see isCompanyCashFuelPaymentSource.
+ */
 export function isCashStyleFuelPaymentSource(
   source: FuelPaymentSourceEnum | string | null | undefined,
 ): boolean {
   const e = normalizeFuelPaymentSourceEnum(source ?? undefined);
-  return e === 'RideShare_Cash' || e === 'Personal' || e === 'Petty_Cash';
+  return e === 'RideShare_Cash' || e === 'Personal';
+}
+
+/**
+ * Company paid in cash (petty cash box or the owner's own money). Works like a
+ * gas card: the driver is never paid back; they only carry their fuel share.
+ */
+export function isCompanyCashFuelPaymentSource(
+  source: FuelPaymentSourceEnum | string | null | undefined,
+): boolean {
+  if (source == null || String(source).trim() === '') return false;
+  return normalizeFuelPaymentSourceEnum(source) === 'Petty_Cash';
+}
+
+export type CompanyPaidFrom = 'petty_cash' | 'owner';
+
+/** Where Company paid money came from. Missing / unknown → petty cash. */
+export function companyPaidFromOf(entry: { metadata?: unknown }): CompanyPaidFrom {
+  const meta = entry.metadata as Record<string, unknown> | undefined;
+  return meta?.companyPaidFrom === 'owner' ? 'owner' : 'petty_cash';
 }
 
 const ENUM_TO_LABEL: Record<FuelPaymentSourceEnum, string> = {
   RideShare_Cash: 'RideShare Cash',
   Gas_Card: 'Gas Card',
   Personal: 'Personal Cash',
-  Petty_Cash: 'Petty Cash',
+  Petty_Cash: 'Company paid',
 };
 
-/** Human label for UI tables / exception blockers. */
+/** Human label for UI tables / exception blockers. Pass metadata to name owner vs petty cash. */
 export function fuelPaymentSourceDisplayLabel(
   raw: string | null | undefined,
+  metadata?: unknown,
 ): string {
-  return ENUM_TO_LABEL[normalizeFuelPaymentSourceEnum(raw)] || 'RideShare Cash';
+  const e = normalizeFuelPaymentSourceEnum(raw);
+  if (e === 'Petty_Cash' && metadata !== undefined) {
+    return companyPaidFromOf({ metadata }) === 'owner'
+      ? 'Company paid · Owner'
+      : 'Company paid · Petty cash';
+  }
+  return ENUM_TO_LABEL[e] || 'RideShare Cash';
 }
 
 /** Raw paymentSource from top-level or metadata (F-6). */
@@ -94,6 +125,16 @@ export function resolveEntryPaymentRaw(entry: {
     (typeof metaPay === 'string' ? metaPay : undefined) ||
     undefined
   );
+}
+
+/** Company paid fill (petty cash or owner's own money) — never driver money. */
+export function isCompanyCashFuelEntry(entry: {
+  paymentSource?: string | null;
+  type?: string;
+  metadata?: unknown;
+}): boolean {
+  const raw = resolveEntryPaymentRaw(entry);
+  return raw ? isCompanyCashFuelPaymentSource(raw) : false;
 }
 
 const OUT_OF_POCKET_TYPES = new Set([
@@ -116,6 +157,7 @@ export function isGasCardFuelEntry(entry: {
     const resolved = resolveFuelPaymentSource(raw).enum;
     if (resolved === 'Gas_Card') return true;
     if (isCashStyleFuelPaymentSource(resolved)) return false;
+    if (isCompanyCashFuelPaymentSource(resolved)) return false;
   }
   // No explicit source — Card_Transaction defaults to company card.
   return entry.type === 'Card_Transaction';
@@ -131,6 +173,7 @@ export function isOutOfPocketFuelEntry(entry: {
   if (raw) {
     const resolved = resolveFuelPaymentSource(raw).enum;
     if (resolved === 'Gas_Card') return false;
+    if (isCompanyCashFuelPaymentSource(resolved)) return false;
     if (isCashStyleFuelPaymentSource(resolved)) return true;
   }
   return OUT_OF_POCKET_TYPES.has(String(entry.type || ''));
@@ -143,7 +186,8 @@ export function fuelPaymentPartitionKind(
     type?: string;
     metadata?: unknown;
   },
-): 'gas_card' | 'out_of_pocket' | 'unclassified' {
+): 'gas_card' | 'out_of_pocket' | 'company_cash' | 'unclassified' {
+  if (isCompanyCashFuelEntry(entry)) return 'company_cash';
   const gas = isGasCardFuelEntry(entry);
   const oop = isOutOfPocketFuelEntry(entry);
   if (gas && !oop) return 'gas_card';
