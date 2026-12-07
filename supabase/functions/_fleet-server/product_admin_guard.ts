@@ -25,6 +25,8 @@ export type ProductAdminUser = {
   email: string;
   role: string;
   isPlatformRole: boolean;
+  /** Every role on the account (role is only the first one that let them in). */
+  roles?: string[];
 };
 
 function authClient(authHeader: string) {
@@ -83,5 +85,6 @@ export async function requireProductAdmin(
     email: user.email || "",
     role: matched,
     isPlatformRole: PLATFORM_ROLES.has(matched),
+    roles,
   };
 }

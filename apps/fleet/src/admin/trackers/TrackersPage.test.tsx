@@ -124,4 +124,35 @@ describe('Trackers page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.getByText('60918244')).toBeTruthy());
   });
+
+  it('read-only role: no Add, Move, Take off or Connect buttons', async () => {
+    svc.fetchTrackers.mockResolvedValueOnce({ ...DATA, canEdit: false });
+    render(<TrackersPage accessToken="t" />);
+    await waitFor(() => expect(screen.getByText('60918244')).toBeTruthy());
+    expect(screen.getByText('Your role can look at trackers but not change them.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '+ Add tracker' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Take off car' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull();
+  });
+
+  it('tracking login not saved yet: says not set up, not can’t reach', async () => {
+    svc.fetchTrackers.mockResolvedValueOnce({ ...DATA, trackingServerUp: false, trackingNotSetUp: true });
+    render(<TrackersPage accessToken="t" />);
+    await waitFor(() => expect(screen.getByText(/Tracking isn’t set up yet/)).toBeTruthy());
+    expect(screen.queryByText(/Can’t reach the tracking server/)).toBeNull();
+  });
+
+  it('Add with no name sends the plate as the name', async () => {
+    svc.addTracker.mockResolvedValue({ ok: true });
+    render(<TrackersPage accessToken="t" />);
+    await waitFor(() => expect(screen.getByText('60918244')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: '+ Add tracker' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Tracker ID'), { target: { value: '864636060499999' } });
+    await waitFor(() => expect(within(dialog).getByRole('option', { name: '1505LM · Honda Fit 2018' })).toBeTruthy());
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add tracker' }));
+    await waitFor(() =>
+      expect(svc.addTracker).toHaveBeenCalledWith('t', { trackerId: '864636060499999', name: '1505LM', kind: 'hardware', vehicleId: '1505LM' }),
+    );
+  });
 });

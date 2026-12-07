@@ -119,7 +119,7 @@ export function TrackerFormDialog({
     setError(null);
     try {
       if (mode === 'add') {
-        await addTracker(accessToken, { trackerId: trackerId.trim(), name: name.trim(), kind, vehicleId });
+        await addTracker(accessToken, { trackerId: trackerId.trim(), name: name.trim() || chosen?.plate || '', kind, vehicleId });
         await onDone(`Tracker ${trackerId.trim()} added to ${chosen?.plate ?? 'the car'}`);
       } else if (row) {
         await moveTracker(accessToken, row.trackerId, vehicleId);

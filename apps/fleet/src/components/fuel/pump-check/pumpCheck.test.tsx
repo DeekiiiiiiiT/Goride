@@ -2,7 +2,7 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { fillWhenLabel, pumpSentence, type PumpCheck } from './pumpCheck';
+import { fillWhenLabel, pumpSentence, usePumpChecks, type PumpCheck } from './pumpCheck';
 import { PumpTrackerView } from './PumpTrackerSection';
 import { FillsThisWeekCard } from './FillsThisWeekCard';
 
@@ -120,5 +120,22 @@ describe('Fills this week', () => {
     render(<FillsThisWeekCard vehicles={vehicles} fuelEntries={[]} weekStart="2026-11-30" weekEnd="2026-12-06" />);
     expect(screen.getByText('No fills on tracked cars this week.')).toBeTruthy();
     expect(checkPumpFills).not.toHaveBeenCalled();
+  });
+});
+
+describe('usePumpChecks', () => {
+  it('more than 200 fills: asks in calls of 200 and keeps every answer', async () => {
+    checkPumpFills.mockReset();
+    checkPumpFills.mockImplementation(async (ids: string[]) => ({
+      checks: Object.fromEntries(ids.map((id) => [id, { entryId: id, result: 'no_data' }])),
+    }));
+    const ids = Array.from({ length: 450 }, (_, i) => `f` + String(i).padStart(3, '0'));
+    function Probe() {
+      const { checks, loading } = usePumpChecks(ids);
+      return <div data-testid="n">{loading ? 'loading' : Object.keys(checks).length}</div>;
+    }
+    render(<Probe />);
+    await waitFor(() => expect(screen.getByTestId('n').textContent).toBe('450'));
+    expect(checkPumpFills.mock.calls.map((c) => c[0].length)).toEqual([200, 200, 50]);
   });
 });

@@ -89,7 +89,7 @@ export function pointsInWindow(positions: ServerPosition[], from: number, to: nu
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
-function cantCheck(entryId: string, reason: string, w: { from: number; to: number; allDay: boolean } | null): PumpCheck {
+export function cantCheck(entryId: string, reason: string, w: { from: number; to: number; allDay: boolean } | null): PumpCheck {
   return {
     entryId,
     result: "cant_check",

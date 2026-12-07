@@ -6,7 +6,7 @@
  */
 import type { Context } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { requireProductAdmin } from "./product_admin_guard.ts";
+import { type ProductAdminUser, requireProductAdmin } from "./product_admin_guard.ts";
 import { normalizeTrackerId } from "../_shared/telematics.ts";
 import type { ServerPosition } from "./telematics_now.ts";
 import {
@@ -19,6 +19,11 @@ import {
 } from "./tracker_admin.ts";
 
 const PREFIX = "/make-server-37f42386/fleet-admin/trackers";
+
+/** Roles that may add, move, take off and connect trackers. platform_analyst only looks. */
+export const TRACKER_EDIT_ROLES = new Set(["superadmin", "platform_owner", "platform_support", "fleet_admin", "fleet_ops"]);
+export const canEditTrackers = (u: Pick<ProductAdminUser, "role" | "roles">) =>
+  (u.roles?.length ? u.roles : [u.role]).some((x) => TRACKER_EDIT_ROLES.has(x));
 
 type RouteApp = {
   get: (path: string, ...handlers: unknown[]) => void;
@@ -33,6 +38,8 @@ export class TrackerAdminError extends Error {
 
 /** The tracking server as roam-manager. */
 export type TrackingServer = {
+  /** False when the roam-manager login secret isn't saved yet. */
+  isSetUp(): boolean;
   /** null when the tracking server can't be reached. */
   list(fresh?: boolean): Promise<{ devices: ManagerDevice[]; positions: ServerPosition[] } | null>;
   /** Creates the tracker if it isn't there yet and connects it to roam-reader. */
@@ -91,6 +98,8 @@ export function liveTrackingServer(): TrackingServer {
   };
 
   return {
+    isSetUp: () => auth != null,
+
     async list(fresh = false) {
       if (!fresh && listCache && Date.now() - listCache.at < LIST_CACHE_MS) return listCache;
       if (!auth) return null;
@@ -197,26 +206,50 @@ const carLabel = (c: RoamTrackerCar) => `${c.plate ?? c.vehicleId}${c.company ? 
 export function registerTrackerAdminRoutes(
   app: RouteApp,
   supabase: SupabaseClient,
-  deps?: { server?: TrackingServer; db?: TrackerDb; now?: () => number },
+  deps?: {
+    server?: TrackingServer;
+    db?: TrackerDb;
+    now?: () => number;
+    /** Tests only: stands in for the sign-in check. */
+    guard?: (c: Context) => Promise<ProductAdminUser | Response>;
+  },
 ) {
+  const signIn = (c: Context) => deps?.guard ? deps.guard(c) : requireProductAdmin(c, "fleet");
+  /** Signed in with a role that may change trackers. */
+  const editor = async (c: Context): Promise<ProductAdminUser | Response> => {
+    const auth = await signIn(c);
+    if (auth instanceof Response) return auth;
+    if (!canEditTrackers(auth)) {
+      return c.json({ error: "Your role can look at trackers but not change them.", code: "READ_ONLY_ROLE" }, 403);
+    }
+    return auth;
+  };
   const server = () => deps?.server ?? liveTrackingServer();
   const db = () => deps?.db ?? liveTrackerDb(supabase);
   const now = () => deps?.now?.() ?? Date.now();
 
   app.get(PREFIX, async (c: Context) => {
-    const auth = await requireProductAdmin(c, "fleet");
+    const auth = await signIn(c);
     if (auth instanceof Response) return auth;
     try {
-      const [cars, live] = await Promise.all([db().cars(), server().list()]);
+      const srv = server();
+      const [cars, live] = await Promise.all([db().cars(), srv.list()]);
       const { rows, counts } = buildTrackerRows(cars, live?.devices ?? null, live?.positions ?? null, now());
-      return c.json({ rows, counts, trackingServerUp: live != null, checkedAt: new Date(now()).toISOString() });
+      return c.json({
+        rows,
+        counts,
+        trackingServerUp: live != null,
+        trackingNotSetUp: !srv.isSetUp(),
+        canEdit: canEditTrackers(auth),
+        checkedAt: new Date(now()).toISOString(),
+      });
     } catch (e) {
       return fail(c, e, "load the trackers");
     }
   });
 
   app.get(`${PREFIX}/companies`, async (c: Context) => {
-    const auth = await requireProductAdmin(c, "fleet");
+    const auth = await signIn(c);
     if (auth instanceof Response) return auth;
     try {
       return c.json({ companies: await db().companies() });
@@ -226,7 +259,7 @@ export function registerTrackerAdminRoutes(
   });
 
   app.get(`${PREFIX}/free-vehicles`, async (c: Context) => {
-    const auth = await requireProductAdmin(c, "fleet");
+    const auth = await signIn(c);
     if (auth instanceof Response) return auth;
     const org = String(c.req.query("org") ?? "").trim();
     if (!org) return c.json({ error: "Pick a company first." }, 400);
@@ -238,7 +271,7 @@ export function registerTrackerAdminRoutes(
   });
 
   app.post(PREFIX, async (c: Context) => {
-    const auth = await requireProductAdmin(c, "fleet");
+    const auth = await editor(c);
     if (auth instanceof Response) return auth;
     const body = await c.req.json().catch(() => null) as Record<string, unknown> | null;
     const trackerId = normalizeTrackerId(body?.trackerId);
@@ -252,14 +285,15 @@ export function registerTrackerAdminRoutes(
       if (holder && holder.vehicleId !== vehicleId) {
         return c.json({ error: `This tracker is already on ${carLabel(holder)}.`, code: "TRACKER_IN_USE" }, 409);
       }
-      let plate: string | null = null;
-      if (vehicleId) {
+      // Adding it again to the car it is already on just re-connects it on the tracking server.
+      const alreadyThere = !!vehicleId && holder?.vehicleId === vehicleId;
+      if (vehicleId && !alreadyThere) {
         const target = cars.find((x) => x.vehicleId === vehicleId);
         if (target) return c.json({ error: MSG.VEHICLE_HAS_TRACKER[0], code: "VEHICLE_HAS_TRACKER" }, 409);
-        plate = vehicleId;
       }
-      await server().ensure(trackerId, typedName || plate || trackerId, kind);
-      if (vehicleId) await db().setTracker(trackerId, vehicleId, auth.email);
+      const plate = alreadyThere ? holder?.plate ?? null : null;
+      await server().ensure(trackerId, typedName || plate || vehicleId || trackerId, kind);
+      if (vehicleId && !alreadyThere) await db().setTracker(trackerId, vehicleId, auth.email);
       return c.json({ ok: true, trackerId });
     } catch (e) {
       return fail(c, e, "add the tracker");
@@ -267,7 +301,7 @@ export function registerTrackerAdminRoutes(
   });
 
   app.post(`${PREFIX}/:trackerId/move`, async (c: Context) => {
-    const auth = await requireProductAdmin(c, "fleet");
+    const auth = await editor(c);
     if (auth instanceof Response) return auth;
     const trackerId = normalizeTrackerId(c.req.param("trackerId"));
     if (!trackerId) return c.json({ error: MSG.TRACKER_ID_INVALID[0], code: "TRACKER_ID_INVALID" }, 400);
@@ -282,7 +316,7 @@ export function registerTrackerAdminRoutes(
   });
 
   app.post(`${PREFIX}/:trackerId/take-off`, async (c: Context) => {
-    const auth = await requireProductAdmin(c, "fleet");
+    const auth = await editor(c);
     if (auth instanceof Response) return auth;
     const trackerId = normalizeTrackerId(c.req.param("trackerId"));
     if (!trackerId) return c.json({ error: MSG.TRACKER_ID_INVALID[0], code: "TRACKER_ID_INVALID" }, 400);
@@ -294,7 +328,7 @@ export function registerTrackerAdminRoutes(
   });
 
   app.post(`${PREFIX}/:trackerId/connect`, async (c: Context) => {
-    const auth = await requireProductAdmin(c, "fleet");
+    const auth = await editor(c);
     if (auth instanceof Response) return auth;
     const trackerId = normalizeTrackerId(c.req.param("trackerId"));
     if (!trackerId) return c.json({ error: MSG.TRACKER_ID_INVALID[0], code: "TRACKER_ID_INVALID" }, 400);

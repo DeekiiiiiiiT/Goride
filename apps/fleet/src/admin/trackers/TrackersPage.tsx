@@ -68,6 +68,8 @@ export function TrackersPage({ accessToken }: { accessToken: string }) {
   }, [load]);
 
   const serverUp = data?.trackingServerUp !== false;
+  const notSetUp = data?.trackingNotSetUp === true;
+  const canEdit = data?.canEdit !== false;
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (data?.rows ?? []).filter(
@@ -105,9 +107,13 @@ export function TrackersPage({ accessToken }: { accessToken: string }) {
           <h1 className="text-[28px] font-semibold leading-9 tracking-[-0.02em] text-white">Trackers</h1>
           <p className="mt-1 text-sm text-[#c4c7c9]">Every tracker in every company.</p>
         </div>
-        <button type="button" className={btnPrimary} disabled={loading || !serverUp} onClick={() => setForm({ mode: 'add' })}>
-          + Add tracker
-        </button>
+        {canEdit ? (
+          <button type="button" className={btnPrimary} disabled={loading || !serverUp} onClick={() => setForm({ mode: 'add' })}>
+            + Add tracker
+          </button>
+        ) : data ? (
+          <p className="text-sm text-[#c4c7c9]">Your role can look at trackers but not change them.</p>
+        ) : null}
       </header>
 
       {error ? (
@@ -133,9 +139,11 @@ export function TrackersPage({ accessToken }: { accessToken: string }) {
           </span>
           <p className="text-lg font-semibold text-white">No trackers yet.</p>
           <p className="text-sm text-[#c4c7c9]">Add the first one and it shows here as soon as it reports.</p>
-          <button type="button" className={btnPrimary} disabled={!serverUp} onClick={() => setForm({ mode: 'add' })}>
-            + Add tracker
-          </button>
+          {canEdit ? (
+            <button type="button" className={btnPrimary} disabled={!serverUp} onClick={() => setForm({ mode: 'add' })}>
+              + Add tracker
+            </button>
+          ) : null}
         </section>
       ) : data ? (
         <>
@@ -191,7 +199,9 @@ export function TrackersPage({ accessToken }: { accessToken: string }) {
 
             {!serverUp ? (
               <p className="mx-6 mt-6 rounded-xl border border-[#444749] bg-[#2d3449] px-4 py-3 text-sm text-[#dae2fd]">
-                Can’t reach the tracking server. Showing the cars Roam knows about; Add and Move are off until it answers.
+                {notSetUp
+                  ? 'Tracking isn’t set up yet. Showing the cars Roam knows about; Add and Move are off until it is.'
+                  : 'Can’t reach the tracking server. Showing the cars Roam knows about; Add and Move are off until it answers.'}
               </p>
             ) : null}
 
@@ -237,6 +247,7 @@ export function TrackersPage({ accessToken }: { accessToken: string }) {
                         </td>
                         <td className="whitespace-nowrap px-4 py-2 tabular-nums text-[#c4c7c9]">{lastReportLabel(r.lastReportAt)}</td>
                         <td className="px-6 py-2 text-right">
+                          {canEdit ? (
                           <div className="inline-flex items-center gap-2">
                             {!onCar ? (
                               <button type="button" className={btnSecondary} disabled={!serverUp} onClick={() => setForm({ mode: 'put', row: r })}>
@@ -257,6 +268,7 @@ export function TrackersPage({ accessToken }: { accessToken: string }) {
                               </button>
                             ) : null}
                           </div>
+                          ) : null}
                         </td>
                       </tr>
                     );

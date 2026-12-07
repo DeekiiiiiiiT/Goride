@@ -20,7 +20,15 @@ export type TrackerRow = {
 };
 
 export type TrackerCounts = { online: number; lastSeen: number; offline: number; notOnCar: number };
-export type TrackersRead = { rows: TrackerRow[]; counts: TrackerCounts; trackingServerUp: boolean };
+export type TrackersRead = {
+  rows: TrackerRow[];
+  counts: TrackerCounts;
+  trackingServerUp: boolean;
+  /** The tracking login isn't saved on the server yet (not the same as the tracking server being down). */
+  trackingNotSetUp?: boolean;
+  /** False for roles that may only look (platform_analyst). */
+  canEdit?: boolean;
+};
 export type TrackerCompany = { id: string; name: string };
 export type FreeVehicle = { vehicleId: string; plate: string | null; make: string | null; model: string | null; year: number | null };
 

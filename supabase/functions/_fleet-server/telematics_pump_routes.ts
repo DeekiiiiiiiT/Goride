@@ -2,7 +2,8 @@
  * "Was it at the pump?" routes (docs/roam-tracking-pump-check-plan.md).
  *   POST {basePath}/telematics/pump-check            body { entryIds: string[] } (max 200)
  *   GET  {basePath}/telematics/pump-check/:entryId/path
- * Positions are read live from the tracking server with the read-only login; only final results are saved,
+ * Saved results are reused only while the fill is unchanged; a result is saved only after the tracker reported
+ * past the window. Positions are read live from the tracking server with the read-only login; only final results are saved,
  * in fleet.fuel_fill_tracker_check (through public RPCs). Always one org.
  */
 import type { Context, Hono } from "npm:hono@4.3.11";
@@ -12,6 +13,7 @@ import { getServiceClient } from "./service_client.ts";
 import type { ServerDevice, ServerPosition } from "./telematics_now.ts";
 import { readDevicePositions, readTrackingServer } from "./telematics_routes.ts";
 import {
+  cantCheck,
   checkPump,
   type PathPoint,
   type PumpCheck,
@@ -29,19 +31,48 @@ const MERGE_GAP_MS = 6 * 3_600_000;
 
 export type FillRow = { id: string; vehicle_id: string; date: string; time: string | null; station_id: string | null };
 export type StationRow = { id: string; name: string | null; lat: number | null; lng: number | null };
+/** The tracker on a car now, and when it was put on (null = before we kept that date). */
+export type TrackerOnCar = { tracker: string; sinceMs: number | null };
+/** The tracking server's device list plus each device's latest position. */
+export type ServerNow = { devices: ServerDevice[]; positions: ServerPosition[] };
 
 /** Everything the check needs from outside, so tests can stand in for the database and the tracking server. */
 export type PumpDeps = {
   savedChecks(orgId: string, ids: string[]): Promise<Record<string, unknown>[]>;
   fills(orgId: string, ids: string[]): Promise<FillRow[]>;
-  trackers(orgId: string, vehicleIds: string[]): Promise<Map<string, string>>;
+  trackers(orgId: string, vehicleIds: string[]): Promise<Map<string, TrackerOnCar>>;
   stations(ids: string[]): Promise<StationRow[]>;
-  devices(): Promise<ServerDevice[] | { error: string }>;
+  devices(): Promise<ServerNow | { error: string }>;
   positions(deviceId: number, fromMs: number, toMs: number): Promise<ServerPosition[]>;
   save(orgId: string, rows: Record<string, unknown>[]): Promise<void>;
 };
 
 const norm = (s: unknown) => String(s ?? "").trim().toUpperCase();
+const fixMs = (p: ServerPosition) => Date.parse(String(p?.fixTime ?? ""));
+
+/** A saved result still counts only while the fill's car, station and time are what they were when it was saved. */
+export function savedStillFits(r: Record<string, unknown>, f: FillRow): boolean {
+  if (String(r.vehicle_id ?? "") !== f.vehicle_id) return false;
+  if ((r.station_id == null ? null : String(r.station_id)) !== f.station_id) return false;
+  const w = pumpWindow(String(f.date).slice(0, 10), f.time);
+  if (!w) return false;
+  return Date.parse(String(r.window_from ?? "")) === w.from && Date.parse(String(r.window_to ?? "")) === w.to;
+}
+
+/** Latest fix time per device, from the server's "latest position" list. */
+export function latestFixByDevice(positions: ServerPosition[]): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const p of positions) {
+    if (!p || p.deviceId == null) continue;
+    const t = fixMs(p);
+    if (Number.isFinite(t) && t > (out.get(p.deviceId) ?? -Infinity)) out.set(p.deviceId, t);
+  }
+  return out;
+}
+
+/** Positions from before the tracker went on this car belong to the car it was on before. */
+const sinceOnly = (positions: ServerPosition[], sinceMs: number | null) =>
+  sinceMs == null ? positions : positions.filter((p) => fixMs(p) >= sinceMs);
 
 export async function runPumpChecks(
   deps: PumpDeps,
@@ -53,14 +84,18 @@ export async function runPumpChecks(
   const checks: Record<string, PumpCheck> = {};
   if (!ids.length) return { checks };
 
-  for (const r of await deps.savedChecks(orgId, ids)) checks[String(r.fuel_entry_id)] = savedToCheck(r);
-  const missing = ids.filter((id) => !checks[id]);
+  const fills = await deps.fills(orgId, ids);
+  if (!fills.length) return { checks };
+  const fillById = new Map(fills.map((f) => [f.id, f]));
+  for (const r of await deps.savedChecks(orgId, ids)) {
+    const f = fillById.get(String(r.fuel_entry_id));
+    if (f && savedStillFits(r, f)) checks[f.id] = savedToCheck(r);
+  }
+  const missing = fills.filter((f) => !checks[f.id]);
   if (!missing.length) return { checks };
 
-  const fills = await deps.fills(orgId, missing);
-  if (!fills.length) return { checks };
-  const trackerByVehicle = await deps.trackers(orgId, [...new Set(fills.map((f) => f.vehicle_id))]);
-  const tracked = fills.filter((f) => trackerByVehicle.has(f.vehicle_id));
+  const trackerByVehicle = await deps.trackers(orgId, [...new Set(missing.map((f) => f.vehicle_id))]);
+  const tracked = missing.filter((f) => trackerByVehicle.has(f.vehicle_id));
   if (!tracked.length) return { checks };
 
   const stationIds = [...new Set(tracked.map((f) => f.station_id).filter((s): s is string => !!s))];
@@ -72,7 +107,8 @@ export async function runPumpChecks(
   };
 
   // Fills that can't be checked whatever the tracker says need no positions.
-  const needPositions: { fill: FillRow; pf: PumpFill; from: number; to: number }[] = [];
+  type Need = { fill: FillRow; pf: PumpFill; on: TrackerOnCar; from: number; to: number; windowTo: number };
+  const needPositions: Need[] = [];
   for (const f of tracked) {
     const pf = toPumpFill(f);
     const first = checkPump(pf, [], nowMs);
@@ -81,26 +117,30 @@ export async function runPumpChecks(
       continue;
     }
     const w = pumpWindow(pf.date, pf.time)!;
-    needPositions.push({ fill: f, pf, from: w.from, to: Math.min(w.to, nowMs) });
+    const on = trackerByVehicle.get(f.vehicle_id)!;
+    if (on.sinceMs != null && on.sinceMs > w.to) {
+      checks[f.id] = cantCheck(f.id, "tracker put on after this fill", w);
+      continue;
+    }
+    const from = on.sinceMs != null ? Math.max(w.from, on.sinceMs) : w.from;
+    needPositions.push({ fill: f, pf, on, from, to: Math.min(w.to, nowMs), windowTo: w.to });
   }
   if (!needPositions.length) return { checks };
 
-  const devs = await deps.devices();
-  if (!Array.isArray(devs)) return { checks, error: devs.error };
-  const deviceByTracker = new Map(devs.filter((d) => d?.uniqueId).map((d) => [norm(d.uniqueId), d.id]));
+  const live = await deps.devices();
+  if ("error" in live) return { checks, error: live.error };
+  const deviceByTracker = new Map(live.devices.filter((d) => d?.uniqueId).map((d) => [norm(d.uniqueId), d.id]));
+  const lastFix = latestFixByDevice(live.positions);
 
   const toSave: Record<string, unknown>[] = [];
-  const byTracker = new Map<string, typeof needPositions>();
-  for (const n of needPositions) {
-    const t = trackerByVehicle.get(n.fill.vehicle_id)!;
-    byTracker.set(t, [...(byTracker.get(t) ?? []), n]);
-  }
+  const byTracker = new Map<string, Need[]>();
+  for (const n of needPositions) byTracker.set(n.on.tracker, [...(byTracker.get(n.on.tracker) ?? []), n]);
   try {
     for (const [tracker, list] of byTracker) {
       const deviceId = deviceByTracker.get(norm(tracker));
       list.sort((a, b) => a.from - b.from);
       // Merge close windows so one call covers several fills.
-      const groups: { from: number; to: number; items: typeof list }[] = [];
+      const groups: { from: number; to: number; items: Need[] }[] = [];
       for (const n of list) {
         const g = groups[groups.length - 1];
         if (g && n.from - g.to <= MERGE_GAP_MS) {
@@ -112,14 +152,18 @@ export async function runPumpChecks(
         // A tracker the server doesn't know sends nothing: "no data", not saved (it may be connected later).
         const positions = deviceId == null ? [] : await deps.positions(deviceId, g.from, g.to);
         for (const n of g.items) {
-          const check = checkPump(n.pf, positions, nowMs);
-          if (deviceId == null) check.final = false;
+          const check = checkPump(n.pf, sinceOnly(positions, n.on.sinceMs), nowMs);
+          // Saved only once the tracker has reported after the window: positions it buffered offline
+          // can't still be on their way.
+          const reportedAfter = deviceId != null && (lastFix.get(deviceId) ?? -Infinity) > n.windowTo;
+          if (!reportedAfter) check.final = false;
           checks[n.fill.id] = check;
           if (check.final && check.result !== "cant_check") {
             toSave.push({
               fuel_entry_id: n.fill.id,
               vehicle_id: n.fill.vehicle_id,
               tracker_id: tracker,
+              station_id: n.fill.station_id,
               result: check.result,
               nearest_m: check.nearestM,
               nearest_at: check.nearestAt,
@@ -170,13 +214,18 @@ function liveDeps(): PumpDeps {
     async trackers(orgId, vehicleIds) {
       const { data, error } = await db
         .from("fleet_vehicles")
-        .select("id, gps_tracker_id")
+        .select("id, gps_tracker_id, gps_tracker_since")
         .eq("organization_id", orgId)
         .in("id", vehicleIds)
         .not("gps_tracker_id", "is", null)
         .limit(MAX_PUMP_IDS);
       if (error) throw error;
-      return new Map(((data ?? []) as { id: string; gps_tracker_id: string }[]).map((v) => [v.id, v.gps_tracker_id]));
+      return new Map(
+        ((data ?? []) as { id: string; gps_tracker_id: string; gps_tracker_since: string | null }[]).map((v) => {
+          const since = v.gps_tracker_since ? Date.parse(v.gps_tracker_since) : NaN;
+          return [v.id, { tracker: v.gps_tracker_id, sinceMs: Number.isFinite(since) ? since : null }];
+        }),
+      );
     },
     async stations(ids) {
       // Stations are shared master data (Dominion), not one company's.
@@ -186,7 +235,7 @@ function liveDeps(): PumpDeps {
     },
     async devices() {
       const live = await readTrackingServer();
-      return "error" in live ? { error: live.error } : live.devices;
+      return "error" in live ? { error: live.error } : { devices: live.devices, positions: live.positions };
     },
     positions: readDevicePositions,
     async save(orgId, rows) {
@@ -225,24 +274,35 @@ export function registerPumpCheckRoutes(app: Hono, basePath: string): void {
       const deps = liveDeps();
       const [fill] = await deps.fills(orgId, [entryId]);
       if (!fill) return c.json({ error: "Fill not found" }, 404);
-      const tracker = (await deps.trackers(orgId, [fill.vehicle_id])).get(fill.vehicle_id);
-      if (!tracker) return c.json({ error: "This car has no tracker" }, 404);
+      const on = (await deps.trackers(orgId, [fill.vehicle_id])).get(fill.vehicle_id);
+      if (!on) return c.json({ error: "This car has no tracker" }, 404);
       const [station] = fill.station_id ? await deps.stations([fill.station_id]) : [];
       const w = pumpWindow(String(fill.date).slice(0, 10), fill.time);
       if (!w) return c.json({ error: "No date on this fill" }, 400);
-      const devs = await deps.devices();
-      if (!Array.isArray(devs)) return c.json({ error: devs.error }, 503);
-      const dev = devs.find((d) => norm(d.uniqueId) === norm(tracker));
-      const now = Date.now();
-      const positions = dev ? await deps.positions(dev.id, w.from, Math.min(w.to, now)) : [];
-      const spot = station && station.lat != null && station.lng != null
+      const spotOf = station && station.lat != null && station.lng != null
         ? { lat: Number(station.lat), lng: Number(station.lng) }
         : null;
+      if (on.sinceMs != null && on.sinceMs > w.to) {
+        return c.json({
+          station: spotOf ? { name: station?.name ?? null, ...spotOf } : null,
+          points: [],
+          check: cantCheck(entryId, "tracker put on after this fill", w),
+        });
+      }
+      const live = await deps.devices();
+      if ("error" in live) return c.json({ error: live.error }, 503);
+      const dev = live.devices.find((d) => norm(d.uniqueId) === norm(on.tracker));
+      const now = Date.now();
+      const from = on.sinceMs != null ? Math.max(w.from, on.sinceMs) : w.from;
+      const positions = dev ? sinceOnly(await deps.positions(dev.id, from, Math.min(w.to, now)), on.sinceMs) : [];
+      const spot = spotOf;
       const check = checkPump(
         { entryId, date: String(fill.date).slice(0, 10), time: fill.time, stationId: fill.station_id, station: spot },
         positions,
         now,
       );
+      const lf = dev ? latestFixByDevice(live.positions).get(dev.id) : undefined;
+      if (!(lf != null && lf > w.to)) check.final = false;
       const points: PathPoint[] = thinPath(pointsInWindow(positions, w.from, w.to), MAX_PATH_POINTS, check.nearestAt);
       return c.json({
         station: spot ? { name: station?.name ?? null, ...spot } : null,

@@ -125,12 +125,15 @@ export function pumpSortRank(c: PumpCheck | undefined): number {
   return { not_at_pump: 0, at_pump: 1, no_data: 2, cant_check: 3 }[c.result];
 }
 
+/** The server checks at most this many fills per call. */
+export const PUMP_IDS_PER_CALL = 200;
+
 /**
- * Checks for some fills, asked once per distinct list (max 200 ids). Results already final come back from the
- * database; the rest are worked out from the tracker each time.
+ * Checks for some fills, asked once per distinct list, 200 ids per call (the server's limit), one call after another.
+ * Results already final come back from the database; the rest are worked out from the tracker each time.
  */
 export function usePumpChecks(entryIds: string[]) {
-  const key = useMemo(() => [...new Set(entryIds)].sort().slice(0, 200).join('|'), [entryIds]);
+  const key = useMemo(() => [...new Set(entryIds)].sort().join('|'), [entryIds]);
   const [checks, setChecks] = useState<Record<string, PumpCheck>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -148,10 +151,16 @@ export function usePumpChecks(entryIds: string[]) {
     setLoading(true);
     setError(null);
     try {
-      const answer = await api.checkPumpFills(ids);
-      if (mine !== seq.current) return;
-      setChecks(answer.checks ?? {});
-      setError(answer.error ?? null);
+      const merged: Record<string, PumpCheck> = {};
+      let firstError: string | null = null;
+      for (let i = 0; i < ids.length; i += PUMP_IDS_PER_CALL) {
+        const answer = await api.checkPumpFills(ids.slice(i, i + PUMP_IDS_PER_CALL));
+        if (mine !== seq.current) return;
+        Object.assign(merged, answer.checks ?? {});
+        firstError = firstError ?? answer.error ?? null;
+        setChecks({ ...merged });
+        setError(firstError);
+      }
     } catch (e) {
       if (mine === seq.current) setError(e instanceof Error ? e.message : 'The tracking server isn’t answering right now.');
     } finally {

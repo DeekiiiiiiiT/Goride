@@ -83,3 +83,69 @@ Deno.test("saved type wins; secret email never includes the password", () => {
   assertEquals(secretEmail("Roam-Reader@roamfleet.co:pw:x"), "roam-reader@roamfleet.co");
   assertEquals(secretEmail(""), null);
 });
+
+// ---- the routes, with sign-in, the database and the tracking server stood in ----
+import { Hono } from "npm:hono@4.3.11";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { registerTrackerAdminRoutes, type TrackerDb, type TrackingServer } from "./tracker_admin_routes.ts";
+
+const BASE = "/make-server-37f42386/fleet-admin/trackers";
+function routeApp(role: string, over: { setUp?: boolean; cars?: RoamTrackerCar[] } = {}) {
+  const calls = { ensure: [] as string[][], set: [] as Array<string | null>[] };
+  const server: TrackingServer = {
+    isSetUp: () => over.setUp ?? true,
+    list: async () => (over.setUp === false ? null : { devices: [], positions: [] }),
+    ensure: async (id, name, kind) => {
+      calls.ensure.push([id, name, kind]);
+      return { id: 1, uniqueId: id, name };
+    },
+  };
+  const db: TrackerDb = {
+    cars: async () => over.cars ?? [],
+    companies: async () => [],
+    freeVehicles: async () => [],
+    setTracker: async (t, v) => {
+      calls.set.push([t, v]);
+      return { changed: true };
+    },
+  };
+  const app = new Hono();
+  registerTrackerAdminRoutes(app as never, {} as SupabaseClient, {
+    server,
+    db,
+    guard: async () => ({ id: "u", email: "a@b.c", role, isPlatformRole: role.startsWith("platform"), roles: [role] }),
+  });
+  const post = (path: string, body: unknown) =>
+    app.request(BASE + path, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+  return { app, calls, post };
+}
+
+Deno.test("review 5: platform_analyst can look but not change; fleet_ops can change", async () => {
+  const a = routeApp("platform_analyst");
+  const read = await (await a.app.request(BASE)).json();
+  assertEquals(read.canEdit, false);
+  for (const [path, body] of [["", { trackerId: "60918244", vehicleId: "5404LK" }], ["/60918244/move", { vehicleId: "5404LK" }], ["/60918244/take-off", {}], ["/60918244/connect", {}]]) {
+    const res = await a.post(path as string, body);
+    assertEquals(res.status, 403);
+  }
+  assertEquals(a.calls.set.length + a.calls.ensure.length, 0);
+
+  const o = routeApp("fleet_ops");
+  assertEquals((await (await o.app.request(BASE)).json()).canEdit, true);
+  assertEquals((await o.post("/60918244/take-off", {})).status, 200);
+});
+
+Deno.test("review 6: adding a tracker again to the car it is already on reconnects it, no error", async () => {
+  const car: RoamTrackerCar = { trackerId: "60918244", vehicleId: "5404LK", orgId: "o1", company: "Deeki T Fleet", plate: "5404LK", make: null, model: null, year: null };
+  const { post, calls } = routeApp("fleet_admin", { cars: [car] });
+  const res = await post("", { trackerId: "60918244", vehicleId: "5404LK", kind: "phone" });
+  assertEquals(res.status, 200);
+  assertEquals(calls.ensure, [["60918244", "5404LK", "phone"]]);
+  assertEquals(calls.set.length, 0);
+});
+
+Deno.test("review 9: no manager login saved → says not set up, not server down", async () => {
+  const body = await (await routeApp("fleet_admin", { setUp: false }).app.request(BASE)).json();
+  assertEquals(body.trackingNotSetUp, true);
+  assertEquals(body.trackingServerUp, false);
+});

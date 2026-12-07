@@ -71,19 +71,34 @@ Deno.test("path: thinned to the limit, keeps the closest point", () => {
 });
 
 // ---- the route's logic, with the database and tracking server stood in ----
-function fakeDeps(over: Partial<PumpDeps> & { saved?: Record<string, unknown>[] } = {}) {
+const FILLS = [
+  { id: "f0", vehicle_id: "5179KZ", date: "2026-12-04", time: "10:00:00", station_id: "st1" },
+  { id: "f1", vehicle_id: "5179KZ", date: "2026-12-05", time: "16:15:00", station_id: "st1" },
+];
+const savedRow = (over: Record<string, unknown> = {}) => ({
+  fuel_entry_id: "f1",
+  vehicle_id: "5179KZ",
+  tracker_id: "60918244",
+  station_id: "st1",
+  result: "at_pump",
+  window_from: at("15:30"),
+  window_to: at("17:00"),
+  ...over,
+});
+function fakeDeps(
+  over: Partial<PumpDeps> & { saved?: Record<string, unknown>[]; sinceMs?: number | null; lastFix?: string } = {},
+) {
   const calls = { positions: 0, saved: [] as Record<string, unknown>[] };
   const deps: PumpDeps = {
     savedChecks: async () => over.saved ?? [],
-    fills: async (org, ids) =>
-      org === "org-a"
-        ? [{ id: "f1", vehicle_id: "5179KZ", date: "2026-12-05", time: "16:15:00", station_id: "st1" }].filter((f) =>
-          ids.includes(f.id)
-        )
-        : [],
-    trackers: async () => new Map([["5179KZ", "60918244"]]),
+    fills: async (org, ids) => (org === "org-a" ? FILLS.filter((f) => ids.includes(f.id)) : []),
+    trackers: async () => new Map([["5179KZ", { tracker: "60918244", sinceMs: over.sinceMs ?? null }]]),
     stations: async () => [{ id: "st1", name: "RUBIS Old Harbour Road", lat: ST.lat, lng: ST.lng }],
-    devices: async () => [{ id: 7, uniqueId: "60918244" }],
+    // The server's latest position for the device: by default well after every window.
+    devices: async () => ({
+      devices: [{ id: 7, uniqueId: "60918244" }],
+      positions: [{ deviceId: 7, fixTime: new Date(over.lastFix ?? at("22:00")).toISOString(), latitude: 0, longitude: 0 }],
+    }),
     positions: async () => {
       calls.positions += 1;
       return [pos("16:12", 60)];
@@ -106,10 +121,9 @@ Deno.test("6: a window that ended 10 min ago is checked but not saved; 40 min ag
   await runPumpChecks(late.deps, "org-a", ["f1"], Date.parse(at("17:40")));
   assertEquals(late.calls.saved.length, 1);
   assertEquals(late.calls.saved[0].result, "at_pump");
+  assertEquals(late.calls.saved[0].station_id, "st1");
 
-  const again = fakeDeps({
-    saved: [{ fuel_entry_id: "f1", result: "at_pump", window_from: at("15:30"), window_to: at("17:00") }],
-  });
+  const again = fakeDeps({ saved: [savedRow()] });
   const r3 = await runPumpChecks(again.deps, "org-a", ["f1"], Date.parse(at("18:00")));
   assertEquals(r3.checks.f1.result, "at_pump");
   assertEquals(again.calls.positions, 0);
@@ -124,7 +138,7 @@ Deno.test("7: another company's fill comes back empty", async () => {
 
 Deno.test("8: tracking server down → saved results still come back, with the message", async () => {
   const { deps } = fakeDeps({
-    saved: [{ fuel_entry_id: "f0", result: "not_at_pump", nearest_m: 2400, window_from: at("15:30"), window_to: at("17:00") }],
+    saved: [savedRow({ fuel_entry_id: "f0", result: "not_at_pump", nearest_m: 2400, window_from: at("09:15", "2026-12-04"), window_to: at("10:45", "2026-12-04") })],
     devices: async () => ({ error: "The tracking server isn't answering right now." }),
   });
   const r = await runPumpChecks(deps, "org-a", ["f0", "f1"], LATER);
@@ -134,8 +148,39 @@ Deno.test("8: tracking server down → saved results still come back, with the m
 });
 
 Deno.test("unknown tracker on the server → no data, not saved", async () => {
-  const { deps, calls } = fakeDeps({ devices: async () => [] });
+  const { deps, calls } = fakeDeps({ devices: async () => ({ devices: [], positions: [] }) });
   const r = await runPumpChecks(deps, "org-a", ["f1"], LATER);
   assertEquals(r.checks.f1.result, "no_data");
+  assertEquals(calls.saved.length, 0);
+});
+
+Deno.test("review 1: tracker put on after the fill → can't check, no positions read", async () => {
+  const { deps, calls } = fakeDeps({ sinceMs: Date.parse(at("20:00")) });
+  const r = await runPumpChecks(deps, "org-a", ["f1"], LATER);
+  assertEquals(r.checks.f1.result, "cant_check");
+  assertEquals(r.checks.f1.reason, "tracker put on after this fill");
+  assertEquals(calls.positions, 0);
+});
+
+Deno.test("review 1: positions from before the tracker went on this car are not used", async () => {
+  const { deps } = fakeDeps({ sinceMs: Date.parse(at("16:30")) }); // the 16:12 point was on the old car
+  const r = await runPumpChecks(deps, "org-a", ["f1"], LATER);
+  assertEquals(r.checks.f1.result, "no_data");
+});
+
+Deno.test("review 2: a saved result is redone when the fill's station, time or car changed", async () => {
+  for (const stale of [savedRow({ station_id: "st9" }), savedRow({ window_from: at("14:30") }), savedRow({ vehicle_id: "1505LM" })]) {
+    const { deps, calls } = fakeDeps({ saved: [stale] });
+    const r = await runPumpChecks(deps, "org-a", ["f1"], LATER);
+    assertEquals(r.checks.f1.result, "at_pump");
+    assertEquals(calls.positions, 1);
+  }
+});
+
+Deno.test("review 3: no report from the tracker since the window ended → shown, not saved", async () => {
+  const { deps, calls } = fakeDeps({ lastFix: at("16:50") });
+  const r = await runPumpChecks(deps, "org-a", ["f1"], LATER);
+  assertEquals(r.checks.f1.result, "at_pump");
+  assertEquals(r.checks.f1.final, false);
   assertEquals(calls.saved.length, 0);
 });
