@@ -27,13 +27,19 @@ import {
   fluidValuesAgree,
   labelText,
   specLabelFor,
+  specLabelKey,
   tyreSizeText,
 } from "./maintenance_manual_item.ts";
 import { proveCarsFromBook } from "./maintenance_manual_cars.ts";
 import type { ManualReaderName } from "./maintenance_manual_settings.ts";
 import {
-  buildSpecsPagePrompt,
-  parseSpecsPage,
+  buildCheckRowsPrompt,
+  CHECK_MAX_ROWS,
+  type CheckRow,
+  emptyAnswer,
+  parseCheckRowsAnswer,
+} from "./maintenance_manual_check_rows.ts";
+import {
   specKeyFor,
   specValueCore,
   type ParsedSpecRow,
@@ -189,9 +195,11 @@ export function decideValueText(kind: string, value: unknown): string {
  */
 export function tyreCompareKey(text: string): { size: string; pressure: string | null } | null {
   const t = String(text ?? "").toUpperCase().replace(/\s+/g, " ").trim();
-  const m = t.match(/\b(T?\d{3})\s*\/\s*(\d{2})\s*(ZR|R|D)?\s*(\d{2}(?:\.\d)?)\b/);
+  // 7 Dec: a van / truck size often has no aspect ratio ("165R13", "195R14C"); that is a size too.
+  const m = t.match(/\b(T?\d{3})\s*\/\s*(\d{2})\s*(ZR|R|D)?\s*(\d{2}(?:\.\d)?)\b/) ??
+    t.match(/\b(\d{3})()\s*(R|D)\s*(\d{2})(?=C?\b)/);
   if (!m) return null;
-  const size = `${m[1]}/${m[2]}${m[3] ?? "R"}${m[4]}`;
+  const size = m[2] ? `${m[1]}/${m[2]}${m[3] ?? "R"}${m[4]}` : `${m[1]}${m[3]}${m[4]}`;
   const rest = t.slice((m.index ?? 0) + m[0].length);
   // The pressure is the last plain 3-digit number (kPa) after the size; a load index like "91" or "106/104" is not.
   const pressures = [...rest.matchAll(/(?:^|\s)(\d{3})(?=\s|$)/g)].map((x) => x[1]);
@@ -204,6 +212,19 @@ function tyresAgree(a: string, b: string): boolean {
   if (!x || !y || x.size !== y.size) return false;
   // A pressure printed by only one of the two reads does not make them disagree; two different pressures do.
   return x.pressure == null || y.pressure == null || x.pressure === y.pressure;
+}
+
+/**
+ * Two printed values agree, compared the one way their kind is compared: a tyre by size + pressure, a bulb by reference +
+ * watts, a fluid by core or type word + product code, everything else by its core. Shared by the page read and the
+ * row check (7 Dec), so "agrees" means one thing.
+ */
+export function valuesAgree(kind: string, specKey: string, mine: string, theirs: string, mineCore?: string): boolean {
+  const wanted = mineCore ?? decideCore(kind, specKey, mine);
+  if (kind === "tyre") return tyresAgree(mine, theirs);
+  if (kind === "bulb") return bulbValuesAgree(mine, theirs);
+  if (kind === "fluid") return decideCore(kind, specKey, theirs) === wanted || fluidValuesAgree(mine, theirs, specKey);
+  return decideCore(kind, specKey, theirs) === wanted;
 }
 
 /** The value's core, compared by the shared rule (S3): a grade is its grade, a number its number. */
@@ -293,7 +314,10 @@ export function secondReadMatch(
   const wantedCore = decideCore(kind, specKey, valueText);
   // The row's own size, as a size only: the stored size may have been printed with its load index ("195/65R15 91H").
   const wantedSize = (tyreSizeText(valueText) ?? tyreSizeText(identity.tyre_size) ?? "").toUpperCase();
-  const sameText = (a: string | null | undefined, b: string | null | undefined) => labelText(a) === labelText(b);
+  // 7 Dec 2026: the same words in another order or spelling are the same row ("Long van, Super GL, light load" =
+  // "Super GL long van (light load)"). Compared by the clash check's own word key; different words stay different.
+  const sameText = (a: string | null | undefined, b: string | null | undefined) =>
+    labelText(a) === labelText(b) || (specLabelKey(a) != null && specLabelKey(a) === specLabelKey(b));
   let different: { value: string; unit: string | null; agrees: boolean } | null = null;
 
   for (const row of rows) {
@@ -318,17 +342,33 @@ export function secondReadMatch(
     if (!sameText(conditionRemark(row.kind, row.appliesTo, row.value), identity.applies_note)) continue;
 
     const unit = row.kind === "tyre" ? "kPa" : String((row.value as Record<string, unknown>)?.unit ?? "").trim() || null;
-    const same = kind === "tyre"
-      ? tyresAgree(valueText, text)
-      : kind === "bulb"
-      ? bulbValuesAgree(valueText, text)
-      : kind === "fluid"
-      ? decideCore(kind, specKey, text) === wantedCore || fluidValuesAgree(valueText, text, specKey)
-      : decideCore(kind, specKey, text) === wantedCore;
+    const same = valuesAgree(kind, specKey, valueText, text, wantedCore);
     if (same) return { value: text, unit, agrees: true };
     if (!different) different = { value: text, unit, agrees: false };
   }
   return different;
+}
+
+/**
+ * 7 Dec 2026: what the checker printed for ONE asked row (its answer comes back under the row's number), compared the
+ * one way its kind is compared. Null = the checker says the page does not print that row ("not found", never a
+ * disagreement). A tyre answer with no size of its own is the asked size (the table row was named by it).
+ */
+export function checkAnswerMatch(
+  row: Pick<DecideRow, "kind" | "spec_key" | "value_text">,
+  asked: Pick<CheckRow, "tyreSize">,
+  answer: Record<string, unknown> | null | undefined,
+): { value: string; unit: string | null; agrees: boolean } | null {
+  if (emptyAnswer(answer)) return null;
+  const value = { ...(answer as Record<string, unknown>) };
+  // 7 Dec review: a tyre row is checked by its pressure. The size was handed to the checker, so an answer without a
+  // pressure of its own proves nothing ("not found", never an agreement).
+  if (row.kind === "tyre" && !/\d/.test(String(value.pressure_kpa ?? ""))) return null;
+  if (row.kind === "tyre" && !String(value.size ?? "").trim() && asked.tyreSize) value.size = asked.tyreSize;
+  const text = decideValueText(row.kind, value);
+  if (!text) return null;
+  const unit = row.kind === "tyre" ? "kPa" : String(value.unit ?? "").trim() || null;
+  return { value: text, unit, agrees: valuesAgree(row.kind, row.spec_key, row.value_text, text) };
 }
 
 /* ----------------------------------------------------------------------------------------------------------------
@@ -361,7 +401,16 @@ function groupByPage(rows: DecideRow[]): PageGroup[] {
     if (group) group.rows.push(row);
     else groups.set(id, { manualId: row.manual_id, pageNo: Number(row.evidence_page), rows: [row], read });
   }
-  return [...groups.values()];
+  // 7 Dec review: the checker is asked about at most CHECK_MAX_ROWS rows at once, so a bigger page is asked in parts;
+  // a row past the cut would otherwise be saved as "not found" without ever being asked.
+  return [...groups.values()].flatMap((group) => {
+    if (group.rows.length <= CHECK_MAX_ROWS) return [group];
+    const parts: PageGroup[] = [];
+    for (let i = 0; i < group.rows.length; i += CHECK_MAX_ROWS) {
+      parts.push({ ...group, rows: group.rows.slice(i, i + CHECK_MAX_ROWS) });
+    }
+    return parts;
+  });
 }
 
 /**
@@ -395,7 +444,15 @@ async function runSecondReads(
     const pageReader = await pageReaderOf(deps.supabase, group.manualId, group.pageNo).catch(() => null);
     const reader = group.read === "third" ? "deepseek" : otherReader(pageReader, opts.defaultReader);
 
-    let parsed: ReturnType<typeof parseSpecsPage>;
+    // 7 Dec 2026: the checker is asked about THIS page's rows by their own words, numbered; it never sees Roam's figure.
+    const checkRows: CheckRow[] = group.rows.map((row, i) => ({
+      n: i + 1,
+      kind: row.kind,
+      specKey: row.spec_key,
+      words: row.applies_note?.trim() || row.spec_label?.trim() || null,
+      tyreSize: row.kind === "tyre" ? (tyreSizeText(row.value_text) ?? row.tyre_size ?? null) : null,
+    }));
+    let answers: Map<number, Record<string, unknown> | null>;
     try {
       await deps.checkGuardsFor(reader);
     } catch (err) {
@@ -410,15 +467,7 @@ async function runSecondReads(
     if (!manual) continue;
     try {
       const pagePdf = await deps.pagePdf(manual, group.pageNo);
-      const pageAbove = deps.pageAboveText
-        ? await deps.pageAboveText(manual, group.pageNo).catch(() => "")
-        : "";
-      const prompt = buildSpecsPagePrompt({
-        pageNo: group.pageNo,
-        manualTitle: manual.title,
-        market: manual.market,
-        pageAbove,
-      });
+      const prompt = buildCheckRowsPrompt({ pageNo: group.pageNo, manualTitle: manual.title, rows: checkRows });
       const raw = await deps.readPage(reader, {
         model: deps.model,
         prompt,
@@ -427,7 +476,7 @@ async function runSecondReads(
         // Step D (D-3): the third read is DeepSeek on the page's PICTURE, never only its text layer.
         ...(group.read === "third" ? { picture: true } : {}),
       });
-      parsed = parseSpecsPage(raw);
+      answers = parseCheckRowsAnswer(raw);
       reads += 1;
       // Step 6 items 3-4: one page paid for a second time is added to today's figure for that reader, so the health
       // card never has to sum provider rows. Best effort: a failure here never loses the read.
@@ -444,8 +493,8 @@ async function runSecondReads(
       continue;
     }
 
-    for (const row of group.rows) {
-      const match = secondReadMatch(parsed.rows, row.kind, row.spec_key, row.value_text, row);
+    for (const [i, row] of group.rows.entries()) {
+      const match = checkAnswerMatch(row, checkRows[i], answers.get(i + 1));
       const save = {
         p_spec_id: row.spec_row_id,
         p_reader: reader,
@@ -712,6 +761,14 @@ export async function decideManual(
     if (!applied.truncated) {
       await markBookDecided(deps, runId, opts.manualId, counts).catch((err) =>
         console.error("[maintenance-manual-decide] book not recorded as decided", err));
+      // 7 Dec: a second read that found nothing or another figure owes a THIRD read, which only the next pass can ask
+      // (the apply classifies after the save). The mark above took the book off the queue, so values waited for the
+      // picture read for ever (17 books found 7 Dec). Put it back once more — only when this pass read something, so a
+      // book whose reads keep failing never spins; the third read is the last read, so this ends.
+      if (applied.secondReadsNeeded > 0 && counts.secondReads > 0 && !counts.stopped) {
+        await requeueBook(deps, opts.manualId).catch((err) =>
+          console.error("[maintenance-manual-decide] book not queued for its third read", err));
+      }
     }
   }
   if (opts.runId) {
@@ -750,6 +807,14 @@ async function markBookDecided(
     p_waited: counts.waited,
     p_second_reads_needed: counts.secondReadsNeeded,
   });
+}
+
+/** 7 Dec: puts a book back on the decide queue (its third reads are still owed). */
+async function requeueBook(deps: DecideDeps, manualId: string): Promise<void> {
+  const { error } = await deps.supabase
+    .from("mm_decide_book_todo")
+    .upsert({ manual_id: manualId, wanted_at: new Date().toISOString(), reason: "third read owed" }, { onConflict: "manual_id" });
+  if (error) throw new Error(`mm_decide_book_todo: ${error.message ?? String(error)}`);
 }
 
 /** Adds one call's counts to an open run; `finish` closes it (the walk's last call). */

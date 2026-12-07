@@ -132,6 +132,10 @@ function fakeClient(state: {
       order() {
         return api;
       },
+      upsert(row: Args) {
+        calls.push({ name: `upsert:${table}`, args: row });
+        return Promise.resolve({ data: null, error: null });
+      },
       limit() {
         return api;
       },
@@ -233,6 +237,17 @@ Deno.test("same key and same value by core agrees; a different figure is kept wi
   ];
   assertEquals(secondReadMatch(different, "fluid", "coolant_capacity_l", "4.6"), { value: "5.2", unit: "L", agrees: false });
   assertEquals(secondReadMatch([], "fluid", "coolant_capacity_l", "4.6"), null);
+});
+
+Deno.test("D-2 (7 Dec): the same row in another word order is found; another row's words are not", () => {
+  const rows: ParsedSpecRow[] = [
+    { kind: "tyre", key: "front", value: { size: "185/75R15", pressure_kpa: 325 }, appliesTo: "Super GL long van (light load)", confidence: "high" },
+    { kind: "tyre", key: "front", value: { size: "185/75R15", pressure_kpa: 450 }, appliesTo: "Super GL long van", confidence: "high" },
+  ];
+  const own = { spec_label: "long van, super gl, light load", applies_note: "Long van, Super GL, light load" };
+  assertEquals(secondReadMatch(rows, "tyre", "front", "185/75R15 325", own), { value: "185/75R15 325", unit: "kPa", agrees: true });
+  // "4WD, light load" is another row: nothing found, never the 325 or 450 row.
+  assertEquals(secondReadMatch(rows, "tyre", "front", "185/75R15 400", { spec_label: "4wd, light load", applies_note: "4WD, light load" }), null);
 });
 
 Deno.test("D-2: tyres agree on size + pressure; ANOTHER size is not found, never a disagreement", () => {
@@ -362,7 +377,7 @@ Deno.test("range + a second read that agrees: the other reader is asked, its ans
   const counts = await decideManual(deps(client, {
     readPage: async (reader) => {
       readerAsked = reader;
-      return { specs: [{ kind: "fluid", key: "coolant_capacity_l", value: { value: "4.6", unit: "L" } }] };
+      return { answers: [{ n: 1, value: { value: "4.6", unit: "L" } }] };
     },
   }), { manualId: MANUAL, source: "manual", defaultReader: "deepseek" });
 
@@ -389,7 +404,7 @@ Deno.test("range + a second read that disagrees: both numbers are kept and the a
     applyBook: () => ({ skipped: false, approved: 0, waited: 1, second_reads_needed: 0 }),
   });
   const counts = await decideManual(deps(client, {
-    readPage: async () => ({ specs: [{ kind: "fluid", key: "coolant_capacity_l", value: { value: "5.2", unit: "L" } }] }),
+    readPage: async () => ({ answers: [{ n: 1, value: { value: "5.2", unit: "L" } }] }),
   }), { manualId: MANUAL, source: "manual", defaultReader: "deepseek" });
 
   const save = calls.find((c) => c.name === "mm_second_read_save");
@@ -409,7 +424,7 @@ Deno.test("D-2: the other reader printing no row is saved as not found, not as a
   });
   await decideManual(deps(client, {
     // The other reader answered the page, but printed no row for this item.
-    readPage: async () => ({ specs: [{ kind: "fluid", key: "engine_oil_capacity_l", value: { value: "4.2", unit: "L" } }] }),
+    readPage: async () => ({ answers: [{ n: 1, value: null }, { n: 2, value: { value: "4.2", unit: "L" } }] }),
   }), { manualId: MANUAL, source: "manual", defaultReader: "deepseek" });
 
   const save = calls.find((c) => c.name === "mm_second_read_save");
@@ -437,7 +452,7 @@ Deno.test("D-3: a value the two readers disagreed on is read a THIRD time, as De
     readPage: async (reader, input) => {
       readerAsked = reader;
       picture = input.picture;
-      return { specs: [{ kind: "fluid", key: "coolant_capacity_l", value: { value: "4.6", unit: "L" } }] };
+      return { answers: [{ n: 1, value: { value: "4.6", unit: "L" } }] };
     },
   }), { manualId: MANUAL, source: "manual", defaultReader: "gemini" });
 
@@ -576,7 +591,7 @@ Deno.test("step 4e: the second-read walk reads a few books' pages, applies each 
   const batch = await decideSecondReadBatch(deps(client, {
     readPage: async (reader) => {
       asked.push(reader);
-      return { specs: [{ kind: "fluid", key: "coolant_capacity_l", value: { value: "4.6", unit: "L" } }] };
+      return { answers: [{ n: 1, value: { value: "4.6", unit: "L" } }] };
     },
   }), { defaultReader: "deepseek", bookLimit: 2, maxPages: 2, deadline: Date.now() + 30_000 });
 
@@ -609,7 +624,7 @@ Deno.test("step 4e: a spent budget ends the press, says so, and opens no second 
       calls += 1;
       if (calls > 1) throw new ProviderBlockedError("gemini", "budget_daily", "Daily budget exceeded.");
     },
-    readPage: async () => ({ specs: [{ kind: "fluid", key: "coolant_capacity_l", value: { value: "4.6", unit: "L" } }] }),
+    readPage: async () => ({ answers: [{ n: 1, value: { value: "4.6", unit: "L" } }] }),
   }), { defaultReader: "deepseek", bookLimit: 2, maxPages: 4, deadline: Date.now() + 30_000 });
 
   assertEquals(batch.stopped, "budget");
@@ -633,7 +648,7 @@ Deno.test("R4e-02: a book with more pages than the call may read is NOT passed: 
     applyBook: () => ({ skipped: false, approved: 0, waited: 0, second_reads_needed: 1 }),
   });
   const batch = await decideSecondReadBatch(deps(client, {
-    readPage: async () => ({ specs: [{ kind: "fluid", key: "coolant_capacity_l", value: { value: "4.6", unit: "L" } }] }),
+    readPage: async () => ({ answers: [{ n: 1, value: { value: "4.6", unit: "L" } }] }),
   }), { defaultReader: "deepseek", bookLimit: 2, maxPages: 1, after: null, deadline: Date.now() + 30_000 });
 
   assertEquals(batch.pages_read, 1);
@@ -779,7 +794,7 @@ Deno.test("step 6 items 3-4: a page read a second time adds its price to today's
     applyBook: () => ({ skipped: false, approved: 1, waited: 0, second_reads_needed: 0 }),
   });
   await decideManual(deps(client, {
-    readPage: async () => ({ specs: [{ kind: "fluid", key: "coolant_capacity_l", value: { value: "4.6", unit: "L" } }] }),
+    readPage: async () => ({ answers: [{ n: 1, value: { value: "4.6", unit: "L" } }] }),
     noteSecondReadSpend: async (provider, usd) => {
       spends.push({ provider, usd });
     },
@@ -823,4 +838,51 @@ Deno.test("Claude review R-D4 / R-D5: the edge label matches the database (posit
   // R-D5: "incl." is the same refill note as "including", and its brackets go with it.
   assertEquals(reserveTankNote("CVT, drain (incl. 0.44L reserve tank)"), "incl. 0.44L reserve tank");
   assertEquals(conditionRemark("fluid", "CVT, drain (incl. 0.44L reserve tank)", {}), "CVT, drain");
+});
+
+Deno.test("7 Dec: a book whose check found nothing is queued again for its picture read; one that read nothing is not", async () => {
+  const run = async (readAnswer: unknown, needed: number) => {
+    const { client, calls } = fakeClient({
+      classify: () => [SECOND_READ_ROW as unknown as Record<string, unknown>],
+      pageReader: "deepseek",
+      manual: { id: MANUAL, title: "Toyota HiAce 2021 owner's manual", market: "JP", file_key: "k", page_offset: 0 },
+      applyBook: () => ({ skipped: false, approved: 0, waited: 1, second_reads_needed: needed }),
+    });
+    await decideManual(deps(client, { readPage: async () => readAnswer as never }), {
+      manualId: MANUAL, source: "worker", defaultReader: "deepseek",
+    });
+    return calls.filter((c) => c.name === "upsert:mm_decide_book_todo");
+  };
+  // The checker read the page but found no figure: the third read is owed, so the book goes back on the queue.
+  const queued = await run({ answers: [{ n: 1, value: null }] }, 1);
+  assertEquals(queued.length, 1);
+  assertEquals(queued[0].args.manual_id, MANUAL);
+  // Nothing owed: not queued.
+  assertEquals((await run({ answers: [{ n: 1, value: { value: "4.6", unit: "L" } }] }, 0)).length, 0);
+});
+
+Deno.test("review 7 Dec: a page with more than 60 waiting rows is asked in parts, and every row gets its own answer", async () => {
+  const rows = Array.from({ length: 61 }, (_, i) => ({
+    ...SECOND_READ_ROW,
+    spec_row_id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+  }));
+  const { client, calls } = fakeClient({
+    classify: () => rows as unknown as Array<Record<string, unknown>>,
+    pageReader: "deepseek",
+    manual: { id: MANUAL, title: "Toyota HiAce 2021 owner's manual", market: "JP", file_key: "k", page_offset: 0 },
+    applyBook: () => ({ skipped: false, approved: 0, waited: 61, second_reads_needed: 0 }),
+  });
+  const asked: number[] = [];
+  await decideManual(deps(client, {
+    readPage: async (_reader, input) => {
+      const count = (String(input.prompt).match(/^\d+\. /gm) ?? []).length;
+      asked.push(count);
+      return { answers: Array.from({ length: count }, (_, i) => ({ n: i + 1, value: { value: "4.6", unit: "L" } })) } as never;
+    },
+    maxSecondReads: 10,
+  }), { manualId: MANUAL, source: "manual", defaultReader: "deepseek" });
+  assertEquals(asked, [60, 1]);
+  const saves = calls.filter((c) => c.name === "mm_second_read_save");
+  assertEquals(saves.length, 61);
+  assert(saves.every((s) => s.args.p_agrees === true), "no row was saved as not found without being asked");
 });

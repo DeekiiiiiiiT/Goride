@@ -699,6 +699,25 @@ export function conditionForCarState(
 }
 
 /**
+ * 7 Dec 2026: TRUE when the remark names at least one narrowing thing (Diesel, 4WD, an engine code ...), names no option,
+ * and the catalogue PROVES the car is every one of them. Such a figure is the car's own; a plain figure of the same
+ * book with no words beside it (a page heading the reader dropped) gives way to it.
+ */
+export function conditionProvesCar(
+  kind: string,
+  key: string,
+  appliesTo: string | null | undefined,
+  car: ConditionCarLike,
+): boolean {
+  const note = conditionOf(kind, key, appliesTo);
+  if (note == null || conditionIsUnusable(note)) return false;
+  if (conditionOptionPart(note)) return false;
+  if (conditionExcTokens(note).length) return false;
+  const narrows = conditionNarrowParts(note);
+  return narrows.length > 0 && narrows.every((part) => partState(part, car) === "base");
+}
+
+/**
  * The condition an option figure is stored under for ONE car, or null when the figure is that car's base (its own row
  * decides the word, or there is no condition word). The mirror of private.mm_spec_condition_of.
  */
