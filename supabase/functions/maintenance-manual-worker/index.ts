@@ -41,6 +41,7 @@ import {
   type ManualBookRun,
 } from "../_fleet-server/maintenance_manual_worker.ts";
 import { runCarMatchQueue, retickDrafts } from "../_fleet-server/maintenance_manual_car_match.ts";
+import { QUOTE_PAGES_PER_RUN, runQuotePass, type QuotePassResult } from "../_fleet-server/maintenance_manual_quotes.ts";
 import { readPageText } from "../_fleet-server/maintenance_manual_text.ts";
 import { runUnsurePass, type UnsureResult } from "../_fleet-server/maintenance_manual_unsure.ts";
 import { type ReplaceResult, runReplacePass } from "../_fleet-server/maintenance_manual_replace.ts";
@@ -215,6 +216,42 @@ Deno.serve(async (req) => {
       versions = { error: err instanceof Error ? err.message : String(err) };
     }
 
+    // Plan T (7 Dec): a few pages a run, the waiting values read before the reader kept the printed words get them now
+    // (with their English). Evidence for the owner only, so it runs whether the switch is on or off. Gemini reads the
+    // page picture; its own guards and spend note. Saved one-page copies only (6 Dec: the whole book is never opened
+    // here); a page with no copy uses one of its two tries, and the screen then points at "Translate this page".
+    // Its own try: a problem here never hides the pages' result.
+    let quotes: QuotePassResult | { error: string } | null = null;
+    try {
+      const left = startedAt + 115_000 - Date.now();
+      const quoteStore = store;
+      if (left >= 35_000 && quoteStore) {
+        quotes = await runQuotePass(
+          {
+            supabase,
+            model: MANUAL_READ_MODEL,
+            readPage: (input) => gemini(input),
+            pagePdf: async (manual, pageNo) => {
+              const copy = await cachedPagePdf(quoteStore, manual.id, pageNo);
+              if (copy) return copy;
+              throw new PageNotSavedError(pageNo);
+            },
+            checkGuards: () => manualProviderGuards("gemini"),
+            noteSpend: async (usd) => {
+              const { error } = await supabase.rpc("mm_second_read_spend_add", { p_provider: "gemini", p_usd: usd, p_pages: 1 });
+              if (error) throw error;
+            },
+            now: () => new Date(),
+          },
+          { pages: QUOTE_PAGES_PER_RUN, budgetMs: Math.min(40_000, left), startedAt: Date.now() },
+        );
+        if (quotes.pages || quotes.failed) console.log("[maintenance-manual-worker] quotes " + JSON.stringify(quotes));
+      }
+    } catch (err) {
+      console.error("[maintenance-manual-worker] quote pass failed", err);
+      quotes = { error: err instanceof Error ? err.message : String(err) };
+    }
+
     // Step 3 (G1 + G7): the decide step. Only when the owner has turned the switch ON. It runs in the same invocation
     // that finished a book's last page, so a book that has just been read is decided at once. Its own try: a decide
     // problem never hides the pages' result, and the next minute's run picks the book up again.
@@ -335,7 +372,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    return json({ success: true, reader: settings.manual_reader, ...result, cars, replace, versions, decide, selfDecide, unsure });
+    return json({ success: true, reader: settings.manual_reader, ...result, cars, replace, versions, quotes, decide, selfDecide, unsure });
   } catch (err) {
     console.error("[maintenance-manual-worker] run failed", err);
     return json({ error: err instanceof Error ? err.message : String(err) }, 500);

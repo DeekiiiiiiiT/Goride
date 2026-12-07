@@ -2,9 +2,10 @@
  * The checking desk's shared parts (docs/stitch/manuals-library-check-dominion): header with breadcrumb, small cover
  * and progress ring; the page picker; the book page with previous / next; the sticky bottom bar; the glass dialog.
  */
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { PdfPagePreview } from "../PdfPagePreview";
-import { BookCover, Breadcrumb, GLASS, GLASS_SOFT, HEAD, LIcon, SOFT } from "./libraryUi";
+import { translateManualPage } from "../manualsApi";
+import { BookCover, BTN_GLASS, Breadcrumb, GLASS, GLASS_SOFT, HEAD, LIcon, SOFT } from "./libraryUi";
 
 export type Crumbs = { onLibrary?: () => void; onMaker?: () => void; onModel: () => void };
 
@@ -100,15 +101,21 @@ export function PagePicker({
   hasValues,
   label,
   onPick,
+  extra,
+  bare,
 }: {
   pages: number[];
   page: number;
   hasValues: (p: number) => boolean;
   label: (p: number) => string;
   onPick: (p: number) => void;
+  /** Anything to show on the right of the same row (the check page's status tabs). */
+  extra?: ReactNode;
+  /** No card of its own: the row sits inside a card the page already draws (the check page joins it to its buttons). */
+  bare?: boolean;
 }) {
   return (
-    <section className={`${GLASS_SOFT} flex flex-wrap items-center gap-1.5 px-4 py-3`} aria-label="Pages">
+    <section className={bare ? "flex flex-wrap items-center gap-1.5" : `${GLASS_SOFT} flex flex-wrap items-center gap-1.5 px-4 py-3`} aria-label="Pages">
       <span className={`mr-2 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider ${SOFT}`}>
         <LIcon name="auto_stories" className="text-[18px] text-[#6d4aff]" />
         Pages
@@ -135,6 +142,8 @@ export function PagePicker({
           </button>
         );
       })}
+      {/* 7 Dec (owner): the check page's status tabs sit on the same row as the pages, on the right. */}
+      {extra ? <div className="ml-auto flex flex-wrap items-center gap-2">{extra}</div> : null}
     </section>
   );
 }
@@ -159,6 +168,17 @@ export function PagePanel({
   const prev = ix > 0 ? pages[ix - 1] : null;
   const next = ix >= 0 && ix < pages.length - 1 ? pages[ix + 1] : null;
   const title = /^\d+$/.test(label(page)) ? `Page ${label(page)}` : label(page);
+  // Plan T (7 Dec): the page in English, asked for by the owner and shown beside the picture (never a browser pop-up).
+  const [english, setEnglish] = useState<{ state: "idle" | "loading" | "done" | "error"; text: string }>({ state: "idle", text: "" });
+  useEffect(() => setEnglish({ state: "idle", text: "" }), [manualId, page]);
+  const translate = () => {
+    setEnglish({ state: "loading", text: "" });
+    const asked = page;
+    translateManualPage(token, manualId, asked)
+      .then((r) => setEnglish((cur) => (cur.state === "loading" && asked === page ? { state: "done", text: r.text_en } : cur)))
+      .catch((e: unknown) =>
+        setEnglish((cur) => (cur.state === "loading" ? { state: "error", text: e instanceof Error ? e.message : "The page could not be translated." } : cur)));
+  };
   return (
     <section className={`${GLASS} self-start p-5`} data-testid="mm-page-panel">
       <p className={`${HEAD} mb-4 flex items-center gap-2 text-[18px] font-bold`}>
@@ -167,6 +187,39 @@ export function PagePanel({
       </p>
       <div className="overflow-hidden rounded-2xl bg-[#ffffff] shadow-[0_16px_32px_-16px_rgba(29,27,58,0.35)]">
         <PdfPagePreview token={token} manualId={manualId} page={page} width={440} />
+      </div>
+      <div className="mt-4 space-y-3" data-testid="mm-page-translate">
+        {english.state === "idle" ? (
+          <button type="button" className={`${BTN_GLASS} min-h-[44px] w-full justify-center`} onClick={translate} data-testid="mm-page-translate-button">
+            <LIcon name="translate" className="text-[18px]" />
+            Translate this page
+          </button>
+        ) : english.state === "loading" ? (
+          <p className={`flex min-h-[44px] items-center justify-center gap-2 text-[14px] ${SOFT}`} role="status">
+            <LIcon name="progress_activity" className="animate-spin text-[18px]" />
+            Translating this page…
+          </p>
+        ) : english.state === "error" ? (
+          <div className="space-y-2 rounded-2xl bg-[#fff1f2] px-4 py-3 text-[14px] text-[#9f1239]" role="alert">
+            <p>{english.text}</p>
+            <button type="button" className={`${BTN_GLASS} min-h-[44px]`} onClick={translate}>
+              Try again
+            </button>
+          </div>
+        ) : (
+          <div className={`${GLASS_SOFT} space-y-3 p-4`} data-testid="mm-page-english">
+            <div className="flex items-center justify-between gap-2">
+              <p className={`${HEAD} flex items-center gap-2 text-[15px] font-bold`}>
+                <LIcon name="translate" className="text-[18px] text-[#6d4aff]" />
+                {title} in English
+              </p>
+              <button type="button" className={`${BTN_GLASS} min-h-[44px]`} onClick={() => setEnglish({ state: "idle", text: "" })} data-testid="mm-page-english-close">
+                Close
+              </button>
+            </div>
+            <p className="max-h-[480px] overflow-auto whitespace-pre-wrap text-[13px] leading-relaxed text-[#1a1837]">{english.text}</p>
+          </div>
+        )}
       </div>
       <div className="mt-4 flex items-center justify-between gap-2">
         <button type="button" disabled={prev == null} className="inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#ffffff]/90 px-4 text-[13px] font-semibold shadow-sm disabled:opacity-40" onClick={() => prev != null && onPick(prev)}>

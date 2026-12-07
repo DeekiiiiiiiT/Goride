@@ -870,3 +870,52 @@ Deno.test("D-6: a tyre row's own size is not a condition, and a reserve tank is 
   assertEquals(fluid.rows[0].appliesTo, "2WD");
   assertEquals(String((fluid.rows[0].value as { note?: string }).note ?? ""), "including 0.40 L reserve tank");
 });
+
+// ---------------------------------------------------------------------------
+// Plan T (7 Dec): the book's own words, and their English, ride along with every value
+// ---------------------------------------------------------------------------
+
+Deno.test("Plan T: the prompt asks for each row's printed words and their English", () => {
+  const prompt = buildSpecsPagePrompt({ manualTitle: "Honda Fit owner's manual", market: "JP", pageNo: 382 });
+  assertEquals(prompt.includes('"printed":'), true);
+  assertEquals(prompt.includes('"printed_en":'), true);
+  assertEquals(prompt.includes("Never translate it"), true);
+});
+
+Deno.test("Plan T: a row keeps its printed words and English, and a missing one is null, never a dropped value", () => {
+  const parsed = parseSpecsPage({
+    specs: [
+      {
+        kind: "fuel",
+        key: "fuel_grade",
+        value: { value: "Unleaded regular gasoline" },
+        confidence: "high",
+        printed: "無鉛レギュラーガソリン",
+        printed_en: "Unleaded regular gasoline",
+      },
+      { kind: "fluid", key: "washer_capacity_l", value: { value: 2.0, unit: "L" }, confidence: "high" },
+      // An English book: the English is the printed words, so it is not stored twice.
+      {
+        kind: "fluid",
+        key: "coolant_type",
+        value: { value: "Toyota Super Long Life Coolant" },
+        confidence: "high",
+        printed: "Toyota Super Long Life Coolant",
+        printed_en: "Toyota Super Long Life Coolant",
+      },
+      // English with no printed words is thrown away: an English line must always point at printed words.
+      { kind: "battery", key: "battery_jis", value: { value: "M-42" }, confidence: "high", printed_en: "M-42", printed: "null" },
+    ],
+  });
+  assertEquals(parsed.rows.length, 4);
+  assertEquals([parsed.rows[0].printed, parsed.rows[0].printedEn], ["無鉛レギュラーガソリン", "Unleaded regular gasoline"]);
+  assertEquals([parsed.rows[1].printed, parsed.rows[1].printedEn], [null, null]);
+  assertEquals([parsed.rows[2].printed, parsed.rows[2].printedEn], ["Toyota Super Long Life Coolant", null]);
+  assertEquals([parsed.rows[3].printed, parsed.rows[3].printedEn], [null, null]);
+
+  const built = buildSpecDraftRows({ parsed: parsed.rows, versions: VERSIONS });
+  const fuel = built.find((r) => r.key === "fuel_grade");
+  assertEquals([fuel?.printed_text, fuel?.printed_text_en], ["無鉛レギュラーガソリン", "Unleaded regular gasoline"]);
+  const washer = built.find((r) => r.key === "washer_capacity_l");
+  assertEquals([washer?.printed_text, washer?.printed_text_en], [null, null]);
+});

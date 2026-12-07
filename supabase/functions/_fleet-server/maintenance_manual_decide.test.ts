@@ -558,6 +558,19 @@ Deno.test("the dry run counts what the rule would approve and writes nothing at 
   assertEquals(calls.filter((c) => c.name === "mm_decide_apply_book").length, 0);
 });
 
+Deno.test("7 Dec: a dry run for ONE book names the values the rule would approve (sureIds); a library run names none", async () => {
+  const rows = [
+    { ...SECOND_READ_ROW, verdict: "approve", test: "catalogue", code: null, needs_second_read: false },
+    { ...SECOND_READ_ROW, spec_row_id: ROW2, verdict: "wait", code: "second_read_disagrees", needs_second_read: false },
+    { ...SECOND_READ_ROW, spec_row_id: "77777777-7777-4777-8777-777777777777", verdict: "wait", code: "not_sure", needs_second_read: false },
+  ];
+  const { client } = fakeClient({ classify: () => rows as unknown as Array<Record<string, unknown>> });
+  const book = await dryRun(deps(client), { manualId: MANUAL, batch: 10 });
+  assertEquals(book.sureIds, [SECOND_READ_ROW.spec_row_id]);
+  const library = await dryRun(deps(client), { batch: 10 });
+  assertEquals(library.sureIds, undefined);
+});
+
 Deno.test("step 4e: the dry run counts the pages a second read needs and about what they cost", async () => {
   // Four values waiting for a read on three pages (two of them on page 12): three pages, not four.
   const rows = [

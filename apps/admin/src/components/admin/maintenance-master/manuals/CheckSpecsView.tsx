@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { MARKETS, OUTSIDE_RANGE_NOTE, addMissingVehicle, addToFamily, approveAllSpecs, approveSpec, marketLabel, patchSpec, rejectSpec, setCarsMarket, setManualEngine, setManualMarket, type Market, type ManualDetail, type MissingVehicleProposal, type SpecRow } from "./manualsApi";
+import { MARKETS, OUTSIDE_RANGE_NOTE, addMissingVehicle, addToFamily, approveAllSpecs, approveSpec, getDecideDryRun, marketLabel, patchSpec, rejectSpec, setCarsMarket, setManualEngine, setManualMarket, type Market, type ManualDetail, type MissingVehicleProposal, type SpecRow } from "./manualsApi";
 import { dateText } from "./manualsUi";
 import { BULB_POSITION_GROUPS, conditionCode, conditionIsOption, conditionMisfitName, conditionOf, placingRemark, specConditionName } from "@roam/vehicle-catalog-core";
 import { SPEC_GROUPS, bulbPositionLabel, nowText, placeBookOf, placeSpec, specLabel, specValueText, type ScreenTick } from "./specsFormat";
@@ -63,6 +63,41 @@ function SpecRowName({ row }: { row: SpecRow }) {
  * (its name alone); "!<code>" is the base figure ("Except rear heater"); "?<code>" is a word Roam knows but this
  * figure's key cannot carry ("… — not for this figure"). No condition word: no chip.
  */
+/**
+ * Plan T (7 Dec): the line the book prints for this value, and its English, so a value from a Japanese book can be
+ * checked without reading Japanese. An English book shows only "Book says". A waiting value whose words are still
+ * being fetched says so; one the page gave no line for points at "Translate this page".
+ */
+function BookWords({ row }: { row: SpecRow }) {
+  const printed = String(row.printed_text ?? "").trim();
+  const english = String(row.printed_text_en ?? "").trim();
+  if (!printed) {
+    if (row.status !== "draft") return null;
+    return (
+      <p className={`mt-2 flex items-center gap-2 px-1 text-[13px] ${SOFT}`} data-testid="mm-book-words-waiting">
+        <LIcon name="translate" className="text-[16px]" />
+        {(row.printed_tries ?? 0) >= 2
+          ? "Roam could not find this line on the page. Use Translate this page to read it in English."
+          : "Getting the book's words for this value…"}
+      </p>
+    );
+  }
+  return (
+    <div className="mt-2 grid gap-1 rounded-2xl bg-[#ffffff] px-4 py-3 text-[14px] shadow-sm" data-testid="mm-book-words">
+      <p className="flex flex-wrap items-baseline gap-x-3">
+        <span className={`w-[88px] shrink-0 text-[11px] font-bold uppercase tracking-wider ${SOFT}`}>Book says</span>
+        <span className="font-semibold text-[#1a1837]" lang="und">{printed}</span>
+      </p>
+      {english ? (
+        <p className="flex flex-wrap items-baseline gap-x-3">
+          <span className={`w-[88px] shrink-0 text-[11px] font-bold uppercase tracking-wider ${SOFT}`}>In English</span>
+          <span className="text-[#1a1837]">{english}</span>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function ConditionChip({ row }: { row: SpecRow }) {
   const note = conditionOf(row.kind, row.key, placingRemark(row.kind, row.key, row.applies_to ?? null, row.value));
   const code = conditionCode(note);
@@ -100,6 +135,18 @@ function vehicleFacts(gap: MissingVehicleProposal): Array<[string, string]> {
   return rows.filter(([, val]) => val);
 }
 
+/** 7 Dec (owner): the check page's status tabs, in this order. A tab with no values is not shown. */
+type SpecTab = "check" | "ready" | "approved" | "missing" | "newer" | "market" | "aside";
+const SPEC_TABS: Array<{ key: SpecTab; label: string; icon: string }> = [
+  { key: "check", label: "Needs checking", icon: "warning" },
+  { key: "ready", label: "Ready to approve", icon: "task_alt" },
+  { key: "approved", label: "Approved", icon: "check_circle" },
+  { key: "missing", label: "For missing cars", icon: "directions_car" },
+  { key: "newer", label: "Newer edition used", icon: "history_edu" },
+  { key: "market", label: "Other market", icon: "public" },
+  { key: "aside", label: "Set aside", icon: "inventory_2" },
+];
+
 export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, onBack, onChanged, crumbs }: Props) {
   const m = detail.manual;
   const offset = Number(m.page_offset ?? 0);
@@ -135,6 +182,24 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
   const [reason, setReason] = useState("");
   // Bulk approval: "match" = sure values the book prints the same as the cars have now; "sure" = every sure value.
   const [allMode, setAllMode] = useState<null | "match" | "sure">(null);
+  /** The status tab the owner picked; null = the first tab that has values ("Needs checking" when there are any). */
+  const [tab, setTab] = useState<SpecTab | null>(null);
+  // 7 Dec: the values Roam's own rule would approve on this book. "Sure" was only "placed on a car", so values the rule
+  // holds (readings disagree, two figures for one car) were offered for bulk approval. Until the rule answers, nothing
+  // counts as sure.
+  const [ruleSure, setRuleSure] = useState<Set<string>>(new Set());
+  const draftKey = useMemo(() => specs.filter((s) => s.status === "draft").map((s) => s.id).sort().join(","), [specs]);
+  useEffect(() => {
+    let live = true;
+    setRuleSure(new Set());
+    if (!draftKey) return;
+    getDecideDryRun(token, m.id)
+      .then((r) => live && setRuleSure(new Set(r.sureIds ?? [])))
+      .catch(() => live && setRuleSure(new Set()));
+    return () => {
+      live = false;
+    };
+  }, [token, m.id, draftKey]);
 
   // The ONE placement rule (the server uses the same file): every waiting value is placed here from the page's own
   // remark and the book's engine, so ticks stored by an older rule are never trusted. Fail-closed: what Roam cannot
@@ -185,7 +250,7 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
   const pickedFromPage = (s: SpecRow) => Boolean(auto[s.id]?.resolved && auto[s.id].ids.length && ticks[s.id] === undefined);
   /** Sure = placed by the page and the book alone (review 8.1), read plainly, on at least one car. */
   const isSure = (s: SpecRow) =>
-    (ownerTicked(s) && s.version_ids.length > 0) || !newerOf(s) && Boolean(auto[s.id]?.resolved && auto[s.id].ids.length) && !/hard to read/.test(s.draft_note ?? "") && !missingOf(s) && !otherMarketOf(s);
+    ruleSure.has(s.id) && ((ownerTicked(s) && s.version_ids.length > 0) || (!newerOf(s) && Boolean(auto[s.id]?.resolved && auto[s.id].ids.length) && !/hard to read/.test(s.draft_note ?? "") && !missingOf(s) && !otherMarketOf(s)));
   /** Values that wait for the owner to say which engine the book is for. */
   const waitingForEngine = waitingSpecs.filter((s) => s.status !== "active" && auto[s.id]?.ask === "engine").length;
   const engines = useMemo(() => {
@@ -200,6 +265,17 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
     return [...byCode.values()].sort((a, b) => a.code.localeCompare(b.code));
   }, [versions]);
   const bookEngines = Array.isArray(m.engine_codes) ? (m.engine_codes as string[]) : null;
+  /** 7 Dec (owner): the cars this book can be for: its engine (when known) and its market (when both are known).
+   *  Other cars of the model are never offered; a car already ticked stays shown so it can be unticked.
+   *  A wrong book engine is fixed once on the book, never car by car. */
+  const forBook = (v: (typeof versions)[number]) => {
+    const engines = (bookEngines ?? []).map((e) => e.trim().toUpperCase()).filter(Boolean);
+    if (engines.length && !engines.includes(String(v.engine_code ?? "").trim().toUpperCase())) return false;
+    const bm = String(m.market ?? "").toUpperCase();
+    const vm = String(v.market ?? "").toUpperCase();
+    const known = (x: string) => MARKETS.some((k) => k.value === x);
+    return !(known(bm) && known(vm) && bm !== vm);
+  };
   // Market (market release): cars whose market is not proven are never filled; the owner answers once.
   const unknownMarketCars = versions.filter((v) => !MARKETS.some((x) => x.value === String(v.market ?? "").toUpperCase()));
   const bookMarketKnown = MARKETS.some((x) => x.value === String(m.market ?? "").toUpperCase());
@@ -244,10 +320,27 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
   const readOnly = left.length === 0 && specs.length > 0;
   // A front page before printed page 1 has no printed number: it is named the way the upload form names it.
   const printed = (pdf: number) => (pdf - offset >= 1 ? String(pdf - offset) : `Front page ${pdf}`);
-  const onPage = waitingSpecs.filter((s) => s.evidence_page === page);
-  const shown = onPage.length ? onPage : waitingSpecs;
-  const asideOnPage = setAsideAll.filter((s) => s.evidence_page === page);
-  const asideShown = asideOnPage.length ? asideOnPage : setAsideAll;
+  // 7 Dec (owner): one tab per status, so "Needs checking" values are never hunted for by scrolling. A tab lists its
+  // values from the whole book, in page order; the page beside it follows the tab.
+  const statusOf = (s: SpecRow): SpecTab => {
+    if (s.status === "active") return "approved";
+    if (missingOf(s)) return "missing";
+    if (newerOf(s)) return "newer";
+    if (otherMarketOf(s)) return "market";
+    return isSure(s) ? "ready" : "check";
+  };
+  const tabCounts: Record<SpecTab, number> = { check: 0, ready: 0, approved: 0, missing: 0, newer: 0, market: 0, aside: setAsideAll.length };
+  for (const s of waitingSpecs) tabCounts[statusOf(s)] += 1;
+  const firstTab = SPEC_TABS.find((t) => tabCounts[t.key] > 0)?.key ?? "check";
+  const activeTab: SpecTab = tab && tabCounts[tab] > 0 ? tab : firstTab;
+  const byPage = (a: SpecRow, b: SpecRow) => (a.evidence_page ?? 0) - (b.evidence_page ?? 0);
+  const shown = activeTab === "aside" ? [] : waitingSpecs.filter((s) => statusOf(s) === activeTab).sort(byPage);
+  const asideShown = activeTab === "aside" ? [...setAsideAll].sort(byPage) : [];
+  const pickTab = (t: SpecTab) => {
+    setTab(t);
+    const first = (t === "aside" ? setAsideAll : waitingSpecs.filter((s) => statusOf(s) === t)).map((s) => s.evidence_page ?? 0).filter(Boolean).sort((a, b) => a - b)[0];
+    if (first) setPage(first);
+  };
 
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true);
@@ -330,54 +423,77 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
           crumbs={{ ...crumbs, onModel: onBack }}
         />
 
-        {!readOnly && canApprove && left.length ? (
-          <section className={`${GLASS_SOFT} sticky top-2 z-30 flex flex-wrap items-center gap-3 p-4`} data-testid="mm-specs-bulk">
-            <p className={`flex min-w-[240px] flex-1 items-center gap-2 text-[13px] ${SOFT}`}>
-              <LIcon name="verified_user" className="text-[20px] text-[#6d4aff]" />
-              The manual is the law: approving writes the manual's value to the ticked versions, and the catalogue's old
-              value is kept in History. Values that need checking are never approved in bulk.
-            </p>
-            <button type="button" className={BTN_GLASS} onClick={onBack}>
-              Save and finish later
-            </button>
-            <button type="button" className={BTN_GLASS} disabled={busy || !matchLeft.length} onClick={() => setAllMode("match")} data-testid="mm-approve-matching">
-              <LIcon name="done_all" className="text-[18px]" />
-              Approve the {matchLeft.length} the catalogue already has
-            </button>
-            <button type="button" className={BTN_MAIN} disabled={busy || !sureLeft.length} onClick={() => setAllMode("sure")} data-testid="mm-approve-sure">
-              Approve all {sureLeft.length} Roam is sure of
-              <LIcon name="arrow_forward" className="text-[18px]" />
-            </button>
-          </section>
-        ) : null}
+        {/* 7 Dec (owner): the buttons and the pages are one card, no gap between them. */}
+        <section className={`${GLASS_SOFT} sticky top-2 z-30 space-y-3 px-4 py-3`} data-testid="mm-specs-toolbar">
+          {!readOnly && canApprove && left.length ? (
+            <div className="flex flex-wrap items-center justify-end gap-3 border-b border-[#6d4aff]/10 pb-3" data-testid="mm-specs-bulk">
+              {!changingMarket ? (
+                <button type="button" className={`${BTN_GLASS} mr-auto`} disabled={busy} onClick={() => setChangingMarket(true)} data-testid="mm-book-market-change">
+                  <LIcon name="public" className="text-[18px]" />
+                  {bookMarketKnown ? marketLabel(m.market).label : "Market not set"} · Change the book&apos;s market
+                </button>
+              ) : (
+                <div className="mr-auto flex flex-wrap gap-2" data-testid="mm-book-market">
+                  {MARKETS.map((x) => (
+                    <button key={x.value} type="button" className={`${String(m.market).toUpperCase() === x.value ? BTN_MAIN : BTN_GLASS} min-h-[44px]`} disabled={busy} onClick={() => saveBookMarket(x.value)}>
+                      {x.flag} {x.label}
+                    </button>
+                  ))}
+                  <button type="button" className={`${BTN_GLASS} min-h-[44px]`} disabled={busy} onClick={() => setChangingMarket(false)}>
+                    Cancel
+                  </button>
+                </div>
+              )}
+              <button type="button" className={BTN_GLASS} onClick={onBack}>
+                Save and finish later
+              </button>
+              <button type="button" className={BTN_GLASS} disabled={busy || !matchLeft.length} onClick={() => setAllMode("match")} data-testid="mm-approve-matching">
+                <LIcon name="done_all" className="text-[18px]" />
+                Approve the {matchLeft.length} the catalogue already has
+              </button>
+              <button type="button" className={BTN_MAIN} disabled={busy || !sureLeft.length} onClick={() => setAllMode("sure")} data-testid="mm-approve-sure">
+                Approve all {sureLeft.length} Roam is sure of
+                <LIcon name="arrow_forward" className="text-[18px]" />
+              </button>
+            </div>
+          ) : null}
+          <PagePicker
+            bare
+            pages={pdfPages}
+            page={page}
+            hasValues={(p) => waitingSpecs.some((s) => s.evidence_page === p) || setAsideAll.some((s) => s.evidence_page === p)}
+            label={printed}
+            onPick={setPage}
+            extra={specs.length || setAsideAll.length ? (
+            <nav className="flex flex-wrap gap-2" role="tablist" aria-label="Values by status" data-testid="mm-spec-tabs">
+              {SPEC_TABS.filter((t) => tabCounts[t.key] > 0).map((t) => {
+                const on = t.key === activeTab;
+                return (
+                  <button
+                    key={t.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    className={`${on ? BTN_MAIN : BTN_GLASS} min-h-[44px]`}
+                    onClick={() => pickTab(t.key)}
+                    data-testid={`mm-spec-tab-${t.key}`}
+                  >
+                    <LIcon name={t.icon} className="text-[18px]" />
+                    {t.label}
+                    <span className={`rounded-full px-2 text-[12px] font-bold ${on ? "bg-white/25" : t.key === "check" ? "bg-[#fff3d6] text-[#b45309]" : "bg-[#ede9fe] text-[#6d4aff]"}`}>
+                      {tabCounts[t.key]}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+            ) : null}
+          />
+        </section>
 
         {/* The market is about the cars, not the values: asked even when every value of the book is approved. */}
-        {!readOnly || unknownMarketCars.length ? (
-          <section className={`${GLASS_SOFT} space-y-3 p-5`} data-testid="mm-book-market">
-            <p className="flex flex-wrap items-center gap-2 text-[14px]">
-              <LIcon name="public" className="text-[18px] text-[#6d4aff]" />
-              <span>
-                This book is written for <b>{bookMarketKnown ? marketLabel(m.market).label : "a market not set yet"}</b>. Its values only go on
-                cars sold in that market.
-              </span>
-              {canApprove && !changingMarket ? (
-                <button type="button" className={`${BTN_GLASS} min-h-[44px]`} disabled={busy} onClick={() => setChangingMarket(true)} data-testid="mm-book-market-change">
-                  Change the book&apos;s market
-                </button>
-              ) : null}
-            </p>
-            {changingMarket ? (
-              <div className="flex flex-wrap gap-2">
-                {MARKETS.map((x) => (
-                  <button key={x.value} type="button" className={`${String(m.market).toUpperCase() === x.value ? BTN_MAIN : BTN_GLASS} min-h-[44px]`} disabled={busy} onClick={() => saveBookMarket(x.value)}>
-                    {x.flag} {x.label}
-                  </button>
-                ))}
-                <button type="button" className={`${BTN_GLASS} min-h-[44px]`} disabled={busy} onClick={() => setChangingMarket(false)}>
-                  Cancel
-                </button>
-              </div>
-            ) : null}
+        {unknownMarketCars.length ? (
+          <section className={`${GLASS_SOFT} space-y-3 p-5`} data-testid="mm-cars-market-section">
             {unknownMarketCars.length ? (
               <div className="space-y-3 rounded-2xl bg-[#fff3d6] px-4 py-3 text-[14px] text-[#92400e]" data-testid="mm-cars-market">
                 <p>
@@ -482,11 +598,6 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
               </>
             ) : null}
           </section>
-        ) : bookEngines?.length ? (
-          <p className={`text-[13px] ${SOFT}`} data-testid="mm-book-engine-set">
-            <LIcon name="settings" className="mr-1 align-middle text-[16px]" />
-            This book is for the {bookEngines.join(", ")}: its values only go on those cars.
-          </p>
         ) : null}
 
         {missingVehicles.length ? (
@@ -520,19 +631,11 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
           </section>
         ) : null}
 
-        <PagePicker
-          pages={pdfPages}
-          page={page}
-          hasValues={(p) => waitingSpecs.some((s) => s.evidence_page === p) || setAsideAll.some((s) => s.evidence_page === p)}
-          label={printed}
-          onPick={setPage}
-        />
 
         <div className="grid gap-6 lg:grid-cols-[45fr_55fr]">
           <PagePanel token={token} manualId={m.id} page={page} pages={pdfPages} label={printed} onPick={setPage} />
 
           <section className="space-y-6">
-            {!onPage.length && waitingSpecs.length ? <p className={`text-[13px] ${SOFT}`}>No specs on this page. Showing every spec found.</p> : null}
             {!specs.length && !setAsideAll.length ? <div className={`${GLASS_SOFT} p-6 text-[14px] ${SOFT}`}>Roam found no specs in this manual yet.</div> : null}
             {!waitingSpecs.length && setAsideAll.length ? (
               <div className={`${GLASS_SOFT} space-y-2 border-l-4 border-[#a855f7] p-6 text-[14px]`} data-testid="mm-specs-all-set-aside">
@@ -785,6 +888,7 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
                               {same ? "The catalogue already has this" : now === "—" ? "The catalogue had nothing" : <>Catalogue said <span className="line-through">{now}</span></>}
                             </span>}
                           </div>
+                          <BookWords row={s} />
                           {/* Step E (E-2 / W-14): the page was read more than once. Every read's answer sits beside the
                               page picture, and the row keeps its own buttons (Approve this figure / fix the value): Roam
                               never picks one of two printed figures. */}
@@ -848,7 +952,7 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
                             <div className="mt-3">
                               <p className={`text-[11px] font-bold uppercase tracking-wider ${SOFT}`}>Apply to versions</p>
                               <div className="mt-2 flex flex-wrap gap-2">
-                                {versions.map((v) => {
+                                {versions.filter((v) => forBook(v) || ticked(s).includes(v.id)).map((v) => {
                                   const on = ticked(s).includes(v.id);
                                   return (
                                     <label
@@ -924,7 +1028,7 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
               );
             })}
 
-            {setAsideAll.length ? (
+            {asideShown.length ? (
               <div className="space-y-3" data-testid="mm-specs-set-aside">
                 <p className={`${HEAD} flex items-center gap-3 text-[20px] font-bold`}>
                   <IconBlob icon="inventory_2" from="#a855f7" to="#6d4aff" />
@@ -934,7 +1038,6 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
                 <p className={`text-[13px] ${SOFT}`}>
                   Set aside is decided, not waiting: nothing here needs you. Each one says which book keeps the figure.
                 </p>
-                {!asideOnPage.length ? <p className={`text-[13px] ${SOFT}`}>None set aside on this page. Showing every one.</p> : null}
                 <ul className="space-y-3">
                   {asideShown.map((s) => {
                     const setAsideLine = setAsideDraftRow(s)
@@ -969,6 +1072,7 @@ export function CheckSpecsView({ token, detail, modelName, canApprove, canEdit, 
                           <b className={`${HEAD} text-[18px] text-[#5427e6]`}>{specValueText(s)}</b>
                           <span className={`ml-auto text-[13px] ${SOFT}`}>Written to no car</span>
                         </div>
+                        <BookWords row={s} />
                         <p className={`mt-4 text-[13px] ${SOFT}`}>
                           Found on page {s.printed_page ?? "—"} ·{" "}
                           {setAsideDraftRow(s)

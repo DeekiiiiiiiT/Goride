@@ -99,6 +99,9 @@ export type ManualRow = {
 export type DraftSpecRow = ParsedSpecRow & {
   version_ids: string[];
   draft_note: string | null;
+  /** Plan T: the words the page prints for the value, and their English. Evidence only. */
+  printed_text?: string | null;
+  printed_text_en?: string | null;
 };
 
 /**
@@ -450,6 +453,9 @@ export function createManualJobDb(supabase: SupabaseClient): ManualJobDb {
         version_ids: row.version_ids,
         confidence: row.confidence,
         draft_note: row.draft_note,
+        // Plan T: the printed words and their English (evidence for the owner only).
+        printed_text: row.printed_text ?? null,
+        printed_text_en: row.printed_text_en ?? null,
       }));
       const { data, error } = await supabase.rpc("maintenance_manual_replace_page_specs", {
         p_manual_id: manualId,

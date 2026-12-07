@@ -71,6 +71,9 @@ import {
 import { callDeepSeekManualPageReader, callGeminiManualPageReader, MANUAL_READ_MODEL } from "./maintenance_manual_reader.ts";
 import { loadManualSettings, saveManualSettings } from "./maintenance_manual_settings.ts";
 import { readPageText } from "./maintenance_manual_text.ts";
+import { buildTranslatePagePrompt, parseTranslateAnswer } from "./maintenance_manual_quotes.ts";
+import { manualPageReadCostUSD } from "./api_pricing.ts";
+import { ProviderBlockedError } from "./api_usage_logger.ts";
 import { MoreThanOneBookError } from "./manual_json_answer.ts";
 import { placeRow, placingRemark, tickNote, versionsInYears, type PlaceBook, type SpecVersion } from "./maintenance_manual_specs_prompt.ts";
 import { toMarket, printedEngineCodes } from "./manual_placement.ts";
@@ -137,7 +140,7 @@ const DRAFT_COLUMNS =
   "id, manual_id, evidence_page, component_id, task_name, task_code, interval_km, interval_months, severe_interval_km, severe_interval_months, severe_same_as_normal, first_interval_km, first_interval_months, year_from, year_to, status, source_type, confidence, draft_note, verified_at, updated_at";
 
 const SPEC_COLUMNS =
-  "id, manual_id, evidence_page, kind, key, value, applies_to, version_ids, status, confidence, draft_note, reject_reason, set_aside_kind, newer_edition_car_ids, approved_by_rule, approval_reason, approval_run_id, second_read, third_read, verified_by, verified_at, created_at, updated_at";
+  "id, manual_id, evidence_page, kind, key, value, applies_to, version_ids, status, confidence, draft_note, reject_reason, set_aside_kind, newer_edition_car_ids, approved_by_rule, approval_reason, approval_run_id, second_read, third_read, verified_by, verified_at, created_at, updated_at, printed_text, printed_text_en, printed_tries";
 
 function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
@@ -3784,6 +3787,99 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
     }
   });
 
+  /**
+   * Plan T (7 Dec 2026) — "Translate this page" on the check page. The page's English, read once by Gemini and kept
+   * (public.maintenance_manual_page_translation), so the same page is never paid for twice. Staff only. Evidence for
+   * the person checking; it changes no value.
+   */
+  route.post("/maintenance-manuals/:id/pages/:n/translate", requireAuth(), async (c: Context) => {
+    const denied = assertPlatformStaffResponse(c);
+    if (denied) return denied;
+
+    const id = String(c.req.param("id") ?? "").trim();
+    const pageNo = Number(c.req.param("n"));
+    if (!isUuid(id)) return c.json({ error: "That manual was not found." }, 404);
+    if (!Number.isInteger(pageNo) || pageNo < 1) return c.json({ error: "That page number is not valid." }, 400);
+
+    try {
+      const { data: kept, error: keptError } = await supabase
+        .from("maintenance_manual_page_translation")
+        .select("text_en, created_at")
+        .eq("manual_id", id)
+        .eq("page_no", pageNo)
+        .maybeSingle();
+      if (keptError) throw keptError;
+      if (kept) return c.json({ page: pageNo, text_en: String((kept as Record<string, unknown>).text_en ?? ""), cached: true });
+
+      const { data: manual, error: manualError } = await supabase
+        .from("maintenance_manual")
+        .select("id, title, file_key, page_count")
+        .eq("id", id)
+        .maybeSingle();
+      if (manualError) throw manualError;
+      if (!manual) return c.json({ error: "That manual was not found." }, 404);
+      const row = manual as Record<string, unknown>;
+      const total = Number(row.page_count ?? 0);
+      if (total && pageNo > total) return c.json({ error: `This manual has ${total} pages.` }, 404);
+      if (!isManualStorageEnabled()) {
+        return c.json({ error: manualStorageOffMessage(), code: "STORAGE_OFF" }, 503);
+      }
+
+      try {
+        await manualProviderGuards("gemini");
+      } catch (err) {
+        if (err instanceof ProviderBlockedError) {
+          return c.json({ error: "Translation is paused: the reader's spending limit is reached. Try again later." }, 503);
+        }
+        throw err;
+      }
+
+      const pageKey = manualPagePdfKey(id, pageNo);
+      let pageBytes: Uint8Array | null = null;
+      try {
+        if ((await headManualFile(pageKey)) != null) pageBytes = await readManualFile(pageKey);
+      } catch {
+        pageBytes = null;
+      }
+      if (!pageBytes) {
+        const bytes = await readManualFile(String(row.file_key ?? ""));
+        pageBytes = await extractPdfPage(bytes, pageNo);
+        await putManualPage(pageKey, pageBytes);
+      }
+
+      const gemini = callGeminiManualPageReader(Deno.env.get("GEMINI_API_KEY"), { timeoutMs: SECOND_READ_TIMEOUT_MS });
+      let raw: unknown;
+      try {
+        raw = await gemini({
+          model: MANUAL_READ_MODEL,
+          prompt: buildTranslatePagePrompt({ title: String(row.title ?? ""), pageNo }),
+          pdfBytes: pageBytes,
+          pageNo,
+          picture: true,
+        });
+      } catch (err) {
+        const text = err instanceof Error ? err.message : String(err);
+        console.error("[maintenance-manuals] translate read failed", text);
+        if (/HTTP 402/.test(text)) return c.json({ error: "Translation is not available right now: the reader's credit has run out." }, 503);
+        return c.json({ error: "The page could not be translated. Try again in a minute." }, 502);
+      }
+      const spend = await supabase.rpc("mm_second_read_spend_add", { p_provider: "gemini", p_usd: manualPageReadCostUSD(1), p_pages: 1 });
+      if (spend.error) console.error("[maintenance-manuals] translate spend not saved", spend.error);
+
+      const textEn = parseTranslateAnswer(raw);
+      if (!textEn) return c.json({ error: "The reader found nothing to translate on this page." }, 422);
+      const { error: saveError } = await supabase
+        .from("maintenance_manual_page_translation")
+        .upsert({ manual_id: id, page_no: pageNo, text_en: textEn }, { onConflict: "manual_id,page_no" });
+      if (saveError) console.error("[maintenance-manuals] translation not kept", saveError);
+      return c.json({ page: pageNo, text_en: textEn, cached: false });
+    } catch (err) {
+      if (err instanceof PdfProblemError) return c.json({ error: err.message }, 400);
+      console.error("[maintenance-manuals] translate failed", err);
+      return c.json({ error: plain(err) }, 500);
+    }
+  });
+
   // -------------------------------------------------------------------------
   // 6. Edit one draft row
   // -------------------------------------------------------------------------
@@ -4362,8 +4458,14 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         if (!newer || !Array.isArray(row.version_ids)) return row;
         return { ...row, version_ids: (row.version_ids as string[]).filter((car) => !newer.cars.includes(car)) };
       });
+      // 7 Dec: "Approve all Roam is sure of" approves only what Roam's own rule would approve (mm_decide_classify
+      // verdict "approve"). Before, it approved every placed value, so a tyre pressure the second reader disagreed with,
+      // or one of two figures the book prints for the same car, went live in bulk (Honda Fit 2020: 11 "sure", all 11
+      // held by the rule). A value the walk did not reach in its time budget is not approved here; it stays for a person.
+      const sure = new Set((await dryRun(decideDepsFor(supabase), { manualId: id })).sureIds ?? []);
       const ready = all.filter(
         (row) =>
+          sure.has(String(row.id)) &&
           String(row.confidence ?? "") !== "uncertain" &&
           Array.isArray(row.version_ids) &&
           (row.version_ids as unknown[]).length > 0,
