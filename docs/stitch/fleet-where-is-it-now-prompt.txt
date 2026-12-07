@@ -1,0 +1,144 @@
+ROAM FLEET — WHERE IS IT NOW (LIVE VEHICLE LOCATION) — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- Start a fresh Stitch project (or use one with a modern, friendly look), so no old "utilitarian" design system is inherited.
+- First paste: everything from "FIRST PASTE" down to the end of SCREEN 2.
+- Then paste SCREEN 3, then SCREEN 4, then SCREEN 5, each on its own.
+- Never paste the section "FOR CLAUDE — DO NOT PASTE" at the bottom.
+
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet - Where is it now (Desktop Web App, for the fleet owner and fleet manager):
+
+Design the live location of a vehicle inside Roam Fleet. On a vehicle's page, a card near the top shows in one glance whether the car's GPS tracker is working and where the car is right now, on a real street map, with its speed, whether the engine is on, and when it last reported. The person using this is a busy fleet owner, not a technician: every word is plain, nothing is a code. The design must feel modern, calm and effortless, like the best consumer car and ride apps, with generous spacing, soft shadows, large clear type and a big friendly map. Every screen is tall enough to show everything, with no inner scrolling. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY:
+- Keep the existing Roam Fleet app frame exactly as it is today (do not redesign it):
+  - White top nav row with the black "Roam Fleet" app tile, then: Dashboard, Fleet Operations, Driver Operations, Money, Vehicle Operations (active, underlined), Delivery Operations, Analytics, Reports, Business Finance, and a round avatar.
+  - Dark navy sub-bar (#020817) with "Switch vehicle or search hub..." on the left and "01:42:10 PM EST · America/Jamaica" on the right.
+  - Page wash Slate 50, centred content (max ~1400px).
+- Theme: modern and friendly, like a premium car-sharing app. Not a dashboard full of numbers, not a control room.
+- LIGHT MODE (default):
+  - Primary: near-black #030213 — primary buttons, the active tab
+  - Page wash: #f8fafc; cards: #FFFFFF with a soft shadow (0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(15,23,42,0.06)) and 16px corners
+  - Text: #0a0a0a; muted text: #717182
+  - Online: emerald #059669 on #d1fae5
+  - Last seen (a while ago): amber #b45309 on #fef3c7
+  - Offline / no tracker: slate #475569 on #f1f5f9
+  - Problem (tracking server not answering): red #b91c1c on #fee2e2
+- DARK MODE:
+  - Page #1c1c1e, cards #2a2a2d, text #fafafa, muted #a1a1aa, primary buttons white with near-black text
+  - Online #34d399 on #064e3b; amber #fbbf24 on #451a03; slate #cbd5e1 on #27272a; red #f87171 on #450a0a
+  - The map uses a dark street style in dark mode.
+- Shapes: cards 16px corners, buttons 12px, chips fully rounded. All buttons at least 44px tall.
+- Typography: Inter. Page title 28px bold, card title 18px semibold, body 15px, helper text 13px. Numbers (speed, kilometres) use tabular figures: "42 km/h".
+- Car plates are always in a small grey rounded box: "5404LK", followed by the car in plain words "Toyota C-HR 2019".
+- Times in plain words: "Updated 1:42 PM", "Last seen 25 min ago", "Offline since Fri 4 Dec". Never coordinates, never tracker codes on the card, never "GPS fix", "telemetry" or "ignition".
+- Buttons always look like buttons:
+  - Primary = solid near-black with white text.
+  - Secondary = white with a visible #cbd5e1 border and dark text.
+  - Never underlined text links, never icon-only buttons without a label. Overlays open inside the app, never in a new browser window.
+- The pieces used across these screens (draw them the same way every time):
+  - State chip: a rounded pill with a small filled dot and a word — "Online" (emerald), "Last seen 25 min ago" (amber), "Offline 3 days" (slate).
+  - Map: a real street map of Kingston, Jamaica (OpenStreetMap style, soft colours), rounded 12px corners inside the card. The car is a round near-black marker with a small white car icon and a soft pulsing ring when Online; a plain grey marker when not Online. A small white label above the marker with the plate "5404LK".
+  - Fact tiles: three small tiles in a row under the map on a #f8fafc panel — "Speed" with "42 km/h", "Engine" with "On" (or "Off", or "—" when the tracker can't tell), "Last report" with "1:42 PM".
+  - Card header: "Where is it now" on the left with a small location-pin icon, the state chip next to it, and on the right two buttons: secondary "Bigger map" and secondary "Refresh" with a circular-arrow icon.
+- No gradients, glassmorphism or 3D. No AI badges, no sparkles.
+- Sample data (REAL):
+  - Vehicle: 5404LK · Toyota C-HR 2019 · Rideshare · driver Deeki T.
+  - Online now: on Constant Spring Road, Kingston, near Manor Park · 42 km/h · engine On · updated 1:42 PM, Mon 7 Dec.
+  - Other cars in the list: 5179KZ Toyota Roomy 2019 (tracker, last seen 25 min ago), 1505LM Honda Fit 2018 (tracker, offline since Fri 4 Dec), 3021KX Toyota Probox 2017 (no tracker).
+
+
+DESIGN PRINCIPLES:
+- The map is the hero: it is the biggest thing in the card. The state chip is the second thing the eye finds.
+- One glance answers two questions: "is the tracker working?" (the chip) and "where is the car?" (the map).
+- Show only what Roam knows. A value the tracker doesn't send says "—", never "0".
+- The card never blocks the vehicle page: when the map can't load, the card says so in one line and the tabs below still show.
+
+
+SCREEN 1 — Vehicle page, car Online (light mode):
+- The existing vehicle page for 5404LK Toyota C-HR 2019. At the top, the vehicle header as it is today: a photo of a white Toyota C-HR on the left, the title "Toyota C-HR 2019", the plate box "5404LK", the chip "Active", "Driver: Deeki T", and secondary buttons "Assign driver" and "Edit".
+- Directly under the header, full page width, the "Where is it now" card:
+  - Header: "Where is it now", the chip "● Online" (emerald), and on the right secondary buttons "Bigger map" and "Refresh".
+  - Map, about 360px tall, centred on Constant Spring Road near Manor Park, Kingston. The near-black car marker with a pulsing ring and the label "5404LK".
+  - Under the map, the three fact tiles: Speed "42 km/h" · Engine "On" · Last report "1:42 PM".
+  - Under the tiles, one muted line: "Updated 1:42 PM · Location comes from the tracker in this vehicle."
+- Below the card, the existing tab row: Performance (active), Vehicle Expenses, Odometer, Km Tracking, Profile, with the top of the Performance tab showing (two small summary cards).
+
+SCREEN 2 — Vehicle page, car Last seen 25 min ago (light mode):
+- The same vehicle page and header, for 5179KZ Toyota Roomy 2019 (photo of a silver Toyota Roomy), driver "Kenny Rattray".
+- The "Where is it now" card:
+  - Header: "Where is it now", the chip "● Last seen 25 min ago" (amber), secondary "Bigger map" and "Refresh".
+  - Map, about 360px tall, centred on Half Way Tree, Kingston, with a plain grey car marker and the label "5179KZ".
+  - Fact tiles: Speed "0 km/h" · Engine "Off" · Last report "1:17 PM".
+  - Under the tiles, an amber soft panel with one line: "This tracker hasn't reported for 25 minutes. The car is shown where it last was. It may be parked somewhere with no signal."
+- Below the card, the tab row as in the existing page.
+
+END OF FIRST PASTE
+
+
+
+==================== SCREEN 3 ====================
+
+SCREEN 3 — Vehicle page, the card's other states (light mode):
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Draw one tall page with four "Where is it now" cards stacked one under another, each with a small grey caption above it naming the car, so the four states can be compared:
+  1. Caption "1505LM Honda Fit 2018". Card header "Where is it now" with the slate chip "● Offline since Fri 4 Dec" and secondary "Bigger map" and "Refresh". A smaller map (240px) of Portmore, St Catherine with a grey marker labelled "1505LM". A slate soft panel: "This tracker has been quiet for 3 days. Check it still has power and its SIM has data." Fact tiles: Speed "—" · Engine "—" · Last report "Fri 4 Dec, 6:10 PM".
+  2. Caption "3021KX Toyota Probox 2017". Card header "Where is it now" with the slate chip "No tracker". No map: a soft #f8fafc box 160px tall with a small location-pin-off icon, the line "No tracker on this vehicle", the muted line "Add the tracker's ID to see where this car is.", and a primary button "Add a tracker".
+  3. Caption "6610LP Nissan Note 2018". Card header "Where is it now" with the slate chip "Not reporting yet". No map: a soft box with the line "This tracker hasn't sent anything yet." and the muted line "Check it has power and signal. It shows here within a few minutes of its first report." and a secondary button "Refresh".
+  4. Caption "5404LK Toyota C-HR 2019". Card header "Where is it now" with the red chip "Can't load". No map: a soft red box with the line "The tracking server isn't answering right now." and the muted line "The rest of this page still works. Try again in a minute." and a secondary button "Try again".
+
+==================== SCREEN 4 ====================
+
+SCREEN 4 — Bigger map overlay (light mode):
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Roam Fleet vehicle page for 5404LK Toyota C-HR 2019, dimmed behind a dark scrim.
+- In front, a large in-app window, about 1100px wide and 760px tall, white, 16px corners:
+  - Header row: plate box "5404LK", the title "Toyota C-HR 2019", the chip "● Online", and on the right a secondary "Refresh" button and a secondary "Close" button.
+  - The map fills almost the whole window: Kingston, zoomed so streets and names read clearly, centred on Constant Spring Road near Manor Park. The near-black car marker with a pulsing ring and a white label above it: "5404LK · 42 km/h". Simple "+" and "−" zoom buttons in the map's top-right, white rounded squares.
+  - A slim footer bar under the map with the fact tiles in one row: Speed "42 km/h" · Engine "On" · Last report "1:42 PM" · Driver "Deeki T".
+
+==================== SCREEN 5 ====================
+
+SCREEN 5 — Vehicles list with tracker dots (light mode):
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The existing Roam Fleet "Vehicles" page: title "Vehicles", a search box "Search by plate or model", a status filter "All statuses", and a primary button "Add vehicle".
+- A white card with the vehicle list table. Columns: Vehicle (photo thumbnail, make/model/year in bold, plate box under it), Status (dot and word "Active"), Driver, This week (earnings "J$ 48,200.00"), and Actions (secondary "Open").
+- Next to each tracked car's plate box, a small tracker chip:
+  - 5404LK Toyota C-HR 2019 — "● Online" (emerald), driver Deeki T.
+  - 5179KZ Toyota Roomy 2019 — "● 25 min ago" (amber), driver Kenny Rattray.
+  - 1505LM Honda Fit 2018 — "● Offline 3 days" (slate), driver Marlon Brown.
+  - 3021KX Toyota Probox 2017 — no tracker chip at all, driver "No driver".
+  - 6610LP Nissan Note 2018 — "● Not reporting yet" (slate), driver Andre Campbell.
+- Show a small tooltip open over the 5179KZ chip: "Tracker last reported at 1:17 PM, Half Way Tree".
+
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+ADDITIONAL UI COMPONENTS
+- WhereIsItNowCard (vehicle page, replaces the greyed "Live vehicle health · Coming soon" card in VehicleDetail.tsx).
+- TrackerStateChip (shared by the card, the bigger-map overlay and the vehicles list).
+- BiggerMapOverlay (in-app Dialog, not window.open).
+- Map: reuse Leaflet + OpenStreetMap tiles already in apps/fleet (components/maps). No new map package.
+
+INTERACTIONS
+- Card and list read GET {fuel}/telematics/now (plan W-04), one call per page; 30 s server cache.
+- Refresh re-reads; Bigger map opens the overlay with the same answer (no extra call).
+- "Add a tracker" switches to the Profile tab and focuses the tracker row (VehicleGpsTrackerRow).
+- States (plan W-08): Online = fix < 10 min; Last seen = 10 min–24 h; Offline = > 24 h; Not reporting yet = tracker ID not on the server or no fix; Can't load = tracking server error / timeout.
+- Speed in km/h from knots × 1.852; Engine from the ignition attribute, "—" when absent (the phone app sends none).
+- The "Half Way Tree" place word in the Screen 5 tooltip is a later idea (nearest Dominion place); build v1 without a place name.
+
+Spec screens / Area
+| Screen | Area |
+|---|---|
+| 1 | Vehicle page — card, Online |
+| 2 | Vehicle page — card, Last seen |
+| 3 | Card states: Offline, No tracker, Not reporting yet, Can't load |
+| 4 | Bigger map overlay |
+| 5 | Vehicles list tracker chips |

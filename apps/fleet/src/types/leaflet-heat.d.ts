@@ -1,15 +1,9 @@
-declare module 'leaflet.heat' {
-  import type * as L from 'leaflet';
-  // Side-effect module: extends L with heatLayer
-  const heat: unknown;
-  export default heat;
-}
+// A module file (it imports), so `declare module 'leaflet'` below ADDS to @types/leaflet instead of replacing it.
+import 'leaflet';
 
 declare module 'leaflet' {
-  namespace L {
-    function heatLayer(
-      latlngs: Array<[number, number, number?]>,
-      options?: Record<string, unknown>,
-    ): Layer;
-  }
+  function heatLayer(
+    latlngs: Array<[number, number, number?]>,
+    options?: Record<string, unknown>,
+  ): Layer;
 }

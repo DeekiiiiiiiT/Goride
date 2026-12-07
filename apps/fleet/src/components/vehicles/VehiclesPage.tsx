@@ -10,6 +10,8 @@ import { DriverAssignmentModal } from './DriverAssignmentModal';
 import { FuelLogForm } from './FuelLogForm';
 import { LogMaintenanceServiceDialog } from './LogMaintenanceServiceDialog';
 import { AddVehicleFlow } from './add-vehicle/AddVehicleFlow';
+import { useTrackingNow } from './tracking/trackingNow';
+import { VehicleTrackerListChip } from './tracking/VehicleTrackerListChip';
 import { VehicleThumb } from './add-vehicle/VehiclePicture';
 import { FrameDecodeButton } from './FrameDecodeDialog';
 import type { CatalogMaintenanceTaskOption, VehicleMaintenanceScheduleRowApi } from '../../types/maintenance';
@@ -187,6 +189,13 @@ export function VehiclesPage({
     refetchOnMount: false,
   });
   const manualVehicles = vehiclesMeta?.vehicles ?? [];
+  // Roam Tracking: one read for the whole list, only when some car has a tracker.
+  const anyTracker = manualVehicles.some((mv) => Boolean(mv.gpsTrackerId));
+  const { answer: trackingNow } = useTrackingNow(anyTracker);
+  const trackerNowById = useMemo(
+    () => new Map((trackingNow?.vehicles ?? []).map((t) => [t.vehicleId, t] as const)),
+    [trackingNow],
+  );
   const vehiclesTruncated = Boolean(vehiclesMeta?.truncated);
 
   // Phase 8: React Query for vehicle metrics
@@ -933,7 +942,10 @@ export function VehiclesPage({
                                 <p className="truncate font-medium text-slate-900 dark:text-slate-100">
                                   {vehicle.year} {vehicle.make} {vehicle.model}
                                 </p>
-                                <p className="font-mono text-xs text-slate-500">{vehicle.licensePlate}</p>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="font-mono text-xs text-slate-500">{vehicle.licensePlate}</p>
+                                  <VehicleTrackerListChip now={trackerNowById.get(vehicle.id)} />
+                                </div>
                               </div>
                             </div>
                             <div className="flex shrink-0 items-center gap-1.5">
@@ -1095,7 +1107,10 @@ export function VehiclesPage({
                                         </div>
                                     </TableCell>
                                     <TableCell>
-                                        <span className="text-slate-500">{vehicle.licensePlate}</span>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                          <span className="text-slate-500">{vehicle.licensePlate}</span>
+                                          <VehicleTrackerListChip now={trackerNowById.get(vehicle.id)} />
+                                        </div>
                                     </TableCell>
                                     <TableCell>
                                         <VehicleAssignmentSelect

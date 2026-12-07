@@ -924,6 +924,18 @@ export const api = {
     return json.days ?? [];
   },
 
+  /** Roam Tracking "Where is it now": every tracked vehicle of this company, live from the tracking server. */
+  async getTelematicsNow() {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/telematics/now`, {
+      headers: await requireAuthHeaders(null),
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new Error(body?.error || 'The tracking server isn’t answering right now.');
+    }
+    return (await response.json()) as import('../components/vehicles/tracking/trackingNow').TrackingNowAnswer;
+  },
+
   async getFuelLogSummary(params: { startDate?: string; endDate?: string; vehicleId?: string }) {
     const qs = new URLSearchParams();
     if (params.startDate) qs.set('startDate', params.startDate);

@@ -7,6 +7,13 @@ import type { Context, Hono } from "npm:hono@4.3.11";
 import { requirePermission } from "./rbac_middleware.ts";
 import { getOrgId } from "./org_scope.ts";
 import { getServiceClient } from "./service_client.ts";
+import {
+  buildVehiclesNow,
+  type CompanyVehicle,
+  readerAuthHeader,
+  type ServerDevice,
+  type ServerPosition,
+} from "./telematics_now.ts";
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_DAYS = 62;
@@ -55,4 +62,71 @@ export function registerTelematicsRoutes(app: Hono, basePath: string): void {
       return c.json({ error: "Could not load tracking data" }, 500);
     }
   });
+
+  // "Where is it now": read live from the tracking server with the read-only roam-reader login (nothing stored).
+  app.get(`${basePath}/telematics/now`, requirePermission("vehicles.view"), async (c: Context) => {
+    const orgId = getOrgId(c);
+    if (!orgId) return c.json({ error: "No organization" }, 403);
+    try {
+      const { data, error } = await getServiceClient()
+        .from("fleet_vehicles")
+        .select("id, gps_tracker_id")
+        .eq("organization_id", orgId)
+        .not("gps_tracker_id", "is", null)
+        .limit(2000);
+      if (error) throw error;
+      const vehicles = (data ?? []) as CompanyVehicle[];
+      if (!vehicles.length) return c.json({ vehicles: [], checkedAt: new Date().toISOString() });
+
+      const live = await readTrackingServer();
+      if ("error" in live) return c.json({ error: live.error, code: live.code }, live.status);
+      return c.json({
+        vehicles: buildVehiclesNow(vehicles, live.devices, live.positions, Date.now()),
+        checkedAt: new Date(live.at).toISOString(),
+      });
+    } catch (e) {
+      console.error("[telematics/now]", e instanceof Error ? e.message : e);
+      return c.json({ error: "Could not load where the cars are" }, 500);
+    }
+  });
+}
+
+/** The tracking server's answer is kept this long, so many page opens cost one call (plan W-07). */
+export const NOW_CACHE_MS = 30_000;
+const NOW_TIMEOUT_MS = 5_000;
+/** Tests only: forget the cached answer. */
+export function resetNowCache(): void {
+  nowCache = null;
+}
+let nowCache: { at: number; devices: ServerDevice[]; positions: ServerPosition[] } | null = null;
+
+type LiveAnswer =
+  | { at: number; devices: ServerDevice[]; positions: ServerPosition[] }
+  | { error: string; code: string; status: 503 };
+
+export async function readTrackingServer(): Promise<LiveAnswer> {
+  if (nowCache && Date.now() - nowCache.at < NOW_CACHE_MS) return nowCache;
+  const auth = readerAuthHeader(Deno.env.get("ROAM_TRACKING_READER"));
+  if (!auth) return { error: "Tracking isn't set up yet.", code: "TRACKING_NOT_SET_UP", status: 503 };
+  const base = (Deno.env.get("ROAM_TRACKING_URL") || "https://track.roamfleet.co").replace(/\/+$/, "");
+  const get = async (path: string) => {
+    const res = await fetch(`${base}${path}`, {
+      headers: { Authorization: auth, Accept: "application/json" },
+      signal: AbortSignal.timeout(NOW_TIMEOUT_MS),
+    });
+    if (!res.ok) throw new Error(`tracking server ${path} ${res.status}`);
+    return await res.json();
+  };
+  try {
+    const [devices, positions] = await Promise.all([get("/api/devices"), get("/api/positions")]);
+    nowCache = {
+      at: Date.now(),
+      devices: Array.isArray(devices) ? devices : [],
+      positions: Array.isArray(positions) ? positions : [],
+    };
+    return nowCache;
+  } catch (e) {
+    console.error("[telematics/now] tracking server", e instanceof Error ? e.message : e);
+    return { error: "The tracking server isn't answering right now.", code: "TRACKING_SERVER_DOWN", status: 503 };
+  }
 }
