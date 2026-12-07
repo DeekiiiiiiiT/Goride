@@ -44,13 +44,8 @@ interface FuelCardModalProps {
 
 type JaaEntryMode = 'statement' | 'physical';
 
-const PROVIDERS = [
-    'Jamaica Automobile Association (JAA) Advance',
-    'TotalEnergies Card',
-    'FESCO Prepaid Fleet Management',
-    'RUBiS Card',
-    'RPL Gas Club Cards',
-];
+/** JAA is the only gas card provider for now (6 Dec 2026). Old cards keep their saved name. */
+const JAA_PROVIDER = 'Jamaica Automobile Association (JAA) Advance';
 
 export function isJaaFuelProvider(provider: string | undefined): boolean {
     return /JAA|Jamaica Automobile/i.test(String(provider || ''));
@@ -108,10 +103,10 @@ export function FuelCardModal({
         } else {
             setNoExpiration(false);
             setFormData({
-                provider: '',
+                provider: JAA_PROVIDER,
                 cardNumber: '',
                 status: 'Active',
-                jaaCardType: undefined,
+                jaaCardType: 'rental',
                 jaaCompanyCode: defaultSelfServeCode,
                 expiryDate: '',
                 assignedVehicleId: 'unassigned',
@@ -124,19 +119,6 @@ export function FuelCardModal({
         setValidationError(null);
     }, [initialData, isOpen, defaultSelfServeCode]);
 
-    const handleProviderChange = (val: string) => {
-        const jaa = isJaaFuelProvider(val);
-        setValidationError(null);
-        setFormData((prev) => ({
-            ...prev,
-            provider: val,
-            jaaCardType: jaa ? (prev.jaaCardType || 'rental') : undefined,
-            jaaCompanyCode: jaa ? (prev.jaaCompanyCode || defaultSelfServeCode) : undefined,
-        }));
-        if (jaa && !jaaCompanyNumber) {
-            setJaaCompanyNumber(String(defaultSelfServeCode || '').replace(/\D/g, ''));
-        }
-    };
 
     const applyPhysicalFields = (company: string, reg: string) => {
         const companyDigits = company.replace(/\D/g, '');
@@ -248,21 +230,10 @@ export function FuelCardModal({
                         </p>
                     )}
                     <div className="space-y-2">
-                        <Label htmlFor="provider">Provider</Label>
-                        <Select
-                            value={formData.provider}
-                            onValueChange={handleProviderChange}
-                            disabled={lockIdentity}
-                        >
-                            <SelectTrigger id="provider">
-                                <SelectValue placeholder="Select Provider" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {PROVIDERS.map(p => (
-                                    <SelectItem key={p} value={p}>{p}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <Label>Provider</Label>
+                        <p className="flex min-h-[44px] items-center rounded-md bg-slate-100 px-3 text-sm font-medium text-slate-900 dark:bg-zinc-800 dark:text-zinc-100">
+                            {formData.provider || JAA_PROVIDER}
+                        </p>
                     </div>
 
                     {!isJaa && (

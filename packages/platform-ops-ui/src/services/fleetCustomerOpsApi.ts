@@ -13,8 +13,94 @@ export type JaaProgram = {
   displayName: string;
   mode: string;
   organizationId?: string | null;
+  /** What Roam charges a fleet per card per month (default J$500). */
+  cardFeeToFleet?: number | null;
   createdAt?: string;
   updatedAt?: string;
+};
+
+export type JaaStatementCard = {
+  cardCode: string;
+  reg: string;
+  organizationId: string | null;
+  fuelAmount: number;
+  litres: number;
+  fills: number;
+  jaaFee: number;
+  fuelBudget: number | null;
+};
+
+export type JaaStatementMonth = {
+  id: string;
+  companyCode: string;
+  month: string;
+  invoiceNo: string | null;
+  periodStart: string | null;
+  periodEnd: string | null;
+  details: {
+    fileName: string;
+    uploadedAt: string;
+    fuelTotal: number;
+    feesTotal: number;
+    paymentsTotal: number;
+    netCharge: number | null;
+    litres: number | null;
+    cards: JaaStatementCard[];
+  } | null;
+  summary: {
+    fileName: string;
+    uploadedAt: string;
+    previousBalance: number | null;
+    vendorCharges: number | null;
+    fees: number | null;
+    gct: number | null;
+    appliedInterest: number | null;
+    totalCharges: number | null;
+    payments: number | null;
+    closingBalance: number | null;
+    feeBreakdown: Record<string, number>;
+  } | null;
+  /** null until both Details and Summary are in. */
+  agrees: boolean | null;
+  updatedAt: string;
+};
+
+export type JaaCardFee = {
+  receipt: string;
+  companyCode: string;
+  cardCode: string;
+  date: string;
+  amount: number;
+  vendor: string;
+  source: 'statement' | 'moved_from_fleet';
+  fromOrganizationId?: string | null;
+};
+
+export type FleetFuelTopup = {
+  id: string;
+  organizationId: string;
+  date: string;
+  amount: number;
+  method: string;
+  reference: string;
+  note: string;
+  recordedBy: string;
+  recordedAt: string;
+  reversed: { reason: string; by: string; at: string } | null;
+};
+
+export type FleetFuelBalance = {
+  organizationId: string;
+  prepaid: number;
+  fuel: number;
+  cardCharges: number;
+  balance: number;
+  cards: Array<{
+    cardCode: string;
+    reg: string;
+    months: Array<{ month: string; fuel: number; litres: number; fills: number; cardCharge: number }>;
+  }>;
+  topups: FleetFuelTopup[];
 };
 
 export type JaaUnmatchedRow = {
@@ -213,6 +299,86 @@ export const fleetCustomerOpsApi = {
       headers: await authHeaders(null),
     });
     if (!response.ok) throw new Error(await readError(response, 'Failed to delete JAA program'));
+  },
+
+  /** Roam's own JAA account: statement months, card fees Roam paid, and the per-card price to fleets. */
+  async getJaaStatements(): Promise<{
+    months: JaaStatementMonth[];
+    cardFees: JaaCardFee[];
+    cardFeeToFleet: Record<string, number>;
+  }> {
+    const response = await fetch(`${API_ENDPOINTS.fuel}/jaa-statements`, { headers: await authHeaders(null) });
+    if (!response.ok) throw new Error(await readError(response, 'Failed to load JAA statements'));
+    return response.json();
+  },
+
+  async saveJaaStatement(body: Record<string, unknown>): Promise<JaaStatementMonth> {
+    const response = await fetch(`${API_ENDPOINTS.fuel}/jaa-statements`, {
+      method: 'POST',
+      headers: await authHeaders(),
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw new Error(await readError(response, 'Failed to save the JAA statement'));
+    const result = await response.json();
+    return result.data;
+  },
+
+  async saveJaaCardFees(fees: Array<Omit<JaaCardFee, 'source'>>): Promise<number> {
+    const response = await fetch(`${API_ENDPOINTS.fuel}/jaa-card-fees`, {
+      method: 'POST',
+      headers: await authHeaders(),
+      body: JSON.stringify({ fees }),
+    });
+    if (!response.ok) throw new Error(await readError(response, 'Failed to save JAA card fees'));
+    const result = await response.json();
+    return Number(result.saved) || 0;
+  },
+
+  async moveJaaFeesToRoam(): Promise<number> {
+    const response = await fetch(`${API_ENDPOINTS.fuel}/jaa-fees/move-to-roam`, {
+      method: 'POST',
+      headers: await authHeaders(),
+      body: '{}',
+    });
+    if (!response.ok) throw new Error(await readError(response, 'Failed to move card fees'));
+    const result = await response.json();
+    return Number(result.moved) || 0;
+  },
+
+  async getJaaFleetBalances(): Promise<FleetFuelBalance[]> {
+    const response = await fetch(`${API_ENDPOINTS.fuel}/jaa-fleet-balances`, { headers: await authHeaders(null) });
+    if (!response.ok) throw new Error(await readError(response, 'Failed to load fleet balances'));
+    const result = await response.json();
+    return result.fleets || [];
+  },
+
+  async recordFleetTopup(body: {
+    organizationId: string;
+    date: string;
+    amount: number;
+    method: string;
+    reference?: string;
+    note?: string;
+  }): Promise<FleetFuelTopup> {
+    const response = await fetch(`${API_ENDPOINTS.fuel}/fleet-fuel-topups`, {
+      method: 'POST',
+      headers: await authHeaders(),
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw new Error(await readError(response, 'Failed to record the top-up'));
+    const result = await response.json();
+    return result.data;
+  },
+
+  async reverseFleetTopup(id: string, reason: string): Promise<FleetFuelTopup> {
+    const response = await fetch(`${API_ENDPOINTS.fuel}/fleet-fuel-topups/${encodeURIComponent(id)}/reverse`, {
+      method: 'POST',
+      headers: await authHeaders(),
+      body: JSON.stringify({ reason }),
+    });
+    if (!response.ok) throw new Error(await readError(response, 'Failed to reverse the top-up'));
+    const result = await response.json();
+    return result.data;
   },
 
   async getJaaUnmatched(status = 'open'): Promise<JaaUnmatchedRow[]> {

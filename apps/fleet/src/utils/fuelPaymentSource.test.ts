@@ -27,9 +27,10 @@ describe('fuelPaymentSource', () => {
     });
   });
 
-  it('treats RideShare/Personal/Petty as cash-style', () => {
+  it('treats RideShare/Personal as cash-style; Company paid (Petty) is not driver money', () => {
     expect(isCashStyleFuelPaymentSource('RideShare_Cash')).toBe(true);
     expect(isCashStyleFuelPaymentSource('Personal')).toBe(true);
     expect(isCashStyleFuelPaymentSource('Gas_Card')).toBe(false);
+    expect(isCashStyleFuelPaymentSource('Petty_Cash')).toBe(false);
   });
 });

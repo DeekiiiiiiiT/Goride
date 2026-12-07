@@ -117,6 +117,8 @@ export async function saveFuelExpense(
           liters: savedTx.quantity || linkedLog.liters,
           metadata: {
             ...linkedLog.metadata,
+            // Company paid detail (petty cash vs owner) follows the claim; cleared when Paid By changes.
+            companyPaidFrom: savedTx.metadata?.companyPaidFrom,
             isEdited: true,
             lastEditedAt: new Date().toISOString(),
             syncSource: 'financial_transaction',

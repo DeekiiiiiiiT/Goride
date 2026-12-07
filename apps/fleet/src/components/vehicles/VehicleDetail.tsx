@@ -846,6 +846,15 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
     }
   };
 
+  const handleSaveGpsTracker = async (trackerId: string | null) => {
+    const updatedVehicle = { ...vehicle, gpsTrackerId: trackerId };
+    // saveVehicle throws the server's own message (e.g. tracker already on another vehicle).
+    await api.saveVehicle(updatedVehicle);
+    await queryClient.invalidateQueries({ queryKey: ['vehicles'] });
+    onUpdate?.(updatedVehicle);
+    toast.success(trackerId ? 'Tracker saved' : 'Tracker removed');
+  };
+
   const handleUpdateOdometer = async () => {
       if (!newOdometerValue || !newOdometerDate) {
           toast.error("Please enter a valid reading and date");
@@ -1136,6 +1145,7 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
             handleRefreshMaintenance={handleRefreshMaintenance}
             orgServiceLines={orgServiceLines}
             onSaveServiceLines={handleSaveServiceLines}
+            onSaveGpsTracker={handleSaveGpsTracker}
             onUpdateCertificate={setUpdatingCertificate}
           />
       </Tabs>

@@ -897,6 +897,33 @@ export const api = {
    * High-level fuel log KPI roll-up for a date range (optionally one vehicle).
    * Server computes totals from entries in range — see /fuel/log-summary.
    */
+  /** Roam gas cards: this company's fuel money left, this month, each card, monthly statements. */
+  async getFuelCardAccount() {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/fuel/card-account`, {
+      headers: await requireAuthHeaders(null),
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new Error(body?.error || 'Could not load your fuel card account');
+    }
+    return response.json() as Promise<import('../types/fuelCardAccount').FleetCardAccount>;
+  },
+
+  async getTelematicsDays(from: string, to: string) {
+    const qs = new URLSearchParams({ from, to });
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/telematics/days?${qs}`, {
+      headers: await requireAuthHeaders(null),
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new Error(body?.error || 'Could not load tracking data');
+    }
+    const json = (await response.json()) as {
+      days: import('../components/fuel/integrity/telematicsEvidence').TelematicsDay[];
+    };
+    return json.days ?? [];
+  },
+
   async getFuelLogSummary(params: { startDate?: string; endDate?: string; vehicleId?: string }) {
     const qs = new URLSearchParams();
     if (params.startDate) qs.set('startDate', params.startDate);
@@ -912,6 +939,7 @@ export const api = {
       totalSpend: number;
       cashSpend?: number;
       gasCardSpend?: number;
+      companyCashSpend?: number;
       totalVolume: number;
       totalKm: number;
       totalCycles: number;
@@ -923,6 +951,34 @@ export const api = {
       truncated?: boolean;
       entryCount?: number;
     }>;
+  },
+
+  /**
+   * Owed to owner — Company paid fills the owner paid from his own pocket and
+   * not yet paid back. Server filters and adds up; both dates required.
+   */
+  async getFuelOwedToOwner(params: { from: string; to: string }) {
+    const qs = new URLSearchParams({ from: params.from, to: params.to });
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/fuel/owed-to-owner?${qs.toString()}`, {
+      headers: await requireAuthHeaders(null),
+    });
+    if (!response.ok) throw new Error('Could not load what is owed to the owner');
+    return response.json() as Promise<import('../components/business-finance/owedToOwner').OwedToOwnerResponse>;
+  },
+
+  /** Marks owner-paid fills as paid back. Not a new expense — only clears the owed amount. */
+  async markFuelOwedToOwnerRepaid(entryIds: string[]) {
+    const response = await fetchWithRetry(
+      `${API_ENDPOINTS.fuel}/fuel/owed-to-owner/repaid`,
+      {
+        method: 'POST',
+        headers: await requireAuthHeaders(),
+        body: JSON.stringify({ entryIds }),
+      },
+      0,
+    );
+    if (!response.ok) throw new Error('Could not mark these fills paid back');
+    return response.json() as Promise<import('../components/business-finance/owedToOwner').OwedToOwnerRepaidResponse>;
   },
 
   async getFuelExceptionAssignments(): Promise<Record<string, { note: string; at: string; by?: string }>> {

@@ -622,13 +622,18 @@ export const fuelService = {
     return this.saveFuelEntry(entry);
   },
 
-  async deleteFuelEntry(id: string): Promise<void> {
+  async deleteFuelEntry(id: string, reason?: string): Promise<void> {
     const enc = encodeURIComponent(id);
     const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/fuel-entries/${enc}`, {
       method: 'DELETE',
-      headers: await requireAuthHeaders(null)
+      headers: await requireAuthHeaders(),
+      body: JSON.stringify({ reason: reason || '' }),
     });
-    if (!response.ok) throw new Error("Failed to delete fuel entry");
+    if (!response.ok) {
+      // The server says why a fill can't be deleted (driver app, statement, closed week).
+      const body = (await response.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(body?.error || 'Failed to delete fuel entry');
+    }
   },
 
   // --- Mileage Adjustments ---

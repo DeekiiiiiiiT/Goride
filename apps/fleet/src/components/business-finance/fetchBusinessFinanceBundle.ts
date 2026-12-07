@@ -207,7 +207,8 @@ export async function fetchBusinessFinanceBundle(
   if (pnl.fuelBreakdown) {
     const ledgerNamed =
       (pnl.fuelBreakdown.gasCardSpend || 0) > 0.005 ||
-      (pnl.fuelBreakdown.driverCashSpend || 0) > 0.005;
+      (pnl.fuelBreakdown.driverCashSpend || 0) > 0.005 ||
+      (pnl.fuelBreakdown.companyCashSpend || 0) > 0.005;
     if (!ledgerNamed) {
       pnl.fuelBreakdown.gasCardSpend = round2(fuelGasCardFromPeriods);
       pnl.fuelBreakdown.driverCashSpend = round2(fuelDriverFromPeriods);

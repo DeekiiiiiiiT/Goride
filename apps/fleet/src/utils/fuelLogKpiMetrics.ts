@@ -21,6 +21,8 @@ export type TransactionKpis = {
   totalSpend: number;
   cashSpend: number;
   gasCardSpend: number;
+  /** Company paid (petty cash / owner's own money). */
+  companyCashSpend: number;
   totalVolume: number;
   /** Fill-to-fill odo deltas within the scoped set (secondary measure). */
   totalKm: number;

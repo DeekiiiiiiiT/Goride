@@ -8,6 +8,7 @@ import { isJaaStatementLedgerRow } from "./fuel_jaa_ledger.ts";
 import {
   fuelPaymentSourceToMeta,
   isCashStyleFuelPaymentSource,
+  isCompanyCashFuelPaymentSource,
   normalizeFuelPaymentSourceEnum,
 } from "./fuel_payment_source.ts";
 
@@ -39,6 +40,56 @@ function countsInGasCardSpend(entry: Record<string, any>): boolean {
   if (meta.countsInFuelSpend === false) return false;
   if (meta.awaitingCardStatement) return false;
   return (Number(entry.amount) || 0) > 0;
+}
+
+type FuelWalletMove = Record<string, any>;
+
+/**
+ * Who gets money for one settled fill (pure — no KV):
+ * - Gas card: driver pays their share only.
+ * - Company paid (petty cash / owner's own money): same as gas card — the driver
+ *   spent nothing, so never a credit back.
+ * - Driver cash / RideShare cash: driver is paid back the full fill, then pays their share.
+ * Returns null when the fill moves no driver money (fees, declines, awaiting statement).
+ */
+export function planEnterpriseFuelMoves(
+  entry: Record<string, any>,
+  driverShareAmount: number,
+): { walletPayment: FuelWalletMove | null; payoutDeduction: FuelWalletMove | null } | null {
+  const amount = Number(entry.amount) || 0;
+  const paymentSource = normalizeFuelPaymentSourceEnum(entry.paymentSource);
+  const location = entry.location || "Fuel";
+  const shareDeduction: FuelWalletMove | null = driverShareAmount > EPS
+    ? {
+      type: "Expense",
+      category: "Fuel Deduction",
+      description: `Fuel Deduction: Driver Share of ${location}`,
+      amount: -Math.abs(driverShareAmount),
+      paymentMethod: "Cash",
+    }
+    : null;
+
+  if (isGasCardEntry(entry)) {
+    if (!countsInGasCardSpend(entry)) return null;
+    return { walletPayment: null, payoutDeduction: shareDeduction };
+  }
+  if (isCompanyCashFuelPaymentSource(paymentSource)) {
+    return { walletPayment: null, payoutDeduction: shareDeduction };
+  }
+  if (isCashStyleFuelPaymentSource(paymentSource)) {
+    return {
+      walletPayment: {
+        type: "Payment_Received",
+        category: "Fuel Reimbursement",
+        description: `Fuel Credit: Spent cash on ${location}`,
+        amount: Math.abs(amount),
+        paymentMethod: "Cash",
+        metadata: { isFuelCredit: true },
+      },
+      payoutDeduction: shareDeduction,
+    };
+  }
+  return null;
 }
 
 async function listDriverTransactions(driverId: string): Promise<any[]> {
@@ -184,41 +235,10 @@ export async function settleEnterpriseFuelFromSnapshot(
     const driverAmount = amount * ratio;
     const split = { company: amount - driverAmount, driver: driverAmount };
 
-    let walletPayment: Record<string, any> | null = null;
-    let payoutDeduction: Record<string, any> | null = null;
-
-    if (isGasCardEntry(entryForSettle)) {
-      if (!countsInGasCardSpend(entryForSettle)) continue;
-      if (split.driver > EPS) {
-        payoutDeduction = {
-          type: "Expense",
-          category: "Fuel Deduction",
-          description: `Fuel Deduction: Driver Share of ${live.location || "Fuel"}`,
-          amount: -Math.abs(split.driver),
-          paymentMethod: "Cash",
-        };
-      }
-    } else if (isCashStyleFuelPaymentSource(paymentSource)) {
-      walletPayment = {
-        type: "Payment_Received",
-        category: "Fuel Reimbursement",
-        description: `Fuel Credit: Spent cash on ${live.location || "Fuel"}`,
-        amount: Math.abs(amount),
-        paymentMethod: "Cash",
-        metadata: { isFuelCredit: true },
-      };
-      if (split.driver > EPS) {
-        payoutDeduction = {
-          type: "Expense",
-          category: "Fuel Deduction",
-          description: `Fuel Deduction: Driver Share of ${live.location || "Fuel"}`,
-          amount: -Math.abs(split.driver),
-          paymentMethod: "Cash",
-        };
-      }
-    } else {
-      continue;
-    }
+    const moves = planEnterpriseFuelMoves(entryForSettle, split.driver);
+    if (!moves) continue;
+    const walletPayment = moves.walletPayment;
+    const payoutDeduction = moves.payoutDeduction;
 
     const writeTx = async (
       partial: Record<string, any>,

@@ -85,11 +85,7 @@ import {
     DriverTimeDistance,
     VehicleTimeDistance
 } from '../../utils/csvHelpers';
-import {
-  isJaaStatementDetails,
-  parseJaaStatementDetailsMatrix,
-  jaaFuelLinesToParsedRows,
-} from '../../utils/jaaStatementDetailsParser';
+import { readJaaStatementExcel, JAA_SUMMARY_NOT_IMPORTABLE } from '../../utils/fuelStatementImportFlow';
 import {
   buildJaaMatchUpdates,
   collectJaaStatementReceiptNumbers,
@@ -459,21 +455,24 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
                 const sheet = wb.Sheets[sheetName];
                 const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' }) as unknown[][];
 
-                if (isJaaStatementDetails(sheetName, matrix) || /statementdetails/i.test(file.name)) {
-                    const jaa = parseJaaStatementDetailsMatrix(matrix);
-                    const rows = jaaFuelLinesToParsedRows(jaa.fuelLines) as ParsedRow[];
-                    const headers = rows.length > 0 ? Object.keys(rows[0]) : ['Date', 'Liters', 'Amount', 'Vehicle Plate'];
+                const jaa = readJaaStatementExcel(sheetName, matrix, file.name);
+                if (jaa?.kind === 'summary') {
+                    toast.error(`${file.name}: ${JAA_SUMMARY_NOT_IMPORTABLE}`);
+                    completed++;
+                    if (completed === acceptedFiles.length) processQueue();
+                } else if (jaa?.kind === 'details') {
                     pushParsed({
                         id: Math.random().toString(36).substr(2, 9),
                         name: file.name,
-                        rows,
-                        headers,
+                        rows: jaa.rows,
+                        headers: jaa.headers,
                         type: 'fuel_statement',
                     });
-                    if (jaa.fuelLines.length === 0) {
-                        toast.warning(`${file.name}: no FUEL line items found (fees/payments ignored).`);
+                    const fills = jaa.rows.filter((r) => Number(r.DISPLAY_FUEL_QUANTITY) > 0).length;
+                    if (fills === 0) {
+                        toast.warning(`${file.name}: no fuel fills found.`);
                     } else {
-                        toast.success(`JAA Details: ${jaa.fuelLines.length} fuel fill(s) from ${file.name}`);
+                        toast.success(`JAA statement: ${fills} fuel fill(s) from ${file.name}`);
                     }
                 } else {
                     // Generic excel → treat first row as headers

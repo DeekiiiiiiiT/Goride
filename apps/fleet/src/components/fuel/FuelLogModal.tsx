@@ -25,6 +25,8 @@ import { validateGasCardCreateGates } from '../../utils/gasCardCreateGates';
 import { stampAdminKnownFillCashMeta } from '../../utils/adminKnownFillStamp';
 import { useAuth } from '../auth/AuthContext';
 import { confirmFillPlausibility } from '../../utils/fillPlausibilityGate';
+import { CompanyPaidFromPicker } from './CompanyPaidFromPicker';
+import { companyPaidFromOf, type CompanyPaidFrom } from '../../utils/fuelPaymentSource';
 
 export type FuelLogSavePayload =
     | FuelEntry
@@ -138,10 +140,13 @@ export function FuelLogModal({
         driverId: string;
         vehicleId: string;
         type: KnownFillPaymentKey;
+        /** Only used when type is petty_cash (Company paid). */
+        companyPaidFrom: CompanyPaidFrom;
     }>({
         driverId: '',
         vehicleId: '',
         type: 'rideshare_cash',
+        companyPaidFrom: 'petty_cash',
     });
 
     const [bulkEntries, setBulkEntries] = useState<Array<{
@@ -241,6 +246,7 @@ export function FuelLogModal({
                 ...initialData,
                 date: initialData.date.split('T')[0],
                 type: mappedType,
+                companyPaidFrom: companyPaidFromOf(initialData),
                 pricePerLiter: initialData.pricePerLiter || (typeof priceFromMetadata === 'number' ? priceFromMetadata : 0),
                 editReason: initialData.metadata?.editReason || '',
             });
@@ -451,8 +457,9 @@ export function FuelLogModal({
             toast.error("Select a verified station from the Dominion list");
             return;
         }
-        if (initialData && (initialData.isLocked || initialData.status === 'Finalized') && !String(formData.editReason || '').trim()) {
-            toast.error("Enter a correction reason for locked entries");
+        // Every change to a saved fill keeps a reason in its history.
+        if (initialData && !String(formData.editReason || '').trim()) {
+            toast.error("Say why you're changing this fill");
             return;
         }
 
@@ -567,6 +574,9 @@ export function FuelLogModal({
                         : 'admin-edit')
                     : 'admin-manual',
                 paymentSource: formData.type,
+                companyPaidFrom: formData.type === 'petty_cash'
+                    ? ((formData.companyPaidFrom as CompanyPaidFrom) || 'petty_cash')
+                    : undefined,
                 matchedStationId: formData.matchedStationId || undefined,
                 ...(!initialData && formData.type !== 'company_card'
                     ? stampAdminKnownFillCashMeta({}, user?.id)
@@ -687,6 +697,7 @@ export function FuelLogModal({
                 isManual: true,
                 entrySource: 'bulk-import',
                 paymentSource: bulkCommon.type,
+                ...(bulkCommon.type === 'petty_cash' ? { companyPaidFrom: bulkCommon.companyPaidFrom } : {}),
                 matchedStationId: row.matchedStationId || undefined,
             }, user?.id),
         }));
@@ -782,12 +793,18 @@ export function FuelLogModal({
                                             </SelectItem>
                                             <SelectItem value="petty_cash">
                                                 <div>
-                                                    <span className="font-medium">Petty Cash</span>
-                                                    <p className="text-[10px] text-slate-400 leading-tight">Paid from office petty cash — already company funds</p>
+                                                    <span className="font-medium">Company paid</span>
+                                                    <p className="text-[10px] text-slate-400 leading-tight">Petty cash or the owner's own money — driver is not paid back</p>
                                                 </div>
                                             </SelectItem>
                                         </SelectContent>
                                     </Select>
+                                    {formData.type === 'petty_cash' && (
+                                        <CompanyPaidFromPicker
+                                            value={(formData.companyPaidFrom as CompanyPaidFrom) || 'petty_cash'}
+                                            onChange={(v) => setFormData(prev => ({ ...prev, companyPaidFrom: v }))}
+                                        />
+                                    )}
                                 </div>
                             </div>
 
@@ -1050,16 +1067,16 @@ export function FuelLogModal({
                                 <div className="space-y-2 mt-2 p-3 bg-amber-50 border border-amber-100 rounded-md">
                                     <Label htmlFor="editReason" className="text-amber-900 font-bold text-xs uppercase flex items-center gap-2">
                                         <History className="w-3 h-3" />
-                                        Audit Change Reason
+                                        Why are you changing this fill?
                                     </Label>
                                     <Textarea
                                         id="editReason"
-                                        placeholder="Explain why this anchor value is being changed (e.g., Driver typo, OCR error correction)"
+                                        placeholder="For example: picked the wrong Paid with, typed the wrong amount"
                                         value={formData.editReason || ''}
                                         onChange={(e) => setFormData(prev => ({ ...prev, editReason: e.target.value }))}
                                         className="bg-white border-amber-200 text-sm h-20"
                                     />
-                                    <p className="text-[10px] text-amber-700 italic">This reason will be visible in the audit history for this anchor.</p>
+                                    <p className="text-[10px] text-amber-700 italic">Required. Saved in this fill's history.</p>
                                 </div>
                             )}
                         </div>
@@ -1126,8 +1143,8 @@ export function FuelLogModal({
                                                 </SelectItem>
                                                 <SelectItem value="petty_cash">
                                                     <div>
-                                                        <span className="font-medium">Petty Cash</span>
-                                                        <p className="text-[10px] text-slate-400 leading-tight">Office petty cash</p>
+                                                        <span className="font-medium">Company paid</span>
+                                                        <p className="text-[10px] text-slate-400 leading-tight">Petty cash or owner — driver not paid back</p>
                                                     </div>
                                                 </SelectItem>
                                                 <SelectItem value="company_card">
@@ -1138,6 +1155,12 @@ export function FuelLogModal({
                                                 </SelectItem>
                                             </SelectContent>
                                         </Select>
+                                        {bulkCommon.type === 'petty_cash' && (
+                                            <CompanyPaidFromPicker
+                                                value={bulkCommon.companyPaidFrom}
+                                                onChange={(v) => setBulkCommon((prev) => ({ ...prev, companyPaidFrom: v }))}
+                                            />
+                                        )}
                                     </div>
                                     <div className="space-y-2">
                                         <Label className="flex items-center gap-1.5">

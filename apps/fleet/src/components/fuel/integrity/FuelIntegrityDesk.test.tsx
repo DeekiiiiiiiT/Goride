@@ -40,6 +40,31 @@ describe('FuelIntegrityDesk', () => {
     expect(onSubtab).toHaveBeenCalledWith('stop-to-stop');
   });
 
+  it('shows the GPS km tab once a vehicle has a GPS tracker', () => {
+    render(
+      <FuelIntegrityDesk
+        periods={[
+          {
+            weekStart: '2026-09-07',
+            weekEnd: '2026-09-13',
+            label: 'Sep 7 – Sep 13',
+            locked: false,
+          },
+        ]}
+        selectedWeekStart="2026-09-07"
+        onSelectWeekStart={() => undefined}
+        subtab="fill-flags"
+        onSubtabChange={() => undefined}
+        rows={[]}
+        vehicles={[{ id: '5179KZ', licensePlate: '5179KZ', gpsTrackerId: '60918244' } as any]}
+        fuelEntries={[]}
+        trips={[]}
+        dateRange={undefined}
+      />,
+    );
+    expect(screen.getByRole('button', { name: /gps km/i })).toBeTruthy();
+  });
+
   it('falls back from stale telematics subtab to fill-flags (R5-4)', () => {
     const onSubtab = vi.fn();
     render(

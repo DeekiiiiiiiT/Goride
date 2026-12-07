@@ -34,6 +34,7 @@
     "leaflet.heat": "^0.2.0",
     "lucide-react": "^0.487.0",
     "papaparse": "*",
+    "xlsx": "^0.18.5",
     "react-day-picker": "^8.10.1",
     "recharts": "*",
     "sonner": "^2.0.3"

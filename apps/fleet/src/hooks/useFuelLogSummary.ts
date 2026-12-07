@@ -8,6 +8,8 @@ export type FuelLogSummary = {
   /** Absent on edge builds that predate the cash / gas card split. */
   cashSpend?: number;
   gasCardSpend?: number;
+  /** Company paid (petty cash / owner). Absent on older edge builds. */
+  companyCashSpend?: number;
   totalVolume: number;
   totalKm: number;
   totalCycles: number;
@@ -73,6 +75,7 @@ export function useFuelLogSummary(params: UseFuelLogSummaryParams): {
           totalSpend: Number(res.totalSpend) || 0,
           cashSpend: typeof res.cashSpend === 'number' ? res.cashSpend : undefined,
           gasCardSpend: typeof res.gasCardSpend === 'number' ? res.gasCardSpend : undefined,
+          companyCashSpend: typeof res.companyCashSpend === 'number' ? res.companyCashSpend : undefined,
           totalVolume: Number(res.totalVolume) || 0,
           totalKm: Number(res.totalKm) || 0,
           totalCycles: Number(res.totalCycles) || 0,
@@ -115,7 +118,11 @@ export function replaceServerTransactionKpis(
     totalFills: server.totalFills,
     totalSpend: server.totalSpend,
     ...(typeof server.cashSpend === 'number' && typeof server.gasCardSpend === 'number'
-      ? { cashSpend: server.cashSpend, gasCardSpend: server.gasCardSpend }
+      ? {
+          cashSpend: server.cashSpend,
+          gasCardSpend: server.gasCardSpend,
+          companyCashSpend: typeof server.companyCashSpend === 'number' ? server.companyCashSpend : 0,
+        }
       : {}),
     totalVolume: server.totalVolume,
     totalKm: server.totalKm,

@@ -24,6 +24,7 @@ import { FuelCardTransactionsSheet } from './FuelCardTransactionsSheet';
 import { getCustomerFacingFuelProvider, ROAM_FUEL_PROVIDER_LABEL } from '../../utils/fuelCardDisplay';
 import { useIsMobile } from '../ui/use-mobile';
 import { cn } from '../ui/utils';
+import { cardCodeKey, jmd, shortDate, type CardStatsByCode } from './RoamCardAccount';
 
 interface FuelCardListProps {
     cards: FuelCard[];
@@ -39,6 +40,8 @@ interface FuelCardListProps {
     isRoamManaged: (card: FuelCard) => boolean;
     getVehicleName: (id?: string) => string;
     getDriverName: (id?: string) => string;
+    /** Roam cards only: this month's use and last use, from the server. */
+    cardStats?: CardStatsByCode;
 }
 
 function cardCodeMobile(cardNumber: string): string {
@@ -125,7 +128,10 @@ export function FuelCardList({
     isRoamManaged,
     getVehicleName,
     getDriverName,
+    cardStats,
 }: FuelCardListProps) {
+    const statOf = (card: FuelCard) => cardStats?.[cardCodeKey(card.cardNumber)];
+    const showStats = !!cardStats;
     const isMobile = useIsMobile();
     const [searchTerm, setSearchTerm] = useState('');
     const [viewCard, setViewCard] = useState<FuelCard | null>(null);
@@ -202,6 +208,11 @@ export function FuelCardList({
                                             : (
                                                 <span className="text-xs italic text-slate-400">Unassigned</span>
                                             )}
+                                        {statOf(card) && (
+                                            <span className="block text-xs text-slate-500">
+                                                {jmd(statOf(card)!.thisMonth.fuel)} this month · {statOf(card)!.thisMonth.fills} fills
+                                            </span>
+                                        )}
                                     </div>
                                     <div className="flex justify-center">
                                         <CardRowActions
@@ -227,6 +238,8 @@ export function FuelCardList({
                                 <TableHead>Provider</TableHead>
                                 <TableHead>Card Code</TableHead>
                                 <TableHead>Assigned To</TableHead>
+                                {showStats && <TableHead className="text-right">This month</TableHead>}
+                                {showStats && <TableHead>Last used</TableHead>}
                                 <TableHead>Status</TableHead>
                                 <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
@@ -234,7 +247,7 @@ export function FuelCardList({
                         <TableBody>
                             {loading || loadError || filteredCards.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="h-24 text-center">
+                                    <TableCell colSpan={showStats ? 7 : 5} className="h-24 text-center">
                                         {emptyMessage}
                                     </TableCell>
                                 </TableRow>
@@ -262,6 +275,34 @@ export function FuelCardList({
                                                     <span className="text-xs italic text-slate-400">Unassigned</span>
                                                 )}
                                             </TableCell>
+                                            {showStats && (
+                                                <TableCell className="text-right">
+                                                    {statOf(card) ? (
+                                                        <>
+                                                            <span className="font-medium tabular-nums">{jmd(statOf(card)!.thisMonth.fuel)}</span>
+                                                            <span className="block text-xs text-slate-500">
+                                                                {statOf(card)!.thisMonth.fills} fills · {statOf(card)!.thisMonth.litres.toFixed(1)} L
+                                                            </span>
+                                                        </>
+                                                    ) : (
+                                                        <span className="text-xs text-slate-400">—</span>
+                                                    )}
+                                                </TableCell>
+                                            )}
+                                            {showStats && (
+                                                <TableCell>
+                                                    {statOf(card)?.lastUsed ? (
+                                                        <>
+                                                            <span className="text-sm">{shortDate(statOf(card)!.lastUsed!.date)}</span>
+                                                            <span className="block max-w-[180px] truncate text-xs text-slate-500" title={statOf(card)!.lastUsed!.station}>
+                                                                {statOf(card)!.lastUsed!.station || '—'}
+                                                            </span>
+                                                        </>
+                                                    ) : (
+                                                        <span className="text-xs text-slate-400">Not used lately</span>
+                                                    )}
+                                                </TableCell>
+                                            )}
                                             <TableCell>
                                                 <div className="flex flex-col gap-1">
                                                     <Badge variant="outline" className={

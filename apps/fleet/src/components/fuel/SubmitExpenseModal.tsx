@@ -27,6 +27,8 @@ import {
     asGasCardAnchorSavePayload,
     buildGasCardOdometerAnchor,
 } from '../../utils/buildGasCardOdometerAnchor';
+import { CompanyPaidFromPicker } from './CompanyPaidFromPicker';
+import { companyPaidFromOf, type CompanyPaidFrom } from '../../utils/fuelPaymentSource';
 
 interface SubmitExpenseModalProps {
     isOpen: boolean;
@@ -126,7 +128,14 @@ export function SubmitExpenseModal({ isOpen, onClose, onSave, drivers, vehicles,
     };
 
 
-    const [commonData, setCommonData] = useState({
+    const [commonData, setCommonData] = useState<{
+        driverId: string;
+        vehicleId: string;
+        date: string;
+        paymentSource: string;
+        /** Only used when paymentSource is petty_cash (Company paid). */
+        companyPaidFrom?: CompanyPaidFrom;
+    }>({
         driverId: '',
         vehicleId: '',
         date: '',
@@ -221,6 +230,7 @@ export function SubmitExpenseModal({ isOpen, onClose, onSave, drivers, vehicles,
                 vehicleId: initialData.vehicleId || '',
                 date: formattedDate,
                 paymentSource: initialData.metadata?.paymentSource || 'driver_cash',
+                companyPaidFrom: companyPaidFromOf(initialData),
             });
             setEntries([{
                 id: initialData.id || crypto.randomUUID(),
@@ -676,6 +686,9 @@ export function SubmitExpenseModal({ isOpen, onClose, onSave, drivers, vehicles,
                         portal_type: 'Manual_Entry',
                         isManual: initialData ? (initialData.metadata?.isManual ?? true) : true,
                         paymentSource: pSource,
+                        companyPaidFrom: pSource === 'petty_cash'
+                            ? (commonData.companyPaidFrom || 'petty_cash')
+                            : undefined,
                         totalCost: amountVal,
                         isFlagged: entry.isFlagged,
                         flagReason: entry.flagReason,
@@ -798,12 +811,19 @@ export function SubmitExpenseModal({ isOpen, onClose, onSave, drivers, vehicles,
                                         </SelectItem>
                                         <SelectItem value="petty_cash">
                                             <div>
-                                                <span className="font-medium">Petty Cash</span>
-                                                <p className="text-[10px] text-slate-400 leading-tight">Paid from office petty cash — already company funds</p>
+                                                <span className="font-medium">Company paid</span>
+                                                <p className="text-[10px] text-slate-400 leading-tight">Petty cash or the owner's own money — driver is not paid back</p>
                                             </div>
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
+                                {commonData.paymentSource === 'petty_cash' && (
+                                    <CompanyPaidFromPicker
+                                        className="mt-2"
+                                        value={commonData.companyPaidFrom || 'petty_cash'}
+                                        onChange={(v) => setCommonData(prev => ({ ...prev, companyPaidFrom: v }))}
+                                    />
+                                )}
                                 {isRideShareCash && (
                                     <p className="mt-1.5 text-[10px] text-slate-500">
                                         Enter cash amount and liters from the pump — price per liter is calculated.

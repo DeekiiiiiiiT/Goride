@@ -232,6 +232,8 @@ export interface Vehicle {
   laNumber?: string;
   
   // Toll Configuration
+  /** Roam Tracking: GPS tracker ID (IMEI or phone app ID). One per vehicle across all companies. */
+  gpsTrackerId?: string | null;
   tollTagId?: string;       // The visible Tag Number (e.g. "212100286450")
   tollTagUuid?: string;     // Link to the TollTag entity ID
   tollTagProvider?: string; // e.g. "JRC", "T-Tag"
