@@ -1,7 +1,7 @@
 {
   "slug": "fleet-ops",
-  "generatedAt": "2026-12-07T00:46:46.764Z",
-  "routeCount": 215,
+  "generatedAt": "2026-12-07T23:17:55.964Z",
+  "routeCount": 216,
   "routes": [
     "DELETE ${ADMIN_CAT}/:id",
     "DELETE ${ADMIN}/:id",
@@ -172,6 +172,7 @@
     "POST /maintenance-manuals/:id/approve-specs",
     "POST /maintenance-manuals/:id/cars-market",
     "POST /maintenance-manuals/:id/engine",
+    "POST /maintenance-manuals/:id/pages/:n/translate",
     "POST /maintenance-manuals/:id/reject",
     "POST /maintenance-manuals/:id/reread",
     "POST /maintenance-manuals/:id/stop",
