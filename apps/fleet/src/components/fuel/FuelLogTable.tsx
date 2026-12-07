@@ -31,6 +31,8 @@ import { fuelService } from '../../services/fuelService';
 import { Skeleton } from '../ui/skeleton';
 import { usePlatformConfig } from '../auth/PlatformConfigContext';
 import { FuelEntryDetailSheet } from './logs/FuelEntryDetailSheet';
+import { FuelEntryPumpCheck } from './pump-check/PumpTrackerSection';
+import { fillWhenLabel, moneyLabel, usePumpChecks } from './pump-check/pumpCheck';
 import { FuelLogKpiRow, transactionKpisToTiles, cycleKpisToTiles } from './logs/FuelLogKpiRow';
 import { FuelLogToolbar } from './logs/FuelLogToolbar';
 import {
@@ -524,6 +526,17 @@ export function FuelLogTable({
     () => flattenFuelLogDisplayRows(pagedDisplayRows),
     [pagedDisplayRows],
   );
+
+  // "Was it at the pump?": fills on this page whose car has a tracker (closed-row red chip).
+  const trackedVehicleIds = useMemo(
+    () => new Set(vehicles.filter((v) => v.gpsTrackerId).map((v) => v.id)),
+    [vehicles],
+  );
+  const pagedPumpIds = useMemo(
+    () => pagedEntries.filter((e) => e.vehicleId && trackedVehicleIds.has(e.vehicleId)).map((e) => e.id),
+    [pagedEntries, trackedVehicleIds],
+  );
+  const { checks: pagePumpChecks } = usePumpChecks(pagedPumpIds);
 
   const pageCount = Math.max(1, Math.ceil(displayRows.length / PAGE_SIZE));
 
@@ -1059,6 +1072,7 @@ export function FuelLogTable({
             onDelete={onDelete}
             onPageChange={setPage}
             showLineColumn={showLineColumn}
+            pumpChecks={pagePumpChecks}
             onUnlinkedChargeAction={(entry, action) =>
               setUnlinkedAction({ entry, action })
             }
@@ -1112,6 +1126,19 @@ export function FuelLogTable({
           );
           return fromSpecs || fromSettings || 40;
         })()}
+        trackerSlot={
+          viewingEntry && viewingEntry.vehicleId && trackedVehicleIds.has(viewingEntry.vehicleId) ? (
+            <FuelEntryPumpCheck
+              key={viewingEntry.id}
+              entryId={viewingEntry.id}
+              plate={vehicles.find((v) => v.id === viewingEntry.vehicleId)?.licensePlate || viewingEntry.vehicleId}
+              carTitle={getVehicleName(viewingEntry.vehicleId)}
+              stationName={viewingStationDisplay?.title || viewingEntry.vendor || 'the station'}
+              whenLabel={fillWhenLabel(viewingEntry.date, viewingEntry.time)}
+              amountLabel={moneyLabel(viewingEntry.amount)}
+            />
+          ) : null
+        }
         canEdit={can('fuel.edit_entry')}
         onEdit={(entry) => {
           setViewingEntry(null);

@@ -1,6 +1,7 @@
 ﻿import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { FuelLayout } from '../components/fuel/FuelLayout';
+import { distanceLabel, usePumpChecks } from '../components/fuel/pump-check/pumpCheck';
 import { Button } from '../components/ui/button';
 import { Plus, RefreshCw, History, Loader2 } from 'lucide-react';
 import { FuelCardList } from '../components/fuel/FuelCardList';
@@ -613,6 +614,29 @@ function FuelManagementInner({
     }
   }, [flagsPeriodOptions, reconciliationPeriodStart, flagsWeekStart]);
 
+  // "Was it at the pump?": this week's fills on cars with a tracker, checked while Fuel Integrity is open.
+  const flagsPumpIds = useMemo(() => {
+    if (activeTab !== 'integrity' || !flagsSelectedWeekStart) return [];
+    const opt = flagsPeriodOptions.find((p) => p.weekStart === flagsSelectedWeekStart);
+    const weekEnd = opt?.weekEnd || reconciliationPeriodEnd || flagsSelectedWeekStart;
+    const tracked = new Set((vehicles as Vehicle[]).filter((v) => v?.gpsTrackerId).map((v) => v.id));
+    if (!tracked.size) return [];
+    return logs
+      .filter((e) => {
+        const d = String(e.date || '').slice(0, 10);
+        return e.vehicleId && tracked.has(e.vehicleId) && d >= flagsSelectedWeekStart && d <= weekEnd;
+      })
+      .map((e) => e.id);
+  }, [activeTab, flagsSelectedWeekStart, flagsPeriodOptions, reconciliationPeriodEnd, logs, vehicles]);
+  const { checks: flagsPumpChecks } = usePumpChecks(flagsPumpIds);
+  const flagsNotAtPump = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const c of Object.values(flagsPumpChecks)) {
+      if (c.result === 'not_at_pump') m.set(c.entryId, `Car not at the pump: ${distanceLabel(c.nearestM)} away`);
+    }
+    return m;
+  }, [flagsPumpChecks]);
+
   const flagsDeskRows = useMemo(() => {
     if (!flagsSelectedWeekStart) return [];
     const opt = flagsPeriodOptions.find((p) => p.weekStart === flagsSelectedWeekStart);
@@ -654,10 +678,12 @@ function FuelManagementInner({
       weekLocked,
       outlierEntryIds: outlierIds,
       dispositions: flagDispositions,
+      notAtPump: flagsNotAtPump,
       plateByVehicleId,
       driverNameById,
     });
   }, [
+    flagsNotAtPump,
     flagsSelectedWeekStart,
     flagsPeriodOptions,
     reconciliationPeriodEnd,

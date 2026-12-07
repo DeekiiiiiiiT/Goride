@@ -14,6 +14,7 @@ import {
   type ServerDevice,
   type ServerPosition,
 } from "./telematics_now.ts";
+import { registerPumpCheckRoutes } from "./telematics_pump_routes.ts";
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_DAYS = 62;
@@ -89,7 +90,30 @@ export function registerTelematicsRoutes(app: Hono, basePath: string): void {
       return c.json({ error: "Could not load where the cars are" }, 500);
     }
   });
+
+  // "Was it at the pump?": each fill on a tracked car checked against the car's positions.
+  registerPumpCheckRoutes(app, basePath);
 }
+
+/** Positions of one device between two times, from the tracking server (history; nothing stored). */
+export async function readDevicePositions(deviceId: number, fromMs: number, toMs: number): Promise<ServerPosition[]> {
+  const auth = readerAuthHeader(Deno.env.get("ROAM_TRACKING_READER"));
+  if (!auth) throw new Error("TRACKING_NOT_SET_UP");
+  const base = (Deno.env.get("ROAM_TRACKING_URL") || "https://track.roamfleet.co").replace(/\/+$/, "");
+  const q = new URLSearchParams({
+    deviceId: String(deviceId),
+    from: new Date(fromMs).toISOString(),
+    to: new Date(toMs).toISOString(),
+  });
+  const res = await fetch(`${base}/api/positions?${q}`, {
+    headers: { Authorization: auth, Accept: "application/json" },
+    signal: AbortSignal.timeout(HISTORY_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`tracking server positions ${res.status}`);
+  const body = await res.json();
+  return Array.isArray(body) ? body : [];
+}
+const HISTORY_TIMEOUT_MS = 8_000;
 
 /** The tracking server's answer is kept this long, so many page opens cost one call (plan W-07). */
 export const NOW_CACHE_MS = 30_000;

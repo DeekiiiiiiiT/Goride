@@ -9,6 +9,7 @@ import { api } from '../../../services/api';
 import type { FuelEntry } from '../../../types/fuel';
 import type { Vehicle } from '../../../types/vehicle';
 import { Button } from '../../ui/button';
+import { FillsThisWeekCard } from '../pump-check/FillsThisWeekCard';
 import {
   kmDifferenceNeedsLook,
   minutesLabel,
@@ -232,6 +233,8 @@ export function FuelTelematicsPanel({ vehicles, fuelEntries, weekStart = null, w
           </table>
         </div>
       )}
+
+      <FillsThisWeekCard vehicles={vehicles} fuelEntries={fuelEntries} weekStart={weekStart} weekEnd={weekEnd} />
     </div>
   );
 }

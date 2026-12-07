@@ -1,6 +1,6 @@
 # Roam Tracking: "Was it at the pump?" (Phase 3, part 3)
 
-Rev 1 (7 Dec), Round 1. Goal in one sentence: for every fuel fill on a tracked car, Roam shows whether the car itself was at that gas station when the fill happened. If it wasn't, the fill is flagged.
+Rev 2 (7 Dec): Round 2 done, built locally (not live). Goal in one sentence: for every fuel fill on a tracked car, Roam shows whether the car itself was at that gas station when the fill happened. If it wasn't, the fill is flagged.
 
 ## What exists today
 
@@ -75,6 +75,17 @@ The 150 m and 45 min values sit at the top of `_fleet-server/telematics_pump.ts`
    - The server's own message, with "Try again".
 
 The words "Traccar", "GPS fix", "telemetry" and coordinates never appear.
+
+## Round 2: Stitch screens vs plan (7 Dec)
+
+Screens: `Downloads/stitch_roam_fleet_live_vehicle_locationfgfhghg343223` (4 screens). They match the plan. Notes:
+
+- **R2-1, Keep:** the "Fills this week" card, the chips, the sentences, the map overlay (station pin with a 150 m circle, the path, the closest point labelled, and three fact tiles), and the board of states. Built as drawn.
+- **R2-2, Placement:** the Fuel log in Roam opens a fill in its side panel, not as an expanding row like Stitch drew it. The "Tracker" section goes in that panel, right under "Where", in the panel's own section style.
+- **R2-3, Add:** the closed Fuel log row shows the red "Car not at the pump" chip under the station name. This was in the prompt but not in the plan.
+- **R2-4, One chip style:** Stitch drew "At the pump" in lavender in the Fuel log. It's emerald everywhere.
+- **R2-5, Keep existing:** the "GPS km this week" table, the Fuel log table and the page headers stay as they are today. Stitch's versions of those were background only.
+- **R2-6, Overlay facts:** for "At the pump", the middle tile reads "Car was there 7:52–8:03 AM" instead of a distance. For a date-only fill, "Checked" reads "All day".
 
 ## Privacy
 
