@@ -1,6 +1,7 @@
 ﻿import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { FuelLayout } from '../components/fuel/FuelLayout';
+import { distanceLabel, usePumpChecks } from '../components/fuel/pump-check/pumpCheck';
 import { Button } from '../components/ui/button';
 import { Plus, RefreshCw, History, Loader2 } from 'lucide-react';
 import { FuelCardList } from '../components/fuel/FuelCardList';
@@ -9,7 +10,11 @@ import { FuelCardAssignModal } from '../components/fuel/FuelCardAssignModal';
 import { FuelLogModal } from '../components/fuel/FuelLogModal';
 import { FuelLogTable, FUEL_LOGS_OPEN_VIEW_KEY } from '../components/fuel/FuelLogTable';
 import { FuelConfiguration } from '../components/fuel/FuelConfiguration';
-import { FuelIntegrityDesk, type FuelIntegritySubtab } from '../components/fuel/integrity/FuelIntegrityDesk';
+import {
+  FuelIntegrityDesk,
+  FuelIntegrityWeekActions,
+  type FuelIntegritySubtab,
+} from '../components/fuel/integrity/FuelIntegrityDesk';
 import { BucketReconciliationView } from '../components/fuel/BucketReconciliationView';
 import { MileageAdjustmentModal } from '../components/fuel/MileageAdjustmentModal';
 import { AddFuelChoiceDialog } from '../components/fuel/AddFuelChoiceDialog';
@@ -613,6 +618,29 @@ function FuelManagementInner({
     }
   }, [flagsPeriodOptions, reconciliationPeriodStart, flagsWeekStart]);
 
+  // "Was it at the pump?": this week's fills on cars with a tracker, checked while Fuel Integrity is open.
+  const flagsPumpIds = useMemo(() => {
+    if (activeTab !== 'integrity' || !flagsSelectedWeekStart) return [];
+    const opt = flagsPeriodOptions.find((p) => p.weekStart === flagsSelectedWeekStart);
+    const weekEnd = opt?.weekEnd || reconciliationPeriodEnd || flagsSelectedWeekStart;
+    const tracked = new Set((vehicles as Vehicle[]).filter((v) => v?.gpsTrackerId).map((v) => v.id));
+    if (!tracked.size) return [];
+    return logs
+      .filter((e) => {
+        const d = String(e.date || '').slice(0, 10);
+        return e.vehicleId && tracked.has(e.vehicleId) && d >= flagsSelectedWeekStart && d <= weekEnd;
+      })
+      .map((e) => e.id);
+  }, [activeTab, flagsSelectedWeekStart, flagsPeriodOptions, reconciliationPeriodEnd, logs, vehicles]);
+  const { checks: flagsPumpChecks } = usePumpChecks(flagsPumpIds);
+  const flagsNotAtPump = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const c of Object.values(flagsPumpChecks)) {
+      if (c.result === 'not_at_pump') m.set(c.entryId, `Car not at the pump: ${distanceLabel(c.nearestM)} away`);
+    }
+    return m;
+  }, [flagsPumpChecks]);
+
   const flagsDeskRows = useMemo(() => {
     if (!flagsSelectedWeekStart) return [];
     const opt = flagsPeriodOptions.find((p) => p.weekStart === flagsSelectedWeekStart);
@@ -654,10 +682,12 @@ function FuelManagementInner({
       weekLocked,
       outlierEntryIds: outlierIds,
       dispositions: flagDispositions,
+      notAtPump: flagsNotAtPump,
       plateByVehicleId,
       driverNameById,
     });
   }, [
+    flagsNotAtPump,
     flagsSelectedWeekStart,
     flagsPeriodOptions,
     reconciliationPeriodEnd,
@@ -2186,6 +2216,19 @@ function FuelManagementInner({
   };
 
   // Determine Page Title and Description based on activeTab
+  const reconcileFlagsWeek = (weekStart: string) => {
+    const hit = flagsPeriodOptions.find((p) => p.weekStart === weekStart);
+    if (!hit) return;
+    handleReconciliationPeriodSelect({
+      id: hit.weekStart,
+      startDate: hit.weekStart,
+      endDate: hit.weekEnd,
+      label: hit.label,
+    });
+    setActiveTab('reconciliation');
+    onTabChange?.('reconciliation');
+  };
+
   let pageTitle = "Fleet Integrity Management";
   let pageDescription = "Audit fleet integrity, reconcile fuel consumption, and manage gas cards.";
 
@@ -2203,8 +2246,8 @@ function FuelManagementInner({
       pageDescription = "Every saved fuel fill. Add fuel to log one yourself.";
   } else if (activeTab === 'integrity') {
       pageTitle = "Fuel Integrity";
-      pageDescription =
-        "Investigate problem fills and stop-to-stop tank/odometer gaps for the selected week.";
+      // Stitch fuel_integrity_fills_this_week_gps_km: title and week picker on one row, no subtitle.
+      pageDescription = "";
   } else if (activeTab === 'configuration') {
       pageTitle = "Fleet Policy Configuration";
       pageDescription = "Manage company and driver expense splits for fuel.";
@@ -2221,8 +2264,16 @@ function FuelManagementInner({
         serviceLineCounts={
           !deskWeekStart && (activeTab === 'logs' || activeTab === 'reimbursements') ? undefined : serviceLineCounts
         }
+        titleClassName={activeTab === 'integrity' ? 'text-[28px] leading-9 tracking-[-0.02em]' : undefined}
         headerActions={
-          activeTab === 'logs' && !embedded ? (
+          activeTab === 'integrity' && !embedded ? (
+            <FuelIntegrityWeekActions
+              periods={flagsPeriodOptions}
+              selectedWeekStart={flagsSelectedWeekStart}
+              onSelectWeekStart={setFlagsWeekStart}
+              onReconcileWeek={reconcileFlagsWeek}
+            />
+          ) : activeTab === 'logs' && !embedded ? (
             <Button
               size="sm"
               onClick={() => setIsAddFuelChoiceOpen(true)}
@@ -2597,18 +2648,8 @@ function FuelManagementInner({
           onRefreshStopToStop={() => {
             void loadData(true);
           }}
-          onReconcileWeek={(weekStart) => {
-            const hit = flagsPeriodOptions.find((p) => p.weekStart === weekStart);
-            if (!hit) return;
-            handleReconciliationPeriodSelect({
-              id: hit.weekStart,
-              startDate: hit.weekStart,
-              endDate: hit.weekEnd,
-              label: hit.label,
-            });
-            setActiveTab('reconciliation');
-            onTabChange?.('reconciliation');
-          }}
+          onReconcileWeek={reconcileFlagsWeek}
+          weekPickerMobileOnly={!embedded}
           onEditFill={(entryId) => {
             const entry = logs.find((l) => l.id === entryId);
             if (!entry) {

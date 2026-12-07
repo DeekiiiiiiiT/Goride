@@ -1,3 +1,5 @@
+import { PumpChip } from '../pump-check/PumpChip';
+import type { PumpCheck } from '../pump-check/pumpCheck';
 import React from 'react';
 import {
   Table,
@@ -186,6 +188,8 @@ export type FuelTransactionsTableProps = {
   onPageChange: (page: number) => void;
   /** Show service-line badge column (dual-line orgs). */
   showLineColumn?: boolean;
+  /** "Was it at the pump?" results by fill id; a red chip shows on "Car not at the pump" rows. */
+  pumpChecks?: Record<string, PumpCheck>;
   /** When set, unlinked statement rows get Adopt/Link/Dismiss/Request actions. */
   onUnlinkedChargeAction?: (
     entry: FuelEntry,
@@ -220,6 +224,7 @@ export function FuelTransactionsTable({
   onDelete,
   onPageChange,
   showLineColumn = false,
+  pumpChecks,
   onUnlinkedChargeAction,
 }: FuelTransactionsTableProps) {
   const sortIndicator = (field: 'date' | 'amount' | 'liters' | 'odometer') => {
@@ -624,6 +629,9 @@ export function FuelTransactionsTable({
                       >
                         {stationDisplay.subtitle}
                       </span>
+                      {rowIds.some((id) => pumpChecks?.[id]?.result === 'not_at_pump') ? (
+                        <PumpChip result="not_at_pump" className="mt-1 w-fit" />
+                      ) : null}
                     </div>
                       );
                     })()}

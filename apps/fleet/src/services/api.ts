@@ -924,6 +924,41 @@ export const api = {
     return json.days ?? [];
   },
 
+  /** Roam Tracking "Where is it now": every tracked vehicle of this company, live from the tracking server. */
+  async getTelematicsNow() {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/telematics/now`, {
+      headers: await requireAuthHeaders(null),
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new Error(body?.error || 'The tracking server isn’t answering right now.');
+    }
+    return (await response.json()) as import('../components/vehicles/tracking/trackingNow').TrackingNowAnswer;
+  },
+
+  /** Roam Tracking "Was it at the pump?": each fill (on a tracked car) checked against the car's tracker. */
+  async checkPumpFills(entryIds: string[]) {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/telematics/pump-check`, {
+      method: 'POST',
+      headers: await requireAuthHeaders(),
+      body: JSON.stringify({ entryIds }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body?.error || 'The tracking server isn’t answering right now.');
+    return body as import('../components/fuel/pump-check/pumpCheck').PumpCheckAnswer;
+  },
+
+  /** The car's path around one fill, for the pump check map. Read live; never stored. */
+  async getPumpCheckPath(entryId: string) {
+    const response = await fetchWithRetry(
+      `${API_ENDPOINTS.fuel}/telematics/pump-check/${encodeURIComponent(entryId)}/path`,
+      { headers: await requireAuthHeaders(null) },
+    );
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body?.error || 'The tracking server isn’t answering right now.');
+    return body as import('../components/fuel/pump-check/pumpCheck').PumpPath;
+  },
+
   async getFuelLogSummary(params: { startDate?: string; endDate?: string; vehicleId?: string }) {
     const qs = new URLSearchParams();
     if (params.startDate) qs.set('startDate', params.startDate);

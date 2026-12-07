@@ -10,6 +10,8 @@ interface FuelLayoutProps {
   hideDescriptionOnMobile?: boolean;
   /** When true, omit page H1 — Week Reconciliation hub owns chrome. */
   embedded?: boolean;
+  /** Extra classes for the page title (e.g. a Stitch page at 28px). */
+  titleClassName?: string;
   /** Optional header actions (e.g. Log Receipt / Add fill-up on Transaction Logs). */
   headerActions?: React.ReactNode;
   /** Optional per-tab counts for the service-line strip. */
@@ -28,6 +30,7 @@ export function FuelLayout({
   embedded = false,
   headerActions,
   serviceLineCounts,
+  titleClassName,
 }: FuelLayoutProps) {
   return (
     <div className={cn(embedded ? 'space-y-4' : 'space-y-6')}>
@@ -35,15 +38,15 @@ export function FuelLayout({
       {!embedded ? (
         <div className="hidden md:flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{title}</h1>
-            <p
+            <h1 className={cn('text-2xl font-bold text-slate-900 tracking-tight', titleClassName)}>{title}</h1>
+            {description ? <p
               className={cn(
                 'text-sm text-slate-500 mt-1',
                 hideDescriptionOnMobile && 'hidden md:block',
               )}
             >
               {description}
-            </p>
+            </p> : null}
           </div>
           {headerActions ? (
             <div className="flex flex-wrap items-center gap-2 shrink-0">{headerActions}</div>

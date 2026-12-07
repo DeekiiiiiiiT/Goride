@@ -24,6 +24,7 @@ import {
   Wrench,
   Calculator,
   Route,
+  SatelliteDish,
   BarChart3,
   ShieldCheck,
   CreditCard,
@@ -46,6 +47,7 @@ import { MaintenanceScheduleLedgerPage } from './ledger/MaintenanceScheduleLedge
 import { FleetAdminPartsDesk } from './FleetAdminPartsDesk';
 import { WeekCalculatorPage } from './WeekCalculatorPage';
 import { TollPlatformsPage } from './TollPlatformsPage';
+import { TrackersPage } from './trackers/TrackersPage';
 import { CustomerAccounts, PlatformStaffMfaStep, TeamMembers, usePlatformStaffMfa } from '@roam/admin-core';
 import { FleetBooks } from './FleetBooks';
 import {
@@ -87,7 +89,8 @@ type AdminPage =
   | 'ledger-maintenance'
   | 'parts'
   | 'week-calculator'
-  | 'toll-platforms';
+  | 'toll-platforms'
+  | 'trackers';
 
 function FleetAdminLogin({ onSession }: { onSession: (s: Session) => void }) {
   const [email, setEmail] = useState('');
@@ -471,6 +474,13 @@ export function FleetProductAdminPortal() {
         >
           <Route className="h-4 w-4" /> Toll platforms
         </button>
+        <button
+          type="button"
+          onClick={() => setPage('trackers')}
+          className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${page === 'trackers' ? 'bg-slate-800' : 'hover:bg-slate-900'}`}
+        >
+          <SatelliteDish className="h-4 w-4" /> Trackers
+        </button>
         <div className="mt-1">
           <button
             type="button"
@@ -568,6 +578,7 @@ export function FleetProductAdminPortal() {
           <WeekCalculatorPage accessToken={token} />
         )}
         {page === 'toll-platforms' && <TollPlatformsPage accessToken={token} />}
+        {page === 'trackers' && <TrackersPage accessToken={token} />}
 
         {page === 'ledger-maintenance' && (
           <MaintenanceScheduleLedgerPage accessToken={token} />

@@ -174,7 +174,9 @@ export function VehicleDetailProfileTab({
                               </div>
 
                               {onSaveGpsTracker ? (
-                                <VehicleGpsTrackerRow trackerId={vehicle.gpsTrackerId} onSave={onSaveGpsTracker} />
+                                <div id="vehicle-gps-tracker-row">
+                                  <VehicleGpsTrackerRow trackerId={vehicle.gpsTrackerId} onSave={onSaveGpsTracker} />
+                                </div>
                               ) : null}
 
                               {showPlatformEditor ? (

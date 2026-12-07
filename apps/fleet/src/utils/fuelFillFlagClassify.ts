@@ -68,6 +68,8 @@ export function classifyFuelFillFlags(
   opts?: {
     outlierEntryIds?: ReadonlySet<string>;
     dispositions?: FuelFlagDispositionMap;
+    /** "Was it at the pump?": fills whose car was not at the station, with the plain reason. */
+    notAtPump?: ReadonlyMap<string, string>;
   },
 ): FuelFillFlagClassification {
   const categories = new Set<FuelFillFlagCategory>();
@@ -138,6 +140,16 @@ export function classifyFuelFillFlags(
       code: 'price_outlier',
       label: 'Price / station outlier',
       category: 'Outlier',
+      severity: 'warning',
+    });
+  }
+
+  const pumpLabel = opts?.notAtPump?.get(entry.id);
+  if (pumpLabel) {
+    pushReason(reasons, categories, {
+      code: 'car_not_at_pump',
+      label: pumpLabel,
+      category: 'Integrity',
       severity: 'warning',
     });
   }
@@ -277,6 +289,7 @@ export function buildFuelFlagDeskRows(
     weekLocked: boolean;
     outlierEntryIds?: ReadonlySet<string>;
     dispositions?: FuelFlagDispositionMap;
+    notAtPump?: ReadonlyMap<string, string>;
     plateByVehicleId?: Map<string, string>;
     driverNameById?: Map<string, string>;
   },
@@ -288,6 +301,7 @@ export function buildFuelFlagDeskRows(
     const classification = classifyFuelFillFlags(entry, {
       outlierEntryIds: opts.outlierEntryIds,
       dispositions: opts.dispositions,
+      notAtPump: opts.notAtPump,
     });
     if (!classification.isFlagged) continue;
     const plate = entry.vehicleId

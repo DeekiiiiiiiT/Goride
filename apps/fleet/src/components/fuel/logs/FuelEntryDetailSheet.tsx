@@ -42,6 +42,8 @@ export type FuelEntryDetailSheetProps = {
   canEdit?: boolean;
   onEdit?: (entry: FuelEntry) => void;
   onResolveSplitCash?: (entry: FuelEntry) => void;
+  /** "Was it at the pump?" Tracker section, under "Where" (only for a car with a tracker). */
+  trackerSlot?: React.ReactNode;
 };
 
 function Row({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
@@ -98,6 +100,7 @@ export function FuelEntryDetailSheet({
   canEdit = false,
   onEdit,
   onResolveSplitCash,
+  trackerSlot,
 }: FuelEntryDetailSheetProps) {
   if (!entry) return null;
 
@@ -304,6 +307,8 @@ export function FuelEntryDetailSheet({
             </Row>
             {address ? <Row label="Address">{address}</Row> : null}
           </Section>
+
+          {trackerSlot}
 
           <Section icon="speed" title="Odometer">
             <Row label="Odometer">{curOdo > 0 ? `${curOdo.toLocaleString('en-US')} km` : '—'}</Row>

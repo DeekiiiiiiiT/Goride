@@ -1,0 +1,154 @@
+ROAM FLEET ADMIN — TRACKERS — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- Use a fresh Stitch project (Fleet Admin has its own dark look).
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (Screens 1 and 2).
+- Then paste SCREEN 3, then SCREEN 4, then SCREEN 5, each on its own.
+- Never paste the section "FOR CLAUDE — DO NOT PASTE" at the bottom.
+
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet Admin - Trackers (Desktop Web App, for Roam staff only):
+
+Design a "Trackers" page inside Roam Fleet Admin, the staff portal Roam uses to look after every fleet company. Each car can carry one GPS tracker: a small hardware box plugged into the car, or a phone app. On this page Roam staff see every tracker in every company in one list, see at a glance which ones are working, and add a new tracker, move one to another car, or take one off a car. The person using it is Roam support staff, not an engineer: every word is plain, nothing is a code except the tracker ID itself. The design must feel modern, calm and effortless, with generous spacing, soft depth, large clear type and clear buttons. Every screen is tall enough to show everything, with no inner scrolling. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY:
+- Keep the existing Roam Fleet Admin frame (do not redesign it):
+  - DARK portal, full height. Left menu 224px wide on #020617 with a 1px #1e293b right border.
+  - Menu top: "Roam Fleet Admin" in white, 14px semibold.
+  - Menu items, each a row with a small line icon and the label, 14px: Dashboard, Fleet customers, Station analytics, Fuel cost, Evidence, Gas cards, Customer books, Combined ledger, Team, Settings, Storage, Parts desk, Week calculator, Toll platforms, Trackers (NEW, active: background #1e293b, white text, small satellite-signal icon).
+  - Main area #020617, content max ~1280px with 32px padding.
+- Theme: dark only (the portal is always dark).
+  - Background #020617; cards #0f172a with a 1px #1e293b border and 16px corners; raised overlays #0f172a with a soft shadow (0 20px 50px rgba(0,0,0,0.5)).
+  - Text #f1f5f9; muted text #94a3b8; faint lines #1e293b.
+  - Primary buttons: white #f8fafc with near-black #020617 text.
+  - Secondary buttons: transparent with a visible 1px #334155 border and #e2e8f0 text.
+  - Danger button (only in the "Take off" dialog): #b91c1c with white text.
+- State chips (fully rounded pills, 12px medium text, a small dot before the word):
+  - Online: #34d399 on #064e3b
+  - Last seen: #fbbf24 on #451a03
+  - Offline: #f87171 on #450a0a
+  - Never sent anything: #cbd5e1 on #1e293b
+  - Not on a car: #a5b4fc on #1e1b4b
+  - Not connected: #a1a1aa on #27272a
+- Shapes: cards 16px corners, buttons 12px, chips fully rounded. All buttons at least 44px tall.
+- Typography: Inter. Page title 28px bold, card title 18px semibold, body 15px, helper text 13px. Tracker IDs and times use tabular figures.
+- Car plates are always in a small rounded box (#1e293b background, #e2e8f0 text): "5404LK", followed by the car in plain words "Toyota C-HR 2019".
+- Times in plain words: "2 min ago", "3 h ago", "Thu 3 Dec · 8:40 AM". Never coordinates, never "device", "IMEI number field", "protocol", "ping", "telemetry" or "GPS fix".
+- Buttons always look like buttons. Never underlined text links, never icon-only buttons without a label. Overlays open inside the app, never in a new browser window.
+- The pieces used across these screens (draw them the same way every time):
+  - Tracker row: tracker ID in 15px tabular white, its name in muted 13px under it; the type in muted text ("Hardware tracker" or "Phone app"); the company in plain text; the plate box and car; the state chip; the last report time; the row's buttons on the right.
+  - Overlay: a centred card 560px wide, title 20px semibold, a close "×" button with the word "Close" next to it, fields stacked with 14px labels above 48px inputs, buttons at the bottom right (secondary "Cancel", primary action).
+- No gradients, glassmorphism or 3D. No AI badges, no sparkles.
+- Sample data:
+  - Companies: "Deeki T Fleet" and "Kingston Rides Ltd".
+  - Trackers:
+    - 864636060398211 · "7731KX box" · Hardware tracker · Kingston Rides Ltd · 7731KX Nissan Note 2017 · Offline · Thu 3 Dec · 8:40 AM
+    - 352093081234567 · "2210LM box" · Hardware tracker · Kingston Rides Ltd · 2210LM Toyota Axio 2016 · Not connected · —
+    - 864636060455102 · "Spare box 1" · Hardware tracker · Not on a car · Online · 1 min ago
+    - 864636060412875 · "5179KZ box" · Hardware tracker · Deeki T Fleet · 5179KZ Toyota Roomy 2019 · Last seen · 3 h ago
+    - 60918244 · "Test phone" · Phone app · Deeki T Fleet · 5404LK Toyota C-HR 2019 · Online · 2 min ago
+  - Counts: Online 2 · Last seen 1 · Offline 1 · Not on a car 1.
+  - Today: Sun 6 Dec 2026.
+
+
+DESIGN PRINCIPLES:
+- Problems first: Offline, Not on a car and Not connected rows come before the working ones.
+- The state chip answers "is it working?" at a glance; the last report time is the proof.
+- Every action is a labelled button on the row; nothing hides in a "…" menu.
+- Nothing is ever deleted: taking a tracker off a car keeps the car's past trips.
+
+
+SCREEN 1 — Trackers page:
+- The Fleet Admin frame with "Trackers" active in the left menu.
+- Page header row: title "Trackers" with a muted line under it "Every tracker in every company." On the right, a primary button "+ Add tracker".
+- A row of four equal tiles (cards), each with a big number and a label, and a thin coloured bar on the left matching its chip colour:
+  - "2" Online (emerald) · "1" Last seen (amber) · "1" Offline (red) · "1" Not on a car (indigo).
+  - The tiles look clickable (they filter the list).
+- One card holding the list:
+  - Top of the card: a search box "Search tracker ID, plate or company" (48px, with a search icon) on the left, and filter chips on the right: "All" (selected, white with dark text), "Online", "Last seen", "Offline", "Not on a car" (unselected: transparent with a #334155 border).
+  - Column labels in muted 13px: Tracker · Type · Company · Car · State · Last report · (actions).
+  - The five sample trackers in this order: 7731KX (Offline), 2210LM (Not connected), Spare box 1 (Not on a car), 5179KZ (Last seen), Test phone (Online).
+  - Row buttons (secondary, on the right):
+    - On a car: "Move to another car" and "Take off car".
+    - Not on a car: one button "Put on a car".
+    - Not connected: one button "Connect", plus "Take off car".
+  - Rows are 72px tall with faint #1e293b lines between them.
+- A muted line under the card: "Trackers send to track.roamfleet.co. A tracker shows Online when it reported in the last 10 minutes."
+
+
+SCREEN 2 — "Add tracker" overlay:
+- Background: the Trackers page from Screen 1, dimmed behind a dark scrim.
+- Centred overlay card, title "Add tracker", "Close" button top right.
+- Fields, top to bottom:
+  - "Tracker ID": input with "864636060455102" typed in, helper under it "The 15-digit number printed on the tracker, or the ID shown in the phone app."
+  - "Type": two large selectable cards side by side: "Hardware tracker" (selected, white 2px border, small chip icon) and "Phone app" (small phone icon).
+  - "Name (optional)": input with placeholder "Uses the plate if left empty".
+  - "Company": a select showing "Kingston Rides Ltd".
+  - "Car": a select showing "7731KX · Nissan Note 2017", helper "Only cars without a tracker are listed."
+- A soft help box (#020617 background, #1e293b border, 12px corners) with a small info icon, titled "Set this inside the tracker":
+  - "Server: track.roamfleet.co"
+  - "Port: 5027 (hardware tracker) or 5055 (phone app)"
+- Bottom right: secondary "Cancel", primary "Add tracker".
+
+END OF FIRST PASTE
+
+
+
+SCREEN 3 — "Move to another car" overlay:
+Same Roam Fleet Admin dark frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Trackers list page ("Trackers" title, four count tiles, the tracker list), dimmed behind a dark scrim.
+- Centred overlay card 560px wide, title "Move tracker", "Close" button top right.
+- A read-only summary box at the top: tracker ID "864636060412875" (15px tabular white), muted "Hardware tracker · 5179KZ box", and a line "Now on" with the plate box "5179KZ" and "Toyota Roomy 2019 · Deeki T Fleet", plus an amber "Last seen" chip (#fbbf24 on #451a03) and muted "3 h ago".
+- Fields:
+  - "Company": a select showing "Deeki T Fleet".
+  - "New car": a select showing "1505LM · Honda Fit 2018", helper "Only cars without a tracker are listed."
+- A muted note: "5179KZ keeps its past trips and pump checks. New trips go to 1505LM from now on."
+- Bottom right: secondary "Cancel", primary "Move tracker".
+
+
+SCREEN 4 — "Take tracker off this car?" dialog:
+Same Roam Fleet Admin dark frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Trackers list page ("Trackers" title, four count tiles, the tracker list), dimmed behind a dark scrim.
+- A smaller centred dialog card 480px wide:
+  - Title "Take tracker off this car?"
+  - Body: "Tracker 60918244 (Test phone) comes off 5404LK Toyota C-HR 2019. The car keeps its past trips and pump checks. The tracker stays in the list as Not on a car."
+  - Bottom right: secondary "Keep it on", red danger button "Take off car".
+
+
+SCREEN 5 — Loading, empty, error and "can't reach" states (one board):
+Same Roam Fleet Admin dark frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Draw the Trackers page header ("Trackers", muted "Every tracker in every company.", primary "+ Add tracker") once at the top, then four list cards stacked, each with a small muted caption above it:
+  1. Caption "Loading": the list card with three grey shimmer rows and the words "Loading trackers…".
+  2. Caption "No trackers yet": the list card empty, a small satellite-signal icon, "No trackers yet.", muted "Add the first one and it shows here as soon as it reports.", and a primary "+ Add tracker" button.
+  3. Caption "Error": the list card with a soft red box (#450a0a background, #f87171 text) "Couldn't load trackers: The server isn't answering right now." and a secondary "Try again" button.
+  4. Caption "Tracking server down": a soft amber banner across the top of the list (#451a03 background, #fbbf24 text) "Can't reach the tracking server. Showing the cars Roam knows about; Add and Move are off until it answers." Under it two rows (5404LK Test phone, 5179KZ 5179KZ box) whose state chip reads "Can't reach" in grey (#a1a1aa on #27272a), last report "—", and the "Move to another car" buttons drawn disabled (40% opacity). The "+ Add tracker" button in the header is also drawn disabled.
+
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+ADDITIONAL UI COMPONENTS
+- TrackersPage (apps/fleet/src/admin/trackers/TrackersPage.tsx): count tiles (click = filter), search, filter chips, list sorted problems first (Offline, Never sent anything, Not on a car, Not connected, then the rest by plate).
+- TrackerFormDialog (Add / Move / Put on a car): one component, mode prop; Car select = GET /fleet-admin/trackers/free-vehicles?org=.
+- TakeOffDialog: in-app confirm (useAdminConfirm or Dialog), never window.confirm.
+- StateChip: Online / Last seen / Offline / Never sent anything / Not on a car / Not connected / Can't reach.
+
+INTERACTIONS
+- Load: GET /fleet-admin/trackers → {rows, counts, trackingServerUp}.
+- Add: POST /fleet-admin/trackers {trackerId, name, kind, vehicleId} → create on tracking server (roam-manager) → link to roam-reader → telematics_admin_set_tracker.
+- Move: POST /fleet-admin/trackers/:id/move {vehicleId}. Take off: POST /fleet-admin/trackers/:id/take-off. Connect: POST /fleet-admin/trackers/:id/connect.
+- Errors shown in the overlay: TRACKER_IN_USE ("already on 5179KZ (Deeki T Fleet)"), TRACKER_ID_INVALID, 503 tracking server.
+- trackingServerUp=false: Add/Move/Connect disabled, chips "Can't reach".
+
+Spec screens / Area
+| Screen | Area |
+|---|---|
+| 1 Trackers page | TrackersPage list, tiles, search, filters |
+| 2 Add tracker | TrackerFormDialog mode=add |
+| 3 Move tracker | TrackerFormDialog mode=move (also Put on a car) |
+| 4 Take off | confirm dialog |
+| 5 States | loading / empty / error / tracking server down |

@@ -68,6 +68,7 @@ import type {
 import { catalogOptionsFromScheduleRows, scheduleRowsWithPackages } from "../../utils/maintenanceCatalogOptions";
 import { VehicleDetailCatalogGate } from './detail/VehicleDetailCatalogGate';
 import { VehicleDetailHeader } from './detail/VehicleDetailHeader';
+import { VehicleWhereIsItNow } from './tracking/VehicleWhereIsItNow';
 import { AddVehicleFlow } from './add-vehicle/AddVehicleFlow';
 import { VehicleDetailPerformanceTab } from './detail/VehicleDetailPerformanceTab';
 import { VehicleDetailOdometerTab } from './detail/VehicleDetailOdometerTab';
@@ -199,6 +200,8 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
   // Drawer state for the read-only pending-requests queue. Triggered from
   // both the parked banner and the "review in progress" banner.
   const [pendingDrawerOpen, setPendingDrawerOpen] = useState(false);
+  // Roam Tracking: "Add a tracker" on the Where-is-it-now card opens the Profile tab.
+  const [detailTab, setDetailTab] = useState('performance');
   const [unassignOpen, setUnassignOpen] = useState(false);
 
   const [alignModalOpen, setAlignModalOpen] = useState(false);
@@ -1089,22 +1092,10 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
         onUpdate={onUpdate}
       />
 
-      <div
-        className="rounded-xl border border-outline-variant/30 bg-surface-container-low p-4 opacity-70 pointer-events-none select-none mb-4"
-        aria-disabled
-      >
-        <div className="flex items-center gap-3">
-          <span className="material-symbols-outlined text-stitch-secondary text-[22px]">sensors</span>
-          <div>
-            <p className="font-semibold text-sm text-on-surface">Live vehicle health</p>
-            <p className="text-xs text-stitch-secondary">Coming soon · Telematics</p>
-          </div>
-        </div>
-      </div>
-
-      <Tabs defaultValue="performance" className="w-full">
+      <Tabs value={detailTab} onValueChange={setDetailTab} className="w-full">
           <TabsList>
               <TabsTrigger value="performance">Performance</TabsTrigger>
+              <TabsTrigger value="where-now">Tracking</TabsTrigger>
               <TabsTrigger value="expenses">Vehicle Expenses</TabsTrigger>
               <TabsTrigger value="odometer">Odometer</TabsTrigger>
               <TabsTrigger value="km-tracking">Km Tracking</TabsTrigger>
@@ -1112,6 +1103,16 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
           </TabsList>
 
           <VehicleDetailPerformanceTab analytics={analytics} />
+
+          <TabsContent value="where-now" className="mt-6">
+            <VehicleWhereIsItNow
+              vehicle={vehicle}
+              onAddTracker={() => {
+                setDetailTab('profile');
+                window.setTimeout(() => document.getElementById('vehicle-gps-tracker-row')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+              }}
+            />
+          </TabsContent>
 
           <TabsContent value="expenses" className="space-y-6 mt-6">
               <FixedExpensesManager

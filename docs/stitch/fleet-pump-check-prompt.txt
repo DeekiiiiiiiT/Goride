@@ -1,0 +1,116 @@
+ROAM FLEET — WAS IT AT THE PUMP? (TRACKER CHECK ON FUEL FILLS) — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- Use the same Stitch project as "Where is it now" (same look), or a fresh one with a modern, friendly look.
+- First paste: everything from "FIRST PASTE" down to the end of SCREEN 2.
+- Then paste SCREEN 3, then SCREEN 4, each on its own.
+- Never paste the section "FOR CLAUDE — DO NOT PASTE" at the bottom.
+
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet - Was it at the pump? (Desktop Web App, for the fleet owner and fleet manager):
+
+Design a tracker check on fuel fills inside Roam Fleet. Each car with a GPS tracker reports where it drives. For every fuel fill on such a car, Roam checks whether the car itself was at the gas station when the fill happened, and shows the answer in one plain chip: "At the pump" or "Car not at the pump". The owner uses it to catch fuel bought for the wrong car or not bought at all. The person using this is a busy fleet owner, not a technician: every word is plain, nothing is a code. The design must feel modern, calm and effortless, with generous spacing, soft shadows, large clear type and friendly maps. Every screen is tall enough to show everything, with no inner scrolling. Draw only the screens asked for in this message.
+
+IMPORTANT — ADD, DON'T REDESIGN:
+- These screens add new pieces to pages that already exist. Draw the existing page parts plainly and unchanged (title, week picker, tab row, existing cards), and spend the design effort only on the NEW pieces named in each screen.
+- Do not add summary cards, stats or charts that are not asked for.
+
+
+BRAND IDENTITY:
+- Keep the existing Roam Fleet app frame exactly as it is today (do not redesign it):
+  - White top nav row with the black "Roam Fleet" app tile, then: Dashboard, Fleet Operations, Driver Operations, Money (active, underlined), Vehicle Operations, Delivery Operations, Analytics, Reports, Business Finance, and a round avatar.
+  - Dark navy sub-bar (#020817) with "Switch vehicle or search hub..." on the left and "01:42:10 PM EST · America/Jamaica" on the right.
+  - Page wash Slate 50, centred content (max ~1400px).
+- Theme: modern and friendly. Not a dashboard full of numbers, not a control room.
+- LIGHT MODE (default):
+  - Primary: near-black #030213 — primary buttons, the active tab
+  - Page wash: #f8fafc; cards: #FFFFFF with a soft shadow (0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(15,23,42,0.06)) and 16px corners
+  - Text: #0a0a0a; muted text: #717182
+  - At the pump: emerald #059669 on #d1fae5
+  - Car not at the pump: red #b91c1c on #fee2e2
+  - No tracker data: slate #475569 on #f1f5f9
+  - Can't check: grey #717182 on #f4f4f5
+- DARK MODE:
+  - Page #1c1c1e, cards #2a2a2d, text #fafafa, muted #a1a1aa, primary buttons white with near-black text
+  - Emerald #34d399 on #064e3b; red #f87171 on #450a0a; slate #cbd5e1 on #27272a; grey #a1a1aa on #27272a
+  - Maps use a dark street style in dark mode.
+- Shapes: cards 16px corners, buttons 12px, chips fully rounded. All buttons at least 44px tall.
+- Typography: Inter. Page title 28px bold, card title 18px semibold, body 15px, helper text 13px. Money and distances use tabular figures: "$6,000.00", "2.4 km".
+- Car plates are always in a small grey rounded box: "5404LK", followed by the car in plain words "Toyota C-HR 2019".
+- Times and places in plain words: "Car was there 4:12–4:21 PM", "Car was 2.4 km away at 4:15 PM". Never coordinates, never tracker codes, never "GPS fix", "geofence", "telemetry" or "ping".
+- Buttons always look like buttons:
+  - Primary = solid near-black with white text.
+  - Secondary = white with a visible #cbd5e1 border and dark text.
+  - Never underlined text links, never icon-only buttons without a label. Overlays open inside the app, never in a new browser window.
+- The pieces used across these screens (draw them the same way every time):
+  - Pump chip: a rounded pill with a small icon and words — "⛽ At the pump" (emerald), "⚠ Car not at the pump" (red), "No tracker data" (slate), "Can't check" (grey).
+  - Pump sentence: one muted line next to or under the chip that explains it — "Car was there 4:12–4:21 PM" or "Car was 2.4 km away at 4:15 PM" or "The tracker sent nothing between 3:30 and 5:00 PM" or "Can't check: station location unknown".
+  - "See on map" button: secondary, with a small map icon.
+- No gradients, glassmorphism or 3D. No AI badges, no sparkles.
+- Sample data (REAL):
+  - Week: Mon 30 Nov – Sun 6 Dec 2026.
+  - Cars with trackers: 5404LK Toyota C-HR 2019 (driver Deeki T), 5179KZ Toyota Roomy 2019 (driver Kenny Rattray).
+  - Car without a tracker: 1505LM Honda Fit 2018.
+  - Fills on tracked cars this week:
+    - Sat 5 Dec, 4:15 PM · 5179KZ · RUBIS Old Harbour Road · $6,000.00 · Car not at the pump — car was 2.4 km away at 4:15 PM
+    - Thu 3 Dec, 7:57 AM · 5404LK · FESCO Beechwood · $5,500.00 · At the pump — car was there 7:52–8:03 AM
+    - Wed 2 Dec, 1:12 PM · 5179KZ · FESCO Spanish Town Road · $4,000.00 · At the pump — car was there 1:08–1:16 PM
+    - Tue 1 Dec · 5404LK · Jampet, Willowdene · $3,200.00 · No tracker data — the tracker sent nothing that day
+    - Mon 30 Nov, 9:06 AM · 5179KZ · Blaize Old Harbour Road · $2,500.00 · Can't check — station location unknown
+
+
+DESIGN PRINCIPLES:
+- The chip answers the question at a glance: green = fine, red = look at this. The red rows come first.
+- The sentence says the one fact behind the chip, in plain words, with a time and a distance.
+- The map is the proof: the station with a soft circle around it, and the car's path in that hour.
+- Nothing is blocked. A red chip is a flag to look at, never a stop.
+
+
+SCREEN 1 — Fuel Integrity, GPS km tab, with the new "Fills this week" card (light mode):
+- The existing Fuel Integrity page, drawn plainly as it is: title "Fuel Integrity", the week picker "Mon 30 Nov – Sun 6 Dec 2026", the tab row "Fill flags · Stop to stop · GPS km" with "GPS km" active, and the existing "GPS km this week" card (a simple table: car, GPS km, odometer km, difference). Keep it short.
+- NEW, under it, full width: a card "Fills this week" with a small fuel-pump icon and a muted line "Checked against the tracker in each car."
+  - A clean list, one row per fill, using the five sample fills, red row first:
+    - Left: the date and time "Sat 5 Dec · 4:15 PM", then the plate box "5179KZ" and "Toyota Roomy", then the station "RUBIS Old Harbour Road".
+    - Middle: the amount "$6,000.00" right-aligned.
+    - Right: the pump chip, the pump sentence under it, and a secondary "See on map" button.
+  - The red row has a very soft red left edge (4px #fecaca); other rows have none.
+  - The "Can't check" and "No tracker data" rows have no "See on map" button.
+  - Under the list, one muted line: "Only cars with a tracker are listed. 1 car has no tracker."
+
+SCREEN 2 — Pump check map overlay (light mode):
+- An in-app overlay over a dimmed Fuel Integrity page, about 960px wide, 16px corners.
+- Header: the plate box "5179KZ", "Toyota Roomy 2019", the chip "⚠ Car not at the pump", and on the right a secondary "Close" button with an ✕.
+- Second line under the header, muted: "RUBIS Old Harbour Road · Sat 5 Dec · 4:15 PM · $6,000.00".
+- Map, about 480px tall, a real street map of Old Harbour Road, Saint Catherine, Jamaica:
+  - The station: a near-black fuel-pump pin with the label "RUBIS", inside a soft emerald circle (the 150 m zone).
+  - The car's path from 3:30 to 5:00 PM: a smooth near-black line with small dots, about 2.4 km to the east of the station, never entering the circle.
+  - The closest point marked with a larger dot and a small white label "4:15 PM · 2.4 km away".
+- Footer on a #f8fafc panel, three small tiles: "Fill logged" "4:15 PM" · "Closest the car came" "2.4 km" · "Checked" "3:30–5:00 PM".
+- Under the tiles, one muted line: "Location comes from the tracker in this vehicle."
+
+SCREEN 3 — Fuel log, one fill opened, with the new Tracker line (light mode):
+- The existing Fuel log page under Money › Fuel, drawn plainly as it is: a table of fills (date, car, driver, station, amount, litres). One row, "Thu 3 Dec · 5404LK Toyota C-HR · Deeki T · FESCO Beechwood · $5,500.00", is opened, showing its existing detail block with the receipt, odometer and location sections.
+- NEW, inside the opened row, under the existing location section: a "Tracker" section with a small location-pin icon:
+  - The chip "⛽ At the pump" and the sentence "Car was there 7:52–8:03 AM".
+  - A secondary "See on map" button.
+- Show a second, closed row for 5179KZ on Sat 5 Dec whose amount cell has a small red chip "Car not at the pump" next to it.
+- Show a third, closed row for 1505LM Honda Fit with no chip at all (no tracker).
+
+SCREEN 4 — The other states, side by side (light mode):
+- A neat board of four small cards, each showing just the "Tracker" section from SCREEN 3 in one state:
+  1. "⛽ At the pump" · "Car was there 7:52–8:03 AM" · "See on map"
+  2. "⚠ Car not at the pump" · "Car was 2.4 km away at 4:15 PM" · "See on map"
+  3. "No tracker data" · "The tracker sent nothing between 3:30 and 5:00 PM"
+  4. "Can't check" · "Station location unknown"
+- One more small card: the loading line "Checking the tracker…" with a soft spinner.
+- One more small card: the error "The tracking server isn't answering right now." with a secondary "Try again" button.
+
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+- Plan: docs/roam-tracking-pump-check-plan.md (Rev 1).
+- Fill flags tab: a "Car not at the pump" fill also shows there with the reason "Car not at the pump: 2.4 km away" using the tab's existing row style. No Stitch screen needed; it reuses the existing row.
+- Lesson from "Where is it now": place each new piece exactly where the plan says. If a Stitch screen puts it elsewhere, Round 2 decides.

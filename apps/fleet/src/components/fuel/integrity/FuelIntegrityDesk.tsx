@@ -3,6 +3,7 @@
  * GPS km tab (Roam Tracking) shows only when at least one vehicle has a GPS tracker.
  */
 import { useEffect } from 'react';
+import { CalendarDays, ChevronDown } from 'lucide-react';
 import { Button } from '../../ui/button';
 import {
   FuelFlagsDesk,
@@ -22,7 +23,7 @@ export type { FuelFlagsPeriodOption };
 
 const BASE_TABS: [FuelIntegritySubtab, string][] = [
   ['fill-flags', 'Fill flags'],
-  ['stop-to-stop', 'Stop-to-stop'],
+  ['stop-to-stop', 'Stop to stop'],
 ];
 
 export type FuelIntegrityDeskProps = {
@@ -55,7 +56,73 @@ export type FuelIntegrityDeskProps = {
   preferredVehicleId?: string | null;
   tripsLoading?: boolean;
   onRefreshStopToStop?: () => void;
+  /** True when the page header shows the week picker on wider screens (Fuel Management); then it shows here on phones only. */
+  weekPickerMobileOnly?: boolean;
 };
+
+/** "Mon 30 Nov – Sun 6 Dec 2026" for a Monday–Sunday week. */
+export function fuelWeekLabel(weekStart: string, weekEnd: string): string {
+  const fmt = (ymd: string, year: boolean) =>
+    new Date(`${ymd}T12:00:00Z`).toLocaleDateString('en-GB', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      ...(year ? { year: 'numeric' } : {}),
+      timeZone: 'UTC',
+    });
+  return `${fmt(weekStart, false)} – ${fmt(weekEnd, true)}`.replace(/,/g, '');
+}
+
+/** The week picker (secondary button look with a calendar icon) and Reconcile this week. */
+export function FuelIntegrityWeekActions({
+  periods,
+  selectedWeekStart,
+  onSelectWeekStart,
+  onReconcileWeek,
+}: {
+  periods: FuelFlagsPeriodOption[];
+  selectedWeekStart: string | null;
+  onSelectWeekStart: (weekStart: string) => void;
+  onReconcileWeek?: (weekStart: string) => void;
+}) {
+  const selected = periods.find((p) => p.weekStart === selectedWeekStart) || null;
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {selectedWeekStart && onReconcileWeek ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11 rounded-xl border-[#cbd5e1] px-4 text-sm font-semibold"
+          onClick={() => onReconcileWeek(selectedWeekStart)}
+        >
+          Reconcile this week →
+        </Button>
+      ) : null}
+      <label className="relative inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#cbd5e1] bg-white px-4 text-sm font-semibold text-[#0a0a0a] hover:bg-[#f8fafc] dark:border-zinc-700 dark:bg-[#2a2a2d] dark:text-zinc-50">
+        <CalendarDays aria-hidden className="h-4 w-4" />
+        <span>{selected ? fuelWeekLabel(selected.weekStart, selected.weekEnd) : 'No periods'}</span>
+        {selected?.locked ? (
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">Locked</span>
+        ) : null}
+        <ChevronDown aria-hidden className="h-4 w-4" />
+        <select
+          aria-label="Period"
+          className="absolute inset-0 cursor-pointer opacity-0"
+          value={selectedWeekStart || ''}
+          onChange={(e) => onSelectWeekStart(e.target.value)}
+        >
+          {periods.length === 0 && <option value="">No periods</option>}
+          {periods.map((p) => (
+            <option key={p.weekStart} value={p.weekStart}>
+              {fuelWeekLabel(p.weekStart, p.weekEnd)}
+              {p.locked ? ' · Locked' : ' · Open'}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
 
 export function FuelIntegrityDesk({
   periods,
@@ -81,6 +148,7 @@ export function FuelIntegrityDesk({
   preferredVehicleId = null,
   tripsLoading = false,
   onRefreshStopToStop,
+  weekPickerMobileOnly = false,
 }: FuelIntegrityDeskProps) {
   const selected = periods.find((p) => p.weekStart === selectedWeekStart) || null;
 
@@ -97,53 +165,37 @@ export function FuelIntegrityDesk({
     subtab === 'stop-to-stop' ? 'stop-to-stop' : subtab === 'telematics' && hasTrackers ? 'telematics' : 'fill-flags';
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-xs font-medium text-slate-600">
-          Period
-          <select
-            className="min-h-11 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900"
-            value={selectedWeekStart || ''}
-            onChange={(e) => onSelectWeekStart(e.target.value)}
-          >
-            {periods.length === 0 && <option value="">No periods</option>}
-            {periods.map((p) => (
-              <option key={p.weekStart} value={p.weekStart}>
-                {p.label}
-                {p.locked ? ' · Locked' : ' · Open'}
-              </option>
-            ))}
-          </select>
-        </label>
-        {selectedWeekStart && onReconcileWeek && (
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            onClick={() => onReconcileWeek(selectedWeekStart)}
-          >
-            Reconcile this week →
-          </Button>
-        )}
-        <div className="flex flex-wrap gap-1.5">
-          {visibleTabs.map(([id, label]) => (
-            <Button
+    <div className="space-y-6">
+      <div className={`flex flex-wrap items-center justify-end gap-3 ${weekPickerMobileOnly ? "md:hidden" : ""}`}>
+          <FuelIntegrityWeekActions
+            periods={periods}
+            selectedWeekStart={selectedWeekStart}
+            onSelectWeekStart={onSelectWeekStart}
+            onReconcileWeek={onReconcileWeek}
+          />
+      </div>
+
+      {/* Stitch fuel_integrity_fills_this_week_gps_km: underlined tab row. */}
+      <div role="tablist" className="flex items-end gap-6 border-b border-[#c9c5cd]/40">
+        {visibleTabs.map(([id, label]) => {
+          const active = activeSubtab === id;
+          return (
+            <button
               key={id}
               type="button"
-              size="sm"
-              variant={activeSubtab === id ? 'default' : 'outline'}
-              className={`min-h-9 ${
-                activeSubtab === id ? 'bg-[#3525cd] text-white hover:bg-[#2a1ea4]' : ''
+              role="tab"
+              aria-selected={active}
+              className={`-mb-px min-h-11 border-b-2 pb-3 pt-2 text-[15px] font-medium transition-colors ${
+                active
+                  ? 'border-[#030213] text-[#030213] dark:border-zinc-50 dark:text-zinc-50'
+                  : 'border-transparent text-[#47464c] hover:text-[#1a1a28] dark:text-zinc-400'
               }`}
               onClick={() => onSubtabChange(id)}
             >
               {label}
-            </Button>
-          ))}
-        </div>
-        {selected?.locked ? (
-          <p className="w-full text-xs font-medium text-slate-500 sm:w-auto">Week locked</p>
-        ) : null}
+            </button>
+          );
+        })}
       </div>
 
       {activeSubtab === 'telematics' ? (
