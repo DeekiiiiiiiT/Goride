@@ -7,9 +7,10 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useModelShelf } from "./ManualModelPage";
 import type { ModelRef } from "./ManualsTab";
-import { docKindLabel, getManualHealth, marketLabel, rereadPages, stopManual, type BookHealthAnswer, type ManualPage } from "./manualsApi";
+import { docKindLabel, getBookTables, getManualHealth, marketLabel, rereadPages, stopManual, type BookHealthAnswer, type BookTablesAnswer, type ManualPage } from "./manualsApi";
 import { dateText } from "./manualsUi";
 import { ManualProblemsCard } from "./ManualProblems";
+import { ManualTablesToDecideCard } from "./ManualTablesToDecideCard";
 import { SPEC_GROUPS, pageListText, pageReadLine } from "./specsFormat";
 import { setAsideCounts } from "./setAsideText";
 import { dayText, docYear, periodLabel, retryLines, sectionLabel } from "./library/libraryModel";
@@ -41,6 +42,8 @@ type Props = {
   onOpenCheck: (manualId: string) => void;
   onUpload: (platformId: string, modelName: string) => void;
   onChanged: () => void;
+  /** B4: "Decide →" on one of the book's unclear tables opens "Choose the right figure". */
+  onOpenTable?: (manualId: string, tableId: string, bookTitle: string) => void;
 };
 
 const TILE: Record<string, { box: string; icon: string; cls: string; word: string }> = {
@@ -118,7 +121,7 @@ export function maybeMissedPages(pages: ManualPage[]): ManualPage[] {
   );
 }
 
-export function ManualDocumentPage({ token, model, docKey, canEdit, canApprove, refreshKey, onBack, onOpenCheck, onUpload, onChanged }: Props) {
+export function ManualDocumentPage({ token, model, docKey, canEdit, canApprove, refreshKey, onBack, onOpenCheck, onUpload, onChanged, onOpenTable }: Props) {
   const { details, error, loaded, lib, load } = useModelShelf(token, model, refreshKey);
   const [copyIx, setCopyIx] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -154,6 +157,29 @@ export function ManualDocumentPage({ token, model, docKey, canEdit, canApprove, 
       live = false;
     };
   }, [token, copyId, problemsAsked]);
+
+  // B4: the book's unclear tables (one decision each). Read with the problems; a failure is one quiet line.
+  const [tables, setTables] = useState<BookTablesAnswer | null>(null);
+  const [tablesError, setTablesError] = useState("");
+  const ownersBook = doc?.docType === "owners_manual";
+  const tablesWanted = Boolean(onOpenTable);
+  useEffect(() => {
+    if (!copyId || !ownersBook || !tablesWanted) return;
+    let live = true;
+    setTablesError("");
+    getBookTables(token, copyId)
+      .then((answer) => {
+        if (live) setTables(answer);
+      })
+      .catch((e: unknown) => {
+        if (!live) return;
+        setTables(null);
+        setTablesError(e instanceof Error ? e.message : "not read");
+      });
+    return () => {
+      live = false;
+    };
+  }, [token, copyId, ownersBook, tablesWanted, refreshKey]);
 
   if (!doc) {
     return (
@@ -418,6 +444,15 @@ export function ManualDocumentPage({ token, model, docKey, canEdit, canApprove, 
               </div>
             ) : null}
           </section>
+
+          {onOpenTable ? (
+            <ManualTablesToDecideCard
+              answer={tables}
+              error={tablesError}
+              onDecide={(tableId) => onOpenTable(copy.manual.id, tableId, doc.title)}
+              onSeeThem={() => onOpenCheck(copy.manual.id)}
+            />
+          ) : null}
 
           <ManualProblemsCard
             loading={problemsLoading}

@@ -1269,6 +1269,65 @@ export function rejectSpec(token: string, specId: string, reason: string, kind: 
   return call(token, `/maintenance-manual-spec-rows/${specId}/reject`, { method: "POST", body: JSON.stringify({ reason, kind }) });
 }
 
+// ---------------------------------------------------------------------------
+// B4: "Choose the right figure" — a book's unclear tables (server: maintenance_manual_tables.ts)
+// ---------------------------------------------------------------------------
+/** One car the book covers, as a chip: "Diesel · XZB40", "2011–2015". */
+export type TableCar = { id: string; name: string; years: string; fuel: string | null; drive: string | null; gearbox: string | null };
+
+/** One figure of a table. `condition_by_car`, `label_key` and `core` are the worker's clash-rule facts. */
+export type TableFigure = {
+  id: string;
+  page: number | null;
+  value_text: string;
+  words: string | null;
+  label_key: string;
+  core: string;
+  cars: string[];
+  condition_by_car: Record<string, string>;
+  /** The cars Roam ticked because the words name their fuel, drive, gearbox or model/engine code. */
+  suggested?: string[];
+  /** The phrases of the words Roam cannot check against the cars: what the person looks up. */
+  unchecked?: string[];
+};
+
+export type DecideTable = {
+  id: string;
+  kind: string;
+  key: string;
+  pages: number[];
+  clash: boolean;
+  figures: TableFigure[];
+  /** Figures of the same item the book already put on cars. */
+  held: TableFigure[];
+};
+
+export type BookTablesAnswer = { cars: TableCar[]; tables: DecideTable[]; on_cars: number; page_offset?: number };
+
+export type TableDecideAnswer = {
+  decision_id: string;
+  run_id: string;
+  figures: Array<{ row_id: string; cars: string[]; written: number; refused: Array<{ car_id: string; reason: string }> }>;
+  set_aside: number;
+  decided_at: string;
+};
+
+export function getBookTables(token: string, manualId: string): Promise<BookTablesAnswer> {
+  return call(token, `/maintenance-manuals/${encodeURIComponent(manualId)}/tables-to-decide`);
+}
+
+export function decideTable(
+  token: string,
+  manualId: string,
+  body: { table_id: string; choices: Array<{ figure_id: string; car_ids: string[] }>; set_aside: string[] },
+): Promise<TableDecideAnswer> {
+  return call(token, `/maintenance-manuals/${encodeURIComponent(manualId)}/tables/decide`, { method: "POST", body: JSON.stringify(body) });
+}
+
+export function undoTableDecision(token: string, decisionId: string): Promise<{ rows_returned?: number; values_restored?: number }> {
+  return call(token, `/maintenance-manuals/table-decisions/${encodeURIComponent(decisionId)}/undo`, { method: "POST", body: "{}" });
+}
+
 export type VehicleMakerSpecs = {
   tyres: Array<{ id: string; position: string; size: string; load_speed_index: string | null; wheel_size: string | null; pressure_kpa: number | null; is_optional: boolean; /** Step C (W-04): the book's own words for this figure. */ label: string | null; printed_page: number | null }>;
   /**

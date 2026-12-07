@@ -167,10 +167,12 @@ Deno.test("5b-4: a bulb row's lamp type and fuel narrow the cars it is placed on
   assertEquals(dieselTick.ids, ["diesel"]);
 });
 
-Deno.test("5b-4: a 'without' remark keeps waiting, and a part word alone proves no car", () => {
+Deno.test("5b-4 / Batch C3: a 'without' remark is the book's option; a part word alone proves no car", () => {
   const cars = [{ id: "a", label: "a", engineCode: "1ZZ-FE", market: "JP" }];
   const book = { engineCodes: ["1ZZ-FE"], market: "JP", marketGate: true };
-  for (const printed of ["Without steering heater", "Rear"]) {
+  const without = placeRow({ kind: "fluid", key: "coolant_capacity_l", appliesTo: "Without steering heater", value: { value: "6.1", unit: "L" } }, cars as never, book);
+  assertEquals(without.ids, ["a"]);
+  for (const printed of ["Rear"]) {
     const tick = placeRow({ kind: "fluid", key: "coolant_capacity_l", appliesTo: printed, value: { value: "6.1", unit: "L" } }, cars as never, book);
     assertEquals(tick.ids, [], printed);
     assert(tickNote(tick, printed), printed);

@@ -60,8 +60,8 @@ Deno.test("Step 5b item 4: an equipment word is an option on every car; only par
   // A remark left with nothing but a part / figure word still proves no car: that one keeps waiting.
   assertEquals(tickVersions("Rear", ROOMY, { engineCodes: [] }).ids, []);
   assertEquals(tickVersions("Rear", ROOMY, { engineCodes: [] }).ask, "remark");
-  // "Without the thing" says which cars lack it without saying which they are, so it waits as well.
-  assertEquals(tickVersions("without the electric parking brake", ROOMY, { engineCodes: [] }).ids, []);
+  // Batch C3: "without the thing" is the book's labelled option on every car it covers.
+  assertEquals(tickVersions("without the electric parking brake", ROOMY, { engineCodes: [] }).ids.length, ROOMY.length);
 });
 
 Deno.test("BU-ENG-21: the Probox CNG note goes on the CNG van only (NCP52V)", () => {
@@ -248,14 +248,15 @@ Deno.test("BU-ENG-38 (d): drain still places; total capacity and an option word 
   // option of the car. Step 5b item 3: an option word is an option on any key, so "with rear heater" and
   // "cold-weather specification" are kept as that option on every car instead of waiting; "without rear heater" is
   // the opposite figure and which cars lack it is not proved, so it still waits (rule 1: the car is unclear).
-  for (const note of ["total capacity", "without rear heater"]) {
+  for (const note of ["total capacity"]) {
     const t = place(note);
     assertEquals(t.ids, [], note);
     assertEquals(t.resolved, false, note);
     assertEquals(t.ask, "remark", note);
     assertEquals(tickNote(t, note) != null, true, note);
   }
-  for (const note of ["with rear heater", "cold-weather specification"]) {
+  // Batch C3: "without rear heater" is the book's labelled option on every car too.
+  for (const note of ["with rear heater", "cold-weather specification", "without rear heater"]) {
     const t = place(note);
     assertEquals(t.ids, plain, note);
     assertEquals(t.condition != null || tickNote(t, note) == null, true, note);
@@ -449,4 +450,27 @@ Deno.test("R8-05b: a page that names its grade's engine narrows the cars by engi
   assertEquals(alone.ids, []);
   assertEquals(alone.resolved, false);
   assertEquals((alone.note ?? "").includes("1496 cc"), true);
+});
+
+Deno.test("Batch C1: the book's own frame words on the cars place a frame figure on that frame only", async () => {
+  const { bookDetailNarrow, tickVersions: tick } = await import("./manual_placement.ts");
+  const base = { engineCode: "3GD-FTV", fuelType: "Diesel", fuelCategory: "Diesel", drivetrain: "2WD", transmission: "AT", market: "JP", yearFrom: 2025 };
+  const coaster = [
+    { id: "gdb100", label: "GDB100", ...base, bookDetails: ["bus", "short frame"] },
+    { id: "gdb110", label: "GDB110", ...base, bookDetails: ["bus", "long frame"] },
+    { id: "gdb120", label: "GDB120", ...base, bookDetails: ["bus", "super long frame"] },
+  ];
+  const book = { engineCodes: ["3GD-FTV"], market: "JP", marketGate: true };
+  assertEquals(tick("Short frame vehicle", coaster, book).ids, ["gdb100"]);
+  assertEquals(tick("Long frame vehicle", coaster, book).ids, ["gdb110"]);
+  // The longest phrase wins: "super long frame" is never read as "long frame".
+  assertEquals(tick("Super long frame", coaster, book).ids, ["gdb120"]);
+  assertEquals(bookDetailNarrow("super long frame", coaster).matched, ["super long frame"]);
+  // Words no car carries change nothing.
+  assertEquals(bookDetailNarrow("with rear heater", coaster).matched, []);
+  // "Long frame / super long frame": either frame (each car carries one of the two).
+  assertEquals(tick("Long frame / super long frame, preschool bus", coaster, book).ids.includes("gdb100"), false);
+  assertEquals(bookDetailNarrow("long frame super long frame preschool bus", coaster).cars.map((c) => c.id), ["gdb110", "gdb120"]);
+  // "bus" is on every car: it tells none apart.
+  assertEquals(bookDetailNarrow("bus", coaster).cars.length, 3);
 });

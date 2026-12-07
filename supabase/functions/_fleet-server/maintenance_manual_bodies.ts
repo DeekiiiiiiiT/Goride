@@ -15,7 +15,7 @@ import { versionsInYears } from "./maintenance_manual_specs_prompt.ts";
 
 /** The catalogue columns the body rule reads (a car is a PlaceCar plus the body it prints). */
 export const BODY_CAR_COLUMNS =
-  "id, platform_id, make, model, chassis_code, body_type, engine_code, engine_type, drivetrain, transmission, catalog_trim, full_model_code, market, fuel_type, fuel_category, powertrain, production_start_year, production_end_year, production_start_month, production_end_month";
+  "id, platform_id, make, model, chassis_code, body_type, engine_code, engine_type, drivetrain, transmission, catalog_trim, full_model_code, market, fuel_type, fuel_category, powertrain, production_start_year, production_end_year, production_start_month, production_end_month, book_details";
 
 export type CarBodyRow = {
   id: string;
@@ -87,6 +87,8 @@ export function specOfCarRow(row: Record<string, unknown>): PlaceCar {
     powertrain: text(row.powertrain) || null,
     modelCode: text(row.chassis_code) || null,
     platformId: text(row.platform_id) || null,
+    // Batch C: the words the book's own model-code table prints for this car ("bus", "short frame").
+    bookDetails: Array.isArray(row.book_details) ? (row.book_details as unknown[]).map(String) : null,
   };
 }
 

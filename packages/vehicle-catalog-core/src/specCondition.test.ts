@@ -239,9 +239,12 @@ describe("C4c-8 / C4c-9 / C4c-10: every word on the figure, and the car it belon
       .toEqual({ state: "option", condition: "rear_heater" });
   });
 
-  it("keeps two option words waiting instead of picking one", () => {
+  it("Batch C3: two option words are ONE option the page prints by name (never one picked, never a wait)", () => {
     expect(conditionOf("fluid", "coolant_capacity_l", "Cold climate specification, with rear heater"))
-      .toBe("?cold_climate+rear_heater");
+      .toBe("printed_option");
+    expect(conditionOf("fluid", "coolant_capacity_l", "A/T, cold climate specification, with rear heater"))
+      .toBe("gearbox_automatic+printed_option");
+    // A note Roam still cannot use keeps its "?" meaning.
     expect(conditionIsUnusable("?cold_climate+rear_heater")).toBe(true);
     expect(conditionOptionPart("?cold_climate+rear_heater")).toBeNull();
   });

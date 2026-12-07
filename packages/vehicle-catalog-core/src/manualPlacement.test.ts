@@ -153,13 +153,13 @@ describe("fail-closed", () => {
     const whole = tickVersions(null, CHR_ALL, CHR_BOOKS.turboJp2019).ids;
     const t = tickVersions("with the electric parking brake", CHR_ALL, CHR_BOOKS.turboJp2019);
     expect(t).toMatchObject({ ids: whole, resolved: true });
-    // A remark left with nothing but a part / figure word still proves no car, and "without" names which cars lack the
-    // thing without saying which they are: both keep waiting.
+    // A remark left with nothing but a part / figure word still proves no car. Batch C3: "without ..." is the book's own
+    // labelled option on every car the book covers - never a wait.
     const part = tickVersions("Rear", CHR_ALL, CHR_BOOKS.turboJp2019);
     expect(part).toMatchObject({ ids: [], resolved: false, ask: "remark" });
     expect(tickNote(part, "Rear")).toMatch(/cannot tell/);
     expect(tickVersions("without the electric parking brake", CHR_ALL, CHR_BOOKS.turboJp2019))
-      .toMatchObject({ ids: [], resolved: false, ask: "remark" });
+      .toMatchObject({ ids: whole, resolved: true });
   });
   it("the reader's merged market line ticks nothing", () => {
     expect(tickVersions("EU area: EN228; Except EU area: unleaded gasoline only", CHR_ALL, { ...CHR_BOOKS.european, market: "EU" }))
@@ -459,14 +459,15 @@ describe("BU-ENG-38 (d): wording that describes the figure never stops a placeme
     // the drain figure, so it waits (S2). Step 5b item 3: "with rear heater" and "cold-weather specification" are the
     // car's OPTION, so they are kept as that option on every car instead of waiting; "without rear heater" is the
     // opposite figure and which cars lack it is not proved, so it still waits (rule 1: the car is unclear).
-    for (const note of ["total capacity", "without rear heater"]) {
+    for (const note of ["total capacity"]) {
       const t = place(note);
       expect(t.ids, note).toEqual([]);
       expect(t.resolved, note).toBe(false);
       expect(t.ask, note).toBe("remark");
       expect(tickNote(t, note), note).not.toBeNull();
     }
-    for (const note of ["with rear heater", "cold-weather specification"]) {
+    // Batch C3: "without rear heater" is the book's labelled option on every car too.
+    for (const note of ["with rear heater", "cold-weather specification", "without rear heater"]) {
       const t = place(note);
       expect(t.ids, note).toEqual(plain.ids);
       expect(tickNote(t, note), note).toBeNull();
@@ -1682,12 +1683,11 @@ describe("S1b: a leftover option word is never ignored, whichever branch placed 
     expect(plain.resolved).toBe(true);
   });
 
-  it("Step 5b: '1TR-FE, without rear heater' still waits, and '1TR-FE' alone ticks that car", () => {
-    // The "without" figure is the opposite one: which cars lack a rear heater is not proved, so it waits (rule 1).
+  it("Batch C3: '1TR-FE, without rear heater' is that option on the 1TR-FE car, and '1TR-FE' alone ticks it", () => {
+    // The book printed the words: the figure is its labelled option on the cars the rest of the remark places.
     const withOption = coolant("1TR-FE, without rear heater", hiace);
-    expect(withOption.ids).toEqual([]);
-    expect(withOption.resolved).toBe(false);
-    expect(withOption.ask).toBe("remark");
+    expect(withOption.ids).toEqual(["trh200v"]);
+    expect(withOption.resolved).toBe(true);
     expect(coolant("1TR-FE", hiace).ids).toEqual(["trh200v"]);
   });
 
@@ -1737,10 +1737,10 @@ describe("S1b: a leftover option word is never ignored, whichever branch placed 
       expect(tick.ids.length, label).toBe(PIXIS_VAN_2021_CARS.length);
       expect(tick.resolved, label).toBe(true);
     }
-    // "Without rear wiper" is the opposite figure: which cars lack one is not proved, so it waits (rule 1).
+    // Batch C3: "Without rear wiper" is the book's labelled option on every car too.
     const without = tyre("Without rear wiper");
-    expect(without.ids).toEqual([]);
-    expect(without.ask).toBe("remark");
+    expect(without.ids.length).toBe(PIXIS_VAN_2021_CARS.length);
+    expect(without.resolved).toBe(true);
     const plain = tyre("Standard tyre");
     expect(plain.ids.length).toBe(PIXIS_VAN_2021_CARS.length);
     expect(plain.resolved).toBe(true);

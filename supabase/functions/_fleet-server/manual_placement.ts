@@ -195,7 +195,43 @@ export type PlaceCar = {
   modelCode?: string | null;
   /** The car's model family (vehicle_catalog.platform_id): the family a book is linked to covers its cars. */
   platformId?: string | null;
+  /**
+   * Batch C (6 Dec 2026, the book is the law): the words a book's own model-code (型式) table prints beside this car's
+   * code, in English, one phrase each ("bus", "super long frame"). Written from the book (vehicle_catalog.book_details).
+   */
+  bookDetails?: string[] | null;
 };
+
+/**
+ * Batch C: a remark that names a phrase the book's own model-code table printed for some of the cars ("Super long
+ * frame, standard") narrows the cars to the ones the book printed it for, and the phrase leaves the remark; what is left
+ * places as before. Longest phrase first, so "super long frame" is never read as "long frame". A phrase every car in
+ * scope carries narrows nothing. A phrase no car in scope carries means the book's figure is for a car Roam does not
+ * have yet: `missing` names it, so the value is set aside until that car exists.
+ */
+export function bookDetailNarrow(
+  note: string,
+  cars: PlaceCar[],
+): { cars: PlaceCar[]; note: string; matched: string[]; missing: string | null } {
+  const detailsOf = (car: PlaceCar) => (car.bookDetails ?? []).map((d) => flatWords(d)).filter((d) => d.length >= 3);
+  const phrases = [...new Set(cars.flatMap(detailsOf))].sort((a, b) => b.length - a.length);
+  if (!phrases.length) return { cars, note, matched: [], missing: null };
+  let rest = ` ${note} `;
+  const matched: string[] = [];
+  for (const phrase of phrases) {
+    if (!rest.includes(` ${phrase} `)) continue;
+    rest = rest.replace(` ${phrase} `, " ");
+    matched.push(phrase);
+  }
+  const out = rest.replace(/\s+/g, " ").trim();
+  // A phrase every car carries ("bus") tells no car apart. The cars that carry the MOST of the other phrases win:
+  // "van, short frame" → the short-frame van; "Long frame / super long frame" → both frames (one phrase each).
+  const telling = matched.filter((p) => !cars.every((car) => detailsOf(car).includes(p)));
+  if (!telling.length) return { cars, note: out, matched, missing: null };
+  const score = (car: PlaceCar) => telling.filter((p) => detailsOf(car).includes(p)).length;
+  const best = Math.max(...cars.map(score));
+  return { cars: cars.filter((car) => score(car) === best), note: out, matched, missing: null };
+}
 
 export type PlaceBook = {
   /**
@@ -510,6 +546,13 @@ const STANDARD_CODE = /^(en\d{3,}|iso\d{3,}|din\d{3,}|jis[a-z]\d{3,}|sae[a-z]?\d
  */
 const NOT_ENGINE = /^\d+[- ]?(speed|seater|seat|door|doors|wd|person|persons|passenger|passengers)$/;
 
+/**
+ * 6 Dec Batch B (B3): a load or a tyre size is never an engine either. `100kg or more load` is a load class, and
+ * `185/55R16` splits at the slash into `55R16`; both made rows ask for a "100KG" / "55R16" car the catalogue can never
+ * have. Tested on the compacted word.
+ */
+const NOT_ENGINE_SIZE = /^(\d+(kg|kgs|lb|lbs)|\d{2,3}z?r\d{2}c?)$/;
+
 /** The engine codes as the page prints them ("1KR-VET"), without fluid or fuel standards. */
 export function printedEngineCodes(appliesTo: string | null | undefined): string[] {
   return String(appliesTo ?? "")
@@ -517,7 +560,7 @@ export function printedEngineCodes(appliesTo: string | null | undefined): string
     .map((w) => w.replace(/^[^a-z0-9]+|[^a-z0-9]+$/gi, ""))
     .filter((w) => {
       const c = compactCode(w);
-      return c.length >= 4 && /[a-z]/.test(c) && /\d/.test(c) && !STANDARD_CODE.test(c) && !NOT_ENGINE.test(w.trim());
+      return c.length >= 4 && /[a-z]/.test(c) && /\d/.test(c) && !STANDARD_CODE.test(c) && !NOT_ENGINE.test(w.trim()) && !NOT_ENGINE_SIZE.test(c);
     });
 }
 
@@ -1081,8 +1124,8 @@ export function specValueCore(kind: string, key: string, value: unknown): string
   if (!text) return "";
   // A number is its value: 4.6 and 4.60 are one figure.
   if (/^\d+(?:\.\d+)?$/.test(text)) return String(Number(text));
-  // A viscosity grade is the grade, whatever the brand printed beside it.
-  const grade = /\b(\d{1,2})\s*w\s*-\s*(\d{2})\b/.exec(text);
+  // A viscosity grade is the grade, whatever the brand printed beside it. Batch C4: "0W-8" has a one-digit second number.
+  const grade = /\b(\d{1,2})\s*w\s*-\s*(\d{1,2})\b/.exec(text);
   if (grade) return `${grade[1]}w-${grade[2]}`;
   // A fuel is its own words: "Regular unleaded gasoline" is "Regular unleaded".
   const FUEL_CORE: Array<[RegExp, string]> = [
@@ -1328,8 +1371,8 @@ function leftoverTick(rest: string, cars: PlaceCar[]): Tick {
   // A trim or code the catalogue does record ("Deluxe") is a proof, exactly as the last branch of `place` reads it.
   const trim = trimMatch(left, cars);
   if (trim.length) return { ids: trim, resolved: true };
-  // The negation is read on the remark itself: `leftoverWords` takes the filler "without" out.
-  if (NEGATION_IN_REMARK.test(flatWords(rest))) return { ids: [], resolved: false, ask: "remark" };
+  // Batch C3 (6 Dec, the book is the law): a "without / except" remark the book ties to no car field is the book's own
+  // labelled option on every car the rest of the remark covers ("Without steering heater"), never a wait.
   return wholeScope(cars);
 }
 
@@ -1438,6 +1481,17 @@ function place(note: string, printed: string, cars: PlaceCar[], book: PlaceBook 
   if (DRAIN_WORDS.test(note)) {
     note = note.replace(new RegExp(DRAIN_WORDS.source, "gi"), " ").replace(/\s+/g, " ").trim();
     if (!note) return wholeScope(cars);
+  }
+
+  // Batch C: the book's own model-code table decides first ("short frame" → the codes the book printed as short frame).
+  if (!narrowed) {
+    const byBook = bookDetailNarrow(note, cars);
+    if (byBook.missing) return { ids: [], resolved: false, missing: byBook.missing };
+    if (byBook.matched.length) {
+      cars = byBook.cars;
+      note = byBook.note;
+      if (!note) return wholeScope(cars);
+    }
   }
 
   // BU-ENG-55: in a book that covers a hybrid AND a non-hybrid car, a remark that STARTS with the bare fuel word is the
@@ -1758,7 +1812,8 @@ function place(note: string, printed: string, cars: PlaceCar[], book: PlaceBook 
     if (namesVersion(rest)) return place(rest, rest, fit, book, false, true, labelRule, negated);
     // Step 5b item 4: what a part's own row leaves ("sub-radiator", "steering heater") is the figure's option on the
     // cars the part placed, never a wait; "without / except" it keeps waiting (which cars lack it is not proved).
-    if (rest) return negated ? { ids: [], resolved: false, ask: "remark" } : wholeScope(fit);
+    // Batch C3: "without / except" it is the book's own labelled option too.
+    if (rest) return wholeScope(fit);
     return wholeScope(fit);
   }
 
@@ -1776,8 +1831,7 @@ function place(note: string, printed: string, cars: PlaceCar[], book: PlaceBook 
   // BU-ENG-42's guard is untouched by Step 5b: a bare rear-drive word with nothing else around it names no engine, so
   // Roam still asks instead of filling every rear-drive car (the Crown books print one FR figure for both engines).
   if (/\bfr\b|\brwd\b|rear wheel/.test(note)) return { ids: [], resolved: false, ask: "remark" };
-  // The negation is read on the whole remark, not on what is left: `leftoverWords` takes the filler "without" out.
-  if (negated) return { ids: [], resolved: false, ask: "remark" };
+  // Batch C3: a "without / except" remark is the book's own labelled option on these cars, never a wait.
   return wholeScope(cars);
 }
 
@@ -2008,6 +2062,14 @@ export function placeRow(
   return withCondition(first, row, scope, book, siblings, condition);
 }
 
+/** 6 Dec Batch B (B2): the remark is only the position word(s) the key itself already names ("Front", "front"). */
+export function positionOnlyOfKey(key: string, appliesTo: string | null | undefined): boolean {
+  const words = String(appliesTo ?? "").toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  if (!words.length || !words.every((w) => w === "front" || w === "rear")) return false;
+  const keyWords = String(key ?? "").toLowerCase().split("_");
+  return words.every((w) => keyWords.includes(w));
+}
+
 /** One pass of the placement rule for a row, on one remark. */
 function placeRowOnce(
   row: PlaceRowLike,
@@ -2030,6 +2092,13 @@ function placeRowOnce(
   if (row.kind === "tyre" || row.kind === "bulb") return tickWholeBook(versions, book, appliesTo);
   if (choice.wait) return { ids: [], resolved: false, ask: "remark", note: choice.wait };
   const key = choice.key;
+  // 6 Dec Batch B (B2): a remark that only repeats the position the item's own key already names ("Front" on
+  // washer_front_capacity_l) says nothing about which car: it is read as no remark. "Rear" on a differential is NOT
+  // this (the key names no position, and a rear differential is a rear-drive / 4WD car's), and a footnote mark (※1)
+  // is not either (the footnote may name the cars), so both still wait.
+  // The row's OWN key is compared (a differential's "Front" is turned into the front-differential key above, and that
+  // figure belongs to the front-drive and 4WD cars only), and a drive part is never read this way.
+  if (appliesTo && !/differential|diff|axle|transfer/.test(`${row.key} ${key}`) && positionOnlyOfKey(row.key, appliesTo)) appliesTo = null;
   // C4c-5: another row of this book already allows this very grade ("Also allowed: 0W-20"), so the page printed one
   // value twice. The recommended row keeps the cars and its note lists the other grade; this row waits and says so.
   if (key === "engine_oil_grade") {

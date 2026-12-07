@@ -435,10 +435,10 @@ begin
       'C4c-8: a car recorded with both gearboxes takes the figure as the rear-heater option (the option word wins)');
   end if;
 
-  -- Two option words on one figure: Roam must not pick one.
+  -- Two option words on one figure: Roam must not pick one. Batch C3: the figure is ONE option the page prints by name.
   perform pg_temp.mm_assert(
-    private.mm_spec_condition_for('fluid', 'coolant_capacity_l', 'Cold climate specification, with rear heater') = '?cold_climate+rear_heater',
-    'C4c-8: two option words keep waiting and the note names both');
+    private.mm_spec_condition_for('fluid', 'coolant_capacity_l', 'Cold climate specification, with rear heater') = 'printed_option',
+    'C4c-8 / Batch C3: two option words are one printed option, never one of the two');
   perform pg_temp.mm_assert_can_fail(
     private.mm_spec_condition_for('fluid', 'coolant_capacity_l', 'Cold climate specification, with rear heater') = 'rear_heater',
     'C4c-8: two option words are never read as one');

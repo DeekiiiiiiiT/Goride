@@ -468,7 +468,7 @@ async function runSecondReads(
  * Queries the runner needs
  * -------------------------------------------------------------------------------------------------------------- */
 
-async function manualOf(supabase: SupabaseClient, manualId: string): Promise<DecideManual | null> {
+export async function manualOf(supabase: SupabaseClient, manualId: string): Promise<DecideManual | null> {
   const { data, error } = await supabase
     .from("maintenance_manual")
     .select("id, title, market, file_key, page_offset")
@@ -486,7 +486,7 @@ async function manualOf(supabase: SupabaseClient, manualId: string): Promise<Dec
   };
 }
 
-async function pageReaderOf(supabase: SupabaseClient, manualId: string, pageNo: number): Promise<string | null> {
+export async function pageReaderOf(supabase: SupabaseClient, manualId: string, pageNo: number): Promise<string | null> {
   const { data, error } = await supabase
     .from("maintenance_manual_page_job")
     .select("reader")
