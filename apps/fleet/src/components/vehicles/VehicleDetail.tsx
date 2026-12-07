@@ -1092,17 +1092,10 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
         onUpdate={onUpdate}
       />
 
-      <VehicleWhereIsItNow
-        vehicle={vehicle}
-        onAddTracker={() => {
-          setDetailTab('profile');
-          window.setTimeout(() => document.getElementById('vehicle-gps-tracker-row')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
-        }}
-      />
-
       <Tabs value={detailTab} onValueChange={setDetailTab} className="w-full">
           <TabsList>
               <TabsTrigger value="performance">Performance</TabsTrigger>
+              <TabsTrigger value="where-now">Where is it now</TabsTrigger>
               <TabsTrigger value="expenses">Vehicle Expenses</TabsTrigger>
               <TabsTrigger value="odometer">Odometer</TabsTrigger>
               <TabsTrigger value="km-tracking">Km Tracking</TabsTrigger>
@@ -1110,6 +1103,16 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
           </TabsList>
 
           <VehicleDetailPerformanceTab analytics={analytics} />
+
+          <TabsContent value="where-now" className="mt-6">
+            <VehicleWhereIsItNow
+              vehicle={vehicle}
+              onAddTracker={() => {
+                setDetailTab('profile');
+                window.setTimeout(() => document.getElementById('vehicle-gps-tracker-row')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+              }}
+            />
+          </TabsContent>
 
           <TabsContent value="expenses" className="space-y-6 mt-6">
               <FixedExpensesManager
