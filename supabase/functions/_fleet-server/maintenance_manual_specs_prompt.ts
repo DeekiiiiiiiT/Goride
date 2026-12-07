@@ -106,6 +106,12 @@ export type ParsedSpecRow = {
   /** The page's remark that decides which cars the value fits, or null. */
   appliesTo: string | null;
   confidence: ManualRowConfidence;
+  /**
+   * Plan T (7 Dec): the exact words the page prints for this value, in the book's own language, and those words in
+   * English (null when the book is already English). Evidence for the owner only: nothing places or decides by them.
+   */
+  printed?: string | null;
+  printedEn?: string | null;
 };
 
 export type ParsedSpecPage = {
@@ -162,6 +168,14 @@ function textOf(value: unknown, max = 120): string {
 
 function cleanAppliesTo(value: unknown): string | null {
   const t = textOf(value, MAX_APPLIES_TO);
+  if (!t || /^(null|none|n\/?a|-+|—)$/i.test(t)) return null;
+  return t;
+}
+
+/** Plan T: the printed words of a value (≤ 300 characters), or null when the reader gave none. */
+export const MAX_PRINTED_TEXT = 300;
+export function printedTextOf(value: unknown): string | null {
+  const t = textOf(value, MAX_PRINTED_TEXT);
   if (!t || /^(null|none|n\/?a|-+|—)$/i.test(t)) return null;
   return t;
 }
@@ -454,11 +468,16 @@ export function parseSpecsPage(raw: unknown): ParsedSpecPage {
       }
     }
 
+    // Plan T: the printed words and their English ride along untouched; a missing one is null, never a dropped value.
+    const printed = printedTextOf(entry.printed ?? entry.printed_text);
+    const printedEn = printed ? printedTextOf(entry.printed_en ?? entry.printed_text_en) : null;
     rows.push({
       kind,
       key,
       value,
       appliesTo,
+      printed,
+      printedEn: printedEn && printedEn !== printed ? printedEn : null,
       // A lamp the page prints nothing for is a question for the owner, whatever the model's own confidence.
       confidence: unknownBulb ? "medium" : readConfidence,
     });
@@ -519,7 +538,9 @@ export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string
     "",
     "Return JSON only, in this exact shape:",
     '{"specs":[{"kind":"fluid"|"tyre"|"battery"|"bulb"|"fuel","key":"<see the key list>",',
-    '"value":{...},"applies_to":"<the page\'s own remark, or null>","confidence":"high"|"medium"|"low"}],',
+    '"value":{...},"applies_to":"<the page\'s own remark, or null>","confidence":"high"|"medium"|"low",',
+    '"printed":"<this row exactly as the page prints it, in the page\'s own language>",',
+    '"printed_en":"<those printed words in English, or null when the page is already English>"}],',
     '"type_codes":[{"code":"<型式 code>","engine":"<engine code or null>","engine_cc":"<the 排気量 / engine size in cc, e.g. 1496, or null>","drive":"<2WD|4WD|null>",',
     '"gearbox":"<AT|MT|CVT|null>","fuel":"<the fuel the page prints beside the code, or null>"}],',
     '"intervals":[{"part":"<part name in English>","normal_km":<number or null>,',
@@ -582,6 +603,9 @@ export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string
     "- The unit lives in the column header, never in the number. 2.9 in a リットル column is 2.9 L.",
     "- One printed row is one object. When a value is printed twice for two engines or two drives, return two",
     "  objects with different applies_to.",
+    "- printed is the row's own line copied from the page — its label and its figure — in the page's language and",
+    '  script ("無鉛レギュラーガソリン", "エンジンオイル交換時 3.2L"). Never translate it. printed_en is the same line in plain',
+    "  English. They are for a person checking the value and never change the value itself.",
     '- applies_to is the page\'s remark in English and short: "2WD", "4WD", "1KR-FE", "1KR-VET", "Turbo",',
     '  "Except turbo", "with the electric parking brake". Use null when the row has no remark.',
     "- A table or chart printed under a heading is for the cars that heading names: carry it in EVERY row under it.",
@@ -712,6 +736,8 @@ export function buildSpecDraftRows(args: {
       confidence: tick.resolved && row.confidence !== "low" ? "likely" : "uncertain",
       version_ids: tick.ids,
       draft_note: notes.length ? notes.join(" ") : null,
+      printed_text: row.printed ?? null,
+      printed_text_en: row.printed ? row.printedEn ?? null : null,
     });
   }
 
@@ -734,6 +760,9 @@ export type DraftRow = {
   confidence: string;
   version_ids: string[];
   draft_note: string | null;
+  /** Plan T: the words the page prints for the value, and their English. Evidence only. */
+  printed_text?: string | null;
+  printed_text_en?: string | null;
 };
 
 /** The plain words a value prints, for a note that names the other value. */

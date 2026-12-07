@@ -361,6 +361,11 @@ export type SpecRow = {
   third_read?: { reader?: string | null; value?: string | null; unit?: string | null; agrees?: boolean; at?: string | null } | null;
   /** Step 4e: the maker prints a figure outside Roam's normal range (information only, never a wait). */
   outside_range?: boolean | null;
+  /** Plan T (7 Dec): the words the page prints for this value, in the book's own language, and their English. */
+  printed_text?: string | null;
+  printed_text_en?: string | null;
+  /** Plan T: how many times the one-off pass asked the page for these words (2 = it gave up). */
+  printed_tries?: number | null;
   evidence_page: number | null;
   printed_page: number | null;
   /** What the catalogue holds today, per version. */
@@ -440,6 +445,11 @@ export function getManualRow(token: string, id: string): Promise<ManualDetail> {
 export async function getManualPageUrl(token: string, id: string, page: number): Promise<string> {
   const body = await call<{ url: string }>(token, `/maintenance-manuals/${id}/pages/${page}`);
   return body.url;
+}
+
+/** Plan T (7 Dec): the page in English. Read once on the server and kept, so the same page is never paid twice. */
+export function translateManualPage(token: string, id: string, page: number): Promise<{ page: number; text_en: string; cached: boolean }> {
+  return call(token, `/maintenance-manuals/${id}/pages/${page}/translate`, { method: "POST", body: "{}" });
 }
 
 /**
@@ -1104,6 +1114,8 @@ export type DecideDryRun = {
   complete: boolean;
   after: string | null;
   rowsLeft: number;
+  /** 7 Dec: for one book, the values Roam's rule would approve itself (the only ones "Roam is sure of"). */
+  sureIds?: string[];
 };
 
 export function getDecideDryRun(token: string, manualId?: string | null, after?: string | null): Promise<DecideDryRun> {

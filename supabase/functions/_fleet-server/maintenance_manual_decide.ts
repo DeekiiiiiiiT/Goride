@@ -1178,6 +1178,12 @@ export type DryRunCounts = {
   complete: boolean;
   after: string | null;
   rowsLeft: number;
+  /**
+   * 7 Dec: for ONE book (manualId given), the values Roam's rule would approve itself. The check page's "Approve all
+   * Roam is sure of" button counts only these. Before, it counted every value placed on a car, even ones the rule
+   * holds because the readings disagree or the book prints two figures (Honda Fit 2020: 11 "sure", all 11 held).
+   */
+  sureIds?: string[];
 };
 
 export async function dryRun(
@@ -1210,6 +1216,7 @@ export async function dryRun(
     complete: false,
     after: null,
     rowsLeft: 0,
+    ...(opts.manualId ? { sureIds: [] as string[] } : {}),
   };
   const started = Date.now();
   let after: string | null = opts.after ?? null;
@@ -1224,6 +1231,7 @@ export async function dryRun(
       counts.rows += 1;
       if (row.verdict === "approve") {
         counts.approved += 1;
+        if (opts.manualId) counts.sureIds?.push(row.spec_row_id);
         if (row.test === "second_book") counts.secondBook += 1;
         else if (row.test === "catalogue") counts.catalogue += 1;
         else counts.secondReadApproved += 1;
