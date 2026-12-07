@@ -14,7 +14,7 @@ import { ManualDocumentPage } from "./ManualDocumentPage";
 import { ChooseFigurePage } from "./ChooseFigurePage";
 import { ManualMakerPage } from "./ManualMakerPage";
 import { ManualModelPage, fitsText } from "./ManualModelPage";
-import { docKindLabel, decideReasonLabel, decideRunName, getDecideDryRun, getDecideRuns, getDecideSettings, getLibrary, listModelFamilies, replaceAllDrafts, runDecideBatch, runSecondReadBatch, runVersionPages, saveDecideCount, setDecideSettings, undoDecideRun, type DecideDryRun, type DecideRunRow, type LibraryResponse, type ModelFamilyRow } from "./manualsApi";
+import { docKindLabel, decideReasonLabel, decideRunName, getDecideDryRun, getDecideRuns, getDecideSettings, getLibrary, listAllModelFamilies, listModelFamilies, replaceAllDrafts, runDecideBatch, runSecondReadBatch, runVersionPages, saveDecideCount, setDecideSettings, undoDecideRun, type DecideDryRun, type DecideRunRow, type LibraryResponse, type ModelFamilyRow } from "./manualsApi";
 import { ManualsHealthCard } from "./ManualsHealthCard";
 import { HardToReadList } from "./HardToReadList";
 import { setAsideLine } from "./setAsideText";
@@ -24,7 +24,7 @@ import { AddManualsDialog } from "./batch/AddManualsDialog";
 import { CheckEveryModel } from "./batch/CheckEveryModel";
 import type { ModelCheck } from "./batch/modelBookCheck";
 import { CoverageBar } from "./library/Coverage";
-import { coverageOf, docMatches, docYear, groupLibrary, periodLabel, problemCount, sectionLabel, statusCounts, type LibDoc, type LibModel } from "./library/libraryModel";
+import { coverageOf, docMatches, docYear, groupLibrary, periodLabel, problemCount, sectionLabel, statusCounts, bookCounts, type LibDoc, type LibModel } from "./library/libraryModel";
 import {
   AlphabetBar,
   BTN_GLASS,
@@ -193,7 +193,7 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
   const loadCounts = useCallback(async () => {
     try {
       const [a, b, lib] = await Promise.all([
-        listModelFamilies(token, { hasManual: "true" }),
+        listAllModelFamilies(token, { hasManual: "true" }),
         listModelFamilies(token, { hasManual: "false" }),
         getLibrary(token).catch(() => null),
       ]);
@@ -533,7 +533,7 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
   const shelf = useMemo(() => groupLibrary(withManual), [withManual]);
   const allModels = useMemo(() => shelf.flatMap((mk) => mk.models), [shelf]);
   const allDocs = useMemo(() => allModels.flatMap((m) => m.docs.map((d) => ({ m, d }))), [allModels]);
-  const counts = useMemo(() => statusCounts(allDocs.map(({ d }) => d)), [allDocs]);
+  const counts = useMemo(() => bookCounts(allDocs.map(({ d }) => d)), [allDocs]);
   // R9-4: how many books the server's health view flags ("Has problems 12").
   const problems = useMemo(() => problemCount(allDocs.map(({ d }) => d)), [allDocs]);
   const searchModels = useMemo(() => groupLibrary(searchRows).flatMap((mk) => mk.models), [searchRows]);
@@ -924,7 +924,7 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
             <IconBlob icon="menu_book" from="#6d4aff" to="#8127cf" />
             <div className="min-w-0">
               <p className={`${HEAD} text-[16px] font-extrabold`}>
-                {allModels.length} model{allModels.length === 1 ? "" : "s"} <span className={`text-[13px] font-semibold ${SOFT}`}>with a document</span>
+                {totals?.models_with_document ?? allModels.length} model{(totals?.models_with_document ?? allModels.length) === 1 ? "" : "s"} <span className={`text-[13px] font-semibold ${SOFT}`}>with a document</span>
               </p>
               <p className={`truncate text-[12px] ${SOFT}`}>{allModels.map((m) => sectionTitle(m, allModels)).join(", ") || "None yet"}</p>
             </div>
@@ -960,7 +960,7 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
           <div className="flex min-w-0 items-center gap-3 rounded-2xl bg-[#faf5ff] p-3">
             <IconBlob icon="verified_user" from="#a855f7" to="#c084fc" />
             <div className="min-w-0">
-              <p className={`${HEAD} text-[16px] font-extrabold`}>{withoutCount.toLocaleString("en-US")} on Roam policy</p>
+              <p className={`${HEAD} text-[16px] font-extrabold`}>{(totals ? Math.max(0, totals.models - totals.models_with_document) : withoutCount).toLocaleString("en-US")} on Roam policy</p>
               <p className={`truncate text-[12px] ${SOFT}`}>No document yet. Roam&apos;s own rule is used.</p>
             </div>
           </div>

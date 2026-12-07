@@ -239,6 +239,28 @@ export function listModelFamilies(
   return call(token, `/maintenance-manuals?${sp}`);
 }
 
+/**
+ * 7 Dec: every page of the model-family list, not only the first 25. The library's counts ("models with a document",
+ * "waiting for you", "Checked") were built from page 1 alone, so they showed 6 models / 17 waiting while the live
+ * library had 60 models / 274 waiting books. Pages after the first are asked 3 at a time.
+ */
+export async function listAllModelFamilies(
+  token: string,
+  opts: { hasManual: "true" | "false" },
+): Promise<ModelListResponse> {
+  const first = await listModelFamilies(token, { hasManual: opts.hasManual });
+  const size = Math.max(1, first.page_size || first.items.length || 1);
+  const pages = Math.ceil(first.total / size);
+  const items = [...first.items];
+  for (let p = 2; p <= pages; p += 3) {
+    const batch = await Promise.all(
+      [p, p + 1, p + 2].filter((n) => n <= pages).map((n) => listModelFamilies(token, { hasManual: opts.hasManual, page: n })),
+    );
+    for (const b of batch) items.push(...b.items);
+  }
+  return { ...first, items, page: 1, page_size: items.length };
+}
+
 export type ManualRow = {
   id: string;
   manual_id: string;

@@ -518,6 +518,26 @@ export function statusCounts(docs: LibDoc[]): Record<LibStatus, number> {
   return c;
 }
 
+/**
+ * 7 Dec: the library's own numbers in BOOKS, the same unit as the health card ("274 books waiting") and the database.
+ * A book that covers two models sits under both models, so counting documents per model counted it twice
+ * (312 waiting against 274 books). Each saved book (manual id) counts once, by its own status.
+ */
+export function bookCounts(docs: LibDoc[]): Record<LibStatus, number> {
+  const c: Record<LibStatus, number> = { reading: 0, waiting_check: 0, stopped: 0, rejected: 0, checked: 0 };
+  const seen = new Set<string>();
+  for (const d of docs) {
+    for (const copy of d.copies) {
+      const id = String(copy.manual.id);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const s = String(copy.manual.status) as LibStatus;
+      if (s in c) c[s] += 1;
+    }
+  }
+  return c;
+}
+
 /** R9-4: how many books the server's health view flags (the "Has problems" button's own number). */
 export function problemCount(docs: LibDoc[]): number {
   return docs.filter((d) => d.hasProblems).length;

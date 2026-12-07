@@ -86,6 +86,15 @@ describe("the health card's words", () => {
     expect(lines[0]).toMatchObject({ key: "waiting", button: "Show them", action: "waiting" });
     expect(lines[0].text).toContain("449 books waiting for you to check");
     expect(lines[0].text).toContain("(1,107)");
+    // 7 Dec: the reasons come from a saved count, so the line says which day it was counted.
+    expect(lines[0].text).toContain("At the last count (4 Dec), most values waited because");
+  });
+
+  it("7 Dec: the worker's normal one-minute stop is not a line; a manual run out of time still is", () => {
+    const run = { id: "r-2", started_at: "2026-12-04T17:00:00Z", finished_at: null, stopped: "time", approved: 1, waited: 9, undone_at: null };
+    expect(healthLines(maybeFacts({ last_run: { ...run, source: "worker" } }), { canApprove: true, nowMs: NOW })).toEqual([]);
+    const manual = healthLines(maybeFacts({ last_run: { ...run, source: "manual" } }), { canApprove: true, nowMs: NOW });
+    expect(manual.map((l) => l.key)).toEqual(["run-stopped"]);
   });
 
   it("books to decide: only a problem once the oldest has waited over an hour", () => {
