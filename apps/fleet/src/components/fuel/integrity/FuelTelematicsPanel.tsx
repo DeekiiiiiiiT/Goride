@@ -3,7 +3,7 @@
  * For the selected week, each tracked vehicle's GPS km next to the km between the odometers
  * typed on its fills. A second, independent reading — it never changes fill flags or money.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Loader2, RefreshCw } from 'lucide-react';
 import { api } from '../../../services/api';
 import type { FuelEntry } from '../../../types/fuel';
@@ -49,19 +49,28 @@ export function FuelTelematicsPanel({ vehicles, fuelEntries, weekStart = null, w
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const latestWeek = useRef('');
 
   const load = useCallback(async () => {
     if (!weekStart || !weekEnd) return;
+    const key = `${weekStart}|${weekEnd}`;
+    latestWeek.current = key;
     setLoading(true);
     setError(null);
     try {
-      setDays(await api.getTelematicsDays(weekStart, weekEnd));
+      const rows = await api.getTelematicsDays(weekStart, weekEnd);
+      if (latestWeek.current === key) setDays(rows);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load tracking data');
+      if (latestWeek.current === key) setError(e instanceof Error ? e.message : 'Could not load tracking data');
     } finally {
-      setLoading(false);
+      if (latestWeek.current === key) setLoading(false);
     }
   }, [weekStart, weekEnd]);
+
+  const daysInRange =
+    weekStart && weekEnd
+      ? Math.max(1, Math.round((Date.parse(`${weekEnd}T00:00:00Z`) - Date.parse(`${weekStart}T00:00:00Z`)) / 86_400_000) + 1)
+      : 7;
 
   useEffect(() => {
     void load();
@@ -142,7 +151,7 @@ export function FuelTelematicsPanel({ vehicles, fuelEntries, weekStart = null, w
                           {vehicle.model ? <span className="font-normal text-slate-500"> · {vehicle.model}</span> : null}
                         </span>
                         <span className="ml-5 block text-xs text-slate-500">
-                          {w.daysTracked} of 7 days tracked
+                          {w.daysTracked} of {daysInRange} days tracked
                         </span>
                       </td>
                       <td className="px-3 py-3 text-right font-semibold tabular-nums">{km(w.gpsKm)}</td>
@@ -166,6 +175,11 @@ export function FuelTelematicsPanel({ vehicles, fuelEntries, weekStart = null, w
                             {look ? (
                               <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
                                 Check
+                              </span>
+                            ) : null}
+                            {w.gpsKmBetweenFills != null ? (
+                              <span className="block text-xs text-slate-400">
+                                vs {km(w.gpsKmBetweenFills)} GPS between fills
                               </span>
                             ) : null}
                           </>

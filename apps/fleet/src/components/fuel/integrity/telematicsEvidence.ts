@@ -33,7 +33,9 @@ export type VehicleWeekTelematics = {
   /** Km between the lowest and highest odometer typed on this week's fills (null if under 2 readings). */
   fillOdometerKm: number | null;
   fillOdometerReadings: number;
-  /** fillOdometerKm − gpsKm (positive = more km typed than driven). Null when either side is missing. */
+  /** GPS km from the first fill day to the last fill day (null if under 2 readings or no GPS then). */
+  gpsKmBetweenFills: number | null;
+  /** fillOdometerKm − gpsKmBetweenFills (positive = more km typed than driven). Null when either side is missing. */
   differenceKm: number | null;
   days: TelematicsDay[];
 };
@@ -44,7 +46,7 @@ export const KM_DIFF_TOLERANCE_SHARE = 0.1;
 
 export function kmDifferenceNeedsLook(w: VehicleWeekTelematics): boolean {
   if (w.differenceKm == null) return false;
-  const allowed = Math.max(KM_DIFF_TOLERANCE_KM, w.gpsKm * KM_DIFF_TOLERANCE_SHARE);
+  const allowed = Math.max(KM_DIFF_TOLERANCE_KM, (w.gpsKmBetweenFills ?? w.gpsKm) * KM_DIFF_TOLERANCE_SHARE);
   return Math.abs(w.differenceKm) > allowed;
 }
 
@@ -75,11 +77,21 @@ export function summarizeVehicleWeek(
     if (d.lastFixAt && (!lastFixAt || d.lastFixAt > lastFixAt)) lastFixAt = d.lastFixAt;
   }
 
-  const readings = fuelEntries
-    .filter((e) => e.vehicleId === vehicleId && e.date >= weekStart && e.date <= weekEnd)
-    .map((e) => Number(e.odometer))
-    .filter((n) => Number.isFinite(n) && n > 0);
+  const fills = fuelEntries
+    .filter((e) => e.vehicleId === vehicleId)
+    .map((e) => ({ day: String(e.date || '').slice(0, 10), odo: Number(e.odometer) }))
+    .filter((f) => f.day >= weekStart && f.day <= weekEnd && Number.isFinite(f.odo) && f.odo > 0);
+  const readings = fills.map((f) => f.odo);
   const fillOdometerKm = readings.length >= 2 ? round1(Math.max(...readings) - Math.min(...readings)) : null;
+
+  // Compare like with like: only GPS km from the first fill day to the last fill day.
+  let gpsKmBetweenFills: number | null = null;
+  if (fillOdometerKm != null) {
+    const firstDay = fills.reduce((a, f) => (f.day < a ? f.day : a), fills[0].day);
+    const lastDay = fills.reduce((a, f) => (f.day > a ? f.day : a), fills[0].day);
+    const between = mine.filter((d) => d.day >= firstDay && d.day <= lastDay);
+    if (between.length) gpsKmBetweenFills = round1(between.reduce((s, d) => s + d.distanceKm, 0));
+  }
 
   gpsKm = round1(gpsKm);
   return {
@@ -93,7 +105,8 @@ export function summarizeVehicleWeek(
     lastFixAt,
     fillOdometerKm,
     fillOdometerReadings: readings.length,
-    differenceKm: fillOdometerKm != null && mine.length ? round1(fillOdometerKm - gpsKm) : null,
+    gpsKmBetweenFills,
+    differenceKm: fillOdometerKm != null && gpsKmBetweenFills != null ? round1(fillOdometerKm - gpsKmBetweenFills) : null,
     days: mine,
   };
 }

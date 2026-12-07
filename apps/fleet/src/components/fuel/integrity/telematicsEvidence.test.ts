@@ -69,6 +69,30 @@ describe('summarizeVehicleWeek', () => {
   });
 });
 
+describe('driving outside the fill span', () => {
+  it('only compares GPS km from the first fill day to the last fill day', () => {
+    const w = summarizeVehicleWeek(
+      'CAR1',
+      [
+        day({ day: '2026-12-01', distanceKm: 80 }),
+        day({ day: '2026-12-02', distanceKm: 100 }),
+        day({ day: '2026-12-04', distanceKm: 100 }),
+        day({ day: '2026-12-06', distanceKm: 300 }),
+      ],
+      [
+        { vehicleId: 'CAR1', date: '2026-12-02T08:00:00', odometer: 10000 } as never,
+        { vehicleId: 'CAR1', date: '2026-12-04T17:00:00', odometer: 10200 } as never,
+      ],
+      '2026-12-01',
+      '2026-12-07',
+    );
+    expect(w.gpsKm).toBe(580);
+    expect(w.gpsKmBetweenFills).toBe(200);
+    expect(w.differenceKm).toBe(0);
+    expect(kmDifferenceNeedsLook(w)).toBe(false);
+  });
+});
+
 describe('minutesLabel', () => {
   it('reads plainly', () => {
     expect(minutesLabel(0)).toBe('0 min');

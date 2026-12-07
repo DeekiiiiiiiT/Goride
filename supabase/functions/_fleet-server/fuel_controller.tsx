@@ -3840,6 +3840,17 @@ app.post(`${BASE_PATH}/fuel-entries`, async (c: Context) => {
           correctionPrevSnapshot = { ...(existingEntry as Record<string, unknown>) };
         }
       }
+      // A locked fill (driver app, statement, closed week) keeps who paid unless a reasoned
+      // correction above was allowed — e.g. an expense sync can't quietly change it.
+      if (!correctionAuthorized && fuelFillEditRight(existingEntry as Record<string, unknown>) !== "edit_delete") {
+        if (existingEntry.paymentSource !== undefined) entry.paymentSource = existingEntry.paymentSource;
+        const prevMeta = (existingEntry.metadata as Record<string, unknown> | undefined) ?? {};
+        const nextMeta = { ...((entry.metadata as Record<string, unknown> | undefined) ?? {}) };
+        if (prevMeta.companyPaidFrom !== undefined) nextMeta.companyPaidFrom = prevMeta.companyPaidFrom;
+        else delete nextMeta.companyPaidFrom;
+        if (prevMeta.paymentSource !== undefined) nextMeta.paymentSource = prevMeta.paymentSource;
+        entry.metadata = nextMeta;
+      }
     }
 
     if (isNewFuelEntry) {
