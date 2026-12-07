@@ -7,7 +7,7 @@
  */
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { specLabelKey } from "./maintenance_manual_item.ts";
-import { type DraftRow, resolveDraftClashes, versionsInYears } from "./maintenance_manual_specs_prompt.ts";
+import { type DraftRow, PLAIN_FIGURE_NOTE, resolveDraftClashes, versionsInYears } from "./maintenance_manual_specs_prompt.ts";
 import { planDraftTicks, YEARS_MISS_NOTE } from "./maintenance_manual_car_match.ts";
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -25,6 +25,90 @@ Deno.test("A1: different options stay different; a 'without' never folds into 'w
   assert(specLabelKey("with rear wiper") !== specLabelKey("without rear wiper"));
   assert(specLabelKey("with rear wiper (gr sport)") !== specLabelKey("with rear wiper (except gr sport)"));
   assertEquals(specLabelKey("with rear wiper"), specLabelKey("rear wiper"));
+});
+
+Deno.test("A1 (7 Dec): a 'without' turns around only the words of its own part", () => {
+  // The Coaster cold-climate coolant table: four printed options, four keys.
+  const keys = [
+    "Long frame, with heater, cold-climate vehicle without power heater",
+    "Long frame, without heater, cold-climate vehicle without power heater",
+    "Long frame, without heater, cold-climate vehicle with power heater",
+    "Long frame, with heater, cold-climate vehicle with power heater",
+  ].map(specLabelKey);
+  assertEquals(new Set(keys).size, 4);
+  assertEquals(specLabelKey("with heater, without power heater"), "!heater !power heater");
+  assertEquals(specLabelKey("without rear wiper"), "!rear !wiper");
+  // The words after the part's end are the label's own again.
+  assertEquals(specLabelKey("without heater, cold-climate"), specLabelKey("cold climate, without heater"));
+  assert(specLabelKey("without heater, cold-climate") !== specLabelKey("without heater cold-climate"));
+});
+
+Deno.test("A1 (7 Dec round 2): a word printed again in another part counts again", () => {
+  // Coaster 2018 p328: 23 L "With heater, cold-climate vehicle with power heater", 22 L "Cold-climate vehicle with power heater".
+  assert(specLabelKey("With heater, cold-climate vehicle with power heater") !== specLabelKey("Cold-climate vehicle with power heater"));
+  assertEquals(specLabelKey("With heater, cold-climate vehicle with power heater"), "climate cold heater heater power");
+  // Inside one part a word still counts once; spellings still meet.
+  assertEquals(specLabelKey("drain/refill"), "drain");
+  assertEquals(specLabelKey("4wd, wide body"), specLabelKey("Wide-body 4WD"));
+  const rows = [
+    fluid("coolant_capacity_l", "With heater, cold-climate vehicle with power heater", "23", ["c"]),
+    fluid("coolant_capacity_l", "Cold-climate vehicle with power heater", "22", ["c"]),
+  ];
+  resolveDraftClashes(rows);
+  assertEquals(rows.map((r) => r.version_ids), [["c"], ["c"]]);
+});
+
+Deno.test("A2 (7 Dec): the Coaster cold-climate table keeps every figure on its car", () => {
+  const rows = [
+    fluid("coolant_capacity_l", "Long frame, with heater, cold-climate vehicle without power heater", "20", ["gdb110"]),
+    fluid("coolant_capacity_l", "Long frame, without heater, cold-climate vehicle without power heater", "19", ["gdb110"]),
+    fluid("coolant_capacity_l", "Long frame, without heater, cold-climate vehicle with power heater", "22.4", ["gdb110"]),
+  ];
+  resolveDraftClashes(rows);
+  for (const r of rows) {
+    assertEquals(r.version_ids, ["gdb110"], `${r.appliesTo}: ${r.draft_note}`);
+    assertEquals(r.draft_note, null);
+  }
+});
+
+Deno.test("A2 (7 Dec): the HiAce oil page: the named fuel's grade wins over the plain grades", () => {
+  const grade = (appliesTo: string | null, value: string, cars: string[]): DraftRow => ({
+    kind: "fluid",
+    key: "engine_oil_grade",
+    appliesTo,
+    value: { value },
+    confidence: "likely",
+    version_ids: [...cars],
+    draft_note: null,
+  });
+  const cars = [
+    { id: "dsl", label: "dsl", fuelType: "Diesel", fuelCategory: "Diesel", engineType: "Diesel" },
+    { id: "gas", label: "gas", fuelType: "Petrol", fuelCategory: "Gas", engineType: "Petrol" },
+  ];
+  // HiAce 2018: p457 "Gasoline" 0W-20, p458 plain 0W-20, p459 "Diesel, JASO DL-1", p460 plain 0W-30.
+  const rows = [
+    grade("Gasoline", "0W-20", ["gas"]),
+    grade(null, "0W-20", ["dsl", "gas"]),
+    grade("Diesel, JASO DL-1", "Toyota Genuine Castle Diesel Oil DL-1 0W-30", ["dsl"]),
+    grade(null, "0W-30", ["dsl", "gas"]),
+  ];
+  resolveDraftClashes(rows, undefined, cars);
+  assertEquals(rows.map((r) => r.version_ids), [["gas"], [], ["dsl"], []]);
+  assert(!rows.some((r) => String(r.draft_note ?? "").includes("Choose the right one")));
+  assertEquals(rows[1].draft_note, PLAIN_FIGURE_NOTE);
+});
+
+Deno.test("A2 (7 Dec): two plain figures and no named one are still a question", () => {
+  const cars = [{ id: "c", label: "c", fuelType: "Diesel", fuelCategory: "Diesel" }];
+  const rows = [fluid("coolant_capacity_l", null, "17.9", ["c"]), fluid("coolant_capacity_l", null, "19.2", ["c"])];
+  resolveDraftClashes(rows, undefined, cars);
+  assertEquals(rows.map((r) => r.version_ids), [[], []]);
+  // A named figure the car is NOT proven to be (no fuel on the car) never wins either.
+  const unknown = [{ id: "u", label: "u" }];
+  const rows2 = [fluid("coolant_capacity_l", "Diesel", "17.9", ["u"]), fluid("coolant_capacity_l", null, "19.2", ["u"])];
+  resolveDraftClashes(rows2, undefined, unknown);
+  assertEquals(rows2[1].version_ids, ["u"]);
+  assert(rows2[1].draft_note !== PLAIN_FIGURE_NOTE);
 });
 
 Deno.test("A1: the drain words are one key", () => {

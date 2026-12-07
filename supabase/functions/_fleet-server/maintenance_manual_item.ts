@@ -51,6 +51,8 @@ export function labelText(text: string | null | undefined): string | null {
 
 /** Words that never tell two options apart. The words that turn a figure around (except, without, no, not, non) are NOT here. */
 const LABEL_FILLER = new Set(["with", "the", "a", "an", "vehicle", "vehicles", "specification", "specifications", "model", "models"]);
+/** The words that turn the rest of their part of a label around (7 Dec). */
+const LABEL_NEGATION = new Set(["without", "except", "no", "not", "non"]);
 
 /**
  * 6 Dec 2026 — one label's identity, for COMPARING only (the screen keeps `labelText`). Two spellings of one printed
@@ -64,13 +66,30 @@ export function specLabelKey(label: string | null | undefined): string | null {
     .toLowerCase()
     .replace(/交換時|ドレン|補充時/g, " drain ")
     .replace(/\bat\s+change\b/g, " drain ");
-  const words = text
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean)
-    .map((w) => (/^(drain|drained|drainage|refill)$/.test(w) ? "drain" : w))
-    .filter((w) => !LABEL_FILLER.has(w));
+  // 7 Dec: a word after "without / except / no / not / non" in the same part of the label (parts end at , ; : and
+  // brackets) is that word turned around, kept as "!word". Before, "with heater, … without power heater" and "without
+  // heater, … with power heater" were one key (the Coaster cold-climate coolant table waited for the owner).
+  // 7 Dec (round 2): a word is counted once per part, but a word printed again in another part counts again, so "With
+  // heater, cold-climate vehicle with power heater" (heater ×2) is not "Cold-climate vehicle with power heater"
+  // (heater ×1) — the Coaster coolant table prints 23 L and 22 L under those two.
+  const words: string[] = [];
+  for (const part of text.split(/[,;:()[\]、，]+/)) {
+    let negated = false;
+    const own = new Set<string>();
+    for (const raw of part.split(/[^\p{L}\p{N}]+/u)) {
+      if (!raw) continue;
+      if (LABEL_NEGATION.has(raw)) {
+        negated = true;
+        continue;
+      }
+      const w = /^(drain|drained|drainage|refill)$/.test(raw) ? "drain" : raw;
+      if (LABEL_FILLER.has(w)) continue;
+      own.add(negated ? `!${w}` : w);
+    }
+    words.push(...own);
+  }
   if (!words.length) return null;
-  return [...new Set(words)].sort().join(" ");
+  return words.sort().join(" ");
 }
 
 /**
@@ -282,9 +301,20 @@ export function bulbParts(text: string | null | undefined): BulbParts {
   let t = String(text ?? "").toUpperCase().replace(/\s+/g, " ").trim();
   const led = /\bLED\b/.test(t);
   t = t.replace(/\bLED\b/g, " ").trim();
+  // 7 Dec: a bracket holding a figure is part of the bulb ("H4(60/55W)" = "H4 60/55W"); one holding only words is a
+  // colour or a note ("12V-21W(橙色)") and is dropped.
+  t = t.replace(/\(([^)]*\d[^)]*)\)/g, " $1 ").replace(/\([^)]*\)?/g, " ").replace(/\s+/g, " ").trim();
   const refs: string[] = [];
   let watts = "";
-  for (const token of t.split(" ").filter(Boolean)) {
+  for (const raw of t.split(" ").filter(Boolean)) {
+    // 7 Dec: a Japanese book prints the bulb as volts + watts ("12V-5W", "12V-60/55W", "12V-21W(橙色)"). The volts are
+    // not a bulb reference: "12V-5W" is the 5 W bulb, the same as "5".
+    let token = raw;
+    const volts = token.match(/^\d{1,2}V-?(.*)$/);
+    if (volts) {
+      token = volts[1];
+      if (!token) continue;
+    }
     if (/^\d{1,3}(?:\/\d{1,3})?W?$/.test(token)) {
       watts = bulbWatts(token);
       continue;

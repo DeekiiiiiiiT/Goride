@@ -634,7 +634,7 @@ export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string
 // ---------------------------------------------------------------------------
 
 import { placeRow, placingRemark, specKeyFor, specValueCore, tickNote, type PlaceBook, type PlaceCar } from "./manual_placement.ts";
-import { conditionForCar, placeCondition } from "./spec_condition.ts";
+import { conditionForCar, conditionProvesCar, placeCondition } from "./spec_condition.ts";
 export {
   engineCodesIn,
   GEARBOX_NAME,
@@ -760,6 +760,9 @@ export const BRAND_ONLY_OIL_NOTE = "This line names the oil brand only; the grad
 /** Batch C4: the note on a row that names no figure, when another row of the book gives it. */
 export const EMPTY_FIGURE_NOTE = "This line names no figure; the same line beside it gives the car's figure.";
 
+/** 7 Dec 2026: the note on a plain figure (no words beside it) when the book names the car's own figure elsewhere. */
+export const PLAIN_FIGURE_NOTE = "The book prints this figure with no words beside it, and names this car's own figure on another line; that one is the car's.";
+
 export function resolveDraftClashes(rows: DraftRow[], frozen?: Set<DraftRow>, versions?: PlaceCar[]): void {
   type Entry = { row: DraftRow; key: string; core: string; label: string };
   const entries: Entry[] = rows.map((row) => {
@@ -831,6 +834,28 @@ export function resolveDraftClashes(rows: DraftRow[], frozen?: Set<DraftRow>, ve
       }
       list.splice(0, list.length, ...list.filter(isGrade));
       if (list.length < 2) continue;
+    }
+    // 7 Dec 2026: the book names this figure for something the car is proven to be ("Diesel", "4WD", "2NZ-FE") and also
+    // prints a plain figure with no words at all (the page heading the reader dropped). The named one is the car's; the
+    // plain one gives up this car (it stays in the book as evidence) — never a question to the owner.
+    const carRow = carById.get(car);
+    if (carRow && new Set(list.map((e) => e.core)).size > 1) {
+      const remark = (e: Entry) => placingRemark(e.row.kind, e.row.key, e.row.appliesTo, e.row.value);
+      const plain = (e: Entry) => !String(remark(e) ?? "").trim();
+      const proven = (e: Entry) => conditionProvesCar(e.row.kind, e.row.key, remark(e), carRow);
+      if (list.some(proven) && list.some(plain)) {
+        for (const e of list) {
+          if (!plain(e) || frozen?.has(e.row)) continue;
+          addNote(e.row, PLAIN_FIGURE_NOTE);
+          const set = lost.get(e.row) ?? new Set<string>();
+          set.add(car);
+          lost.set(e.row, set);
+        }
+        // A frozen plain figure keeps its car, so it stays in the clash (review 7 Dec): two figures on one car are
+        // still a question, never silently both kept.
+        list.splice(0, list.length, ...list.filter((e) => !plain(e) || frozen?.has(e.row)));
+        if (list.length < 2) continue;
+      }
     }
     const cores = [...new Set(list.map((e) => e.core))];
     if (cores.length < 2) {

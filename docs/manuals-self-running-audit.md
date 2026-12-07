@@ -32,6 +32,118 @@ ranges never overrule a book.
 - Traps: my live SQL may be refused unless the owner says "you paste the sql"; queue inserts need DISTINCT ON
   (not DISTINCT + clock_timestamp); Bash heredocs strip backslashes in regex — use the Edit tool or String.raw.
 
+**Check of 7 Dec ~05:10 UTC (read-only, Claude):**
+- Re-read done: 579 of 582 books stamped (last 02:23 UTC); not stamped: Aqua 2026 ×2 (445cbe26, 982b8698) and Dyna 2014
+  (e7e6bf90) — the known "drops out after 3 tries" item. 784 rows found in 320 books; 52 cars carry `book_details`.
+- Waiting 413 → **302** (279 "Choose the right one", 23 "Choose the cars."). ~182 of the 279 are NOT reading doubts: the
+  book labels each figure (5AT / 6MT / CVT, with / without door-mirror turn signal, heater / cold-climate / power heater)
+  but those words are not turned into labelled options, so two figures land on one car. Next fix.
+- **Coaster check FAILED.** Coaster 2024 and 2026 books found 0 model-code rows. The 2026 book's ACTIVE coolant figures
+  "Short frame" 17.9 / 18.6 / 19.6 and "Long frame" 18.3 / 23.4 sit on all five GDB100–GDB120 cars; C2 never took them
+  off. The cars themselves do carry the frame words (GDB120 "super long frame", GDB100 "short frame").
+- **Worker decide stuck 18:31 UTC 6 Dec → fixed ~05:20 UTC 7 Dec.** Self-decide re-ran HiAce 2018 (1c3e2f97) every
+  minute: `private.mm_decide_apply_book` hit its 20 s cut after ~18 values with 0 approved and restarted the book from the
+  first value next call, so the book never finished and the 189-book decide queue never moved (no rule approval after
+  18:42 UTC). Fix `20261207051256_mm_decide_resume_book.sql`: a cut book keeps a resume point
+  (`private.mm_decide_book_cursor`) and the next call carries on after it, skipping the Step B / C car passes. Tested on
+  live in a rolled-back transaction, then applied by Claude on the owner's word ("fix the worker"), logbook line in
+  (`docs/manuals_decide_resume_LIVE_apply.sql`). Branch `fix/decide-resume` (worktree `C:/Roam/Goride-decidefix`), not pushed.
+  Queue 189 → 185 in the first 2 minutes.
+- **Coaster fixed ~05:33 UTC 7 Dec.** Real cause: C2 (`public.mm_book_words_wrong_car_remove`) failed on EVERY call —
+  `SELECT DISTINCT p.v … ORDER BY length(p.v)` is refused by Postgres. 15 Coaster + 3 Probox car matches sat in
+  `maintenance_manual_car_match` with that error after 5 tries. Fix `20261207053140_mm_book_words_wrong_car_fix_order.sql`
+  (distinct first, then sort); the paste file `docs/manuals_c2_fix_order_LIVE_apply.sql` also resets those 18 car matches.
+  Tested on live in a rolled-back transaction (short/long off GDB120, super long stays; super long off GDB100, short
+  stays), then applied by Claude on the owner's word ("fix Coaster"). Result: 110 wrong-frame figures off 17 cars
+  (Coaster GDB/XZB, Probox "Wagon" tyre figures off the vans); queue empty. Coaster 2026 coolant: GDB120 only super-long
+  17.9 / 23.6, GDB100 only short 17.9 / 18.6 / 19.6. Coaster check PASSES.
+- **Labelled-option waits, round 1 (~05:46 UTC 7 Dec, owner: "fix those").** The clash key folded "with X" and
+  "without X" into one ("with heater, without power heater" = "without heater, with power heater"). `specLabelKey`
+  (TS) and `private.mm_label_key` (SQL, `20261207054552_mm_label_key_negation.sql`) now keep a word after
+  without / except / no / not / non as `!word`, inside its own part of the label (parts end at , ; : and brackets).
+  Worker + fleet-ops deployed from the worktree; 89 books placed again. Waiting **302 → 260**.
+- **Round 2 (~06:50 UTC 7 Dec).** Most of the rest were not label problems: the book prints a named figure ("Diesel,
+  JASO DL-1" 0W-30, "Gasoline" 0W-20) AND a plain one with no words (the page heading the reader dropped), and the plain
+  one lands on every car. New rule in `resolveDraftClashes`: when one figure names something the catalogue PROVES the car
+  is (`conditionProvesCar` in `specCondition.ts`: every narrow word met, no option word, no "except" phrase), a plain figure
+  with no words gives up that car with the note "The book prints this figure with no words beside it…" (it stays in the
+  book, like the brand-only oil line). Two plain figures, or a named one the car can't be proven to be, still wait.
+  Tests: 525 passed. Deployed worker + fleet-ops; 80 books placed again.
+- **Worker never woke for re-place work (found 06:47 UTC 7 Dec).** The cron gate `private.invoke_maintenance_manual_worker`
+  never looked at `mm_replace_book_todo`, so a quiet library placed only 2 books per 9-minute heartbeat (80 books ≈ 6 h).
+  Fix `20261207064805_mm_wake_worker_to_replace.sql` (same filter as `mm_replace_books_next`), applied by Claude with
+  logbook line (`docs/manuals_wake_worker_to_replace_LIVE_apply.sql`). Queue 80 → 70 in the next 4 minutes.
+- **Result 07:28 UTC 7 Dec:** re-place queue empty, 0 failures. Waiting **260 → 185** (162 "Choose the right one", 23
+  "Choose the cars."); 34 plain figures gave way. HiAce 2018 / Van 2016 oil: 0W-20 on the petrol vans only, 0W-30 on the
+  diesel vans only. What is left is mostly coolant (58), diff oil (25) and gearbox fluid (21) tables whose words Roam does
+  not turn into options yet (cold climate, LSD, engine codes) — next round if wanted.
+- **Round 3 (~12:49 UTC 7 Dec, owner: "do those").** Looked at every coolant / diff / gearbox wait (~110):
+  - FIXED: a word printed again in another part of the label now counts again (`specLabelKey` + SQL
+    `20261207124814_mm_label_key_count_parts.sql`, paste copy `docs/manuals_label_key_count_parts_LIVE_apply.sql`).
+    Coaster 2018 p328 prints 23 L "With heater, cold-climate vehicle with power heater" and 22 L "Cold-climate vehicle
+    with power heater" (p370 confirms: 22 L = no heater mechanism); they were one key. Tested on live (rolled back) —
+    same output as TS; 526 tests pass; worker + fleet-ops deployed; 63 books placed again.
+  - NOT fixed, on purpose — HiAce / Regius diff "without LSD, FR, wide body" vs "… standard body": a "without X"
+    figure gets no stored label (`specLabelFor` returns null when the last option is negated), so both figures would land
+    on one car under one identity. Fixing it means giving "without X" figures a stored label, which changes the label of
+    ~100 already-approved figures ("Rear differential, without LSD, FR, standard" on 8 cars, "Without rear wiper",
+    "Except cold climate …") and their second-read matching. Too risky for ~20 values.
+  - Real reading doubts, left for a person: Land Cruiser 2022 prints two "Gasoline" coolant figures (14.6 / 12.4) with
+    no other words; Probox 2012 gearbox page lost its AT / MT words (2NZ-FE 6.8 / 5.6 / 1.9); Noah "concentration 30 % /
+    50 %" rows are a mis-read of the rear-AC table (the right 5.5 / 6.6 are already approved under "with / without rear
+    auto air conditioner"); Honda Fit "5AT" is not a gearbox word Roam knows.
+- **Empty books (13:08 UTC 7 Dec, owner: "fix the empty books").** The library card said 389 books waiting; 93 had no
+  value left and no open rule — `private.mm_book_status_refresh` only runs at the end of a decide pass, and these books
+  never went through one after their last value settled (never `checked_at`). Ran the refresh on every waiting book
+  (389 → 296), and added `public.mm_book_status_sweep()` + hourly cron `mm-book-status-sweep` (`17 * * * *`),
+  migration `20261207130849_mm_book_status_sweep.sql`, paste copy `docs/manuals_book_status_sweep_LIVE_apply.sql`.
+  13 more books stay waiting correctly: they still have maintenance-schedule rules to check.
+- **"Held" values (~850 on cars, not approved) — looked at, NOT fixed.** They are not spelling differences. No row
+  has three readings that agree: ~330 have no second read (samples: `cross_book` — another edition prints a different
+  tyre pressure — or `same_book` — the book prints two low-beam bulbs, D4S HID and H11 halogen, for different grades);
+  the rest have checker reads that found nothing on the page (big tyre / bulb tables: the Regius 2011 tyre table gives
+  325–400 kPa by load; the second reader says 450 for every row, the third finds nothing). Approving them would mean
+  trusting one reading. The card's reason counts (1,022 / 369 / 133) are the 6 Dec 11:13 snapshot — a full recount
+  froze prod on 6 Dec, so it was not re-run.
+- **Checker readers improved (~13:40 UTC 7 Dec, owner: "improve readers").** `secondReadMatch` found "the same row" in
+  the checker's answer only when the row's words matched letter for letter after tidying, so the same tyre / bulb row
+  printed in another order ("Super GL long van (light load)" for "Long van, Super GL, light load") came back "found
+  nothing". It now also accepts the same words in any order (the clash check's word key); different words still never
+  match. Test added; 527 pass; worker + fleet-ops deployed. Many old checker answers were also from 4 Dec, before the
+  like-with-like rule (the "450 kPa on every row" answers). The 509 held values whose checker had not agreed were
+  copied to `private.mm_reread_backup_20261207` (id, second_read, third_read), their checker answers cleared, and their
+  149 books queued to decide again: each page is read again by the other reader (then DeepSeek on the picture if still
+  unsure). ~181 pages × up to 2 reads ≈ under $1, inside the daily caps.
+- **Checker asked by row (7 Dec, afternoon).** The word-order fix alone did not help: of the first 70 re-read, 67
+  still came back "found nothing" (big HiAce tyre tables, one-line-per-fitting lamp lists), because the checker reads
+  the whole page from scratch and writes rows in its own words. Now the checker is handed the page's rows by their
+  own printed words, numbered, and asked what the page prints for each (`maintenance_manual_check_rows.ts`). It is
+  never shown Roam's figure (only a tyre's size, which names the table row), so it cannot just agree; each answer
+  comes back under its row number, so nothing is matched by words. Tests added; 530 pass; worker + fleet-ops deployed
+  from the worktree. The 98 backup rows the old question had re-read with "nothing" or a different figure were
+  cleared again and their 22 books queued; the other 408 had not been re-read yet and get the new question directly.
+  First 66 answers: 17 agree (13 approved at once), 19 "not printed" (was 67 of 70), 30 "different". Of the
+  30, most were Roam's compare, not the page: a van size with no aspect ratio ("165R13") was never read as a size; a
+  Japanese bulb printed as volts + watts ("12V-5W") was taken as a bulb number; "Transmission fluid" was answered with
+  its amount. Fixed (round 2): `tyreCompareKey` reads "165R13", `bulbParts` drops the volts, the row question
+  asks a non-amount key for its name. 532 pass; deployed; the 31 "different" rows cleared and their 9 books queued.
+  "Not printed" rows go on to the third read (DeepSeek on the page picture, same row question), which is where the
+  HiAce 2021 p.492 tyre table (16 rows, all "not printed" by the text read) should settle.
+- **Third read never asked (7 Dec).** After round 2, 118 rows had their new check (47 agree, 38 approved; 18
+  different; 53 not printed) but no third read had run: the decide pass marks the book decided, which takes it off the
+  queue, and the third read can only be asked by the NEXT pass. Fixed: a pass that read something and still owes reads
+  puts its book back on the queue once (`requeueBook`; a pass that read nothing never re-queues, and the third read is
+  the last, so it ends). Test added; 533 pass; deployed. The 23 books already stranded were queued by hand.
+- **Check 14:48 UTC (DB clock) 7 Dec:** 62 of the 509 held values now approved by the checkers; values waiting
+  1,333 → 1,265; books waiting 296 → 291; 91 values owe their picture read and are queued; no book decided twice
+  (no re-queue loop). The queue refills from approvals ("approved in …" wakes the same car`s other books), as expected.
+  Left: the remaining ~390 backup rows get the row question as their books come up; recount after the queue drains.
+- **Code review before merge (7 Dec):** 7 findings, all fixed: a tyre answer with no pressure of its own no longer
+  counts as agreeing (the size was handed to the checker); a page with more than 60 waiting rows is asked in parts;
+  a frozen plain figure stays in the clash; empty label keys never match; an empty remark falls back to the label;
+  watts in brackets are kept. Tests: manuals 536, vehicle-catalog-core 221. Worker + fleet-ops redeployed.
+- Left on purpose: door-mirror lamp words (8 values) — changing the late-words list would move ~270 tyre / fluid values.
+
 **Before (5 Dec):** steps 1 to 8 done; **R9** (one book reader for every maker, §4) in progress: R9-1 and R9-2 LIVE; **R9-3 LIVE**; **R9-4 LIVE** (book health: "N problems" + "Has problems"); **refusing non-manual uploads LIVE** (NM-01 scan fix by Claude; 3 Hilux navigation books removed); then everything to main (§5 "Last step").
 
 **How we work:**
