@@ -89,6 +89,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.1.12",
+    "@testing-library/react": "^16.3.3",
     "@types/leaflet": "*",
     "@types/node": "^20.10.0",
     "@types/papaparse": "*",
