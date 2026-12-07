@@ -905,6 +905,7 @@ export function VehiclesPage({
                             vehicle={vehicle}
                             onOpen={(id) => setSelectedVehicleId(id)}
                             onDelete={(id) => setVehicleToDelete(id)}
+                            trackerChip={<VehicleTrackerListChip now={trackerNowById.get(vehicle.id)} />}
                             badge={
                               isVehicleParked(vehicle) ? (
                                 <span className="inline-flex items-center rounded-full bg-[#fffbeb] px-2.5 py-1 text-[12px] font-medium text-[#b45309] dark:bg-[#451a03] dark:text-[#fbbf24]">

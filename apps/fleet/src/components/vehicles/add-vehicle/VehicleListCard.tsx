@@ -29,6 +29,7 @@ export function VehicleListCard({
   onOpen,
   badge,
   onDelete,
+  trackerChip,
 }: {
   vehicle: Vehicle;
   onOpen: (id: string) => void;
@@ -36,6 +37,8 @@ export function VehicleListCard({
   onDelete?: (id: string) => void;
   /** Extra chip next to the status (e.g. "Waiting for Roam to check this car"). */
   badge?: React.ReactNode;
+  /** Tracker chip next to the plate (Where is it now, Stitch Screen 5). */
+  trackerChip?: React.ReactNode;
 }) {
   const picture = vehicle.picture;
   const status = picture?.status ?? "none";
@@ -101,6 +104,7 @@ export function VehicleListCard({
               <span className="rounded bg-[#e5eeff] px-1.5 py-0.5 font-mono text-[13px] font-bold tracking-wider text-[#0b1c30] dark:bg-[#2a2a2d] dark:text-[#fafafa]">
                 {vehicle.licensePlate}
               </span>
+              {trackerChip}
             </div>
             {subtitle ? <span className="text-[13px] text-[#47464c] dark:text-[#a1a1aa]">{subtitle}</span> : null}
           </div>
