@@ -21,7 +21,7 @@ import { btnSecondary, PlateBox, StateChip } from './trackersUi';
 export type TrackerFormMode = 'add' | 'move' | 'put';
 
 const inputCls =
-  'h-12 w-full rounded-xl border border-[#444749] bg-[#060e20] px-4 text-sm text-white placeholder:text-[#c4c7c9] focus:border-white focus:outline-none';
+  'h-12 w-full rounded-xl border border-[#444749] bg-[#060e20] px-4 text-sm text-white placeholder:text-[#c4c7c9] focus:border-[#ffffff] focus:outline-none';
 const labelCls = 'mb-1 block text-sm font-medium text-[#dae2fd]';
 const helpCls = 'mt-1 text-xs text-[#c4c7c9]';
 const carLabel = (v: FreeVehicle) => `${v.plate ?? v.vehicleId} · ${[v.make, v.model, v.year].filter(Boolean).join(' ')}`;
@@ -183,7 +183,7 @@ export function TrackerFormDialog({
                       onClick={() => setKind(k)}
                       className={`flex min-h-14 items-center gap-2 rounded-xl p-4 text-left text-sm font-medium transition-colors ${
                         kind === k
-                          ? 'border-2 border-white bg-[#171f33] text-white'
+                          ? 'border-2 border-[#ffffff] bg-[#171f33] text-white'
                           : 'border border-[#444749] bg-[#060e20] text-[#dae2fd] hover:border-[#8e9193]'
                       }`}
                     >
@@ -295,7 +295,7 @@ export function TrackerFormDialog({
               type="button"
               disabled={!canSave}
               onClick={() => void save()}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-6 text-sm font-medium text-[#2d3133] hover:bg-[#e0e3e5] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#ffffff] px-6 text-sm font-medium text-[#2d3133] hover:bg-[#e0e3e5] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {saving ? 'Saving…' : action}
             </button>

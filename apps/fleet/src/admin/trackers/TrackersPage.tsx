@@ -20,7 +20,7 @@ import { btnSecondary, PlateBox, StateChip } from './trackersUi';
 type Filter = 'all' | 'online' | 'last_seen' | 'offline' | 'not_on_car';
 
 const btnPrimary =
-  'inline-flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-white px-4 text-sm font-medium text-[#2d3133] transition-colors hover:bg-[#e0e3e5] disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#ffffff] px-4 text-sm font-medium text-[#2d3133] transition-colors hover:bg-[#e0e3e5] disabled:cursor-not-allowed disabled:opacity-40';
 const TILES: Array<{ key: Exclude<Filter, 'all'>; label: string; bar: string; count: (c: TrackersRead['counts']) => number }> = [
   { key: 'online', label: 'Online', bar: 'bg-[#45dfa4]', count: (c) => c.online },
   { key: 'last_seen', label: 'Last seen', bar: 'bg-[#fbbf24]', count: (c) => c.lastSeen },
@@ -167,7 +167,7 @@ export function TrackersPage({ accessToken }: { accessToken: string }) {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search tracker ID, plate or company"
-                  className="h-12 w-full rounded-xl border border-[#444749] bg-[#060e20] pl-11 pr-4 text-sm text-[#dae2fd] placeholder:text-[#c4c7c9] focus:border-white focus:outline-none"
+                  className="h-12 w-full rounded-xl border border-[#444749] bg-[#060e20] pl-11 pr-4 text-sm text-[#dae2fd] placeholder:text-[#c4c7c9] focus:border-[#ffffff] focus:outline-none"
                 />
               </label>
               <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter trackers">
@@ -179,7 +179,7 @@ export function TrackersPage({ accessToken }: { accessToken: string }) {
                     onClick={() => setFilter(c.key)}
                     className={`min-h-11 rounded-full px-4 text-xs font-medium transition-colors ${
                       filter === c.key
-                        ? 'bg-white text-[#2d3133]'
+                        ? 'bg-[#ffffff] text-[#2d3133]'
                         : 'border border-[#444749] text-[#c4c7c9] hover:text-white'
                     }`}
                   >
