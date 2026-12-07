@@ -1,6 +1,6 @@
 # Roam Tracking: Trackers screen in Fleet Admin (Phase 3, part 4)
 
-Rev 1 (7 Dec): plan only, nothing built. Goal in one sentence: Roam staff see every tracker in every company on one screen, and add, move or take off a tracker without opening the tracking server.
+Rev 2 (7 Dec): Round 2 done (screens vs plan). Nothing built yet. Goal in one sentence: Roam staff see every tracker in every company on one screen, and add, move or take off a tracker without opening the tracking server.
 
 ## What exists today
 
@@ -127,6 +127,28 @@ All routes are guarded by `requireProductAdmin(c, "fleet")`.
 - `FleetProductAdminPortal.tsx`: the menu item and the page.
 
 The page follows the portal's existing dark look, with 44px buttons and buttons that never look like links.
+
+## Round 2: Stitch screens vs plan (7 Dec)
+
+Screens are in `Downloads/stitch_roam_fleet_live_vehicle_location -  9s8dfs9f8sdsdf345435` (5 screens). They match the plan. Notes:
+
+- **R2-1 Keep:** built as drawn.
+  - The Trackers page: header with "+ Add tracker", four count tiles with a coloured left edge, search box, filter chips, the list with its 7 columns, and the footer line.
+  - The Add tracker overlay: two large Type cards and the "Set this inside the tracker" help box.
+  - The Move tracker overlay: summary box at the top and the note about past trips.
+  - The Take off dialog: "Keep it on" and a red "Take off car".
+  - The states board.
+- **R2-2 Background only:** the dimmed pages behind the overlays show made-up rows and words ("142 trackers", "Real-time telemetry devices", "Last ping", "Inspect", "Metro Logistics"). They are not built. The page behind an overlay is always the real Trackers page.
+- **R2-3 Frame stays as it is today:** the left menu keeps its current look. Only the "Trackers" item is added, with the satellite icon. The "Staff Portal" line Stitch put under the title is not added.
+- **R2-4 One colour per state:**
+  - "Last seen" uses amber (#fbbf24 on #451a03), on the tile edge, the row chip and the Move overlay chip. Stitch drew it salmon, almost the same as Offline red, so a working tracker looked broken.
+  - Offline stays red.
+  - "Not on a car" and "Not connected" stay grey/slate as drawn.
+- **R2-5 Row fit (obvious gaps):**
+  - Stitch squeezed the row, so "Move to another car" and "Thu 3 Dec · 8:40 AM" wrapped onto three or four lines. In the build, the buttons and the last-report time stay on one line. The Company and Car columns wrap if needed, and the list scrolls sideways below 1280 px.
+  - On the "Tracking server down" board, the "Can't reach" chip and the disabled button overlapped. They get their own columns.
+- **R2-6 Disabled Add:** Stitch drew the header "+ Add tracker" greyed on every state. It is greyed only while loading or when the tracking server can't be reached.
+- **R2-7 Banner colour:** the "Can't reach the tracking server" banner is slate as drawn (not amber), so it doesn't compete with the Last seen chips.
 
 ## Done-tests (written first, all must pass)
 
