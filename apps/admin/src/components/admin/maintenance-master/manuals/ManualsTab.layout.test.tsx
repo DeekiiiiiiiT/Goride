@@ -14,6 +14,7 @@ vi.mock("./manualsApi", async (importOriginal) => {
   return {
     ...real,
     listModelFamilies: vi.fn(),
+    listAllModelFamilies: vi.fn(),
     getLibrary: vi.fn(),
     getDecideSettings: vi.fn(),
     getDecideRuns: vi.fn(),
@@ -85,6 +86,7 @@ beforeEach(() => {
       total: opts.hasManual === "true" ? 1 : 0,
     }),
   );
+  vi.mocked(api.listAllModelFamilies).mockImplementation((token: string, opts) => api.listModelFamilies(token, opts));
   vi.mocked(api.getLibrary).mockResolvedValue(library());
   vi.mocked(api.getDecideSettings).mockResolvedValue({ auto_approve: false });
   vi.mocked(api.getDecideRuns).mockResolvedValue({ runs: [] });
