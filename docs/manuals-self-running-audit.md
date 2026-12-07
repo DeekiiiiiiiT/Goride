@@ -14,7 +14,25 @@ The owner said on 3 Dec: "i should just upload a manual and my app can literally
 read wrong, or (2) it is unclear which car it is for. It never waits because Roam doubts the maker. Roam's normal
 ranges never overrule a book.
 
-**Where we are (5 Dec):** steps 1 to 8 done; **R9** (one book reader for every maker, §4) in progress: R9-1 and R9-2 LIVE; **R9-3 LIVE**; **R9-4 LIVE** (book health: "N problems" + "Has problems"); **refusing non-manual uploads LIVE** (NM-01 scan fix by Claude; 3 Hilux navigation books removed); then everything to main (§5 "Last step").
+**Where we are (6 Dec, 18:20 UTC) — Batch C LIVE, check due after 02:15 UTC 7 Dec (9:15 pm Jamaica 6 Dec):**
+- Batch C (C1–C5 + T/M, §2 "Batch C") is built, tested and LIVE. Code lives ONLY in `C:/Roam/Goride-vfix`, branch
+  `fix/version-pass-no-whole-book` (last commit b19375acd). Not on main: a server deploy from main would undo it.
+- Running by itself: the worker re-reads the model-code page of 473 books (~1 a minute, ~8 h from 18:15 UTC).
+- Waiting values: 483 at start → 413 at 18:16 UTC.
+- **Next (in this order):**
+  1. Read-only check that the re-read finished: `select count(*) from maintenance_manual where doc_type in
+     ('owners_manual','schedule') and status in ('waiting_check','checked') and version_rows_checked_at is null` → ~0.
+     How many found rows; how many cars got `vehicle_catalog.book_details`.
+  2. Recount the waiting set (status draft, no cars, set_aside_kind null, note "Choose the right one." or "Choose the
+     cars."). Group what is left by reason; anything not a genuine reading doubt is the next fix.
+  3. Coaster check: GDB120 (super long) coolant options only super-long-frame figures; GDB100 only short. Coaster books'
+     `version_rows_found` > 0.
+  4. HiAce 2020: standard and wide rear-diff figures both on its cars, each labelled.
+  5. Ask the owner before putting the branch on main (owner phrasebook: never push/PR/merge unless told).
+- Traps: my live SQL may be refused unless the owner says "you paste the sql"; queue inserts need DISTINCT ON
+  (not DISTINCT + clock_timestamp); Bash heredocs strip backslashes in regex — use the Edit tool or String.raw.
+
+**Before (5 Dec):** steps 1 to 8 done; **R9** (one book reader for every maker, §4) in progress: R9-1 and R9-2 LIVE; **R9-3 LIVE**; **R9-4 LIVE** (book health: "N problems" + "Has problems"); **refusing non-manual uploads LIVE** (NM-01 scan fix by Claude; 3 Hilux navigation books removed); then everything to main (§5 "Last step").
 
 **How we work:**
 1. Claude writes the plan in this file.
@@ -89,6 +107,48 @@ itself, including its second reads.
 - `797da5aa`: re-read after R4e-04, 286 approved.
 
 ## 2. Still to deploy / check (do these first in a new chat)
+
+**Batch C "the book is the law" (6 Dec): code done + tested in Goride-vfix (commits 83e24da3e … be5c8587c, branch
+fix/version-pass-no-whole-book, local only, not on main). LIVE 6 Dec ~17:45 UTC: Claude ran the SQL and deployed
+worker + fleet-ops on the owner's word.** Plan: `C:/Users/deeki/.claude/plans/nested-questing-sloth-of-57b3b547-8cf4-4b94-9254-5630dfef2d80.md`.
+Starting point: 483 values (205 tables, 144 books) waited for the owner; Coaster GDB120 (super long) carried short/long
+frame coolant options.
+- **C1** model-code page read in full: body / grade columns, FR → 2WD, rows kept apart by body; a page with no saved copy
+  never stamps "0 rows" (the book stays "not read"); 6 pages after the evidence page are read when the evidence page is
+  empty. New `vehicle_catalog.book_details text[]` (+ manual id, page) written by `mm_book_details_write`, which also fills
+  blank drive / gearbox / engine code (never `*_source = 'owner'`). Placement narrows by the book's words
+  (`bookDetailNarrow`: most matching phrases wins; phrases every car carries tell nothing). Migration
+  `20261206171240_mm_book_details_on_cars.sql`. Backfill script `scripts/manuals-save-version-pages.ts --save` cuts the
+  1,741 missing one-page copies (473 books) to R2 — run from Claude's machine on 6 Dec.
+- **C2** wrong figures off: the car-match pass removes an ACTIVE figure whose words name another frame of the same book
+  (`mm_book_words_wrong_car_remove` → `private.mm_wrong_car_remove_book`, undoable). Migration `20261206172454`.
+- **C3** two option words on one figure = one `printed_option` labelled with the book's words, never `?a+b`
+  (migration `20261206172950`). **C3b**: "without … / except …" remarks are the book's own figure on every car the rest
+  of the remark places, never a wait (TS only; SQL already reads them as the plain figure).
+- **C4** reading slips: oil grade `0W-8` (one-digit) read as a grade (migration `20261206173415`); a brand-only oil line
+  or a line with no figure gives up the car to the line with one; headlamp H11/HB4/9006/H7 = low, HB3/9005/H9 = high when
+  the page has both.
+- **C5** "Choose the right figure" shows a clash only when the book prints two DIFFERENT figures under the SAME words;
+  "Choose the cars." rows still show. Server only (the card shows what the server sends).
+- **Tests:** Deno manuals 519/519, vehicle-catalog-core 221/221, migration validator.
+- **Go-live order:** owner pastes `docs/manuals_batch_c1_LIVE_apply.sql`, `_c2_`, `_c3_`, `_c4_` → Claude deploys
+  `maintenance-manual-worker` and `fleet-ops` from Goride-vfix → owner pastes `docs/manuals_batch_c1_reset_LIVE_apply.sql`
+  and `docs/manuals_batch_c3b_LIVE_apply.sql` (re-place queues). Optional check: `supabase/tests/mm_batch_c_CHECK.sql`
+  (rolls back).
+- **C4 T/M (LIVE 18:05 UTC):** a cut-off gearbox word ("T/M", "T車") puts the value on the second-read list
+  (`mm_unsure_pages`); the second reader's line with the same figure and the gearbox in full gives its words
+  (`mm_spec_words_fix`, migration `20261206180248`). All 9 Pixis Van values fixed ("T/M" was "Turbo" / "M/T").
+- **Live state 18:16 UTC:** waiting 483 → 413; 1,741 page copies saved (0 failed); 473 books re-reading their
+  model-code page (~1 a minute, ~8 h); re-place queue 109 books.
+- **Queue SQL bug fixed:** `SELECT DISTINCT manual_id, clock_timestamp()` did not dedupe; paste files now use DISTINCT ON. Done check after go-live: recount the waiting set;
+  Coaster GDB120 coolant only super-long figures, GDB100 only short; HiAce 2020 standard + wide both labelled.
+
+**B4 "Choose the right figure" (6 Dec): server + SQL LIVE and tested on real books (save + undo, Coaster 2026 / HiAce Van 2020 / Prado 2019, all put back). Screens wait for main.**
+- Server: `GET /maintenance-manuals/:id/tables-to-decide`, `POST /maintenance-manuals/:id/tables/decide`, `POST /maintenance-manuals/table-decisions/:id/undo` (`_fleet-server/maintenance_manual_tables.ts` + routes). fleet-ops deployed from Goride-vfix; the read works live.
+- SQL: `supabase/migrations/20261206153920_mm_table_decide.sql` (table `private.mm_table_decision`, `mm_table_decide`, `mm_table_decide_undo`). **Owner pastes `docs/mm_b4_LIVE_apply.sql`** — saving a table fails until then.
+- Screens (Dominion, Manuals): "N tables to decide" card on the book page → "Choose the right figure" page (page picture, figure cards with car chips, rose card for two no-words figures on one car, set aside, saved view with undo). Admin UI ships only when this branch reaches main.
+- Checked: deno 9/9 tables tests, admin manuals 628/628, real books Coaster 2024/2026 read-only. Not checked in a browser (local dev server blocked).
+- Test 16:00 UTC: undo returns every row exactly as before (11 rows, 1 value). Fix 051d636de: the page offers only cars `mm_manual_covers_car` accepts (HiAce Van 14 → 7). Saved screen now shows the server's real refusal reason.
 
 1. **Deploy the worker.** The worker (`maintenance-manual-worker`, v56) was deployed about 01:00 UTC on 4 Dec, so it
    does **not** yet have:

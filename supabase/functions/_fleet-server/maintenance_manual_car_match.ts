@@ -19,6 +19,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { createManualJobDb } from "./maintenance_manual_job_db.ts";
 import { placeRow, placingRemark, resolveDraftClashes, specKeyFor, tickNote, versionsInYears, type DraftRow, type PlaceBook, type SpecVersion } from "./maintenance_manual_specs_prompt.ts";
 import { placeCondition } from "./spec_condition.ts";
+import { bookDetailNarrow, flatWords } from "./manual_placement.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -63,6 +64,8 @@ export function toSpecVersion(car: Record<string, unknown>): SpecVersion {
     powertrain: t(car.powertrain),
     modelCode: t(car.chassis_code),
     platformId: t(car.platform_id),
+    // Batch C: the words the book's own model-code table prints for this car ("bus", "short frame").
+    bookDetails: Array.isArray(car.book_details) ? (car.book_details as unknown[]).map(String) : null,
   };
 }
 
@@ -94,13 +97,35 @@ export function familiesOf(row: Record<string, unknown>): string[] {
 
 /** The cars the book may fill: every version of its make + model (one scope, every badge it prints), inside its dates. */
 export async function placeCarsOf(supabase: SupabaseClient, row: Record<string, unknown>): Promise<SpecVersion[]> {
-  const all = await createManualJobDb(supabase).loadVersions(familiesOf(row), {
+  const all = await loadBookCars(supabase, row);
+  const num = (v: unknown) => (v == null ? null : Number(v));
+  return versionsInYears(all, num(row.year_from), num(row.year_to), num(row.month_from), num(row.month_to));
+}
+
+function loadBookCars(supabase: SupabaseClient, row: Record<string, unknown>): Promise<SpecVersion[]> {
+  return createManualJobDb(supabase).loadVersions(familiesOf(row), {
     make: row.make == null ? null : String(row.make),
     model: row.model == null ? null : String(row.model),
     models: Array.isArray(row.models) ? (row.models as unknown[]).map(String) : null,
   });
+}
+
+/** 6 Dec: said on a waiting value when the book's make + model has cars but none was built inside the book's years. */
+export const YEARS_MISS_NOTE = "No car this book covers was built inside the book's years - check the book's dates.";
+
+/**
+ * The cars a book's waiting values are PLACED on (`retickDrafts`), plus whether the book's years reached none of its
+ * make + model's cars. 6 Dec: placement never falls back to "every car" — a 2026 Camry book is not pre-ticked onto
+ * 2017–2023 Camrys. The upload preview and the new-car match keep `placeCarsOf` (the screens are unchanged).
+ */
+export async function placeCarsAndYears(
+  supabase: SupabaseClient,
+  row: Record<string, unknown>,
+): Promise<{ versions: SpecVersion[]; yearsMiss: boolean }> {
+  const all = await loadBookCars(supabase, row);
   const num = (v: unknown) => (v == null ? null : Number(v));
-  return versionsInYears(all, num(row.year_from), num(row.year_to), num(row.month_from), num(row.month_to));
+  const versions = versionsInYears(all, num(row.year_from), num(row.year_to), num(row.month_from), num(row.month_to), { strict: true });
+  return { versions, yearsMiss: all.length > 0 && versions.length === 0 };
 }
 
 /** Notes on a waiting value that are not about which cars (kept when the value is placed again — review 7.5). */
@@ -132,8 +157,8 @@ export type DraftTick = { id: string; skip: boolean; version_ids: string[]; conf
  * car and key (S4). `retickDrafts` writes what this returns; the S1-S5 measurement runs the same function over the
  * live rows, so what is measured is exactly what ships.
  */
-export function planDraftTicks(args: { drafts: DraftTickInput[]; versions: SpecVersion[]; book: PlaceBook }): DraftTick[] {
-  const { drafts, versions, book } = args;
+export function planDraftTicks(args: { drafts: DraftTickInput[]; versions: SpecVersion[]; book: PlaceBook; yearsMiss?: boolean }): DraftTick[] {
+  const { drafts, versions, book, yearsMiss } = args;
   const bookRows = drafts.map((d) => ({ kind: d.kind, key: d.key, appliesTo: d.applies_to, value: d.value }));
 
   // Pass 1: the one placement rule, per value.
@@ -148,7 +173,8 @@ export function planDraftTicks(args: { drafts: DraftTickInput[]; versions: SpecV
         // R8-05b: the row's own page (and the book's page_engine_cc) keep a page's figure on the engine it is for.
         const row = { kind: d.kind, key: d.key, appliesTo: d.applies_to, value: d.value, evidencePage: d.evidence_page ?? null };
         const tick = placeRow(row, versions, book, bookRows, placeCondition(d.kind, d.key, placingRemark(d.kind, d.key, d.applies_to, d.value), versions));
-        const why = tickNote(tick, d.applies_to);
+        // 6 Dec: no car of the book's make + model was built inside its years: say that, not a car-word reason.
+        const why = yearsMiss && !tick.ids.length ? YEARS_MISS_NOTE : tickNote(tick, d.applies_to);
         const notes = [...(why ? [why] : []), ...keptNotes(d.draft_note)];
         const hardToRead = /hard to read/.test(String(d.draft_note ?? ""));
         return {
@@ -186,7 +212,7 @@ export function planDraftTicks(args: { drafts: DraftTickInput[]; versions: SpecV
  * what makes "one book, one value per car and key" true at the moment a value is written.
  */
 export async function retickDrafts(supabase: SupabaseClient, row: Record<string, unknown>): Promise<number> {
-  const versions = await placeCarsOf(supabase, row);
+  const { versions, yearsMiss } = await placeCarsAndYears(supabase, row);
   const book = placeBookOf(row);
   const { data: drafts, error: draftError } = await supabase
     .from("maintenance_manual_spec_row")
@@ -195,7 +221,7 @@ export async function retickDrafts(supabase: SupabaseClient, row: Record<string,
     .eq("status", "draft");
   if (draftError) throw draftError;
   const all = (drafts ?? []) as DraftTickInput[];
-  const ticks = planDraftTicks({ drafts: all, versions, book });
+  const ticks = planDraftTicks({ drafts: all, versions, book, yearsMiss });
 
   let changed = 0;
   for (const tick of ticks) {
@@ -242,11 +268,16 @@ export type CarMatchPlan = {
   reopen: Array<{ spec: MatchSpec; resolved: boolean }>;
   /** The book has waiting values: they are placed again. */
   retick: boolean;
+  /**
+   * Batch C2: approved values ON this car whose own printed words name a frame / body phrase the book's model-code table
+   * prints for OTHER cars, not this one ("super long frame" on a short-frame car). They come off this car.
+   */
+  remove: MatchSpec[];
 };
 
 /** What one book does for one car (pure: the placement rule only). */
 export function planCarMatch(specs: MatchSpec[], versions: SpecVersion[], book: PlaceBook, carId: string): CarMatchPlan {
-  const plan: CarMatchPlan = { write: [], reopen: [], retick: false };
+  const plan: CarMatchPlan = { write: [], reopen: [], retick: false, remove: [] };
   const bookRows = specs.map((s) => ({ kind: s.kind, key: s.key, appliesTo: s.applies_to, value: s.value }));
   for (const s of specs) {
     if (s.status === "draft") {
@@ -258,7 +289,10 @@ export function planCarMatch(specs: MatchSpec[], versions: SpecVersion[], book: 
     if ((s.newer_edition_car_ids ?? []).includes(carId)) continue;
     const comesBack = s.status === "rejected" && (COMES_BACK as readonly string[]).includes(String(s.set_aside_kind ?? ""));
     if (s.status !== "active" && !comesBack) continue;
-    if (s.status === "active" && (s.version_ids ?? []).includes(carId)) continue;
+    if (s.status === "active" && (s.version_ids ?? []).includes(carId)) {
+      if (bookWordsExclude(s.applies_to, versions, carId)) plan.remove.push(s);
+      continue;
+    }
     // R5-07 (live 4 Dec, Dyna 2014): the condition words ("with rear heater") are placed by the same rule the decide
     // step uses. Without it an approved option figure never reached a car added after it was approved (14.2 / 15.2 L
     // coolant stayed on 8 of 25 N04C cars).
@@ -274,6 +308,19 @@ export function planCarMatch(specs: MatchSpec[], versions: SpecVersion[], book: 
     else plan.reopen.push({ spec: s, resolved: tick.resolved });
   }
   return plan;
+}
+
+/**
+ * Batch C2: the value's printed words name a phrase the book's own model-code table printed for some cars of this book
+ * ("super long frame"), and this car is not one of them. Only the book's words decide; a car with no words from the
+ * book is never taken off.
+ */
+export function bookWordsExclude(appliesTo: string | null, versions: SpecVersion[], carId: string): boolean {
+  const car = versions.find((v) => v.id === carId);
+  if (!car || !(car.bookDetails ?? []).length || !appliesTo) return false;
+  const narrowed = bookDetailNarrow(flatWords(appliesTo), versions);
+  if (!narrowed.matched.length) return false;
+  return !narrowed.cars.some((v) => v.id === carId);
 }
 
 function plain(err: unknown): string {
@@ -322,7 +369,7 @@ export async function writeApprovedValues(
   return out;
 }
 
-export type CarMatchResult = { car_id: string; books: number; written: number; reopened: number; reticked: number; failures: string[] };
+export type CarMatchResult = { car_id: string; books: number; written: number; reopened: number; reticked: number; removed: number; failures: string[] };
 
 /**
  * BU-ENG-63: a retired car's work is the kept car's. Follow `merged_into_id` to the row that is still active, so a
@@ -385,7 +432,7 @@ export async function repointMergedValueLinks(supabase: SupabaseClient, carId: s
 export async function matchCarToBooks(supabase: SupabaseClient, carId: string): Promise<CarMatchResult> {
   // BU-ENG-63: a retired id is the kept car's work, never the retired copy's.
   carId = await resolveMergedCarId(supabase, carId);
-  const result: CarMatchResult = { car_id: carId, books: 0, written: 0, reopened: 0, reticked: 0, failures: [] };
+  const result: CarMatchResult = { car_id: carId, books: 0, written: 0, reopened: 0, reticked: 0, removed: 0, failures: [] };
   const { data: car, error: carError } = await supabase.from("vehicle_catalog").select("id, make, model, engine_code, market").eq("id", carId).maybeSingle();
   if (carError) throw carError;
   if (!car) return result;
@@ -414,6 +461,18 @@ export async function matchCarToBooks(supabase: SupabaseClient, carId: string): 
     const wrote = await writeApprovedValues(supabase, plan.write, carId);
     result.written += wrote.written;
     result.failures.push(...wrote.failures);
+
+    // 1b. Batch C2: approved values whose own words name another frame / body of this book come off this car. The
+    //     database checks the book's words again itself and keeps the history (undoable); it never guesses.
+    for (const s of plan.remove) {
+      const { data: off, error: offError } = await supabase.rpc("mm_book_words_wrong_car_remove", { p_spec_id: s.id, p_car_id: carId });
+      if (offError) {
+        result.failures.push(`${s.key}: ${plain(offError)}`);
+        continue;
+      }
+      const one = (Array.isArray(off) ? off[0] : off) as { removed?: boolean } | null;
+      if (one?.removed) result.removed += 1;
+    }
 
     // 2. Set-aside values that now fit the car come back to the check list, with the car ticked.
     let reopened = 0;

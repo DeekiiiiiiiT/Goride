@@ -289,3 +289,39 @@ export function printedLampFromNote(note: string | null | undefined): string | n
   const m = /Printed as "([^"]+)"/.exec(String(note ?? ""));
   return m ? m[1] : null;
 }
+
+/**
+ * Batch C4 (6 Dec): a headlamp row whose printed words name no beam is read by its bulb. A halogen headlamp that prints
+ * two bulbs, H11 and HB3, prints its low beam and its high beam: those bulb types are made for one beam only. Only the
+ * one-beam types are read; a dual bulb (H4) or an LED / discharge unit keeps the lamp as printed. Keep in step with
+ * private.mm_beam_by_bulb.
+ */
+const LOW_BEAM_BULBS = new Set(["H11", "HB4", "9006", "H7"]);
+const HIGH_BEAM_BULBS = new Set(["HB3", "9005", "H9"]);
+export function beamByBulb(position: string | null | undefined, bulbRef: string | null | undefined): string | null {
+  if (position !== "headlamp_low_high") return position ?? null;
+  const ref = String(bulbRef ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (LOW_BEAM_BULBS.has(ref)) return "headlamp_low_beam";
+  if (HIGH_BEAM_BULBS.has(ref)) return "headlamp_high_beam";
+  return position;
+}
+
+/**
+ * Batch C4: one page that prints a beam-less headlamp twice, once with a low-beam-only bulb (H11) and once with a
+ * high-beam-only bulb (HB3), prints its two beams. Each row's lamp words get the beam ("Headlamp — Halogen headlamp, low
+ * beam"), so every rule downstream (placement, clash, the writer) files them as two lamps. A page with only one of the
+ * two keeps its rows as printed. Rows are returned new; the input is not changed.
+ */
+export function withBeamsFromBulbs<T extends { kind: string; key: string; appliesTo: string | null; value: unknown }>(rows: T[]): T[] {
+  const refOf = (r: T) => String(((r.value ?? {}) as Record<string, unknown>).bulb_ref ?? "");
+  const beamless = rows.filter((r) => r.kind === "bulb" && bulbPosition(r.key, r.appliesTo) === "headlamp_low_high");
+  const beams = new Set(beamless.map((r) => beamByBulb("headlamp_low_high", refOf(r))));
+  if (!beams.has("headlamp_low_beam") || !beams.has("headlamp_high_beam")) return rows;
+  return rows.map((r) => {
+    if (!beamless.includes(r)) return r;
+    const beam = beamByBulb("headlamp_low_high", refOf(r));
+    if (beam === "headlamp_low_beam") return { ...r, key: `${r.key}, low beam` };
+    if (beam === "headlamp_high_beam") return { ...r, key: `${r.key}, high beam` };
+    return r;
+  });
+}

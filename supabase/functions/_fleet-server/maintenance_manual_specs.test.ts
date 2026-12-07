@@ -405,10 +405,12 @@ Deno.test("Step 5b item 4: a word Roam cannot map is an option of every car; a p
   const equipment = tickVersions("with the electric parking brake", VERSIONS, WHOLE_LINE);
   assertEquals(equipment.ids.length, VERSIONS.length);
   assertEquals(equipment.resolved, true);
-  // A remark left with only part / figure words proves no car here, and one that says "without" names which cars lack
-  // the thing without saying which they are: both keep waiting (rule 1: the car is unclear).
+  // A remark left with only part / figure words proves no car here: it keeps waiting. Batch C3: "without ..." is the
+  // book's labelled option on every car it covers.
   assertEquals(tickVersions("Rear", VERSIONS, WHOLE_LINE), { ids: [], resolved: false, ask: "remark" });
-  assertEquals(tickVersions("without the electric parking brake", VERSIONS, WHOLE_LINE), { ids: [], resolved: false, ask: "remark" });
+  const without = tickVersions("without the electric parking brake", VERSIONS, WHOLE_LINE);
+  assertEquals(without.ids.length, VERSIONS.length);
+  assertEquals(without.resolved, true);
 });
 
 Deno.test("a draft row carries its versions and a plain note when a person must decide", () => {

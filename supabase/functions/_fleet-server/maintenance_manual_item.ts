@@ -49,6 +49,30 @@ export function labelText(text: string | null | undefined): string | null {
   return out || null;
 }
 
+/** Words that never tell two options apart. The words that turn a figure around (except, without, no, not, non) are NOT here. */
+const LABEL_FILLER = new Set(["with", "the", "a", "an", "vehicle", "vehicles", "specification", "specifications", "model", "models"]);
+
+/**
+ * 6 Dec 2026 — one label's identity, for COMPARING only (the screen keeps `labelText`). Two spellings of one printed
+ * option are one key ("4WD, wide body" = "Wide-body 4WD"); "with rear wiper" and "without rear wiper" stay two keys;
+ * the drain words (drain / refill / at change / 交換時 ...) are one key. Letters of every script are kept, so a
+ * Japanese label never turns into nothing.
+ */
+export function specLabelKey(label: string | null | undefined): string | null {
+  const text = String(label ?? "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/交換時|ドレン|補充時/g, " drain ")
+    .replace(/\bat\s+change\b/g, " drain ");
+  const words = text
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .map((w) => (/^(drain|drained|drainage|refill)$/.test(w) ? "drain" : w))
+    .filter((w) => !LABEL_FILLER.has(w));
+  if (!words.length) return null;
+  return [...new Set(words)].sort().join(" ");
+}
+
 /**
  * The words after the lamp's own name ("Halogen headlamp", "GX, AX"). The Step C rule, for the reader's own rows.
  */

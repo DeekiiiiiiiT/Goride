@@ -42,7 +42,10 @@ import {
 } from "../_fleet-server/maintenance_manual_worker.ts";
 import { runCarMatchQueue, retickDrafts } from "../_fleet-server/maintenance_manual_car_match.ts";
 import { readPageText } from "../_fleet-server/maintenance_manual_text.ts";
+import { runUnsurePass, type UnsureResult } from "../_fleet-server/maintenance_manual_unsure.ts";
+import { type ReplaceResult, runReplacePass } from "../_fleet-server/maintenance_manual_replace.ts";
 import {
+  PageNotSavedError,
   runVersionPagePass,
   VERSION_BOOKS_PER_RUN,
   type VersionPassResult,
@@ -143,6 +146,22 @@ Deno.serve(async (req) => {
       cars = { error: err instanceof Error ? err.message : String(err) };
     }
 
+    // 6 Dec Batch A (A4): place a couple of listed books' WAITING values again with today's rules (draft rows only,
+    // no page read, no model call). Its own try and its own 15 s, so it never starves the readers or the decide step.
+    let replace: ReplaceResult | { error: string } | null = null;
+    if (settings.auto_approve) {
+      try {
+        replace = await runReplacePass(
+          { supabase, retick: (book) => retickDrafts(supabase, book) },
+          { deadline: Math.min(Date.now() + 15_000, startedAt + 115_000) },
+        );
+        if (replace.books || replace.failed) console.log("[maintenance-manual-worker] replace " + JSON.stringify(replace));
+      } catch (err) {
+        console.error("[maintenance-manual-worker] replace failed", err);
+        replace = { error: err instanceof Error ? err.message : String(err) };
+      }
+    }
+
     // (5 Dec live check: a book with no text layer reads the first pages of its specs section; see #34.)
     // Step E (E-1): one book's version page, read once. This is what lets Step D's car adder add a 4WD / manual /
     // turbo version: on live only one book holds version rows, so nothing is added until each book's 型式 page is read.
@@ -150,17 +169,13 @@ Deno.serve(async (req) => {
     // version page problem never hides the pages' result, and the next minute's run picks the walk up again.
     let versions: VersionPassResult | { error: string } | null = null;
     try {
-      const versionBooks = new Map<string, ManualBookRun>();
+      // 6 Dec fix: saved one-page copies only. The whole book is never downloaded or opened here (a 533-page book ran
+      // this worker out of memory every minute); a page with no copy is skipped by the pass.
       const versionPage = async (manual: DecideManual, pageNo: number): Promise<Uint8Array> => {
         if (!store) throw new Error("file storage is off");
         const copy = await cachedPagePdf(store, manual.id, pageNo);
         if (copy) return copy;
-        return await cutPageFromBook({
-          store,
-          run: manualBookRunOf(versionBooks, manual.id),
-          fileKey: manual.fileKey,
-          pageNo,
-        });
+        throw new PageNotSavedError(pageNo);
       };
       const left = startedAt + 115_000 - Date.now();
       // Claude review R-E2: the pass can add cars, so it follows the same switch as the decide step (Roam's rule).
@@ -284,7 +299,43 @@ Deno.serve(async (req) => {
       }
     }
 
-    return json({ success: true, reader: settings.manual_reader, ...result, cars, versions, decide, selfDecide });
+    // 6 Dec: values the first reader marked "unsure" are read again by the other reader, a couple of pages a minute.
+    // Same figure -> no longer unsure, and the book is decided again by the rule above (next minute). Different or
+    // nothing -> both answers are kept and the value waits for a person. Saved page copies only; the try is counted
+    // before the read. Follows Roam's rule switch like the decide steps.
+    let unsure: UnsureResult | { error: string } | null = null;
+    if (settings.auto_approve && store) {
+      try {
+        unsure = await runUnsurePass(
+          {
+            supabase,
+            model: MANUAL_READ_MODEL,
+            readPage: (reader, input) => (reader === "gemini" ? gemini(input) : deepseek(input)),
+            pagePdf: async (manual, pageNo) => {
+              const copy = await cachedPagePdf(store, manual.id, pageNo);
+              if (copy) return copy;
+              throw new PageNotSavedError(pageNo);
+            },
+            checkGuardsFor: (reader) => manualProviderGuards(reader),
+            noteSecondReadSpend: async (provider, usd) => {
+              const { error } = await supabase.rpc("mm_second_read_spend_add", {
+                p_provider: provider,
+                p_usd: usd,
+                p_pages: 1,
+              });
+              if (error) throw error;
+            },
+          },
+          { defaultReader: settings.manual_reader, deadline: startedAt + 135_000 },
+        );
+        if (unsure.pagesRead || unsure.skipped) console.log("[maintenance-manual-worker] unsure " + JSON.stringify(unsure));
+      } catch (err) {
+        console.error("[maintenance-manual-worker] unsure pass failed", err);
+        unsure = { error: err instanceof Error ? err.message : String(err) };
+      }
+    }
+
+    return json({ success: true, reader: settings.manual_reader, ...result, cars, replace, versions, decide, selfDecide, unsure });
   } catch (err) {
     console.error("[maintenance-manual-worker] run failed", err);
     return json({ error: err instanceof Error ? err.message : String(err) }, 500);

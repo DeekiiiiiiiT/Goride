@@ -180,7 +180,7 @@ export const VERSION_COLUMNS =
   // Step 7 item 3: `engine_displacement_l` is read so an "except 1.5L" phrase is answered with the car's own size.
   // R8-05b: `engine_displacement_cc` is read so a page that names its engine (仕様：13G prints 1,317) goes on that
   // engine's car only.
-  "id, platform_id, make, model, chassis_code, production_start_year, production_end_year, production_start_month, production_end_month, drivetrain, engine_type, engine_code, engine_displacement_l, engine_displacement_cc, body_type, catalog_trim, full_model_code, transmission, market, fuel_type, fuel_category, powertrain, status, merged_into_id";
+  "id, platform_id, make, model, chassis_code, production_start_year, production_end_year, production_start_month, production_end_month, drivetrain, engine_type, engine_code, engine_displacement_l, engine_displacement_cc, body_type, catalog_trim, full_model_code, transmission, market, fuel_type, fuel_category, powertrain, status, merged_into_id, book_details";
 
 function textOrNull(value: unknown): string | null {
   return value == null ? null : String(value);
@@ -553,6 +553,8 @@ export function createManualJobDb(supabase: SupabaseClient): ManualJobDb {
           powertrain: row.powertrain == null ? null : String(row.powertrain),
           modelCode: row.chassis_code == null ? null : String(row.chassis_code),
           platformId: row.platform_id == null ? null : String(row.platform_id),
+          // Batch C: the words the book's own model-code table prints for this car ("bus", "short frame").
+          bookDetails: Array.isArray(row.book_details) ? (row.book_details as unknown[]).map(String) : null,
         };
       });
     },

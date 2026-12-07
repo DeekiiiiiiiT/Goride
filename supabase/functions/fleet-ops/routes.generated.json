@@ -1,7 +1,7 @@
 {
   "slug": "fleet-ops",
-  "generatedAt": "2026-12-05T18:39:49.609Z",
-  "routeCount": 212,
+  "generatedAt": "2026-12-07T00:46:46.764Z",
+  "routeCount": 215,
   "routes": [
     "DELETE ${ADMIN_CAT}/:id",
     "DELETE ${ADMIN}/:id",
@@ -69,6 +69,7 @@
     "GET /maintenance-manuals/:id/health",
     "GET /maintenance-manuals/:id/pages/:n",
     "GET /maintenance-manuals/:id/pages/:n/pdf",
+    "GET /maintenance-manuals/:id/tables-to-decide",
     "GET /maintenance-manuals/decide/dry-run",
     "GET /maintenance-manuals/decide/runs",
     "GET /maintenance-manuals/decide/settings",
@@ -174,6 +175,7 @@
     "POST /maintenance-manuals/:id/reject",
     "POST /maintenance-manuals/:id/reread",
     "POST /maintenance-manuals/:id/stop",
+    "POST /maintenance-manuals/:id/tables/decide",
     "POST /maintenance-manuals/:id/uploaded",
     "POST /maintenance-manuals/book-cars",
     "POST /maintenance-manuals/decide/count",
@@ -185,6 +187,7 @@
     "POST /maintenance-manuals/on-file",
     "POST /maintenance-manuals/replace-all-drafts",
     "POST /maintenance-manuals/scope-preview",
+    "POST /maintenance-manuals/table-decisions/:decisionId/undo",
     "POST /maintenance-manuals/upload-url",
     "POST /maintenance-manuals/version-pages/run",
     "POST /maintenance-planned-jobs",

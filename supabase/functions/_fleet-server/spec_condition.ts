@@ -879,8 +879,12 @@ export function conditionOf(kind: string, key: string, appliesTo: string | null 
   // one part, so that pair is read as the differential lock alone.
   let options = live.filter((h) => h.family === "option").sort((a, b) => a.pri - b.pri);
   if (options.length === 2 && options[0].code === "diff_lock" && options[1].code === "lsd") options = [options[0]];
-  if (options.length > 1) return `?${options.map((h) => h.code).join("+")}`;
-  const option = options[0] ?? null;
+  // Batch C3 (6 Dec, the book is the law): two option words on one figure ("without rear heater, cold-climate vehicle
+  // with power heater") no longer wait. The figure is ONE option the page prints by name: `printed_option`, labelled
+  // with the book's own words, on the cars the rest of the remark places. Roam never picks one of the two words.
+  const option: RawHit | null = options.length > 1
+    ? { code: "printed_option", family: "option", pos: options[0].pos, pri: CONDITION_WORD_RULES.length, negated: false, usable: true }
+    : options[0] ?? null;
 
   // Two narrow words that contradict each other ("A/T … M/T") narrow nothing: the car cannot be both.
   let narrows = live.filter((h) => h.family === "narrow").sort((a, b) => a.pri - b.pri);

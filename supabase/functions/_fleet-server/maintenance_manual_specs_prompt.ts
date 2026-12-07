@@ -15,7 +15,7 @@
  */
 import type { ManualRowConfidence, ParsedManualRow } from "./maintenance_manual_prompt.ts";
 import { parseManualPage } from "./maintenance_manual_prompt.ts";
-import { reserveTankNote, tyreSizeText, withoutTyreSize } from "./maintenance_manual_item.ts";
+import { reserveTankNote, specLabelFor, specLabelKey, tyreSizeText, withoutTyreSize } from "./maintenance_manual_item.ts";
 import {
   BULB_POSITIONS,
   BULB_POSITION_GROUPS,
@@ -138,6 +138,13 @@ export type ParsedTypeCode = {
   fuel: string | null;
   /** The PDF page this row was printed on. */
   page: number;
+  /**
+   * Batch C: the row's body / frame words in English, one phrase each ("bus", "short frame"), as the book's 車両形状 /
+   * body column prints them. Empty when the row prints none.
+   */
+  body?: string[];
+  /** Batch C: the grade the row prints (G, X, DX), or null. */
+  grade?: string | null;
 };
 
 /** A 型式 table has a dozen rows; a bigger answer is a confused read. */
@@ -296,9 +303,21 @@ export function parseTypeCodes(raw: unknown, pageNo: number): ParsedTypeCode[] {
     let engineCc = numberOrNull(row.engine_cc ?? row.engine_displacement_cc ?? row.engine_size);
     if (engineCc != null && engineCc < 100) engineCc = Math.round(engineCc * 1000);
     if (engineCc != null && (engineCc < 500 || engineCc > 8000)) engineCc = null;
-    const drive = textOf(row.drive ?? row.drivetrain, 12).toUpperCase();
+    const rawDrive = textOf(row.drive ?? row.drivetrain, 12).toUpperCase();
+    // Batch C: the book prints FF / FR / RR for a two-wheel-drive row; it is 2WD (it used to be dropped).
+    const drive = /^(FF|FR|RR|MR)$/.test(rawDrive) ? "2WD" : rawDrive;
     const gearbox = textOf(row.gearbox ?? row.transmission, 12).toLowerCase();
-    const key = [code, engine, drive].join("|");
+    const bodyRaw = row.body_en ?? row.body;
+    const body = [
+      ...new Set(
+        (Array.isArray(bodyRaw) ? bodyRaw : String(bodyRaw ?? "").split(/[,;/、]/))
+          .map((w) => textOf(w, 40).toLowerCase().replace(/\s+/g, " ").trim())
+          .filter((w) => /[a-z]/.test(w) && w.length >= 2),
+      ),
+    ].slice(0, 6);
+    const grade = textOf(row.grade, 20) || null;
+    // Batch C: short and long frame rows can share a code, engine and drive; the body keeps them apart.
+    const key = [code, engine, drive, body.join(",")].join("|");
     if (seen.has(key)) continue;
     seen.add(key);
     const printedPage = Number(row.pdf_page ?? row.page);
@@ -310,6 +329,8 @@ export function parseTypeCodes(raw: unknown, pageNo: number): ParsedTypeCode[] {
       gearbox: /^(at|mt|cvt|dct|amt|ecvt|e-cvt|e.cvt)$/.test(gearbox) ? gearbox : null,
       fuel: textOf(row.fuel ?? row.fuel_word, 40) || null,
       page: Number.isInteger(printedPage) && printedPage >= 1 ? printedPage : pageNo,
+      body,
+      grade,
     });
   }
   return out;
@@ -575,6 +596,8 @@ export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string
     "- A front differential and a rear differential are two parts: say which one the page means in applies_to",
     '  ("Front, 4WD" / "Rear, 4WD"). Brake fluid and clutch fluid are two parts too, and power-steering fluid is',
     "  neither the brake fluid nor the washer fluid.",
+    '- Write the gearbox whole, as the page means it: "A/T" for A/T車 / オートマチック車, "M/T" for M/T車 / マニュアル車.',
+    '  Never shorten it to "T/M" or "T車".',
     "- Copy the page's option words exactly as printed when they decide which cars a figure is for (\"with rear",
     '  heater", "cold-weather specification", "rear wiper", "with LSD"). Never drop them: a remark that keeps them',
     '  waits for a person instead of being put on every car. Use "rear heater" only when the page itself splits the',
@@ -732,11 +755,19 @@ function rowValueText(row: { value: unknown }): string {
  * `frozen` rows are the owner's own ticks (`confidence = confirmed`): they are counted (they are part of the book) but
  * never changed.
  */
+/** Batch C4: the note on an oil line that names only the brand, when the book prints the grade beside it. */
+export const BRAND_ONLY_OIL_NOTE = "This line names the oil brand only; the grade the book prints beside it is the car's figure.";
+/** Batch C4: the note on a row that names no figure, when another row of the book gives it. */
+export const EMPTY_FIGURE_NOTE = "This line names no figure; the same line beside it gives the car's figure.";
+
 export function resolveDraftClashes(rows: DraftRow[], frozen?: Set<DraftRow>, versions?: PlaceCar[]): void {
-  type Entry = { row: DraftRow; key: string; core: string };
+  type Entry = { row: DraftRow; key: string; core: string; label: string };
   const entries: Entry[] = rows.map((row) => {
     const key = specKeyFor(row.kind, row.key, row.appliesTo).key;
-    return { row, key, core: specValueCore(row.kind, key, row.value) };
+    // 6 Dec: the book's own words for this figure ("4WD, wide body"), compared by one spelling. Two figures under
+    // different words are two options of the car, not a clash (the HiAce rear-diff table); same words or none = a clash.
+    const label = specLabelKey(specLabelFor(row.kind, row.key, row.appliesTo, row.value as Record<string, unknown> | null)) ?? "";
+    return { row, key, core: specValueCore(row.kind, key, row.value), label };
   });
   // C4c-2: two values are only two values for one car under the SAME condition. A book's "with rear heater" coolant
   // and its plain one are two figures, not a clash; the diesel grade and the gasoline grade are two cars' figures.
@@ -755,7 +786,7 @@ export function resolveDraftClashes(rows: DraftRow[], frozen?: Set<DraftRow>, ve
     // as two vehicle_tyre rows), so a tyre row is never part of this rule.
     if (e.row.kind === "tyre") continue;
     for (const car of e.row.version_ids ?? []) {
-      const id = `${e.row.kind}\u0000${e.key}\u0000${car}\u0000${conditionFor(e.row, e.key, car)}`;
+      const id = `${e.row.kind}\u0000${e.key}\u0000${car}\u0000${conditionFor(e.row, e.key, car)}\u0000${e.label}`;
       const list = claims.get(id);
       if (list) list.push(e);
       else claims.set(id, [e]);
@@ -773,6 +804,34 @@ export function resolveDraftClashes(rows: DraftRow[], frozen?: Set<DraftRow>, ve
   for (const [id, list] of claims) {
     if (list.length < 2) continue;
     const car = id.split("\u0000")[2];
+    // Batch C4: an oil line that names only the brand ("Toyota Genuine Castle Motor Oil") prints no grade, so it is not
+    // a second grade for the car. When the book prints a grade beside it, the grade is the figure and the brand line
+    // gives up this car (it stays in the book as evidence) — never a question to the owner.
+    // Batch C4: a row that names no figure at all (a bulb row with no bulb, a blank value) is the same line read twice
+    // without its figure: when another row gives the figure, the empty one gives up this car. Never a question.
+    if (list.some((e) => e.core === "") && list.some((e) => e.core !== "")) {
+      for (const e of list) {
+        if (e.core !== "" || frozen?.has(e.row)) continue;
+        addNote(e.row, e.key === "engine_oil_grade" ? BRAND_ONLY_OIL_NOTE : EMPTY_FIGURE_NOTE);
+        const set = lost.get(e.row) ?? new Set<string>();
+        set.add(car);
+        lost.set(e.row, set);
+      }
+      list.splice(0, list.length, ...list.filter((e) => e.core !== ""));
+      if (list.length < 2) continue;
+    }
+    const isGrade = (e: Entry) => /^\d{1,2}w-\d{1,2}$/.test(e.core);
+    if (list.some((e) => e.key === "engine_oil_grade" && isGrade(e)) && list.some((e) => e.key === "engine_oil_grade" && !isGrade(e))) {
+      for (const e of list) {
+        if (isGrade(e) || frozen?.has(e.row)) continue;
+        addNote(e.row, BRAND_ONLY_OIL_NOTE);
+        const set = lost.get(e.row) ?? new Set<string>();
+        set.add(car);
+        lost.set(e.row, set);
+      }
+      list.splice(0, list.length, ...list.filter(isGrade));
+      if (list.length < 2) continue;
+    }
     const cores = [...new Set(list.map((e) => e.core))];
     if (cores.length < 2) {
       // S3: one value written two ways. Keep the longer wording as a note on the shorter row, so nothing the book
@@ -818,8 +877,27 @@ export function versionsInYears(
   yearTo: number | null,
   monthFrom: number | null = null,
   monthTo: number | null = null,
+  opts: { strict?: boolean } = {},
 ): SpecVersion[] {
   if (yearFrom == null && yearTo == null) return versions;
+  // 6 Dec (strict, placement only): never "every car" when the book's years reach none of them. A car whose build
+  // years overlap the book's years still counts (a 2021 book for a car built from 2019); a car built wholly outside
+  // them never does (a 2026 Camry book on 2017–2023 cars). The screens keep the old fallback.
+  if (opts.strict) {
+    const at = (y: number, m: number | null | undefined, end: boolean) => y * 12 + ((m != null && m >= 1 && m <= 12 ? m : end ? 12 : 1) - 1);
+    const docStart = yearFrom == null ? -Infinity : at(yearFrom, monthFrom, false);
+    const docEnd = yearTo == null ? Infinity : at(yearTo, monthTo, true);
+    const overlaps = (v: SpecVersion) => {
+      if (v.yearFrom == null) return true;
+      const start = at(v.yearFrom, v.monthFrom, false);
+      const end = v.yearTo == null ? Infinity : at(v.yearTo, v.monthTo, true);
+      return start <= docEnd && end >= docStart;
+    };
+    // The old rule's answer, minus any car built wholly outside the book's years; if that leaves none, the cars that
+    // overlap (possibly none).
+    const narrowed = versionsInYears(versions, yearFrom, yearTo, monthFrom, monthTo).filter(overlaps);
+    return narrowed.length ? narrowed : versions.filter(overlaps);
+  }
   // A document known to the month: a version is kept when the cars it was built for overlap the document's run
   // (a Nov 2018 – Aug 2020 book is the Nov 2016 – Aug 2020 Roomy, never the Sep 2020 one).
   if (yearFrom != null && monthFrom != null) {

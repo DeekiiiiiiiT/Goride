@@ -77,7 +77,8 @@ import { toMarket, printedEngineCodes } from "./manual_placement.ts";
 import { bulbPositionGroupOf, bulbPositionName, bulbPositionOf, printedLampFromNote } from "./bulb_position.ts";
 import { bestEngineCar, buildMissingVehicle, findMissingVehicles, ruleRemark, type CatalogCar, type MissingVehicle } from "./maintenance_manual_missing.ts";
 import { invalidateCatalogExistenceCache, stampCatalogProvenance } from "./vehicle_catalog_enterprise.ts";
-import { familiesOf, keptNotes, placeBookOf, placeCarsOf, retickDrafts, toSetAsideKind, toSpecVersion } from "./maintenance_manual_car_match.ts";
+import { familiesOf, keptNotes, placeBookOf, placeCarsAndYears, placeCarsOf, retickDrafts, toSetAsideKind, toSpecVersion } from "./maintenance_manual_car_match.ts";
+import { bookTables, tableProblems, tableRequestProblem, type TableChoice, type TableSpecRow } from "./maintenance_manual_tables.ts";
 import { runVersionPagePass, VERSION_BOOKS_MAX } from "./maintenance_manual_versions.ts";
 import { readScopePreview } from "./maintenance_manual_scope_preview.ts";
 import { bookHealth, problemCountsByManual, type HealthViewRow, type WaitingValue } from "./maintenance_manual_health.ts";
@@ -3341,6 +3342,136 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       return c.json(bookHealth((view.data ?? []) as HealthViewRow[], values));
     } catch (err) {
       console.error("[maintenance-manuals] health for one book failed", err);
+      return c.json({ error: plain(err) }, 500);
+    }
+  });
+
+  // -------------------------------------------------------------------------
+  // B4: "Choose the right figure" — a book's unclear tables, one decision each (maintenance_manual_tables.ts)
+  // -------------------------------------------------------------------------
+  /** The book, the cars the worker places its figures on, its spec rows, and its tables to decide. */
+  const loadBookTables = async (id: string) => {
+    const { data: manual, error: manualError } = await supabase
+      .from("maintenance_manual")
+      .select(MANUAL_COLUMNS)
+      .eq("id", id)
+      .maybeSingle();
+    if (manualError) throw manualError;
+    if (!manual) return null;
+    const row = manual as Record<string, unknown>;
+    const [{ versions: placed }, specs] = await Promise.all([
+      placeCarsAndYears(supabase, row),
+      supabase
+        .from("maintenance_manual_spec_row")
+        .select("id, evidence_page, kind, key, applies_to, value, version_ids, status, confidence, draft_note, set_aside_kind")
+        .eq("manual_id", id)
+        .in("status", ["draft", "active"]),
+    ]);
+    if (specs.error) throw specs.error;
+    // Offer only the cars the writer accepts for this book (its printed 型式 codes, families, years, powertrain), so a
+    // person is never shown a car the save would then refuse.
+    const covers = await Promise.all(
+      placed.map((v) => supabase.rpc("mm_manual_covers_car", { p_manual_id: id, p_car_id: v.id })),
+    );
+    const versions = placed.filter((_, i) => !covers[i].error && covers[i].data == null);
+    const rows = ((specs.data ?? []) as Array<Record<string, unknown>>).map((r) => ({
+      id: String(r.id),
+      evidence_page: r.evidence_page == null ? null : Number(r.evidence_page),
+      kind: String(r.kind ?? ""),
+      key: String(r.key ?? ""),
+      applies_to: r.applies_to == null ? null : String(r.applies_to),
+      value: r.value,
+      version_ids: Array.isArray(r.version_ids) ? (r.version_ids as unknown[]).map(String) : [],
+      status: String(r.status ?? ""),
+      confidence: r.confidence == null ? null : String(r.confidence),
+      draft_note: r.draft_note == null ? null : String(r.draft_note),
+      set_aside_kind: r.set_aside_kind == null ? null : String(r.set_aside_kind),
+    })) as TableSpecRow[];
+    return { row, versions, rows, answer: bookTables(rows, versions) };
+  };
+
+  route.get("/maintenance-manuals/:id/tables-to-decide", requireAuth(), async (c: Context) => {
+    const denied = assertPlatformStaffResponse(c);
+    if (denied) return denied;
+    const id = String(c.req.param("id") ?? "").trim();
+    if (!isUuid(id)) return c.json({ error: "That manual was not found." }, 404);
+    try {
+      const book = await loadBookTables(id);
+      if (!book) return c.json({ error: "That manual was not found." }, 404);
+      return c.json({ ...book.answer, page_offset: Number(book.row.page_offset ?? 0) });
+    } catch (err) {
+      console.error("[maintenance-manuals] tables to decide failed", err);
+      return c.json({ error: plain(err) }, 500);
+    }
+  });
+
+  route.post("/maintenance-manuals/:id/tables/decide", requireAuth(), async (c: Context) => {
+    const denied = assertCatalogGovernResponse(c);
+    if (denied) return denied;
+    const id = String(c.req.param("id") ?? "").trim();
+    if (!isUuid(id)) return c.json({ error: "That manual was not found." }, 404);
+    try {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+      const tableId = String(body.table_id ?? "").trim();
+      const choices: TableChoice[] = (Array.isArray(body.choices) ? body.choices : []).map((raw) => {
+        const c0 = (raw ?? {}) as Record<string, unknown>;
+        const cars = Array.isArray(c0.car_ids) ? (c0.car_ids as unknown[]).map(String).filter(isUuid) : [];
+        return { figure_id: String(c0.figure_id ?? ""), car_ids: [...new Set(cars)] };
+      });
+      const setAside = (Array.isArray(body.set_aside) ? body.set_aside : []).map(String).filter(isUuid);
+
+      const book = await loadBookTables(id);
+      if (!book) return c.json({ error: "That manual was not found." }, 404);
+      const table = book.answer.tables.find((t) => t.id === tableId);
+      if (!table) return c.json({ error: "This table is no longer waiting. Open the book again." }, 409);
+      const wrong = tableRequestProblem(table, new Set(book.answer.cars.map((car) => car.id)), choices, setAside);
+      if (wrong) return c.json({ error: wrong }, 400);
+      const problems = tableProblems(book.rows, table, choices, book.versions);
+      if (problems.length) {
+        return c.json({
+          error: "Two amounts on one car need the book's words to tell them apart. Give a figure different cars, or mark it not for our cars.",
+          problems,
+        }, 400);
+      }
+
+      const { data, error } = await supabase.rpc("mm_table_decide", {
+        p_manual_id: id,
+        p_kind: table.kind,
+        p_spec_key: table.key,
+        p_choices: choices.map((choice) => ({ row_id: choice.figure_id, car_ids: choice.car_ids })),
+        p_set_aside: setAside,
+        p_actor: catalogActorId(c),
+      });
+      if (error) {
+        const message = plain(error);
+        if (/changed since it was opened|each figure its cars|set aside at once|no longer a draft|already (active|rejected)/i.test(message)) {
+          return c.json({ error: message }, 409);
+        }
+        throw error;
+      }
+      await finishIfDone(supabase, id, catalogActorId(c)).catch(() => false);
+      return c.json(data ?? {});
+    } catch (err) {
+      console.error("[maintenance-manuals] table decide failed", err);
+      return c.json({ error: plain(err) }, 500);
+    }
+  });
+
+  route.post("/maintenance-manuals/table-decisions/:decisionId/undo", requireAuth(), async (c: Context) => {
+    const denied = assertCatalogGovernResponse(c);
+    if (denied) return denied;
+    const decisionId = String(c.req.param("decisionId") ?? "").trim();
+    if (!isUuid(decisionId)) return c.json({ error: "That decision was not found." }, 404);
+    try {
+      const { data, error } = await supabase.rpc("mm_table_decide_undo", { p_decision_id: decisionId, p_actor: catalogActorId(c) });
+      if (error) {
+        const message = plain(error);
+        if (/not found|already been undone/i.test(message)) return c.json({ error: message }, 400);
+        throw error;
+      }
+      return c.json(data ?? {});
+    } catch (err) {
+      console.error("[maintenance-manuals] table decide undo failed", err);
       return c.json({ error: plain(err) }, 500);
     }
   });
