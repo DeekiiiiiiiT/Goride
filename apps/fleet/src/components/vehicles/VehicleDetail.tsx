@@ -1095,7 +1095,7 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
       <Tabs value={detailTab} onValueChange={setDetailTab} className="w-full">
           <TabsList>
               <TabsTrigger value="performance">Performance</TabsTrigger>
-              <TabsTrigger value="where-now">Where is it now</TabsTrigger>
+              <TabsTrigger value="where-now">Tracking</TabsTrigger>
               <TabsTrigger value="expenses">Vehicle Expenses</TabsTrigger>
               <TabsTrigger value="odometer">Odometer</TabsTrigger>
               <TabsTrigger value="km-tracking">Km Tracking</TabsTrigger>
