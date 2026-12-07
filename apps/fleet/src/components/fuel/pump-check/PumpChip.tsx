@@ -1,28 +1,24 @@
-/** The pump chip (Stitch: fuel_log_tracker_section_states): green At the pump, red Car not at the pump, slate, grey. */
+/** The pump chip, as Stitch draws it: "⛽ At the pump" (emerald), "⚠ Car not at the pump" (red), slate, grey. */
 import React from 'react';
-import { AlertTriangle, Fuel } from 'lucide-react';
 import { PUMP_CHIP, type PumpResult } from './pumpCheck';
 
 const TONE: Record<PumpResult, string> = {
-  at_pump: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
-  not_at_pump: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
-  no_data: 'bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-slate-300',
-  cant_check: 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400',
+  at_pump: 'bg-[#d1fae5] text-[#059669] dark:bg-[#064e3b] dark:text-[#34d399]',
+  not_at_pump: 'bg-[#fee2e2] text-[#b91c1c] dark:bg-[#450a0a] dark:text-[#f87171]',
+  no_data: 'bg-[#f1f5f9] text-[#475569] dark:bg-[#27272a] dark:text-[#cbd5e1]',
+  cant_check: 'bg-[#f4f4f5] text-[#717182] dark:bg-[#27272a] dark:text-[#a1a1aa]',
 };
 
+const MARK: Partial<Record<PumpResult, string>> = { at_pump: '⛽', not_at_pump: '⚠' };
+
 export function PumpChip({ result, className = '' }: { result: PumpResult; className?: string }) {
+  const mark = MARK[result];
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${TONE[result]} ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${TONE[result]} ${className}`}
     >
-      {result === 'at_pump' ? (
-        <Fuel aria-hidden className="h-3.5 w-3.5" />
-      ) : result === 'not_at_pump' ? (
-        <AlertTriangle aria-hidden className="h-3.5 w-3.5" />
-      ) : (
-        <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
-      )}
-      {PUMP_CHIP[result]}
+      {mark ? <span aria-hidden>{mark}</span> : null}
+      <span>{PUMP_CHIP[result]}</span>
     </span>
   );
 }

@@ -4,7 +4,7 @@
  * A flag to look at; it never blocks anything.
  */
 import React, { useMemo, useState } from 'react';
-import { Fuel, Loader2, Map as MapIcon } from 'lucide-react';
+import { Loader2, Map as MapIcon } from 'lucide-react';
 import type { FuelEntry } from '../../../types/fuel';
 import type { Vehicle } from '../../../types/vehicle';
 import { Button } from '../../ui/button';
@@ -61,13 +61,13 @@ export function FillsThisWeekCard({
   const carTitle = (v: Vehicle | undefined) => [v?.make, v?.model].filter(Boolean).join(' ') || '';
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-[#2a2a2d]">
-      <div className="flex items-start justify-between gap-4">
+    <section className="rounded-2xl bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-[#2a2a2d]">
+      <div className="mb-5 flex items-start justify-between gap-4">
         <div className="flex items-start gap-3">
-          <Fuel aria-hidden className="mt-0.5 h-5 w-5 text-[#0a0a0a] dark:text-zinc-100" />
+          <span aria-hidden className="material-symbols-outlined mt-0.5 text-[#1a1a28] dark:text-zinc-100">local_gas_station</span>
           <div>
-            <h3 className="text-lg font-semibold text-[#0a0a0a] dark:text-zinc-50">Fills this week</h3>
-            <p className="mt-1 text-sm text-[#717182] dark:text-zinc-400">Checked against the tracker in each car.</p>
+            <h2 className="text-lg font-semibold tracking-[-0.01em] text-[#1a1a28] dark:text-zinc-50">Fills this week</h2>
+            <p className="mt-0.5 text-[13px] leading-[18px] text-[#717182] dark:text-zinc-400">Checked against the tracker in each car.</p>
           </div>
         </div>
         {error && Object.keys(checks).length ? (
@@ -78,7 +78,7 @@ export function FillsThisWeekCard({
       </div>
 
       {error ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
           <span>{error}</span>
           {!Object.keys(checks).length ? (
             <Button type="button" variant="outline" className="min-h-11 rounded-xl" onClick={() => void reload()}>
@@ -89,11 +89,11 @@ export function FillsThisWeekCard({
       ) : null}
 
       {!fills.length ? (
-        <p className="mt-6 rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-[#717182] dark:border-zinc-700">
+        <p className="border-y border-[#c9c5cd]/25 px-4 py-8 text-center text-sm text-[#717182] dark:border-zinc-700">
           No fills on tracked cars this week.
         </p>
       ) : (
-        <ul className="mt-5 divide-y divide-slate-100 border-t border-slate-100 dark:divide-zinc-800 dark:border-zinc-800">
+        <ul className="divide-y divide-[#c9c5cd]/25 border-y border-[#c9c5cd]/25 dark:divide-zinc-800 dark:border-zinc-800">
           {rows.map((e) => {
             const v = e.vehicleId ? vehicleById.get(e.vehicleId) : undefined;
             const c = checks[e.id];
@@ -101,28 +101,28 @@ export function FillsThisWeekCard({
             return (
               <li
                 key={e.id}
-                className={`grid grid-cols-1 items-center gap-4 px-5 py-5 sm:grid-cols-[1fr_auto_minmax(0,1.2fr)] ${
-                  red ? 'border-l-4 border-l-red-200 bg-red-50/60 dark:border-l-red-900 dark:bg-red-950/20' : ''
+                className={`flex flex-col justify-between gap-4 px-4 py-4 lg:flex-row lg:items-center ${
+                  red ? 'border-l-4 border-l-[#fecaca] bg-[#fffafa] dark:border-l-red-900 dark:bg-red-950/20' : ''
                 }`}
               >
-                <div className="min-w-0">
-                  <p className="text-sm text-[#717182] dark:text-zinc-400">{fillWhenLabel(e.date, e.time)}</p>
-                  <p className="mt-1 flex flex-wrap items-center gap-2">
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-sm font-medium text-slate-800 dark:bg-zinc-800 dark:text-zinc-100">
+                <div className="min-w-0 space-y-1 lg:w-5/12">
+                  <p className="text-[13px] leading-[18px] tabular-nums text-[#717182] dark:text-zinc-400">{fillWhenLabel(e.date, e.time)}</p>
+                  <p className="flex flex-wrap items-center gap-2">
+                    <span className="rounded border border-[#e2e8f0] bg-[#f1f5f9] px-2 py-0.5 text-xs font-medium tabular-nums text-[#0f172a] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
                       {v?.licensePlate || e.vehicleId}
                     </span>
-                    <span className="font-medium text-[#0a0a0a] dark:text-zinc-50">{carTitle(v)}</span>
+                    <span className="text-sm font-semibold text-[#1a1a28] dark:text-zinc-50">{carTitle(v)}</span>
                   </p>
-                  <p className="mt-1 truncate text-sm text-[#47464c] dark:text-zinc-300">{stationOf(e)}</p>
+                  <p className="truncate text-[13px] leading-[18px] text-[#47464c] dark:text-zinc-300">{stationOf(e)}</p>
                 </div>
-                <p className="text-right text-lg font-semibold tabular-nums text-[#0a0a0a] dark:text-zinc-50">
+                <p className="text-base font-semibold tabular-nums text-[#1a1a28] dark:text-zinc-50 lg:w-2/12 lg:text-right">
                   {moneyLabel(e.amount)}
                 </p>
-                <div className="flex items-center justify-end gap-4">
+                <div className="flex flex-col justify-end gap-4 sm:flex-row sm:items-center lg:w-5/12">
                   {c ? (
-                    <div className="flex min-w-0 flex-col items-end gap-1 text-right">
+                    <div className="space-y-1 sm:text-right">
                       <PumpChip result={c.result} />
-                      <span className="text-sm text-[#717182] dark:text-zinc-400">{pumpSentence(c, true)}</span>
+                      <p className="text-[13px] leading-[18px] text-[#717182] dark:text-zinc-400">{pumpSentence(c, true)}</p>
                     </div>
                   ) : loading ? (
                     <span className="flex items-center gap-2 text-sm text-[#717182]">
@@ -133,7 +133,7 @@ export function FillsThisWeekCard({
                     <Button
                       type="button"
                       variant="outline"
-                      className="min-h-11 shrink-0 rounded-xl"
+                      className="min-h-11 shrink-0 rounded-xl border-[#cbd5e1] px-4 text-sm font-semibold"
                       onClick={() => setMapFor({ entry: e, check: c })}
                     >
                       <MapIcon className="mr-2 h-4 w-4" /> See on map
@@ -146,7 +146,7 @@ export function FillsThisWeekCard({
         </ul>
       )}
 
-      <p className="mt-4 text-sm text-[#717182] dark:text-zinc-400">
+      <p className="mt-4 text-[13px] leading-[18px] text-[#717182] dark:text-zinc-400">
         Only cars with a tracker are listed.
         {untracked > 0 ? ` ${untracked} car${untracked === 1 ? ' has' : 's have'} no tracker.` : ''}
       </p>

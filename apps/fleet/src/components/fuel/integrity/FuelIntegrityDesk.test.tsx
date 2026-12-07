@@ -33,10 +33,10 @@ describe('FuelIntegrityDesk', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: /fill flags/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /stop-to-stop/i })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /telematics/i })).toBeNull();
-    await user.click(screen.getByRole('button', { name: /stop-to-stop/i }));
+    expect(screen.getByRole('tab', { name: /fill flags/i })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /stop.to.stop/i })).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: /telematics|gps km/i })).toBeNull();
+    await user.click(screen.getByRole('tab', { name: /stop.to.stop/i }));
     expect(onSubtab).toHaveBeenCalledWith('stop-to-stop');
   });
 
@@ -62,7 +62,7 @@ describe('FuelIntegrityDesk', () => {
         dateRange={undefined}
       />,
     );
-    expect(screen.getByRole('button', { name: /gps km/i })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /gps km/i })).toBeTruthy();
   });
 
   it('falls back from stale telematics subtab to fill-flags (R5-4)', () => {
@@ -89,6 +89,6 @@ describe('FuelIntegrityDesk', () => {
       />,
     );
     expect(onSubtab).toHaveBeenCalledWith('fill-flags');
-    expect(screen.queryByRole('button', { name: /telematics/i })).toBeNull();
+    expect(screen.queryByRole('tab', { name: /telematics|gps km/i })).toBeNull();
   });
 });

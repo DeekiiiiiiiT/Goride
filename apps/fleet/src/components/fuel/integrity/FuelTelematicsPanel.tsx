@@ -93,146 +93,153 @@ export function FuelTelematicsPanel({ vehicles, fuelEntries, weekStart = null, w
     );
   }
 
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h3 className="text-sm font-semibold text-slate-900">GPS km this week</h3>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">
-            Kilometres each tracked vehicle really drove, from Roam Tracking, next to the kilometres between the
-            odometer readings typed on its fills. A big difference is worth a look. This doesn’t change fill flags or
-            money.
-          </p>
-        </div>
-        <Button type="button" variant="outline" className="min-h-11 shrink-0" onClick={() => void load()} disabled={loading}>
-          {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
-          Refresh
-        </Button>
-      </div>
+  const carName = (v: Vehicle) => [v.make, v.model, v.year].filter(Boolean).join(' ') || v.licensePlate || v.id;
 
-      {error ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-          <span>Couldn’t load GPS km: {error}</span>
-          <Button type="button" variant="outline" className="min-h-11" onClick={() => void load()}>
-            Try again
+  // Stitch fuel_integrity_fills_this_week_gps_km: one white card, a plain four-column table.
+  // Driving, idle, last seen and the day-by-day list open under a row (nothing from before is lost).
+  return (
+    <div className="space-y-6">
+      <section className="rounded-2xl bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-[#2a2a2d]">
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <h2 className="text-lg font-semibold tracking-[-0.01em] text-[#1a1a28] dark:text-zinc-50">GPS km this week</h2>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11 shrink-0 rounded-xl border-[#cbd5e1] px-4 text-sm font-semibold"
+            onClick={() => void load()}
+            disabled={loading}
+          >
+            {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+            Refresh
           </Button>
         </div>
-      ) : loading && !days.length ? (
-        <p className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading GPS km…
-        </p>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs text-slate-500">
-              <tr>
-                <th className="px-3 py-2">Vehicle</th>
-                <th className="px-3 py-2 text-right">GPS km</th>
-                <th className="px-3 py-2 text-right">Km on fill odometers</th>
-                <th className="px-3 py-2 text-right">Difference</th>
-                <th className="px-3 py-2 text-right">Driving</th>
-                <th className="px-3 py-2 text-right">Idle</th>
-                <th className="px-3 py-2">Last seen</th>
-              </tr>
-            </thead>
-            <tbody>
-              {weeks.map(({ vehicle, w }) => {
-                const isOpen = open === vehicle.id;
-                const look = kmDifferenceNeedsLook(w);
-                return (
-                  <React.Fragment key={vehicle.id}>
-                    <tr
-                      className="cursor-pointer border-t border-slate-100 hover:bg-slate-50"
-                      onClick={() => setOpen(isOpen ? null : vehicle.id)}
-                    >
-                      <td className="px-3 py-3">
-                        <span className="inline-flex min-h-11 items-center gap-1 font-medium text-slate-900">
-                          {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                          {vehicle.licensePlate || vehicle.id}
-                          {vehicle.model ? <span className="font-normal text-slate-500"> · {vehicle.model}</span> : null}
-                        </span>
-                        <span className="ml-5 block text-xs text-slate-500">
-                          {w.daysTracked} of {daysInRange} days tracked
-                        </span>
-                      </td>
-                      <td className="px-3 py-3 text-right font-semibold tabular-nums">{km(w.gpsKm)}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">
-                        {km(w.fillOdometerKm)}
-                        {w.fillOdometerKm == null ? (
-                          <span className="block text-xs text-slate-400">
-                            {w.fillOdometerReadings === 1 ? 'Only 1 reading' : 'No readings'}
-                          </span>
-                        ) : null}
-                      </td>
-                      <td className="px-3 py-3 text-right tabular-nums">
-                        {w.differenceKm == null ? (
-                          '—'
-                        ) : (
-                          <>
-                            <span className={look ? 'font-semibold text-amber-700' : 'text-slate-700'}>
-                              {w.differenceKm > 0 ? '+' : ''}
-                              {km(w.differenceKm)}
+
+        {error ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            <span>Couldn’t load GPS km: {error}</span>
+            <Button type="button" variant="outline" className="min-h-11 rounded-xl" onClick={() => void load()}>
+              Try again
+            </Button>
+          </div>
+        ) : loading && !days.length ? (
+          <p className="flex items-center gap-2 py-3 text-sm text-[#717182]">
+            <Loader2 className="h-4 w-4 animate-spin" /> Loading GPS km…
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="border-b border-[#c9c5cd]/40 text-xs font-medium text-[#47464c] dark:text-zinc-400">
+                  <th className="py-3 pr-4">Car</th>
+                  <th className="px-4 py-3 text-right">GPS km</th>
+                  <th className="px-4 py-3 text-right">Odometer km</th>
+                  <th className="py-3 pl-4 text-right">Difference</th>
+                  <th className="w-12 py-3 pl-2">
+                    <span className="sr-only">Details</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#c9c5cd]/25 text-[15px]">
+                {weeks.map(({ vehicle, w }) => {
+                  const isOpen = open === vehicle.id;
+                  const look = kmDifferenceNeedsLook(w);
+                  return (
+                    <React.Fragment key={vehicle.id}>
+                      <tr
+                        className="cursor-pointer hover:bg-[#f8fafc] dark:hover:bg-zinc-800/40"
+                        onClick={() => setOpen(isOpen ? null : vehicle.id)}
+                      >
+                        <td className="py-4 pr-4">
+                          <div className="flex items-center gap-2.5">
+                            <span className="rounded border border-[#e2e8f0] bg-[#f1f5f9] px-2 py-0.5 text-xs font-medium tabular-nums text-[#0f172a] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+                              {vehicle.licensePlate || vehicle.id}
                             </span>
-                            {look ? (
-                              <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-                                Check
-                              </span>
-                            ) : null}
-                            {w.gpsKmBetweenFills != null ? (
-                              <span className="block text-xs text-slate-400">
-                                vs {km(w.gpsKmBetweenFills)} GPS between fills
-                              </span>
-                            ) : null}
-                          </>
-                        )}
-                      </td>
-                      <td className="px-3 py-3 text-right tabular-nums">{minutesLabel(w.movingMinutes)}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{minutesLabel(w.idleMinutes)}</td>
-                      <td className="px-3 py-3 text-slate-600">{lastSeenLabel(w.lastFixAt)}</td>
-                    </tr>
-                    {isOpen && (
-                      <tr className="bg-slate-50">
-                        <td colSpan={7} className="px-6 py-3">
-                          {w.days.length ? (
-                            <table className="w-full text-xs">
-                              <thead className="text-left text-slate-500">
-                                <tr>
-                                  <th className="py-1">Day</th>
-                                  <th className="py-1 text-right">GPS km</th>
-                                  <th className="py-1 text-right">Driving</th>
-                                  <th className="py-1 text-right">Idle</th>
-                                  <th className="py-1 text-right">Top speed</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {w.days.map((d) => (
-                                  <tr key={d.day} className="border-t border-slate-200">
-                                    <td className="py-2">{dayLabel(d.day)}</td>
-                                    <td className="py-2 text-right tabular-nums">{km(d.distanceKm)}</td>
-                                    <td className="py-2 text-right tabular-nums">{minutesLabel(d.movingMinutes)}</td>
-                                    <td className="py-2 text-right tabular-nums">{minutesLabel(d.idleMinutes)}</td>
-                                    <td className="py-2 text-right tabular-nums">
-                                      {d.maxSpeedKmh == null ? '—' : `${Math.round(d.maxSpeedKmh)} km/h`}
-                                    </td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
+                            <span className="font-medium text-[#1a1a28] dark:text-zinc-50">{carName(vehicle)}</span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-4 text-right tabular-nums text-[#1a1a28] dark:text-zinc-50">{km(w.gpsKm)}</td>
+                        <td className="px-4 py-4 text-right tabular-nums text-[#1a1a28] dark:text-zinc-50">
+                          {km(w.fillOdometerKm)}
+                          {w.fillOdometerKm == null ? (
+                            <span className="block text-xs text-[#717182]">
+                              {w.fillOdometerReadings === 1 ? 'Only 1 reading' : 'No readings'}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="py-4 pl-4 text-right tabular-nums text-[#47464c] dark:text-zinc-400">
+                          {w.differenceKm == null ? (
+                            '—'
                           ) : (
-                            <p className="text-xs text-slate-500">
-                              No GPS data this week. Check the tracker has power and signal.
-                            </p>
+                            <>
+                              <span className={look ? 'font-semibold text-amber-700' : undefined}>
+                                {w.differenceKm > 0 ? '+' : ''}
+                                {km(w.differenceKm)}
+                              </span>
+                              {look ? (
+                                <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                                  Check
+                                </span>
+                              ) : null}
+                              {w.gpsKmBetweenFills != null ? (
+                                <span className="block text-xs text-[#717182]">
+                                  vs {km(w.gpsKmBetweenFills)} GPS between fills
+                                </span>
+                              ) : null}
+                            </>
                           )}
                         </td>
+                        <td className="py-4 pl-2 text-right text-[#717182]">
+                          <span className="inline-flex h-11 w-11 items-center justify-center" aria-label={isOpen ? 'Hide days' : 'Show days'}>
+                            {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                          </span>
+                        </td>
                       </tr>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+                      {isOpen && (
+                        <tr className="bg-[#f8fafc] dark:bg-zinc-900/50">
+                          <td colSpan={5} className="px-4 py-4">
+                            <p className="mb-3 text-[13px] text-[#47464c] dark:text-zinc-400">
+                              {w.daysTracked} of {daysInRange} days tracked · Driving {minutesLabel(w.movingMinutes)} · Idle{' '}
+                              {minutesLabel(w.idleMinutes)} · Last seen {lastSeenLabel(w.lastFixAt)}
+                            </p>
+                            {w.days.length ? (
+                              <table className="w-full text-xs">
+                                <thead className="text-left text-[#717182]">
+                                  <tr>
+                                    <th className="py-1">Day</th>
+                                    <th className="py-1 text-right">GPS km</th>
+                                    <th className="py-1 text-right">Driving</th>
+                                    <th className="py-1 text-right">Idle</th>
+                                    <th className="py-1 text-right">Top speed</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {w.days.map((d) => (
+                                    <tr key={d.day} className="border-t border-[#c9c5cd]/25">
+                                      <td className="py-2">{dayLabel(d.day)}</td>
+                                      <td className="py-2 text-right tabular-nums">{km(d.distanceKm)}</td>
+                                      <td className="py-2 text-right tabular-nums">{minutesLabel(d.movingMinutes)}</td>
+                                      <td className="py-2 text-right tabular-nums">{minutesLabel(d.idleMinutes)}</td>
+                                      <td className="py-2 text-right tabular-nums">
+                                        {d.maxSpeedKmh == null ? '—' : `${Math.round(d.maxSpeedKmh)} km/h`}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            ) : (
+                              <p className="text-xs text-[#717182]">No GPS data this week. Check the tracker has power and signal.</p>
+                            )}
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <FillsThisWeekCard vehicles={vehicles} fuelEntries={fuelEntries} weekStart={weekStart} weekEnd={weekEnd} />
     </div>
