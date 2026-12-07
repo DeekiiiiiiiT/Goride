@@ -164,6 +164,7 @@ export function ManualDocumentPage({ token, model, docKey, canEdit, canApprove, 
   const ownersBook = doc?.docType === "owners_manual";
   const tablesWanted = Boolean(onOpenTable);
   useEffect(() => {
+    setTables(null);
     if (!copyId || !ownersBook || !tablesWanted) return;
     let live = true;
     setTablesError("");

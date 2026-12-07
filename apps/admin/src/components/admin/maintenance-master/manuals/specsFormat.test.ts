@@ -127,10 +127,10 @@ describe("ticksFromLabel (the shared, fail-closed rule — the manual's own rema
     expect(ticksFromLabel("2WD", versions)).toMatchObject({ ids: [], ask: "engine" });
     expect(ticksFromLabel("2WD", versions, wholeLine)?.ids).toEqual(["fe", "vet"]);
   });
-  it("a remark Roam cannot place ticks no car and asks", () => {
-    // Step 5b: "All models" (and any word Roam does not know) covers every car; only an "except …" Roam cannot place asks.
+  it("a remark Roam cannot place covers every car (Batch C3: an except remark never waits)", () => {
+    // Step 5b + Batch C3: "All models" and an "except …" Roam cannot place both cover every car; the book is the law.
     expect(ticksFromLabel("All models", versions, wholeLine)?.ids).toEqual(["fe", "vet"]);
-    expect(ticksFromLabel("Except Zorblax", versions, wholeLine)).toMatchObject({ ids: [], ask: "remark" });
+    expect(ticksFromLabel("Except Zorblax", versions, wholeLine)?.ids).toEqual(["fe", "vet"]);
     expect(ticksFromLabel("", versions)).toBeNull();
   });
 });
