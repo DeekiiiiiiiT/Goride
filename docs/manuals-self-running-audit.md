@@ -1713,3 +1713,8 @@ All are applied.
 - Pixis Van "Except turbo" values (26) were closed as "no car" at 11:48–11:52 in a race: the checker reached them after
   they were reopened but before they were placed again. Placed with the live placement code (non-turbo KF vans 2011–21,
   M/T → 5MT, A/T → 4AT) and reopened with their cars ticked; 4 combined "(… with rear heater)" lines relabelled duplicate.
+- Fit manual gearbox car was copied from the run's first car (1.3 L13B) though the book prints its MT figures on the
+  1,496 cc pages; fixed by SQL to L15B/GK5 and 14 values reopened. Code fix: `buildMissingVehicle` now takes
+  `pageEngineCc` (the one size all the gap's pages share, from the book's `page_engine_cc`) and copies a car of that
+  size first; both the cars pass and the check screen's add-car path pass it. Test: "a Fit book's manual gearbox on
+  its 1,496 cc pages copies the 1.5 car".

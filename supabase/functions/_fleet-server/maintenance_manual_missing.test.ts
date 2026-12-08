@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { bestEngineCar, buildMissingVehicle, findMissingVehicles, type CatalogCar } from "./maintenance_manual_missing.ts";
+import { bestEngineCar, buildMissingVehicle, gapPageEngineCc, findMissingVehicles, type CatalogCar } from "./maintenance_manual_missing.ts";
 import { missingVehiclesOf } from "./maintenance_manual_routes.ts";
 import { tickVersions } from "./manual_placement.ts";
 
@@ -432,4 +432,34 @@ Deno.test("8 Dec: a GR Yaris book finds its G16E-GTS car filed under 'Yaris' in 
   };
   const { client } = fakeClient({ cars: [grYaris], specs: [specRow("a", "G16E-GTS")] });
   assertEquals(await missingVehiclesOf(client, book), []);
+});
+
+Deno.test("8 Dec: a Fit book's manual gearbox on its 1,496 cc pages copies the 1.5 car, never the run's first car (a 1.3)", () => {
+  const l13b: CatalogCar = {
+    id: "l13", platform_id: "gk3", make: "Honda", model: "Fit", drivetrain: "2WD", engine_code: "L13B",
+    engine_type: "Petrol", engine_displacement_l: 1.3, engine_displacement_cc: 1317, transmission: "CVT", chassis_code: "GK3",
+  };
+  const l15b: CatalogCar = {
+    id: "l15", platform_id: "gk5", make: "Honda", model: "Fit", drivetrain: "2WD", engine_code: "L15B",
+    engine_type: "Petrol", engine_displacement_l: 1.5, engine_displacement_cc: null, transmission: "CVT", chassis_code: "GK5",
+  };
+  const pageEngineCc = gapPageEngineCc({ "280": 1317, "281": 1317, "284": 1496, "285": 1496 }, [284, 285]);
+  assertEquals(pageEngineCc, 1496);
+  const args = {
+    missing: { key: "MANUAL GEARBOX", kind: "gearbox" as const, spec_ids: ["mt"], pages: [284, 285] },
+    make: "Honda",
+    model: "Fit",
+    run: { year_from: 2013, month_from: 9, year_to: 2020, month_to: 1 },
+    inRun: [l13b, l15b],
+    allOfModel: [l13b, l15b],
+    bookEngineCodes: [] as string[],
+  };
+  const built = buildMissingVehicle({ ...args, pageEngineCc });
+  assertEquals(built.row.transmission, "MT");
+  assertEquals(built.row.engine_code, "L15B");
+  assertEquals(built.platform_id, "gk5");
+  // Pages of two sizes (or a page the map lacks) name no one size: the old choice stands.
+  assertEquals(gapPageEngineCc({ "281": 1317, "284": 1496 }, [281, 284]), null);
+  assertEquals(gapPageEngineCc({ "284": 1496 }, [284, 290]), null);
+  assertEquals(buildMissingVehicle({ ...args, pageEngineCc: null }).row.engine_code, "L13B");
 });

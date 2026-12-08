@@ -78,7 +78,7 @@ import { MoreThanOneBookError } from "./manual_json_answer.ts";
 import { placeRow, placingRemark, tickNote, versionsInYears, type PlaceBook, type SpecVersion } from "./maintenance_manual_specs_prompt.ts";
 import { toMarket, printedEngineCodes } from "./manual_placement.ts";
 import { bulbPositionGroupOf, bulbPositionName, bulbPositionOf, printedLampFromNote } from "./bulb_position.ts";
-import { bestEngineCar, buildMissingVehicle, findMissingVehicles, ruleRemark, type CatalogCar, type MissingVehicle } from "./maintenance_manual_missing.ts";
+import { bestEngineCar, buildMissingVehicle, findMissingVehicles, gapPageEngineCc, ruleRemark, type CatalogCar, type MissingVehicle } from "./maintenance_manual_missing.ts";
 import { invalidateCatalogExistenceCache, stampCatalogProvenance } from "./vehicle_catalog_enterprise.ts";
 import { familiesOf, keptNotes, placeBookOf, placeCarsAndYears, placeCarsOf, retickDrafts, toSetAsideKind, toSpecVersion } from "./maintenance_manual_car_match.ts";
 import { bookTables, tableProblems, tableRequestProblem, type TableChoice, type TableSpecRow } from "./maintenance_manual_tables.ts";
@@ -910,6 +910,8 @@ export async function missingVehiclesOf(
       bookEngineCodes: placeBookOf(row).engineCodes,
       // BU-ENG-41: the car this proposal adds carries the powertrain the book proves.
       bookPowertrain: row.powertrain == null ? null : String(row.powertrain),
+      // 8 Dec: the engine size the gap's own pages are for picks the car to copy (a Fit MT on 1,496 cc pages).
+      pageEngineCc: gapPageEngineCc(row.page_engine_cc, gap.pages),
     });
     // A car no family can hold is never offered: the owner would get a button that can never work.
     if (!built.platform_id) continue;

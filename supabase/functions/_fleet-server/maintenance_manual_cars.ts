@@ -22,7 +22,7 @@
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { matchCarToBooks } from "./maintenance_manual_car_match.ts";
-import { buildMissingVehicle, type CatalogCar } from "./maintenance_manual_missing.ts";
+import { buildMissingVehicle, gapPageEngineCc, type CatalogCar } from "./maintenance_manual_missing.ts";
 import type { ParsedTypeCode } from "./maintenance_manual_specs_prompt.ts";
 import { invalidateCatalogExistenceCache, stampCatalogProvenance } from "./vehicle_catalog_enterprise.ts";
 
@@ -60,6 +60,8 @@ export type BookFacts = {
   year_to?: number | null;
   month_from?: number | null;
   month_to?: number | null;
+  /** 8 Dec: page → engine cc the book prints (which engine each specifications page is for). */
+  page_engine_cc?: Record<string, number> | null;
 };
 
 /** One car the book proves a market for. */
@@ -375,6 +377,9 @@ function asBookFacts(row: Record<string, unknown>): BookFacts {
     year_to: row.year_to == null ? null : Number(row.year_to),
     month_from: row.month_from == null ? null : Number(row.month_from),
     month_to: row.month_to == null ? null : Number(row.month_to),
+    page_engine_cc: row.page_engine_cc && typeof row.page_engine_cc === "object" && !Array.isArray(row.page_engine_cc)
+      ? (row.page_engine_cc as Record<string, number>)
+      : null,
   };
 }
 
@@ -422,6 +427,7 @@ function buildCarRow(
     engineCars: [],
     drivetrainFamily: null,
     bookEngineCodes: book.engine_codes ?? null,
+    pageEngineCc: gapPageEngineCc(book.page_engine_cc, build.page ? [build.page] : []),
     bookPowertrain: book.powertrain ?? null,
   });
   if (!built.platform_id) return null;
@@ -467,7 +473,7 @@ export async function proveCarsFromBook(
   const result: CarsPassResult = { markets: 0, engineTypes: 0, carsAdded: 0, failures: [] };
   const { data, error } = await supabase
     .from("maintenance_manual")
-    .select("id, make, model, market, title, model_codes, engine_codes, type_codes, powertrain, year_from, year_to, month_from, month_to, status, doc_type")
+    .select("id, make, model, market, title, model_codes, engine_codes, type_codes, powertrain, page_engine_cc, year_from, year_to, month_from, month_to, status, doc_type")
     .eq("id", manualId)
     .maybeSingle();
   if (error) throw error;
