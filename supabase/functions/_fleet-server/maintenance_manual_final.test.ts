@@ -4,6 +4,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   bookWordsSupport,
+  judgeApprovePrinted,
   buildJudgePrompt,
   clashOther,
   closeForNote,
@@ -317,4 +318,29 @@ Deno.test("a line that says which cars, or prints two figures, goes to the judge
   ] as Array<[string, string, Record<string, unknown>]>) {
     assertEquals(planRow(row({ kind, key: "k", value, printed_text: en, printed_text_en: en })).action, "approve", en);
   }
+});
+
+Deno.test("judge approval of a tyre: size and this pressure printed is enough (the page's headings say front / rear)", () => {
+  const en = "195/65R15 91S 15 × 6 1/2J 260 (2.6) 250 (2.5)";
+  const r = row({ kind: "tyre", key: "rear", value: { size: "195/65R15", pressure_kpa: 250 }, printed_text: en, printed_text_en: en });
+  assertEquals(bookWordsSupport(r), false);
+  assertEquals(judgeApprovePrinted(r), true);
+  assertEquals(judgeApprovePrinted({ ...r, value: { size: "195/65R15", pressure_kpa: 240 } }), false);
+  assertEquals(judgeApprovePrinted({ ...r, value: { size: "185/65R15", pressure_kpa: 250 } }), false);
+});
+
+Deno.test("pass, on: 'a newer edition already gives' closes as newer edition; another refusal closes on the second try", async () => {
+  const value = { id: "s1", manual_id: "m", kind: "fluid", key: "brake_fluid", value: { value: "DOT 4" }, version_ids: [CAR_A], printed_text: "DOT 4", printed_text_en: "DOT 4", printed_tries: 1, evidence_page: 3 };
+  const db = fakeDb([value], { approveRefusal: "a newer edition already gives this figure for that car: Noah 2023" });
+  const out = await runFinalPass({ ...baseDeps, supabase: db.supabase, mode: "on" }, { budgetMs: 60_000 });
+  assertEquals(db.calls.find((c) => c.name === "mm_final_close")?.args.p_kind, "newer_edition");
+  assertEquals(out.closed, 1);
+
+  const clash = "this book already gives this car DOT 3 for brake_fluid; this value is DOT 4";
+  const first = fakeDb([value], { approveRefusal: clash });
+  await runFinalPass({ ...baseDeps, supabase: first.supabase, mode: "on" }, { budgetMs: 60_000 });
+  assertEquals(first.calls.some((c) => c.name === "mm_final_close"), false);
+  const second = fakeDb([{ ...value, final_tries: 1 }], { approveRefusal: clash });
+  await runFinalPass({ ...baseDeps, supabase: second.supabase, mode: "on" }, { budgetMs: 60_000 });
+  assertEquals(second.calls.find((c) => c.name === "mm_final_close")?.args.p_kind, "other");
 });

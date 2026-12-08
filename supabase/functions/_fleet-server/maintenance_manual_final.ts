@@ -411,6 +411,22 @@ function fieldPrinted(field: string, value: unknown, row: FinalRow): boolean {
   return bookWordsSupport({ kind: row.kind === "battery" ? "battery" : "fluid", key: row.key, value: { value: text }, printed_text: row.printed_text, printed_text_en: row.printed_text_en });
 }
 
+/**
+ * A judge approval needs the value's figures on its line. For a tyre the judge reads which column is front and which
+ * is rear from the page's headings ("195/65R15 91S 15 × 6 1/2J 260 (2.6) 250 (2.5)"), so the size and this pressure
+ * being printed is enough (8 Dec: every such approval was dropped and the value closed as unclear).
+ */
+export function judgeApprovePrinted(row: FinalRow): boolean {
+  if (bookWordsSupport(row)) return true;
+  if (row.kind !== "tyre") return false;
+  const all = linesOf(row).join(" \n ");
+  const size = tyreSizeText(String(row.value?.size ?? ""));
+  const lineSize = tyreSizeText(all);
+  if (!size || (lineSize && lineSize !== size)) return false;
+  const p = row.value?.pressure_kpa;
+  return p == null || tyrePressures(all).includes(numberKey(String(p)));
+}
+
 /** The judge's answers that pass the guards: listed cars only, a fix only from printed words, a close with a reason. */
 export function parseJudgeAnswer(raw: unknown, rows: FinalRow[], cars: FinalCar[]): JudgeAnswer[] {
   const obj = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
@@ -440,7 +456,7 @@ export function parseJudgeAnswer(raw: unknown, rows: FinalRow[], cars: FinalCar[
     if (action === "approve") {
       // An approval is the value as it stands: it must be English and printed (a Japanese value needs a fix).
       if (CJK.test(String(row.value?.value ?? ""))) continue;
-      if (row.printed_text && !bookWordsSupport(row)) continue;
+      if (row.printed_text && !judgeApprovePrinted(row)) continue;
       seen.add(id);
       out.push({ id, action: "approve", cars: [...new Set(pickedCars)] });
       continue;
@@ -661,6 +677,16 @@ export async function runFinalPass(
         result.merged += 1;
         return;
       }
+    }
+    // The one approve writer said no. A newer edition deciding for the car is the answer itself; any other refusal
+    // (the book already gives the car another figure) is closed on the second try with the writer's own words.
+    if (/newer edition already gives/i.test(out.refusal)) {
+      await doClose(row, "newer_edition", `Kept as evidence: ${out.refusal}`.slice(0, 500), "newer_edition");
+      return;
+    }
+    if (row.final_tries >= 1) {
+      await doClose(row, "other", `Not approved twice: ${out.refusal}`.slice(0, 500), "refused");
+      return;
     }
     log(row, "refused", rule, { cars }, out.refusal.slice(0, 500));
     tried.push(row.id);
