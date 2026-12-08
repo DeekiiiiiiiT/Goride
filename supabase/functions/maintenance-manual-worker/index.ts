@@ -42,6 +42,7 @@ import {
 } from "../_fleet-server/maintenance_manual_worker.ts";
 import { runCarMatchQueue, retickDrafts } from "../_fleet-server/maintenance_manual_car_match.ts";
 import { QUOTE_PAGES_PER_RUN, runQuotePass, type QuotePassResult } from "../_fleet-server/maintenance_manual_quotes.ts";
+import { FINAL_BOOKS_PER_RUN, runFinalPass, type FinalPassResult } from "../_fleet-server/maintenance_manual_final.ts";
 import { readPageText } from "../_fleet-server/maintenance_manual_text.ts";
 import { runUnsurePass, type UnsureResult } from "../_fleet-server/maintenance_manual_unsure.ts";
 import { type ReplaceResult, runReplacePass } from "../_fleet-server/maintenance_manual_replace.ts";
@@ -336,6 +337,43 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Plan F (8 Dec): the final checker settles every waiting value from the book's own printed words, so nothing waits
+    // for the owner. "dry" (the default) only writes what it would do to mm_final_log. Same switch as the decide steps;
+    // saved one-page copies only for its judge read. Its own try: a problem here never hides the rest of the run.
+    let final: FinalPassResult | { error: string } | null = null;
+    if (settings.auto_approve && settings.final_check !== "off") {
+      try {
+        const left = startedAt + 130_000 - Date.now();
+        const finalStore = store;
+        if (left >= 15_000) {
+          final = await runFinalPass(
+            {
+              supabase,
+              model: MANUAL_READ_MODEL,
+              mode: settings.final_check,
+              readPage: (input) => gemini(input),
+              pagePdf: async (manual, pageNo) => {
+                const copy = finalStore ? await cachedPagePdf(finalStore, manual.id, pageNo) : null;
+                if (copy) return copy;
+                throw new PageNotSavedError(pageNo);
+              },
+              checkGuards: () => manualProviderGuards("gemini"),
+              noteSpend: async (usd) => {
+                const { error } = await supabase.rpc("mm_second_read_spend_add", { p_provider: "gemini", p_usd: usd, p_pages: 1 });
+                if (error) throw error;
+              },
+              now: () => new Date(),
+            },
+            { books: FINAL_BOOKS_PER_RUN, budgetMs: Math.min(45_000, left), startedAt: Date.now() },
+          );
+          if (final.books) console.log("[maintenance-manual-worker] final " + JSON.stringify(final));
+        }
+      } catch (err) {
+        console.error("[maintenance-manual-worker] final pass failed", err);
+        final = { error: err instanceof Error ? err.message : String(err) };
+      }
+    }
+
     // 6 Dec: values the first reader marked "unsure" are read again by the other reader, a couple of pages a minute.
     // Same figure -> no longer unsure, and the book is decided again by the rule above (next minute). Different or
     // nothing -> both answers are kept and the value waits for a person. Saved page copies only; the try is counted
@@ -372,7 +410,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    return json({ success: true, reader: settings.manual_reader, ...result, cars, replace, versions, quotes, decide, selfDecide, unsure });
+    return json({ success: true, reader: settings.manual_reader, ...result, cars, replace, versions, quotes, decide, selfDecide, final, unsure });
   } catch (err) {
     console.error("[maintenance-manual-worker] run failed", err);
     return json({ error: err instanceof Error ? err.message : String(err) }, 500);

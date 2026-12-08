@@ -168,59 +168,80 @@ export function PagePanel({
   const prev = ix > 0 ? pages[ix - 1] : null;
   const next = ix >= 0 && ix < pages.length - 1 ? pages[ix + 1] : null;
   const title = /^\d+$/.test(label(page)) ? `Page ${label(page)}` : label(page);
-  // Plan T (7 Dec): the page in English, asked for by the owner and shown beside the picture (never a browser pop-up).
-  const [english, setEnglish] = useState<{ state: "idle" | "loading" | "done" | "error"; text: string }>({ state: "idle", text: "" });
-  useEffect(() => setEnglish({ state: "idle", text: "" }), [manualId, page]);
-  const translate = () => {
-    setEnglish({ state: "loading", text: "" });
-    const asked = page;
+  // Plan T (7 Dec): the page in English. 8 Dec (owner): two tabs, "Original" and "English", that swap in the picture's
+  // place — no scrolling down to read it. The chosen tab stays as the owner moves page to page.
+  const [view, setView] = useState<"original" | "english">("original");
+  const [english, setEnglish] = useState<{ state: "idle" | "loading" | "done" | "error"; text: string; page: number }>({ state: "idle", text: "", page });
+  const translate = (asked: number) => {
+    setEnglish({ state: "loading", text: "", page: asked });
     translateManualPage(token, manualId, asked)
-      .then((r) => setEnglish((cur) => (cur.state === "loading" && asked === page ? { state: "done", text: r.text_en } : cur)))
+      .then((r) => setEnglish((cur) => (cur.state === "loading" && cur.page === asked ? { state: "done", text: r.text_en, page: asked } : cur)))
       .catch((e: unknown) =>
-        setEnglish((cur) => (cur.state === "loading" ? { state: "error", text: e instanceof Error ? e.message : "The page could not be translated." } : cur)));
+        setEnglish((cur) =>
+          cur.state === "loading" && cur.page === asked
+            ? { state: "error", text: e instanceof Error ? e.message : "The page could not be translated.", page: asked }
+            : cur));
   };
+  useEffect(() => {
+    if (view === "english") translate(page);
+    else setEnglish({ state: "idle", text: "", page });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [manualId, page]);
+  const showEnglish = () => {
+    setView("english");
+    if (english.page !== page || english.state === "idle" || english.state === "error") translate(page);
+  };
+  const tab = (on: boolean) =>
+    `inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full px-4 text-[14px] font-bold transition ${
+      on ? "bg-[#6d4aff] text-[#ffffff] shadow-[0_8px_18px_-8px_rgba(109,74,255,0.8)]" : "text-[#4b4870] hover:bg-[#ffffff]/70"
+    }`;
   return (
     <section className={`${GLASS} self-start p-5`} data-testid="mm-page-panel">
-      <p className={`${HEAD} mb-4 flex items-center gap-2 text-[18px] font-bold`}>
-        <LIcon name="menu_book" className="text-[22px] text-[#6d4aff]" />
-        {title}
-      </p>
-      <div className="overflow-hidden rounded-2xl bg-[#ffffff] shadow-[0_16px_32px_-16px_rgba(29,27,58,0.35)]">
-        <PdfPagePreview token={token} manualId={manualId} page={page} width={440} />
-      </div>
-      <div className="mt-4 space-y-3" data-testid="mm-page-translate">
-        {english.state === "idle" ? (
-          <button type="button" className={`${BTN_GLASS} min-h-[44px] w-full justify-center`} onClick={translate} data-testid="mm-page-translate-button">
-            <LIcon name="translate" className="text-[18px]" />
-            Translate this page
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className={`${HEAD} flex items-center gap-2 text-[18px] font-bold`}>
+          <LIcon name="menu_book" className="text-[22px] text-[#6d4aff]" />
+          {title}
+        </p>
+        <div className="flex min-w-[240px] gap-1 rounded-full bg-[#efeaff] p-1" role="tablist" aria-label="Page language" data-testid="mm-page-tabs">
+          <button type="button" role="tab" aria-selected={view === "original"} className={tab(view === "original")} onClick={() => setView("original")} data-testid="mm-page-tab-original">
+            <LIcon name="description" className="text-[18px]" />
+            Original
           </button>
-        ) : english.state === "loading" ? (
-          <p className={`flex min-h-[44px] items-center justify-center gap-2 text-[14px] ${SOFT}`} role="status">
-            <LIcon name="progress_activity" className="animate-spin text-[18px]" />
-            Translating this page…
-          </p>
-        ) : english.state === "error" ? (
-          <div className="space-y-2 rounded-2xl bg-[#fff1f2] px-4 py-3 text-[14px] text-[#9f1239]" role="alert">
-            <p>{english.text}</p>
-            <button type="button" className={`${BTN_GLASS} min-h-[44px]`} onClick={translate}>
-              Try again
-            </button>
-          </div>
-        ) : (
-          <div className={`${GLASS_SOFT} space-y-3 p-4`} data-testid="mm-page-english">
-            <div className="flex items-center justify-between gap-2">
-              <p className={`${HEAD} flex items-center gap-2 text-[15px] font-bold`}>
-                <LIcon name="translate" className="text-[18px] text-[#6d4aff]" />
-                {title} in English
-              </p>
-              <button type="button" className={`${BTN_GLASS} min-h-[44px]`} onClick={() => setEnglish({ state: "idle", text: "" })} data-testid="mm-page-english-close">
-                Close
+          <button type="button" role="tab" aria-selected={view === "english"} className={tab(view === "english")} onClick={showEnglish} data-testid="mm-page-tab-english">
+            <LIcon name="translate" className="text-[18px]" />
+            English
+          </button>
+        </div>
+      </div>
+      {view === "original" ? (
+        <div className="overflow-hidden rounded-2xl bg-[#ffffff] shadow-[0_16px_32px_-16px_rgba(29,27,58,0.35)]">
+          <PdfPagePreview token={token} manualId={manualId} page={page} width={440} />
+        </div>
+      ) : (
+        <div className="min-h-[420px] rounded-2xl bg-[#ffffff] p-5 shadow-[0_16px_32px_-16px_rgba(29,27,58,0.35)]" data-testid="mm-page-translate">
+          {english.state === "error" ? (
+            <div className="space-y-2 rounded-2xl bg-[#fff1f2] px-4 py-3 text-[14px] text-[#9f1239]" role="alert">
+              <p>{english.text}</p>
+              <button type="button" className={`${BTN_GLASS} min-h-[44px]`} onClick={() => translate(page)}>
+                Try again
               </button>
             </div>
-            <p className="max-h-[480px] overflow-auto whitespace-pre-wrap text-[13px] leading-relaxed text-[#1a1837]">{english.text}</p>
-          </div>
-        )}
-      </div>
+          ) : english.state === "done" && english.page === page ? (
+            english.text.trim() ? (
+              <p className="max-h-[640px] overflow-auto whitespace-pre-wrap text-[13px] leading-relaxed text-[#1a1837]" data-testid="mm-page-english">
+                {english.text}
+              </p>
+            ) : (
+              <p className={`text-[14px] ${SOFT}`} data-testid="mm-page-english">This page has no words to translate.</p>
+            )
+          ) : (
+            <p className={`flex min-h-[380px] items-center justify-center gap-2 text-[14px] ${SOFT}`} role="status">
+              <LIcon name="progress_activity" className="animate-spin text-[18px]" />
+              Translating this page…
+            </p>
+          )}
+        </div>
+      )}
       <div className="mt-4 flex items-center justify-between gap-2">
         <button type="button" disabled={prev == null} className="inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#ffffff]/90 px-4 text-[13px] font-semibold shadow-sm disabled:opacity-40" onClick={() => prev != null && onPick(prev)}>
           <LIcon name="chevron_left" className="text-[18px]" />

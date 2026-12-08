@@ -114,24 +114,30 @@ describe("Plan T: the book's own words", () => {
     expect((await screen.findByTestId("mm-book-words-waiting")).textContent).toContain("Getting the book");
     unmount();
     renderView([{ ...spec("a"), printed_tries: 2 } as SpecRow]);
-    expect((await screen.findByTestId("mm-book-words-waiting")).textContent).toContain("Translate this page");
+    expect((await screen.findByTestId("mm-book-words-waiting")).textContent).toContain("English tab");
   });
 
-  it("Translate this page shows the English beside the picture, and Close hides it", async () => {
+  it("the English tab shows the page in English in the picture's place, and Original brings the picture back", async () => {
     vi.mocked(api.translateManualPage).mockResolvedValue({ page: 412, text_en: "Coolant: 4.6 L", cached: false });
     renderView([spec("a")]);
-    fireEvent.click(await screen.findByTestId("mm-page-translate-button"));
+    expect((await screen.findByTestId("mm-page-tab-original")).getAttribute("aria-selected")).toBe("true");
+    expect(api.translateManualPage).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("mm-page-tab-english"));
     expect(api.translateManualPage).toHaveBeenCalledWith("t", "book-1", 412);
     expect((await screen.findByTestId("mm-page-english")).textContent).toContain("Coolant: 4.6 L");
-    fireEvent.click(screen.getByTestId("mm-page-english-close"));
+    expect(screen.getByTestId("mm-page-tab-english").getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByTestId("mm-page-tab-original"));
     await waitFor(() => expect(screen.queryByTestId("mm-page-english")).toBeNull());
-    expect(screen.getByTestId("mm-page-translate-button")).toBeTruthy();
+    // Back to English: already translated, so no second call.
+    fireEvent.click(screen.getByTestId("mm-page-tab-english"));
+    expect((await screen.findByTestId("mm-page-english")).textContent).toContain("Coolant: 4.6 L");
+    expect(api.translateManualPage).toHaveBeenCalledTimes(1);
   });
 
   it("a failed translation says why and offers Try again", async () => {
     vi.mocked(api.translateManualPage).mockRejectedValue(new Error("The page could not be translated. Try again in a minute."));
     renderView([spec("a")]);
-    fireEvent.click(await screen.findByTestId("mm-page-translate-button"));
+    fireEvent.click(await screen.findByTestId("mm-page-tab-english"));
     expect((await screen.findByRole("alert")).textContent).toContain("could not be translated");
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });

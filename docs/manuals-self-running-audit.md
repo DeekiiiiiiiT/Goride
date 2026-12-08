@@ -14,6 +14,39 @@ The owner said on 3 Dec: "i should just upload a manual and my app can literally
 read wrong, or (2) it is unclear which car it is for. It never waits because Roam doubts the maker. Roam's normal
 ranges never overrule a book.
 
+**Plan F — the final checker (8 Dec 2026, owner: "i wont be confirming anything, you have to do it").**
+- **Why.** 1,999 values wait in 388 books (live, 8 Dec ~00:40 UTC).
+  - 1,528 have cars ticked. 1,491 of those have no note: plain fluid, bulb, tyre, battery and fuel values that never got
+    a second read.
+  - 471 have no car ticked:
+    - about 130: the book prints another figure for this car;
+    - 121: the book covers none of these cars;
+    - 86: manual-gearbox, turbo or gasoline versions the fleet doesn't run;
+    - about 40: brand-only lines or repeats;
+    - 19: outside the book's years (1 book).
+- **What made it possible.** Plan T (live 7 Dec) stores each waiting value's exact printed line plus English
+  (`printed_text`, `printed_text_en`). Plain values match their line exactly.
+- **The pass.**
+  - Lives in `maintenance_manual_final.ts`, in the worker, after `decideSelfBooks`.
+  - Runs only with the switch on, at most 30 s and 3 books a run.
+  - Every action goes into one decide run, so `mm_decide_undo` reverts it.
+  - The first rule that fires decides:
+    1. The book's words match the value and the cars are ticked → approve ("book words match").
+    2. One printed line was split into two values (the Honda Fit fuel case) → keep the main value, put the other in
+       `also`, close the twin as `duplicate`.
+    3. The line holds exactly one differing candidate (ETB22 → ETBE22) → fix to the printed figure, then approve.
+    4. Not for the fleet's cars (none in scope, no MT / turbo / gasoline version, outside the years) → close as `no_car`.
+       Brand-only lines and repeats → close as `duplicate`.
+    5. Needs judgment (label picks, reads that disagree) → one Gemini call per page, with the picture, the English page
+       and the page's waiting values. A fix or a label must appear in the printed words, or the answer is dropped.
+    6. Still unclear after 2 judge tries → close as `other` ("the book is unclear here"). Never waits for the owner.
+- **Safety.**
+  - Dry mode first: `final_check = "dry"` writes to `mm_final_log` and changes no values. Claude reviews at least 50
+    decisions against the English line, then switches it on.
+  - Never call `mm_decide_classify` or `mm_decide_reasons` in bulk on live. On 8 Dec, 60 rows timed out and 8 rows
+    dropped the connection.
+- **Ships with it.** Check page: Original / English tabs on the page panel; approved and closed cards say why.
+
 **Where we are (6 Dec, 18:20 UTC) — Batch C LIVE, check due after 02:15 UTC 7 Dec (9:15 pm Jamaica 6 Dec):**
 - Batch C (C1–C5 + T/M, §2 "Batch C") is built, tested and LIVE. Code lives ONLY in `C:/Roam/Goride-vfix`, branch
   `fix/version-pass-no-whole-book` (last commit b19375acd). Not on main: a server deploy from main would undo it.
