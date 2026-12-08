@@ -53,6 +53,12 @@ ranges never overrule a book.
   dropped (tyre front/rear from the page headings, only changed fields checked, old-style sizes, newer-edition cars); refusals close
   with the writer's words; a fix on a value with no printed line needs two agreeing reads; dense pages asked 15 values at a time.
   Values closed "unclear" by guard bugs were reopened after each fix. `mm_final_undo` tested on a live run (3 approvals, 2 closes, 3 fixes restored).
+- **10:34 UTC — Needs checking = 3**, all stuck at `final_tries` 2: two Corolla tyres used their last try on a first
+  one-read proposal (never got the second read), and a bulb fix (5 → 21 W) hit `maintenance_manual_spec_row_once_per_book`
+  because the book already has "Front turn signal 21 W". PR #53: the first proposal never uses the last try; a fix that
+  copies another value closes as `duplicate`. The 3 were set back to `final_tries` 1 after the deploy.
+- **10:54 UTC — Needs checking = 0.** Both tyres fixed by two agreeing reads (front 220, rear 210 kPa) and approved;
+  the 5 W turn-signal copy closed as duplicate. Plan F done; new books go through the same pass.
 
 **Where we are (6 Dec, 18:20 UTC) — Batch C LIVE, check due after 02:15 UTC 7 Dec (9:15 pm Jamaica 6 Dec):**
 - Batch C (C1–C5 + T/M, §2 "Batch C") is built, tested and LIVE. Code lives ONLY in `C:/Roam/Goride-vfix`, branch
