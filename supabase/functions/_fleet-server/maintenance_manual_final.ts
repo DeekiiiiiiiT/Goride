@@ -34,6 +34,8 @@ export const FINAL_JUDGE_MIN_MS = 30_000;
 /** The waiting values read for one book in one run. */
 export const FINAL_ROWS_PER_BOOK = 200;
 /** The values one judge read is asked about. */
+/** Values per judge call (8 Dec dry run: a 40-value tyre page came back with no answer for most of them). */
+export const FINAL_JUDGE_GROUP = 15;
 export const FINAL_JUDGE_MAX_ROWS = 40;
 
 export type FinalRow = {
@@ -724,7 +726,12 @@ export async function runFinalPass(
         pages.set(row.evidence_page, [...(pages.get(row.evidence_page) ?? []), row]);
       }
       const cars = pages.size ? await bookCars(deps.supabase, manual.id) : [];
-      for (const [pageNo, pageRows] of pages) {
+      // A dense page (a van's tyre table: 40+ values) is asked in groups, or the answer runs out before the last ones.
+      const asks: Array<[number, FinalRow[]]> = [];
+      for (const [pageNo, all] of pages) {
+        for (let i = 0; i < all.length; i += FINAL_JUDGE_GROUP) asks.push([pageNo, all.slice(i, i + FINAL_JUDGE_GROUP)]);
+      }
+      for (const [pageNo, pageRows] of asks) {
         if (judgePages >= FINAL_JUDGE_PAGES_PER_RUN || timeLeft() < FINAL_JUDGE_MIN_MS || result.stopped) break;
         try {
           await deps.checkGuards();
