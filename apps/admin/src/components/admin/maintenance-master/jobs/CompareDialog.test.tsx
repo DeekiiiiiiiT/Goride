@@ -7,6 +7,8 @@ vi.mock("./jobsApi", async (importOriginal) => {
   const real = await importOriginal<typeof import("./jobsApi")>();
   return { ...real, mergeJobInto: vi.fn(), undoJobMerge: vi.fn() };
 });
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+import { toast } from "sonner";
 import * as api from "./jobsApi";
 import { CompareDialog } from "./CompareDialog";
 
@@ -37,6 +39,17 @@ describe("CompareDialog merge", () => {
     fireEvent.click(screen.getByRole("button", { name: /Merge into Engine Air Filter/ }));
     await waitFor(() => expect(api.mergeJobInto).toHaveBeenCalledWith("t", "ace", "eaf"));
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
+  });
+
+  it("says so when the old name could not be kept as another name", async () => {
+    vi.mocked(api.mergeJobInto).mockResolvedValue({ mergeId: "m2", moved: 3, skipped: 0, aliasAdded: false });
+    render(<CompareDialog token="t" data={data} canWrite onClose={() => {}} onRetire={() => {}} onChanged={() => {}} />);
+    fireEvent.click(screen.getAllByRole("button", { name: /Same job — keep this one/ })[1]);
+    fireEvent.click(screen.getByRole("button", { name: /Merge into Engine Air Filter/ }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    const [title, opts] = vi.mocked(toast.success).mock.calls.at(-1)!;
+    expect(title).toBe("Air cleaner element is merged into Engine Air Filter");
+    expect(String((opts as { description?: string }).description)).toContain("already used by another job");
   });
 
   it("does not offer a merge between a part and a service", () => {

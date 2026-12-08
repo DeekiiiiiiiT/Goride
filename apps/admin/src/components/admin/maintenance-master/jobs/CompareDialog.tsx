@@ -61,10 +61,13 @@ export function CompareDialog({
       const kept = keeping.name;
       const gone = other.name;
       setKeeping(null);
-      toast.success(`${gone} is now another name for ${kept}`, {
-        description: res.skipped
-          ? `${res.moved} links moved. ${res.skipped} were already on ${kept} and stay on the retired job.`
-          : `${res.moved} link${res.moved === 1 ? "" : "s"} moved. ${gone} is retired; old service logs keep it.`,
+      toast.success(res.aliasAdded === false ? `${gone} is merged into ${kept}` : `${gone} is now another name for ${kept}`, {
+        description: [
+          res.aliasAdded === false ? `The name "${gone}" is already used by another job, so it wasn't added as another name.` : "",
+          res.skipped
+            ? `${res.moved} links moved. ${res.skipped} were already on ${kept} and stay on the retired job.`
+            : `${res.moved} link${res.moved === 1 ? "" : "s"} moved. ${gone} is retired; old service logs keep it.`,
+        ].filter(Boolean).join(" "),
         duration: 12000,
         action: {
           label: "Undo",

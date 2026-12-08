@@ -1,5 +1,6 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
+  isOwnerName,
   mergeRefusal,
   otherNameTerm,
   duplicateMemberMessage,
@@ -72,4 +73,12 @@ Deno.test("otherNameTerm tidies a typed name", () => {
 Deno.test("mergeRefusal turns database refusals into plain words", () => {
   assertEquals(mergeRefusal("ERROR: One is a part and one is a service, so they cannot be merged."), "One is a part and one is a service, so they can't be merged.");
   assertEquals(mergeRefusal("something else"), null);
+});
+
+Deno.test("isOwnerName: only owner-added names can be removed", () => {
+  assertEquals(isOwnerName("owner"), true);
+  assertEquals(isOwnerName(" Owner "), true);
+  assertEquals(isOwnerName("seed"), false);
+  assertEquals(isOwnerName("roam"), false);
+  assertEquals(isOwnerName(null), false);
 });

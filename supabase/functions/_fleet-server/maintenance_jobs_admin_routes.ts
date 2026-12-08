@@ -7,6 +7,7 @@ import { assertPlatformStaffResponse, requireAuth } from "./rbac_middleware.ts";
 import { assertCatalogWriteResponse } from "./catalog_access.ts";
 import { lookAlikePairs, pairKey } from "./maintenance_jobs_lookalike.ts";
 import {
+  isOwnerName,
   mergeRefusal,
   otherNameTerm,
   allocateUniqueCode,
@@ -347,30 +348,44 @@ async function buildJobsPayload(supabase: SupabaseClient) {
 
   // "Also called": other names for each job (part_term_synonym, shared with parts and manual matching).
   const alsoCalled = await alsoCalledByJob(supabase);
-  const jobsOut = jobs.map((j) => ({ ...j, alsoCalled: alsoCalled.get(j.id) ?? [] }));
+  const jobsOut = jobs.map((j) => ({ ...j, ...(alsoCalled.get(j.id) ?? NO_NAMES) }));
 
   return { groups, sectionGroups, jobs: jobsOut, supplies, units, lookAlikes };
 }
 
-/** Other names per job, A to Z. Read errors mean no names shown, never a broken page. */
-async function alsoCalledByJob(supabase: SupabaseClient, jobId?: string): Promise<Map<string, string[]>> {
-  let q = supabase.from("part_term_synonym").select("term, maintenance_component_id").not("maintenance_component_id", "is", null);
-  if (jobId) q = q.eq("maintenance_component_id", jobId);
-  const { data, error } = await q;
-  const out = new Map<string, string[]>();
-  if (error) return out;
-  for (const r of data || []) {
-    const id = String((r as { maintenance_component_id: string }).maintenance_component_id);
-    const list = out.get(id) || [];
-    list.push(String((r as { term: string }).term));
-    out.set(id, list);
+type JobNames = { alsoCalled: string[]; alsoCalledBuiltIn: string[] };
+const NO_NAMES: JobNames = { alsoCalled: [], alsoCalledBuiltIn: [] };
+
+/**
+ * Other names per job, A to Z. alsoCalledBuiltIn lists the ones Roam's parts and manual matching
+ * added (seed / roam): shown, never removable from Jobs. Read errors mean no names, never a broken page.
+ */
+async function alsoCalledByJob(supabase: SupabaseClient, jobId?: string): Promise<Map<string, JobNames>> {
+  const out = new Map<string, JobNames>();
+  try {
+    let q = supabase.from("part_term_synonym").select("term, maintenance_component_id, added_by").not("maintenance_component_id", "is", null);
+    if (jobId) q = q.eq("maintenance_component_id", jobId);
+    const { data, error } = await q;
+    if (error) return out;
+    for (const r of (data || []) as { term: string; maintenance_component_id: string; added_by: string | null }[]) {
+      const id = String(r.maintenance_component_id);
+      const names = out.get(id) || { alsoCalled: [], alsoCalledBuiltIn: [] };
+      names.alsoCalled.push(String(r.term));
+      if (!isOwnerName(r.added_by)) names.alsoCalledBuiltIn.push(String(r.term));
+      out.set(id, names);
+    }
+  } catch {
+    return out;
   }
-  for (const list of out.values()) list.sort((a, b) => a.localeCompare(b));
+  for (const n of out.values()) {
+    n.alsoCalled.sort((a, b) => a.localeCompare(b));
+    n.alsoCalledBuiltIn.sort((a, b) => a.localeCompare(b));
+  }
   return out;
 }
 
-async function namesFor(supabase: SupabaseClient, jobId: string): Promise<string[]> {
-  return (await alsoCalledByJob(supabase, jobId)).get(jobId) ?? [];
+async function namesFor(supabase: SupabaseClient, jobId: string): Promise<JobNames> {
+  return (await alsoCalledByJob(supabase, jobId)).get(jobId) ?? NO_NAMES;
 }
 
 async function loadJobItem(supabase: SupabaseClient, id: string) {
@@ -413,11 +428,10 @@ async function loadJobItem(supabase: SupabaseClient, id: string) {
     .select("fits_powertrains, fits_fuels")
     .eq("id", String(row.parent_id ?? ""))
     .maybeSingle();
-  const names = await alsoCalledByJob(supabase, String(row.id));
   return {
     ...mapCategoryToJob(row as JobRow, usedIds, byId, outByFrom, inByTo),
     ...jobPowertrainApiFields(row as unknown as Record<string, unknown>, parentRow as Record<string, unknown> | null),
-    alsoCalled: names.get(String(row.id)) ?? [],
+    ...(await namesFor(supabase, String(row.id))),
   };
 }
 
@@ -596,7 +610,12 @@ export function registerMaintenanceJobsAdminRoutes(route: RouteApp, supabase: Su
         throw error;
       }
       const out = (data ?? {}) as Record<string, unknown>;
-      return c.json({ mergeId: String(out.mergeId ?? ""), moved: Number(out.moved ?? 0), skipped: Number(out.skipped ?? 0) });
+      return c.json({
+        mergeId: String(out.mergeId ?? ""),
+        moved: Number(out.moved ?? 0),
+        skipped: Number(out.skipped ?? 0),
+        aliasAdded: out.aliasAdded !== false,
+      });
     } catch (e: unknown) {
       return c.json({ error: errMsg(e) }, 500);
     }
@@ -613,6 +632,9 @@ export function registerMaintenanceJobsAdminRoutes(route: RouteApp, supabase: Su
         const msg = String(error.message ?? "");
         if (msg.includes("Merge not found")) return c.json({ error: "That merge was not found." }, 404);
         if (msg.includes("already undone")) return c.json({ error: "This merge was already undone." }, 409);
+        if (msg.includes("Undo is not possible")) {
+          return c.json({ error: "Undo isn't possible any more: the job you kept was retired or merged since." }, 409);
+        }
         throw error;
       }
       return c.json({ movedBack: Number((data as Record<string, unknown> | null)?.movedBack ?? 0) });
@@ -640,11 +662,17 @@ export function registerMaintenanceJobsAdminRoutes(route: RouteApp, supabase: Su
         .from("part_term_synonym").select("maintenance_component_id").eq("term", term).maybeSingle();
       if (takenErr) throw takenErr;
       if (taken) {
-        if (String(taken.maintenance_component_id ?? "") === id) return c.json({ alsoCalled: await namesFor(supabase, id) });
+        if (String(taken.maintenance_component_id ?? "") === id) return c.json(await namesFor(supabase, id));
         const { data: other } = await supabase
           .from("maintenance_service_categories").select("name").eq("id", String(taken.maintenance_component_id ?? "")).maybeSingle();
         return c.json({ error: other?.name ? `Already another name for ${other.name}.` : "That name is already in use." }, 409);
       }
+      const { data: activeJobs, error: activeErr } = await supabase
+        .from("maintenance_service_categories").select("id, name").eq("kind", "component").eq("status", "active");
+      if (activeErr) throw activeErr;
+      const sameName = ((activeJobs || []) as { id: string; name: string }[])
+        .find((j) => String(j.id) !== id && otherNameTerm(j.name) === term);
+      if (sameName) return c.json({ error: `${sameName.name} is a job of its own. Merge the two jobs instead.` }, 409);
       const { error } = await supabase.from("part_term_synonym").insert({
         term,
         maintenance_component_id: id,
@@ -654,7 +682,7 @@ export function registerMaintenanceJobsAdminRoutes(route: RouteApp, supabase: Su
         reason: "Added in Jobs",
       });
       if (error) throw error;
-      return c.json({ alsoCalled: await namesFor(supabase, id) });
+      return c.json(await namesFor(supabase, id));
     } catch (e: unknown) {
       return c.json({ error: errMsg(e) }, 500);
     }
@@ -669,9 +697,16 @@ export function registerMaintenanceJobsAdminRoutes(route: RouteApp, supabase: Su
       const body = (await c.req.json()) as Record<string, unknown>;
       const term = otherNameTerm(body.term);
       if (!term) return c.json({ error: "Which name?" }, 400);
-      const { error } = await supabase.from("part_term_synonym").delete().eq("term", term).eq("maintenance_component_id", id);
+      const { data: row, error: rowErr } = await supabase
+        .from("part_term_synonym").select("added_by").eq("term", term).eq("maintenance_component_id", id).maybeSingle();
+      if (rowErr) throw rowErr;
+      if (row && !isOwnerName((row as { added_by: string | null }).added_by)) {
+        return c.json({ error: "Roam uses this name to find parts and manual pages, so it stays." }, 409);
+      }
+      const { error } = await supabase
+        .from("part_term_synonym").delete().eq("term", term).eq("maintenance_component_id", id).eq("added_by", "owner");
       if (error) throw error;
-      return c.json({ alsoCalled: await namesFor(supabase, id) });
+      return c.json(await namesFor(supabase, id));
     } catch (e: unknown) {
       return c.json({ error: errMsg(e) }, 500);
     }

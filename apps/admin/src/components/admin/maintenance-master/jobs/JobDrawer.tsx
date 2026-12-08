@@ -18,6 +18,7 @@ import {
   updateJob,
   type Job,
   type JobAction,
+  type JobNames,
   type JobsPayload,
   type Supply,
 } from "./jobsApi";
@@ -264,7 +265,7 @@ export function JobDrawer({ token, data, mode, job, presetGroupId, canWrite, onC
                 </div>
 
                 {mode === "edit" && job ? (
-                  <AlsoCalledField token={token} jobId={job.id} initial={job.alsoCalled ?? []} canWrite={canWrite} onChanged={onItemsChanged} />
+                  <AlsoCalledField token={token} jobId={job.id} initial={job.alsoCalled ?? []} builtIn={job.alsoCalledBuiltIn ?? []} canWrite={canWrite} onChanged={onItemsChanged} />
                 ) : null}
 
                 <div>
@@ -615,24 +616,28 @@ function AlsoCalledField({
   token,
   jobId,
   initial,
+  builtIn: builtInStart,
   canWrite,
   onChanged,
 }: {
   token: string;
   jobId: string;
   initial: string[];
+  builtIn: string[];
   canWrite: boolean;
   onChanged?: () => void;
 }) {
   const [names, setNames] = useState(initial);
+  const [builtIn, setBuiltIn] = useState(() => new Set(builtInStart));
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const run = async (fn: () => Promise<{ alsoCalled: string[] }>, done: string) => {
+  const run = async (fn: () => Promise<JobNames>, done: string) => {
     setBusy(true);
     try {
       const res = await fn();
       setNames(res.alsoCalled);
+      setBuiltIn(new Set(res.alsoCalledBuiltIn ?? []));
       toast.success(done);
       onChanged?.();
       return true;
@@ -655,7 +660,16 @@ function AlsoCalledField({
       <span className={`mb-2 block text-[14px] font-semibold ${INK}`}>Also called</span>
       <div className="flex flex-wrap items-center gap-2">
         {names.length === 0 ? <span className={`text-[14px] ${SOFT}`}>No other names yet.</span> : null}
-        {names.map((n) => (
+        {names.map((n) => builtIn.has(n) ? (
+          <span
+            key={n}
+            title="Roam uses this name to find parts and manual pages, so it can't be removed here."
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#eef0f6] px-3 text-[14px] font-medium text-[#434655]"
+          >
+            <LIcon name="lock" className="text-[14px]" />
+            {n}
+          </span>
+        ) : (
           <span key={n} className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[#e5deff] pl-3 pr-1 text-[14px] font-medium text-[#5427e6]">
             {n}
             {canWrite ? (

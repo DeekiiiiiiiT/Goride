@@ -478,6 +478,11 @@ export function otherNameTerm(raw: unknown): string {
 }
 
 /** Plain words for the merge step's refusals; null = not one of ours. */
+/** Other names the owner added (by hand or by merging) can be removed in Jobs; Roam's own (seed / roam) can't. */
+export function isOwnerName(addedBy: unknown): boolean {
+  return String(addedBy ?? "").trim().toLowerCase() === "owner";
+}
+
 export function mergeRefusal(message: string): string | null {
   if (message.includes("Job not found")) return "Job was not found.";
   if (message.includes("Both jobs must be active")) return "Both jobs must be active to merge them.";
