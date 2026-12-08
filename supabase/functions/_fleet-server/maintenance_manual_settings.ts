@@ -23,16 +23,25 @@ export type ManualSettingsKv = {
    * worker and by the admin routes, the same way `manual_reader` is; the dry run works whether it is on or off.
    */
   auto_approve?: boolean | null;
+  /**
+   * Plan F (8 Dec 2026): the final checker. "dry" (the default) only writes what it would do to mm_final_log;
+   * "on" approves, fixes and closes; "off" stops it. Only works while auto_approve is on.
+   */
+  final_check?: string | null;
 };
 
 export type ManualSettings = {
   manual_reader: ManualReaderName;
   auto_approve: boolean;
+  final_check: FinalCheckMode;
 };
+
+export type FinalCheckMode = "off" | "dry" | "on";
 
 export const DEFAULT_MANUAL_SETTINGS: ManualSettings = {
   manual_reader: "deepseek",
   auto_approve: false,
+  final_check: "dry",
 };
 
 function readerName(raw: unknown): ManualReaderName {
@@ -45,12 +54,19 @@ function autoApprove(raw: unknown): boolean {
   return raw === true;
 }
 
+/** Plan F: only the exact words "on" / "off" change the final checker; anything else is the safe "dry". */
+export function finalCheckMode(raw: unknown): FinalCheckMode {
+  const text = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  return text === "on" || text === "off" ? text : "dry";
+}
+
 /** Merge a stored object over the defaults. A missing, blank or unknown reader is the default, never an error. */
 export function mergeManualSettings(raw: ManualSettingsKv | null | undefined): ManualSettings {
   const base = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   return {
     manual_reader: readerName(base.manual_reader),
     auto_approve: autoApprove(base.auto_approve),
+    final_check: finalCheckMode(base.final_check),
   };
 }
 
@@ -87,6 +103,8 @@ export async function saveManualSettings(patch: Partial<ManualSettingsKv>): Prom
 let settingsForTests: ManualSettings | null = null;
 
 /** Tests only: make load/save answer this object instead of the kv store. `null` restores the real store. */
-export function setManualSettingsForTests(value: ManualSettings | null): void {
-  settingsForTests = value ? { ...value } : null;
+export function setManualSettingsForTests(
+  value: (Omit<ManualSettings, "final_check"> & { final_check?: FinalCheckMode }) | null,
+): void {
+  settingsForTests = value ? { final_check: "dry", ...value } : null;
 }

@@ -77,7 +77,7 @@ function BookWords({ row }: { row: SpecRow }) {
       <p className={`mt-2 flex items-center gap-2 px-1 text-[13px] ${SOFT}`} data-testid="mm-book-words-waiting">
         <LIcon name="translate" className="text-[16px]" />
         {(row.printed_tries ?? 0) >= 2
-          ? "Roam could not find this line on the page. Use Translate this page to read it in English."
+          ? "Roam could not find this line on the page. Open the English tab above the page to read it."
           : "Getting the book's words for this value…"}
       </p>
     );
