@@ -13,7 +13,7 @@ import { MaintenanceSaveError } from "../../../services/maintenanceSaveError";
 import { sumMaintenanceLogLines, type FoundWorkItem, type LineItemDraft, type MaintenanceServiceCategory } from "../../../types/maintenance";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../ui/dialog";
 import { ItemsUsedSection } from "./log-service/ItemsUsedSection";
-import type { JobItem } from "./log-service/itemsUsed";
+import type { CatalogSupply, JobItem } from "./log-service/itemsUsed";
 import { PartsThatFitPanel } from "./log-service/PartsThatFitPanel";
 import type { FitPart } from "./log-service/partsThatFit";
 import { linePositionsText } from "./log-service/positionChips";
@@ -345,6 +345,7 @@ type JobLoad =
       itemsStatus: "ok" | "error" | "none";
       itemsEnabled: boolean | null;
       gapsEnabled: boolean;
+      supplies: CatalogSupply[];
     };
 
 function initialDoneForm(item: FoundWorkItem, lastOdometer: number | null): DoneForm {
@@ -409,17 +410,19 @@ export function DoneJobDialog({
         let itemsStatus: "ok" | "error" | "none" = system ? "ok" : "none";
         let itemsEnabled: boolean | null = null;
         let gapsEnabled = false;
+        let supplies: CatalogSupply[] = [];
         if (system) {
           try {
             const s = await api.getSystemSections(system.id);
             jobItems = jobItemsFromSections(s).get(cat.id) ?? [];
             if (typeof s.serviceItemsEnabled === "boolean") itemsEnabled = s.serviceItemsEnabled;
             gapsEnabled = s.logServicePartsGapsEnabled === true;
+            supplies = s.supplies ?? [];
           } catch {
             itemsStatus = "error";
           }
         }
-        if (live) setLoad({ kind: "ok", cat, system, jobItems, itemsStatus, itemsEnabled, gapsEnabled });
+        if (live) setLoad({ kind: "ok", cat, system, jobItems, itemsStatus, itemsEnabled, gapsEnabled, supplies });
       })
       .catch(() => live && setLoad({ kind: "error", gone: false }));
     return () => {
@@ -785,6 +788,7 @@ export function DoneJobDialog({
                 currency="JMD"
                 jobCharge={charge}
                 gapsEnabled={load.gapsEnabled}
+                supplies={load.supplies}
                 onPickPart={() => {
                   // Picking a part for an item lives in the full form.
                   if (onOpenFullForm) {

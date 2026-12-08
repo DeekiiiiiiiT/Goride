@@ -14,12 +14,54 @@ export type JobItem = {
   unitLabelOne: string;
   unitLabelMany: string;
   defaultFitMode: string | null;
+  /** Supplies only: Dominion's icon key (spray_can, jug, …). */
+  iconKey?: string | null;
+};
+
+/** Supply icon key (Dominion's 16-icon grid) → Material symbol. Unknown / old keys fall back to the spray can. */
+export const SUPPLY_ICON_SYMBOL: Readonly<Record<string, string>> = {
+  spray_can: "cleaning_services",
+  foam_can: "sanitizer",
+  tube: "vaccines",
+  bottle: "water_bottle",
+  jug: "oil_barrel",
+  drop: "water_drop",
+  grease_tub: "takeout_dining",
+  snowflake: "ac_unit",
+  heat: "thermostat",
+  tire: "tire_repair",
+  wheel_weight: "adjust",
+  patch_kit: "healing",
+  toolbox: "home_repair_service",
+  brush: "brush",
+  meter: "speed",
+  sheet: "description",
+};
+
+export function supplyIconSymbol(iconKey: string | null | undefined): string {
+  return SUPPLY_ICON_SYMBOL[String(iconKey ?? "")] ?? "cleaning_services";
+}
+
+/** A live Dominion supply, for "Other item" suggestions in Log service (S15). */
+export type CatalogSupply = {
+  id: string;
+  name: string;
+  iconKey: string | null;
+  family: string | null;
+  unitLabelOne: string;
+  unitLabelMany: string;
 };
 
 export type PartSource = "car" | "size" | "typed";
 
+/**
+ * Where an item came from: "suggested" = a May-need item on this job (job_item_id set), "other" = typed in,
+ * "catalog" = a Dominion supply picked from the full list (no May-need link; supplies only, S15).
+ */
+export type LineSource = "suggested" | "other" | "catalog";
+
 export type LineItemInput = {
-  source: "suggested" | "other";
+  source: LineSource;
   jobItemId?: string | null;
   itemKind: "part_type" | "supply" | "other";
   partTypeId?: string | null;
@@ -35,7 +77,7 @@ export type LineItemInput = {
 
 export type LineItem = {
   id: string;
-  source: "suggested" | "other";
+  source: LineSource;
   jobItemId: string | null;
   itemKind: "part_type" | "supply" | "other";
   partTypeId: string | null;
@@ -52,7 +94,7 @@ export type LineItem = {
 };
 
 export type ParsedLineItem = {
-  source: "suggested" | "other";
+  source: LineSource;
   job_item_id: string | null;
   item_kind: "part_type" | "supply" | "other";
   part_type_id: string | null;
@@ -159,7 +201,7 @@ export function parseLineItems(
     const source = String(r.source ?? "").trim();
     const itemKind = String(r.itemKind ?? r.item_kind ?? "").trim();
 
-    if (source !== "suggested" && source !== "other") {
+    if (source !== "suggested" && source !== "other" && source !== "catalog") {
       return { ok: false, code: "source_invalid", index };
     }
     if (itemKind !== "part_type" && itemKind !== "supply" && itemKind !== "other") {
@@ -168,12 +210,15 @@ export function parseLineItems(
     if ((source === "other") !== (itemKind === "other")) {
       return { ok: false, code: "source_kind_mismatch", index };
     }
+    if (source === "catalog" && itemKind !== "supply") {
+      return { ok: false, code: "source_kind_mismatch", index };
+    }
 
     const jobItemRaw = r.jobItemId ?? r.job_item_id;
     const jobItemId = optionalUuid(jobItemRaw);
     if (jobItemId === "") return { ok: false, code: "job_item_id_invalid", index };
     if (source === "suggested" && !jobItemId) return { ok: false, code: "job_item_id_required", index };
-    if (source === "other" && jobItemId) return { ok: false, code: "job_item_id_not_allowed", index };
+    if (source !== "suggested" && jobItemId) return { ok: false, code: "job_item_id_not_allowed", index };
 
     const partTypeId = optionalUuid(r.partTypeId ?? r.part_type_id);
     const supplyId = optionalUuid(r.supplyId ?? r.supply_id);

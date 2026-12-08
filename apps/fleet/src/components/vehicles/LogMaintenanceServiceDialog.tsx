@@ -981,6 +981,7 @@ export function LogMaintenanceServiceDialog({
         onPickPart={(item) => setPickingItem(item)}
         beforeTotal={foundSlotFor(cat)}
         gapsEnabled={jobItems.gapsEnabled}
+        supplies={jobItems.supplies}
         quoteTotal={isQuoteCard(cat)}
       />
     );

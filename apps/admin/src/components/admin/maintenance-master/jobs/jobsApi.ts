@@ -138,7 +138,13 @@ export type Supply = {
   unitId: string;
   unitCode: string;
   status: "active" | "retired";
+  /** Family (docs/supplies-section-full-review.md S1). Missing before the server round → treated as workshop. */
+  family?: string;
+  /** Active jobs listing it in May need. */
   usedOnJobs: number;
+  /** Times mechanics ticked it while logging, and when last (S7). */
+  loggedCount?: number;
+  lastLoggedAt?: string | null;
   createdAt?: string | null;
   updatedAt?: string | null;
   createdByName?: string | null;
@@ -325,7 +331,7 @@ export const reorderMayNeed = (token: string, jobId: string, orderedIds: string[
   call<{ success: true }>(token, `/admin/maintenance/jobs/${jobId}/items/order`, { method: "PUT", ...json({ orderedIds }) });
 
 // Service items (S1) — supplies
-export type SupplyInput = { name: string; description: string; unitId: string; iconKey: string };
+export type SupplyInput = { name: string; description: string; unitId: string; iconKey: string; family: string };
 export const fetchSupplies = (token: string, status: "active" | "retired") =>
   call<{ items: Supply[] }>(token, `/admin/maintenance/supplies?status=${status}`);
 export const createSupply = (token: string, input: SupplyInput) =>

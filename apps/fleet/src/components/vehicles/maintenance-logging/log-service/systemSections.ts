@@ -1,7 +1,7 @@
 /** Fleet side of engine-service-sections (V1 payload + pure helpers). */
 import type { MaintenanceServiceCategory } from "../../../../types/maintenance";
 import { MAINTENANCE_ACTION_LABEL } from "../../../../types/maintenance";
-import type { JobItem } from "@roam/types/serviceItems";
+import type { CatalogSupply, JobItem } from "@roam/types/serviceItems";
 
 export type RecommendedWith = {
   categoryId: string;
@@ -26,6 +26,8 @@ export type SystemSections = {
   inspectionFindingsEnabled?: boolean;
   /** Log service parts gaps switch (non-wheel chips, etc.). False until enabled per org. */
   logServicePartsGapsEnabled?: boolean;
+  /** S15: every live Dominion supply, for "Other item" suggestions. Empty when service items are off. */
+  supplies?: CatalogSupply[];
 };
 
 /** Job id → its May-need items, from every job in a group's response (sections and other jobs). */

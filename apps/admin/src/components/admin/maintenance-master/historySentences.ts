@@ -5,12 +5,14 @@
 import { formatInterval } from "./maintenanceMasterFormat";
 import { JOB_ACTION_LABEL, type JobAction } from "./jobs/jobsApi";
 
-export type HistoryKind = "job" | "section" | "link" | "schedule";
+export type HistoryKind = "job" | "section" | "link" | "schedule" | "supply" | "may_need";
 
 export type HistoryNames = {
   job: (id: unknown) => string;
   group: (id: unknown) => string;
   section: (id: unknown) => string;
+  /** Supply names (S14); optional so older callers keep working. */
+  supply?: (id: unknown) => string;
 };
 
 export type HistoryEntry = {
@@ -41,6 +43,11 @@ const FIELD_LABEL: Record<string, string> = {
   sort_order: "position",
   interval_km: "km",
   interval_months: "months",
+  unit_id: "unit",
+  family: "family",
+  need: "how often",
+  qty_hint: "usual quantity",
+  note: "note",
 };
 
 export function actorLabel(row: Row): string {
@@ -81,6 +88,30 @@ function jobSentence(actor: string, op: "insert" | "update" | "delete", o: Row, 
     return `${actor} set ${name}'s default action to ${JOB_ACTION_LABEL[str(n.default_action) as JobAction] ?? str(n.default_action)}.`;
   }
   return `${actor} changed ${name}'s ${fields.join(", ")}.`;
+}
+
+function supplySentence(actor: string, op: "insert" | "update" | "delete", o: Row, n: Row): string | null {
+  const name = str(n.name || o.name) || "a supply";
+  if (op === "insert") return `${actor} added supply ${name}.`;
+  if (op === "delete") return `${actor} deleted supply ${name}.`;
+  if (str(o.status) !== "retired" && str(n.status) === "retired") return `${actor} retired supply ${name}.`;
+  if (str(o.status) === "retired" && str(n.status) !== "retired") return `${actor} restored supply ${name}.`;
+  if (str(o.name) && str(o.name) !== str(n.name)) return `${actor} renamed supply ${str(o.name)} to ${str(n.name)}.`;
+  const fields = [...new Set(changedFields(o, n).map((c) => c.field))];
+  if (!fields.length) return null;
+  return `${actor} changed supply ${name}'s ${fields.join(", ")}.`;
+}
+
+function mayNeedSentence(actor: string, op: "insert" | "update" | "delete", o: Row, n: Row, names: HistoryNames): string | null {
+  const job = names.job(n.job_id || o.job_id);
+  const supplyId = n.supply_id || o.supply_id;
+  const item = supplyId ? (names.supply?.(supplyId) ?? "a supply") : names.job(n.part_type_id || o.part_type_id);
+  const need = str(n.need) === "usually" ? "Usually" : "Sometimes";
+  if (op === "insert") return `${actor} put ${item} on ${job}'s May need (${need}).`;
+  if (op === "delete" || (!o.removed_at && n.removed_at)) return `${actor} took ${item} off ${job}'s May need.`;
+  const fields = [...new Set(changedFields(o, n).map((c) => c.field))].filter((f) => f !== "position");
+  if (!fields.length) return null;
+  return `${actor} changed ${item} on ${job}'s May need: ${fields.join(", ")}.`;
 }
 
 function scheduleSentence(actor: string, op: "insert" | "update" | "delete", o: Row, n: Row): string | null {
@@ -164,6 +195,12 @@ export function buildHistoryEntries(rows: Row[], names: HistoryNames): HistoryEn
     } else if (table === "maintenance_task_templates") {
       kind = "schedule";
       sentence = scheduleSentence(actor, op, o, n);
+    } else if (table === "maintenance_supply") {
+      kind = "supply";
+      sentence = supplySentence(actor, op, o, n);
+    } else if (table === "maintenance_job_item") {
+      kind = "may_need";
+      sentence = mayNeedSentence(actor, op, o, n, names);
     } else {
       sentence = `${actor} changed ${table.replace(/_/g, " ")}.`;
     }

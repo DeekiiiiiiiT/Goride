@@ -1,0 +1,183 @@
+ROAM DOMINION — SUPPLIES FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- Paste into the SAME Stitch project as the Jobs library, so the new colourful Dominion look carries over.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then 4, … up to 7).
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE"). It is build notes for Claude.
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Supplies (the same new look as the Jobs library):
+
+Dominion is Roam's console for car data. This section holds every supply a mechanic may use on a job: cleaners, greases, sealants and fluids (for example "Brake Cleaner" or "Dielectric Grease"). Supplies sit in 7 families. A supply reaches the mechanic by being on a job's "May need" list, marked Usually or Sometimes; while logging that job, the mechanic sees it and ticks it if used. Design it as a joyful, colourful, premium self-serve space in the spirit of Apple Books, Notion and Linear: each family has its own colour world, big friendly cards, soft glass panels, smooth gradients and glowing status colours. A first-time user must understand what to do without help. It must feel modern, bright and alive, never like an admin table or a spreadsheet. Desktop web, 1440 px wide, light mode. Each screen is one full page, tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY
+- Canvas: a soft, bright gradient background from lavender #f4f1ff (top left) to warm peach #fff4ec (bottom right), with two or three large blurred colour glows (violet #7c5cff at 12% opacity, coral #ff7a59 at 10%, aqua #22d3ee at 10%) floating behind the content.
+- Main colours: violet #6d4aff (main actions, selected states), deep ink #1a1837 (headings), soft ink #484556 (body text), white glass panels rgba(255,255,255,0.8) with a 20 px background blur and a 1 px white border at 60%.
+- Family colour worlds (icon circles, card accents, header washes):
+  - Cleaners & solvents: aqua #06b6d4 → sky #3b82f6 (spray can icon).
+  - Greases & lubricants: sunshine #f59e0b → orange #f97316 (grease tub icon).
+  - Fluids & oils: violet #6d4aff → purple #a855f7 (oil drop icon).
+  - Sealants & thread lockers: coral #f43f5e → pink #ec4899 (tube icon).
+  - A/C: mint #10b981 → teal #14b8a6 (snowflake icon).
+  - Tires & wheels: slate blue #3b82f6 → violet #8b5cf6 (tire icon).
+  - Workshop helpers: indigo #6366f1 → sky #0ea5e9 (toolbox icon).
+- Status colours: Active = mint #10b981 on #dcfce7; On no job yet = sunshine #b45309 on #fff3d6 with a soft amber glow; Retired = slate #475569 on #f1f5f9.
+- Type: headings in "Plus Jakarta Sans" (page title 40 px extra bold, section titles 22 px bold, card titles 17 px bold); body in "Inter" 15 px; small print 13 px. No monospace anywhere. No codes in lists.
+- Chips: fully rounded pills, 12–13 px semibold. Unit chip ("can", "tube", "litre", "bottle") = slate tint #f1f5f9; jobs chip ("25 jobs") = violet tint #ede9fe with a link icon; "Usually" = violet tint; "Sometimes" = aqua tint #cffafe; family chips use their family colour at a light tint.
+- Cards: 24 px rounded glass panels, generous 24–32 px padding, colourful soft shadows (0 20px 40px -12px rgba(109,74,255,0.18)).
+- Supply rows: inside a family card, each row is a 16 px rounded strip with the supply's icon in a soft circle tinted by its family colour, the name in 15 px semibold, its chips on one line under the name, and one secondary button "Edit" on the right. Rows lift slightly on hover.
+- Buttons: main = violet gradient #6d4aff → #8127cf, white text, 16 px rounded, 48 px tall, soft violet glow; secondary = white glass with violet text and a thin violet border; destructive = white #fff1f2 with coral #e11d48 text and a thin coral border; final destructive confirm = solid coral gradient. Every action is a visible button, never a text link. Icon-only buttons are 40 px white circles with a visible border.
+- Drawers and dialogs: white panels with 28 px rounded corners and a soft violet glow, the page behind blurred and dimmed. Drawers come in from the right, 600 px wide, with tabs at the top as rounded pills.
+- Icons: rounded, filled, two-tone (Material Symbols Rounded), often inside small gradient circles.
+- Left navigation: white glass sidebar with rounded 16 px item pills. Top: a violet gradient logo tile and "Dominion". Groups (small caps, soft ink): MASTER DATA (Overview, Vehicles — selected, violet pill with white text —, Places and Maps, Fuel, Tolls, Tax and Vendors), ENGINES (Fuel Brain, Toll Brain, Matching Brain), DISTRIBUTION (Apps, Data API, Change requests), PLATFORM (Staff and roles, Activity log, Platform Ops, Global settings), BACK OFFICE (GCT registrations, Ledger, Remittance). Top bar: a rounded glass search "Search anything…", a moon icon, and the avatar "DT · Deeki T · Owner".
+- Top of the page: a round white "←" back button on the left (no tab row on this page).
+- Sample data (use these exact values):
+  - Totals: 57 active supplies, 1 retired, 5 on no job, logged by mechanics 3 times. Most used: Penetrating Oil, on 32 jobs.
+  - Families: Cleaners & solvents 17, Greases & lubricants 13, Fluids & oils 12, Sealants & thread lockers 5, A/C 4, Tires & wheels 3, Workshop helpers 3.
+  - Cleaners & solvents: Brake Cleaner (can · 25 jobs), Electrical Contact Cleaner (can · 25 jobs), Degreaser (can · 11 jobs), EGR & Carbon Cleaner (can · 4 jobs), MAF Sensor Cleaner (can · 4 jobs), Cabin Filter Housing Cleaner (can · 4 jobs), Throttle Body Cleaner (can · 3 jobs), A/C Disinfectant Fogger (can · 2 jobs), Battery Terminal Cleaner (can · 2 jobs), Induction / Fuel Injector Cleaner (can · 2 jobs), Wax & Grease Remover (bottle · On no job yet).
+  - Greases & lubricants: Penetrating Oil (can · 32 jobs), Dielectric Grease (tube · 22 jobs), Anti-Seize Compound (tube · 11 jobs), Assembly Lube (tube · 9 jobs), Silicone Brake Grease (tube · 5 jobs), Brake Anti-Squeal Compound (tube · 3 jobs), High-Temp Bearing Grease (tube · On no job yet), Penetrating & Light Lubricating Spray (can · On no job yet).
+  - Fluids & oils: Engine Oil (litre · 13 jobs), Coolant / Antifreeze (litre · 10 jobs), Brake Fluid (bottle · 5 jobs), EV Battery Coolant (litre · 5 jobs), Distilled Water (litre · 3 jobs), Washer Fluid (litre · 2 jobs), Power Steering Fluid (bottle · On no job yet).
+  - Sealants & thread lockers: Thread-Locking Fluid (bottle · 13 jobs), RTV Gasket Sealant (tube · 8 jobs), Thread Sealant (tube · 4 jobs), Exhaust Gasket Sealant / Muffler Cement (tube · 4 jobs), Rubber Cement (tube · 1 job).
+  - A/C: A/C Refrigerant R-1234yf (can · 2 jobs), A/C Refrigerant R-134a (can · 2 jobs), POE Compressor Oil (Non-Conductive) (bottle · 2 jobs), UV Leak Detection Dye (bottle · 2 jobs).
+  - Tires & wheels: Tire Valve Core (piece · 2 jobs), Wheel Weights (piece · 2 jobs), Tire Patch / Plug Kit (kit · 1 job).
+  - Workshop helpers: Plastigauge (pack · 2 jobs), Valve Grinding Compound (tube · 1 job), Starting Fluid (can · On no job yet).
+
+
+DESIGN PRINCIPLES
+- Families first: the home page shows the 7 families as colourful cards, each with its supplies inside.
+- Every page answers "what should I do next?": supplies on no job glow amber with a button to add them to a job.
+- One main button per area. Edit is the only button on a normal supply row; retiring lives inside the supply.
+- Plain words: "On 25 jobs", "Usually used", "How mechanics see it". No codes in lists.
+- Lots of air (8 px grid), big type, touch targets at least 44 px, nothing crowded.
+
+
+SCREEN 1 — Supplies home
+Same new Roam Dominion frame described above: lavender-to-peach gradient canvas with soft colour glows, white glass sidebar with Vehicles selected, glass top bar, round white "←" back button top left. Full page, tall enough, no inner scrolling.
+- Hero glass panel with an aqua-to-violet glow on the right: big title "Supplies", line "Cleaners, greases and fluids a mechanic may use on a job.", button "+ Add supply" (main). On the right, an illustration of a colourful spray can, a grease tube and an oil bottle standing together with a small sparkle.
+- Four bright tiles in a row, each a glass tile with a gradient icon circle and a big number:
+  - "57 active supplies" (violet spray can icon) "In 7 families".
+  - "5 on no job" (sunshine amber, soft amber glow) "Mechanics never see these" · secondary button "Show them".
+  - "Penetrating Oil" (orange star icon) "Most used · on 32 jobs".
+  - "3 times logged" (mint check icon) "Supplies mechanics ticked while logging".
+- A slim dismissible "How supplies work" strip: four small steps joined by arrows, each with an icon circle: "Supply — Brake Cleaner", "On a job's May need — Brake pads · Usually", "Mechanic sees it while logging", "Saved in the service log". A secondary button "Got it" on the right.
+- Toolbar: a large rounded glass search box "Search supplies…", filter pills "All 57" (selected, violet), "Cleaners 17", "Greases 13", "Fluids 12", "Sealants 5", "A/C 4", "Tires & wheels 3", "Workshop 3", "On no job 5" (amber dot), "Retired 1".
+- Family cards, two per row, each card: a large gradient icon circle in the family colour, family name (17 px bold), "17 supplies", then its supply rows from the sample data. Each row: family-tinted icon circle, name, chips (unit chip, then the violet "25 jobs" chip — or an amber "On no job yet" chip), and a secondary "Edit" button. Rows that are on no job also show a small main button "Add to a job" before "Edit".
+  - Row 1: "Cleaners & solvents" (aqua, show the first 8 rows and a secondary button "Show all 17") and "Greases & lubricants" (sunshine, show all 8 sample rows and a secondary button "Show all 13").
+  - Row 2: "Fluids & oils" (violet, 7 sample rows, "Show all 12") and "Sealants & thread lockers" (coral, 5 rows).
+  - Row 3: "A/C" (mint, 4 rows) and "Tires & wheels" (slate blue, 3 rows).
+  - Row 4: "Workshop helpers" (indigo, 3 rows) on its own, half width.
+
+
+SCREEN 2 — Supplies on no job, plus empty and error states
+Same new Roam Dominion frame described above: gradient canvas with soft colour glows, white glass sidebar with Vehicles selected, glass top bar, round white "←" back button top left. Full page, tall enough, no inner scrolling.
+- Search box "Search supplies…" and the same filter pills as the home page, with "On no job 5" selected (amber fill, white text).
+- A large glass card with a soft amber glow: title "5 supplies are on no job", line "Mechanics never see these. Add each one to the jobs that use it, or retire it."
+- Five rows, each with family-tinted icon, name, family chip and unit chip, an amber "On no job yet" chip, a main button "Add to a job" and a secondary button "Edit":
+  - Starting Fluid — Workshop helpers · can.
+  - Power Steering Fluid — Fluids & oils · bottle.
+  - High-Temp Bearing Grease — Greases & lubricants · tube.
+  - Penetrating & Light Lubricating Spray — Greases & lubricants · can.
+  - Wax & Grease Remover — Cleaners & solvents · bottle.
+- Below, two smaller example cards side by side, each with a soft caption above it in small soft ink:
+  - Caption "When nothing matches": a friendly glass card with a magnifying-glass illustration, title "No supply matches “windscreen glue”", line "Check the spelling or add it as a new supply.", buttons "Clear search" (secondary) and "+ Add supply" (main).
+  - Caption "When supplies can't load": a soft coral-tinted card with a cloud-off icon, title "Couldn't load supplies", line "Check your connection and try again.", button "Try again" (secondary).
+
+==================== END OF FIRST PASTE ====================
+
+
+SCREEN 3 — Edit supply drawer: Brake Cleaner (Details tab)
+Same new Roam Dominion look as the earlier screens in this project: lavender-to-peach gradient canvas, white glass panels, violet main buttons, rounded pill chips, Plus Jakarta Sans headings, Inter body, no monospace. Full page, tall enough, no inner scrolling.
+- Background: the Supplies home page (hero "Supplies", family cards) blurred and dimmed.
+- A 600 px white drawer from the right with 28 px rounded left corners and a soft violet glow.
+- Drawer header: small soft label "Edit supply"; an aqua-gradient round spray-can icon and the title "Brake Cleaner" (26 px extra bold); chips "Cleaners & solvents" (aqua tint), "can" (slate), "Active" (mint with a dot); small soft text "SUP-00002"; round "×" close button top right.
+- Tabs as rounded pills: "Details" (selected, violet) and "Used on 25".
+- Details tab, fields in soft lavender rounded boxes with labels above:
+  - "Name *": "Brake Cleaner", with a small counter "13 / 120" on the right of the label.
+  - "Description *": "A fast-evaporating solvent used to blast away brake dust, grease and oil from brake parts." Soft hint under it with an ⓘ icon: "Shown when a mechanic taps ⓘ while logging."
+  - Two fields side by side: "Family *" select showing "Cleaners & solvents" with an aqua dot, and "Unit *" select showing "can".
+  - "Icon": a grid of 16 round icon choices in two rows (spray can — selected, violet ring and a small check —, foam can, tube, bottle, jug, oil drop, grease tub, snowflake, thermometer, tire, wheel weight, patch kit, toolbox, brush, gauge, sheet).
+- A rounded card "How mechanics see it" with a small phone outline: inside, the heading "Usually used" in soft ink, and one row: aqua spray-can icon, "Brake Cleaner", chip "Supply", "1 can", a small ⓘ circle, and a round tick box on the right. Under the phone, small soft text "Updates as you type."
+- A soft info card with three lines: "Created by · Deeki T", "Created · 14 Nov 2026, 8:07 pm", "Last modified · 14 Nov 2026, 8:07 pm · Deeki T".
+- Footer, white with a thin top line: on the left a destructive button "Retire supply" (archive icon); on the right "Cancel" (secondary) and "Save supply" (main, check icon).
+
+
+SCREEN 4 — Edit supply drawer: Brake Cleaner (Used on tab)
+Same new Roam Dominion look as the earlier screens in this project: lavender-to-peach gradient canvas, white glass panels, violet main buttons, rounded pill chips, Plus Jakarta Sans headings, Inter body, no monospace. Full page, tall enough, no inner scrolling.
+- Background: the Supplies home page blurred and dimmed.
+- The same 600 px drawer: small soft label "Edit supply", aqua spray-can icon, title "Brake Cleaner", chips "Cleaners & solvents", "can", "Active", small soft text "SUP-00002", round "×" close button.
+- Tabs: "Details" and "Used on 25" (selected, violet).
+- A slim soft-slate strip with a clipboard icon: "Not logged by a mechanic yet. It shows here once someone ticks it while logging."
+- A row: "On 25 jobs · 11 usually, 14 sometimes" (17 px bold) and a main button "+ Add to a job" on the right.
+- Jobs grouped by their job group, each group a small heading with a coloured dot and a count, then rows. Each row: job name (15 px semibold), chip "Usually" (violet) or "Sometimes" (aqua), "1 can" or "2 cans", the note in soft ink if there is one, and two buttons on the right: "Open job" (secondary) and "Remove" (small destructive).
+  - "Brakes · 9": Brake pads (Usually · 2 cans), Brake caliper (Usually · 1 can), Brake rotor (Usually · 1 can), Brake drum (Usually · 1 can), Brake shoes (Usually · 2 cans), Wheel cylinder (Usually · 1 can), Brake hose (Sometimes · 1 can), Master cylinder (Sometimes · 1 can), ABS wheel sensor (Sometimes · 1 can · "Clean the mounting area.").
+  - "Engine · 10": Head Gasket (Usually · 1 can · "Clean the sealing surfaces."), Valve Cover Gasket (Usually · 1 can · "Clean the sealing surface."), Oil Pan Gasket (Usually · 1 can), Engine Overhaul / Rebuild (Usually · 2 cans), Intake Manifold Gasket (Sometimes · 1 can), Thermostat (Sometimes · 1 can), then a secondary button "Show 4 more".
+  - "Exhaust & emissions · 4", "Filters · 1", "Transmission · 1" shown as closed headings with a round expand button.
+- Footer: on the left a destructive button "Retire supply"; on the right "Close" (secondary).
+
+
+SCREEN 5 — Add Starting Fluid to a job (dialog)
+Same new Roam Dominion look as the earlier screens in this project: lavender-to-peach gradient canvas, white glass panels, violet main buttons, rounded pill chips, Plus Jakarta Sans headings, Inter body, no monospace. Full page, tall enough, no inner scrolling.
+- Background: the Supplies page filtered to "5 supplies are on no job", blurred and dimmed.
+- A centred white dialog, 560 px wide, 28 px rounded corners, soft violet glow.
+- Header: an indigo-gradient round can icon, title "Add Starting Fluid to a job" (22 px bold), line "It will show on that job's May need list while a mechanic logs it." Round "×" close button.
+- A large rounded search box "Find a job…" with the text "fuel" typed in.
+- A list of job rows, each with a group chip on the right, the selected one with a violet ring and a check:
+  - "Fuel Injector Cleaning / Induction Service" — chip "Engine" (selected).
+  - "Fuel Injector Replacement" — chip "Engine".
+  - "Fuel filter" — chip "Filters".
+  - "Fuel sender gage" — chip "Engine".
+- "How often is it needed?": a two-part switch "Usually" / "Sometimes" with "Sometimes" selected (aqua).
+- Two fields side by side: "Usual quantity" showing "1" with the soft suffix "can", and "Note" showing "Only if the engine won't start on the starter."
+- Footer: "Cancel" (secondary) and "Add to job" (main, plus icon).
+
+
+SCREEN 6 — Retire Brake Cleaner (dialog)
+Same new Roam Dominion look as the earlier screens in this project: lavender-to-peach gradient canvas, white glass panels, violet main buttons, rounded pill chips, Plus Jakarta Sans headings, Inter body, no monospace. Full page, tall enough, no inner scrolling.
+- Background: the Brake Cleaner supply drawer blurred and dimmed behind.
+- A centred white dialog, 520 px wide, 28 px rounded corners, soft coral glow.
+- A coral-gradient round archive icon, title "Retire Brake Cleaner?" (22 px bold), line "You can restore it at any time."
+- Three soft rounded impact rows, each with a tinted icon circle:
+  - Amber eye-off icon: "Hidden from the May need list of 25 jobs (Brake pads, Brake caliper, Brake rotor and 22 more) until restored."
+  - Slate phone icon: "Hidden from logging in Roam Fleet."
+  - Violet shield icon: "Past service logs keep the name — nothing is erased."
+- Footer: "Keep it" (secondary) and "Retire supply" (solid coral gradient, archive icon).
+
+
+SCREEN 7 — Retired supplies
+Same new Roam Dominion frame as the earlier screens in this project: lavender-to-peach gradient canvas with soft colour glows, white glass sidebar with Vehicles selected, glass top bar, round white "←" back button top left. Full page, tall enough, no inner scrolling.
+- Search box "Search supplies…" and filter pills "All 57", "Cleaners 17", "Greases 13", "Fluids 12", "Sealants 5", "A/C 4", "Tires & wheels 3", "Workshop 3", "On no job 5", "Retired 1" (selected, slate fill, white text).
+- A slim amber strip with an info icon: "Restoring a supply puts it back on the May need lists it was on. Past service logs always keep it."
+- A glass card "1 retired supply" with one row: slate-tinted tire icon, "Tire Valve Stem", chips "Tires & wheels" and "piece", a slate "Retired" chip, soft line "Was on 1 job: Tire Change", and a secondary button "Restore" (history icon).
+- Under the row, an example of the clash message as a soft coral card with an error icon: "Another active supply is already called Tire Valve Stem. Rename one of them first." and a round "×" dismiss button.
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+ADDITIONAL UI COMPONENTS
+- Family cards, supply rows, stat tiles, How-it-works strip, pills: reuse the Jobs look file (jobs/jobsLook.tsx) — same glass, gradients and pill styles.
+- Supply icon set: new keys added to the server's allowed list and a supplyIcon() map; family default icon for new supplies.
+- Phone card "How mechanics see it": same row shape as Roam Fleet ItemsUsedSection (group heading Usually used / Sometimes used, kind chip "Supply", qty with unit label).
+
+INTERACTIONS
+- Data: fetchJobs + fetchSupplies (as today); every change reloads. Family counts, "on no job" and used-on grouping come from mayNeedModel helpers (tested).
+- "25 jobs" chip opens the drawer on the Used on tab. "Show them" tile = "On no job" pill.
+- Add to a job: addMayNeed({ jobId, kind: "supply", itemId, need, qtyHint, note }); jobs already holding the supply are disabled ("Already on it").
+- Used on → Remove: removeMayNeed(linkId), inline confirm, reload. Open job: opens JobDrawer (today's onOpenJob).
+- Retire / Restore / name clash: unchanged behaviour (RetireSupplyDialog, restoreSupply).
+- Server round (fleet-ops, maintenance_jobs_admin_routes.ts): family column (required, 7 values), loggedCount + lastLoggedAt from one grouped count in the database, supply icon keys. Roam Fleet ItemsUsedSection draws the supply's icon.
+- SQL paste: family backfill for all 58 rows + rename "Throttle body cleaner" → "Throttle Body Cleaner" + logbook line (paste file only).
+- Keep e2e hooks: data-testid supplies-tab, supply-row-<code>, searchbox "Search supplies", buttons "Add supply", "Save supply", "Edit <name>", "Restore <name>", dialog named after the supply / "Add supply".
+
+Spec screens / Area
+| Screen | Area |
+|---|---|
+| 1 | Supplies home (SuppliesTab) |
+| 2 | On no job filter + empty + error (SuppliesTab) |
+| 3 | Supply drawer Details + phone card + footer Retire (SupplyDrawer) |
+| 4 | Supply drawer Used on tab (SupplyDrawer) |
+| 5 | Add to a job (new dialog) |
+| 6 | Retire supply (RetireSupplyDialog) |
+| 7 | Retired filter + Restore + clash (SuppliesTab) |

@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { api } from "../../../../services/api";
 import { findingsJobsFromSections, jobItemsFromSections, type SystemSections } from "./systemSections";
-import type { JobItem } from "./itemsUsed";
+import type { CatalogSupply, JobItem } from "./itemsUsed";
 
 export type JobItemsStatus = "loading" | "error" | "ok";
 
@@ -20,6 +20,8 @@ export function useJobItems() {
   const [gapsEnabled, setGapsEnabled] = useState(false);
   /** Jobs that are inspections (records_findings): Log service shows "What the inspection found" on them. */
   const [findingsJobIds, setFindingsJobIds] = useState<Set<string>>(new Set());
+  /** S15: live Dominion supplies (same list from every group), for "Other item" suggestions. */
+  const [supplies, setSupplies] = useState<CatalogSupply[]>([]);
   const inFlight = useRef(new Set<string>());
 
   const ingest = useCallback((systemId: string, s: SystemSections) => {
@@ -33,6 +35,7 @@ export function useJobItems() {
     if (typeof s.serviceItemsEnabled === "boolean") setEnabled(s.serviceItemsEnabled);
     if (typeof s.inspectionFindingsEnabled === "boolean") setFindingsEnabled(s.inspectionFindingsEnabled);
     if (typeof s.logServicePartsGapsEnabled === "boolean") setGapsEnabled(s.logServicePartsGapsEnabled);
+    if (Array.isArray(s.supplies)) setSupplies(s.supplies);
     const inspections = findingsJobsFromSections(s);
     if (inspections.length) {
       setFindingsJobIds((prev) => {
@@ -73,7 +76,8 @@ export function useJobItems() {
     setFindingsEnabled(false);
     setGapsEnabled(false);
     setFindingsJobIds(new Set());
+    setSupplies([]);
   }, []);
 
-  return { statusBySystem, itemsByJob, enabled, findingsEnabled, gapsEnabled, findingsJobIds, ingest, fail, ensure, reset };
+  return { statusBySystem, itemsByJob, enabled, findingsEnabled, gapsEnabled, findingsJobIds, supplies, ingest, fail, ensure, reset };
 }

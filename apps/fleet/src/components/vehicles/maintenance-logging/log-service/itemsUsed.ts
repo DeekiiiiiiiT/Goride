@@ -1,5 +1,5 @@
 /** Items used on one job (Log service step 3). Pure helpers — the screen and the tests share them. */
-import type { JobItem } from "@roam/types/serviceItems";
+import type { CatalogSupply, JobItem } from "@roam/types/serviceItems";
 import {
   lineItemAmountCenti,
   lineItemError,
@@ -8,7 +8,7 @@ import {
   type MaintenanceLogLine,
 } from "../../../../types/maintenance";
 
-export type { JobItem };
+export type { CatalogSupply, JobItem };
 
 /** A May-need item from Dominion, ticked: starts at the usual quantity, cost blank. */
 export function draftFromJobItem(job: JobItem): LineItemDraft {
@@ -39,6 +39,62 @@ export function newOtherItem(): LineItemDraft {
     brand: "",
     qty: "1",
     unitCost: "",
+  };
+}
+
+/** Typed-in "Other item" or a catalogue supply picked for it (S15) — both show in the Other item block. */
+export function isOtherBlockItem(item: LineItemDraft): boolean {
+  return item.source === "other" || item.source === "catalog";
+}
+
+function fold(s: string): string {
+  return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+/**
+ * Supplies that match what the mechanic typed (S15): every typed word must start a word of the supply's
+ * name. Nothing under 2 letters; at most `limit`, names that start with the text first.
+ */
+export function matchSupplies(text: string, supplies: CatalogSupply[], limit = 4): CatalogSupply[] {
+  const q = fold(text);
+  if (q.length < 2) return [];
+  const words = q.split(" ");
+  const hits = supplies.filter((s) => {
+    const nameWords = fold(s.name).split(" ");
+    return words.every((w) => nameWords.some((n) => n.startsWith(w)));
+  });
+  const starts = (s: CatalogSupply) => (fold(s.name).startsWith(q) ? 0 : 1);
+  return hits.sort((a, b) => starts(a) - starts(b) || a.name.localeCompare(b.name)).slice(0, limit);
+}
+
+/** Turn an Other item into a catalogue supply; quantity, cost and brand stay. */
+export function pickCatalogSupply(item: LineItemDraft, supply: CatalogSupply): LineItemDraft {
+  return {
+    ...item,
+    source: "catalog",
+    jobItemId: null,
+    itemKind: "supply",
+    supplyId: supply.id,
+    partTypeId: null,
+    partId: null,
+    partNumber: "",
+    itemName: supply.name,
+    unitLabelOne: supply.unitLabelOne,
+    unitLabelMany: supply.unitLabelMany,
+    supplyIconKey: supply.iconKey,
+  };
+}
+
+/** Back to a typed-in Other item (the mechanic said "not this one"); the name stays so they can edit it. */
+export function unpickCatalogSupply(item: LineItemDraft): LineItemDraft {
+  return {
+    ...item,
+    source: "other",
+    itemKind: "other",
+    supplyId: null,
+    unitLabelOne: "piece",
+    unitLabelMany: "pieces",
+    supplyIconKey: null,
   };
 }
 

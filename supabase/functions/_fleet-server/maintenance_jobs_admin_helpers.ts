@@ -302,9 +302,41 @@ export function validateSupplyDescription(raw: unknown): { ok: true; description
   return { ok: true, description };
 }
 
+// Supply-shaped icons (docs/supplies-section-full-review.md S8).
+// Keep in sync with apps/admin/src/components/admin/maintenance-master/supplies/supplyModel.ts SUPPLY_ICON_KEYS
+export const SUPPLY_ICON_KEYS = new Set([
+  "spray_can",
+  "foam_can",
+  "tube",
+  "bottle",
+  "jug",
+  "drop",
+  "grease_tub",
+  "snowflake",
+  "heat",
+  "tire",
+  "wheel_weight",
+  "patch_kit",
+  "toolbox",
+  "brush",
+  "meter",
+  "sheet",
+]);
+
+/** Supply families (S1). Keep in sync with supplyModel.ts SUPPLY_FAMILIES. */
+export const SUPPLY_FAMILIES = ["cleaner", "grease_lube", "fluid_oil", "sealant", "ac", "tire_wheel", "workshop"] as const;
+export type SupplyFamily = (typeof SUPPLY_FAMILIES)[number];
+
+export function validateSupplyFamily(raw: unknown): { ok: true; family: SupplyFamily } | { ok: false; error: string } {
+  const family = String(raw ?? "").trim();
+  if (!(SUPPLY_FAMILIES as readonly string[]).includes(family)) return { ok: false, error: "Choose a family." };
+  return { ok: true, family: family as SupplyFamily };
+}
+
+/** Supply icons: the supply set; old job icons stay valid for rows saved before. */
 export function validateSupplyIconKey(raw: unknown): { ok: true; iconKey: string } | { ok: false; error: string } {
   const iconKey = String(raw ?? "").trim();
-  if (!JOB_ICON_KEYS.has(iconKey)) return { ok: false, error: "Choose a valid icon." };
+  if (!SUPPLY_ICON_KEYS.has(iconKey) && !JOB_ICON_KEYS.has(iconKey)) return { ok: false, error: "Choose a valid icon." };
   return { ok: true, iconKey };
 }
 
@@ -407,7 +439,13 @@ export type SupplyApi = {
   unitId: string;
   unitCode: string;
   status: string;
+  /** Family (S1); "workshop" when the column is missing. */
+  family: string;
+  /** Active jobs listing it in May need. */
   usedOnJobs: number;
+  /** Times mechanics ticked it while logging, and when last (S7). */
+  loggedCount: number;
+  lastLoggedAt: string | null;
   createdAt: string | null;
   updatedAt: string | null;
   /** Staff name or email; null when added by a migration or unknown. */
@@ -420,6 +458,7 @@ export function mapSupplyRowToApi(
   unitCode: string,
   usedOnJobs: number,
   names?: Map<string, string>,
+  logged?: { count: number; lastAt: string | null },
 ): SupplyApi {
   const nameOf = (id: unknown) => (id != null ? names?.get(String(id)) ?? null : null);
   return {
@@ -431,7 +470,10 @@ export function mapSupplyRowToApi(
     unitId: String(row.unit_id),
     unitCode,
     status: String(row.status ?? "active"),
+    family: String(row.family ?? "workshop"),
     usedOnJobs,
+    loggedCount: logged?.count ?? 0,
+    lastLoggedAt: logged?.lastAt ?? null,
     createdAt: row.created_at != null ? String(row.created_at) : null,
     updatedAt: row.updated_at != null ? String(row.updated_at) : null,
     createdByName: nameOf(row.created_by),

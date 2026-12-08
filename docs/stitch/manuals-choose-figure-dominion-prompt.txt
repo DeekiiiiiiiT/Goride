@@ -1,0 +1,152 @@
+ROAM DOMINION — MANUALS: CHOOSE THE RIGHT FIGURE FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- Use the same Stitch project as the other new-look Manuals screens (the colourful glass library), so the look carries over.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, then Screen 5).
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE"). It is build notes for Claude.
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Manuals library: choose the right figure (new colourful look):
+
+Dominion is Roam's console for car data. Roam reads car makers' owner's manuals and puts each printed figure (oil, coolant, washer fluid, tyre pressure, bulbs) on the right car versions by itself. Sometimes a book prints one table with several figures for the same cars and Roam cannot tell which figure belongs to which car, for example a coolant table with four amounts for "with / without power heater switch". Those figures wait. These screens let a person settle one whole table in one go: look at the book's page, give each figure its cars (or say it is not for our cars), and press one button. Design it as part of the joyful, colourful, premium Manuals library in the spirit of Apple Books and modern reading apps: soft glass panels, smooth gradients, glowing colours, big friendly type. It must feel modern, bright and calm, never like an admin table or a spreadsheet. Desktop web, 1440 px wide, light mode. Each screen is one full page, tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY
+- Canvas: a soft, bright gradient background from lavender #f4f1ff (top left) to warm peach #fff4ec (bottom right), with two or three large blurred colour glows (violet #7c5cff at 12% opacity, coral #ff7a59 at 10%, aqua #22d3ee at 10%) floating behind the content.
+- Main colours: violet #6d4aff (main actions, selected states), deep ink #1d1b3a (headings), soft ink #5e5b7a (body text), white glass panels rgba(255,255,255,0.72) with a 20 px background blur and a 1 px white border at 60%.
+- Car maker colour world for Toyota (all sample data is Toyota): coral #ff5f6d → amber #ffc371, used on the book cover, car icon circles and glows.
+- Figure colours (each figure card in the panel carries one, used on its left edge stripe, its number badge and its chip):
+  - Figure 1: violet #6d4aff on #ede9fe.
+  - Figure 2: aqua #0891b2 on #cffafe.
+  - Figure 3: coral #f43f5e on #ffe4e6.
+  - Figure 4: sunshine #d97706 on #fff3d6.
+- Status colours, bright and glowing:
+  - To decide: sunshine #ffb020 on a warm #fff3d6 chip, with a soft amber glow.
+  - Choice on the car (two figures on one car, each with the book's own words): aqua #0891b2 on #cffafe, with a small "split" icon.
+  - Two figures on one car with no words to tell them apart: rose #e11d48 on #ffe4e6, with an info icon.
+  - Not for our cars: slate #475569 on #f1f5f9, the figure card turns quieter and smaller.
+  - Saved: mint #10b981 on #dcfce7, with a tick.
+- Type: headings in "Plus Jakarta Sans" (page or panel title 34 px extra bold, section titles 22 px bold, figure titles 28 px extra bold for the number itself); body in "Inter" 15 px; small print 13 px. The car's model code is small 13 px semibold text in soft ink, never the headline. No monospace.
+- Book page picture: the real printed page shown large on a white sheet with a soft shadow and 16 px rounded corners, a small "page 215" violet chip on its top edge, and soft coloured highlight boxes drawn over each figure on the page in that figure's colour (violet, aqua, coral, amber) with its number badge (1, 2, 3, 4) on the box corner. Zoom buttons "−" and "+" as 44 px round glass buttons under the page.
+- Figure card: a white card, 20 px rounded, 24 px padding, with a 6 px coloured stripe on its left edge in the figure's colour. Top row: a round number badge (1–4) in the figure's colour, the figure itself very large ("17.5 L"), and on the right the figure's status chip. Under it, the book's own printed words in a soft quote box (light lavender #f6f4ff, 12 px rounded, italic 15 px): "Diesel, cold-climate spec without power heater switch". Under that, "For these cars:" and the car picker.
+- Car picker: a wrap of car chips, one per car version the book covers. A chip is a fully rounded pill 44 px tall with a small Toyota-gradient car circle on its left, the car in plain words ("Diesel · XZB40") and the build years in soft ink ("2011–2015"). An unpicked chip is white glass with a thin lilac border; a picked chip is filled with the figure's colour tint and has a tick and a border in the figure's colour. Above the chips, two small secondary buttons: "All diesel cars" and "Clear".
+- Panels: one big white glass panel, 32 px rounded, with a soft violet glow behind it (0 30px 80px -20px rgba(109,74,255,0.45)), 32 px padding, its own sticky bottom bar holding the buttons.
+- Chips: fully rounded pills, 13 px semibold; country chips show a flag ("🇯🇵 Japan"); kind chip "Owner's manual" (book icon, violet tint #ede9fe).
+- Buttons: main = violet gradient #6d4aff → #a855f7, white text, 48 px tall, 14 px rounded, soft violet glow; secondary = white glass, violet text, thin violet border, 44 px tall; destructive = white with coral #f43f5e text and border. A disabled main button is pale violet with a soft grey label. Every action is a real button, never a text link.
+- Icons: rounded, filled, two-tone (Material Symbols Rounded), often inside small gradient circles.
+- Left navigation and top bar as in the library screens: white glass sidebar with rounded item pills (Vehicles selected), glass top bar with the search pill "Search anything…", the moon icon and "DT · Deeki T · Owner". Section tabs above the page: Part schedules 23 · Manuals 563 (selected violet pill) · Service packages 5 · Jobs 181 · Supplies 57 · Review list 8 · History.
+
+DESIGN PRINCIPLES
+- The book is the truth: the page picture is always on screen next to the figures, and every figure points to the exact spot on the page where it is printed.
+- One table, one decision: the whole table is settled with one main button, never figure by figure in separate pop-ups.
+- Figures first, cars second: the big number and the book's own words lead each card; the car chips follow.
+- Two figures may sit on one car when the book's words tell them apart (they become choices on that car, shown in aqua). Two figures on one car with no words to tell them apart are not allowed: that card turns rose and the main button waits.
+- Nothing is lost: "Not for our cars" keeps the figure in the book, set aside, never deleted.
+- Counts always match: the panel's top line, the chips and the main button's words describe exactly what is drawn.
+- Big type, lots of air, 8 px grid, touch targets at least 44 px, one clear main button per panel. No pop-ups: everything happens inside the page.
+
+SAMPLE DATA (use these exact values everywhere)
+- Book: "Toyota Coaster 2013 owner's manual" · Owner's manual · 🇯🇵 Japan · built September 2012 – now · 272 pages · Checked by Roam.
+- The book covers 6 car versions (shown as car chips):
+  - "Diesel · XZB40" 2011–2015
+  - "Diesel · XZB50" 2011–2015
+  - "Diesel · XZB51" 2011–2015
+  - "Diesel · XZB56V" 2011–2015
+  - "LPG · BZB40" 2011–2016
+  - "LPG · BZB50" 2011–2016
+- The unclear table: coolant amount, page 215, 4 figures:
+  - Figure 1: 17.5 L — "Diesel, cold-climate spec without power heater switch"
+  - Figure 2: 22 L — "Diesel, cold-climate spec with power heater switch"
+  - Figure 3: 18.5 L — "With reheat mechanism, cold-climate spec without power heater switch"
+  - Figure 4: 23 L — "With reheat mechanism, cold-climate spec with power heater switch"
+- The book's other waiting table: transmission oil, page 216, 2 figures: 2.9 L and 3.4 L, both printed with no words.
+- Today: Sun 6 Dec 2026.
+
+
+SCREEN 1 — One book's page: the "To decide" card
+Same new Roam Dominion frame described above: lavender-to-peach gradient canvas with soft colour glows, white glass sidebar with Vehicles selected, glass top bar, section tabs with Manuals selected. Full page, tall enough, no inner scrolling.
+- Top: a secondary glass button "← Toyota Coaster", then a wide glass hero panel in the Toyota coral → amber colour world: on the left the book cover (a white cover with "取扱書" and "COASTER" and a Toyota logo, portrait 3:4, soft warm shadow), on the right in white: title "Toyota Coaster 2013 owner's manual", chips "Owner's manual", "🇯🇵 Japan", mint "Checked by Roam", and the line "Built September 2012 – now · 272 pages · 6 car versions".
+- Main card (big white glass panel with a soft amber glow) titled "2 tables to decide" with a sunshine icon circle, and the line "Roam put every other figure from this book on its cars. These tables print more than one figure for the same cars, so a person chooses."
+- Two table lines inside the card, each a white 20 px rounded card with a small amber stripe on the left:
+  - "Coolant amount · page 215": a tiny preview of the page on the left (a small white page thumbnail with four coloured highlight boxes), then four small figure pills in their colours "17.5 L", "22 L", "18.5 L", "23 L", the soft line "4 figures for 6 car versions", the amber chip "To decide", and on the right the main button "Decide →".
+  - "Transmission oil · page 216": a small page thumbnail with two highlight boxes, figure pills "2.9 L" (violet) and "3.4 L" (aqua), the soft line "2 figures for 6 car versions", amber chip "To decide", main button "Decide →".
+- Under the card, a quieter glass card "Already on the cars" with mint tick icon: "41 figures from this book are on their cars." and a secondary button "See them".
+
+
+SCREEN 2 — Choose the right figure: coolant table, nothing picked yet
+Same new Roam Dominion frame described above: lavender-to-peach gradient canvas with soft colour glows, white glass sidebar with Vehicles selected, glass top bar, section tabs with Manuals selected. Full page, tall enough, no inner scrolling.
+- Top: a secondary glass button "← Toyota Coaster 2013 owner's manual", then the page title "Choose the right figure" (34 px extra bold) and the line "Coolant amount · page 215 · Toyota Coaster 2013 owner's manual", with the amber chip "To decide" on the right.
+- One big white glass panel split in two columns:
+  - Left column (about 45%): the book's page 215 shown large on a white sheet: a printed Japanese/English fluid table with a coolant row holding four amounts; each amount has a soft coloured highlight box with its number badge: 1 violet over "17.5 L", 2 aqua over "22 L", 3 coral over "18.5 L", 4 amber over "23 L". A violet chip "page 215" on the sheet's top edge. Under the sheet, round glass zoom buttons "−" and "+" and a secondary button "Open the whole book".
+  - Right column (about 55%): the panel's top line "4 figures · 6 car versions · give each figure its cars", then four figure cards stacked, each as described in the brand (stripe, number badge, big figure, book's words in a quote box, "For these cars:" and the six car chips, all unpicked), each card with the amber chip "No cars yet" and, at the bottom right of each card, a small destructive button "Not for our cars":
+    - Card 1 (violet): "17.5 L" — "Diesel, cold-climate spec without power heater switch".
+    - Card 2 (aqua): "22 L" — "Diesel, cold-climate spec with power heater switch".
+    - Card 3 (coral): "18.5 L" — "With reheat mechanism, cold-climate spec without power heater switch".
+    - Card 4 (amber): "23 L" — "With reheat mechanism, cold-climate spec with power heater switch".
+- Sticky bottom bar of the panel: on the left, soft text "0 of 4 figures settled"; on the right, a secondary button "Set this table aside" and the main button "Use these" (disabled, pale violet, with the small line under it "Give each figure its cars, or mark it not for our cars").
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — Choose the right figure: two figures share cars as choices
+Same Roam Dominion new-look app frame, colours, glass panels and style as the earlier screens in this project: lavender-to-peach gradient canvas with soft glows, white glass sidebar with Vehicles selected, glass top bar, section tabs with Manuals selected. Full page, tall enough, no inner scrolling.
+- Top: secondary glass button "← Toyota Coaster 2013 owner's manual", page title "Choose the right figure", line "Coolant amount · page 215 · Toyota Coaster 2013 owner's manual", amber chip "To decide".
+- One big white glass panel in two columns. Left: the book's page 215 on a white sheet with four coloured highlight boxes and number badges (1 violet "17.5 L", 2 aqua "22 L", 3 coral "18.5 L", 4 amber "23 L"), violet "page 215" chip, round zoom buttons "−" "+", secondary button "Open the whole book".
+- Right: top line "4 figures · 6 car versions · give each figure its cars", then four figure cards:
+  - Card 1 (violet stripe, badge 1): "17.5 L", quote "Diesel, cold-climate spec without power heater switch". Car chips: "Diesel · XZB40", "Diesel · XZB50", "Diesel · XZB51", "Diesel · XZB56V" picked (violet tint, tick); "LPG · BZB40", "LPG · BZB50" unpicked. Aqua chip "Choice on 4 cars" and the soft line "Each of these cars gets 17.5 L and 22 L as two choices, named by the book's words."
+  - Card 2 (aqua stripe, badge 2): "22 L", quote "Diesel, cold-climate spec with power heater switch". The same four diesel chips picked (aqua tint, tick), LPG chips unpicked. Aqua chip "Choice on 4 cars".
+  - Card 3 (coral stripe, badge 3, quieter and smaller): "18.5 L", quote "With reheat mechanism, cold-climate spec without power heater switch". Slate chip "Not for our cars" and a small secondary button "Undo".
+  - Card 4 (amber stripe, badge 4, quieter and smaller): "23 L", quote "With reheat mechanism, cold-climate spec with power heater switch". Slate chip "Not for our cars" and a small secondary button "Undo".
+- A soft summary box above the bottom bar (light lavender, 16 px rounded): "4 diesel cars get two choices: 17.5 L (without power heater switch) and 22 L (with power heater switch). The LPG cars get no coolant figure from this table. 18.5 L and 23 L stay in the book, set aside."
+- Sticky bottom bar: soft text "4 of 4 figures settled"; secondary button "Set this table aside"; main button "Use these" (enabled, violet gradient with glow).
+
+
+SCREEN 4 — Choose the right figure: two figures on one car with no words
+Same Roam Dominion new-look app frame, colours, glass panels and style as the earlier screens in this project: lavender-to-peach gradient canvas with soft glows, white glass sidebar with Vehicles selected, glass top bar, section tabs with Manuals selected. Full page, tall enough, no inner scrolling.
+- Top: secondary glass button "← Toyota Coaster 2013 owner's manual", page title "Choose the right figure", line "Transmission oil · page 216 · Toyota Coaster 2013 owner's manual", amber chip "To decide".
+- One big white glass panel in two columns. Left: the book's page 216 on a white sheet with two highlight boxes and badges (1 violet over "2.9 L", 2 aqua over "3.4 L"), violet "page 216" chip, round zoom buttons "−" "+", secondary button "Open the whole book".
+- Right: top line "2 figures · 6 car versions · give each figure its cars", then two figure cards:
+  - Card 1 (violet stripe, badge 1): "2.9 L", quote box in soft grey "The book prints no words for this figure". All six car chips picked (violet tint, tick). Mint chip "6 cars".
+  - Card 2 (aqua stripe, badge 2): "3.4 L", quote box in soft grey "The book prints no words for this figure". Chips "Diesel · XZB40" and "Diesel · XZB50" picked (aqua tint, tick), others unpicked. Rose chip "Needs words" with an info icon, and inside the card a rose-tinted note box (#ffe4e6, 12 px rounded): "XZB40 and XZB50 already get 2.9 L for this item. Two amounts on one car need the book's words to tell them apart. Give this figure different cars, or mark it not for our cars." with two small buttons in the box: secondary "Clear these cars" and destructive "Not for our cars".
+- Sticky bottom bar: soft text "1 of 2 figures settled"; secondary button "Set this table aside"; main button "Use these" disabled (pale violet), with the small line under it "Fix the rose card first".
+
+
+SCREEN 5 — Saved: the table is decided
+Same Roam Dominion new-look app frame, colours, glass panels and style as the earlier screens in this project: lavender-to-peach gradient canvas with soft glows, white glass sidebar with Vehicles selected, glass top bar, section tabs with Manuals selected. Full page, tall enough, no inner scrolling.
+- Top: secondary glass button "← Toyota Coaster 2013 owner's manual", page title "Choose the right figure", line "Coolant amount · page 215 · Toyota Coaster 2013 owner's manual", mint chip "Saved" with a tick.
+- A wide mint-glow success panel across the top of the content: a large mint tick circle, title "Coolant amount is on its cars", line "17.5 L and 22 L are now two choices on 4 diesel Coasters. 18.5 L and 23 L stay in the book, set aside. Saved Sun 6 Dec 2026, 2:41 pm by Deeki T."
+- Under it, a white glass card "What changed" with four quiet rows, each with its figure's colour badge:
+  - 1 violet · "17.5 L" · "Diesel, cold-climate spec without power heater switch" · mint chip "On 4 cars".
+  - 2 aqua · "22 L" · "Diesel, cold-climate spec with power heater switch" · mint chip "On 4 cars".
+  - 3 coral · "18.5 L" · slate chip "Not for our cars".
+  - 4 amber · "23 L" · slate chip "Not for our cars".
+- Bottom row of the panel: destructive button "Undo this decision", secondary button "Back to the book", and main button "Next table: Transmission oil →".
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+ADDITIONAL UI COMPONENTS
+- "To decide" card on ManualDocumentPage (new card, next to the existing "N problems" card — the problems card stays). Hidden when the book has 0 unclear tables.
+- Choose-figure page: a route inside the Manuals section (no dialog, no browser pop-up), reached by "Decide →". Page picture reuses PdfPagePreview with highlight boxes when the reader stored figure positions; with no positions, the page shows without boxes and the number badges only on the cards.
+- Car chip picker: the book's car versions (placeCarsAndYears for the book, strict years). Quick buttons "All diesel cars" / "All LPG cars" / "All 4WD" appear only for words the cars actually differ on.
+- Undo on Screen 5 = revert of the decision's history row (same pattern as the decide run's undo).
+
+INTERACTIONS
+- Server groups a book's waiting rows into tables: same manual_id + evidence_page + spec key (label-aware), only rows whose note is the clash note ("This book prints … Choose the right one.") or "Choose the cars". Read: new rpc mm_book_tables_to_decide(p_manual_id) → [{table_id, key, page, figures:[{row_id, value, unit, applies_to}], cars:[…]}].
+- "Use these": one rpc mm_table_decide(p_manual_id, p_page, p_key, p_choices jsonb, p_set_aside uuid[]) — writes version_ids per row (draft only), turns two-figures-on-one-car into labelled options (label = the printed words via mm_spec_label_for), refuses a car holding two figures where either has no words (same rule as the rose card), clears the clash note, queues the book in mm_decide_book_todo. Approval then goes through the normal decide step (no second approve path).
+- "Not for our cars": sets the row aside (status set_aside, reason 'person: not for our cars'), never deletes.
+- "Set this table aside": all figures set aside in one call; the table leaves the "To decide" list.
+- Rose rule must match resolveDraftClashes (label-aware claim id), so a person cannot save what the worker would undo.
+- Counts: the card's "N tables to decide" and the panel's "N of M figures settled" come from the same rpc answer.
+
+SPEC SCREENS / AREA
+| Screen | Area |
+|---|---|
+| 1 One book's page: "To decide" card | apps/admin manuals/ManualDocumentPage.tsx (+ new ManualTablesToDecideCard.tsx) |
+| 2 Choose the right figure: nothing picked | apps/admin manuals/ChooseFigurePage.tsx (new) |
+| 3 Two figures as choices | ChooseFigurePage.tsx |
+| 4 Two figures, no words (rose) | ChooseFigurePage.tsx |
+| 5 Saved | ChooseFigurePage.tsx |
+| Server | supabase migration: mm_book_tables_to_decide, mm_table_decide; fleet-ops route; tests in supabase/tests + vitest |

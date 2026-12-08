@@ -82,6 +82,31 @@ describe("History sentences (DM5)", () => {
     expect(e[0].sentence).not.toMatch(/car/i);
   });
 
+  it("supplies and May need links (S14)", () => {
+    const n: HistoryNames = { ...names, supply: (id) => ({ s1: "Brake Cleaner" } as Record<string, string>)[String(id)] ?? "a supply" };
+    const e = buildHistoryEntries(
+      [
+        row("maintenance_supply", {}, { name: "Brake Cleaner" }, "2026-11-10T14:39:00Z"),
+        row("maintenance_supply", { name: "Throttle body cleaner", status: "active" }, { name: "Throttle Body Cleaner", status: "active" }, "2026-11-10T14:38:00Z"),
+        row("maintenance_supply", { name: "Brake Cleaner", status: "active" }, { name: "Brake Cleaner", status: "retired" }, "2026-11-10T14:37:00Z"),
+        row("maintenance_supply", { name: "Brake Cleaner", family: "workshop" }, { name: "Brake Cleaner", family: "cleaner" }, "2026-11-10T14:36:00Z"),
+        row("maintenance_job_item", {}, { job_id: "j1", supply_id: "s1", need: "usually" }, "2026-11-10T14:35:00Z"),
+        row("maintenance_job_item", { job_id: "j1", supply_id: "s1", need: "usually", removed_at: null }, { job_id: "j1", supply_id: "s1", need: "usually", removed_at: "2026-11-10T14:34:00Z" }, "2026-11-10T14:34:00Z"),
+        row("maintenance_job_item", { job_id: "j1", supply_id: "s1", need: "usually", qty_hint: 1 }, { job_id: "j1", supply_id: "s1", need: "sometimes", qty_hint: 2 }, "2026-11-10T14:33:00Z"),
+      ],
+      n,
+    );
+    expect(e.map((x) => x.sentence)).toEqual([
+      "Deeki T added supply Brake Cleaner.",
+      "Deeki T renamed supply Throttle body cleaner to Throttle Body Cleaner.",
+      "Deeki T retired supply Brake Cleaner.",
+      "Deeki T changed supply Brake Cleaner's family.",
+      "Deeki T put Brake Cleaner on Spark Plugs's May need (Usually).",
+      "Deeki T took Brake Cleaner off Spark Plugs's May need.",
+      "Deeki T changed Brake Cleaner on Spark Plugs's May need: how often, usual quantity.",
+    ]);
+    expect(e.map((x) => x.kind)).toEqual(["supply", "supply", "supply", "supply", "may_need", "may_need", "may_need"]);
+  });
   it("initials", () => {
     expect(initials("Deeki T")).toBe("DT");
     expect(initials("Roam setup")).toBe("RS");

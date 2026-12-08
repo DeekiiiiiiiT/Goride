@@ -11,6 +11,9 @@ import {
   slugCode,
   usedJobPatchRefusal,
   plainNameForPatch,
+  mapSupplyRowToApi,
+  validateSupplyFamily,
+  validateSupplyIconKey,
 } from "./maintenance_jobs_admin_helpers.ts";
 
 Deno.test("slugCode and op suffix from name", () => {
@@ -81,4 +84,25 @@ Deno.test("isOwnerName: only owner-added names can be removed", () => {
   assertEquals(isOwnerName("seed"), false);
   assertEquals(isOwnerName("roam"), false);
   assertEquals(isOwnerName(null), false);
+});
+
+Deno.test("supply family must be one of the 7 families (supplies S1)", () => {
+  assertEquals(validateSupplyFamily("cleaner"), { ok: true, family: "cleaner" });
+  assertEquals(validateSupplyFamily(" ac "), { ok: true, family: "ac" });
+  assertEquals(validateSupplyFamily(""), { ok: false, error: "Choose a family." });
+  assertEquals(validateSupplyFamily("paint"), { ok: false, error: "Choose a family." });
+});
+
+Deno.test("supply icons: supply set allowed, old job icons still allowed (supplies S8)", () => {
+  assertEquals(validateSupplyIconKey("spray_can"), { ok: true, iconKey: "spray_can" });
+  assertEquals(validateSupplyIconKey("wind"), { ok: true, iconKey: "wind" });
+  assertEquals(validateSupplyIconKey("rocket"), { ok: false, error: "Choose a valid icon." });
+});
+
+Deno.test("supply payload carries family and logged counts (supplies S7)", () => {
+  const row = { id: "s1", code: "SUP-00002", name: "Brake Cleaner", description: "d", icon_key: "spray_can", unit_id: "u1", status: "active", family: "cleaner" };
+  const a = mapSupplyRowToApi(row, "can", 25, undefined, { count: 1, lastAt: "2026-11-15T00:42:16Z" });
+  assertEquals([a.family, a.usedOnJobs, a.loggedCount, a.lastLoggedAt], ["cleaner", 25, 1, "2026-11-15T00:42:16Z"]);
+  const b = mapSupplyRowToApi({ ...row, family: undefined }, "can", 0);
+  assertEquals([b.family, b.loggedCount, b.lastLoggedAt], ["workshop", 0, null]);
 });
