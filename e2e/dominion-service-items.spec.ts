@@ -58,6 +58,8 @@ async function openThrottleJob(page: Page): Promise<Locator> {
   await row.getByRole("button", { name: /^Edit$/ }).click();
   const drawer = page.getByRole("dialog", { name: /Throttle Body Cleaning/ });
   await expect(drawer).toBeVisible();
+  // Jobs redesign (8 Dec): the drawer has tabs; May need is its own tab.
+  await drawer.getByRole("tab", { name: /^May need/ }).click();
   return drawer;
 }
 

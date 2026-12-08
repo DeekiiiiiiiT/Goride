@@ -100,11 +100,11 @@ export function AddMayNeedDialog({ token, data, job, onClose, onAdded, onSupplyC
       ? partTypes.map((p) => ({ id: p.id, title: p.name, sub: partTypeSubLine(data, p) }))
       : supplies.map((s) => ({ id: s.id, title: `${s.name} · ${s.unitCode}`, sub: s.description }));
 
-  const field = `h-10 w-full rounded-lg border border-[#e2e8f0] bg-[#ffffff] px-3 text-sm font-medium text-[#0f172a] outline-none focus:border-[#0153dc] focus:ring-2 focus:ring-[#0153dc]/15`;
+  const field = `h-10 w-full rounded-lg border border-[#e9e5ff] bg-[#ffffff] px-3 text-sm font-medium text-[#1a1837] outline-none focus:border-[#6d4aff] focus:ring-2 focus:ring-[#6d4aff]/15`;
 
   return (
     <>
-      <div className="fixed inset-0 z-[60] bg-[#0f172a]/45 backdrop-blur-[4px]" />
+      <div className="fixed inset-0 z-[60] bg-[#1a1837]/45 backdrop-blur-[4px]" />
       <div
         className="fixed inset-0 z-[61] flex items-center justify-center overflow-y-auto p-4"
         onMouseDown={(e) => {
@@ -115,21 +115,21 @@ export function AddMayNeedDialog({ token, data, job, onClose, onAdded, onSupplyC
           role="dialog"
           aria-modal="true"
           aria-labelledby="mm-add-may-need-title"
-          className="relative my-auto flex w-full max-w-[540px] flex-col overflow-hidden rounded-2xl border border-[#e2e8f0]/90 bg-[#ffffff] shadow-[0_20px_25px_-5px_rgba(15,23,42,0.15),0_8px_10px_-6px_rgba(15,23,42,0.08)]"
+          className="relative my-auto flex w-full max-w-[540px] flex-col overflow-hidden rounded-2xl border border-[#e9e5ff]/90 bg-[#ffffff] shadow-[0_20px_25px_-5px_rgba(15,23,42,0.15),0_8px_10px_-6px_rgba(15,23,42,0.08)]"
         >
-          <div className="flex items-start justify-between border-b border-[#f1f5f9] px-6 pb-4 pt-6">
+          <div className="flex items-start justify-between border-b border-[#f6f2ff] px-6 pb-4 pt-6">
             <div className="flex flex-col">
-              <h2 id="mm-add-may-need-title" className="text-xl font-semibold leading-tight text-[#0f172a]">
+              <h2 id="mm-add-may-need-title" className="text-xl font-semibold leading-tight text-[#1a1837]">
                 Add to May need
               </h2>
-              <span className="mt-0.5 text-sm font-medium text-[#64748b]">{job.name}</span>
+              <span className="mt-0.5 text-sm font-medium text-[#484556]">{job.name}</span>
             </div>
             <button
               type="button"
               aria-label="Close"
               onClick={onClose}
               disabled={busy}
-              className="-mr-1 -mt-1 flex h-9 w-9 items-center justify-center rounded-full text-[#94a3b8] transition-colors hover:bg-[#f1f5f9] hover:text-[#334155]"
+              className="-mr-1 -mt-1 flex h-9 w-9 items-center justify-center rounded-full text-[#797588] transition-colors hover:bg-[#f6f2ff] hover:text-[#484556]"
             >
               <span className="material-symbols-outlined text-[20px]">close</span>
             </button>
@@ -151,8 +151,8 @@ export function AddMayNeedDialog({ token, data, job, onClose, onAdded, onSupplyC
                   onClick={() => switchTab(o.t)}
                   className={
                     tab === o.t
-                      ? "flex items-center gap-1.5 rounded-full bg-[#0153dc] px-4 py-1.5 text-sm font-medium text-white shadow-sm transition-all"
-                      : "flex items-center gap-1.5 rounded-full bg-[#f1f5f9] px-4 py-1.5 text-sm font-medium text-[#475569] transition-colors hover:text-[#0f172a]"
+                      ? "flex items-center gap-1.5 rounded-full bg-[#6d4aff] px-4 py-1.5 text-sm font-medium text-white shadow-sm transition-all"
+                      : "flex items-center gap-1.5 rounded-full bg-[#f6f2ff] px-4 py-1.5 text-sm font-medium text-[#484556] transition-colors hover:text-[#1a1837]"
                   }
                 >
                   <span className="material-symbols-outlined text-[16px]">{o.icon}</span>
@@ -162,21 +162,21 @@ export function AddMayNeedDialog({ token, data, job, onClose, onAdded, onSupplyC
             </div>
 
             <div className="relative w-full">
-              <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-[18px] text-[#94a3b8]">search</span>
+              <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-[18px] text-[#797588]">search</span>
               <input
                 type="search"
                 aria-label={tab === "part_type" ? "Search parts" : "Search supplies"}
                 placeholder={tab === "part_type" ? "Search parts…" : "Search supplies…"}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                className="h-10 w-full rounded-xl border border-[#e2e8f0] bg-[#f8fafc]/70 pl-10 pr-9 text-sm text-[#0f172a] outline-none transition-all placeholder:text-[#94a3b8] focus:border-[#0153dc] focus:bg-[#ffffff] focus:ring-2 focus:ring-[#0153dc]/15"
+                className="h-10 w-full rounded-xl border border-[#e9e5ff] bg-[#fcf8ff]/70 pl-10 pr-9 text-sm text-[#1a1837] outline-none transition-all placeholder:text-[#797588] focus:border-[#6d4aff] focus:bg-[#ffffff] focus:ring-2 focus:ring-[#6d4aff]/15"
               />
               {query ? (
                 <button
                   type="button"
                   aria-label="Clear search"
                   onClick={() => setQuery("")}
-                  className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-[#94a3b8] hover:text-[#475569]"
+                  className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-[#797588] hover:text-[#484556]"
                 >
                   <span className="material-symbols-outlined text-[16px]">cancel</span>
                 </button>
@@ -186,8 +186,8 @@ export function AddMayNeedDialog({ token, data, job, onClose, onAdded, onSupplyC
             <div className="space-y-2.5">
               {tab === "supply" ? (
                 <div className="flex items-center justify-between">
-                  <span className={`${T.labelSm} font-semibold uppercase tracking-wider text-[#565e74]`}>Matched Workshop Supplies</span>
-                  <span className={`${T.labelSm} text-[#565e74]`}>
+                  <span className={`${T.labelSm} font-semibold uppercase tracking-wider text-[#484556]`}>Matched Workshop Supplies</span>
+                  <span className={`${T.labelSm} text-[#484556]`}>
                     {rows.length} result{rows.length === 1 ? "" : "s"}
                   </span>
                 </div>
@@ -216,41 +216,41 @@ export function AddMayNeedDialog({ token, data, job, onClose, onAdded, onSupplyC
                           onClick={() => setSelected(r.id)}
                           className={
                             blocked
-                              ? "flex w-full cursor-not-allowed select-none items-center justify-between rounded-xl border border-[#e2e8f0] bg-[#f8fafc]/60 p-3.5 text-left opacity-50"
+                              ? "flex w-full cursor-not-allowed select-none items-center justify-between rounded-xl border border-[#e9e5ff] bg-[#fcf8ff]/60 p-3.5 text-left opacity-50"
                               : isSel
-                                ? "flex w-full items-center justify-between rounded-xl border border-[#0153dc] bg-[#f1f5ff] p-3.5 text-left shadow-sm ring-1 ring-[#0153dc]"
-                                : "group flex w-full items-center justify-between rounded-xl border border-[#e2e8f0] bg-[#ffffff] p-3.5 text-left transition-colors hover:border-[#cbd5e1] hover:bg-[#f8fafc]/60"
+                                ? "flex w-full items-center justify-between rounded-xl border border-[#6d4aff] bg-[#f6f2ff] p-3.5 text-left shadow-sm ring-1 ring-[#6d4aff]"
+                                : "group flex w-full items-center justify-between rounded-xl border border-[#e9e5ff] bg-[#ffffff] p-3.5 text-left transition-colors hover:border-[#c9c4d9] hover:bg-[#fcf8ff]/60"
                           }
                         >
                           <span className="flex items-center gap-3">
                             {isSel ? (
-                              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#0153dc] ring-2 ring-[#0153dc]/20">
+                              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#6d4aff] ring-2 ring-[#6d4aff]/20">
                                 <span className="h-1.5 w-1.5 rounded-full bg-[#ffffff]" />
                               </span>
                             ) : blocked ? (
-                              <span className="flex h-4 w-4 items-center justify-center rounded-full border border-[#cbd5e1] bg-[#f1f5f9]">
-                                <span className="h-1.5 w-1.5 rounded-full bg-[#cbd5e1]" />
+                              <span className="flex h-4 w-4 items-center justify-center rounded-full border border-[#c9c4d9] bg-[#f6f2ff]">
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#c9c4d9]" />
                               </span>
                             ) : (
-                              <span className="flex h-4 w-4 items-center justify-center rounded-full border border-[#cbd5e1] bg-[#ffffff] group-hover:border-[#94a3b8]" />
+                              <span className="flex h-4 w-4 items-center justify-center rounded-full border border-[#c9c4d9] bg-[#ffffff] group-hover:border-[#797588]" />
                             )}
                             <span className="flex flex-col">
-                              <span className={isSel ? "text-sm font-semibold text-[#0f172a]" : blocked ? "text-sm font-medium text-[#334155]" : "text-sm font-medium text-[#1e293b]"}>
+                              <span className={isSel ? "text-sm font-semibold text-[#1a1837]" : blocked ? "text-sm font-medium text-[#484556]" : "text-sm font-medium text-[#1a1837]"}>
                                 {r.title}
                               </span>
                               {r.sub ? (
-                                <span className={isSel ? "text-xs font-medium text-[#0153dc]" : blocked ? "text-xs text-[#94a3b8]" : "text-xs text-[#64748b]"}>
+                                <span className={isSel ? "text-xs font-medium text-[#6d4aff]" : blocked ? "text-xs text-[#797588]" : "text-xs text-[#484556]"}>
                                   {r.sub}
                                 </span>
                               ) : null}
                             </span>
                           </span>
                           {blocked ? (
-                            <span className="rounded-full border border-[#e2e8f0]/70 bg-[#f1f5f9] px-2.5 py-0.5 text-xs font-medium text-[#64748b]">
+                            <span className="rounded-full border border-[#e9e5ff]/70 bg-[#f6f2ff] px-2.5 py-0.5 text-xs font-medium text-[#484556]">
                               {blocked}
                             </span>
                           ) : isSel ? (
-                            <span className="material-symbols-outlined text-[18px] text-[#0153dc]">check_circle</span>
+                            <span className="material-symbols-outlined text-[18px] text-[#6d4aff]">check_circle</span>
                           ) : null}
                         </button>
                       </li>
@@ -266,15 +266,15 @@ export function AddMayNeedDialog({ token, data, job, onClose, onAdded, onSupplyC
               ) : null}
             </div>
 
-            <div className="space-y-4 border-t border-[#f1f5f9] pt-3">
+            <div className="space-y-4 border-t border-[#f6f2ff] pt-3">
               <div>
-                <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[#334155]">How often is it needed?</span>
+                <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[#484556]">How often is it needed?</span>
                 <NeedSwitch value={need} onChange={setNeed} disabled={busy} />
               </div>
               <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-4">
                 <label className="sm:col-span-1">
-                  <span className="mb-1.5 block text-xs font-medium text-[#475569]">
-                    Usual quantity <span className="font-normal text-[#94a3b8]">(opt)</span>
+                  <span className="mb-1.5 block text-xs font-medium text-[#484556]">
+                    Usual quantity <span className="font-normal text-[#797588]">(opt)</span>
                   </span>
                   <span className="relative block">
                     <input
@@ -285,15 +285,15 @@ export function AddMayNeedDialog({ token, data, job, onClose, onAdded, onSupplyC
                       className={`${field} ${tab === "supply" && selectedSupply ? "pr-14" : "text-center"}`}
                     />
                     {tab === "supply" && selectedSupply ? (
-                      <span className={`absolute right-3 top-1/2 -translate-y-1/2 select-none rounded bg-[#e9edfe] px-2 py-0.5 ${T.labelSm} text-[#565e74]`}>
+                      <span className={`absolute right-3 top-1/2 -translate-y-1/2 select-none rounded bg-[#f0ebff] px-2 py-0.5 ${T.labelSm} text-[#484556]`}>
                         {unitFor(selectedSupply)}
                       </span>
                     ) : null}
                   </span>
                 </label>
                 <label className="sm:col-span-3">
-                  <span className="mb-1.5 block text-xs font-medium text-[#475569]">
-                    Note <span className="font-normal text-[#94a3b8]">(optional)</span>
+                  <span className="mb-1.5 block text-xs font-medium text-[#484556]">
+                    Note <span className="font-normal text-[#797588]">(optional)</span>
                   </span>
                   <input
                     aria-label="Note"
@@ -301,7 +301,7 @@ export function AddMayNeedDialog({ token, data, job, onClose, onAdded, onSupplyC
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder={tab === "part_type" ? "Add condition or installation hint…" : "e.g. Spray, then wipe with a clean rag."}
-                    className={`${field} placeholder:text-[#94a3b8]`}
+                    className={`${field} placeholder:text-[#797588]`}
                   />
                 </label>
               </div>
@@ -314,7 +314,7 @@ export function AddMayNeedDialog({ token, data, job, onClose, onAdded, onSupplyC
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-[#f1f5f9] bg-[#f8fafc]/50 px-6 py-4">
+          <div className="flex items-center justify-between border-t border-[#f6f2ff] bg-[#fcf8ff]/50 px-6 py-4">
             <button
               type="button"
               onClick={onClose}
@@ -325,13 +325,13 @@ export function AddMayNeedDialog({ token, data, job, onClose, onAdded, onSupplyC
             </button>
             <div className="flex items-center gap-3">
               {selected ? (
-                <span className="text-xs text-[#94a3b8]">1 {tab === "part_type" ? "part" : "supply"} selected</span>
+                <span className="text-xs text-[#797588]">1 {tab === "part_type" ? "part" : "supply"} selected</span>
               ) : null}
               <button
                 type="button"
                 onClick={() => void add()}
                 disabled={!canAdd}
-                className="flex items-center gap-1.5 rounded-lg bg-[#0153dc] px-5 py-2 text-sm font-medium text-white shadow-sm outline-none transition-all hover:bg-[#1d4ed8] focus:ring-2 focus:ring-[#0153dc]/25 active:bg-[#1e40af] disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex items-center gap-1.5 rounded-lg bg-[#6d4aff] px-5 py-2 text-sm font-medium text-white shadow-sm outline-none transition-all hover:bg-[#5427e6] focus:ring-2 focus:ring-[#6d4aff]/25 active:bg-[#5427e6] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {tab === "part_type" ? <span className="material-symbols-outlined text-[18px]">add</span> : null}
                 <span>{busy ? "Adding…" : "Add"}</span>
@@ -376,9 +376,9 @@ function NoMatch({
   onNewSupply: () => void;
 }) {
   return (
-    <div className="flex flex-col items-center rounded-xl border border-dashed border-[#e2e8f0] px-4 py-6 text-center">
-      <span className="material-symbols-outlined text-[28px] text-[#94a3b8]">search_off</span>
-      <p className="mt-1 text-sm font-semibold text-[#1e293b]">
+    <div className="flex flex-col items-center rounded-xl border border-dashed border-[#e9e5ff] px-4 py-6 text-center">
+      <span className="material-symbols-outlined text-[28px] text-[#797588]">search_off</span>
+      <p className="mt-1 text-sm font-semibold text-[#1a1837]">
         {query ? (
           <>
             No {isSupply ? "supply" : "part type"} matches &ldquo;{query}&rdquo;
@@ -387,7 +387,7 @@ function NoMatch({
           <>No {isSupply ? "supplies" : "part types"} yet</>
         )}
       </p>
-      <p className="mt-0.5 text-xs text-[#64748b]">
+      <p className="mt-0.5 text-xs text-[#484556]">
         {isSupply ? "Check your spelling, or add it as a new supply." : "Check your spelling."}
       </p>
       <div className="mt-3 flex gap-2">

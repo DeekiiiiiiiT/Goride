@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Dominion — Duplicate Jobs Comparison</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-container": "#d6f7ff",
+            "surface": "#fcf8ff",
+            "surface-container-high": "#e9e5ff",
+            "on-tertiary-fixed": "#001f25",
+            "on-surface": "#1a1837",
+            "tertiary-fixed-dim": "#2fd9f4",
+            "on-secondary-fixed-variant": "#862208",
+            "background": "#fcf8ff",
+            "tertiary-container": "#00798a",
+            "tertiary": "#005e6c",
+            "error": "#ba1a1a",
+            "tertiary-fixed": "#a2eeff",
+            "surface-container": "#f0ebff",
+            "on-surface-variant": "#484556",
+            "primary": "#5427e6",
+            "secondary-fixed": "#ffdad2",
+            "on-secondary-fixed": "#3c0700",
+            "inverse-surface": "#2f2d4d",
+            "on-secondary-container": "#6e1500",
+            "error-container": "#ffdad6",
+            "primary-container": "#6d4aff",
+            "surface-dim": "#dad6ff",
+            "secondary": "#a7391e",
+            "on-primary-fixed-variant": "#4500d8",
+            "surface-container-highest": "#e3dfff",
+            "outline": "#797588",
+            "on-primary-container": "#f4eeff",
+            "surface-tint": "#5d36ef",
+            "on-error-container": "#93000a",
+            "secondary-fixed-dim": "#ffb4a2",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-fixed-variant": "#004e5a",
+            "outline-variant": "#c9c4d9",
+            "on-tertiary": "#ffffff",
+            "surface-variant": "#e3dfff",
+            "primary-fixed": "#e5deff",
+            "on-error": "#ffffff",
+            "secondary-container": "#fd7958",
+            "primary-fixed-dim": "#c9bfff",
+            "on-secondary": "#ffffff",
+            "on-primary-fixed": "#1b0063",
+            "inverse-on-surface": "#f3eeff",
+            "surface-container-low": "#f6f2ff",
+            "on-primary": "#ffffff",
+            "surface-bright": "#fcf8ff",
+            "inverse-primary": "#c9bfff",
+            "on-background": "#1a1837"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "body-sm": [
+              "Inter"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-md": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "label-sm": [
+              "Inter"
+            ],
+            "headline-lg-mobile": [
+              "Plus Jakarta Sans"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "label-lg": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg": [
+              "40px",
+              {
+                "lineHeight": "48px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "30px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-sm": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "36px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-sm": [
+              "17px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "700"
+              }
+            ],
+            "label-lg": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #f3eeff 0%, #fcf8ff 45%, #ffede8 100%);
+      min-height: 100vh;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- BACKGROUND: Blurred and dimmed Jobs Home screen -->
+<div class="relative min-h-screen w-full overflow-hidden">
+<div class="flex min-h-screen w-full filter blur-md opacity-75 pointer-events-none select-none">
+<!-- SideNavBar (Shared Component) -->
+<aside class="flex flex-col w-64 px-4 py-6 bg-surface-container-lowest/80 dark:bg-inverse-surface/80 backdrop-blur-xl shadow-lg shadow-primary/10 shrink-0">
+<div class="flex items-center gap-3 px-3 mb-6">
+<div class="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary-container flex items-center justify-center text-on-primary shadow-md shadow-primary/20">
+<span class="material-symbols-outlined text-lg">directions_car</span>
+</div>
+<div>
+<div class="font-headline-md text-headline-md text-on-surface dark:text-inverse-on-surface leading-none">Dominion</div>
+<div class="font-label-sm text-label-sm text-outline tracking-wider mt-0.5">MASTER DATA</div>
+</div>
+</div>
+<nav class="flex-1 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="dashboard">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl bg-primary-fixed/60 text-primary font-bold font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="directions_car">directions_car</span>
+<span>Vehicles</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="map">map</span>
+<span>Places and Maps</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="local_gas_station">local_gas_station</span>
+<span>Fuel</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="toll">toll</span>
+<span>Tolls</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="receipt_long">receipt_long</span>
+<span>Tax and Vendors</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="psychology">psychology</span>
+<span>Fuel Brain</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="alt_route">alt_route</span>
+<span>Toll Brain</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="hub">hub</span>
+<span>Matching Brain</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="apps">apps</span>
+<span>Apps</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="api">api</span>
+<span>Data API</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="published_with_changes">published_with_changes</span>
+<span>Change requests</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="group">group</span>
+<span>Staff and roles</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="history">history</span>
+<span>Activity log</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="dns">dns</span>
+<span>Platform Ops</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="settings">settings</span>
+<span>Global settings</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="assignment">assignment</span>
+<span>GCT registrations</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="account_balance_wallet">account_balance_wallet</span>
+<span>Ledger</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="payments">payments</span>
+<span>Remittance</span>
+</a>
+</nav>
+</aside>
+<!-- Main Background Content -->
+<div class="flex-1 flex flex-col">
+<!-- TopNavBar (Shared Component) -->
+<header class="flex justify-between items-center w-full px-8 py-4 bg-surface-container-lowest/80 backdrop-blur-xl shadow-lg shadow-primary/10">
+<div class="flex items-center gap-4">
+<div class="w-80 h-10 rounded-full bg-surface-container-low px-4 flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-base">search</span>
+<span>Search vehicles, jobs, or parts...</span>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-lg" data-icon="dark_mode">dark_mode</span>
+</button>
+<div class="flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-surface-container-low">
+<div class="w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center font-label-sm text-label-sm">DT</div>
+<span class="font-label-md text-label-md text-on-surface">DT · Deeki T · Owner</span>
+</div>
+</div>
+</header>
+<!-- Jobs Home Content -->
+<main class="p-8 space-y-6">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-full bg-surface-container-lowest shadow-md flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined">arrow_back</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Jobs &amp; Maintenance</h1>
+</div>
+<!-- Hero Glass Panel -->
+<div class="rounded-xl bg-surface-container-lowest/80 backdrop-blur-xl p-8 shadow-lg shadow-primary/10 flex justify-between items-center">
+<div class="space-y-2">
+<div class="font-headline-md text-headline-md text-on-surface">Master Service Catalog</div>
+<div class="font-body-md text-body-md text-on-surface-variant">Organize parts, inspections, and recurring service jobs across all fleet apps.</div>
+</div>
+<div class="h-12 px-6 rounded-xl bg-primary text-on-primary flex items-center font-label-lg text-label-lg">Add new job</div>
+</div>
+<!-- Four Summary Tiles -->
+<div class="grid grid-cols-4 gap-6">
+<div class="rounded-xl bg-surface-container-lowest/80 p-6 shadow-md">
+<div class="font-label-sm text-label-sm text-on-surface-variant">Total Jobs</div>
+<div class="font-headline-lg text-headline-lg text-on-surface mt-1">142</div>
+</div>
+<div class="rounded-xl bg-surface-container-lowest/80 p-6 shadow-md">
+<div class="font-label-sm text-label-sm text-on-surface-variant">Active in Apps</div>
+<div class="font-headline-lg text-headline-lg text-primary mt-1">128</div>
+</div>
+<div class="rounded-xl bg-surface-container-lowest/80 p-6 shadow-md">
+<div class="font-label-sm text-label-sm text-on-surface-variant">Potential Duplicates</div>
+<div class="font-headline-lg text-headline-lg text-secondary mt-1">3</div>
+</div>
+<div class="rounded-xl bg-surface-container-lowest/80 p-6 shadow-md">
+<div class="font-label-sm text-label-sm text-on-surface-variant">Not in a Section</div>
+<div class="font-headline-lg text-headline-lg text-tertiary mt-1">11</div>
+</div>
+</div>
+<!-- Colourful Group Tiles -->
+<div class="grid grid-cols-3 gap-6">
+<div class="rounded-xl bg-tertiary-fixed/50 p-6 h-36">
+<div class="font-headline-sm text-headline-sm text-on-tertiary-fixed">Filters</div>
+</div>
+<div class="rounded-xl bg-primary-fixed/50 p-6 h-36">
+<div class="font-headline-sm text-headline-sm text-on-primary-fixed">Engine &amp; Drivetrain</div>
+</div>
+<div class="rounded-xl bg-secondary-fixed/50 p-6 h-36">
+<div class="font-headline-sm text-headline-sm text-on-secondary-fixed">Brakes &amp; Suspension</div>
+</div>
+</div>
+</main>
+</div>
+</div>
+<!-- MODAL OVERLAY -->
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/25 backdrop-blur-sm p-6">
+<!-- FOREGROUND: Centred 880px wide white dialog with 28px rounded corners and soft coral glow -->
+<div class="w-full bg-surface-container-lowest p-8 relative" style="max-width: 880px; border-radius: 28px; box-shadow: 0 28px 70px -12px rgba(253, 121, 88, 0.28), 0 12px 32px -8px rgba(26, 24, 55, 0.12);">
+<!-- Dialog Header -->
+<div class="flex items-start justify-between gap-6 mb-7">
+<div class="space-y-1.5">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">These two look alike</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              If they are the same job, retire one so mechanics don't log it twice. Old service logs keep both.
+            </p>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<!-- Pair 1 of 3 pill with round ‹ and › navigation buttons -->
+<div class="flex items-center gap-1.5 bg-surface-container-low px-2 py-1.5 rounded-full">
+<button aria-label="Previous pair" class="w-7 h-7 rounded-full bg-surface-container-lowest text-on-surface hover:bg-surface-container-high transition-colors flex items-center justify-center font-label-md text-label-md shadow-sm" type="button">
+                ‹
+              </button>
+<span class="px-2.5 font-label-md text-label-md text-on-surface">Pair 1 of 3</span>
+<button aria-label="Next pair" class="w-7 h-7 rounded-full bg-surface-container-lowest text-on-surface hover:bg-surface-container-high transition-colors flex items-center justify-center font-label-md text-label-md shadow-sm" type="button">
+                ›
+              </button>
+</div>
+<!-- Round × close button -->
+<button aria-label="Close dialog" class="w-10 h-10 rounded-full bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center font-headline-sm text-headline-sm" type="button">
+              ×
+            </button>
+</div>
+</div>
+<!-- Comparison Area: Two side-by-side glass cards with a coral ≈ badge centred between them -->
+<div class="relative grid grid-cols-2 gap-6 items-stretch">
+<!-- Coral "≈" badge centred between cards -->
+<div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-secondary-container text-on-primary flex items-center justify-center font-headline-md text-headline-md shadow-lg shadow-secondary-container/40 ring-4 ring-surface-container-lowest">
+            ≈
+          </div>
+<!-- LEFT CARD: Air cleaner element -->
+<div class="rounded-xl bg-surface-container-low/60 border border-outline-variant/40 p-6 flex flex-col justify-between" style="border-radius: 24px;">
+<div>
+<!-- Card Header -->
+<div class="flex items-center gap-3.5 mb-6">
+<div class="w-11 h-11 rounded-full bg-tertiary-fixed text-tertiary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-xl">filter_alt</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface">Air cleaner element</h3>
+</div>
+<!-- Key-Value Rows -->
+<div class="space-y-3.5">
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Group</span>
+<span class="font-label-md text-label-md text-on-surface">Filters</span>
+</div>
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Type</span>
+<span class="font-label-md text-label-md text-on-surface">Part · Replace</span>
+</div>
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Description</span>
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">None yet</span>
+</div>
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Short name in the apps</span>
+<span class="font-label-md text-label-md text-on-surface">Air cleaner element</span>
+</div>
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Icon</span>
+<span class="font-label-md text-label-md text-on-surface">wrench</span>
+</div>
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">In a section</span>
+<span class="font-label-md text-label-md text-on-surface">No</span>
+</div>
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">May need</span>
+<span class="font-label-md text-label-md text-on-surface">1 item</span>
+</div>
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Used in the apps</span>
+<span class="font-label-md text-label-md text-on-surface">Yes</span>
+</div>
+</div>
+</div>
+<!-- Destructive Button -->
+<div class="mt-7 pt-2">
+<button class="w-full h-11 rounded-xl bg-error-container/30 hover:bg-error-container/50 text-error border border-error/30 font-label-md text-label-md transition-colors active:scale-95" type="button">
+                Retire Air cleaner element
+              </button>
+</div>
+</div>
+<!-- RIGHT CARD: Engine Air Filter -->
+<div class="rounded-xl bg-surface-container-low/60 border border-outline-variant/40 p-6 flex flex-col justify-between" style="border-radius: 24px;">
+<div>
+<!-- Card Header -->
+<div class="flex items-center gap-3.5 mb-6">
+<div class="w-11 h-11 rounded-full bg-tertiary-fixed text-tertiary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-xl">filter_alt</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface">Engine Air Filter</h3>
+</div>
+<!-- Key-Value Rows -->
+<div class="space-y-3.5">
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Group</span>
+<span class="font-label-md text-label-md text-on-surface">Filters</span>
+</div>
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Type</span>
+<span class="font-label-md text-label-md text-on-surface">Part · Replace</span>
+</div>
+<div class="flex items-start justify-between gap-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant shrink-0">Description</span>
+<span class="font-label-md text-label-md text-on-surface text-right">Replace the filter that cleans the air going into the engine.</span>
+</div>
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Short name in the apps</span>
+<span class="font-label-md text-label-md text-on-surface">Engine Air Filter</span>
+</div>
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Icon</span>
+<span class="font-label-md text-label-md text-on-surface">filter</span>
+</div>
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">In a section</span>
+<span class="font-label-md text-label-md text-on-surface">Engine › Air Intake &amp; Induction</span>
+</div>
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">May need</span>
+<span class="font-label-md text-label-md text-on-surface">2 items</span>
+</div>
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Used in the apps</span>
+<span class="font-label-md text-label-md text-on-surface">Yes</span>
+</div>
+</div>
+</div>
+<!-- Destructive Button -->
+<div class="mt-7 pt-2">
+<button class="w-full h-11 rounded-xl bg-error-container/30 hover:bg-error-container/50 text-error border border-error/30 font-label-md text-label-md transition-colors active:scale-95" type="button">
+                Retire Engine Air Filter
+              </button>
+</div>
+</div>
+</div>
+<!-- Dialog Footer -->
+<div class="flex items-center justify-between mt-7 pt-2">
+<button class="h-12 px-5 rounded-xl bg-surface-container-lowest hover:bg-surface-container-low text-primary border border-primary/25 font-label-lg text-label-lg transition-colors active:scale-95" type="button">
+            They're different — don't show this pair again
+          </button>
+<button class="h-12 px-6 rounded-xl bg-surface-container-lowest hover:bg-surface-container-low text-primary border border-primary/25 font-label-lg text-label-lg transition-colors active:scale-95" type="button">
+            Next pair ›
+          </button>
+</div>
+</div>
+</div>
+</div>
+</body></html>

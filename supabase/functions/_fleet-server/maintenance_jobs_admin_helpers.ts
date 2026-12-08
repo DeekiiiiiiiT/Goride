@@ -152,6 +152,9 @@ export type MappedJob = {
   code: string;
   opCode: string | null;
   name: string;
+  plainName: string;
+  quickJobEligible: boolean;
+  recordsFindings: boolean;
   description: string | null;
   iconKey: string | null;
   isPart: boolean;
@@ -193,6 +196,9 @@ export function mapCategoryToJob(
     code: String(row.code ?? ""),
     opCode: row.op_code != null ? String(row.op_code) : null,
     name: String(row.name ?? ""),
+    plainName: String(row.plain_name ?? "").trim() || String(row.name ?? ""),
+    quickJobEligible: row.quick_job_eligible === true,
+    recordsFindings: row.records_findings === true,
     description: row.description != null ? String(row.description) : null,
     iconKey: row.icon_key != null ? String(row.icon_key) : null,
     isPart: row.is_part === true,
@@ -203,6 +209,27 @@ export function mapCategoryToJob(
     alsoDo,
     suggestedBy,
   };
+}
+
+/**
+ * Short name the apps show (plain_name). Saving a job must never wipe a custom one:
+ * - plainName sent → use it (blank falls back to the full name).
+ * - only name sent → the short name follows the rename only when it was the same as the old name.
+ * Returns undefined when plain_name should stay as it is.
+ */
+export function plainNameForPatch(
+  body: Record<string, unknown>,
+  current: { name: string; plainName: string | null },
+): string | undefined {
+  const newName = body.name !== undefined ? String(body.name).trim().slice(0, 200) : undefined;
+  if (body.plainName !== undefined) {
+    const p = String(body.plainName ?? "").trim().slice(0, 200);
+    return p || newName || current.name;
+  }
+  if (newName === undefined) return undefined;
+  const oldPlain = String(current.plainName ?? "").trim();
+  if (!oldPlain || oldPlain === current.name.trim()) return newName;
+  return undefined;
 }
 
 export function duplicateMemberMessage(sectionName: string): string {
@@ -251,6 +278,11 @@ export const JOB_ICON_KEYS = new Set([
   "suspension",
   "lightbulb",
   "wipers",
+  "bolt",
+  "disc_full",
+  "straighten",
+  "oil_barrel",
+  "water_drop",
 ]);
 
 export function tidySupplyName(raw: unknown): { ok: true; name: string } | { ok: false; error: string } {
@@ -438,4 +470,23 @@ export function mapJobItemRowToApi(
 export function actorUserIdFromRbac(rbacUser: { userId?: string; id?: string } | undefined): string | null {
   const id = String(rbacUser?.userId ?? rbacUser?.id ?? "").trim();
   return isUuid(id) ? id : null;
+}
+
+/** "Also called" names are stored lower-case with single spaces (same as part_term_synonym seeds). */
+export function otherNameTerm(raw: unknown): string {
+  return String(raw ?? "").replace(/\s+/g, " ").trim().toLowerCase().slice(0, 120);
+}
+
+/** Plain words for the merge step's refusals; null = not one of ours. */
+/** Other names the owner added (by hand or by merging) can be removed in Jobs; Roam's own (seed / roam) can't. */
+export function isOwnerName(addedBy: unknown): boolean {
+  return String(addedBy ?? "").trim().toLowerCase() === "owner";
+}
+
+export function mergeRefusal(message: string): string | null {
+  if (message.includes("Job not found")) return "Job was not found.";
+  if (message.includes("Both jobs must be active")) return "Both jobs must be active to merge them.";
+  if (message.includes("part and one is a service")) return "One is a part and one is a service, so they can't be merged.";
+  if (message.includes("Pick two different jobs")) return "Pick two different jobs.";
+  return null;
 }

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=1440, initial-scale=1.0" name="viewport"/>
+<title>Dominion — Retire Idle Air Control Valve</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#e3dfff",
+            "primary-fixed-dim": "#c9bfff",
+            "secondary-container": "#fd7958",
+            "on-secondary-fixed": "#3c0700",
+            "surface-variant": "#e3dfff",
+            "on-primary": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-tertiary-container": "#d6f7ff",
+            "tertiary-fixed-dim": "#2fd9f4",
+            "surface-container-low": "#f6f2ff",
+            "outline": "#797588",
+            "inverse-on-surface": "#f3eeff",
+            "surface-bright": "#fcf8ff",
+            "surface-container-high": "#e9e5ff",
+            "on-tertiary-fixed-variant": "#004e5a",
+            "tertiary-fixed": "#a2eeff",
+            "outline-variant": "#c9c4d9",
+            "error": "#ba1a1a",
+            "on-error-container": "#93000a",
+            "primary-fixed": "#e5deff",
+            "secondary": "#a7391e",
+            "inverse-primary": "#c9bfff",
+            "inverse-surface": "#2f2d4d",
+            "surface-container-lowest": "#ffffff",
+            "secondary-fixed-dim": "#ffb4a2",
+            "on-tertiary": "#ffffff",
+            "tertiary": "#005e6c",
+            "on-primary-fixed": "#1b0063",
+            "on-error": "#ffffff",
+            "surface-container": "#f0ebff",
+            "on-primary-container": "#f4eeff",
+            "on-primary-fixed-variant": "#4500d8",
+            "tertiary-container": "#00798a",
+            "on-surface": "#1a1837",
+            "secondary-fixed": "#ffdad2",
+            "on-secondary-fixed-variant": "#862208",
+            "on-background": "#1a1837",
+            "surface-dim": "#dad6ff",
+            "surface-tint": "#5d36ef",
+            "on-surface-variant": "#484556",
+            "surface": "#fcf8ff",
+            "on-secondary-container": "#6e1500",
+            "primary": "#5427e6",
+            "primary-container": "#6d4aff",
+            "on-tertiary-fixed": "#001f25",
+            "background": "#fcf8ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "margin": "2rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"]
+          },
+          "fontSize": {
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md": ["15px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+    }
+    .coral-glow {
+      box-shadow: 0 28px 64px -12px rgba(253, 121, 88, 0.32), 0 12px 32px -8px rgba(26, 24, 55, 0.14);
+    }
+    .violet-glow {
+      box-shadow: 0 20px 40px -12px rgba(109, 74, 255, 0.18);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<div class="relative w-[1440px] min-h-[1080px] mx-auto overflow-hidden bg-gradient-to-br from-surface via-surface-container-low to-secondary-fixed/40">
+<!-- Background Layer: Blurred & Dimmed Engine Group Page + 600px Right-Hand Drawer -->
+<div class="relative flex min-h-[1080px] w-full filter blur-[3px] opacity-65 pointer-events-none select-none">
+<!-- SideNavBar (Shared Component) -->
+<aside class="flex flex-col w-64 px-4 py-6 bg-surface-container-lowest/80 dark:bg-inverse-surface/80 backdrop-blur-xl shadow-lg shadow-primary/10 dark:shadow-none shrink-0 z-10">
+<div class="flex items-center gap-3 px-2 mb-6">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-primary flex items-center justify-center text-on-primary shadow-md shadow-primary/20">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">directions_car</span>
+</div>
+<div>
+<div class="font-headline-md text-headline-md text-on-surface dark:text-inverse-on-surface">Dominion</div>
+<div class="font-label-sm text-label-sm text-outline tracking-wider">MASTER DATA</div>
+</div>
+</div>
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm bg-primary-fixed/60 text-primary dark:text-inverse-primary font-bold" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">directions_car</span>
+<span>Vehicles</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">map</span>
+<span>Places and Maps</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">local_gas_station</span>
+<span>Fuel</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">toll</span>
+<span>Tolls</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+<span>Tax and Vendors</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">psychology</span>
+<span>Fuel Brain</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">alt_route</span>
+<span>Toll Brain</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">hub</span>
+<span>Matching Brain</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">apps</span>
+<span>Apps</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">api</span>
+<span>Data API</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">published_with_changes</span>
+<span>Change requests</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span>Staff and roles</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span>Activity log</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">dns</span>
+<span>Platform Ops</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Global settings</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">assignment</span>
+<span>GCT registrations</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+<span>Ledger</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+<span>Remittance</span>
+</a>
+</nav>
+</aside>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- TopNavBar (Shared Component) -->
+<header class="flex justify-between items-center w-full px-8 py-4 bg-surface-container-lowest/80 dark:bg-inverse-surface/80 backdrop-blur-xl shadow-lg shadow-primary/10 dark:shadow-none">
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-2.5 w-80 px-4 py-2.5 rounded-2xl bg-surface-container-low border border-outline-variant/40 text-outline">
+<span class="material-symbols-outlined text-[20px]">search</span>
+<span class="font-body-md text-body-md">Search parts, services, sections...</span>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="w-10 h-10 rounded-full flex items-center justify-center bg-surface-container-low text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">dark_mode</span>
+</button>
+<div class="flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-surface-container-low">
+<div class="w-7 h-7 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-sm text-label-sm">DT</div>
+<span class="font-label-md text-label-md text-on-surface">DT · Deeki T · Owner</span>
+</div>
+</div>
+</header>
+<!-- Engine Group Page Content -->
+<main class="p-8 space-y-6">
+<div class="flex items-center justify-between">
+<div>
+<div class="flex items-center gap-2 font-label-md text-label-md text-primary mb-1">
+<span>Vehicles</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span>Groups</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span>Engine</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Engine</h1>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-12 px-5 rounded-2xl glass-panel text-primary font-label-lg text-label-lg">Add section</button>
+<button class="h-12 px-5 rounded-2xl bg-gradient-to-r from-primary-container to-primary text-on-primary font-label-lg text-label-lg">Add job</button>
+</div>
+</div>
+<div class="grid grid-cols-12 gap-6">
+<div class="col-span-6 glass-panel rounded-[24px] p-6 violet-glow space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-on-surface">Air Intake &amp; Induction</h2>
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">6 jobs</span>
+</div>
+<div class="space-y-3">
+<div class="p-4 rounded-2xl bg-surface-container-lowest/90 flex items-center justify-between">
+<div>
+<div class="font-label-lg text-label-lg text-on-surface">Idle Air Control Valve</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Part · Air Intake &amp; Induction</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">Part</span>
+</div>
+<div class="p-4 rounded-2xl bg-surface-container-lowest/90 flex items-center justify-between">
+<div>
+<div class="font-label-lg text-label-lg text-on-surface">Throttle Body Cleaning</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Service · Air Intake &amp; Induction</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-tertiary-fixed text-tertiary font-label-sm text-label-sm">Service</span>
+</div>
+<div class="p-4 rounded-2xl bg-surface-container-lowest/90 flex items-center justify-between">
+<div>
+<div class="font-label-lg text-label-lg text-on-surface">Mass Air Flow Sensor</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Part · Air Intake &amp; Induction</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">Part</span>
+</div>
+</div>
+</div>
+<div class="col-span-6 glass-panel rounded-[24px] p-6 violet-glow space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-on-surface">Lubrication &amp; Cooling</h2>
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">8 jobs</span>
+</div>
+<div class="space-y-3">
+<div class="p-4 rounded-2xl bg-surface-container-lowest/90 flex items-center justify-between">
+<div>
+<div class="font-label-lg text-label-lg text-on-surface">Engine Oil &amp; Filter Change</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Service · Lubrication &amp; Cooling</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-tertiary-fixed text-tertiary font-label-sm text-label-sm">Service</span>
+</div>
+<div class="p-4 rounded-2xl bg-surface-container-lowest/90 flex items-center justify-between">
+<div>
+<div class="font-label-lg text-label-lg text-on-surface">Water Pump Assembly</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Part · Lubrication &amp; Cooling</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">Part</span>
+</div>
+<div class="p-4 rounded-2xl bg-surface-container-lowest/90 flex items-center justify-between">
+<div>
+<div class="font-label-lg text-label-lg text-on-surface">Thermostat Housing</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Part · Lubrication &amp; Cooling</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">Part</span>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- 600px Right-Hand Drawer: "Idle Air Control Valve" -->
+<aside class="absolute top-0 right-0 w-[600px] h-full bg-surface-container-lowest/95 backdrop-blur-2xl shadow-2xl border-l border-outline-variant/40 p-8 flex flex-col justify-between z-20">
+<div class="space-y-6">
+<div class="flex items-start justify-between">
+<div class="space-y-2">
+<div class="flex items-center gap-2">
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">Part</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm">Air Intake &amp; Induction</span>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Idle Air Control Valve</h2>
+</div>
+<button class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<div class="p-5 rounded-2xl bg-surface-container-low space-y-3">
+<div class="font-label-md text-label-md text-on-surface">Details</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Regulates engine idle speed by controlling the amount of air bypassing the throttle plate.</p>
+</div>
+<div class="p-5 rounded-2xl bg-surface-container-low space-y-3">
+<div class="font-label-md text-label-md text-on-surface">Service interval</div>
+<div class="font-body-md text-body-md text-on-surface-variant">Inspect every 60,000 km or when rough idling occurs.</div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-6 border-t border-outline-variant/30">
+<button class="h-11 px-5 rounded-2xl bg-error-container text-on-error-container font-label-lg text-label-lg">Retire job</button>
+<button class="h-11 px-6 rounded-2xl bg-gradient-to-r from-primary-container to-primary text-on-primary font-label-lg text-label-lg">Save changes</button>
+</div>
+</aside>
+</div>
+<!-- Modal Backdrop -->
+<div class="fixed inset-0 bg-on-surface/35 backdrop-blur-[2px] flex items-center justify-center z-40">
+<!-- Foreground: Centred 480px White Dialog with 28px Rounded Corners and Soft Coral Glow -->
+<div aria-labelledby="dialog-title" aria-modal="true" class="w-[480px] bg-surface-container-lowest rounded-[28px] p-8 coral-glow border border-surface-container-lowest/80 flex flex-col gap-6" role="dialog">
+<!-- Dialog Header -->
+<div class="flex flex-col items-center text-center gap-4">
+<div class="w-14 h-14 rounded-full bg-gradient-to-br from-secondary-container to-secondary flex items-center justify-center text-on-secondary shadow-lg shadow-secondary-container/40">
+<span class="material-symbols-outlined text-[28px]" style="font-variation-settings: 'FILL' 1;">inventory_2</span>
+</div>
+<h2 class="font-headline-md text-[24px] leading-[32px] font-bold tracking-[-0.01em] text-on-surface" id="dialog-title">
+            Retire Idle Air Control Valve?
+          </h2>
+</div>
+<!-- Content: Soft Lavender Rounded Panel (#f6f2ff) with Four Rows -->
+<div class="bg-surface-container-low rounded-2xl p-5 flex flex-col gap-4">
+<!-- Row 1: eye-off icon -->
+<div class="flex items-start gap-3.5">
+<div class="w-9 h-9 rounded-xl bg-surface-container-lowest flex items-center justify-center text-primary shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[20px]">visibility_off</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">Hidden from logging in the apps</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">No one can pick it when logging.</span>
+</div>
+</div>
+<!-- Row 2: scissors icon -->
+<div class="flex items-start gap-3.5">
+<div class="w-9 h-9 rounded-xl bg-surface-container-lowest flex items-center justify-center text-primary shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[20px]">content_cut</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">Removed from 1 section</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">It's taken out of Air Intake &amp; Induction.</span>
+</div>
+</div>
+<!-- Row 3: link-off icon -->
+<div class="flex items-start gap-3.5">
+<div class="w-9 h-9 rounded-xl bg-surface-container-lowest flex items-center justify-center text-primary shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[20px]">link_off</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">Removed from 0 'also do' links</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">It's taken out of 0 links, both ways.</span>
+</div>
+</div>
+<!-- Row 4: history icon -->
+<div class="flex items-start gap-3.5">
+<div class="w-9 h-9 rounded-xl bg-surface-container-lowest flex items-center justify-center text-primary shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[20px]">history</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">Old service logs keep it</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Past service logs still show it.</span>
+</div>
+</div>
+</div>
+<!-- Footer: Secondary "Keep it" on left, Solid Coral Gradient "Retire job" with archive icon on right -->
+<div class="flex items-center justify-between gap-3 pt-1">
+<button class="h-12 px-6 rounded-2xl bg-surface-container-lowest/80 backdrop-blur-md text-primary border border-primary/30 font-label-lg text-label-lg hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+            Keep it
+          </button>
+<button class="h-12 px-6 rounded-2xl bg-gradient-to-r from-secondary-container to-secondary text-on-secondary font-label-lg text-label-lg shadow-lg shadow-secondary-container/35 hover:brightness-105 transition-all duration-200 active:scale-95 flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">archive</span>
+<span>Retire job</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</body></html>

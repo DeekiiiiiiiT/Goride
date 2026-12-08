@@ -1,7 +1,7 @@
 {
   "slug": "fleet-ops",
-  "generatedAt": "2026-12-07T23:17:55.964Z",
-  "routeCount": 216,
+  "generatedAt": "2026-12-08T20:59:31.206Z",
+  "routeCount": 221,
   "routes": [
     "DELETE ${ADMIN_CAT}/:id",
     "DELETE ${ADMIN}/:id",
@@ -146,8 +146,13 @@
     "POST /admin/maintenance/job-items/:id/remove",
     "POST /admin/maintenance/job-relations",
     "POST /admin/maintenance/jobs",
+    "POST /admin/maintenance/jobs/:id/also-called",
+    "POST /admin/maintenance/jobs/:id/also-called/remove",
+    "POST /admin/maintenance/jobs/:id/merge-into",
     "POST /admin/maintenance/jobs/:id/restore",
     "POST /admin/maintenance/jobs/:id/retire",
+    "POST /admin/maintenance/jobs/look-alikes/dismiss",
+    "POST /admin/maintenance/jobs/merges/:mergeId/undo",
     "POST /admin/maintenance/proposals/:id/approve",
     "POST /admin/maintenance/proposals/:id/reject",
     "POST /admin/maintenance/rules",

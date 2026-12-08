@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { getPowertrainSummary } from "../../../../services/vehicleCatalogService";
 import { updateGroupFits, type JobGroup, type JobsPayload } from "./jobsApi";
 import { FitsSection, HvChip } from "./FitsSection";
-import { BlueButton } from "./serviceItemsUi";
+import { BTN_CANCEL, BTN_MAIN, Blob, CloseX, HEAD, INK, LIcon, SOFT, worldOf } from "./jobsLook";
 import {
   FUELS,
   FUEL_LABEL,
@@ -86,51 +86,34 @@ export function GroupFitsDrawer({ token, data, group, canWrite, onClose, onSaved
 
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-[#0f172a]/40 backdrop-blur-sm" />
+      <div className="fixed inset-0 z-40 bg-[#2f2d4d]/35 backdrop-blur-md" />
       <div className="fixed inset-0 z-50 flex justify-end" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
         <aside
           role="dialog"
           aria-modal="true"
           aria-labelledby="mm-group-fits-title"
-          className="flex h-full w-full max-w-[560px] flex-col overflow-hidden border-l border-[#c3c6d7]/30 bg-[#ffffff] shadow-[-12px_0_36px_rgba(17,26,46,0.12)]"
+          className={`flex h-full w-full max-w-[600px] flex-col overflow-hidden rounded-l-[32px] bg-[#ffffff] [color-scheme:light] shadow-[0_32px_64px_-16px_rgba(84,39,230,0.35)] ${INK}`}
         >
-          {/* Stitch powertrain 09 header: folder tile + group name, "Job group" chip · active job count. */}
-          <header className="shrink-0 border-b border-[#e7e7f2] bg-[#ffffff] p-6">
+          {/* Stitch jobs-library screen 6: "Job group", plain question title in the group's colour. */}
+          <header className="shrink-0 px-8 pb-4 pt-8">
             <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#dbe1ff] text-[#003ea9]">
-                    <span className="material-symbols-outlined" style={{ fontSize: 20 }}>folder_managed</span>
-                  </div>
-                  <h2 id="mm-group-fits-title" className="truncate text-[24px] font-semibold leading-8 tracking-tight text-[#191b23]">
-                    {group.name}
+              <div className="min-w-0 flex-1 space-y-3">
+                <span className={`text-[13px] font-semibold ${SOFT}`}>Job group</span>
+                <div className="flex items-center gap-4">
+                  <Blob world={worldOf(group)} size={48} iconSize={24} />
+                  <h2 id="mm-group-fits-title" className={`${HEAD} text-[28px] font-extrabold leading-[34px] tracking-[-0.02em]`}>
+                    Which cars get {group.name} jobs?
                   </h2>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#d9e2fe] px-2.5 py-0.5 text-[11px] font-semibold leading-[14px] text-[#121b2f]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#003ea9]" />
-                    Job group
-                  </span>
-                  <span className="text-[11px] leading-[14px] text-[#737686]">•</span>
-                  <span className="text-[12px] font-medium leading-4 text-[#434655]">
-                    {jobs.length} active job{jobs.length === 1 ? "" : "s"}
-                  </span>
-                </div>
+                <p className={`text-[15px] ${SOFT}`}>
+                  Jobs in this group follow this unless they set their own. {jobs.length} active job{jobs.length === 1 ? "" : "s"}.
+                </p>
               </div>
-              <button
-                type="button"
-                aria-label="Close"
-                title="Close drawer"
-                onClick={onClose}
-                disabled={busy}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#434655] transition-colors hover:bg-[#ecedf8] hover:text-[#191b23]"
-              >
-                <span className="material-symbols-outlined" style={{ fontSize: 20 }}>close</span>
-              </button>
+              <CloseX onClick={onClose} disabled={busy} />
             </div>
           </header>
 
-          <div className="flex-1 space-y-6 overflow-y-auto bg-[#faf8ff]/50 p-6">
+          <div className="flex-1 space-y-6 overflow-y-auto px-8 pb-8 pt-2">
             <FitsSection
               kind="group"
               token={token}
@@ -147,27 +130,27 @@ export function GroupFitsDrawer({ token, data, group, canWrite, onClose, onSaved
               <div className="flex items-start justify-between">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-[18px] font-semibold leading-[26px] tracking-tight text-[#191b23]">Jobs that set their own</h3>
-                    <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#e7e7f2] px-1.5 text-[11px] font-bold leading-[14px] text-[#434655]">
+                    <h3 className="text-[18px] font-semibold leading-[26px] tracking-tight text-[#1a1837]">Jobs that set their own</h3>
+                    <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#e7e7f2] px-1.5 text-[11px] font-bold leading-[14px] text-[#484556]">
                       {ownRules.length}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[12px] leading-[18px] text-[#434655]">These jobs don&apos;t follow the group. Change them in the job drawer.</p>
+                  <p className="mt-0.5 text-[12px] leading-[18px] text-[#484556]">These jobs don&apos;t follow the group. Change them in the job drawer.</p>
                 </div>
-                <span className="material-symbols-outlined text-[#737686]" style={{ fontSize: 20 }}>rule_folder</span>
+                <span className="material-symbols-outlined text-[#797588]" style={{ fontSize: 20 }}>rule_folder</span>
               </div>
               {ownRules.length === 0 ? (
-                <p className="text-[12px] leading-[18px] text-[#434655]">None. Every job in this group follows the group.</p>
+                <p className="text-[12px] leading-[18px] text-[#484556]">None. Every job in this group follows the group.</p>
               ) : (
                 <ul className="space-y-2">
                   {ownRules.map((j) => (
                     <li
                       key={j.id}
-                      className="flex items-center justify-between gap-3 rounded-lg bg-[#f2f3fe]/40 p-2.5 transition-colors hover:bg-[#f2f3fe]"
+                      className="flex items-center justify-between gap-3 rounded-lg bg-[#f6f2ff]/40 p-2.5 transition-colors hover:bg-[#f6f2ff]"
                     >
                       <span className="flex min-w-0 items-center gap-2.5">
-                        <span className="h-2 w-2 shrink-0 rounded-full bg-[#003ea9]" />
-                        <span className="truncate text-[12px] font-medium leading-4 text-[#191b23]">{j.name}</span>
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-[#5427e6]" />
+                        <span className="truncate text-[12px] font-medium leading-4 text-[#1a1837]">{j.name}</span>
                         {j.isHighVoltage ? <HvChip small /> : null}
                       </span>
                       <span
@@ -182,19 +165,15 @@ export function GroupFitsDrawer({ token, data, group, canWrite, onClose, onSaved
             </section>
           </div>
 
-          <footer className="flex shrink-0 items-center justify-end gap-4 border-t border-[#e7e7f2] bg-[#ffffff] p-6">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={busy}
-              className="h-10 rounded-[10px] border border-[#a83836] px-5 text-[14px] font-medium leading-5 text-[#ba1a1a] transition-colors hover:bg-[#fdf2f2]"
-            >
+          <footer className="flex shrink-0 items-center justify-between gap-4 border-t border-[#e9e5ff] bg-[#ffffff] px-8 py-6">
+            <button type="button" onClick={onClose} disabled={busy} className={BTN_CANCEL}>
               Cancel
             </button>
             {canWrite ? (
-              <BlueButton icon="done" disabled={busy || invalid || !changed} onClick={() => void save()} className="rounded-[10px] px-6">
+              <button type="button" className={BTN_MAIN} disabled={busy || invalid || !changed} onClick={() => void save()}>
+                <LIcon name="done" className="text-[18px]" />
                 {busy ? "Saving…" : "Save"}
-              </BlueButton>
+              </button>
             ) : null}
           </footer>
         </aside>
@@ -209,12 +188,12 @@ function ownChip(list: string[] | null | undefined): string {
     case "plugin":
       return "bg-[#ccfbf1] text-[#0f766e]";
     case "electrified":
-      return "bg-[#f0f5ff] text-[#003ea9]";
+      return "bg-[#f6f2ff] text-[#5427e6]";
     case "combustion":
       return "bg-[#fef3e2] text-[#8a5a00]";
     case "all":
-      return "bg-[#dbe1ff] text-[#0153dc]";
+      return "bg-[#e5deff] text-[#6d4aff]";
     default:
-      return "bg-[#e1e2ec] text-[#434655]";
+      return "bg-[#e1e2ec] text-[#484556]";
   }
 }

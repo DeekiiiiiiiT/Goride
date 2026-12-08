@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildGroupViews, listedIn, moveId, sectionHoldingJob, sectionsOfJob } from "./jobsModel";
+import { buildGroupViews, jobMatches, groupStats, listedIn, moveId, pageCounts, sectionHoldingJob, sectionsOfJob, whereItSits } from "./jobsModel";
 import type { Job, JobsPayload } from "./jobsApi";
 
 const job = (id: string, name: string, homeGroupId: string, extra: Partial<Job> = {}): Job => ({
@@ -56,6 +56,7 @@ const data: JobsPayload = {
   ],
   supplies: [],
   units: [],
+  lookAlikes: [],
 };
 
 describe("Jobs list grouping", () => {
@@ -110,5 +111,50 @@ describe("Jobs helpers", () => {
   it("moves ids up and down, unchanged at the ends", () => {
     expect(moveId(["a", "b", "c"], "b", -1)).toEqual(["b", "a", "c"]);
     expect(moveId(["a", "b", "c"], "c", 1)).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("Jobs page (8 Dec redesign)", () => {
+  it("type filter keeps only parts or only services, and hides groups left empty", () => {
+    const parts = buildGroupViews(data, { status: "active", groupId: "all", search: "", kind: "part" });
+    const eng = parts.find((v) => v.group.id === "eng")!;
+    expect(eng.homeJobs.map((j) => j.name)).toEqual(["Head Gasket"]);
+    expect(eng.unsectioned).toEqual([]);
+    const services = buildGroupViews(data, { status: "active", groupId: "all", search: "", kind: "service" });
+    expect(services.map((v) => v.group.id)).toEqual(["eng"]);
+  });
+
+  it("group tile counts: active home jobs, parts vs services, and jobs not in a section", () => {
+    expect(groupStats(data, "eng")).toEqual({ jobs: 3, parts: 1, services: 2, sections: 3, inSections: 2, unsectioned: 1, described: 3 });
+    // Filters' jobs sit in an Engine section, not a Filters one: both count as not in a section of their own group.
+    expect(groupStats(data, "fil")).toEqual({ jobs: 2, parts: 2, services: 0, sections: 0, inSections: 0, unsectioned: 2, described: 2 });
+  });
+
+  it("pills: no description, not in a section (only groups with sections), quick picks, retired", () => {
+    const d: JobsPayload = {
+      ...data,
+      jobs: data.jobs.map((j) =>
+        j.id === "fpt" ? { ...j, description: " ", quickJobEligible: true } : j.id === "tb" ? { ...j, quickJobEligible: true } : j,
+      ),
+    };
+    expect(pageCounts(d)).toEqual({ active: 5, parts: 3, services: 2, noDescription: 1, notInSection: 1, quickPicks: 2, retired: 1 });
+    const nis = buildGroupViews(d, { status: "active", groupId: "all", search: "", flag: "nosection" });
+    expect(nis.flatMap((v) => v.homeJobs.map((j) => j.id))).toEqual(["fpt"]);
+    const nod = buildGroupViews(d, { status: "active", groupId: "all", search: "", flag: "nodesc" });
+    expect(nod.flatMap((v) => v.homeJobs.map((j) => j.id))).toEqual(["fpt"]);
+  });
+
+  it("where it sits: home group › section, or null", () => {
+    expect(whereItSits(data, data.jobs.find((j) => j.id === "tb")!)).toBe("Engine › Air Intake");
+    expect(whereItSits(data, data.jobs.find((j) => j.id === "fpt")!)).toBeNull();
+    expect(whereItSits(data, data.jobs.find((j) => j.id === "af")!)).toBeNull();
+  });
+});
+
+describe("jobMatches", () => {
+  it("finds a job by one of its other names", () => {
+    const j = { id: "eaf", code: "eaf", opCode: null, name: "Engine Air Filter", alsoCalled: ["air cleaner element"] } as unknown as Job;
+    expect(jobMatches(j, "cleaner")).toBe(true);
+    expect(jobMatches(j, "brake")).toBe(false);
   });
 });

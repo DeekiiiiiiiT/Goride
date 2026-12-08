@@ -64,9 +64,9 @@ type GroupProps = Common & {
   byPowertrain: Record<string, number> | null;
 };
 
-const TXT = "text-[#30323b]";
+const TXT = "text-[#1a1837]";
 const MUTED = "text-[#5d5f68]";
-const OUTLINE = "text-[#737686]";
+const OUTLINE = "text-[#797588]";
 
 export function FitsSection(props: JobProps | GroupProps) {
   const isGroup = props.kind === "group";
@@ -97,7 +97,7 @@ export function FitsSection(props: JobProps | GroupProps) {
         <div>
           <div className="flex items-center justify-between">
             <h3 className={`text-[18px] font-semibold leading-[26px] tracking-tight ${TXT}`}>Fits</h3>
-            <span className="rounded bg-[#dbe1ff]/60 px-2 py-0.5 text-[11px] font-semibold uppercase leading-[14px] tracking-wider text-[#003ea9]">
+            <span className="rounded bg-[#e5deff]/60 px-2 py-0.5 text-[11px] font-semibold uppercase leading-[14px] tracking-wider text-[#5427e6]">
               Group preset
             </span>
           </div>
@@ -107,7 +107,7 @@ export function FitsSection(props: JobProps | GroupProps) {
         <>
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#dbe1ff] text-[#0153dc]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e5deff] text-[#6d4aff]">
                 <span className="material-symbols-outlined" style={{ fontSize: 20 }}>tune</span>
               </div>
               <div>
@@ -118,13 +118,13 @@ export function FitsSection(props: JobProps | GroupProps) {
             <span
               data-testid="fits-mode-chip"
               className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold leading-[14px] ${
-                custom ? "bg-[#d9e2fe] text-[#003ea9]" : "bg-[#ecedf8] text-[#434655]"
+                custom ? "bg-[#d9e2fe] text-[#5427e6]" : "bg-[#f0ebff] text-[#484556]"
               }`}
             >
               {custom ? "Set for this job" : "Same as group"}
             </span>
           </div>
-          <div className="h-px w-full bg-[#f0f1f7]" />
+          <div className="h-px w-full bg-[#f6f2ff]" />
         </>
       )}
 
@@ -169,7 +169,7 @@ export function FitsSection(props: JobProps | GroupProps) {
       />
 
       {!isGroup ? (
-        <div className="border-t border-[#f0f1f7] pt-2">
+        <div className="border-t border-[#f6f2ff] pt-2">
           <div className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-1">
               <div className="flex items-center gap-2">
@@ -187,8 +187,8 @@ export function FitsSection(props: JobProps | GroupProps) {
               aria-label="High-voltage work"
               disabled={!props.canWrite}
               onClick={() => props.onHv(!props.hv)}
-              className={`relative h-6 w-11 shrink-0 rounded-full p-0.5 transition-colors focus:outline-none focus:ring-2 focus:ring-[#0153dc]/30 disabled:cursor-not-allowed disabled:opacity-50 ${
-                props.hv ? "bg-[#0153dc]" : "bg-[#d8d9e4]"
+              className={`relative h-6 w-11 shrink-0 rounded-full p-0.5 transition-colors focus:outline-none focus:ring-2 focus:ring-[#6d4aff]/30 disabled:cursor-not-allowed disabled:opacity-50 ${
+                props.hv ? "bg-[#6d4aff]" : "bg-[#e9e5ff]"
               }`}
             >
               <span
@@ -276,7 +276,7 @@ function FitRowEditor({
         <span className={`text-[14px] font-medium ${TXT}`}>{title}</span>
         {onJob ? (
           <div
-            className="inline-flex rounded-xl border border-[#e2e4ef] bg-[#f2f3fe] p-1 shadow-inner"
+            className="inline-flex rounded-xl border border-[#e2e4ef] bg-[#f6f2ff] p-1 shadow-inner"
             role="group"
             aria-label={`${title}: same as group or set for this job`}
           >
@@ -296,7 +296,7 @@ function FitRowEditor({
                     onRow(o.v ? { inherit: true, codes: row.codes } : { inherit: false, codes: groupSaved ? [...groupSaved] : [...all] });
                   }}
                   className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium leading-4 transition-all disabled:cursor-not-allowed ${
-                    on ? "bg-[#0153dc] text-white shadow-sm" : "text-[#434655] hover:text-[#191b23]"
+                    on ? "bg-[#6d4aff] text-white shadow-sm" : "text-[#484556] hover:text-[#1a1837]"
                   }`}
                 >
                   {on ? <span className="material-symbols-outlined" style={{ fontSize: 15 }}>{o.i}</span> : null}
@@ -309,15 +309,15 @@ function FitRowEditor({
       </div>
 
       {onJob && row.inherit ? (
-        <div className="flex items-center justify-between rounded-xl border border-[#e4e7f1] bg-[#f0f2f8] p-3" data-testid="fits-inherited">
+        <div className="flex items-center justify-between rounded-xl border border-[#e4e7f1] bg-[#f6f2ff] p-3" data-testid="fits-inherited">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[#555e75] shadow-sm">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[#484556] shadow-sm">
               <span className="material-symbols-outlined" style={{ fontSize: 16 }}>{icon}</span>
             </div>
             <div className="flex flex-col">
               <span className={`text-[12px] font-semibold leading-4 ${TXT}`}>{describeList(groupSaved ?? null, presets, labels)}</span>
               <span className={`text-[12px] leading-[18px] ${OUTLINE}`}>
-                Same as the <strong className="font-medium text-[#191b23]">{groupName || "group"}</strong> group
+                Same as the <strong className="font-medium text-[#1a1837]">{groupName || "group"}</strong> group
               </span>
             </div>
           </div>
@@ -328,7 +328,7 @@ function FitRowEditor({
       ) : (
         <>
           <div className="relative">
-            <div className="pointer-events-none absolute left-3.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded bg-[#f1f2f6] text-[#555e75]">
+            <div className="pointer-events-none absolute left-3.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded bg-[#f0ebff] text-[#484556]">
               <span className="material-symbols-outlined" style={{ fontSize: 15 }}>{icon}</span>
             </div>
             <select
@@ -336,7 +336,7 @@ function FitRowEditor({
               value={preset}
               disabled={!canWrite}
               onChange={(e) => choosePreset(e.target.value)}
-              className={`h-11 w-full cursor-pointer appearance-none rounded-[10px] border border-[#d8d9e4] bg-white pl-12 pr-10 text-[14px] font-medium leading-5 ${TXT} shadow-sm transition-all hover:border-[#0153dc] focus:outline-none focus:ring-2 focus:ring-[#0153dc]/20 disabled:cursor-not-allowed`}
+              className={`h-11 w-full cursor-pointer appearance-none rounded-[10px] border border-[#e9e5ff] bg-white pl-12 pr-10 text-[14px] font-medium leading-5 ${TXT} shadow-sm transition-all hover:border-[#6d4aff] focus:outline-none focus:ring-2 focus:ring-[#6d4aff]/20 disabled:cursor-not-allowed`}
             >
               {presets.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -345,7 +345,7 @@ function FitRowEditor({
               ))}
               <option value="custom">Custom…</option>
             </select>
-            <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#737686]" style={{ fontSize: 20 }}>
+            <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#797588]" style={{ fontSize: 20 }}>
               expand_more
             </span>
           </div>
@@ -381,7 +381,7 @@ function ChoiceChips({
   onToggle: (code: string) => void;
 }) {
   return (
-    <div className="rounded-xl bg-[#f2f3fe] p-4">
+    <div className="rounded-xl bg-[#f6f2ff] p-4">
       <p className={`mb-2 text-[11px] font-semibold uppercase leading-[14px] tracking-wider ${OUTLINE}`}>Pick which ones</p>
       <div className="flex flex-wrap gap-2" role="group" aria-label={`${title} choices`}>
         {all.map((code) => {
@@ -394,7 +394,7 @@ function ChoiceChips({
               disabled={!canWrite}
               onClick={() => onToggle(code)}
               className={`inline-flex h-[30px] items-center gap-1.5 rounded-full px-3 text-[12px] leading-4 transition-colors disabled:cursor-not-allowed ${
-                on ? "bg-[#003ea9] font-semibold text-white shadow-sm" : "bg-[#e7e7f2] font-medium text-[#434655] hover:bg-[#e1e2ec]"
+                on ? "bg-[#5427e6] font-semibold text-white shadow-sm" : "bg-[#e7e7f2] font-medium text-[#484556] hover:bg-[#e1e2ec]"
               }`}
             >
               {on ? (
@@ -445,23 +445,23 @@ function GroupPowertrainCards({
               }}
               className={`relative flex min-h-[96px] flex-col justify-between rounded-xl p-3.5 text-left transition-all focus:outline-none disabled:cursor-not-allowed ${
                 on
-                  ? "border border-transparent bg-[#f0f5ff] shadow-[0_2px_8px_rgba(1,83,220,0.12)] ring-2 ring-[#0153dc]"
-                  : "border border-[#c3c6d7]/50 hover:border-[#003ea9]/50 hover:bg-[#f2f3fe] focus:ring-2 focus:ring-[#003ea9]/20"
+                  ? "border border-transparent bg-[#f6f2ff] shadow-[0_2px_8px_rgba(109,74,255,0.12)] ring-2 ring-[#6d4aff]"
+                  : "border border-[#c9c4d9]/50 hover:border-[#5427e6]/50 hover:bg-[#f6f2ff] focus:ring-2 focus:ring-[#5427e6]/20"
               }`}
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <span className={`text-[14px] font-semibold leading-5 ${on ? "text-[#003ea9]" : "text-[#191b23]"}`}>{p.label}</span>
+                  <span className={`text-[14px] font-semibold leading-5 ${on ? "text-[#5427e6]" : "text-[#1a1837]"}`}>{p.label}</span>
                   {on ? (
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0153dc] text-white">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#6d4aff] text-white">
                       <span className="material-symbols-outlined font-bold" style={{ fontSize: 14 }}>check</span>
                     </span>
                   ) : null}
                 </div>
-                <p className="mt-1 text-[12px] leading-snug text-[#434655]">{p.hint}</p>
+                <p className="mt-1 text-[12px] leading-snug text-[#484556]">{p.hint}</p>
               </div>
               {n != null ? (
-                <span className={`mt-2 text-[11px] leading-[14px] tabular-nums ${on ? "font-semibold text-[#003ea9]" : `font-semibold ${OUTLINE}`}`}>
+                <span className={`mt-2 text-[11px] leading-[14px] tabular-nums ${on ? "font-semibold text-[#5427e6]" : `font-semibold ${OUTLINE}`}`}>
                   {fmt(n)} {on ? "models match" : "models"}
                 </span>
               ) : null}
@@ -476,10 +476,10 @@ function GroupPowertrainCards({
           disabled={!canWrite}
           onClick={() => setShowCustom(true)}
           className={`inline-flex items-center gap-1.5 rounded-[10px] border px-3 py-1.5 text-[12px] font-medium leading-4 shadow-sm transition-colors disabled:cursor-not-allowed ${
-            current === "custom" ? "border-[#0153dc] bg-[#dbe1ff] text-[#003ea9]" : "border-[#d8d9e4] bg-[#faf8ff] text-[#30323b] hover:bg-[#ecedf8]"
+            current === "custom" ? "border-[#6d4aff] bg-[#e5deff] text-[#5427e6]" : "border-[#e9e5ff] bg-[#fcf8ff] text-[#1a1837] hover:bg-[#f0ebff]"
           }`}
         >
-          <span className="material-symbols-outlined text-[#555e75]" style={{ fontSize: 16 }}>tune</span>
+          <span className="material-symbols-outlined text-[#484556]" style={{ fontSize: 16 }}>tune</span>
           <span>Custom…</span>
         </button>
       </div>
@@ -552,7 +552,7 @@ function CountLine({
 
   if (isNew) {
     return (
-      <p className={`rounded-xl border border-[#d8d9e4] bg-white p-3.5 text-[12px] leading-[18px] ${MUTED}`}>
+      <p className={`rounded-xl border border-[#e9e5ff] bg-white p-3.5 text-[12px] leading-[18px] ${MUTED}`}>
         The number of car models this fits shows once the job is saved.
       </p>
     );
@@ -562,7 +562,7 @@ function CountLine({
 
   const numbers = count ? (
     <>
-      Fits <span className="tabular-nums text-[#0153dc]">{fmt(count.fits)}</span> of <span className="tabular-nums">{fmt(count.total)}</span> car models
+      Fits <span className="tabular-nums text-[#6d4aff]">{fmt(count.fits)}</span> of <span className="tabular-nums">{fmt(count.total)}</span> car models
     </>
   ) : (
     "Counting…"
@@ -576,9 +576,9 @@ function CountLine({
   return (
     <>
       {variant === "job" ? (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#d8d9e4] bg-white p-3.5 shadow-sm" aria-live="polite" data-testid="fits-count">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#e9e5ff] bg-white p-3.5 shadow-sm" aria-live="polite" data-testid="fits-count">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eef2ff] text-[#0153dc]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#f0ebff] text-[#6d4aff]">
               <span className="material-symbols-outlined" style={{ fontSize: 18 }}>directions_car</span>
             </div>
             <div className={`flex flex-col transition-opacity ${loading ? "opacity-50" : ""}`}>
@@ -590,17 +590,17 @@ function CountLine({
             type="button"
             disabled={!count || invalid}
             onClick={() => setSeeWhich(true)}
-            className={`flex h-8 shrink-0 items-center gap-1.5 rounded-[10px] border border-[#d8d9e4] bg-white px-3 text-[13px] font-medium ${TXT} transition-colors hover:bg-[#f2f3fe] disabled:cursor-not-allowed disabled:opacity-40`}
+            className={`flex h-8 shrink-0 items-center gap-1.5 rounded-[10px] border border-[#e9e5ff] bg-white px-3 text-[13px] font-medium ${TXT} transition-colors hover:bg-[#f6f2ff] disabled:cursor-not-allowed disabled:opacity-40`}
           >
             <span>See which</span>
             <span className="material-symbols-outlined" style={{ fontSize: 15 }}>arrow_forward</span>
           </button>
         </div>
       ) : (
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-[#c3c6d7]/20 bg-[#f2f3fe]/70 p-3" aria-live="polite" data-testid="fits-count">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-[#c9c4d9]/20 bg-[#f6f2ff]/70 p-3" aria-live="polite" data-testid="fits-count">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="material-symbols-outlined shrink-0 text-[#003ea9]" style={{ fontSize: 20 }}>pie_chart</span>
-            <div className={`text-[12px] leading-[18px] text-[#434655] transition-opacity ${loading ? "opacity-50" : ""}`}>
+            <span className="material-symbols-outlined shrink-0 text-[#5427e6]" style={{ fontSize: 20 }}>pie_chart</span>
+            <div className={`text-[12px] leading-[18px] text-[#484556] transition-opacity ${loading ? "opacity-50" : ""}`}>
               {invalid ? (
                 sub
               ) : count ? (
@@ -618,7 +618,7 @@ function CountLine({
             type="button"
             disabled={!count || invalid}
             onClick={() => setSeeWhich(true)}
-            className="shrink-0 rounded-md border border-[#d8d9e4] bg-white px-2.5 py-1 text-[11px] font-medium leading-[14px] text-[#434655] transition-colors hover:bg-[#ecedf8] hover:text-[#191b23] disabled:cursor-not-allowed disabled:opacity-40"
+            className="shrink-0 rounded-md border border-[#e9e5ff] bg-white px-2.5 py-1 text-[11px] font-medium leading-[14px] text-[#484556] transition-colors hover:bg-[#f0ebff] hover:text-[#1a1837] disabled:cursor-not-allowed disabled:opacity-40"
           >
             See which
           </button>
@@ -674,10 +674,10 @@ function SeeWhichModal({
     <Modal labelledBy="fits-see-which-title" onClose={onClose} width="max-w-lg">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 id="fits-see-which-title" className={`${T.headlineMd} text-[#161b27]`}>
+          <h2 id="fits-see-which-title" className={`${T.headlineMd} text-[#1a1837]`}>
             Car models this fits
           </h2>
-          <p className={`${T.bodySm} text-[#565e74]`}>
+          <p className={`${T.bodySm} text-[#484556]`}>
             {fmt(total)} in all{items && items.length < total ? ` · showing the first ${fmt(items.length)}` : ""}
           </p>
         </div>
@@ -685,7 +685,7 @@ function SeeWhichModal({
           type="button"
           aria-label="Close"
           onClick={onClose}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f1f3ff] text-[#565e74] hover:bg-[#e4e8f8]"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f6f2ff] text-[#484556] hover:bg-[#e9e5ff]"
         >
           <span className="material-symbols-outlined" style={{ fontSize: 20 }}>close</span>
         </button>
@@ -696,7 +696,7 @@ function SeeWhichModal({
         onChange={(e) => setQ(e.target.value)}
         placeholder="Search make or model"
         aria-label="Search make or model"
-        className={`mt-4 h-10 w-full rounded-xl bg-[#f1f3ff] px-3.5 ${T.bodyMd} text-[#161b27] focus:outline-none focus:ring-2 focus:ring-[#0153dc]/30`}
+        className={`mt-4 h-10 w-full rounded-xl bg-[#f6f2ff] px-3.5 ${T.bodyMd} text-[#1a1837] focus:outline-none focus:ring-2 focus:ring-[#6d4aff]/30`}
       />
       <div className="mt-3 max-h-[360px] overflow-y-auto">
         {failed ? (
@@ -707,17 +707,17 @@ function SeeWhichModal({
             </RedSoftButton>
           </div>
         ) : !items ? (
-          <p className={`${T.bodySm} p-3 text-[#565e74]`}>Loading…</p>
+          <p className={`${T.bodySm} p-3 text-[#484556]`}>Loading…</p>
         ) : shown.length === 0 ? (
-          <p className={`${T.bodySm} p-3 text-[#565e74]`}>No car model matches.</p>
+          <p className={`${T.bodySm} p-3 text-[#484556]`}>No car model matches.</p>
         ) : (
-          <ul className="divide-y divide-[#e9edfe]">
+          <ul className="divide-y divide-[#f0ebff]">
             {shown.map((m) => (
               <li key={m.vehicleCatalogId} className="flex items-center justify-between gap-3 py-2">
-                <span className={`${T.bodyMd} text-[#161b27]`}>
-                  {m.make} {m.model} <span className="text-[#565e74]">{years(m)}</span>
+                <span className={`${T.bodyMd} text-[#1a1837]`}>
+                  {m.make} {m.model} <span className="text-[#484556]">{years(m)}</span>
                 </span>
-                <span className={`shrink-0 ${T.labelSm} text-[#565e74]`}>
+                <span className={`shrink-0 ${T.labelSm} text-[#484556]`}>
                   {powertrainName(m.powertrain)} · {fuelName(m.fuel)}
                 </span>
               </li>
