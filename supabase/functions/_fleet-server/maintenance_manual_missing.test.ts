@@ -396,3 +396,40 @@ Deno.test("BU-ENG-41: a petrol or diesel book keeps the template's own fuel word
   assertEquals(built.row.fuel_type, "Diesel");
   assertEquals(built.row.fuel_category, "Diesel");
 });
+
+Deno.test("8 Dec: a GR Yaris book finds its G16E-GTS car filed under 'Yaris' in its family and adds no copy", async () => {
+  const YARIS_FAMILY = "55555555-6666-4777-8888-999999999999";
+  const grYaris: CatalogCar = {
+    ...REGIUS_1KD,
+    id: "car-yaris-g16e",
+    platform_id: YARIS_FAMILY,
+    model: "Yaris",
+    chassis_code: "GXPA16",
+    engine_code: "G16E-GTS",
+    engine_type: "Petrol",
+    engine_displacement_l: 1.6,
+    fuel_type: "Petrol",
+    transmission: "6MT",
+    body_type: "Hatchback",
+    production_start_year: 2020,
+    production_end_year: null,
+  };
+  const book = {
+    id: "66666666-7777-4888-8999-aaaaaaaaaaaa",
+    platform_id: YARIS_FAMILY,
+    extra_platform_ids: [],
+    make: "Toyota",
+    model: "GR Yaris",
+    models: null,
+    engine_codes: ["G16E-GTS"],
+    market: "JP",
+    year_from: 2022,
+    year_to: null,
+    month_from: null,
+    month_to: null,
+    file_sha256: "f".repeat(64),
+    status: "checked",
+  };
+  const { client } = fakeClient({ cars: [grYaris], specs: [specRow("a", "G16E-GTS")] });
+  assertEquals(await missingVehiclesOf(client, book), []);
+});

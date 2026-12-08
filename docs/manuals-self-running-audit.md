@@ -1702,3 +1702,14 @@ All are applied.
   new one every minute. Fix (migration `20261208123425`): both guard triggers skip archived rules; undo now retires its
   copies. 5 archived-but-active rows retired, 5 leftover copies retired as duplicates, 31 stale conflicts resolved.
   Rules waiting 105 → 78 by 12:40.
+- Cars pass dry review (12:55 UTC): 27 books looked, 8 proposals. Fit manual gearbox (2013–20, 4 books) and Corolla
+  manual gearbox (2019+, 3 books) are printed plainly in the books and missing from Dominion → right. GR Yaris
+  G16E-GTS was WRONG: the catalogue files that car under model "Yaris" (2020, 2024) and `bookCars` matched by exact
+  model name only. Fix: a car of the book's own families whose model name is part of the book's ("Yaris" in
+  "GR Yaris", "Camry" in "Camry Hybrid", "HiAce" in "HiAce Commuter") counts as the book's car; another badge on the
+  family (Regius Ace on the Hiace family) still gets its own cars. 19 books had such names.
+- Cars pass takes a model's oldest edition first (migration `20261208160905`), so the Corolla manual gearbox is added
+  from the Sept 2019 book, not a 2021 edition.
+- Pixis Van "Except turbo" values (26) were closed as "no car" at 11:48–11:52 in a race: the checker reached them after
+  they were reopened but before they were placed again. Placed with the live placement code (non-turbo KF vans 2011–21,
+  M/T → 5MT, A/T → 4AT) and reopened with their cars ticked; 4 combined "(… with rear heater)" lines relabelled duplicate.
