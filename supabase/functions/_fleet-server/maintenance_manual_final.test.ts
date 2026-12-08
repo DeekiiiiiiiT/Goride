@@ -4,6 +4,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   bookWordsSupport,
+  normaliseFix,
   judgeApprovePrinted,
   buildJudgePrompt,
   clashOther,
@@ -157,7 +158,7 @@ Deno.test("judge: listed cars only, fixes only from printed words, Japanese turn
 
 type Call = { name: string; args: Record<string, unknown> };
 
-function fakeDb(rows: Array<Record<string, unknown>>, opts: { approveRefusal?: string; otherActive?: Record<string, unknown> } = {}) {
+function fakeDb(rows: Array<Record<string, unknown>>, opts: { approveRefusal?: string; otherActive?: Record<string, unknown>; prevLog?: Array<Record<string, unknown>> } = {}) {
   const calls: Call[] = [];
   const inserted: unknown[] = [];
   const query = (table: string) => {
@@ -178,6 +179,7 @@ function fakeDb(rows: Array<Record<string, unknown>>, opts: { approveRefusal?: s
         }
         if (table === "maintenance_manual_spec_row" && filters.status === "draft") return Promise.resolve({ data: rows, error: null }).then(ok);
         if (table === "maintenance_manual_spec_row") return Promise.resolve({ data: rows, error: null }).then(ok);
+        if (table === "mm_final_log") return Promise.resolve({ data: opts.prevLog ?? [], error: null }).then(ok);
         if (table === "vehicle_catalog") return Promise.resolve({ data: [{ id: CAR_A, make: "Honda", model: "Fit", drivetrain: "2WD" }], error: null }).then(ok);
         return Promise.resolve({ data: [], error: null }).then(ok);
       },
@@ -351,4 +353,34 @@ Deno.test("judge names only cars a newer edition decides for: closed as newer ed
   const cars = [{ id: CAR_A, label: "Hilux 4WD" }, { id: CAR_B, label: "Hilux 2WD" }];
   assertEquals(parseJudgeAnswer({ values: [{ id: "t1", action: "approve", cars: ["C1"] }] }, [r], cars as never)[0].action, "close");
   assertEquals(parseJudgeAnswer({ values: [{ id: "t1", action: "approve", cars: ["C2"] }] }, [r], cars as never)[0], { id: "t1", action: "approve", cars: [CAR_B] });
+});
+
+Deno.test("judge fix with load index in the size is split; a bulb keeps its watts key", () => {
+  assertEquals(normaliseFix({ kind: "tyre", value: { size: "185/75R15" } }, [["size", "195/80R15 107/105N LT"], ["pressure_kpa", "425"]]), [
+    ["size", "195/80R15"],
+    ["load_speed_index", "107/105N LT"],
+    ["pressure_kpa", 425],
+  ]);
+  assertEquals(normaliseFix({ kind: "bulb", value: { watts: 22 } }, [["wattage_w", 21]]), [["watts", 21]]);
+});
+
+Deno.test("pass, on: a fix for a value with no printed line needs two reads that agree (8 Dec HiAce tables)", async () => {
+  const value = { id: "v1", manual_id: "m", kind: "tyre", key: "rear", value: { size: "185/75R15", pressure_kpa: 425, load_speed_index: "106/104N LT" }, version_ids: [CAR_A], printed_text: null, printed_text_en: null, printed_tries: 2, evidence_page: 492 };
+  const answer = { values: [{ id: "v1", action: "fix", cars: ["C1"], value: { size: "195/80R15 107/105N LT", pressure_kpa: 425 } }] };
+  const deps = { ...baseDeps, readPage: () => Promise.resolve(answer) };
+
+  const first = fakeDb([value]);
+  const out1 = await runFinalPass({ ...deps, supabase: first.supabase, mode: "on" }, { budgetMs: 120_000 });
+  assertEquals([out1.fixed, out1.approved], [0, 0]);
+  assertEquals(first.calls.some((c) => c.name === "mm_final_fix"), false);
+
+  const proposed = { size: "195/80R15", pressure_kpa: 425, load_speed_index: "107/105N LT" };
+  const second = fakeDb([{ ...value, final_tries: 1 }], { prevLog: [{ spec_id: "v1", after: { proposed } }] });
+  const out2 = await runFinalPass({ ...deps, supabase: second.supabase, mode: "on" }, { budgetMs: 120_000 });
+  assertEquals([out2.fixed, out2.approved], [1, 1]);
+  assertEquals(second.calls.find((c) => c.name === "mm_final_fix")?.args.p_value, proposed);
+
+  const differs = fakeDb([{ ...value, final_tries: 1 }], { prevLog: [{ spec_id: "v1", after: { proposed: { ...proposed, pressure_kpa: 400 } } }] });
+  const out3 = await runFinalPass({ ...deps, supabase: differs.supabase, mode: "on" }, { budgetMs: 120_000 });
+  assertEquals([out3.fixed, out3.closed], [0, 1]);
 });

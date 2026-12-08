@@ -344,7 +344,7 @@ export function sameLineNames(row: Pick<FinalRow, "kind" | "key" | "value" | "pr
 
 export type JudgeAnswer =
   | { id: string; action: "approve"; cars: string[] }
-  | { id: string; action: "fix"; cars: string[]; value: Record<string, unknown> }
+  | { id: string; action: "fix"; cars: string[]; value: Record<string, unknown>; unproved?: boolean }
   | { id: string; action: "close"; kind: "no_car" | "duplicate" | "other" | "newer_edition"; reason: string };
 
 const FIX_FIELDS: Record<string, string[]> = {
@@ -427,6 +427,39 @@ export function judgeApprovePrinted(row: FinalRow): boolean {
   return p == null || tyrePressures(all).includes(numberKey(String(p)));
 }
 
+/** A judge fix in the row's own shape: "195/80R15 107/105N LT" is size + load index; a bulb keeps its watts key. */
+export function normaliseFix(row: Pick<FinalRow, "kind" | "value">, changes: Array<[string, unknown]>): Array<[string, unknown]> {
+  const out: Array<[string, unknown]> = [];
+  for (const [k, v] of changes) {
+    if (k === "pressure_kpa") {
+      const n = Number(v);
+      if (Number.isFinite(n) && n > 0) out.push([k, n]);
+      continue;
+    }
+    if (row.kind === "tyre" && k === "size") {
+      const m = /^\s*(\S+)\s+(.+?)\s*$/.exec(String(v ?? ""));
+      if (m && tyreSizeText(m[1])) {
+        out.push(["size", m[1]]);
+        if (!changes.some(([k2]) => k2 === "load_speed_index")) out.push(["load_speed_index", m[2]]);
+        continue;
+      }
+    }
+    if (row.kind === "bulb" && k === "wattage_w" && row.value && "watts" in row.value && !("wattage_w" in row.value)) {
+      const n = Number(String(v).replace(/\s*W$/i, ""));
+      if (Number.isFinite(n)) out.push(["watts", n]);
+      continue;
+    }
+    out.push([k, v]);
+  }
+  return out;
+}
+
+/** Stable text of a value, to tell whether two reads gave the same one. */
+export function sameValueKey(value: Record<string, unknown> | null | undefined): string {
+  const v = value ?? {};
+  return JSON.stringify(Object.keys(v).sort().map((k) => [k, typeof v[k] === "string" ? compact(String(v[k])) : v[k]]));
+}
+
 /** The judge's answers that pass the guards: listed cars only, a fix only from printed words, a close with a reason. */
 export function parseJudgeAnswer(raw: unknown, rows: FinalRow[], cars: FinalCar[]): JudgeAnswer[] {
   const obj = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
@@ -471,13 +504,17 @@ export function parseJudgeAnswer(raw: unknown, rows: FinalRow[], cars: FinalCar[
     if (action === "fix") {
       const given = a.value && typeof a.value === "object" && !Array.isArray(a.value) ? (a.value as Record<string, unknown>) : {};
       const allowed = FIX_FIELDS[row.kind] ?? [];
-      const changes = Object.entries(given).filter(([k]) => allowed.includes(k));
-      if (!changes.length || !changes.every(([k, v]) => fieldPrinted(k, v, row))) continue;
+      const changes = normaliseFix(row, Object.entries(given).filter(([k]) => allowed.includes(k)));
+      if (!changes.length) continue;
+      const printed = changes.every(([k, v]) => fieldPrinted(k, v, row));
+      // No printed line at all (Plan T never found the value's words on the page): the judge's reading is the only
+      // evidence, so the fix is kept as "unproved" and applied only when a second read gives the same value.
+      if (!printed && linesOf(row).length) continue;
       const value: Record<string, unknown> = { ...(row.value ?? {}) };
-      for (const [k, v] of changes) value[k] = k === "pressure_kpa" ? Number(v) : v;
+      for (const [k, v] of changes) value[k] = v;
       if (CJK.test(String(value.value ?? ""))) continue;
       seen.add(id);
-      out.push({ id, action: "fix", cars: [...new Set(pickedCars)], value });
+      out.push({ id, action: "fix", cars: [...new Set(pickedCars)], value, ...(printed ? {} : { unproved: true }) });
     }
   }
   return out;
@@ -799,6 +836,17 @@ export async function runFinalPass(
         }
         const answers = raw == null ? [] : parseJudgeAnswer(raw, pageRows, cars);
         const byId = new Map(answers.map((a) => [a.id, a]));
+        // The value an earlier read proposed for a value with no printed line (two reads must agree).
+        const unprovedIds = answers.filter((a) => a.action === "fix" && a.unproved).map((a) => a.id);
+        const earlier = new Map<string, string>();
+        if (unprovedIds.length) {
+          const { data: prev } = await deps.supabase.from("mm_final_log").select("spec_id, after")
+            .in("spec_id", unprovedIds).eq("mode", dry ? "dry" : "on").eq("action", "tried");
+          for (const p of (prev ?? []) as Array<{ spec_id: string; after: Record<string, unknown> | null }>) {
+            const proposed = p.after?.proposed as Record<string, unknown> | undefined;
+            if (proposed) earlier.set(String(p.spec_id), sameValueKey(proposed));
+          }
+        }
         for (const row of pageRows.slice(0, FINAL_JUDGE_MAX_ROWS)) {
           const a = byId.get(row.id);
           try {
@@ -813,14 +861,23 @@ export async function runFinalPass(
               }
               continue;
             }
+            if (a.action === "fix" && a.unproved && earlier.get(row.id) !== sameValueKey(a.value)) {
+              if (row.final_tries >= 1 && earlier.has(row.id)) {
+                await doClose(row, "other", "Two reads of the page gave different figures for this value.", "unclear");
+              } else {
+                log(row, "tried", "judge_one_read", { proposed: a.value, cars: a.cars }, "The page read gives another figure; waiting for a second read to agree.");
+                tried.push(row.id);
+              }
+              continue;
+            }
             result.judged += 1;
             if (a.action === "close") await doClose(row, a.kind, a.reason, "judge");
             else if (a.action === "approve") await doApprove(row, a.cars, "the page read for this value agrees", "judge");
             else {
-              log(row, "fix", "judge", { value: a.value }, "The page prints a different figure.", { value: row.value });
+              log(row, "fix", "judge", { value: a.value }, a.unproved ? "Two reads of the page agree on this figure." : "The page prints a different figure.", { value: row.value });
               if (!dry) await rpc(deps.supabase, "mm_final_fix", { p_spec_id: row.id, p_value: a.value });
               result.fixed += 1;
-              await doApprove({ ...row, value: a.value }, a.cars, "fixed to the book's printed words", "judge");
+              await doApprove({ ...row, value: a.value }, a.cars, a.unproved ? "two reads of the page agree" : "fixed to the book's printed words", a.unproved ? "two_reads" : "judge");
             }
           } catch (err) {
             console.error("[maintenance-manual-final] judge value failed", row.id, err instanceof Error ? err.message : String(err));
