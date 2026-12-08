@@ -619,7 +619,7 @@ export function oneEngineOf(engines: Array<{ code?: string | null }>): string | 
   return codes.length === 1 ? codes[0] : null;
 }
 
-/** Every catalogue car of the book's make and model, and the ones built inside the book's dates. */
+/** Every catalogue car of the book's make and model (or of its own families under a shorter model name), and the ones built inside the book's dates. */
 async function bookCars(
   supabase: SupabaseClient,
   row: Record<string, unknown>,
@@ -640,6 +640,37 @@ async function bookCars(
     if (error) throw error;
     all.push(...((data ?? []) as CatalogCar[]).filter((car) => same(car.make, row.make) && same(car.model, row.model)));
     if (!data || data.length < 500) break;
+  }
+  // 8 Dec 2026: a car of the book's own families whose model name is part of the book's ("Yaris" in "GR Yaris",
+  // "Camry" in "Camry Hybrid", "HiAce" in "HiAce Commuter") is the book's car too, as placement already reads it.
+  // Otherwise such a book looked carless and the final checker offered to add a copy of a car that already exists
+  // (GR Yaris G16E-GTS). Another badge on the family (a Regius Ace book on the Hiace family) keeps its own cars.
+  const words = (v: unknown) => String(v ?? "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const bookWords = new Set(words(row.model));
+  const partOfBookModel = (car: CatalogCar) => {
+    const carWords = words(car.model);
+    return carWords.length > 0 && carWords.every((w) => bookWords.has(w));
+  };
+  const familyIds = await platformIdsUnder(supabase, familiesOf(row)).catch(() => [] as string[]);
+  if (familyIds.length) {
+    const seen = new Set(all.map((car) => String(car.id)));
+    for (let from = 0; ; from += 500) {
+      const { data, error } = await supabase
+        .from("vehicle_catalog")
+        .select("*")
+        .in("platform_id", familyIds)
+        .order("production_start_year", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, from + 499);
+      if (error) throw error;
+      for (const car of (data ?? []) as CatalogCar[]) {
+        if (!seen.has(String(car.id)) && same(car.make, row.make) && partOfBookModel(car)) {
+          seen.add(String(car.id));
+          all.push(car);
+        }
+      }
+      if (!data || data.length < 500) break;
+    }
   }
   const num = (v: unknown) => (v == null ? null : Number(v));
   const inRunIds = new Set(versionsInYears(all.map(toSpecVersion), num(row.year_from), num(row.year_to), num(row.month_from), num(row.month_to)).map((v) => v.id));

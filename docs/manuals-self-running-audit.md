@@ -1702,3 +1702,9 @@ All are applied.
   new one every minute. Fix (migration `20261208123425`): both guard triggers skip archived rules; undo now retires its
   copies. 5 archived-but-active rows retired, 5 leftover copies retired as duplicates, 31 stale conflicts resolved.
   Rules waiting 105 → 78 by 12:40.
+- Cars pass dry review (12:55 UTC): 27 books looked, 8 proposals. Fit manual gearbox (2013–20, 4 books) and Corolla
+  manual gearbox (2019+, 3 books) are printed plainly in the books and missing from Dominion → right. GR Yaris
+  G16E-GTS was WRONG: the catalogue files that car under model "Yaris" (2020, 2024) and `bookCars` matched by exact
+  model name only. Fix: a car of the book's own families whose model name is part of the book's ("Yaris" in
+  "GR Yaris", "Camry" in "Camry Hybrid", "HiAce" in "HiAce Commuter") counts as the book's car; another badge on the
+  family (Regius Ace on the Hiace family) still gets its own cars. 19 books had such names.
