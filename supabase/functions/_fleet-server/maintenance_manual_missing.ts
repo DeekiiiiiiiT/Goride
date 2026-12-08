@@ -242,6 +242,29 @@ export function bestEngineCar(
  * row that copies the book's 3.0 diesel chassis. A car of the book's own model with that engine is copied instead,
  * as before, so a Roomy 1KR-VET stays on the Roomy's own family.
  */
+/** Catalogue sizes are often rounded litres (1.3 for a 1,317 cc engine), so a page's cc matches within this slack. */
+const PAGE_CC_SLACK = 40;
+
+/** A catalogue car's engine size in cc: its own cc, else its litres. */
+function carEngineCc(car: CatalogCar): number | null {
+  const cc = Number(car.engine_displacement_cc);
+  if (car.engine_displacement_cc != null && Number.isFinite(cc) && cc > 0) return cc;
+  const l = Number(car.engine_displacement_l);
+  return car.engine_displacement_l != null && Number.isFinite(l) && l > 0 ? Math.round(l * 1000) : null;
+}
+
+/** 8 Dec: the one engine size all of a gap's pages are for, or null when a page has none or they differ. */
+export function gapPageEngineCc(pageEngineCc: unknown, pages: readonly number[] | null | undefined): number | null {
+  if (!pageEngineCc || typeof pageEngineCc !== "object" || Array.isArray(pageEngineCc) || !pages?.length) return null;
+  const sizes = new Set<number>();
+  for (const page of pages) {
+    const cc = Number((pageEngineCc as Record<string, unknown>)[String(page)]);
+    if (!Number.isFinite(cc) || cc <= 0) return null;
+    sizes.add(cc);
+  }
+  return sizes.size === 1 ? [...sizes][0] : null;
+}
+
 export function buildMissingVehicle(args: {
   missing: MissingVehicle;
   make: string;
@@ -261,6 +284,11 @@ export function buildMissingVehicle(args: {
   bookEngineCodes?: readonly string[] | null;
   /** The powertrain the book proves from its own words (BU-ENG-41). Null = proved none: the template's words stand. */
   bookPowertrain?: string | null;
+  /**
+   * 8 Dec: the engine size every page of the gap is for (the book's `page_engine_cc`). A Fit book prints its manual
+   * gearbox on the 1,496 cc pages, so the new MT car copies the 1.5 car, never the first car of the run (a 1.3).
+   */
+  pageEngineCc?: number | null;
 }): { row: Record<string, unknown>; platform_id: string | null; based_on: string | null; engine_from: string | null } {
   const { missing } = args;
   const compact = (v: unknown) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -269,7 +297,14 @@ export function buildMissingVehicle(args: {
   // book's own engine with another gearbox or drive: when the book's engine is not answered and its cars have more
   // than one engine, Roam does not know which car to copy, and builds nothing.
   const engines = args.bookEngineCodes == null ? null : args.bookEngineCodes.map(compact).filter(Boolean);
-  const covered = engines && engines.length ? args.inRun.filter((c) => engines.includes(compact(c.engine_code))) : args.inRun;
+  const byEngine = engines && engines.length ? args.inRun.filter((c) => engines.includes(compact(c.engine_code))) : args.inRun;
+  // 8 Dec: the cars whose engine size is the one the gap's pages are for, when the catalogue has any.
+  const pageCc = args.pageEngineCc != null && Number.isFinite(args.pageEngineCc) && args.pageEngineCc > 0 ? args.pageEngineCc : null;
+  const sized = pageCc == null ? [] : byEngine.filter((c) => {
+    const cc = carEngineCc(c);
+    return cc != null && Math.abs(cc - pageCc) <= PAGE_CC_SLACK;
+  });
+  const covered = sized.length ? sized : byEngine;
   const oneEngine = new Set(covered.map((c) => compact(c.engine_code))).size === 1;
   const needsOwnEngine = missing.kind === "gearbox" || missing.kind === "drivetrain";
   const unsureWhich = needsOwnEngine && args.bookEngineCodes == null && !oneEngine;
