@@ -43,6 +43,9 @@ import {
 import { runCarMatchQueue, retickDrafts } from "../_fleet-server/maintenance_manual_car_match.ts";
 import { QUOTE_PAGES_PER_RUN, runQuotePass, type QuotePassResult } from "../_fleet-server/maintenance_manual_quotes.ts";
 import { FINAL_BOOKS_PER_RUN, runFinalPass, type FinalPassResult } from "../_fleet-server/maintenance_manual_final.ts";
+import { FINAL_RULE_BOOKS_PER_RUN, runFinalRulesPass, type RulePassResult } from "../_fleet-server/maintenance_manual_final_rules.ts";
+import { FINAL_CAR_BOOKS_PER_RUN, runFinalCarsPass, type CarPassResult } from "../_fleet-server/maintenance_manual_final_cars.ts";
+import { addBookVehicle, missingVehiclesOf, type MissingProposal } from "../_fleet-server/maintenance_manual_routes.ts";
 import { readPageText } from "../_fleet-server/maintenance_manual_text.ts";
 import { runUnsurePass, type UnsureResult } from "../_fleet-server/maintenance_manual_unsure.ts";
 import { type ReplaceResult, runReplacePass } from "../_fleet-server/maintenance_manual_replace.ts";
@@ -374,6 +377,67 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Plan G (8 Dec 2026): the final checker's passes over a book's service-schedule rules (G1) and the versions its
+    // set-aside values name that Dominion's catalogue lacks (G2). Same switch as Plan F; each has its own off/dry/on.
+    // Own tries: a problem here never hides the rest of the run.
+    let finalRules: RulePassResult | { error: string } | null = null;
+    if (settings.auto_approve && settings.final_rules !== "off" && store) {
+      try {
+        const left = startedAt + 130_000 - Date.now();
+        if (left >= 35_000) {
+          const ruleBooks = new Map<string, ManualBookRun>();
+          const ruleStore = store;
+          finalRules = await runFinalRulesPass(
+            {
+              supabase,
+              model: MANUAL_READ_MODEL,
+              mode: settings.final_rules,
+              readPage: (input) => gemini(input),
+              // A rule's page may never have been copied (rules were read before page copies): cut it from the book once.
+              pagePdf: async (manual, pageNo) => {
+                const copy = await cachedPagePdf(ruleStore, manual.id, pageNo);
+                if (copy) return copy;
+                return await cutPageFromBook({ store: ruleStore, run: manualBookRunOf(ruleBooks, manual.id), fileKey: manual.fileKey, pageNo });
+              },
+              checkGuards: () => manualProviderGuards("gemini"),
+              noteSpend: async (usd) => {
+                const { error } = await supabase.rpc("mm_second_read_spend_add", { p_provider: "gemini", p_usd: usd, p_pages: 1 });
+                if (error) throw error;
+              },
+              now: () => new Date(),
+            },
+            { books: FINAL_RULE_BOOKS_PER_RUN, budgetMs: Math.min(45_000, left), startedAt: Date.now() },
+          );
+          if (finalRules.books) console.log("[maintenance-manual-worker] final rules " + JSON.stringify(finalRules));
+        }
+      } catch (err) {
+        console.error("[maintenance-manual-worker] final rules pass failed", err);
+        finalRules = { error: err instanceof Error ? err.message : String(err) };
+      }
+    }
+    let finalCars: CarPassResult | { error: string } | null = null;
+    if (settings.auto_approve && settings.final_cars !== "off") {
+      try {
+        const left = startedAt + 130_000 - Date.now();
+        if (left >= 20_000) {
+          finalCars = await runFinalCarsPass(
+            {
+              supabase,
+              mode: settings.final_cars,
+              missing: (book) => missingVehiclesOf(supabase, book, { countNoCar: true }),
+              add: (book, proposal) => addBookVehicle(supabase, book, proposal as MissingProposal, null),
+              now: () => new Date(),
+            },
+            { books: FINAL_CAR_BOOKS_PER_RUN, budgetMs: Math.min(30_000, left), startedAt: Date.now() },
+          );
+          if (finalCars.books) console.log("[maintenance-manual-worker] final cars " + JSON.stringify(finalCars));
+        }
+      } catch (err) {
+        console.error("[maintenance-manual-worker] final cars pass failed", err);
+        finalCars = { error: err instanceof Error ? err.message : String(err) };
+      }
+    }
+
     // 6 Dec: values the first reader marked "unsure" are read again by the other reader, a couple of pages a minute.
     // Same figure -> no longer unsure, and the book is decided again by the rule above (next minute). Different or
     // nothing -> both answers are kept and the value waits for a person. Saved page copies only; the try is counted
@@ -410,7 +474,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    return json({ success: true, reader: settings.manual_reader, ...result, cars, replace, versions, quotes, decide, selfDecide, final, unsure });
+    return json({ success: true, reader: settings.manual_reader, ...result, cars, replace, versions, quotes, decide, selfDecide, final, finalRules, finalCars, unsure });
   } catch (err) {
     console.error("[maintenance-manual-worker] run failed", err);
     return json({ error: err instanceof Error ? err.message : String(err) }, 500);

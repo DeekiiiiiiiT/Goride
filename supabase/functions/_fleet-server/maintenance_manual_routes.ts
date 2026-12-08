@@ -656,7 +656,113 @@ async function bookCars(
   return { all, inRun: all.filter((car) => inRunIds.has(String(car.id)) && overlaps(car)) };
 }
 
-type MissingProposal = MissingVehicle & {
+/**
+ * Adds the version a book describes to Dominion's car catalogue and puts the book's values that fit it on it (the
+ * "Add" button on the book page, and Plan G2's final checker, 8 Dec 2026). `actor` is null when Roam adds it itself.
+ */
+export async function addBookVehicle(
+  supabase: SupabaseClient,
+  row: Record<string, unknown>,
+  proposal: MissingProposal,
+  actor: string | null,
+): Promise<{ carId: string; written: number; waiting: number; failures: string[]; message: string }> {
+  const id = String(row.id);
+  if (!proposal.platform_id) throw new Error("Roam could not tell which model family the vehicle belongs to.");
+  // 1. The new catalogue version, from the book.
+  // A vehicle created from a manual is verified from the start.
+  const carRow: Record<string, unknown> = { ...proposal.preview, platform_id: proposal.platform_id, added_from_manual_id: id };
+  // The car the book describes is sold in the book's market (market design §6, review 7.1).
+  const bookMarket = toMarket(row.market);
+  if (bookMarket) {
+    carRow.market = bookMarket;
+    carRow.market_source = "manual";
+    carRow.market_evidence = `Added from ${String(row.title ?? "the manual")}`;
+    carRow.market_set_by = actor;
+    carRow.market_set_at = new Date().toISOString();
+  }
+  stampCatalogProvenance(carRow, { userId: actor, source: "manual", isCreate: true });
+  carRow.updated_at = new Date().toISOString();
+  const { data: inserted, error: insertError } = await supabase.from("vehicle_catalog").insert(carRow).select("id").single();
+  if (insertError) throw insertError;
+  const carId = String((inserted as { id: string }).id);
+  invalidateCatalogExistenceCache(carId);
+  await supabase.rpc("apply_vehicle_catalog_links", { p_vehicle_id: carId });
+
+  // A new family for a missing drivetrain is covered by the book too.
+  if (!familiesOf(row).includes(proposal.platform_id)) {
+    const { data: fam } = await supabase.from("vehicle_platform").select("id, parent_id").eq("id", proposal.platform_id).maybeSingle();
+    const familyId = String((fam as { parent_id?: string | null; id?: string } | null)?.parent_id ?? proposal.platform_id);
+    if (!familiesOf(row).includes(familyId)) {
+      const extra = [...familiesOf(row).filter((f) => f !== String(row.platform_id)), familyId];
+      await supabase.from("maintenance_manual").update({ extra_platform_ids: extra }).eq("id", id);
+    }
+  }
+
+  // 2. The book's values that fit the new car go on it: the ones that named it, and the ones with no remark.
+  const newVersion = toSpecVersion({ ...proposal.preview, id: carId });
+  const cars = await bookCars(supabase, row);
+  const versions = [...cars.inRun.filter((car) => String(car.id) !== carId).map(toSpecVersion), newVersion];
+  const { data: specs, error: specError } = await supabase
+    .from("maintenance_manual_spec_row")
+    // R8-05b: the row's own page, so a value read from a `仕様：13G` page goes on the 1,317 cc car only.
+    .select("id, kind, key, value, applies_to, evidence_page, status, version_ids, verified_by, draft_note")
+    .eq("manual_id", id)
+    .in("status", ["draft", "active"]);
+  if (specError) throw specError;
+  let waiting = 0;
+  let written = 0;
+  const failures: string[] = [];
+  const bookRowLikes = ((specs ?? []) as Array<{ kind: string; key: string; value: unknown; applies_to: string | null }>).map((s) => ({
+    kind: s.kind,
+    key: s.key,
+    appliesTo: s.applies_to,
+    value: s.value,
+  }));
+  for (const s of (specs ?? []) as Array<{ id: string; kind: string; key: string; value: unknown; applies_to: string | null; evidence_page: number | null; status: string; version_ids: string[] | null; verified_by: string | null; draft_note: string | null }>) {
+    const tick = placeRow({ kind: s.kind, key: s.key, appliesTo: s.applies_to, value: s.value, evidencePage: s.evidence_page }, versions, placeBookOf(row), bookRowLikes);
+    if (!tick.ids.includes(carId)) continue;
+    const ids = [...new Set([...(s.version_ids ?? []), carId])];
+    if (s.status === "draft") {
+      // The car the value was waiting for now exists: it is placed by the page's own words, so it is sure and
+      // its "this family has no … version" note no longer applies (other notes stay — review 7.5).
+      const kept = keptNotes(s.draft_note);
+      const settle = tick.resolved ? { confidence: "likely", draft_note: kept.length ? kept.join(" ") : null } : {};
+      const { error: e } = await supabase.from("maintenance_manual_spec_row").update({ version_ids: ids, ...settle }).eq("id", s.id).eq("status", "draft");
+      if (e) failures.push(plain(e));
+      else waiting += 1;
+      continue;
+    }
+    // Approved before: the reading was already confirmed, so it is written to the new car as well.
+    const { error: back } = await supabase.from("maintenance_manual_spec_row").update({ status: "draft" }).eq("id", s.id).eq("status", "active");
+    if (back) {
+      failures.push(plain(back));
+      continue;
+    }
+    const { data: approveOut, error: approveError } = await supabase.rpc("maintenance_manual_spec_approve", {
+      p_spec_id: s.id,
+      p_version_ids: [carId],
+      p_actor: s.verified_by ?? actor,
+    });
+    // CR-06: the database skips a refused car and says why instead of failing the call.
+    const refusedCar = ((approveOut ?? []) as Array<Record<string, unknown>>).find((w) => w.refused_reason != null);
+    if (approveError || refusedCar) {
+      await supabase.from("maintenance_manual_spec_row").update({ status: "active" }).eq("id", s.id);
+      failures.push(approveError ? plain(approveError) : `that car was refused: ${String(refusedCar?.refused_reason ?? "")}`);
+      continue;
+    }
+    await supabase.from("maintenance_manual_spec_row").update({ version_ids: ids }).eq("id", s.id);
+    written += 1;
+  }
+  return {
+    carId,
+    written,
+    waiting,
+    failures,
+    message: `Added ${proposal.title} (built ${proposal.built}) to the catalogue. ${written} approved value${written === 1 ? " was" : "s were"} written to it${waiting ? ` and ${waiting} waiting value${waiting === 1 ? " is" : "s are"} ticked on it` : ""}.`,
+  };
+}
+
+export type MissingProposal = MissingVehicle & {
   title: string;
   built: string;
   preview: Record<string, unknown>;
@@ -671,13 +777,22 @@ type MissingProposal = MissingVehicle & {
  * still name its cars, so the missing cars are offered from the make's own catalogue rows — the very same car under
  * its other name (the Regius Ace's 1TR-FE is the Hiace TRH200V), never a copy of the book's other car's chassis.
  */
-export async function missingVehiclesOf(supabase: SupabaseClient, row: Record<string, unknown>): Promise<MissingProposal[]> {
+export async function missingVehiclesOf(
+  supabase: SupabaseClient,
+  row: Record<string, unknown>,
+  opts: { countNoCar?: boolean } = {},
+): Promise<MissingProposal[]> {
   if (!row.make || !row.model || row.year_from == null) return [];
-  const { data: specs, error } = await supabase
+  const { data: specRows, error } = await supabase
     .from("maintenance_manual_spec_row")
-    .select("id, key, kind, value, applies_to, status, evidence_page")
+    .select("id, key, kind, value, applies_to, status, evidence_page, set_aside_kind")
     .eq("manual_id", String(row.id));
   if (error) throw error;
+  // Plan G2 (8 Dec 2026): a value the final checker set aside as "no car in Dominion's catalogue" still names the
+  // version the book prints, so it counts when the checker asks which versions to add.
+  const specs = ((specRows ?? []) as Array<Record<string, unknown>>).map((s) =>
+    opts.countNoCar && s.status === "rejected" && s.set_aside_kind === "no_car" ? { ...s, status: "draft" } : s
+  );
   // A maintenance note's schedule rules name versions too ("Engine oil (Turbo)").
   const { data: rules, error: ruleError } = await supabase
     .from("maintenance_task_templates")
@@ -3209,96 +3324,8 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       if (!proposal) return c.json({ error: "Your catalogue already has this vehicle, or the book does not describe it." }, 409);
       if (!proposal.platform_id) return c.json({ error: "Roam could not tell which model family the vehicle belongs to." }, 409);
 
-      // 1. The new catalogue version, from the book.
-      // A vehicle created from a manual is verified from the start.
-      const carRow: Record<string, unknown> = { ...proposal.preview, platform_id: proposal.platform_id, added_from_manual_id: id };
-      // The car the book describes is sold in the book's market (market design §6, review 7.1).
-      const bookMarket = toMarket(row.market);
-      if (bookMarket) {
-        carRow.market = bookMarket;
-        carRow.market_source = "manual";
-        carRow.market_evidence = `Added from ${String(row.title ?? "the manual")}`;
-        carRow.market_set_by = catalogActorId(c);
-        carRow.market_set_at = new Date().toISOString();
-      }
-      stampCatalogProvenance(carRow, { userId: catalogActorId(c), source: "manual", isCreate: true });
-      carRow.updated_at = new Date().toISOString();
-      const { data: inserted, error: insertError } = await supabase.from("vehicle_catalog").insert(carRow).select("id").single();
-      if (insertError) throw insertError;
-      const carId = String((inserted as { id: string }).id);
-      invalidateCatalogExistenceCache(carId);
-      await supabase.rpc("apply_vehicle_catalog_links", { p_vehicle_id: carId });
-
-      // A new family for a missing drivetrain is covered by the book too.
-      if (!familiesOf(row).includes(proposal.platform_id)) {
-        const { data: fam } = await supabase.from("vehicle_platform").select("id, parent_id").eq("id", proposal.platform_id).maybeSingle();
-        const familyId = String((fam as { parent_id?: string | null; id?: string } | null)?.parent_id ?? proposal.platform_id);
-        if (!familiesOf(row).includes(familyId)) {
-          const extra = [...familiesOf(row).filter((f) => f !== String(row.platform_id)), familyId];
-          await supabase.from("maintenance_manual").update({ extra_platform_ids: extra }).eq("id", id);
-        }
-      }
-
-      // 2. The book's values that fit the new car go on it: the ones that named it, and the ones with no remark.
-      const newVersion = toSpecVersion({ ...proposal.preview, id: carId });
-      const cars = await bookCars(supabase, row);
-      const versions = [...cars.inRun.filter((car) => String(car.id) !== carId).map(toSpecVersion), newVersion];
-      const { data: specs, error: specError } = await supabase
-        .from("maintenance_manual_spec_row")
-        // R8-05b: the row's own page, so a value read from a `仕様：13G` page goes on the 1,317 cc car only.
-        .select("id, kind, key, value, applies_to, evidence_page, status, version_ids, verified_by, draft_note")
-        .eq("manual_id", id)
-        .in("status", ["draft", "active"]);
-      if (specError) throw specError;
-      let waiting = 0;
-      let written = 0;
-      const failures: string[] = [];
-      const bookRowLikes = ((specs ?? []) as Array<{ kind: string; key: string; value: unknown; applies_to: string | null }>).map((s) => ({
-        kind: s.kind,
-        key: s.key,
-        appliesTo: s.applies_to,
-        value: s.value,
-      }));
-      for (const s of (specs ?? []) as Array<{ id: string; kind: string; key: string; value: unknown; applies_to: string | null; evidence_page: number | null; status: string; version_ids: string[] | null; verified_by: string | null; draft_note: string | null }>) {
-        const tick = placeRow({ kind: s.kind, key: s.key, appliesTo: s.applies_to, value: s.value, evidencePage: s.evidence_page }, versions, placeBookOf(row), bookRowLikes);
-        if (!tick.ids.includes(carId)) continue;
-        const ids = [...new Set([...(s.version_ids ?? []), carId])];
-        if (s.status === "draft") {
-          // The car the value was waiting for now exists: it is placed by the page's own words, so it is sure and
-          // its "this family has no … version" note no longer applies (other notes stay — review 7.5).
-          const kept = keptNotes(s.draft_note);
-          const settle = tick.resolved ? { confidence: "likely", draft_note: kept.length ? kept.join(" ") : null } : {};
-          const { error: e } = await supabase.from("maintenance_manual_spec_row").update({ version_ids: ids, ...settle }).eq("id", s.id).eq("status", "draft");
-          if (e) failures.push(plain(e));
-          else waiting += 1;
-          continue;
-        }
-        // Approved before: the owner already confirmed the reading, so it is written to the new car as well.
-        const { error: back } = await supabase.from("maintenance_manual_spec_row").update({ status: "draft" }).eq("id", s.id).eq("status", "active");
-        if (back) {
-          failures.push(plain(back));
-          continue;
-        }
-        const { data: approveOut, error: approveError } = await supabase.rpc("maintenance_manual_spec_approve", {
-          p_spec_id: s.id,
-          p_version_ids: [carId],
-          p_actor: s.verified_by ?? catalogActorId(c),
-        });
-        // CR-06: the database skips a refused car and says why instead of failing the call.
-        const refusedCar = ((approveOut ?? []) as Array<Record<string, unknown>>).find((w) => w.refused_reason != null);
-        if (approveError || refusedCar) {
-          await supabase.from("maintenance_manual_spec_row").update({ status: "active" }).eq("id", s.id);
-          failures.push(approveError ? plain(approveError) : `that car was refused: ${String(refusedCar?.refused_reason ?? "")}`);
-          continue;
-        }
-        await supabase.from("maintenance_manual_spec_row").update({ version_ids: ids }).eq("id", s.id);
-        written += 1;
-      }
-      return c.json({
-        vehicle_id: carId,
-        failures,
-        message: `Added ${proposal.title} (built ${proposal.built}) to the catalogue. ${written} approved value${written === 1 ? " was" : "s were"} written to it${waiting ? ` and ${waiting} waiting value${waiting === 1 ? " is" : "s are"} ticked on it` : ""}.`,
-      });
+      const added = await addBookVehicle(supabase, row, proposal, catalogActorId(c));
+      return c.json({ vehicle_id: added.carId, failures: added.failures, message: added.message });
     } catch (err) {
       console.error("[maintenance-manuals] add-missing-vehicle failed", err);
       return c.json({ error: plain(err) }, 500);
