@@ -1696,3 +1696,9 @@ All are applied.
 > the worker has been deployed since 4 Dec 03:00 UTC (if not, give me the deploy command) and whether the 4e check file
 > passed. Then help me test new Toyota books (§4): I will upload, you check the result on live. After that, plan
 > Step 5 (missing cars) and give me the DSH prompt. Keep replies short and plain; use the exact Dominion button names.
+- Third live problem (12:29–12:36 UTC): `mm_final_rule_undo` archived share copies but left them `active`, and step 6
+  ("Moved: … another family") does the same. The overlap guard still counted those archived rules, so HiAce Van 2016
+  engine oil / oil filter copies kept going to `needs_checking`; each close archived the copy and the share step made a
+  new one every minute. Fix (migration `20261208123425`): both guard triggers skip archived rules; undo now retires its
+  copies. 5 archived-but-active rows retired, 5 leftover copies retired as duplicates, 31 stale conflicts resolved.
+  Rules waiting 105 → 78 by 12:40.
