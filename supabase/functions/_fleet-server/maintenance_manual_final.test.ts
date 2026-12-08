@@ -344,3 +344,11 @@ Deno.test("pass, on: 'a newer edition already gives' closes as newer edition; an
   await runFinalPass({ ...baseDeps, supabase: second.supabase, mode: "on" }, { budgetMs: 60_000 });
   assertEquals(second.calls.find((c) => c.name === "mm_final_close")?.args.p_kind, "other");
 });
+
+Deno.test("judge names only cars a newer edition decides for: closed as newer edition, not dropped (8 Dec live)", () => {
+  const en = "Loaded: Front wheels 230 (2.3), Rear wheels 250 (2.5)";
+  const r = row({ id: "t1", kind: "tyre", key: "rear", value: { size: "265/65R17", pressure_kpa: 250 }, printed_text: en, printed_text_en: en, version_ids: [CAR_A, CAR_B], newer_edition_car_ids: [CAR_A] });
+  const cars = [{ id: CAR_A, label: "Hilux 4WD" }, { id: CAR_B, label: "Hilux 2WD" }];
+  assertEquals(parseJudgeAnswer({ values: [{ id: "t1", action: "approve", cars: ["C1"] }] }, [r], cars as never)[0].action, "close");
+  assertEquals(parseJudgeAnswer({ values: [{ id: "t1", action: "approve", cars: ["C2"] }] }, [r], cars as never)[0], { id: "t1", action: "approve", cars: [CAR_B] });
+});
