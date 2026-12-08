@@ -384,3 +384,16 @@ Deno.test("pass, on: a fix for a value with no printed line needs two reads that
   const out3 = await runFinalPass({ ...deps, supabase: differs.supabase, mode: "on" }, { budgetMs: 120_000 });
   assertEquals([out3.fixed, out3.closed], [0, 1]);
 });
+
+Deno.test("judge fix: only changed fields must be printed; old-style sizes approve on their pressure line (8 Dec live)", () => {
+  const cars = [{ id: CAR_A, label: "Corolla" }];
+  const en = "Front wheels: 240 (2.4)*2";
+  const r = row({ id: "f1", kind: "tyre", key: "front", value: { size: "185/60R15", wheel_size: "15x6J", pressure_kpa: 230, load_speed_index: "84H" }, printed_text: en, printed_text_en: en });
+  const fix = parseJudgeAnswer({ values: [{ id: "f1", action: "fix", cars: ["C1"], value: { size: "185/60R15 84H", wheel_size: "15x6J", pressure_kpa: 240 } }] }, [r], cars as never);
+  assertEquals(fix[0], { id: "f1", action: "fix", cars: [CAR_A], value: { size: "185/60R15", wheel_size: "15x6J", pressure_kpa: 240, load_speed_index: "84H" } });
+
+  const old = row({ kind: "tyre", key: "rear", value: { size: "165R13-6PR LT", wheel_size: "13x5J", pressure_kpa: 300 }, printed_text: "300 {3.0} *3", printed_text_en: "300 {3.0} *3" });
+  assertEquals(judgeApprovePrinted(old), true);
+  assertEquals(judgeApprovePrinted({ ...old, value: { ...old.value, pressure_kpa: 280 } }), false);
+  assertEquals(judgeApprovePrinted({ ...old, printed_text_en: "155R13-8PR LT 300 {3.0}", printed_text: "155R13-8PR LT 300 {3.0}" }), false);
+});

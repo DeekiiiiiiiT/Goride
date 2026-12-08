@@ -420,9 +420,18 @@ export function judgeApprovePrinted(row: FinalRow): boolean {
   if (bookWordsSupport(row)) return true;
   if (row.kind !== "tyre") return false;
   const all = linesOf(row).join(" \n ");
-  const size = tyreSizeText(String(row.value?.size ?? ""));
+  const raw = String(row.value?.size ?? "");
+  const size = tyreSizeText(raw);
   const lineSize = tyreSizeText(all);
-  if (!size || (lineSize && lineSize !== size)) return false;
+  if (size) {
+    if (lineSize && lineSize !== size) return false;
+  } else {
+    // An old-style size ("165R13-6PR LT") the size reader does not know: the line must print it as it is, or print no
+    // size at all (the pressure line under the table's size heading).
+    if (!raw || lineSize != null) return false;
+    const printsSize = /\d{3}\s*R\s*\d{2}/i.test(plainText(all));
+    if (printsSize && !compact(all).includes(compact(raw).replace(/LT$/, ""))) return false;
+  }
   const p = row.value?.pressure_kpa;
   return p == null || tyrePressures(all).includes(numberKey(String(p)));
 }
@@ -504,7 +513,9 @@ export function parseJudgeAnswer(raw: unknown, rows: FinalRow[], cars: FinalCar[
     if (action === "fix") {
       const given = a.value && typeof a.value === "object" && !Array.isArray(a.value) ? (a.value as Record<string, unknown>) : {};
       const allowed = FIX_FIELDS[row.kind] ?? [];
-      const changes = normaliseFix(row, Object.entries(given).filter(([k]) => allowed.includes(k)));
+      // Only what the judge actually changes must be printed; a field it repeats, or leaves empty, stays as it is.
+      const changes = normaliseFix(row, Object.entries(given).filter(([k, v]) => allowed.includes(k) && v != null && v !== ""))
+        .filter(([k, v]) => sameValueKey({ [k]: v }) !== sameValueKey({ [k]: row.value?.[k] }));
       if (!changes.length) continue;
       const printed = changes.every(([k, v]) => fieldPrinted(k, v, row));
       // No printed line at all (Plan T never found the value's words on the page): the judge's reading is the only
