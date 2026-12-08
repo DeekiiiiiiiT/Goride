@@ -345,7 +345,7 @@ export function sameLineNames(row: Pick<FinalRow, "kind" | "key" | "value" | "pr
 export type JudgeAnswer =
   | { id: string; action: "approve"; cars: string[] }
   | { id: string; action: "fix"; cars: string[]; value: Record<string, unknown> }
-  | { id: string; action: "close"; kind: "no_car" | "duplicate" | "other"; reason: string };
+  | { id: string; action: "close"; kind: "no_car" | "duplicate" | "other" | "newer_edition"; reason: string };
 
 const FIX_FIELDS: Record<string, string[]> = {
   tyre: ["size", "pressure_kpa", "wheel_size", "load_speed_index"],
@@ -452,7 +452,14 @@ export function parseJudgeAnswer(raw: unknown, rows: FinalRow[], cars: FinalCar[
       out.push({ id, action: "close", kind: kind as "no_car" | "duplicate" | "other", reason });
       continue;
     }
-    if (!pickedCars.length) continue;
+    if (!pickedCars.length) {
+      // Every car the judge named is decided by a newer edition of the book (8 Dec: Hilux / HiAce tyre tables).
+      if (named.length && (action === "approve" || action === "fix")) {
+        seen.add(id);
+        out.push({ id, action: "close", kind: "newer_edition", reason: "A newer edition of this book decides for the cars this figure is printed for; kept as evidence." });
+      }
+      continue;
+    }
     if (action === "approve") {
       // An approval is the value as it stands: it must be English and printed (a Japanese value needs a fix).
       if (CJK.test(String(row.value?.value ?? ""))) continue;
@@ -798,7 +805,10 @@ export async function runFinalPass(
             if (!a) {
               if (row.final_tries >= 1) await doClose(row, "other", "The book is unclear here (2 reads).", "unclear");
               else {
-                log(row, "tried", "judge_no_answer", null, null);
+                // Keep what the judge said (if anything) so a dropped answer can be read later.
+                const said = (Array.isArray((raw as { values?: unknown[] } | null)?.values) ? (raw as { values: unknown[] }).values : [])
+                  .find((x) => x && typeof x === "object" && String((x as Record<string, unknown>).id ?? "") === row.id);
+                log(row, "tried", "judge_no_answer", said ? { judge: said as Record<string, unknown> } : null, said ? "answer dropped by the guards" : null);
                 tried.push(row.id);
               }
               continue;
