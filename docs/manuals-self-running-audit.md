@@ -81,6 +81,44 @@ ranges never overrule a book.
   HiAce/Regius Ace; front vs centre/rear room lamp 5/8 W on Noah/Voxy). Fix the writer, then reopen those values.
   The other ~108 closes read correctly (judge reasons match the page).
 
+**Plan G — built and live (8 Dec 2026, PR #55, main b0d51b610):**
+- Migrations `20261208111047_mm_final_plan_g` (G3 writer fixes, rule/car RPCs, undo functions) and
+  `20261208112005_mm_final_plan_g_wake` (worker wakes for waiting rules / books with versions to add) applied on live.
+- Worker passes: `maintenance_manual_final_rules.ts` (switch `final_rules`) and `maintenance_manual_final_cars.ts`
+  (switch `final_cars`), both default **dry**. Edge deploy green 11:43 UTC.
+- G3 data, done by hand after the migration: 13 `evidence_needed` values + 10 wide-body differential values reopened;
+  room lamps re-keyed by the book's own line ("Room lamp — center/rear" 8 W, "Room lamp — front" 5 W) on Voxy 2016/
+  2017/2019, Noah 2017/2020, Land Cruiser 70 2023/2026; 3 true copies set to `duplicate`. Result: 26 of 27 approved by
+  the Plan F checker within minutes; the Coaster 2023 "side marker" value closed (book prints clearance lamp).
+- Reader slip found and fixed: 11 bulb values (Coaster 2018, Passo 2022, HiAce Wagon 2016) carried `bulb_ref` "LED"
+  on ordinary bulbs with watts (`is_led` false; book prints 21 / 16 / 5 W). `bulb_ref` removed on the values and blanked
+  on the 40 `vehicle_bulb` rows.
+- G2 finding from the first dry runs: the old Pixis Van (2011–21) values say "Except turbo" (non-turbo). The catalogue's
+  non-turbo 5MT van has no `engine_type`, and there is no non-turbo automatic, so nothing places them and the version
+  finder proposes nothing. Honda books print no 型式, so the finder has no code to build from either.
+- Correction (same day): all 8 old Pixis Van versions ARE in the catalogue (turbo / non-turbo × 4AT / 5MT × FR / 4WD)
+  and the placer ticks "Except turbo" correctly (tested). The 30 values were closed by a stale placement note ("the
+  cars this book covers have no turbo version") written before the turbo vans were added. Reopened and queued in
+  `mm_replace_book_todo` (10 books). The rest of "no car" are real gaps: Fit 2013–20 manual, Corolla 2019+ manual,
+  Dyna/Toyoace gasoline, Fit Hybrid RS; Camry 2026 and C-HR US stay closed.
+- Rules dry run reviewed (41 decisions): approvals match the printed tables (diesel HiAce oil 20,000 km / 12 months,
+  Pixis turbo oil 5,000 km / 6 months), the judge caught a 2-year line that is power steering oil, not coolant, and
+  held a 10,000 km gearbox-oil figure for a second read. `final_rules` switched **on** ~11:47 UTC.
+- First live runs found `maintenance_manual_approve` takes only `draft` rules: 5 `needs_checking` rules "did not go
+  live" and 3 were closed as unclear. Migration `20261208115310_mm_approve_named_needs_checking` (rules named by id are
+  approved from `draft` or `needs_checking`; archived rules never) applied on live; the 5 were set back to draft.
+  `mm_final_rule_undo` tested on run db0b231b (4 approvals → draft, the checker re-approves them).
+- Second live problem (~11:55–12:05 UTC, rules paused to dry): editions of one book (HiAce 2018–2024, Hilux 2018–2023,
+  Pixis Van, Regius Ace) print the same schedule. Once one edition's rule is live, `trg_mtt_overlap_guard_before` turns
+  every other edition's copy to `needs_checking`, so approvals "did not go live", and each approval's share step made
+  a sibling-family copy (17 loop copies, archived with a note). Fix: `mm_final_rule_live_twin(rule)` (migration
+  `20261208120528`) returns the live rule the guard would clash with and whether every figure is equal; the rules
+  pass closes a same-figure copy as duplicate ("The same rule is already live from …") and gives a different-figure
+  twin one more read before closing it with the live rule's book named. One-time run 106cf34d closed 68 copies.
+- Pixis Van 2017 live "Engine oil" 10,000 km / 6 months had no remark, so turbo vans got it and the book's turbo row
+  (5,000 km / 6 months) could never go live. Renamed "Engine oil (except turbo)" (applies_to "Except turbo").
+- After the clean-up: 105 rules waiting (from 185), 0 `needs_checking`, 56 books waiting (from 64).
+
 **Where we are (6 Dec, 18:20 UTC) — Batch C LIVE, check due after 02:15 UTC 7 Dec (9:15 pm Jamaica 6 Dec):**
 - Batch C (C1–C5 + T/M, §2 "Batch C") is built, tested and LIVE. Code lives ONLY in `C:/Roam/Goride-vfix`, branch
   `fix/version-pass-no-whole-book` (last commit b19375acd). Not on main: a server deploy from main would undo it.
