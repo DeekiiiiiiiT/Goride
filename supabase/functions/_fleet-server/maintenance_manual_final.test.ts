@@ -164,7 +164,7 @@ function fakeDb(rows: Array<Record<string, unknown>>, opts: { approveRefusal?: s
     const q: Record<string, unknown> = {};
     const chain = () => q;
     Object.assign(q, {
-      select: chain, order: chain, limit: chain, lt: chain, not: chain,
+      select: chain, order: chain, limit: chain, lt: chain, not: chain, is: chain,
       eq: (k: string, v: unknown) => ((filters[k] = v), q),
       in: (k: string, v: unknown) => ((filters[k] = v), q),
       insert: (data: unknown) => {
@@ -262,4 +262,20 @@ Deno.test("pass: out of credit stops the judge with no try used", async () => {
   }, { budgetMs: 60_000 });
   assertEquals(out.stopped, "budget");
   assertEquals(out.tried, 0);
+});
+
+Deno.test("every car decided by a newer edition: skipped, never judged (8 Dec live dry run)", () => {
+  const r = row({
+    kind: "fluid",
+    key: "brake_fluid",
+    value: { value: "Toyota Genuine Brake Fluid 2500H" },
+    printed_text: "トヨタ純正ブレーキフルード 2500H",
+    printed_text_en: "Toyota Genuine Brake Fluid 2500H",
+    version_ids: [CAR_A],
+    newer_edition_car_ids: [CAR_A],
+  });
+  assertEquals(planRow(r), { action: "skip", rule: "newer_edition" });
+  // One car still open: decided for that car only.
+  const r2 = row({ ...r, version_ids: [CAR_A, CAR_B] });
+  assertEquals(planRow(r2), { action: "approve", rule: "book_words", cars: [CAR_B] });
 });

@@ -60,7 +60,7 @@ export type FinalAction =
   | { action: "fix"; rule: "one_letter"; value: Record<string, unknown>; cars: string[]; why: string }
   | { action: "close"; rule: "note"; kind: "no_car" | "duplicate" | "other"; reason: string }
   | { action: "judge"; rule: string }
-  | { action: "skip"; rule: "no_words_yet" };
+  | { action: "skip"; rule: "no_words_yet" | "newer_edition" };
 
 // ---------------------------------------------------------------------------------------------------------------
 // Reading a printed line
@@ -272,6 +272,8 @@ export function planRow(row: FinalRow): FinalAction {
   const close = closeForNote(row.draft_note);
   if (close) return { action: "close", rule: "note", ...close };
   const cars = row.version_ids.filter((id) => !row.newer_edition_car_ids.includes(id));
+  // Every car is decided by a newer edition of the book: nothing for this book to settle (Step 5c sets it aside).
+  if (row.version_ids.length && !cars.length) return { action: "skip", rule: "newer_edition" };
   const hasWords = Boolean(row.printed_text);
   if (!hasWords && row.printed_tries < 2) return { action: "skip", rule: "no_words_yet" };
   if (cars.length && hasWords && bookWordsSupport(row)) return { action: "approve", rule: "book_words", cars };
@@ -650,6 +652,8 @@ export async function runFinalPass(
         .eq("manual_id", manual.id)
         .eq("status", "draft")
         .lt("final_tries", 2)
+        // 8 Dec: a value already set aside (a newer edition decides its cars, or the same lamp twice) is not waiting.
+        .is("set_aside_kind", null)
         .order("evidence_page", { ascending: true })
         .limit(FINAL_ROWS_PER_BOOK);
       const { data, error } = await query;
