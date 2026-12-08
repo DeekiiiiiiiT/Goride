@@ -28,12 +28,18 @@ export type ManualSettingsKv = {
    * "on" approves, fixes and closes; "off" stops it. Only works while auto_approve is on.
    */
   final_check?: string | null;
+  /** Plan G1 (8 Dec 2026): the final checker's pass over a book's waiting service-schedule rules. Same words as final_check. */
+  final_rules?: string | null;
+  /** Plan G2 (8 Dec 2026): versions a book prints that Dominion's car catalogue lacks are added from the book. */
+  final_cars?: string | null;
 };
 
 export type ManualSettings = {
   manual_reader: ManualReaderName;
   auto_approve: boolean;
   final_check: FinalCheckMode;
+  final_rules: FinalCheckMode;
+  final_cars: FinalCheckMode;
 };
 
 export type FinalCheckMode = "off" | "dry" | "on";
@@ -42,6 +48,8 @@ export const DEFAULT_MANUAL_SETTINGS: ManualSettings = {
   manual_reader: "deepseek",
   auto_approve: false,
   final_check: "dry",
+  final_rules: "dry",
+  final_cars: "dry",
 };
 
 function readerName(raw: unknown): ManualReaderName {
@@ -67,6 +75,8 @@ export function mergeManualSettings(raw: ManualSettingsKv | null | undefined): M
     manual_reader: readerName(base.manual_reader),
     auto_approve: autoApprove(base.auto_approve),
     final_check: finalCheckMode(base.final_check),
+    final_rules: finalCheckMode(base.final_rules),
+    final_cars: finalCheckMode(base.final_cars),
   };
 }
 
@@ -104,7 +114,7 @@ let settingsForTests: ManualSettings | null = null;
 
 /** Tests only: make load/save answer this object instead of the kv store. `null` restores the real store. */
 export function setManualSettingsForTests(
-  value: (Omit<ManualSettings, "final_check"> & { final_check?: FinalCheckMode }) | null,
+  value: (Omit<ManualSettings, "final_check" | "final_rules" | "final_cars"> & Partial<Pick<ManualSettings, "final_check" | "final_rules" | "final_cars">>) | null,
 ): void {
-  settingsForTests = value ? { final_check: "dry", ...value } : null;
+  settingsForTests = value ? { final_check: "dry", final_rules: "dry", final_cars: "dry", ...value } : null;
 }
