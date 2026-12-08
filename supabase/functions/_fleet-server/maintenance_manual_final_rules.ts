@@ -308,6 +308,24 @@ export async function runFinalRulesPass(
       await notYet(r, "rule_no_part", null, "No part type in Roam's list fits this job yet.");
       return;
     }
+    // Plan G (8 Dec 2026): editions of one book print the same schedule. When another edition's rule for the same part,
+    // cars, years and market is already live, the database's overlap guard keeps this one from going live: a copy with
+    // the same figures closes as a duplicate; other figures wait one more read, then close naming the live rule.
+    const twins = await rpc<Array<Record<string, unknown>>>(deps.supabase, "mm_final_rule_live_twin", { p_rule_id: r.id });
+    const twin = Array.isArray(twins) && twins.length ? twins[0] : null;
+    if (twin) {
+      const from = String(twin.twin_title ?? "another edition");
+      const after = { twin_id: twin.twin_id ?? null, twin_title: from };
+      if (twin.same === true) {
+        await close(r, "duplicate", `The same rule is already live from ${from}.`, "rule_twin");
+      } else if (r.final_tries >= 1) {
+        await close(r, "other", `${from} already has this part's rule live with other figures; this page did not settle which is right.`, "rule_twin_differs");
+      } else {
+        log(r, "tried", "rule_twin_differs", after, `${from} already has this part's rule live with other figures.`);
+        tried.push(r.id);
+      }
+      return;
+    }
     if (dry) {
       log(r, "approve", why, { component_id: r.component_id }, reason, { status: "draft", confidence: r.confidence });
       result.approved += 1;

@@ -108,6 +108,16 @@ ranges never overrule a book.
   live" and 3 were closed as unclear. Migration `20261208115310_mm_approve_named_needs_checking` (rules named by id are
   approved from `draft` or `needs_checking`; archived rules never) applied on live; the 5 were set back to draft.
   `mm_final_rule_undo` tested on run db0b231b (4 approvals → draft, the checker re-approves them).
+- Second live problem (~11:55–12:05 UTC, rules paused to dry): editions of one book (HiAce 2018–2024, Hilux 2018–2023,
+  Pixis Van, Regius Ace) print the same schedule. Once one edition's rule is live, `trg_mtt_overlap_guard_before` turns
+  every other edition's copy to `needs_checking`, so approvals "did not go live", and each approval's share step made
+  a sibling-family copy (17 loop copies, archived with a note). Fix: `mm_final_rule_live_twin(rule)` (migration
+  `20261208120528`) returns the live rule the guard would clash with and whether every figure is equal; the rules
+  pass closes a same-figure copy as duplicate ("The same rule is already live from …") and gives a different-figure
+  twin one more read before closing it with the live rule's book named. One-time run 106cf34d closed 68 copies.
+- Pixis Van 2017 live "Engine oil" 10,000 km / 6 months had no remark, so turbo vans got it and the book's turbo row
+  (5,000 km / 6 months) could never go live. Renamed "Engine oil (except turbo)" (applies_to "Except turbo").
+- After the clean-up: 105 rules waiting (from 185), 0 `needs_checking`, 56 books waiting (from 64).
 
 **Where we are (6 Dec, 18:20 UTC) — Batch C LIVE, check due after 02:15 UTC 7 Dec (9:15 pm Jamaica 6 Dec):**
 - Batch C (C1–C5 + T/M, §2 "Batch C") is built, tested and LIVE. Code lives ONLY in `C:/Roam/Goride-vfix`, branch

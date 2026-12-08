@@ -32,7 +32,7 @@ Deno.test("rules: answers pass the guards — parts from Roam's list only, plaus
 
 type Call = { name: string; args: Record<string, unknown> };
 
-function fakeDb(rules: Array<Record<string, unknown>>, opts: { prevLog?: Array<Record<string, unknown>> } = {}) {
+function fakeDb(rules: Array<Record<string, unknown>>, opts: { prevLog?: Array<Record<string, unknown>>; twin?: Record<string, unknown> } = {}) {
   const calls: Call[] = [];
   const inserted: unknown[] = [];
   const query = (table: string) => {
@@ -62,6 +62,7 @@ function fakeDb(rules: Array<Record<string, unknown>>, opts: { prevLog?: Array<R
         return Promise.resolve({ data: (args.p_rule_ids as string[]).map((id) => ({ rule_id: id, became_active: true })), error: null });
       }
       if (name === "mm_final_rule_fix") return Promise.resolve({ data: {}, error: null });
+      if (name === "mm_final_rule_live_twin") return Promise.resolve({ data: opts.twin ? [opts.twin] : [], error: null });
       return Promise.resolve({ data: 1, error: null });
     },
   };
@@ -112,8 +113,22 @@ Deno.test("rules pass, dry: only the log is written", async () => {
   const db = fakeDb([{ id: "r1", manual_id: "m", task_name: "Engine oil", component_id: "p-oil", interval_km: 20000, interval_months: 12, evidence_page: 381, final_tries: 0 }]);
   const out = await runFinalRulesPass({ ...baseDeps, supabase: db.supabase, mode: "dry", readPage: () => Promise.resolve({ rules: [{ id: "R1", action: "approve" }] }) }, { budgetMs: 120_000 });
   assertEquals(out.approved, 1);
-  assertEquals(db.calls.map((c) => c.name), ["mm_final_rule_books_next"]);
+  assertEquals(db.calls.map((c) => c.name), ["mm_final_rule_books_next", "mm_final_rule_live_twin"]);
   assertEquals((db.inserted[0] as Array<{ action: string }>)[0].action, "approve");
+});
+
+Deno.test("rules pass, on: another edition already has the rule live — same figures close as a duplicate, other figures wait one read", async () => {
+  const rule = { id: "r1", manual_id: "m", task_name: "Engine oil", component_id: "p-oil", interval_km: 20000, interval_months: 12, evidence_page: 381, final_tries: 0 };
+  const deps = { ...baseDeps, mode: "on" as const, readPage: () => Promise.resolve({ rules: [{ id: "R1", action: "approve" }] }) };
+  const same = fakeDb([rule], { twin: { twin_id: "t", twin_title: "Hilux 2018", same: true } });
+  const out = await runFinalRulesPass({ ...deps, supabase: same.supabase }, { budgetMs: 120_000 });
+  assertEquals([out.approved, out.closed], [0, 1]);
+  assertEquals(same.calls.some((c) => c.name === "maintenance_manual_approve"), false);
+  assertEquals(same.calls.find((c) => c.name === "mm_final_rule_close")?.args.p_reason, "The same rule is already live from Hilux 2018.");
+  const other = fakeDb([rule], { twin: { twin_id: "t", twin_title: "Hilux 2018", same: false } });
+  const out2 = await runFinalRulesPass({ ...deps, supabase: other.supabase }, { budgetMs: 120_000 });
+  assertEquals([out2.approved, out2.closed], [0, 0]);
+  assertEquals(other.calls.some((c) => c.name === "mm_final_rule_tried"), true);
 });
 
 Deno.test("fixKey: the same figures in any order are one proposal", () => {
