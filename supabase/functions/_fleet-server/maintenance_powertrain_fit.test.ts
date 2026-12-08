@@ -725,6 +725,11 @@ function buildJobsAdminSupabase(capture?: {
       if (table === "maintenance_job_relations") {
         return { select: () => Promise.resolve({ data: [], error: null }) };
       }
+      if (table === "part_term_synonym") {
+        const done = Promise.resolve({ data: [], error: null });
+        const chain = { eq: () => done, then: done.then.bind(done) };
+        return { select: () => ({ not: () => chain }) };
+      }
       if (table === "maintenance_supply" || table === "maintenance_unit" || table === "maintenance_job_item") {
         return {
           select: () => ({
