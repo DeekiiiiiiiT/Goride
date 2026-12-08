@@ -56,6 +56,12 @@ export const JOB_ICON_KEYS = [
   "suspension",
   "lightbulb",
   "wipers",
+  // Already used by Brakes and Fluids jobs (review E5): the picker shows them so a job's icon is always selected.
+  "bolt",
+  "disc_full",
+  "straighten",
+  "oil_barrel",
+  "water_drop",
 ] as const;
 
 export type JobGroup = {
@@ -76,6 +82,14 @@ export type Job = {
   code: string;
   opCode: string | null;
   name: string;
+  /** Short name the apps show (plain_name); the full name when none was set. */
+  plainName?: string;
+  /** Shows in the quick list mechanics see first when logging. */
+  quickJobEligible?: boolean;
+  /** The apps ask the mechanic what they found. */
+  recordsFindings?: boolean;
+  /** Other names for this job ("air cleaner element"), lower-case. Shared with parts and manual matching. */
+  alsoCalled?: string[];
   description: string | null;
   iconKey: string | null;
   isPart: boolean;
@@ -161,7 +175,11 @@ export type JobsPayload = {
   supplies: Supply[];
   /** Active units, in order. */
   units: Unit[];
+  /** Look-alike job pairs (Screen 11), minus the ones marked "They're different". */
+  lookAlikes: LookAlikePair[];
 };
+
+export type LookAlikePair = { aId: string; bId: string };
 
 function headers(token: string, json = true): HeadersInit {
   const h: Record<string, string> = { Authorization: `Bearer ${token}`, apikey: publicAnonKey };
@@ -190,9 +208,10 @@ function normalizeJobsPayload(raw: JobsPayload): JobsPayload {
       ...sg,
       sections: (sg.sections ?? []).map((s) => ({ ...s, jobIds: s.jobIds ?? [] })),
     })),
-    jobs: (raw.jobs ?? []).map((j) => ({ ...j, items: j.items ?? [] })),
+    jobs: (raw.jobs ?? []).map((j) => ({ ...j, items: j.items ?? [], alsoCalled: j.alsoCalled ?? [] })),
     supplies: raw.supplies ?? [],
     units: raw.units ?? [],
+    lookAlikes: raw.lookAlikes ?? [],
   };
 }
 
@@ -208,6 +227,10 @@ export type JobInput = {
   defaultAction: JobAction;
   description: string;
   iconKey: string;
+  /** Empty = the apps use the name. */
+  plainName?: string;
+  quickJobEligible?: boolean;
+  recordsFindings?: boolean;
 };
 export const createJob = (token: string, input: JobInput) =>
   call<{ item: Job }>(token, "/admin/maintenance/jobs", { method: "POST", ...json(input) });
@@ -215,6 +238,26 @@ export const createJob = (token: string, input: JobInput) =>
 export type JobFitInput = { fitsPowertrains?: string[] | null; fitsFuels?: string[] | null; isHighVoltage?: boolean };
 export const updateJob = (token: string, id: string, input: Partial<JobInput> & JobFitInput) =>
   call<{ item: Job }>(token, `/admin/maintenance/jobs/${id}`, { method: "PATCH", ...json(input) });
+
+/** Screen 11: "They're different — don't show this pair again". */
+/** Compare "Same job — keep this one": fromId becomes another name for intoId and retires. */
+export const mergeJobInto = (token: string, fromId: string, intoId: string) =>
+  call<{ mergeId: string; moved: number; skipped: number }>(token, `/admin/maintenance/jobs/${fromId}/merge-into`, {
+    method: "POST",
+    ...json({ intoId }),
+  });
+
+export const undoJobMerge = (token: string, mergeId: string) =>
+  call<{ movedBack: number }>(token, `/admin/maintenance/jobs/merges/${mergeId}/undo`, { method: "POST", ...json({}) });
+
+export const addAlsoCalled = (token: string, jobId: string, term: string) =>
+  call<{ alsoCalled: string[] }>(token, `/admin/maintenance/jobs/${jobId}/also-called`, { method: "POST", ...json({ term }) });
+
+export const removeAlsoCalled = (token: string, jobId: string, term: string) =>
+  call<{ alsoCalled: string[] }>(token, `/admin/maintenance/jobs/${jobId}/also-called/remove`, { method: "POST", ...json({ term }) });
+
+export const dismissLookAlike = (token: string, aId: string, bId: string) =>
+  call<{ success: true }>(token, "/admin/maintenance/jobs/look-alikes/dismiss", { method: "POST", ...json({ aId, bId }) });
 
 // V5
 export const retireJob = (token: string, id: string) =>

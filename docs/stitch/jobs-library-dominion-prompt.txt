@@ -1,0 +1,220 @@
+ROAM DOMINION — JOBS FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- Paste into the SAME Stitch project as the Manuals library, so the new colourful Dominion look carries over.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then 4, … up to 12).
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE"). It is build notes for Claude.
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Jobs (the same new look as the Manuals library):
+
+Dominion is Roam's console for car data. This section holds every job a mechanic can log on a car (for example "Throttle Body Cleaning" or "Spark Plugs"). Jobs live in 14 groups (Engine, Brakes, Filters…). A group can be split into sections (Engine → "Air Intake & Induction", "Fuel System"…) so the jobs are easy to find in the mechanics' apps. A job can also list what it may need (parts and supplies) and other jobs to do at the same time. Design it as a joyful, colourful, premium self-serve space in the spirit of Apple Books, Notion and Linear: each group has its own colour world, big friendly tiles, soft glass panels, smooth gradients and glowing status colours. A first-time user must understand what to do without help. It must feel modern, bright and alive, never like an admin table or a spreadsheet. Desktop web, 1440 px wide, light mode. Each screen is one full page, tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY
+- Canvas: a soft, bright gradient background from lavender #f4f1ff (top left) to warm peach #fff4ec (bottom right), with two or three large blurred colour glows (violet #7c5cff at 12% opacity, coral #ff7a59 at 10%, aqua #22d3ee at 10%) floating behind the content.
+- Main colours: violet #6d4aff (main actions, selected states), deep ink #1a1837 (headings), soft ink #484556 (body text), white glass panels rgba(255,255,255,0.8) with a 20 px background blur and a 1 px white border at 60%.
+- Group colour worlds (icon circles, tile accents, header washes, progress bars):
+  - Engine: violet #6d4aff → purple #a855f7.
+  - Brakes: coral #f43f5e → orange #f97316.
+  - Filters: teal #14b8a6 → green #22c55e.
+  - Tires & wheels: slate blue #3b82f6 → violet #8b5cf6.
+  - Fluids: sky #0ea5e9 → indigo #6366f1.
+  - Battery & electrical: sunshine #eab308 → orange #f97316.
+  - Hybrid & electric: mint #10b981 → sky #0ea5e9.
+  - Every other group: one of these gradients, never two neighbours the same.
+- Status colours: Active = mint #10b981 on #dcfce7; Not in a section = sunshine #b45309 on #fff3d6 with a soft amber glow; Retired = slate #475569 on #f1f5f9; High-voltage = orange #c2410c on #ffedd5 with a lightning icon.
+- Type: headings in "Plus Jakarta Sans" (page title 40 px extra bold, section titles 22 px bold, card titles 17 px bold); body in "Inter" 15 px; small print 13 px. No monospace anywhere. No codes in lists.
+- Chips: fully rounded pills, 12–13 px semibold. "Part" = violet tint #ede9fe with a gear icon; "Service" = aqua tint #cffafe with a wrench icon; action chips ("Replace", "Clean", "Inspect") = slate tint #f1f5f9; "From Filters" = blue tint #dbeafe with a link icon; "May need · 2" = violet tint with a list icon.
+- Cards: 24 px rounded glass panels, generous 24–32 px padding, colourful soft shadows (0 20px 40px -12px rgba(109,74,255,0.18)).
+- Job rows: inside a card, each row is a 16 px rounded strip with the job's icon in a soft circle tinted by its group colour, the job name in 15 px semibold, its chips on one line under the name, and one secondary button "Edit" on the right. Rows lift slightly on hover.
+- Buttons: main = violet gradient #6d4aff → #8127cf, white text, 16 px rounded, 48 px tall, soft violet glow; secondary = white glass with violet text and a thin violet border; destructive = white #fff1f2 with coral #e11d48 text and a thin coral border; final destructive confirm = solid coral gradient. Every action is a visible button, never a text link. Icon-only buttons are 40 px white circles with a visible border.
+- Drawers and dialogs: white panels with 28 px rounded corners and a soft violet glow, the page behind blurred and dimmed. Drawers come in from the right, 600 px wide, with tabs at the top as rounded pills.
+- Icons: rounded, filled, two-tone (Material Symbols Rounded), often inside small gradient circles.
+- Left navigation: white glass sidebar with rounded 16 px item pills. Top: a violet gradient logo tile and "Dominion". Groups (small caps, soft ink): MASTER DATA (Overview, Vehicles — selected, violet pill with white text —, Places and Maps, Fuel, Tolls, Tax and Vendors), ENGINES (Fuel Brain, Toll Brain, Matching Brain), DISTRIBUTION (Apps, Data API, Change requests), PLATFORM (Staff and roles, Activity log, Platform Ops, Global settings), BACK OFFICE (GCT registrations, Ledger, Remittance). Top bar: a rounded glass search "Search anything…", a moon icon, and the avatar "DT · Deeki T · Owner".
+- Top of the page: a round white "←" back button on the left (no tab row on this page).
+- Sample data (use these exact values):
+  - 14 groups with active jobs and sections: Engine 51 jobs · 10 sections · 12 not in a section; Battery & electrical 30 jobs; Exhaust & emissions 22 jobs; Brakes 19 jobs; HVAC 18 jobs; Suspension & steering 17 jobs; Hybrid & electric 17 jobs; Lighting & visibility 16 jobs; Belts & hoses 11 jobs; Tires & wheels 9 jobs; Filters 4 jobs; Fluids 5 jobs; Transmission 4 jobs; Shop fees 1 job. Only Engine has sections; the others show "One list in the apps".
+  - Totals: 224 active jobs (182 parts · 42 services), 14 groups, 10 sections, 12 not in a section, 96 with no description yet, 3 look-alike pairs, 106 quick picks, 110 jobs with a May need list, 1 retired.
+  - Jobs with no description, per group: Battery & electrical 26 of 30, Engine 13 of 51, HVAC 13 of 18, Belts & hoses 10 of 11, Lighting & visibility 10 of 16, Suspension & steering 10 of 17, Brakes 8 of 19, Transmission 3 of 4, Filters 1 of 4, Tires & wheels 1 of 9, Exhaust & emissions 1 of 22, Fluids 0 of 5, Hybrid & electric 0 of 17, Shop fees 0 of 1.
+  - Look-alike pairs: "Air cleaner element" (Filters) and "Engine Air Filter" (Filters); "Engine oil" (Engine) and "Engine oil (top-up)" (Fluids); "Fluids (Washer / Coolant)" and "Washer fluid" (both Fluids).
+  - Engine sections, in order: section group "External bolt-on & induction": Air Intake & Induction (7 jobs), Fuel System (3), Ignition System (3), Accessory & Timing Drive (3), Fluids & Emissions (9), Cooling System (2). Section group "Top end (cylinder head)": Cylinder Head (6). Section group "Bottom end (engine block)": Pistons & Compression (3), Crankshaft & Rotating Assembly (4). Section group "Whole engine": Whole Engine (1).
+  - Air Intake & Induction jobs: Engine Air Filter (Part · Replace · From Filters), Throttle Body Cleaning (Service · Clean · May need · 2), Throttle Body Relearn (Service · Adjust), Intake Manifold Gasket (Part · Replace), Mass Air Flow Sensor (Part · Replace), Air Cleaner Housing (Part · Replace), Idle Air Control Valve (Part · Clean).
+  - Engine offered to: petrol, diesel and hybrid cars (fits 912 of 1,204 car models).
+
+
+DESIGN PRINCIPLES
+- Groups first, lists second: the home page shows all 14 groups at once as colourful tiles; you open one to see its jobs.
+- Every page answers "what should I do next?": jobs with no description, look-alike jobs and jobs not in a section glow amber with a button to fix them; empty sections say so with a button to fill them.
+- One main button per area. Edit is the only button on a job row; retiring lives inside the job.
+- Plain words: "Offered to: petrol, diesel and hybrid cars", never "Fits: Combustion". No codes in lists.
+- Lots of air (8 px grid), big type, touch targets at least 44 px, nothing crowded.
+
+
+SCREEN 1 — Jobs home
+Same new Roam Dominion frame described above: lavender-to-peach gradient canvas with soft colour glows, white glass sidebar with Vehicles selected, glass top bar, round white "←" back button top left. Full page, tall enough, no inner scrolling.
+- Hero glass panel with a violet-to-pink glow on the right: big title "Jobs", line "Everything a mechanic can log on a car.", buttons "+ Add job" (main) and "Manage sections" (secondary, layout icon). On the right, an illustration of colourful stacked tiles with a wrench and a small sparkle.
+- Four bright tiles in a row, each a glass tile with a gradient icon circle and a big number. The first is a plain count; the other three are "to do" tiles, each with a small secondary button:
+  - "224 active jobs" (violet wrench) "182 parts · 42 services".
+  - "96 have no description" (sunshine amber, soft amber glow) "Mechanics see nothing when they tap ⓘ" · button "Write them".
+  - "3 look-alike pairs" (coral, two overlapping squares icon) "e.g. Air cleaner element and Engine Air Filter" · button "Compare".
+  - "12 not in a section" (sky blue) "They sit at the bottom of Engine in the apps" · button "Show them".
+- A slim dismissible "How jobs work" strip: four small steps joined by arrows, each with an icon circle: "Group — Engine", "Section — Air Intake & Induction", "Job — Throttle Body Cleaning", "May need — cleaner, gasket". A secondary button "Got it" on the right.
+- Toolbar: a large rounded glass search box "Search jobs, codes…", filter pills "All 224" (selected, violet), "Parts 182", "Services 42", "No description 96" (amber dot), "Not in a section 12", "Quick picks 106", "Retired 1".
+- A grid of 14 group tiles, 3 per row (last row 2). Each tile: a large gradient icon circle in the group's colour, the group name (17 px bold), "51 jobs · 10 sections", a thin progress bar in the group colour "38 of 51 described", and chips at the bottom. Engine tile (violet): chips "Offered to: petrol, diesel, hybrid" and sky "12 not in a section"; a soft violet glow. Battery & electrical (sunshine): "30 jobs · one list in the apps", bar "4 of 30 described", amber chip "26 need a description". Exhaust & emissions 22 jobs, bar 21 of 22; Brakes (coral) 19 jobs, bar 11 of 19; HVAC 18 jobs, bar 5 of 18; Suspension & steering 17 jobs, bar 7 of 17; Hybrid & electric (mint) 17 jobs, bar full, with an orange "High-voltage" chip and a mint "All described" chip; Lighting & visibility 16 jobs, bar 6 of 16; Belts & hoses 11 jobs, bar 1 of 11; Tires & wheels 9 jobs, bar 8 of 9; Filters (teal) 4 jobs, bar 3 of 4; Fluids (sky) 5 jobs, bar full; Transmission 4 jobs, bar 1 of 4; Shop fees 1 job, bar full. Every tile is a big button with a chevron.
+
+
+SCREEN 2 — One group: Engine
+Same new Roam Dominion frame described above: gradient canvas with soft colour glows, white glass sidebar with Vehicles selected, glass top bar, round white "←" back button top left. Full page, tall enough, no inner scrolling.
+- Breadcrumb pills: "Jobs" (glass) › "Engine" (violet tint, current).
+- Header panel washed in Engine's violet → purple gradient: a large white-ringed engine icon, title "Engine" (40 px extra bold, white), line "51 jobs · 10 sections · 33 parts, 18 services", a white glass pill "Offered to: petrol, diesel and hybrid cars" with a small white button "Change". On the right: "Manage sections" (white glass button) and "+ Add job" (white button with violet text).
+- Search box "Search jobs, codes…" and pills "All 51", "Parts 33", "Services 18", "No description 13", "Not in a section 12", "Quick picks 24".
+- Section group heading "External bolt-on & induction" (22 px bold) with "6 sections" in soft ink. Below, section cards two per row. Each card: a gradient icon circle, section name (17 px bold), a one-line description in soft ink, a chip "7 jobs", a round collapse button. Card "Air Intake & Induction" ("Air coming into the engine: filter, throttle body, sensors.") is open and shows 7 job rows: Engine Air Filter (Part · Replace · From Filters · Edit), Throttle Body Cleaning (Service · Clean · May need · 2 · Edit), Throttle Body Relearn (Service · Adjust · Edit), Intake Manifold Gasket (Part · Replace · Edit), Mass Air Flow Sensor (Part · Replace · Edit), Air Cleaner Housing (Part · Replace · Edit), Idle Air Control Valve (Part · Clean · Edit). Card "Fuel System" open with 3 rows: Fuel Injector Cleaning, Fuel Pressure Test, Fuel Pump. Cards "Ignition System 3", "Accessory & Timing Drive 3", "Fluids & Emissions 9", "Cooling System 2" shown closed with their job counts.
+- Section group heading "Top end (cylinder head)" "1 section": closed card "Cylinder Head 6 jobs".
+- Section group heading "Bottom end (engine block)" "2 sections": closed cards "Pistons & Compression 3 jobs", "Crankshaft & Rotating Assembly 4 jobs".
+- Section group heading "Whole engine" "1 section": an empty-looking card "Whole Engine" with one job "Engine Rebuild".
+- A sky-blue-glow card "Not in a section yet · 12 jobs" with the line "These show at the bottom of Engine in the apps. Put each one where a mechanic would look for it." Rows: Air Cleaner Inlet, Engine Mount, Valve Cover Gasket, Oil Pan Gasket, Timing Chain Tensioner, PCV Valve — each with its chips and two buttons: "Add to a section" (secondary) and "Edit" (secondary). A soft line "6 more" with a secondary button "Show all".
+- Row chips also used on this page: a small amber chip "No description" (on Air Cleaner Housing and Engine Mount) and a small violet chip with a lightning icon "Quick pick" (on Throttle Body Cleaning, Spark Plugs and Engine Mount).
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — Search results: "throttle"
+Same new Roam Dominion frame as the earlier screens in this project: lavender-to-peach gradient canvas with soft colour glows, white glass sidebar with Vehicles selected, glass top bar, round white "←" back button top left. Full page, tall enough, no inner scrolling.
+- Hero glass panel: title "Jobs", buttons "+ Add job" (violet gradient main button) and "Manage sections" (white glass secondary).
+- Toolbar: the big rounded search box now reads "throttle" with a round "×" clear button; pill "All" selected (violet).
+- Soft line: "3 jobs match “throttle”".
+- One glass card per group. Card "Engine" (violet icon circle, "3 jobs", secondary button "Open group"): rows, each with a violet-tinted icon circle, name, chips, a soft "where it sits" line with a small folder icon, and a white "Edit" button with violet text:
+  - Throttle Body Cleaning · chips "Service", "Clean", "May need · 2" · "Engine › Air Intake & Induction".
+  - Throttle Body Relearn · chips "Service", "Adjust" · "Engine › Air Intake & Induction".
+  - Throttle Position Sensor · chips "Part", "Replace" · amber chip "Not in a section".
+- Below, two example state cards side by side (for other moments):
+  - Empty search: a friendly illustration of a magnifier over pastel tiles, "No job matches “thrott1e”", "Check the spelling, or choose another group.", secondary button "Clear search".
+  - Could not load: a soft coral cloud-off icon, "Couldn't load jobs", "Check your connection and try again.", secondary button "Try again".
+
+
+SCREEN 4 — Edit job drawer: Throttle Body Cleaning (Details tab)
+Same new Roam Dominion frame as the earlier screens in this project. Behind: the Engine group page (violet header, section cards with job rows), blurred and dimmed. A 600 px white drawer on the right with 28 px rounded left corners and a soft violet glow. Tall enough, no inner scrolling.
+- Drawer header: small soft label "Edit job"; a violet-tinted round icon (spray/clean) and the title "Throttle Body Cleaning" (26 px extra bold); chips "Engine" (violet, folder icon), "Service" (aqua), "Clean" (slate); small soft text "ENG-TBC"; round "×" close button top right.
+- Tabs as rounded pills: "Details" (selected, violet), "Fits", "Also do 1", "May need 2".
+- Details tab, fields in soft lavender rounded boxes with labels above:
+  - "Name *": "Throttle Body Cleaning". Soft hint under it: "Name it the way a mechanic says it."
+  - "Short name in the apps": "Throttle body clean". Soft hint: "Shown on phones where space is tight. Leave empty to use the name."
+  - "Description *": "Clean carbon off the throttle body so the engine idles smoothly." Soft note: "Shown when someone taps ⓘ while logging."
+  - Two side by side: "Home group" with a small lock chip "Locked" and the value "Engine" (greyed); "Default action": dropdown "Clean". Under them a soft note with a lock icon: "Apps already use this job, so its group and type can't change."
+  - "What a mechanic usually does with this job. Saved on every log line." in soft ink.
+  - "Form type" with a "Locked" chip: a two-option pill switch "Service" (selected, greyed violet) / "Part".
+  - "In the apps": two switch rows, each with an icon, a bold line and a soft line: "Quick pick when logging" (on, violet) / "Shows in the short list mechanics see first."; "Asks what was found" (off) / "For checks and inspections: the mechanic notes what they found."
+  - "Icon": a row of 18 round icon buttons (wrench, gears, oil drop, oil barrel, filter, wind, water drop, spark, belt, thermometer, gauge, tyre, rotate, brakes, suspension, bulb, wiper, battery); the wind/spray one selected with a violet ring.
+- Drawer footer: on the left a destructive button "Retire job" (archive icon); on the right a destructive outline "Cancel" and the main violet button "✓ Save job".
+
+
+SCREEN 5 — Edit job drawer, May need tab, with the "Add to May need" dialog
+Same new Roam Dominion frame as the earlier screens in this project. Behind: a 600 px white drawer on the right titled "Throttle Body Cleaning" (chips "Engine", "Service", "Clean"; tabs "Details", "Fits", "Also do 1", "May need 2" with May need selected), and the Engine page behind it, both dimmed. A centred 680 px white dialog on top with 28 px rounded corners and a violet glow. Tall enough, no inner scrolling.
+- In the drawer (visible at the edge, dimmed): title "May need", line "Parts and supplies a mechanic often needs for this job. They're suggested while logging.", a list of two rows: "Throttle body cleaner" (chips "Supply", violet "Usually", "1 can", note "Spray, don't soak the sensor."), "Intake Manifold Gasket" (chips "Part", amber "Sometimes", "1", note "Only if the old gasket tears."). Each row has a drag handle, round up/down buttons, "Edit" (secondary) and "Remove" (destructive). A wide secondary button "+ Add item" under the list.
+- Dialog: title "Add to May need" (26 px bold) and a round "×" close button. Two pill tabs "Part types" (selected) and "Supplies 57". A big rounded search box with the text "intake manifold" and a clear "×". A result list with radio-style rows, each with an icon circle, name and a soft line: "Intake Manifold Gasket" (selected, violet border, tick) "Gaskets · Engine"; "Intake Manifold" "Engine"; "Intake Manifold Runner Valve" "Engine". Below: "How often is it needed?" with a pill switch "Usually" / "Sometimes" (Sometimes selected); "Usual quantity (optional)" box with "1"; "Note (optional)" box with "Only if the old gasket tears.". Footer: destructive "Cancel" on the left, main violet button "+ Add" on the right.
+
+
+SCREEN 6 — Which cars get Engine jobs? (group drawer)
+Same new Roam Dominion frame as the earlier screens in this project. Behind: the Engine group page (violet header, section cards), blurred and dimmed. A 600 px white drawer on the right with 28 px rounded left corners. Tall enough, no inner scrolling.
+- Header: small soft label "Job group"; a violet gradient icon circle and title "Which cars get Engine jobs?" (26 px extra bold); soft line "Jobs in this group follow this unless they set their own."; round "×" close button.
+- "Powertrain": four big choice cards in a 2×2 grid, each with an icon, a bold name and a soft line: "All cars" / "Every powertrain"; "Combustion" / "Petrol, diesel, mild and full hybrids, plug-in hybrids" (selected: violet border, tick, faint violet fill); "Electric only" / "Battery electric"; "Hybrids only" / "Mild, full and plug-in hybrids". A secondary button "Custom… pick which ones".
+- "Fuel": pill chips "Petrol" (selected), "Diesel" (selected), "CNG (gas)" (selected), "Electricity", "Hydrogen".
+- A mint count card: car icon, "Fits 912 of 1,204 car models", soft "Updates as you change the choices.", secondary button "See which →".
+- Card "Jobs that set their own": soft line "These jobs don't follow the group. Change them in the job drawer."; two rows: "Spark Plugs" chip "Petrol only"; "Glow Plugs" chip "Diesel only".
+- Footer: destructive outline "Cancel", main violet "✓ Save".
+
+
+SCREEN 7 — Edit job drawer, Fits tab, with the "See which" car list
+Same new Roam Dominion frame as the earlier screens in this project. Behind: the Engine group page, dimmed; a 600 px white drawer on the right titled "Spark Plugs" (chips "Engine", "Part", "Replace"; tabs "Details", "Fits" selected, "Also do 0", "May need 1"); and a centred 560 px white dialog on top. Tall enough, no inner scrolling.
+- In the drawer: a soft blue note "Fuel follows the Engine group; powertrain is set for this job."; row "Powertrain" with a pill switch "Same as group" / "Set for this job" (selected) and choice cards "Combustion" (selected) and "Custom…"; row "Fuel" with the switch on "Same as group" and a soft grey line "Petrol, Diesel, CNG (gas) — from Engine"; a "High-voltage work" switch (off) with the soft line "Turn on for jobs on the high-voltage battery or its cables."; a count card "Fits 744 of 1,204 car models (31 not known yet)" with the button "See which →".
+- Dialog: title "744 car models get Spark Plugs", round "×" close; rounded search box "Search make or model"; a list of rows, each with a small car icon circle, bold "Toyota Corolla Axio", soft "2012 – now · Petrol"; then "Toyota Roomy" "2016 – now · Petrol", "Honda Fit" "2013 – 2020 · Petrol", "Honda Fit Hybrid" "2013 – 2020 · Hybrid", "Nissan Note" "2012 – 2020 · Petrol", "Nissan Note e-POWER" "2016 – now · Hybrid", "Mazda Demio" "2014 – now · Petrol". Footer line "Showing 7 of 744" and a secondary button "Close".
+
+
+SCREEN 8 — Manage sections: Engine
+Same new Roam Dominion frame as the earlier screens in this project: lavender-to-peach gradient canvas with soft colour glows, white glass sidebar with Vehicles selected, glass top bar, round white "←" back button top left. Full page, tall enough, no inner scrolling.
+- Breadcrumb pills: "Jobs" › "Engine" › "Sections" (current, violet tint).
+- Header row: title "Sections · Engine" (40 px extra bold), soft line "Sections decide how Engine jobs are grouped in the mechanics' apps. Drag to reorder.", a group switcher (rounded glass dropdown "Engine" with the violet engine icon) and the main button "+ Add section group".
+- Two columns. Left (two thirds): section group cards.
+  - Card "External bolt-on & induction" ("6 sections"): header buttons "Rename" (secondary), round up/down buttons, "+ Add section" (secondary), "Delete" (destructive, greyed with the tooltip "Has sections — delete them first"). Inside, section rows each with a drag handle (six dots), an icon circle, bold name, soft description, chip "7 jobs", "Edit" (secondary), round up/down buttons, "Delete" (destructive, greyed when it has jobs), and a round expand button. Rows: Air Intake & Induction (open), Fuel System, Ignition System, Accessory & Timing Drive, Fluids & Emissions, Cooling System.
+  - The open "Air Intake & Induction" row shows its 7 jobs as numbered strips (1–7) each with a drag handle, name, chips, round up/down buttons and "Remove" (destructive): Engine Air Filter ("From Filters"), Throttle Body Cleaning, Throttle Body Relearn, Intake Manifold Gasket, Mass Air Flow Sensor, Air Cleaner Housing, Idle Air Control Valve. Under them the secondary button "+ Add jobs to section", with its picker open as a white floating card: search box "Find a job…", soft line "3 selected", checkbox rows "Air Cleaner Inlet" (ticked) "Engine", "PCV Valve" (ticked) "Engine", "Engine Mount" (ticked) "Engine", "Fuel Pressure Test" (greyed, unticked) "Engine · in Fuel System"; footer destructive "Cancel" and main "✓ Add 3 jobs".
+  - Closed cards "Top end (cylinder head) · 1 section", "Bottom end (engine block) · 2 sections", "Whole engine · 1 section".
+- Right (one third): a sticky glass panel "How mechanics see Engine" with a phone outline. Inside the phone: the heading "Engine", then the section group names in small caps and under each its sections as rounded rows with icons and job counts ("Air Intake & Induction 7", "Fuel System 3"…), and at the bottom a soft row "Other engine jobs 12". Soft line under the phone: "Updates as you change things on the left."
+
+
+SCREEN 9 — Add a job to a section
+Same new Roam Dominion frame as the earlier screens in this project. Behind: the Engine group page with its amber "Not in a section yet · 12 jobs" card, blurred and dimmed. A centred 560 px white dialog with 28 px rounded corners and a violet glow. Tall enough, no inner scrolling.
+- Title "Add Air Cleaner Inlet to a section" (24 px bold), soft line "Pick where a mechanic would look for it. A job sits in one Engine section only.", round "×" close.
+- Radio list grouped by section group, small-caps headings in soft ink:
+  - "External bolt-on & induction": "Air Intake & Induction · 7 jobs" (selected: violet border, filled radio, faint violet fill), "Fuel System · 3 jobs", "Ignition System · 3 jobs", "Accessory & Timing Drive · 3 jobs", "Fluids & Emissions · 9 jobs", "Cooling System · 2 jobs".
+  - "Top end (cylinder head)": "Cylinder Head · 6 jobs".
+  - "Bottom end (engine block)": "Pistons & Compression · 3 jobs", "Crankshaft & Rotating Assembly · 4 jobs".
+  - "Whole engine": "Whole Engine · 1 job".
+  Each row has the section's icon in a violet-tinted circle.
+- Footer: destructive "Cancel", main violet "✓ Add to section".
+
+
+SCREEN 10 — Retire a job
+Same new Roam Dominion frame as the earlier screens in this project. Behind: a dimmed 600 px drawer titled "Idle Air Control Valve" over the Engine page. A centred 480 px white dialog with 28 px rounded corners and a soft coral glow. Tall enough, no inner scrolling.
+- A coral gradient warning circle, title "Retire Idle Air Control Valve?" (24 px bold).
+- A soft lavender panel with four rows, each with an icon and two lines:
+  - eye-off: "Hidden from logging in the apps" / "No one can pick it when logging."
+  - scissors: "Removed from 1 section" / "It's taken out of Air Intake & Induction."
+  - link-off: "Removed from 0 'also do' links" / "It's taken out of 0 links, both ways."
+  - history: "Old service logs keep it" / "Past service logs still show it."
+- Footer: secondary "Keep it", solid coral gradient "Retire job" (archive icon).
+
+
+SCREEN 11 — Compare look-alike jobs
+Same new Roam Dominion frame as the earlier screens in this project. Behind: the Jobs home (hero, four tiles, colourful group tiles), blurred and dimmed. A centred 880 px white dialog with 28 px rounded corners and a soft coral glow. Tall enough, no inner scrolling.
+- Title "These two look alike" (26 px bold), soft line "If they are the same job, retire one so mechanics don't log it twice. Old service logs keep both.", a small pill "Pair 1 of 3" with round "‹" and "›" buttons, round "×" close.
+- Two side-by-side glass cards with a coral "≈" badge between them:
+  - Left card: teal filter icon circle, "Air cleaner element"; rows with soft labels and bold values: Group "Filters"; Type "Part · Replace"; Description (amber chip "None yet"); Short name in the apps "Air cleaner element"; Icon "wrench"; In a section "No"; May need "1 item"; Used in the apps "Yes". Destructive button at the bottom "Retire Air cleaner element".
+  - Right card: teal filter icon circle, "Engine Air Filter"; Group "Filters"; Type "Part · Replace"; Description "Replace the filter that cleans the air going into the engine."; Short name in the apps "Engine Air Filter"; Icon "filter"; In a section "Engine › Air Intake & Induction"; May need "2 items"; Used in the apps "Yes". Destructive button at the bottom "Retire Engine Air Filter".
+- Footer: a secondary button "They're different — don't show this pair again" on the left and the secondary button "Next pair ›" on the right.
+
+SCREEN 12 — Edit job drawer, Also do tab
+Same new Roam Dominion frame as the earlier screens in this project. Behind: the Engine group page (violet header, section cards), blurred and dimmed. A 600 px white drawer on the right with 28 px rounded left corners and a soft violet glow. Tall enough, no inner scrolling.
+- Drawer header: small soft label "Edit job", title "Cylinder Head Gasket" (26 px extra bold), chips "Engine" (violet), "Part" (violet tint), "Replace" (slate), small soft text "ENG-HG", round "×" close.
+- Tabs as rounded pills: "Details", "Fits", "Also do 2" (selected, violet), "May need 1".
+- Title "Also do" and line "Other jobs a mechanic should do at the same time."
+- Two rows, each a white rounded strip with a violet-tinted icon circle, bold job name, a soft note and a destructive button "Remove": "Timing Belt" · "Engine" / "The head is already off."; "Coolant Flush" · "Fluids" / "Coolant is drained anyway."
+- An open add card: a rounded dropdown "Choose a job…" showing "Valve Cover Gasket · Engine" selected and one greyed option "Head Bolts · Engine — Already in May need"; a rounded box "Why do them together? e.g. The head is already off." with the text "Same gasket set."; buttons destructive "Cancel" and secondary "+ Add".
+- Line "Other jobs that suggest this one:" with white chip-buttons "Engine Rebuild" and "Compression Test".
+- Drawer footer: destructive "Retire job" on the left; destructive outline "Cancel" and main violet "✓ Save job" on the right.
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+ADDITIONAL UI COMPONENTS
+- Jobs look file (new, scoped to the Jobs section): reuse the Manuals library tokens in manuals/library/libraryUi.tsx (canvas, glass, buttons, chips, IconBlob, Breadcrumb). Do not restyle jobs/jobsUi.tsx or jobs/serviceItemsUi.tsx — Supplies, Review list and History still use them.
+- Group colour: stable pick from the group code (named groups above get their listed gradient).
+- GroupTile, GroupHeader, SectionCard, JobRow, NotInSectionCard, StatTile, HowJobsWorkStrip (dismissed flag in localStorage), FilterPills, SearchResultCard, PhonePreview (pure render of buildGroupViews for the group), AddToSectionDialog.
+
+INTERACTIONS
+- Data: one fetchJobs; every change reloads it (as today). Filters: kind (all/part/service) + unsectioned + status, from jobsModel (kind + groupStats already built and tested).
+- Back arrow: Manage sections → group page → Jobs home → Part schedules (registerBack, like ManualsTab).
+- Add to a section: setSectionJobs(sectionId, [...jobIds, jobId]); sections holding the job in the same group are not offered.
+- Drag reorder: same routes as the arrows (reorderSectionGroups, reorderSections, setSectionJobs, reorderMayNeed).
+- Retire moves from the row to the drawer footer (RetireJobDialog unchanged in behaviour).
+- Retired view has no screen of its own (1 retired job today): the Retired pill shows the same rows with a "Restore" button and one amber strip "Restoring a job doesn't put it back in sections or 'also do' links. Add them again after you restore it."
+- Server round needed (fleet-ops, maintenance_jobs_admin_routes.ts): PATCH must stop copying name into plain_name; accept plainName (empty = use name), quickJobEligible, recordsFindings; jobs payload returns plainName, quickJobEligible, recordsFindings; dismissed look-alike pairs stored in a small table; look-alike pairs worked out in the database (pg_trgm similarity, tuned so the 3 real pairs show and pairs like Front/Rear Stabilizer Link do not), never in the browser.
+- Keep e2e hooks: placeholder "Search jobs, codes…", rows are <li> with a button named exactly "Edit", may-need-pill-<code>, "May need items" list, "Add to May need" dialog, "Move <item> up".
+
+Spec screens / Area
+| Screen | Area |
+|---|---|
+| 1 | Jobs home (JobsTab) |
+| 2 | Group page (JobsTab) |
+| 3 | Search results + empty + error (JobsTab) |
+| 4 | Job drawer Details + footer Retire (JobDrawer) |
+| 5 | May need tab + Add to May need (MayNeedSection, AddMayNeedDialog) |
+| 6 | Group fits drawer (GroupFitsDrawer) |
+| 7 | Fits tab + See which (FitsSection) |
+| 8 | Manage sections + picker + phone preview (ManageSections) |
+| 9 | Add to a section (new dialog) |
+| 10 | Retire job (RetireJobDialog) |
+| 11 | Compare look-alikes (new dialog) |
+| 12 | Also do tab (JobDrawer) |

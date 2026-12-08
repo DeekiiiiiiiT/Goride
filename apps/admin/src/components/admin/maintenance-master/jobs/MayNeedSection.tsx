@@ -136,12 +136,12 @@ export function MayNeedSection({ token, data, job, canWrite, onViewAlsoDo, onCha
   return (
     <div className="space-y-3" data-testid="may-need-section">
       <div className="flex items-center gap-2">
-        <span className={`${T.headlineMd} text-[#161b27]`}>May need</span>
-        <span className={`rounded-full bg-[#dae2fd] px-2.5 py-0.5 ${T.labelSm} font-semibold text-[#5c647a]`}>
+        <span className={`${T.headlineMd} text-[#1a1837]`}>May need</span>
+        <span className={`rounded-full bg-[#e5deff] px-2.5 py-0.5 ${T.labelSm} font-semibold text-[#484556]`}>
           {items.length} item{items.length === 1 ? "" : "s"}
         </span>
       </div>
-      <p className={`${T.bodySm} leading-relaxed text-[#565e74]`}>
+      <p className={`${T.bodySm} leading-relaxed text-[#484556]`}>
         Parts and supplies used up doing this job. Suggested while logging, never ticked automatically. Separate work goes in
         Also do.
       </p>
@@ -175,16 +175,16 @@ export function MayNeedSection({ token, data, job, canWrite, onViewAlsoDo, onCha
       ) : null}
 
       {!job ? (
-        <div className="rounded-xl border border-dashed border-[#c3c6d7] bg-[#f1f3ff]/60 px-4 py-3">
-          <p className={`${T.bodySm} text-[#565e74]`}>Save the job first, then add items.</p>
+        <div className="rounded-xl border border-dashed border-[#c9c4d9] bg-[#f6f2ff]/60 px-4 py-3">
+          <p className={`${T.bodySm} text-[#484556]`}>Save the job first, then add items.</p>
         </div>
       ) : (
         <>
           {items.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#c3c6d7] bg-[#f1f3ff]/60 px-4 py-5 text-center">
-              <span className="material-symbols-outlined text-[24px] text-[#737686]">inventory_2</span>
-              <p className={`${T.labelMd} mt-1 text-[#161b27]`}>No items yet</p>
-              <p className={`${T.bodySm} text-[#565e74]`}>
+            <div className="rounded-xl border border-dashed border-[#c9c4d9] bg-[#f6f2ff]/60 px-4 py-5 text-center">
+              <span className="material-symbols-outlined text-[24px] text-[#797588]">inventory_2</span>
+              <p className={`${T.labelMd} mt-1 text-[#1a1837]`}>No items yet</p>
+              <p className={`${T.bodySm} text-[#484556]`}>
                 Add the parts, consumables, and shop supplies this routine job typically consumes or may require under inspection.
               </p>
             </div>
@@ -210,7 +210,7 @@ export function MayNeedSection({ token, data, job, canWrite, onViewAlsoDo, onCha
                       retired
                         ? "flex flex-col gap-2.5 rounded-xl bg-[#ffffff]/60 p-3.5 opacity-60 transition-opacity hover:opacity-90"
                         : `flex flex-col gap-2.5 rounded-xl bg-[#ffffff] p-3.5 shadow-sm transition-shadow hover:shadow-md ${
-                            dragId === it.linkId ? "ring-2 ring-[#0153dc]/40" : ""
+                            dragId === it.linkId ? "ring-2 ring-[#6d4aff]/40" : ""
                           }`
                     }
                   >
@@ -219,8 +219,8 @@ export function MayNeedSection({ token, data, job, canWrite, onViewAlsoDo, onCha
                         <div
                           className={
                             retired
-                              ? "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e4e8f8] text-[#737686]"
-                              : "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#dae2fd]/70 text-[#003ea9]"
+                              ? "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e9e5ff] text-[#797588]"
+                              : "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e5deff]/70 text-[#5427e6]"
                           }
                         >
                           <span className="material-symbols-outlined text-[22px]">{retired ? "archive" : iconFor(it)}</span>
@@ -228,18 +228,18 @@ export function MayNeedSection({ token, data, job, canWrite, onViewAlsoDo, onCha
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <span
-                              className={`truncate ${T.labelMd} font-semibold ${retired ? "text-[#565e74] line-through" : "text-[#161b27]"}`}
+                              className={`truncate ${T.labelMd} font-semibold ${retired ? "text-[#484556] line-through" : "text-[#1a1837]"}`}
                             >
                               {it.name}
                             </span>
                             <KindPill kind={it.kind} retired={retired} />
                             <NeedPill need={it.need} retired={retired} />
                             {qty && !retired ? (
-                              <span className={`rounded-full bg-[#f1f3ff] px-2 py-0.5 ${T.labelSm} text-[#565e74]`}>{qty}</span>
+                              <span className={`rounded-full bg-[#f6f2ff] px-2 py-0.5 ${T.labelSm} text-[#484556]`}>{qty}</span>
                             ) : null}
                             {retired ? (
                               <span
-                                className={`flex items-center gap-1 rounded-full bg-[#dee2f3] px-2.5 py-0.5 ${T.labelSm} font-semibold text-[#434655]`}
+                                className={`flex items-center gap-1 rounded-full bg-[#e9e5ff] px-2.5 py-0.5 ${T.labelSm} font-semibold text-[#484556]`}
                               >
                                 <span className="material-symbols-outlined text-[14px]">archive</span>
                                 Retired · hidden while logging
@@ -247,7 +247,7 @@ export function MayNeedSection({ token, data, job, canWrite, onViewAlsoDo, onCha
                             ) : null}
                           </div>
                           {it.note ? (
-                            <p className={`${T.bodySm} mt-1 ${retired ? "text-[#737686]" : "text-[#565e74]"}`}>{it.note}</p>
+                            <p className={`${T.bodySm} mt-1 ${retired ? "text-[#797588]" : "text-[#484556]"}`}>{it.note}</p>
                           ) : null}
                         </div>
                       </div>
@@ -265,14 +265,14 @@ export function MayNeedSection({ token, data, job, canWrite, onViewAlsoDo, onCha
                           <RedSoftButton disabled={busy} aria-label={`Remove ${it.name}`} onClick={() => setRemoving(it)}>
                             Remove
                           </RedSoftButton>
-                          <div className="flex items-center rounded-lg bg-[#f1f3ff] p-0.5">
+                          <div className="flex items-center rounded-lg bg-[#f6f2ff] p-0.5">
                             <button
                               type="button"
                               ref={(el) => moveButtons.current.set(`${it.linkId}:-1`, el)}
                               aria-label={`Move ${it.name} up`}
                               disabled={busy || firstActive}
                               onClick={() => move(it, -1)}
-                              className="flex h-6 w-6 items-center justify-center rounded text-[#565e74] transition-colors hover:bg-[#e9edfe] hover:text-[#161b27] disabled:cursor-not-allowed disabled:text-[#737686]/40"
+                              className="flex h-6 w-6 items-center justify-center rounded text-[#484556] transition-colors hover:bg-[#f0ebff] hover:text-[#1a1837] disabled:cursor-not-allowed disabled:text-[#797588]/40"
                             >
                               <span className="material-symbols-outlined text-[16px]">arrow_upward</span>
                             </button>
@@ -282,7 +282,7 @@ export function MayNeedSection({ token, data, job, canWrite, onViewAlsoDo, onCha
                               aria-label={`Move ${it.name} down`}
                               disabled={busy || lastActive}
                               onClick={() => move(it, 1)}
-                              className="flex h-6 w-6 items-center justify-center rounded text-[#565e74] transition-colors hover:bg-[#e9edfe] hover:text-[#161b27] disabled:cursor-not-allowed disabled:text-[#737686]/40"
+                              className="flex h-6 w-6 items-center justify-center rounded text-[#484556] transition-colors hover:bg-[#f0ebff] hover:text-[#1a1837] disabled:cursor-not-allowed disabled:text-[#797588]/40"
                             >
                               <span className="material-symbols-outlined text-[16px]">arrow_downward</span>
                             </button>
@@ -316,9 +316,9 @@ export function MayNeedSection({ token, data, job, canWrite, onViewAlsoDo, onCha
               type="button"
               onClick={() => setAdding(true)}
               disabled={busy}
-              className={`flex w-full items-center justify-center gap-2 rounded-xl bg-[#ffffff] py-2.5 ${T.labelMd} font-semibold text-[#161b27] shadow-sm transition-colors hover:bg-[#f1f3ff] disabled:opacity-40`}
+              className={`flex w-full items-center justify-center gap-2 rounded-xl bg-[#ffffff] py-2.5 ${T.labelMd} font-semibold text-[#1a1837] shadow-sm transition-colors hover:bg-[#f6f2ff] disabled:opacity-40`}
             >
-              <span className="material-symbols-outlined text-[18px] text-[#003ea9]">add_circle</span>
+              <span className="material-symbols-outlined text-[18px] text-[#5427e6]">add_circle</span>
               <span>Add item</span>
             </button>
           ) : null}
@@ -327,10 +327,10 @@ export function MayNeedSection({ token, data, job, canWrite, onViewAlsoDo, onCha
 
       {removing ? (
         <Modal labelledBy="mm-may-need-remove-title" onClose={() => setRemoving(null)}>
-          <h3 id="mm-may-need-remove-title" className={`${T.headlineMd} text-[#161b27]`}>
+          <h3 id="mm-may-need-remove-title" className={`${T.headlineMd} text-[#1a1837]`}>
             Remove {removing.name}?
           </h3>
-          <p className={`${T.bodySm} mt-2 text-[#565e74]`}>
+          <p className={`${T.bodySm} mt-2 text-[#484556]`}>
             It stops being suggested for {job?.name}. Services already logged keep it.
           </p>
           <div className="mt-5 flex justify-end gap-2">
@@ -387,25 +387,25 @@ function EditLinkForm({
   const [note, setNote] = useState(item.note ?? "");
   const parsed = parseQtyHint(qty);
   const unit = item.kind === "supply" ? (qty.trim() === "1" ? item.unitLabelOne : item.unitLabelMany) : null;
-  const field = `h-10 w-full rounded-lg border border-[#c3c6d7] bg-[#ffffff] px-3.5 ${T.bodySm} text-[#161b27] outline-none focus:border-[#0153dc] focus:ring-2 focus:ring-[#0153dc]/20`;
+  const field = `h-10 w-full rounded-lg border border-[#c9c4d9] bg-[#ffffff] px-3.5 ${T.bodySm} text-[#1a1837] outline-none focus:border-[#6d4aff] focus:ring-2 focus:ring-[#6d4aff]/20`;
   return (
-    <div className="space-y-3 border-t border-[#dee2f3]/60 pt-3">
+    <div className="space-y-3 border-t border-[#e9e5ff]/60 pt-3">
       <div className="flex flex-col space-y-2">
-        <span className={`${T.labelMd} text-[#161b27]`}>How often is it needed?</span>
+        <span className={`${T.labelMd} text-[#1a1837]`}>How often is it needed?</span>
         <NeedSwitch value={need} onChange={setNeed} disabled={busy} />
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
         <label className="flex flex-col space-y-1.5 sm:col-span-1">
-          <span className={`${T.labelMd} text-[#161b27]`}>Usual quantity (optional)</span>
+          <span className={`${T.labelMd} text-[#1a1837]`}>Usual quantity (optional)</span>
           <span className="relative">
             <input className={`${field} ${unit ? "pr-14" : ""}`} inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} />
             {unit ? (
-              <span className={`absolute right-3 top-1/2 -translate-y-1/2 rounded bg-[#e9edfe] px-2 py-0.5 ${T.labelSm} text-[#565e74]`}>{unit}</span>
+              <span className={`absolute right-3 top-1/2 -translate-y-1/2 rounded bg-[#f0ebff] px-2 py-0.5 ${T.labelSm} text-[#484556]`}>{unit}</span>
             ) : null}
           </span>
         </label>
         <label className="flex flex-col space-y-1.5 sm:col-span-3">
-          <span className={`${T.labelMd} text-[#161b27]`}>Note (optional)</span>
+          <span className={`${T.labelMd} text-[#1a1837]`}>Note (optional)</span>
           <input className={field} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
       </div>

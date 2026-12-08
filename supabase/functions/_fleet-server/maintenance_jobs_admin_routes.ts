@@ -5,7 +5,10 @@ import type { Context } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { assertPlatformStaffResponse, requireAuth } from "./rbac_middleware.ts";
 import { assertCatalogWriteResponse } from "./catalog_access.ts";
+import { lookAlikePairs, pairKey } from "./maintenance_jobs_lookalike.ts";
 import {
+  mergeRefusal,
+  otherNameTerm,
   allocateUniqueCode,
   allocateUniqueGlobalCode,
   allocateUniqueOpCode,
@@ -17,6 +20,7 @@ import {
   relationRefusal,
   renumberSortOrders,
   usedJobPatchRefusal,
+  plainNameForPatch,
   mapCategoryToJob,
   opCodePrefixForSystem,
   parseJobIds,
@@ -327,7 +331,46 @@ async function buildJobsPayload(supabase: SupabaseClient) {
     labelMany: String(u.label_many),
   }));
 
-  return { groups, sectionGroups, jobs, supplies, units };
+  // Screen 11: look-alike pairs among active jobs, minus the ones marked "They're different".
+  // The dismissed table may not exist yet (SQL pasted by the owner): then nothing is dismissed.
+  const dismissed = new Set<string>();
+  const { data: dismissedRows, error: dismissedErr } = await supabase
+    .from("maintenance_job_lookalike_dismissed")
+    .select("job_a, job_b");
+  if (!dismissedErr) {
+    for (const d of dismissedRows || []) dismissed.add(pairKey(String(d.job_a), String(d.job_b)));
+  }
+  const lookAlikes = lookAlikePairs(
+    jobs.filter((j) => j.status === "active").map((j) => ({ id: j.id, name: j.name, groupId: j.homeGroupId })),
+    dismissed,
+  );
+
+  // "Also called": other names for each job (part_term_synonym, shared with parts and manual matching).
+  const alsoCalled = await alsoCalledByJob(supabase);
+  const jobsOut = jobs.map((j) => ({ ...j, alsoCalled: alsoCalled.get(j.id) ?? [] }));
+
+  return { groups, sectionGroups, jobs: jobsOut, supplies, units, lookAlikes };
+}
+
+/** Other names per job, A to Z. Read errors mean no names shown, never a broken page. */
+async function alsoCalledByJob(supabase: SupabaseClient, jobId?: string): Promise<Map<string, string[]>> {
+  let q = supabase.from("part_term_synonym").select("term, maintenance_component_id").not("maintenance_component_id", "is", null);
+  if (jobId) q = q.eq("maintenance_component_id", jobId);
+  const { data, error } = await q;
+  const out = new Map<string, string[]>();
+  if (error) return out;
+  for (const r of data || []) {
+    const id = String((r as { maintenance_component_id: string }).maintenance_component_id);
+    const list = out.get(id) || [];
+    list.push(String((r as { term: string }).term));
+    out.set(id, list);
+  }
+  for (const list of out.values()) list.sort((a, b) => a.localeCompare(b));
+  return out;
+}
+
+async function namesFor(supabase: SupabaseClient, jobId: string): Promise<string[]> {
+  return (await alsoCalledByJob(supabase, jobId)).get(jobId) ?? [];
 }
 
 async function loadJobItem(supabase: SupabaseClient, id: string) {
@@ -370,9 +413,11 @@ async function loadJobItem(supabase: SupabaseClient, id: string) {
     .select("fits_powertrains, fits_fuels")
     .eq("id", String(row.parent_id ?? ""))
     .maybeSingle();
+  const names = await alsoCalledByJob(supabase, String(row.id));
   return {
     ...mapCategoryToJob(row as JobRow, usedIds, byId, outByFrom, inByTo),
     ...jobPowertrainApiFields(row as unknown as Record<string, unknown>, parentRow as Record<string, unknown> | null),
+    alsoCalled: names.get(String(row.id)) ?? [],
   };
 }
 
@@ -534,6 +579,130 @@ export function registerMaintenanceJobsAdminRoutes(route: RouteApp, supabase: Su
     }
   });
 
+  /** Compare "Same job — keep this one": the other job becomes another name for this one, its links move over, it retires. */
+  route.post("/admin/maintenance/jobs/:id/merge-into", requireAuth(), async (c: Context) => {
+    const denied = assertCatalogWriteResponse(c);
+    if (denied) return denied;
+    const fromId = c.req.param("id");
+    try {
+      const body = (await c.req.json()) as Record<string, unknown>;
+      const intoId = String(body.intoId ?? "").trim();
+      if (!isUuid(fromId) || !isUuid(intoId) || fromId === intoId) return c.json({ error: "Pick two different jobs." }, 400);
+      const { data, error } = await supabase.rpc("maintenance_job_merge", { p_from: fromId, p_into: intoId });
+      if (error) {
+        const msg = String(error.message ?? "");
+        const plain = mergeRefusal(msg);
+        if (plain) return c.json({ error: plain }, msg.includes("Job not found") ? 404 : 409);
+        throw error;
+      }
+      const out = (data ?? {}) as Record<string, unknown>;
+      return c.json({ mergeId: String(out.mergeId ?? ""), moved: Number(out.moved ?? 0), skipped: Number(out.skipped ?? 0) });
+    } catch (e: unknown) {
+      return c.json({ error: errMsg(e) }, 500);
+    }
+  });
+
+  route.post("/admin/maintenance/jobs/merges/:mergeId/undo", requireAuth(), async (c: Context) => {
+    const denied = assertCatalogWriteResponse(c);
+    if (denied) return denied;
+    const mergeId = c.req.param("mergeId");
+    if (!isUuid(mergeId)) return c.json({ error: "Invalid merge id." }, 400);
+    try {
+      const { data, error } = await supabase.rpc("maintenance_job_merge_undo", { p_merge: mergeId });
+      if (error) {
+        const msg = String(error.message ?? "");
+        if (msg.includes("Merge not found")) return c.json({ error: "That merge was not found." }, 404);
+        if (msg.includes("already undone")) return c.json({ error: "This merge was already undone." }, 409);
+        throw error;
+      }
+      return c.json({ movedBack: Number((data as Record<string, unknown> | null)?.movedBack ?? 0) });
+    } catch (e: unknown) {
+      return c.json({ error: errMsg(e) }, 500);
+    }
+  });
+
+  /** "Also called": add another name for a job. One name belongs to one job. */
+  route.post("/admin/maintenance/jobs/:id/also-called", requireAuth(), async (c: Context) => {
+    const denied = assertCatalogWriteResponse(c);
+    if (denied) return denied;
+    const id = c.req.param("id");
+    if (!isUuid(id)) return c.json({ error: "Invalid job id." }, 400);
+    try {
+      const body = (await c.req.json()) as Record<string, unknown>;
+      const term = otherNameTerm(body.term);
+      if (!term) return c.json({ error: "Type the other name." }, 400);
+      const { data: job, error: jobErr } = await supabase
+        .from("maintenance_service_categories").select("id, name").eq("id", id).eq("kind", "component").maybeSingle();
+      if (jobErr) throw jobErr;
+      if (!job) return c.json({ error: "Job was not found." }, 404);
+      if (term === otherNameTerm(job.name)) return c.json({ error: "That is already the job's name." }, 409);
+      const { data: taken, error: takenErr } = await supabase
+        .from("part_term_synonym").select("maintenance_component_id").eq("term", term).maybeSingle();
+      if (takenErr) throw takenErr;
+      if (taken) {
+        if (String(taken.maintenance_component_id ?? "") === id) return c.json({ alsoCalled: await namesFor(supabase, id) });
+        const { data: other } = await supabase
+          .from("maintenance_service_categories").select("name").eq("id", String(taken.maintenance_component_id ?? "")).maybeSingle();
+        return c.json({ error: other?.name ? `Already another name for ${other.name}.` : "That name is already in use." }, 409);
+      }
+      const { error } = await supabase.from("part_term_synonym").insert({
+        term,
+        maintenance_component_id: id,
+        canonical: String(job.name),
+        added_by: "owner",
+        added_at: new Date().toISOString(),
+        reason: "Added in Jobs",
+      });
+      if (error) throw error;
+      return c.json({ alsoCalled: await namesFor(supabase, id) });
+    } catch (e: unknown) {
+      return c.json({ error: errMsg(e) }, 500);
+    }
+  });
+
+  route.post("/admin/maintenance/jobs/:id/also-called/remove", requireAuth(), async (c: Context) => {
+    const denied = assertCatalogWriteResponse(c);
+    if (denied) return denied;
+    const id = c.req.param("id");
+    if (!isUuid(id)) return c.json({ error: "Invalid job id." }, 400);
+    try {
+      const body = (await c.req.json()) as Record<string, unknown>;
+      const term = otherNameTerm(body.term);
+      if (!term) return c.json({ error: "Which name?" }, 400);
+      const { error } = await supabase.from("part_term_synonym").delete().eq("term", term).eq("maintenance_component_id", id);
+      if (error) throw error;
+      return c.json({ alsoCalled: await namesFor(supabase, id) });
+    } catch (e: unknown) {
+      return c.json({ error: errMsg(e) }, 500);
+    }
+  });
+
+  /** Screen 11 "They're different — don't show this pair again". */
+  route.post("/admin/maintenance/jobs/look-alikes/dismiss", requireAuth(), async (c: Context) => {
+    const denied = assertCatalogWriteResponse(c);
+    if (denied) return denied;
+    try {
+      const body = (await c.req.json()) as Record<string, unknown>;
+      const aId = String(body.aId ?? "").trim();
+      const bId = String(body.bId ?? "").trim();
+      if (!isUuid(aId) || !isUuid(bId) || aId === bId) return c.json({ error: "Two different jobs are needed." }, 400);
+      const [jobA, jobB] = aId < bId ? [aId, bId] : [bId, aId];
+      const { count, error: findErr } = await supabase
+        .from("maintenance_service_categories")
+        .select("id", { count: "exact", head: true })
+        .in("id", [jobA, jobB]);
+      if (findErr) throw findErr;
+      if ((count ?? 0) < 2) return c.json({ error: "One of these jobs no longer exists." }, 404);
+      const { error } = await supabase
+        .from("maintenance_job_lookalike_dismissed")
+        .upsert({ job_a: jobA, job_b: jobB }, { onConflict: "job_a,job_b", ignoreDuplicates: true });
+      if (error) throw error;
+      return c.json({ success: true });
+    } catch (e: unknown) {
+      return c.json({ error: errMsg(e) }, 500);
+    }
+  });
+
   route.post("/admin/maintenance/jobs", requireAuth(), async (c: Context) => {
     const denied = assertCatalogWriteResponse(c);
     if (denied) return denied;
@@ -545,6 +714,7 @@ export function registerMaintenanceJobsAdminRoutes(route: RouteApp, supabase: Su
       const defaultAction = String(body.defaultAction ?? (isPart ? "replace" : "other")).trim();
       const description = String(body.description ?? "").trim();
       const iconKey = String(body.iconKey ?? (isPart ? "gears" : "wrench")).trim();
+      const plainName = String(body.plainName ?? "").trim() || name;
       if (!name) return c.json({ error: "Name is required." }, 400);
       if (!isUuid(homeGroupId)) return c.json({ error: "Home group is required." }, 400);
       if (!description) return c.json({ error: "Description is required." }, 400);
@@ -578,11 +748,12 @@ export function registerMaintenanceJobsAdminRoutes(route: RouteApp, supabase: Su
       const row = {
         code,
         name: name.slice(0, 200),
-        plain_name: name.slice(0, 200),
+        plain_name: plainName.slice(0, 200),
         description: description.slice(0, 2000),
         icon_key: iconKey.slice(0, 40),
         field_schema: fieldSchemaForJob(isPart),
-        quick_job_eligible: true,
+        quick_job_eligible: body.quickJobEligible !== false,
+        records_findings: body.recordsFindings === true,
         sort_order: 0,
         parent_id: homeGroupId,
         kind: "component",
@@ -626,12 +797,27 @@ export function registerMaintenanceJobsAdminRoutes(route: RouteApp, supabase: Su
       if (patchRefusal) return c.json({ error: patchRefusal }, 409);
 
       const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (body.name !== undefined || body.plainName !== undefined) {
+        const { data: curRow, error: curErr } = await supabase
+          .from("maintenance_service_categories")
+          .select("name, plain_name")
+          .eq("id", id)
+          .maybeSingle();
+        if (curErr) throw curErr;
+        if (!curRow) return c.json({ error: "Job not found." }, 404);
+        const plain = plainNameForPatch(body, {
+          name: String(curRow.name ?? ""),
+          plainName: curRow.plain_name != null ? String(curRow.plain_name) : null,
+        });
+        if (plain !== undefined) patch.plain_name = plain;
+      }
       if (body.name !== undefined) {
         const name = String(body.name).trim();
         if (!name) return c.json({ error: "Name is required." }, 400);
         patch.name = name.slice(0, 200);
-        patch.plain_name = patch.name;
       }
+      if (body.quickJobEligible !== undefined) patch.quick_job_eligible = body.quickJobEligible === true;
+      if (body.recordsFindings !== undefined) patch.records_findings = body.recordsFindings === true;
       if (body.description !== undefined) {
         const description = String(body.description).trim();
         if (!description) return c.json({ error: "Description is required." }, 400);

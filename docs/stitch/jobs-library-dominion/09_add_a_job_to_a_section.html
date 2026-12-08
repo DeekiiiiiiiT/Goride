@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=1440, initial-scale=1.0" name="viewport"/>
+<title>Roam Dominion — Add Air Cleaner Inlet to a section</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#e3dfff",
+            "primary-fixed-dim": "#c9bfff",
+            "secondary-container": "#fd7958",
+            "on-secondary-fixed": "#3c0700",
+            "surface-variant": "#e3dfff",
+            "on-primary": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-tertiary-container": "#d6f7ff",
+            "tertiary-fixed-dim": "#2fd9f4",
+            "surface-container-low": "#f6f2ff",
+            "outline": "#797588",
+            "inverse-on-surface": "#f3eeff",
+            "surface-bright": "#fcf8ff",
+            "surface-container-high": "#e9e5ff",
+            "on-tertiary-fixed-variant": "#004e5a",
+            "tertiary-fixed": "#a2eeff",
+            "outline-variant": "#c9c4d9",
+            "error": "#ba1a1a",
+            "on-error-container": "#93000a",
+            "primary-fixed": "#e5deff",
+            "secondary": "#a7391e",
+            "inverse-primary": "#c9bfff",
+            "inverse-surface": "#2f2d4d",
+            "surface-container-lowest": "#ffffff",
+            "secondary-fixed-dim": "#ffb4a2",
+            "on-tertiary": "#ffffff",
+            "tertiary": "#005e6c",
+            "on-primary-fixed": "#1b0063",
+            "on-error": "#ffffff",
+            "surface-container": "#f0ebff",
+            "on-primary-container": "#f4eeff",
+            "on-primary-fixed-variant": "#4500d8",
+            "tertiary-container": "#00798a",
+            "on-surface": "#1a1837",
+            "secondary-fixed": "#ffdad2",
+            "on-secondary-fixed-variant": "#862208",
+            "on-background": "#1a1837",
+            "surface-dim": "#dad6ff",
+            "surface-tint": "#5d36ef",
+            "on-surface-variant": "#484556",
+            "surface": "#fcf8ff",
+            "on-secondary-container": "#6e1500",
+            "primary": "#5427e6",
+            "primary-container": "#6d4aff",
+            "on-tertiary-fixed": "#001f25",
+            "background": "#fcf8ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "margin": "2rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"]
+          },
+          "fontSize": {
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md": ["15px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #fcf8ff 0%, #f0ebff 45%, #ffefe8 100%);
+      color: #1a1837;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="min-h-screen w-full overflow-x-hidden relative flex items-center justify-center py-12 px-8">
+<!-- Background: Blurred & Dimmed Engine Group Page -->
+<div aria-hidden="true" class="fixed inset-0 pointer-events-none select-none overflow-hidden">
+<div class="w-[1440px] mx-auto h-full flex blur-[6px] opacity-60 scale-[1.01]">
+<!-- Simulated SideNavBar -->
+<aside class="flex flex-col w-64 px-4 py-6 bg-surface-container-lowest/80 backdrop-blur-xl shadow-lg shadow-primary/10 shrink-0">
+<div class="flex items-center gap-3 px-3 mb-6">
+<div class="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-container to-primary flex items-center justify-center text-on-primary shadow-md shadow-primary/20">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+</div>
+<div>
+<div class="font-headline-md text-headline-md text-on-surface leading-tight">Dominion</div>
+<div class="font-label-sm text-label-sm text-outline tracking-wider">MASTER DATA</div>
+</div>
+</div>
+<div class="space-y-1.5 px-2">
+<div class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md">
+<span class="material-symbols-outlined text-[18px]">dashboard</span>
+<span>Overview</span>
+</div>
+<div class="flex items-center gap-3 px-3 py-2 rounded-xl bg-primary-fixed/60 text-primary font-bold font-label-md text-label-md">
+<span class="material-symbols-outlined text-[18px]">directions_car</span>
+<span>Vehicles</span>
+</div>
+<div class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md">
+<span class="material-symbols-outlined text-[18px]">map</span>
+<span>Places and Maps</span>
+</div>
+<div class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md">
+<span class="material-symbols-outlined text-[18px]">local_gas_station</span>
+<span>Fuel</span>
+</div>
+<div class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md">
+<span class="material-symbols-outlined text-[18px]">toll</span>
+<span>Tolls</span>
+</div>
+</div>
+</aside>
+<!-- Simulated Engine Group Main Canvas -->
+<div class="flex-1 flex flex-col">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center w-full px-8 py-4 bg-surface-container-lowest/80 backdrop-blur-xl shadow-lg shadow-primary/10">
+<div class="w-80 h-10 rounded-xl bg-surface-container-low px-4 flex items-center gap-2 text-outline font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[18px]">search</span>
+<span>Search Engine parts, jobs...</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-on-surface-variant">dark_mode</span>
+<div class="px-3 py-1.5 rounded-full bg-surface-container-low font-label-md text-label-md text-on-surface">DT · Deeki T · Owner</div>
+</div>
+</header>
+<!-- Engine Group Content -->
+<main class="p-8 space-y-6">
+<div class="flex items-center justify-between">
+<div>
+<div class="font-label-sm text-label-sm text-primary uppercase tracking-wider mb-1">VEHICLE MASTER · POWERTRAIN</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Engine</h1>
+</div>
+<div class="h-12 px-6 rounded-2xl bg-gradient-to-r from-primary-container to-primary text-on-primary font-label-lg text-label-lg flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>New Engine Job</span>
+</div>
+</div>
+<!-- Amber "Not in a section yet · 12 jobs" Card -->
+<div class="rounded-3xl bg-secondary-fixed/70 border border-secondary-container/40 p-6 shadow-lg shadow-secondary/10">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-secondary-container/25 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">inbox</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-secondary-fixed">Not in a section yet · 12 jobs</div>
+<div class="font-body-sm text-body-sm text-on-secondary-fixed-variant">Assign these uncategorized Engine jobs to a section</div>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-secondary-container/20 text-on-secondary-container font-label-sm text-label-sm">Needs triage</span>
+</div>
+<div class="grid grid-cols-3 gap-4">
+<div class="rounded-2xl bg-surface-container-lowest/90 p-4 flex items-center justify-between">
+<span class="font-label-lg text-label-lg text-on-surface">Air Cleaner Inlet</span>
+<span class="px-2.5 py-1 rounded-full bg-primary-fixed text-primary-container font-label-sm text-label-sm">Part</span>
+</div>
+<div class="rounded-2xl bg-surface-container-lowest/90 p-4 flex items-center justify-between">
+<span class="font-label-lg text-label-lg text-on-surface">Oil Cooler Gasket</span>
+<span class="px-2.5 py-1 rounded-full bg-primary-fixed text-primary-container font-label-sm text-label-sm">Part</span>
+</div>
+<div class="rounded-2xl bg-surface-container-lowest/90 p-4 flex items-center justify-between">
+<span class="font-label-lg text-label-lg text-on-surface">Valve Lash Check</span>
+<span class="px-2.5 py-1 rounded-full bg-tertiary-fixed text-tertiary font-label-sm text-label-sm">Service</span>
+</div>
+</div>
+</div>
+<!-- Background Section Cards -->
+<div class="grid grid-cols-3 gap-6">
+<div class="h-44 rounded-3xl bg-surface-container-lowest/80 p-6 shadow-lg shadow-primary/10"></div>
+<div class="h-44 rounded-3xl bg-surface-container-lowest/80 p-6 shadow-lg shadow-primary/10"></div>
+<div class="h-44 rounded-3xl bg-surface-container-lowest/80 p-6 shadow-lg shadow-primary/10"></div>
+</div>
+</main>
+</div>
+</div>
+</div>
+<!-- Modal Backdrop -->
+<div aria-hidden="true" class="fixed inset-0 bg-on-surface/30 backdrop-blur-sm"></div>
+<!-- Foreground: Centred 560px White Dialog -->
+<div aria-labelledby="dialog-title" aria-modal="true" class="relative z-10 w-[560px] bg-surface-container-lowest rounded-[28px] shadow-[0_24px_60px_-12px_rgba(109,74,255,0.28)] border border-surface-container-lowest/80 p-7" role="dialog">
+<!-- Dialog Header -->
+<div class="flex items-start justify-between gap-4 mb-6">
+<div>
+<h2 class="font-headline-md text-[24px] leading-[32px] font-bold tracking-[-0.015em] text-on-surface" id="dialog-title">
+          Add Air Cleaner Inlet to a section
+        </h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1.5">
+          Pick where a mechanic would look for it. A job sits in one Engine section only.
+        </p>
+</div>
+<button aria-label="Close dialog" class="w-9 h-9 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors shrink-0" type="button">
+<span class="text-[20px] leading-none font-medium">×</span>
+</button>
+</div>
+<!-- Radio List Grouped by Section Group -->
+<form class="space-y-5" id="section-form">
+<!-- Group 1: EXTERNAL BOLT-ON & INDUCTION -->
+<div>
+<div class="font-label-sm text-label-sm text-outline uppercase tracking-[0.06em] mb-2 px-1">
+          EXTERNAL BOLT-ON &amp; INDUCTION
+        </div>
+<div class="space-y-2">
+<!-- Selected Row -->
+<label class="section-row flex items-center justify-between px-3.5 py-2.5 rounded-2xl border-[1.5px] border-primary-container bg-primary-fixed/30 cursor-pointer transition-all" data-selected="true">
+<input checked="" class="sr-only" name="engine_section" type="radio" value="air-intake"/>
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[19px]">air</span>
+</div>
+<div class="flex items-center gap-1.5 font-body-md text-body-md">
+<span class="font-semibold text-on-surface">Air Intake &amp; Induction</span>
+<span class="text-on-surface-variant">· 7 jobs</span>
+</div>
+</div>
+<div class="radio-circle w-5 h-5 rounded-full border-2 border-primary-container bg-primary-container flex items-center justify-center shrink-0">
+<div class="w-2 h-2 rounded-full bg-on-primary"></div>
+</div>
+</label>
+<label class="section-row flex items-center justify-between px-3.5 py-2.5 rounded-2xl border border-outline-variant/50 bg-surface-container-lowest hover:bg-surface-container-low/60 cursor-pointer transition-all">
+<input class="sr-only" name="engine_section" type="radio" value="fuel-system"/>
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[19px]">local_gas_station</span>
+</div>
+<div class="flex items-center gap-1.5 font-body-md text-body-md">
+<span class="font-medium text-on-surface">Fuel System</span>
+<span class="text-on-surface-variant">· 3 jobs</span>
+</div>
+</div>
+<div class="radio-circle w-5 h-5 rounded-full border-2 border-outline-variant bg-transparent flex items-center justify-center shrink-0"></div>
+</label>
+<label class="section-row flex items-center justify-between px-3.5 py-2.5 rounded-2xl border border-outline-variant/50 bg-surface-container-lowest hover:bg-surface-container-low/60 cursor-pointer transition-all">
+<input class="sr-only" name="engine_section" type="radio" value="ignition-system"/>
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[19px]">bolt</span>
+</div>
+<div class="flex items-center gap-1.5 font-body-md text-body-md">
+<span class="font-medium text-on-surface">Ignition System</span>
+<span class="text-on-surface-variant">· 3 jobs</span>
+</div>
+</div>
+<div class="radio-circle w-5 h-5 rounded-full border-2 border-outline-variant bg-transparent flex items-center justify-center shrink-0"></div>
+</label>
+<label class="section-row flex items-center justify-between px-3.5 py-2.5 rounded-2xl border border-outline-variant/50 bg-surface-container-lowest hover:bg-surface-container-low/60 cursor-pointer transition-all">
+<input class="sr-only" name="engine_section" type="radio" value="accessory-timing"/>
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[19px]">settings</span>
+</div>
+<div class="flex items-center gap-1.5 font-body-md text-body-md">
+<span class="font-medium text-on-surface">Accessory &amp; Timing Drive</span>
+<span class="text-on-surface-variant">· 3 jobs</span>
+</div>
+</div>
+<div class="radio-circle w-5 h-5 rounded-full border-2 border-outline-variant bg-transparent flex items-center justify-center shrink-0"></div>
+</label>
+<label class="section-row flex items-center justify-between px-3.5 py-2.5 rounded-2xl border border-outline-variant/50 bg-surface-container-lowest hover:bg-surface-container-low/60 cursor-pointer transition-all">
+<input class="sr-only" name="engine_section" type="radio" value="fluids-emissions"/>
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[19px]">water_drop</span>
+</div>
+<div class="flex items-center gap-1.5 font-body-md text-body-md">
+<span class="font-medium text-on-surface">Fluids &amp; Emissions</span>
+<span class="text-on-surface-variant">· 9 jobs</span>
+</div>
+</div>
+<div class="radio-circle w-5 h-5 rounded-full border-2 border-outline-variant bg-transparent flex items-center justify-center shrink-0"></div>
+</label>
+<label class="section-row flex items-center justify-between px-3.5 py-2.5 rounded-2xl border border-outline-variant/50 bg-surface-container-lowest hover:bg-surface-container-low/60 cursor-pointer transition-all">
+<input class="sr-only" name="engine_section" type="radio" value="cooling-system"/>
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[19px]">ac_unit</span>
+</div>
+<div class="flex items-center gap-1.5 font-body-md text-body-md">
+<span class="font-medium text-on-surface">Cooling System</span>
+<span class="text-on-surface-variant">· 2 jobs</span>
+</div>
+</div>
+<div class="radio-circle w-5 h-5 rounded-full border-2 border-outline-variant bg-transparent flex items-center justify-center shrink-0"></div>
+</label>
+</div>
+</div>
+<!-- Group 2: TOP END (CYLINDER HEAD) -->
+<div>
+<div class="font-label-sm text-label-sm text-outline uppercase tracking-[0.06em] mb-2 px-1">
+          TOP END (CYLINDER HEAD)
+        </div>
+<div class="space-y-2">
+<label class="section-row flex items-center justify-between px-3.5 py-2.5 rounded-2xl border border-outline-variant/50 bg-surface-container-lowest hover:bg-surface-container-low/60 cursor-pointer transition-all">
+<input class="sr-only" name="engine_section" type="radio" value="cylinder-head"/>
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[19px]">layers</span>
+</div>
+<div class="flex items-center gap-1.5 font-body-md text-body-md">
+<span class="font-medium text-on-surface">Cylinder Head</span>
+<span class="text-on-surface-variant">· 6 jobs</span>
+</div>
+</div>
+<div class="radio-circle w-5 h-5 rounded-full border-2 border-outline-variant bg-transparent flex items-center justify-center shrink-0"></div>
+</label>
+</div>
+</div>
+<!-- Group 3: BOTTOM END (ENGINE BLOCK) -->
+<div>
+<div class="font-label-sm text-label-sm text-outline uppercase tracking-[0.06em] mb-2 px-1">
+          BOTTOM END (ENGINE BLOCK)
+        </div>
+<div class="space-y-2">
+<label class="section-row flex items-center justify-between px-3.5 py-2.5 rounded-2xl border border-outline-variant/50 bg-surface-container-lowest hover:bg-surface-container-low/60 cursor-pointer transition-all">
+<input class="sr-only" name="engine_section" type="radio" value="pistons-compression"/>
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[19px]">compress</span>
+</div>
+<div class="flex items-center gap-1.5 font-body-md text-body-md">
+<span class="font-medium text-on-surface">Pistons &amp; Compression</span>
+<span class="text-on-surface-variant">· 3 jobs</span>
+</div>
+</div>
+<div class="radio-circle w-5 h-5 rounded-full border-2 border-outline-variant bg-transparent flex items-center justify-center shrink-0"></div>
+</label>
+<label class="section-row flex items-center justify-between px-3.5 py-2.5 rounded-2xl border border-outline-variant/50 bg-surface-container-lowest hover:bg-surface-container-low/60 cursor-pointer transition-all">
+<input class="sr-only" name="engine_section" type="radio" value="crankshaft-rotating"/>
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[19px]">sync</span>
+</div>
+<div class="flex items-center gap-1.5 font-body-md text-body-md">
+<span class="font-medium text-on-surface">Crankshaft &amp; Rotating Assembly</span>
+<span class="text-on-surface-variant">· 4 jobs</span>
+</div>
+</div>
+<div class="radio-circle w-5 h-5 rounded-full border-2 border-outline-variant bg-transparent flex items-center justify-center shrink-0"></div>
+</label>
+</div>
+</div>
+<!-- Group 4: WHOLE ENGINE -->
+<div>
+<div class="font-label-sm text-label-sm text-outline uppercase tracking-[0.06em] mb-2 px-1">
+          WHOLE ENGINE
+        </div>
+<div class="space-y-2">
+<label class="section-row flex items-center justify-between px-3.5 py-2.5 rounded-2xl border border-outline-variant/50 bg-surface-container-lowest hover:bg-surface-container-low/60 cursor-pointer transition-all">
+<input class="sr-only" name="engine_section" type="radio" value="whole-engine"/>
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[19px]">engineering</span>
+</div>
+<div class="flex items-center gap-1.5 font-body-md text-body-md">
+<span class="font-medium text-on-surface">Whole Engine</span>
+<span class="text-on-surface-variant">· 1 job</span>
+</div>
+</div>
+<div class="radio-circle w-5 h-5 rounded-full border-2 border-outline-variant bg-transparent flex items-center justify-center shrink-0"></div>
+</label>
+</div>
+</div>
+<!-- Footer -->
+<div class="flex items-center justify-between pt-3">
+<button class="h-12 px-5 rounded-2xl border border-error/40 text-error hover:bg-error-container/30 font-label-lg text-label-lg transition-colors active:scale-95" type="button">
+          Cancel
+        </button>
+<button class="h-12 px-6 rounded-2xl bg-gradient-to-r from-primary-container to-primary text-on-primary font-label-lg text-label-lg shadow-lg shadow-primary/30 hover:shadow-primary/40 transition-all active:scale-95 flex items-center gap-2" type="submit">
+<span>✓</span>
+<span>Add to section</span>
+</button>
+</div>
+</form>
+</div>
+<script>
+    const rows = document.querySelectorAll('.section-row');
+    rows.forEach((row) => {
+      row.addEventListener('click', () => {
+        rows.forEach((r) => {
+          r.classList.remove('border-[1.5px]', 'border-primary-container', 'bg-primary-fixed/30');
+          r.classList.add('border', 'border-outline-variant/50', 'bg-surface-container-lowest');
+          const circle = r.querySelector('.radio-circle');
+          circle.classList.remove('border-primary-container', 'bg-primary-container');
+          circle.classList.add('border-outline-variant', 'bg-transparent');
+          circle.innerHTML = '';
+        });
+
+        row.classList.remove('border', 'border-outline-variant/50', 'bg-surface-container-lowest');
+        row.classList.add('border-[1.5px]', 'border-primary-container', 'bg-primary-fixed/30');
+        const activeCircle = row.querySelector('.radio-circle');
+        activeCircle.classList.remove('border-outline-variant', 'bg-transparent');
+        activeCircle.classList.add('border-primary-container', 'bg-primary-container');
+        activeCircle.innerHTML = '<div class="w-2 h-2 rounded-full bg-on-primary"></div>';
+      });
+    });
+  </script>
+</body></html>

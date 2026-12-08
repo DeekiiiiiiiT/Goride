@@ -1,9 +1,9 @@
-/** DM4 — Retire job dialog. Look: S43d (dialog only). Content: plan Layer 3 (Keep / Drop / Add for S43d). */
+/** Retire job dialog. Look: docs/stitch/jobs-library-dominion screen 10. Content kept: the four lines, Keep it / Retire job. */
 import { useState } from "react";
 import { toast } from "sonner";
 import { retireJob, type Job, type JobsPayload } from "./jobsApi";
 import { sectionsOfJob } from "./jobsModel";
-import { DangerSolidButton, Modal, OutlineButton } from "./jobsUi";
+import { BTN_GLASS, GlassDialog, HEAD, LIcon, SOFT } from "./jobsLook";
 
 export function RetireJobDialog({
   token,
@@ -51,40 +51,46 @@ export function RetireJobDialog({
   ];
 
   return (
-    <Modal labelledBy="mm-retire-job-title" onClose={() => !busy && onClose()} width="max-w-[480px]">
-      <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary-container text-secondary">
-          <span className="material-symbols-outlined">warning</span>
-        </div>
-        <div>
-          <h2 id="mm-retire-job-title" className="text-lg font-semibold text-on-surface">
-            Retire {job.name}?
-          </h2>
-          <p className="font-code text-[11px] text-on-surface-variant">
-            {job.code}
-            {job.opCode ? ` · ${job.opCode}` : ""}
-          </p>
-        </div>
+    <GlassDialog labelledBy="mm-retire-job-title" onClose={onClose} busy={busy} width={600}>
+      <div className="flex flex-col items-center text-center">
+        <span
+          className="flex h-[72px] w-[72px] items-center justify-center rounded-full text-[#ffffff] shadow-[0_12px_28px_-6px_rgba(249,115,22,0.55)]"
+          style={{ background: "linear-gradient(135deg,#f97316 0%,#c2410c 100%)" }}
+        >
+          <span className="material-symbols-outlined" style={{ fontSize: 34 }}>inventory_2</span>
+        </span>
+        <h2 id="mm-retire-job-title" className={`${HEAD} mt-5 text-[28px] font-extrabold leading-9 tracking-[-0.02em]`}>
+          Retire {job.name}?
+        </h2>
       </div>
-      <ul className="mt-4 space-y-3 rounded-xl bg-[#f4f3fa] p-4">
+      <ul className="mt-6 space-y-5 rounded-[24px] bg-[#f6f2ff] p-6">
         {lines.map((l) => (
-          <li key={l.title} className="flex items-start gap-3">
-            <span className="material-symbols-outlined text-[18px] text-on-surface-variant">{l.icon}</span>
+          <li key={l.title} className="flex items-start gap-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#ffffff] text-[#5427e6] shadow-sm">
+              <LIcon name={l.icon} className="text-[22px]" />
+            </span>
             <span>
-              <span className="block text-sm font-medium text-on-surface">{l.title}</span>
-              <span className="block text-xs text-on-surface-variant">{l.text}</span>
+              <span className="block text-[17px] font-semibold">{l.title}</span>
+              <span className={`block text-[15px] ${SOFT}`}>{l.text}</span>
             </span>
           </li>
         ))}
       </ul>
-      <div className="mt-5 flex justify-end gap-2">
-        <OutlineButton onClick={onClose} disabled={busy}>
+      <div className="mt-8 flex items-center justify-between gap-3">
+        <button type="button" className={BTN_GLASS} onClick={onClose} disabled={busy}>
           Keep it
-        </OutlineButton>
-        <DangerSolidButton icon="inventory_2" disabled={busy} onClick={() => void confirm()}>
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void confirm()}
+          className="inline-flex min-h-[48px] items-center gap-2 rounded-[16px] px-6 text-[16px] font-semibold text-[#ffffff] shadow-[0_12px_28px_-6px_rgba(249,115,22,0.5)] transition hover:brightness-105 disabled:opacity-50"
+          style={{ background: "linear-gradient(90deg,#fb7c55 0%,#c2410c 100%)" }}
+        >
+          <LIcon name="archive" className="text-[20px]" />
           {busy ? "Retiring…" : "Retire job"}
-        </DangerSolidButton>
+        </button>
       </div>
-    </Modal>
+    </GlassDialog>
   );
 }

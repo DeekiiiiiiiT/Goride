@@ -411,7 +411,7 @@ export function MaintenanceMasterPage() {
           type="button"
           className="sticky top-4 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#ffffff] text-[#434655] shadow-sm hover:bg-[#e4e8f8]"
           onClick={() => {
-            if (tab === "manuals" && !detailCategory && manualsStepUp.current?.()) return;
+            if ((tab === "manuals" || tab === "jobs") && !detailCategory && manualsStepUp.current?.()) return;
             setTab("schedules");
           }}
           aria-label="Back"
@@ -442,7 +442,12 @@ export function MaintenanceMasterPage() {
 
 
       {!detailCategory && tab === "jobs" ? (
-        <JobsTab token={token} canWrite={canWrite && !analystReadOnly} onCountsChanged={() => void loadJobCounts()} />
+        <JobsTab
+          token={token}
+          canWrite={canWrite && !analystReadOnly}
+          onCountsChanged={() => void loadJobCounts()}
+          registerBack={registerManualsBack}
+        />
       ) : null}
 
       {!detailCategory && tab === "supplies" ? (

@@ -125,6 +125,7 @@ describe("supplies", () => {
     ],
     supplies: [supply("x", "active"), supply("y", "retired"), supply("z", "active")],
     units: [],
+    lookAlikes: [],
   } as JobsPayload;
 
   it("jobsUsingSupply lists jobs by name", () => {

@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Dominion — Edit Job: Cylinder Head Gasket</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-container": "#d6f7ff",
+            "surface": "#fcf8ff",
+            "surface-container-high": "#e9e5ff",
+            "on-tertiary-fixed": "#001f25",
+            "on-surface": "#1a1837",
+            "tertiary-fixed-dim": "#2fd9f4",
+            "on-secondary-fixed-variant": "#862208",
+            "background": "#fcf8ff",
+            "tertiary-container": "#00798a",
+            "tertiary": "#005e6c",
+            "error": "#ba1a1a",
+            "tertiary-fixed": "#a2eeff",
+            "surface-container": "#f0ebff",
+            "on-surface-variant": "#484556",
+            "primary": "#5427e6",
+            "secondary-fixed": "#ffdad2",
+            "on-secondary-fixed": "#3c0700",
+            "inverse-surface": "#2f2d4d",
+            "on-secondary-container": "#6e1500",
+            "error-container": "#ffdad6",
+            "primary-container": "#6d4aff",
+            "surface-dim": "#dad6ff",
+            "secondary": "#a7391e",
+            "on-primary-fixed-variant": "#4500d8",
+            "surface-container-highest": "#e3dfff",
+            "outline": "#797588",
+            "on-primary-container": "#f4eeff",
+            "surface-tint": "#5d36ef",
+            "on-error-container": "#93000a",
+            "secondary-fixed-dim": "#ffb4a2",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-fixed-variant": "#004e5a",
+            "outline-variant": "#c9c4d9",
+            "on-tertiary": "#ffffff",
+            "surface-variant": "#e3dfff",
+            "primary-fixed": "#e5deff",
+            "on-error": "#ffffff",
+            "secondary-container": "#fd7958",
+            "primary-fixed-dim": "#c9bfff",
+            "on-secondary": "#ffffff",
+            "on-primary-fixed": "#1b0063",
+            "inverse-on-surface": "#f3eeff",
+            "surface-container-low": "#f6f2ff",
+            "on-primary": "#ffffff",
+            "surface-bright": "#fcf8ff",
+            "inverse-primary": "#c9bfff",
+            "on-background": "#1a1837"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .canvas-gradient {
+      background: linear-gradient(135deg, #f3e8ff 0%, #fcf8ff 45%, #ffedd5 100%);
+    }
+    .violet-glow {
+      box-shadow: 0 20px 40px -12px rgba(109, 74, 255, 0.25);
+    }
+    .drawer-shadow {
+      box-shadow: -24px 0 60px -12px rgba(109, 74, 255, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.8);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md text-body-md antialiased selection:bg-primary-fixed selection:text-primary">
+<!-- Outer 1440px Desktop Container -->
+<div class="relative w-[1440px] min-h-[1080px] mx-auto canvas-gradient overflow-hidden flex">
+<!-- BACKGROUND LAYER (Blurred & Dimmed) -->
+<div class="flex w-full min-h-[1080px] filter blur-[5px] opacity-65 pointer-events-none select-none">
+<!-- SideNavBar (Shared Component) -->
+<aside class="flex flex-col w-64 px-4 py-6 bg-surface-container-lowest/80 dark:bg-inverse-surface/80 backdrop-blur-xl shadow-lg shadow-primary/10 dark:shadow-none shrink-0">
+<!-- Header -->
+<div class="flex items-center gap-3 px-2 mb-6">
+<div aria-label="Dominion violet gradient logo tile" class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-primary flex items-center justify-center text-on-primary shadow-md shadow-primary/20">
+<span class="material-symbols-outlined text-on-primary" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+</div>
+<div>
+<div class="font-headline-md text-headline-md text-on-surface dark:text-inverse-on-surface leading-tight">Dominion</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant tracking-wider">MASTER DATA</div>
+</div>
+</div>
+<!-- 19 Navigation Tabs -->
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm bg-primary-fixed/70 text-primary dark:text-inverse-primary font-bold" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">directions_car</span>
+<span>Vehicles</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">map</span>
+<span>Places and Maps</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">local_gas_station</span>
+<span>Fuel</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">toll</span>
+<span>Tolls</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+<span>Tax and Vendors</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">psychology</span>
+<span>Fuel Brain</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">alt_route</span>
+<span>Toll Brain</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">hub</span>
+<span>Matching Brain</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">apps</span>
+<span>Apps</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">api</span>
+<span>Data API</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">published_with_changes</span>
+<span>Change requests</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span>Staff and roles</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span>Activity log</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">dns</span>
+<span>Platform Ops</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Global settings</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">assignment</span>
+<span>GCT registrations</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+<span>Ledger</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant" href="#">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+<span>Remittance</span>
+</a>
+</nav>
+</aside>
+<!-- Main Content Area (Blurred) -->
+<div class="flex-1 flex flex-col">
+<!-- TopNavBar (Shared Component) -->
+<header class="flex justify-between items-center w-full px-8 py-4 bg-surface-container-lowest/80 dark:bg-inverse-surface/80 backdrop-blur-xl shadow-lg shadow-primary/10 dark:shadow-none">
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-2 bg-surface-container-low px-4 py-2 rounded-full w-80">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">search</span>
+<span class="font-body-sm text-body-sm text-outline">Search parts, jobs, or vehicles…</span>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">dark_mode</span>
+</button>
+<div class="px-4 py-1.5 rounded-full bg-surface-container-low font-label-md text-label-md text-on-surface">
+              DT · Deeki T · Owner
+            </div>
+</div>
+</header>
+<!-- One Group: Engine Page Content -->
+<main class="p-8 space-y-6">
+<!-- Violet-to-purple Engine Header -->
+<div class="rounded-xl p-8 bg-gradient-to-r from-primary-container to-primary text-on-primary shadow-lg">
+<div class="font-label-sm text-label-sm text-on-primary-container/80 mb-1">Vehicles / Maintenance Groups</div>
+<h1 class="font-headline-lg text-headline-lg">Engine</h1>
+<p class="font-body-md text-body-md text-on-primary-container mt-1">Core powertrain, gaskets, timing, and internal assemblies.</p>
+</div>
+<!-- Section Cards Grid -->
+<div class="grid grid-cols-12 gap-6">
+<div class="col-span-6 bg-surface-container-lowest/80 backdrop-blur-xl rounded-xl p-6 shadow-lg shadow-primary/10">
+<div class="font-headline-sm text-headline-sm text-on-surface mb-2">Top End &amp; Gaskets</div>
+<div class="space-y-3">
+<div class="p-4 rounded-xl bg-surface-container-low flex justify-between items-center">
+<span class="font-label-lg text-label-lg">Cylinder Head Gasket</span>
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">ENG-HG</span>
+</div>
+<div class="p-4 rounded-xl bg-surface-container-low flex justify-between items-center">
+<span class="font-label-lg text-label-lg">Valve Cover Gasket</span>
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">ENG-VCG</span>
+</div>
+</div>
+</div>
+<div class="col-span-6 bg-surface-container-lowest/80 backdrop-blur-xl rounded-xl p-6 shadow-lg shadow-primary/10">
+<div class="font-headline-sm text-headline-sm text-on-surface mb-2">Timing &amp; Drive</div>
+<div class="space-y-3">
+<div class="p-4 rounded-xl bg-surface-container-low flex justify-between items-center">
+<span class="font-label-lg text-label-lg">Timing Belt</span>
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">ENG-TB</span>
+</div>
+<div class="p-4 rounded-xl bg-surface-container-low flex justify-between items-center">
+<span class="font-label-lg text-label-lg">Water Pump</span>
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">ENG-WP</span>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</div>
+<!-- Subtle Dimming Scrim -->
+<div class="absolute inset-0 bg-on-surface/10 pointer-events-none"></div>
+<!-- FOREGROUND: 600px Wide White Drawer Anchored on the Right -->
+<aside class="relative z-20 ml-auto bg-surface-container-lowest flex flex-col justify-between drawer-shadow" style="width: 600px; border-top-left-radius: 28px; border-bottom-left-radius: 28px;">
+<!-- Drawer Body -->
+<div class="p-8 space-y-6">
+<!-- Drawer Header -->
+<div class="flex items-start justify-between gap-4">
+<div class="space-y-2.5">
+<div class="font-label-sm text-label-sm text-outline">Edit job</div>
+<h2 class="font-headline-lg text-on-surface" style="font-size: 26px; line-height: 32px; font-weight: 800; letter-spacing: -0.02em;">Cylinder Head Gasket</h2>
+<div class="flex flex-wrap items-center gap-2 pt-0.5">
+<span class="px-3 py-1 rounded-full bg-primary-container text-on-primary font-label-sm text-label-sm">Engine</span>
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-primary-container font-label-sm text-label-sm">Part</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm">Replace</span>
+<span class="font-label-sm text-label-sm text-outline ml-1">ENG-HG</span>
+</div>
+</div>
+<button aria-label="Close drawer" class="w-9 h-9 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface-variant flex items-center justify-center transition-all duration-200 active:scale-95" type="button">
+<span class="text-[20px] leading-none font-medium">×</span>
+</button>
+</div>
+<!-- Tabs as Rounded Pills -->
+<div class="flex items-center gap-2">
+<button class="px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface-variant font-label-md text-label-md transition-all" type="button">
+            Details
+          </button>
+<button class="px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface-variant font-label-md text-label-md transition-all" type="button">
+            Fits
+          </button>
+<button class="px-4 py-2 rounded-full bg-primary-container text-on-primary font-label-md text-label-md shadow-md shadow-primary/25 transition-all" type="button">
+            Also do 2
+          </button>
+<button class="px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface-variant font-label-md text-label-md transition-all" type="button">
+            May need 1
+          </button>
+</div>
+<!-- Section Title -->
+<div class="space-y-1 pt-1">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Also do</h3>
+<p class="font-body-sm text-body-sm text-outline">Other jobs a mechanic should do at the same time.</p>
+</div>
+<!-- Existing "Also do" Rows -->
+<div class="space-y-3">
+<!-- Row 1: Timing Belt -->
+<div class="flex items-center justify-between gap-4 p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">settings</span>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-label-lg text-label-lg text-on-surface">Timing Belt</span>
+<span class="font-body-sm text-body-sm text-outline">· Engine</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">The head is already off.</div>
+</div>
+</div>
+<button class="px-3.5 py-1.5 rounded-full bg-error-container/35 hover:bg-error-container/60 text-error border border-error/30 font-label-sm text-label-sm transition-all active:scale-95 shrink-0" type="button">
+              Remove
+            </button>
+</div>
+<!-- Row 2: Coolant Flush -->
+<div class="flex items-center justify-between gap-4 p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">water_drop</span>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-label-lg text-label-lg text-on-surface">Coolant Flush</span>
+<span class="font-body-sm text-body-sm text-outline">· Fluids</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Coolant is drained anyway.</div>
+</div>
+</div>
+<button class="px-3.5 py-1.5 rounded-full bg-error-container/35 hover:bg-error-container/60 text-error border border-error/30 font-label-sm text-label-sm transition-all active:scale-95 shrink-0" type="button">
+              Remove
+            </button>
+</div>
+</div>
+<!-- Open Add Card -->
+<div class="p-5 rounded-xl bg-surface-container-low/70 border border-primary-fixed space-y-4">
+<!-- Rounded Dropdown -->
+<div class="space-y-1.5">
+<label class="block font-label-sm text-label-sm text-on-surface-variant">Choose a job…</label>
+<div class="relative">
+<select class="w-full appearance-none rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-4 py-3 pr-10 font-body-md text-body-md text-on-surface focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 outline-none">
+<option selected="">Valve Cover Gasket · Engine</option>
+<option class="text-outline bg-surface-container-low" disabled="">Head Bolts · Engine — Already in May need</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[20px]">expand_more</span>
+</div>
+</div>
+<!-- Rounded Text Box -->
+<div class="space-y-1.5">
+<label class="block font-label-sm text-label-sm text-on-surface-variant">Why do them together? e.g. The head is already off.</label>
+<input class="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-4 py-3 font-body-md text-body-md text-on-surface focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 outline-none" type="text" value="Same gasket set."/>
+</div>
+<!-- Add Card Action Buttons -->
+<div class="flex items-center justify-end gap-3 pt-1">
+<button class="px-4 py-2 rounded-xl text-error hover:bg-error-container/30 font-label-md text-label-md transition-all active:scale-95" type="button">
+              Cancel
+            </button>
+<button class="px-5 py-2 rounded-xl bg-surface-container-lowest/90 hover:bg-surface-container-lowest text-primary-container border border-primary-container/40 font-label-md text-label-md shadow-sm transition-all active:scale-95" type="button">
+              + Add
+            </button>
+</div>
+</div>
+<!-- Other jobs that suggest this one -->
+<div class="space-y-2.5 pt-1">
+<div class="font-body-sm text-body-sm text-outline">Other jobs that suggest this one:</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="px-3.5 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant/60 hover:border-primary-container/40 text-on-surface font-label-md text-label-md shadow-sm transition-all active:scale-95" type="button">
+              Engine Rebuild
+            </button>
+<button class="px-3.5 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant/60 hover:border-primary-container/40 text-on-surface font-label-md text-label-md shadow-sm transition-all active:scale-95" type="button">
+              Compression Test
+            </button>
+</div>
+</div>
+</div>
+<!-- Drawer Footer -->
+<div class="px-8 py-5 bg-surface-container-low/50 border-t border-outline-variant/30 flex items-center justify-between" style="border-bottom-left-radius: 28px;">
+<button class="px-4 py-2.5 rounded-xl text-error hover:bg-error-container/30 font-label-lg text-label-lg transition-all active:scale-95" type="button">
+          Retire job
+        </button>
+<div class="flex items-center gap-3">
+<button class="px-5 py-2.5 rounded-xl bg-surface-container-lowest text-error border border-error/35 hover:bg-error-container/25 font-label-lg text-label-lg transition-all active:scale-95" type="button">
+            Cancel
+          </button>
+<button class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-primary-container to-primary text-on-primary font-label-lg text-label-lg violet-glow transition-all active:scale-95" type="button">
+            ✓ Save job
+          </button>
+</div>
+</div>
+</aside>
+</div>
+</body></html>
