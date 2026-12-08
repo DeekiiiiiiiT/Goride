@@ -158,7 +158,7 @@ Deno.test("judge: listed cars only, fixes only from printed words, Japanese turn
 
 type Call = { name: string; args: Record<string, unknown> };
 
-function fakeDb(rows: Array<Record<string, unknown>>, opts: { approveRefusal?: string; otherActive?: Record<string, unknown>; prevLog?: Array<Record<string, unknown>> } = {}) {
+function fakeDb(rows: Array<Record<string, unknown>>, opts: { approveRefusal?: string; otherActive?: Record<string, unknown>; prevLog?: Array<Record<string, unknown>>; fixError?: string } = {}) {
   const calls: Call[] = [];
   const inserted: unknown[] = [];
   const query = (table: string) => {
@@ -200,6 +200,7 @@ function fakeDb(rows: Array<Record<string, unknown>>, opts: { approveRefusal?: s
           error: null,
         });
       }
+      if (name === "mm_final_fix" && opts.fixError) return Promise.resolve({ data: null, error: { message: opts.fixError } });
       if (name === "mm_final_also_add") return Promise.resolve({ data: { value: "old" }, error: null });
       return Promise.resolve({ data: 1, error: null });
     },
@@ -396,4 +397,22 @@ Deno.test("judge fix: only changed fields must be printed; old-style sizes appro
   assertEquals(judgeApprovePrinted(old), true);
   assertEquals(judgeApprovePrinted({ ...old, value: { ...old.value, pressure_kpa: 280 } }), false);
   assertEquals(judgeApprovePrinted({ ...old, printed_text_en: "155R13-8PR LT 300 {3.0}", printed_text: "155R13-8PR LT 300 {3.0}" }), false);
+});
+
+Deno.test("pass, on: a one-read proposal on the last try keeps the try, so the next read settles it (8 Dec Corolla tyres stuck)", async () => {
+  const value = { id: "v1", manual_id: "m", kind: "tyre", key: "rear", value: { size: "175/65R15", pressure_kpa: 220 }, version_ids: [CAR_A], printed_text: null, printed_text_en: null, printed_tries: 2, evidence_page: 277, final_tries: 1 };
+  const answer = { values: [{ id: "v1", action: "fix", cars: ["C1"], value: { size: "175/65R15", pressure_kpa: 210 } }] };
+  const db = fakeDb([value]);
+  const out = await runFinalPass({ ...baseDeps, readPage: () => Promise.resolve(answer), supabase: db.supabase, mode: "on" }, { budgetMs: 120_000 });
+  assertEquals([out.fixed, out.closed], [0, 0]);
+  assertEquals(db.calls.some((c) => c.name === "mm_final_tried"), false);
+});
+
+Deno.test("pass, on: a fix that would copy another value of the book closes as duplicate (8 Dec front turn signal 21 W)", async () => {
+  const value = { id: "v1", manual_id: "m", kind: "bulb", key: "Front turn signal", value: { watts: 5 }, version_ids: [CAR_A], printed_text: null, printed_text_en: null, printed_tries: 2, evidence_page: 322, final_tries: 1 };
+  const answer = { values: [{ id: "v1", action: "fix", cars: ["C1"], value: { wattage_w: 21 } }] };
+  const db = fakeDb([value], { fixError: 'duplicate key value violates unique constraint "maintenance_manual_spec_row_once_per_book"', prevLog: [{ spec_id: "v1", after: { proposed: { watts: 21 } } }] });
+  const out = await runFinalPass({ ...baseDeps, readPage: () => Promise.resolve(answer), supabase: db.supabase, mode: "on" }, { budgetMs: 120_000 });
+  assertEquals([out.fixed, out.closed, out.approved], [0, 1, 0]);
+  assertEquals(db.calls.find((c) => c.name === "mm_final_close")?.args.p_kind, "duplicate");
 });
