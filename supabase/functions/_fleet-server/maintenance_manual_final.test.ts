@@ -279,3 +279,42 @@ Deno.test("every car decided by a newer edition: skipped, never judged (8 Dec li
   const r2 = row({ ...r, version_ids: [CAR_A, CAR_B] });
   assertEquals(planRow(r2), { action: "approve", rule: "book_words", cars: [CAR_B] });
 });
+
+Deno.test("a code is checked whole: HGF-2 is not proved by a line printing HCF-2, and is fixed to it (8 Dec dry run)", () => {
+  const r = row({
+    kind: "fluid",
+    key: "transmission_fluid",
+    value: { value: "Honda Genuine Ultra HGF-2" },
+    printed_text: "指定液 Honda 純正ウルトラ HCF-2",
+    printed_text_en: "Designated fluid: Honda Genuine Ultra HCF-2",
+  });
+  assertEquals(bookWordsSupport(r), false);
+  assertEquals(planRow(r), {
+    action: "fix",
+    rule: "one_letter",
+    value: { value: "Honda Genuine Ultra HCF-2" },
+    cars: [CAR_A],
+    why: "One letter differed from the book's printed words.",
+  });
+});
+
+Deno.test("a line that says which cars, or prints two figures, goes to the judge (8 Dec dry run)", () => {
+  const lines: Array<[string, string, Record<string, unknown>]> = [
+    ["fluid", "Turbo model M/T model: 5.5 (Vehicles with rear heater: 5.9)", { unit: "L", value: "5.9" }],
+    ["fluid", "Transmission oil Replacement amount (ℓ) A/T models Approx. 1.7 (drain), Approx. 4.6 (total capacity)", { unit: "L", value: "4.6" }],
+    ["fluid", "Transmission oil - Replacement amount (ℓ) - M/T vehicles - 2WD: approx. 1.1", { unit: "L", value: "1.1" }],
+    ["tyre", "185/60R15 84H 15 × 5 1/2J Type A*: 270 (2.7)", { size: "185/60R15", pressure_kpa: 270 }],
+  ];
+  for (const [kind, en, value] of lines) {
+    assertEquals(planRow(row({ kind, key: kind === "tyre" ? "front" : "coolant_capacity_l", value, printed_text: en, printed_text_en: en })).rule, "conditions", en);
+  }
+  // A plain line still approves on the words alone.
+  for (const [kind, en, value] of [
+    ["fluid", "Toyota Genuine ATF WS 3.8", { unit: "L", value: "3.8" }],
+    ["fluid", "Wide 3.55", { unit: "L", value: "3.55" }],
+    ["bulb", "Back-up light 16", { watts: 16 }],
+    ["fluid", "Toyota Genuine Brake Fluid 2500H", { value: "Toyota Genuine Brake Fluid 2500H" }],
+  ] as Array<[string, string, Record<string, unknown>]>) {
+    assertEquals(planRow(row({ kind, key: "k", value, printed_text: en, printed_text_en: en })).action, "approve", en);
+  }
+});

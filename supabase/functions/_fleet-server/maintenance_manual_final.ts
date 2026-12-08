@@ -105,6 +105,31 @@ function valueWords(text: string): string[] {
   return wordsOf(text).filter((w) => !["THE", "AND", "FOR", "WITH", "USE", "OIL"].includes(w));
 }
 
+/** Whole codes as printed, hyphens and dots dropped: "HGF-2" -> "HGF2", "E10/ETBE22" -> ["E10", "ETBE22"]. */
+export function codeTokens(text: string | null | undefined): string[] {
+  return plainText(text).toUpperCase().split(/[\s,\/()|:;]+/)
+    .map((t) => t.replace(/[^A-Z0-9]/g, ""))
+    .filter((t) => t.length >= 2 && /\d/.test(t) && /[A-Z]/.test(t));
+}
+
+/**
+ * The line says WHICH cars the figure is for (gearbox, drive, turbo, drain vs total, with / without, a type, a load,
+ * a model code), or prints more than one figure: the figure alone does not prove it fits the ticked cars, so the judge
+ * reads the page with the cars (8 Dec dry run: "M/T model: 5.5 (with rear heater: 5.9)" approved on 5.9 alone).
+ */
+export function lineConditional(row: Pick<FinalRow, "kind" | "value" | "printed_text" | "printed_text_en">): boolean {
+  const en = plainText(row.printed_text_en ?? row.printed_text ?? "");
+  if (!en) return false;
+  if (/(^|[^A-Za-z])(M\/T|A\/T|MT|AT|CVT|2WD|4WD|AWD|FF|FR|4x4|turbo|drain|total|with|without|except|equipped|type [A-Z]|grade|light load|full load|loaded|models?|vehicles?|cars?)([^A-Za-z]|$)/i.test(en)) return true;
+  if (/[A-Z]{2,5}\d{1,3}-[A-Z0-9]+/.test(en)) return true;
+  if (row.kind === "fluid" && /^\d+(?:\.\d+)?$/.test(String(row.value?.value ?? "").trim())) {
+    // Figures, not codes: "ATF WS 3.8" has one; "1.7 (drain), 4.6 (total)" has two.
+    const figures = new Set([...en.replace(/\b[A-Z]+\d+[A-Z0-9]*\b/gi, " ").matchAll(/\d+(?:\.\d+)?/g)].map((m) => numberKey(m[0])));
+    return figures.size > 1;
+  }
+  return false;
+}
+
 /** The line(s) a value can be checked against: its English first (figures read the same in both). */
 function linesOf(row: Pick<FinalRow, "printed_text" | "printed_text_en">): string[] {
   return [row.printed_text_en, row.printed_text].filter((x): x is string => typeof x === "string" && x.trim() !== "");
@@ -184,6 +209,8 @@ export function bookWordsSupport(row: Pick<FinalRow, "kind" | "key" | "value" | 
   if (!words.length) return false;
   const lineWords = new Set(lines.flatMap((l) => wordsOf(l)));
   const lineCompact = compact(all);
+  // Every whole code ("HGF-2", not "HGF" + "2") must be printed as it is (8 Dec: HGF-2 passed on a line printing HCF-2).
+  if (!codeTokens(text).every((c) => lineCompact.includes(c))) return false;
   // Every code with a digit (0W-20, DOT4, GF-6, E10) must be printed; most plain words too.
   const codes = words.filter((w) => /\d/.test(w));
   if (!codes.every((c) => lineWords.has(c) || lineCompact.includes(c))) return false;
@@ -231,13 +258,16 @@ export function oneLetterFix(row: Pick<FinalRow, "kind" | "key" | "value" | "pri
   if (!text || CJK.test(text)) return null;
   const lines = linesOf(row);
   if (!lines.length) return null;
-  const lineCodes = [...new Set(lines.flatMap((l) => plainText(l).toUpperCase().split(/[^A-Z0-9]+/)).filter((w) => w.length >= 3 && /\d/.test(w) && /[A-Z]/.test(w)))];
-  const mine = plainText(text).toUpperCase().split(/[^A-Z0-9]+/).filter((w) => w.length >= 3 && /\d/.test(w) && /[A-Z]/.test(w));
+  const lineCodes = [...new Set(lines.flatMap((l) => codeTokens(l)).filter((w) => w.length >= 3))];
+  const mine = codeTokens(text).filter((w) => w.length >= 3);
   const missing = mine.filter((w) => !lineCodes.includes(w));
   if (missing.length !== 1) return null;
   const near = lineCodes.filter((w) => w !== missing[0] && editDistanceAtMostOne(missing[0], w) && !mine.includes(w));
   if (near.length !== 1) return null;
-  const fixedText = text.replace(new RegExp(missing[0], "i"), near[0]);
+  // Put the printed code back, as printed ("HGF-2" -> "HCF-2"), wherever the value had its hyphen or dot.
+  const loose = (code: string) => code.split("").join("[-.\s]?");
+  const printed = lines.map((l) => new RegExp(loose(near[0]), "i").exec(plainText(l))?.[0]).find(Boolean) ?? near[0];
+  const fixedText = text.replace(new RegExp(loose(missing[0]), "i"), printed);
   const fixed = { ...v, value: fixedText };
   return bookWordsSupport({ ...row, value: fixed }) ? fixed : null;
 }
@@ -276,10 +306,13 @@ export function planRow(row: FinalRow): FinalAction {
   if (row.version_ids.length && !cars.length) return { action: "skip", rule: "newer_edition" };
   const hasWords = Boolean(row.printed_text);
   if (!hasWords && row.printed_tries < 2) return { action: "skip", rule: "no_words_yet" };
-  if (cars.length && hasWords && bookWordsSupport(row)) return { action: "approve", rule: "book_words", cars };
+  if (cars.length && hasWords && bookWordsSupport(row)) {
+    if (lineConditional(row)) return { action: "judge", rule: "conditions" };
+    return { action: "approve", rule: "book_words", cars };
+  }
   if (cars.length && hasWords) {
     const fixed = oneLetterFix(row);
-    if (fixed) {
+    if (fixed && !lineConditional({ ...row, value: fixed })) {
       return { action: "fix", rule: "one_letter", value: fixed, cars, why: "One letter differed from the book's printed words." };
     }
   }
