@@ -84,10 +84,8 @@ describe("the health card's words", () => {
     const lines = healthLines(facts, { canApprove: true, nowMs: NOW });
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ key: "waiting", button: "Show them", action: "waiting" });
-    expect(lines[0].text).toContain("449 books waiting for you to check");
-    expect(lines[0].text).toContain("(1,107)");
-    // 7 Dec: the reasons come from a saved count, so the line says which day it was counted.
-    expect(lines[0].text).toContain("At the last count (4 Dec), most values waited because");
+    // 8 Dec: only the live number; an old saved count (here 4 Dec) is never quoted.
+    expect(lines[0].text).toBe("449 books waiting for you to check.");
   });
 
   it("7 Dec: the worker's normal one-minute stop is not a line; a manual run out of time still is", () => {
