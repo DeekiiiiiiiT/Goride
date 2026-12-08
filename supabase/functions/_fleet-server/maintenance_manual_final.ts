@@ -877,7 +877,9 @@ export async function runFinalPass(
                 await doClose(row, "other", "Two reads of the page gave different figures for this value.", "unclear");
               } else {
                 log(row, "tried", "judge_one_read", { proposed: a.value, cars: a.cars }, "The page read gives another figure; waiting for a second read to agree.");
-                tried.push(row.id);
+                // The first proposal never uses up the last try: the next read always gets to agree or disagree
+                // (both settle the value), so a value can't stop at the try limit still waiting.
+                if (row.final_tries < 1 || earlier.has(row.id)) tried.push(row.id);
               }
               continue;
             }
@@ -885,8 +887,19 @@ export async function runFinalPass(
             if (a.action === "close") await doClose(row, a.kind, a.reason, "judge");
             else if (a.action === "approve") await doApprove(row, a.cars, "the page read for this value agrees", "judge");
             else {
+              if (!dry) {
+                try {
+                  await rpc(deps.supabase, "mm_final_fix", { p_spec_id: row.id, p_value: a.value });
+                } catch (err) {
+                  // The book already has this exact value for this line (another row): this one is the copy.
+                  if (/once_per_book|duplicate key/i.test(err instanceof Error ? err.message : String(err))) {
+                    await doClose(row, "duplicate", "The book already gives this figure for this line in another value; this copy is set aside.", "duplicate_fix");
+                    continue;
+                  }
+                  throw err;
+                }
+              }
               log(row, "fix", "judge", { value: a.value }, a.unproved ? "Two reads of the page agree on this figure." : "The page prints a different figure.", { value: row.value });
-              if (!dry) await rpc(deps.supabase, "mm_final_fix", { p_spec_id: row.id, p_value: a.value });
               result.fixed += 1;
               await doApprove({ ...row, value: a.value }, a.cars, a.unproved ? "two reads of the page agree" : "fixed to the book's printed words", a.unproved ? "two_reads" : "judge");
             }
