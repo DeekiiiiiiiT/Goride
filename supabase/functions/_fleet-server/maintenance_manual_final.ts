@@ -8,7 +8,7 @@
  *      (the Honda Fit "regular / E10-ETBE22" case)                    -> the other value keeps this one in "also",
  *                                                                        this one is closed as a duplicate;
  *   3. the line prints a figure one letter away from the value (ETB22 -> ETBE22) -> fixed, then approved;
- *   4. a placement note that says the value is not for the fleet's cars, or repeats another value -> closed;
+ *   4. a placement note that says the value is for a version not in Dominion's car catalogue, or repeats another value -> closed;
  *   5. anything else (label picks, a line that disagrees, a value stored in Japanese, no line found) -> one Gemini
  *      call per page ("the judge"). Its fixes are kept only when the printed words carry them;
  *   6. still unsettled on the second try                                -> closed "other" (never waits for the owner).
@@ -282,7 +282,7 @@ export function closeForNote(note: string | null | undefined): { kind: "no_car" 
   const n = String(note ?? "");
   if (!n) return null;
   if (/covers none of these cars|have no [a-z ]+ version|have no manual gearbox/i.test(n)) {
-    return { kind: "no_car", reason: "The book prints this for a version the fleet's catalogue doesn't have." };
+    return { kind: "no_car", reason: "The book prints this for a version that isn't in Dominion's car catalogue." };
   }
   if (/built inside the book's years/i.test(n)) {
     return { kind: "no_car", reason: "No car in the catalogue was built inside this book's years." };

@@ -59,6 +59,27 @@ ranges never overrule a book.
   copies another value closes as `duplicate`. The 3 were set back to `final_tries` 1 after the deploy.
 - **10:54 UTC — Needs checking = 0.** Both tyres fixed by two agreeing reads (front 220, rear 210 kPa) and approved;
   the 5 W turn-signal copy closed as duplicate. Plan F done; new books go through the same pass.
+- **Wording (8 Dec):** the "no car" close said "a version the fleet's catalogue doesn't have". The check is against
+  **Dominion's car catalogue** (`vehicle_catalog`), never Roam Fleet. Reworded in code and on the 209 saved values (+418 log rows).
+
+**Plan G — what Plan F left (8 Dec 2026, found by reading every closed group on live):**
+- **G1 — service-schedule rules never checked.** 61 of the 64 books still "waiting" hold 185 draft rules in
+  `maintenance_task_templates` (152 plain, e.g. Engine oil 20,000 km / 12 months; 33 with a note: "No Roam part type
+  matched Tyre rotation", "another row names Engine oil (turbo)", "page hard to read"). Only 27 manual rules are live.
+  `mm_book_status_refresh` keeps a book waiting while any rule is draft, so the hourly sweep can't move them. Fix: the
+  final checker gets a rules pass (same rules as values: printed words match → approve; condition lines → judge; part
+  type missing → pick by the printed name; closes are undoable).
+- **G2 — versions missing from Dominion's catalogue (~200 of the 282 "no car" closes).** The books print versions the
+  catalogue lacks: old Pixis Van 2011–21 turbo (catalogue has only non-turbo KF; 30 values), Dyna/Toyoace 2014 gasoline
+  (catalogue diesel N04C only; 19+), Honda Fit / Fit Hybrid generations and manual-gearbox cars (Honda books print no
+  型式, so the version adder never ran; ~130), Corolla 2021 manual (9). Owner rule 5 Dec: Roam adds missing versions
+  from the book itself. Fix: add those versions from the books' own spec pages, then reopen the closed values so the
+  checker ticks the new cars. Stay closed: C-HR 2018 US edition (29, catalogue is JP), Camry 2026 (19, no car in its years).
+- **G3 — ~30 of the 138 "unclear" closes were wrong.** 13 hit a database check, not the book
+  (`catalog_spec_value_evidence_needed`: the approve writer wrote no evidence link; Coaster bulbs, Probox tyres);
+  ~17 are true alternatives the writer refuses (rear differential standard vs wide body 3.1/3.25 and 3.35/3.55 on
+  HiAce/Regius Ace; front vs centre/rear room lamp 5/8 W on Noah/Voxy). Fix the writer, then reopen those values.
+  The other ~108 closes read correctly (judge reasons match the page).
 
 **Where we are (6 Dec, 18:20 UTC) — Batch C LIVE, check due after 02:15 UTC 7 Dec (9:15 pm Jamaica 6 Dec):**
 - Batch C (C1–C5 + T/M, §2 "Batch C") is built, tested and LIVE. Code lives ONLY in `C:/Roam/Goride-vfix`, branch
