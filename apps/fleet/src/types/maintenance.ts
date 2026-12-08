@@ -1,4 +1,4 @@
-import { parseLineItems, type LineItemInput } from "@roam/types/serviceItems";
+import { parseLineItems, type LineItemInput, type LineSource } from "@roam/types/serviceItems";
 
 /** How the template translates into next-due scheduling (vendor-independent). */
 export type MaintenanceFrequencyKind = "recurring" | "once_milestone" | "manual_only";
@@ -314,7 +314,7 @@ export type FoundWorkCounts = {
  */
 export type LineItemDraft = {
   id?: string;
-  source: "suggested" | "other";
+  source: LineSource;
   jobItemId?: string | null;
   itemKind: "part_type" | "supply" | "other";
   partTypeId?: string | null;
@@ -326,6 +326,8 @@ export type LineItemDraft = {
   unitLabelMany?: string;
   brand?: string | null;
   partNumber?: string | null;
+  /** Screen-only: a catalogue supply's icon key (S15). */
+  supplyIconKey?: string | null;
   /** Picked part, e.g. "Toyota genuine · Throttle body gasket". */
   partLabel?: string | null;
   /** How the picked part fits: catalogue part for this car, or by size. */

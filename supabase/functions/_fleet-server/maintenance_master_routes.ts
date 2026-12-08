@@ -991,6 +991,8 @@ export function registerMaintenanceMasterRoutes(route: RouteApp, supabase: Supab
       "maintenance_job_section_members",
       "maintenance_job_relations",
       "maintenance_task_templates",
+      "maintenance_supply",
+      "maintenance_job_item",
     ];
     let entityTables: string[];
     if (entityQuery) {
@@ -1007,10 +1009,13 @@ export function registerMaintenanceMasterRoutes(route: RouteApp, supabase: Supab
       ];
     } else if (kind === "links") {
       entityTables = ["maintenance_job_relations"];
+    } else if (kind === "supplies") {
+      // Supplies and May-need links (docs/supplies-section-full-review.md S14).
+      entityTables = ["maintenance_supply", "maintenance_job_item"];
     } else if (kind === "all") {
       entityTables = TABLES_ALL;
     } else {
-      return c.json({ error: "Kind must be jobs, sections, links, schedules, or all." }, 400);
+      return c.json({ error: "Kind must be jobs, sections, links, supplies, schedules, or all." }, 400);
     }
     try {
       let q = supabase

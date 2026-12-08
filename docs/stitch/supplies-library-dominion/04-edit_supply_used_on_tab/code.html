@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Dominion — Edit supply: Brake Cleaner</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-container": "#9c48ea",
+            "tertiary-fixed-dim": "#ffb4a2",
+            "on-background": "#1a1837",
+            "outline": "#797588",
+            "secondary-fixed-dim": "#ddb7ff",
+            "tertiary": "#9a3016",
+            "surface-tint": "#5d36ef",
+            "error": "#ba1a1a",
+            "surface-container": "#f0ebff",
+            "surface-dim": "#dad6ff",
+            "on-primary": "#ffffff",
+            "error-container": "#ffdad6",
+            "primary-fixed-dim": "#c9bfff",
+            "on-primary-container": "#f4eeff",
+            "inverse-on-surface": "#f3eeff",
+            "on-tertiary-container": "#ffede9",
+            "surface-variant": "#e3dfff",
+            "outline-variant": "#c9c4d9",
+            "surface-container-highest": "#e3dfff",
+            "on-tertiary-fixed": "#3c0700",
+            "background": "#fcf8ff",
+            "on-secondary-container": "#fffbff",
+            "secondary": "#8127cf",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary": "#ffffff",
+            "tertiary-fixed": "#ffdad2",
+            "primary-container": "#6d4aff",
+            "surface-bright": "#fcf8ff",
+            "on-error": "#ffffff",
+            "primary-fixed": "#e5deff",
+            "inverse-surface": "#2f2d4d",
+            "surface-container-low": "#f6f2ff",
+            "on-primary-fixed": "#1b0063",
+            "surface": "#fcf8ff",
+            "on-secondary-fixed": "#2c0050",
+            "secondary-fixed": "#f0dbff",
+            "on-tertiary-fixed-variant": "#862208",
+            "on-secondary-fixed-variant": "#6900b3",
+            "tertiary-container": "#bb482b",
+            "on-primary-fixed-variant": "#4500d8",
+            "on-surface-variant": "#484556",
+            "on-error-container": "#93000a",
+            "primary": "#5427e6",
+            "surface-container-high": "#e9e5ff",
+            "inverse-primary": "#c9bfff",
+            "on-tertiary": "#ffffff",
+            "on-surface": "#1a1837"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "gutter": "1.5rem",
+            "margin": "2rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "title-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "title-md": ["15px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .canvas-bg {
+      background: linear-gradient(135deg, #f3eeff 0%, #fcf8ff 45%, #ffede9 100%);
+    }
+    .violet-glow {
+      box-shadow: -20px 0 60px -12px rgba(109, 74, 255, 0.22);
+    }
+    .card-glow {
+      box-shadow: 0 20px 40px -12px rgba(109, 74, 255, 0.14);
+    }
+    .btn-primary-glow {
+      box-shadow: 0 10px 24px -6px rgba(109, 74, 255, 0.4);
+    }
+  </style>
+</head>
+<body class="canvas-bg font-body-md text-body-md text-on-surface antialiased min-h-screen w-[1440px] mx-auto relative overflow-x-hidden">
+<!-- Blurred & Dimmed Background: Roam Dominion Supplies Home -->
+<div class="flex min-h-screen w-full blur-[6px] opacity-60 pointer-events-none select-none">
+<!-- SideNavBar -->
+<aside class="flex flex-col w-64 min-h-screen p-4 gap-2 bg-surface-container-lowest/80 backdrop-blur-xl shadow-lg shadow-primary/10 rounded-r-xl shrink-0">
+<div class="flex items-center gap-3 px-3 py-3 mb-2">
+<div class="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-container to-secondary flex items-center justify-center text-on-primary font-headline-sm text-headline-sm font-extrabold">D</div>
+<div>
+<div class="font-headline-md text-headline-md font-extrabold text-on-surface leading-tight">Dominion</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Roam Console</div>
+</div>
+</div>
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg" data-icon="dashboard">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl bg-surface-container text-primary font-bold font-label-lg text-label-lg" data-icon="directions_car">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+<span>Vehicles</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg" data-icon="map">
+<span class="material-symbols-outlined text-[20px]">map</span>
+<span>Places and Maps</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg" data-icon="local_gas_station">
+<span class="material-symbols-outlined text-[20px]">local_gas_station</span>
+<span>Fuel</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg" data-icon="toll">
+<span class="material-symbols-outlined text-[20px]">toll</span>
+<span>Tolls</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg" data-icon="receipt_long">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+<span>Tax and Vendors</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg" data-icon="psychology">
+<span class="material-symbols-outlined text-[20px]">psychology</span>
+<span>Fuel Brain</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg" data-icon="route">
+<span class="material-symbols-outlined text-[20px]">route</span>
+<span>Toll Brain</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg" data-icon="hub">
+<span class="material-symbols-outlined text-[20px]">hub</span>
+<span>Matching Brain</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg" data-icon="apps">
+<span class="material-symbols-outlined text-[20px]">apps</span>
+<span>Apps</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg" data-icon="api">
+<span class="material-symbols-outlined text-[20px]">api</span>
+<span>Data API</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg" data-icon="edit_note">
+<span class="material-symbols-outlined text-[20px]">edit_note</span>
+<span>Change requests</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg" data-icon="group">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span>Staff and roles</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg" data-icon="history">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span>Activity log</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg" data-icon="settings_applications">
+<span class="material-symbols-outlined text-[20px]">settings_applications</span>
+<span>Platform Ops</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg" data-icon="settings">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Global settings</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg" data-icon="account_balance">
+<span class="material-symbols-outlined text-[20px]">account_balance</span>
+<span>GCT registrations</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg" data-icon="book">
+<span class="material-symbols-outlined text-[20px]">book</span>
+<span>Ledger</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg" data-icon="payments">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+<span>Remittance</span>
+</a>
+</nav>
+</aside>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest/80 backdrop-blur-xl shadow-sm shadow-primary/10">
+<div class="flex justify-between items-center w-full px-8 py-4 max-w-7xl mx-auto">
+<div class="flex items-center gap-3 bg-surface-container-low px-4 py-2.5 rounded-xl w-80">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]" data-icon="search">search</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Search supplies, jobs, or vehicles...</span>
+</div>
+<div class="flex items-center gap-4">
+<button class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant" data-icon="dark_mode">
+<span class="material-symbols-outlined text-[20px]">dark_mode</span>
+</button>
+<div class="flex items-center gap-2.5 bg-surface-container-low px-3.5 py-2 rounded-full">
+<div class="w-7 h-7 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-sm text-label-sm">DT</div>
+<span class="font-label-md text-label-md text-on-surface">DT · Deeki T · Owner</span>
+</div>
+</div>
+</div>
+</header>
+<!-- Supplies Home Content -->
+<main class="p-8 space-y-6 max-w-6xl">
+<!-- Hero Panel -->
+<div class="bg-surface-container-lowest/80 backdrop-blur-xl rounded-[24px] p-8 card-glow border border-surface-container-lowest/60">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Supplies</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant mt-1">Manage workshop chemicals, fluids, and consumables across all service jobs.</p>
+</div>
+<!-- 4 Metric Tiles -->
+<div class="grid grid-cols-4 gap-6">
+<div class="bg-surface-container-lowest/80 rounded-[24px] p-6 card-glow">
+<div class="font-label-md text-label-md text-on-surface-variant">Total Supplies</div>
+<div class="font-headline-lg text-headline-lg text-on-surface mt-2">42</div>
+</div>
+<div class="bg-surface-container-lowest/80 rounded-[24px] p-6 card-glow">
+<div class="font-label-md text-label-md text-on-surface-variant">Active Items</div>
+<div class="font-headline-lg text-headline-lg text-primary mt-2">38</div>
+</div>
+<div class="bg-surface-container-lowest/80 rounded-[24px] p-6 card-glow">
+<div class="font-label-md text-label-md text-on-surface-variant">Linked Jobs</div>
+<div class="font-headline-lg text-headline-lg text-secondary mt-2">124</div>
+</div>
+<div class="bg-surface-container-lowest/80 rounded-[24px] p-6 card-glow">
+<div class="font-label-md text-label-md text-on-surface-variant">Families</div>
+<div class="font-headline-lg text-headline-lg text-tertiary mt-2">7</div>
+</div>
+</div>
+<!-- 7 Colourful Family Cards -->
+<div class="grid grid-cols-3 gap-6">
+<div class="bg-surface-container-lowest/80 rounded-[24px] p-6 card-glow h-40">
+<div class="w-12 h-12 rounded-full bg-gradient-to-br from-primary-container to-secondary"></div>
+<div class="font-headline-sm text-headline-sm mt-4">Engine Oils &amp; Lubricants</div>
+</div>
+<div class="bg-surface-container-lowest/80 rounded-[24px] p-6 card-glow h-40">
+<div class="w-12 h-12 rounded-full bg-gradient-to-br from-secondary to-primary"></div>
+<div class="font-headline-sm text-headline-sm mt-4">Cleaners &amp; Solvents</div>
+</div>
+<div class="bg-surface-container-lowest/80 rounded-[24px] p-6 card-glow h-40">
+<div class="w-12 h-12 rounded-full bg-gradient-to-br from-tertiary-container to-tertiary"></div>
+<div class="font-headline-sm text-headline-sm mt-4">Brake &amp; Hydraulic Fluids</div>
+</div>
+<div class="bg-surface-container-lowest/80 rounded-[24px] p-6 card-glow h-40">
+<div class="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-secondary-container"></div>
+<div class="font-headline-sm text-headline-sm mt-4">Coolants &amp; Antifreeze</div>
+</div>
+<div class="bg-surface-container-lowest/80 rounded-[24px] p-6 card-glow h-40">
+<div class="w-12 h-12 rounded-full bg-gradient-to-br from-secondary-container to-tertiary-container"></div>
+<div class="font-headline-sm text-headline-sm mt-4">Adhesives &amp; Sealants</div>
+</div>
+<div class="bg-surface-container-lowest/80 rounded-[24px] p-6 card-glow h-40">
+<div class="w-12 h-12 rounded-full bg-gradient-to-br from-primary-container to-tertiary-container"></div>
+<div class="font-headline-sm text-headline-sm mt-4">Greases &amp; Pastes</div>
+</div>
+<div class="bg-surface-container-lowest/80 rounded-[24px] p-6 card-glow h-40">
+<div class="w-12 h-12 rounded-full bg-gradient-to-br from-tertiary to-secondary"></div>
+<div class="font-headline-sm text-headline-sm mt-4">Shop Consumables</div>
+</div>
+</div>
+</main>
+</div>
+</div>
+<!-- Backdrop Overlay -->
+<div class="fixed inset-0 bg-on-surface/20 backdrop-blur-[2px] pointer-events-none"></div>
+<!-- Right Drawer: 600px wide white panel anchored to the right -->
+<aside class="relative z-20 ml-auto w-[600px] min-h-screen bg-surface-container-lowest rounded-l-[28px] violet-glow flex flex-col justify-between p-8">
+<div class="space-y-6">
+<!-- Drawer Header -->
+<div class="flex items-start justify-between gap-4">
+<div class="space-y-3">
+<div class="font-label-md text-label-md text-on-surface-variant">Edit supply</div>
+<div class="flex items-center gap-3.5">
+<!-- Aqua-gradient round spray-can icon -->
+<div class="w-12 h-12 rounded-full bg-gradient-to-br from-[#2dd4bf] to-[#0284c7] flex items-center justify-center text-on-primary shadow-md shrink-0" data-icon="cleaning_services">
+<span class="material-symbols-outlined text-[24px]">cleaning_services</span>
+</div>
+<h1 class="font-headline-md text-[26px] leading-[32px] font-extrabold text-on-surface tracking-tight">Brake Cleaner</h1>
+</div>
+<!-- Chips & Code -->
+<div class="flex flex-wrap items-center gap-2 pt-1">
+<span class="px-3 py-1 rounded-full bg-[#e0f7fa] text-[#006978] font-label-md text-label-md">Cleaners &amp; solvents</span>
+<span class="px-3 py-1 rounded-full bg-[#f1f5f9] text-[#475569] font-label-md text-label-md">can</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#dcfce7] text-[#10b981] font-label-md text-label-md">
+<span class="w-2 h-2 rounded-full bg-[#10b981]"></span>
+              Active
+            </span>
+<span class="ml-1 font-body-sm text-body-sm text-outline">SUP-00002</span>
+</div>
+</div>
+<!-- Round Close Button -->
+<button aria-label="Close" class="w-10 h-10 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface-variant flex items-center justify-center transition-colors shrink-0">
+<span class="font-headline-md text-headline-md leading-none">×</span>
+</button>
+</div>
+<!-- Tabs as rounded pills -->
+<div class="inline-flex items-center gap-1.5 p-1.5 rounded-full bg-surface-container-low">
+<button class="px-5 py-2 rounded-full font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">
+          Details
+        </button>
+<button class="px-5 py-2 rounded-full font-label-lg text-label-lg bg-primary-container text-on-primary shadow-sm">
+          Used on 25
+        </button>
+</div>
+<!-- Slim soft-slate strip with clipboard icon -->
+<div class="flex items-center gap-3 px-4 py-3 rounded-2xl bg-[#f1f5f9] text-[#475569]">
+<span class="material-symbols-outlined text-[20px] shrink-0" data-icon="assignment">assignment</span>
+<p class="font-body-sm text-body-sm">Not logged by a mechanic yet. It shows here once someone ticks it while logging.</p>
+</div>
+<!-- Summary Row -->
+<div class="flex items-center justify-between gap-4 pt-1">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">On 25 jobs · 11 usually, 14 sometimes</h2>
+<button class="h-11 px-5 rounded-[16px] bg-gradient-to-r from-primary-container to-secondary text-on-primary font-label-lg text-label-lg btn-primary-glow hover:opacity-95 transition-opacity shrink-0">
+          + Add to a job
+        </button>
+</div>
+<!-- Job Groups -->
+<div class="space-y-6">
+<!-- Group 1: Brakes · 9 -->
+<section class="space-y-2.5">
+<div class="flex items-center gap-2 px-1">
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary-container"></span>
+<h3 class="font-label-lg text-label-lg text-on-surface-variant">Brakes · 9</h3>
+</div>
+<div class="divide-y divide-surface-container bg-surface-container-low/50 rounded-2xl px-4">
+<!-- Row 1 -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="space-y-1">
+<div class="font-title-md text-title-md text-on-surface">Brake pads</div>
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">Usually</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">2 cans</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="h-9 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-primary font-label-md text-label-md hover:bg-surface-container-low">Open job</button>
+<button class="h-9 px-3 rounded-xl bg-error-container/60 text-error font-label-md text-label-md hover:bg-error-container">Remove</button>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="space-y-1">
+<div class="font-title-md text-title-md text-on-surface">Brake caliper</div>
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">Usually</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">1 can</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="h-9 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-primary font-label-md text-label-md hover:bg-surface-container-low">Open job</button>
+<button class="h-9 px-3 rounded-xl bg-error-container/60 text-error font-label-md text-label-md hover:bg-error-container">Remove</button>
+</div>
+</div>
+<!-- Row 3 -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="space-y-1">
+<div class="font-title-md text-title-md text-on-surface">Brake rotor</div>
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">Usually</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">1 can</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="h-9 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-primary font-label-md text-label-md hover:bg-surface-container-low">Open job</button>
+<button class="h-9 px-3 rounded-xl bg-error-container/60 text-error font-label-md text-label-md hover:bg-error-container">Remove</button>
+</div>
+</div>
+<!-- Row 4 -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="space-y-1">
+<div class="font-title-md text-title-md text-on-surface">Brake drum</div>
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">Usually</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">1 can</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="h-9 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-primary font-label-md text-label-md hover:bg-surface-container-low">Open job</button>
+<button class="h-9 px-3 rounded-xl bg-error-container/60 text-error font-label-md text-label-md hover:bg-error-container">Remove</button>
+</div>
+</div>
+<!-- Row 5 -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="space-y-1">
+<div class="font-title-md text-title-md text-on-surface">Brake shoes</div>
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">Usually</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">2 cans</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="h-9 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-primary font-label-md text-label-md hover:bg-surface-container-low">Open job</button>
+<button class="h-9 px-3 rounded-xl bg-error-container/60 text-error font-label-md text-label-md hover:bg-error-container">Remove</button>
+</div>
+</div>
+<!-- Row 6 -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="space-y-1">
+<div class="font-title-md text-title-md text-on-surface">Wheel cylinder</div>
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">Usually</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">1 can</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="h-9 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-primary font-label-md text-label-md hover:bg-surface-container-low">Open job</button>
+<button class="h-9 px-3 rounded-xl bg-error-container/60 text-error font-label-md text-label-md hover:bg-error-container">Remove</button>
+</div>
+</div>
+<!-- Row 7 -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="space-y-1">
+<div class="font-title-md text-title-md text-on-surface">Brake hose</div>
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-[#e0f7fa] text-[#006978] font-label-sm text-label-sm">Sometimes</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">1 can</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="h-9 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-primary font-label-md text-label-md hover:bg-surface-container-low">Open job</button>
+<button class="h-9 px-3 rounded-xl bg-error-container/60 text-error font-label-md text-label-md hover:bg-error-container">Remove</button>
+</div>
+</div>
+<!-- Row 8 -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="space-y-1">
+<div class="font-title-md text-title-md text-on-surface">Master cylinder</div>
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-[#e0f7fa] text-[#006978] font-label-sm text-label-sm">Sometimes</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">1 can</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="h-9 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-primary font-label-md text-label-md hover:bg-surface-container-low">Open job</button>
+<button class="h-9 px-3 rounded-xl bg-error-container/60 text-error font-label-md text-label-md hover:bg-error-container">Remove</button>
+</div>
+</div>
+<!-- Row 9 -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="space-y-1">
+<div class="font-title-md text-title-md text-on-surface">ABS wheel sensor</div>
+<div class="flex flex-wrap items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-[#e0f7fa] text-[#006978] font-label-sm text-label-sm">Sometimes</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">1 can</span>
+<span class="font-body-sm text-body-sm text-outline">· Clean the mounting area.</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="h-9 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-primary font-label-md text-label-md hover:bg-surface-container-low">Open job</button>
+<button class="h-9 px-3 rounded-xl bg-error-container/60 text-error font-label-md text-label-md hover:bg-error-container">Remove</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Group 2: Engine · 10 -->
+<section class="space-y-2.5">
+<div class="flex items-center gap-2 px-1">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container"></span>
+<h3 class="font-label-lg text-label-lg text-on-surface-variant">Engine · 10</h3>
+</div>
+<div class="divide-y divide-surface-container bg-surface-container-low/50 rounded-2xl px-4">
+<!-- Row 1 -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="space-y-1">
+<div class="font-title-md text-title-md text-on-surface">Head Gasket</div>
+<div class="flex flex-wrap items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">Usually</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">1 can</span>
+<span class="font-body-sm text-body-sm text-outline">· Clean the sealing surfaces.</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="h-9 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-primary font-label-md text-label-md hover:bg-surface-container-low">Open job</button>
+<button class="h-9 px-3 rounded-xl bg-error-container/60 text-error font-label-md text-label-md hover:bg-error-container">Remove</button>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="space-y-1">
+<div class="font-title-md text-title-md text-on-surface">Valve Cover Gasket</div>
+<div class="flex flex-wrap items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">Usually</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">1 can</span>
+<span class="font-body-sm text-body-sm text-outline">· Clean the sealing surface.</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="h-9 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-primary font-label-md text-label-md hover:bg-surface-container-low">Open job</button>
+<button class="h-9 px-3 rounded-xl bg-error-container/60 text-error font-label-md text-label-md hover:bg-error-container">Remove</button>
+</div>
+</div>
+<!-- Row 3 -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="space-y-1">
+<div class="font-title-md text-title-md text-on-surface">Oil Pan Gasket</div>
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">Usually</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">1 can</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="h-9 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-primary font-label-md text-label-md hover:bg-surface-container-low">Open job</button>
+<button class="h-9 px-3 rounded-xl bg-error-container/60 text-error font-label-md text-label-md hover:bg-error-container">Remove</button>
+</div>
+</div>
+<!-- Row 4 -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="space-y-1">
+<div class="font-title-md text-title-md text-on-surface">Engine Overhaul / Rebuild</div>
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">Usually</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">2 cans</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="h-9 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-primary font-label-md text-label-md hover:bg-surface-container-low">Open job</button>
+<button class="h-9 px-3 rounded-xl bg-error-container/60 text-error font-label-md text-label-md hover:bg-error-container">Remove</button>
+</div>
+</div>
+<!-- Row 5 -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="space-y-1">
+<div class="font-title-md text-title-md text-on-surface">Intake Manifold Gasket</div>
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-[#e0f7fa] text-[#006978] font-label-sm text-label-sm">Sometimes</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">1 can</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="h-9 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-primary font-label-md text-label-md hover:bg-surface-container-low">Open job</button>
+<button class="h-9 px-3 rounded-xl bg-error-container/60 text-error font-label-md text-label-md hover:bg-error-container">Remove</button>
+</div>
+</div>
+<!-- Row 6 -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="space-y-1">
+<div class="font-title-md text-title-md text-on-surface">Thermostat</div>
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-[#e0f7fa] text-[#006978] font-label-sm text-label-sm">Sometimes</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">1 can</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="h-9 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-primary font-label-md text-label-md hover:bg-surface-container-low">Open job</button>
+<button class="h-9 px-3 rounded-xl bg-error-container/60 text-error font-label-md text-label-md hover:bg-error-container">Remove</button>
+</div>
+</div>
+</div>
+<button class="w-full h-10 rounded-xl bg-surface-container-lowest border border-outline-variant text-primary font-label-md text-label-md hover:bg-surface-container-low transition-colors">
+            Show 4 more
+          </button>
+</section>
+<!-- Closed Group Headings -->
+<div class="space-y-2.5">
+<div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-surface-container-low/60">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<span class="font-label-lg text-label-lg text-on-surface">Exhaust &amp; emissions · 4</span>
+</div>
+<button class="w-8 h-8 rounded-full bg-surface-container-lowest text-on-surface-variant flex items-center justify-center shadow-sm" data-icon="expand_more">
+<span class="material-symbols-outlined text-[20px]">expand_more</span>
+</button>
+</div>
+<div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-surface-container-low/60">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#0284c7]"></span>
+<span class="font-label-lg text-label-lg text-on-surface">Filters · 1</span>
+</div>
+<button class="w-8 h-8 rounded-full bg-surface-container-lowest text-on-surface-variant flex items-center justify-center shadow-sm" data-icon="expand_more">
+<span class="material-symbols-outlined text-[20px]">expand_more</span>
+</button>
+</div>
+<div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-surface-container-low/60">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#10b981]"></span>
+<span class="font-label-lg text-label-lg text-on-surface">Transmission · 1</span>
+</div>
+<button class="w-8 h-8 rounded-full bg-surface-container-lowest text-on-surface-variant flex items-center justify-center shadow-sm" data-icon="expand_more">
+<span class="material-symbols-outlined text-[20px]">expand_more</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Drawer Footer -->
+<div class="flex items-center justify-between pt-8 mt-8 border-t border-surface-container">
+<button class="h-12 px-5 rounded-[16px] bg-error-container/70 text-error border border-error/20 font-label-lg text-label-lg hover:bg-error-container transition-colors">
+        Retire supply
+      </button>
+<button class="h-12 px-6 rounded-[16px] bg-surface-container-lowest border border-outline-variant text-primary font-label-lg text-label-lg hover:bg-surface-container-low transition-colors">
+        Close
+      </button>
+</div>
+</aside>
+</body></html>

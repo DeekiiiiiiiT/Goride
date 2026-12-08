@@ -142,7 +142,7 @@ test.describe("Dominion service items (real stack)", () => {
     await page.goto("/?page=maintenance-templates");
     await page.getByRole("button", { name: /^Supplies/ }).click();
     const tab = page.getByTestId("supplies-tab");
-    await expect(tab.getByText("Standard consumables")).toBeVisible({ timeout: 30_000 });
+    await expect(tab.getByText("Cleaners, greases and fluids a mechanic may use on a job.")).toBeVisible({ timeout: 30_000 });
     await snap(page, "05-supplies-tab");
 
     // Add a supply.
@@ -150,6 +150,7 @@ test.describe("Dominion service items (real stack)", () => {
     let drawer = page.getByRole("dialog", { name: "Add supply" });
     await drawer.getByLabel("Name").fill(SUPPLY_NAME);
     await drawer.getByLabel("Description").fill("Made-up supply for the service items done-test.");
+    await drawer.getByLabel("Family").selectOption("cleaner");
     await drawer.getByRole("button", { name: "Save supply" }).click();
     await expect(drawer).toBeHidden();
     await tab.getByRole("searchbox", { name: "Search supplies" }).fill(SUPPLY_NAME);
@@ -172,17 +173,17 @@ test.describe("Dominion service items (real stack)", () => {
     await page.reload();
     await page.getByRole("button", { name: /^Supplies/ }).click();
     await tab.getByRole("searchbox", { name: "Search supplies" }).fill(SUPPLY_NAME);
-    await expect(tab.getByText("On 1 job")).toBeVisible();
+    await expect(tab.getByLabel(`${SUPPLY_NAME} is on 1 job`)).toBeVisible();
 
     // Retire from the drawer.
     await tab.getByRole("button", { name: `Edit ${SUPPLY_NAME}` }).click();
     drawer = page.getByRole("dialog", { name: SUPPLY_NAME });
-    await expect(drawer.getByText(/Used on 1 job/)).toBeVisible();
+    await expect(drawer.getByRole("tab", { name: "Used on 1" })).toBeVisible();
     await snap(page, "06-edit-supply-drawer");
     await snapEl(drawer, "06b-edit-supply-drawer");
-    await drawer.getByRole("button", { name: "Retire" }).click();
+    await drawer.getByRole("button", { name: "Retire supply" }).click();
     const retire = page.getByRole("dialog", { name: `Retire ${SUPPLY_NAME}?` });
-    await expect(retire.getByText("This item can be restored at any time.")).toBeVisible();
+    await expect(retire.getByText("You can restore it at any time.")).toBeVisible();
     await snap(page, "07-retire-supply");
     await retire.getByRole("button", { name: "Retire supply" }).click();
     await expect(page.getByText(/retired — hidden from May need on 1 job/)).toBeVisible();
@@ -198,6 +199,7 @@ test.describe("Dominion service items (real stack)", () => {
     drawer = page.getByRole("dialog", { name: "Add supply" });
     await drawer.getByLabel("Name").fill(SUPPLY_NAME);
     await drawer.getByLabel("Description").fill("Second made-up supply with the same name.");
+    await drawer.getByLabel("Family").selectOption("cleaner");
     await drawer.getByRole("button", { name: "Save supply" }).click();
     await expect(drawer).toBeHidden();
     await tab.getByRole("button", { name: /Retired/ }).click();
@@ -256,14 +258,14 @@ test.describe("Dominion service items (real stack)", () => {
     await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: /^Supplies/ }).click();
     const tab = page.getByTestId("supplies-tab");
-    await expect(tab.getByText("Standard consumables")).toBeVisible({ timeout: 30_000 });
+    await expect(tab.getByText("Cleaners, greases and fluids a mechanic may use on a job.")).toBeVisible({ timeout: 30_000 });
     await expect(tab.getByRole("button", { name: "Add supply" })).toHaveCount(0);
     await expect(tab.getByRole("button", { name: /^Edit / })).toHaveCount(0);
     await tab.getByRole("button", { name: /^View / }).first().click();
     const drawer = page.getByRole("dialog").filter({ has: page.getByLabel("Name") });
     await expect(drawer.getByLabel("Name")).toBeDisabled();
     await expect(drawer.getByRole("button", { name: "Save supply" })).toHaveCount(0);
-    await expect(drawer.getByRole("button", { name: "Retire" })).toHaveCount(0);
+    await expect(drawer.getByRole("button", { name: "Retire supply" })).toHaveCount(0);
   });
 
   // Screen 9 states — a picture check against Stitch, not a done-test. The save error is the one

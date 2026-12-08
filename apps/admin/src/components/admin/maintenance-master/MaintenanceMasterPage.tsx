@@ -451,7 +451,12 @@ export function MaintenanceMasterPage() {
       ) : null}
 
       {!detailCategory && tab === "supplies" ? (
-        <SuppliesTab token={token} canWrite={canWrite && !analystReadOnly} onCountsChanged={() => void loadJobCounts()} />
+        <SuppliesTab
+          token={token}
+          canWrite={canWrite && !analystReadOnly}
+          onCountsChanged={() => void loadJobCounts()}
+          registerBack={registerManualsBack}
+        />
       ) : null}
 
       {!detailCategory && tab === "review" ? (

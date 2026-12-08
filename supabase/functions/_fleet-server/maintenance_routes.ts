@@ -4,6 +4,7 @@
  */
 import type { Context } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import type { CatalogSupply } from "../../../packages/types/src/serviceItems.ts";
 import * as kv from "./kv_store.tsx";
 import { fromKvStore } from "./fleet_sql_bridge.ts";
 import { requireAuth, requirePermission, requireAnyPermission, assertPlatformStaffResponse } from "./rbac_middleware.ts";
@@ -807,7 +808,7 @@ function isIdempotencyUniqueViolation(err: unknown): boolean {
 async function attachFleetJobItemsToSections(
   supabase: SupabaseClient,
   payload: ReturnType<typeof buildSystemSections>,
-): Promise<ReturnType<typeof buildSystemSections>> {
+): Promise<ReturnType<typeof buildSystemSections> & { supplies?: CatalogSupply[] }> {
   const jobIds = new Set<string>();
   for (const g of payload.groups) {
     for (const s of g.sections) {
@@ -825,7 +826,7 @@ async function attachFleetJobItemsToSections(
       .is("removed_at", null)
       .order("sort_order")
       .order("created_at"),
-    supabase.from("maintenance_supply").select("id, name, status, unit_id"),
+    supabase.from("maintenance_supply").select("*"),
     supabase.from("maintenance_unit").select("id, label_one, label_many"),
   ]);
   if (itemsRes.error) throw itemsRes.error;
@@ -903,11 +904,29 @@ async function attachFleetJobItemsToSections(
       unitLabelOne: mapped.unitLabelOne ?? "piece",
       unitLabelMany: mapped.unitLabelMany ?? "pieces",
       defaultFitMode: null,
+      iconKey: sup.icon_key != null ? String(sup.icon_key) : null,
     };
     const list = itemsByJob.get(jobId) || [];
     list.push(item);
     itemsByJob.set(jobId, list);
   }
+
+  // S15: every live supply, so "Other item" can offer a catalogue supply instead of typed-in text.
+  const supplies = (suppliesRes.data || [])
+    .map((s) => s as Record<string, unknown>)
+    .filter((s) => String(s.status) === "active")
+    .map((s) => {
+      const unit = unitsById.get(String(s.unit_id));
+      return {
+        id: String(s.id),
+        name: String(s.name),
+        iconKey: s.icon_key != null ? String(s.icon_key) : null,
+        family: s.family != null ? String(s.family) : null,
+        unitLabelOne: unit ? String(unit.label_one) : "piece",
+        unitLabelMany: unit ? String(unit.label_many) : "pieces",
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   const withItems = (job: Record<string, unknown>) => ({
     ...job,
@@ -923,6 +942,7 @@ async function attachFleetJobItemsToSections(
       })),
     })),
     otherJobs: payload.otherJobs.map((j) => withItems(j as Record<string, unknown>) as typeof j),
+    supplies,
   };
 }
 
@@ -1979,7 +1999,13 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
           : [false, false, false];
         const withRecords = enrichSectionsRecordsFindings(withItems, inspectionFindingsEnabled);
         const fitCtx = orgId ? await loadJobFitContext(c, supabase, orgId) : { mode: "off" as const };
-        const flagPayload = { serviceItemsEnabled, inspectionFindingsEnabled, logServicePartsGapsEnabled };
+        // S15: the live supply list rides along (the enrich steps rebuild groups/otherJobs only).
+        const flagPayload = {
+          serviceItemsEnabled,
+          inspectionFindingsEnabled,
+          logServicePartsGapsEnabled,
+          supplies: serviceItemsEnabled ? withItems.supplies ?? [] : [],
+        };
         if (fitCtx instanceof Response) return fitCtx;
         if (fitCtx.mode === "off") {
           return c.json({ ...withRecords, ...flagPayload });

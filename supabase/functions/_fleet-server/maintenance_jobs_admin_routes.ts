@@ -38,6 +38,7 @@ import {
   validateQtyHint,
   validateSupplyDescription,
   validateSupplyIconKey,
+  validateSupplyFamily,
   type JobRow,
   type RelationRow,
 } from "./maintenance_jobs_admin_helpers.ts";
@@ -116,6 +117,17 @@ function serviceItemsHttpError(
   if (mapped) return c.json({ error: mapped.error }, mapped.status as 400 | 409);
   return null;
 }
+
+/** A new supply's icon when none is picked: its family's icon (matches the SQL backfill). */
+const FAMILY_DEFAULT_ICON: Record<string, string> = {
+  cleaner: "spray_can",
+  grease_lube: "jug",
+  fluid_oil: "drop",
+  sealant: "tube",
+  ac: "snowflake",
+  tire_wheel: "tire",
+  workshop: "toolbox",
+};
 
 async function fetchUsedIds(supabase: SupabaseClient): Promise<Set<string>> {
   const { data, error } = await supabase.rpc("maintenance_job_used_ids");
@@ -220,7 +232,7 @@ async function buildJobsPayload(supabase: SupabaseClient) {
     const list = itemsByJob.get(jobId) || [];
     list.push(it);
     itemsByJob.set(jobId, list);
-    if (it.supply_id != null) {
+    if (it.supply_id != null && String(byId.get(jobId)?.status ?? "active") === "active") {
       const sid = String(it.supply_id);
       supplyLinkCounts.set(sid, (supplyLinkCounts.get(sid) ?? 0) + 1);
     }
@@ -316,12 +328,15 @@ async function buildJobsPayload(supabase: SupabaseClient) {
     fitsFuels: (g as { fits_fuels?: string[] | null }).fits_fuels ?? null,
   }));
 
+  const logged = await fetchSupplyLogCounts(supabase);
   const supplies = supplyRows.map((row) => {
     const unit = unitsById.get(String(row.unit_id));
     return mapSupplyRowToApi(
       row,
       unit ? String(unit.code) : "",
       supplyLinkCounts.get(String(row.id)) ?? 0,
+      undefined,
+      logged.get(String(row.id)),
     );
   });
 
@@ -433,6 +448,21 @@ async function loadJobItem(supabase: SupabaseClient, id: string) {
     ...jobPowertrainApiFields(row as unknown as Record<string, unknown>, parentRow as Record<string, unknown> | null),
     ...(await namesFor(supabase, String(row.id))),
   };
+}
+
+/** Times each supply was ticked while logging (S7): one grouped count in the database. */
+async function fetchSupplyLogCounts(supabase: SupabaseClient): Promise<Map<string, { count: number; lastAt: string | null }>> {
+  const out = new Map<string, { count: number; lastAt: string | null }>();
+  const { data, error } = await supabase.rpc("maintenance_supply_log_counts");
+  if (error) {
+    // Before the SQL paste the function is missing: show 0 rather than failing the page.
+    console.warn("maintenance_supply_log_counts:", error.message);
+    return out;
+  }
+  for (const r of (data || []) as Array<{ supply_id: string; logged_count: number | string; last_logged_at: string | null }>) {
+    out.set(String(r.supply_id), { count: Number(r.logged_count) || 0, lastAt: r.last_logged_at ?? null });
+  }
+  return out;
 }
 
 async function loadSupplyApi(supabase: SupabaseClient, id: string) {
@@ -1311,7 +1341,9 @@ export function registerMaintenanceJobsAdminRoutes(route: RouteApp, supabase: Su
       if (!nameOk.ok) return c.json({ error: nameOk.error }, 400);
       const descOk = validateSupplyDescription(body.description);
       if (!descOk.ok) return c.json({ error: descOk.error }, 400);
-      const iconOk = validateSupplyIconKey(body.iconKey ?? "wrench");
+      const familyOk = validateSupplyFamily(body.family);
+      if (!familyOk.ok) return c.json({ error: familyOk.error }, 400);
+      const iconOk = validateSupplyIconKey(body.iconKey ?? FAMILY_DEFAULT_ICON[familyOk.family]);
       if (!iconOk.ok) return c.json({ error: iconOk.error }, 400);
       const unitId = String(body.unitId ?? "").trim();
       if (!isUuid(unitId)) return c.json({ error: "Choose a unit." }, 400);
@@ -1329,6 +1361,7 @@ export function registerMaintenanceJobsAdminRoutes(route: RouteApp, supabase: Su
           name: nameOk.name,
           description: descOk.description,
           icon_key: iconOk.iconKey,
+          family: familyOk.family,
           unit_id: unitId,
           created_by: actor,
           updated_by: actor,
@@ -1383,6 +1416,11 @@ export function registerMaintenanceJobsAdminRoutes(route: RouteApp, supabase: Su
           .maybeSingle();
         if (!unit) return c.json({ error: "Choose a unit." }, 400);
         patch.unit_id = unitId;
+      }
+      if (body.family !== undefined) {
+        const familyOk = validateSupplyFamily(body.family);
+        if (!familyOk.ok) return c.json({ error: familyOk.error }, 400);
+        patch.family = familyOk.family;
       }
       if (!Object.keys(patch).length) return c.json({ error: "Nothing to update." }, 400);
       const actor = actorUserIdFromRbac(c.get("rbacUser") as { userId?: string; id?: string } | undefined);

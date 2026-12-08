@@ -5,18 +5,24 @@
  */
 import React from "react";
 import type { LineItemDraft } from "../../../../types/maintenance";
+import { supplyIconSymbol } from "@roam/types/serviceItems";
 import {
   costRecorded,
   findSuggested,
   groupJobItems,
+  isOtherBlockItem,
   itemAmount,
   itemErrorText,
+  matchSupplies,
   money,
   newOtherItem,
+  pickCatalogSupply,
   pickedPartBadge,
   qtyWithUnit,
   stepQty,
   toggleSuggested,
+  unpickCatalogSupply,
+  type CatalogSupply,
   type JobItem,
 } from "./itemsUsed";
 import type { JobItemsStatus } from "./useJobItems";
@@ -63,6 +69,9 @@ export const ITEMS_COPY = {
   noneSuggested: "No standard items suggested for this service. Add parts or supplies if any were used.",
   kindSupply: "Supply",
   kindPart: "Part",
+  isItOneOfThese: "Is it one of these?",
+  fromRoamList: "From Roam's supply list",
+  notThisOne: "Not this one",
 } as const;
 
 type Props = {
@@ -82,6 +91,8 @@ type Props = {
   beforeTotal?: React.ReactNode;
   /** Log service parts gaps switch (LS-18): Other item Part number box + "Roam will look this part up…". */
   gapsEnabled?: boolean;
+  /** S15: live Dominion supplies — typing an Other item offers the matching ones. */
+  supplies?: CatalogSupply[];
 };
 
 const labelSm = "text-[11px] leading-[14px] tracking-[0.02em] font-semibold";
@@ -195,7 +206,7 @@ function SuggestedRow({
             style={{ color: job.kind === "supply" ? ACCENT.orange : ACCENT.deepOrange }}
           >
             <span className="material-symbols-outlined text-[20px]">
-              {job.kind === "supply" ? "cleaning_services" : "settings"}
+              {job.kind === "supply" ? supplyIconSymbol(job.iconKey) : "settings"}
             </span>
           </span>
           <span className="flex items-center gap-1.5 flex-wrap min-w-0">
@@ -289,16 +300,23 @@ function OtherItemBlock({
   item,
   currency,
   onUpdate,
+  onReplace,
   onRemove,
   gapsEnabled,
+  supplies,
 }: {
   gapsEnabled?: boolean;
   item: LineItemDraft;
   currency: string;
   onUpdate: (patch: Partial<LineItemDraft>) => void;
+  /** Swap the whole item (catalogue pick / "Not this one"). */
+  onReplace: (next: LineItemDraft) => void;
   onRemove: () => void;
+  supplies: CatalogSupply[];
 }) {
   const err = itemErrorText(item);
+  const isCatalog = item.source === "catalog";
+  const matches = isCatalog ? [] : matchSupplies(item.itemName, supplies);
   const field = "w-full h-10 px-3 bg-surface-container-lowest rounded-lg text-sm text-on-surface focus:outline-none";
   return (
     <div className="bg-surface-container-low rounded-xl p-3 flex flex-col gap-2 shadow-xs" data-testid="other-item-block">
@@ -317,15 +335,34 @@ function OtherItemBlock({
         </button>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-[1.6fr_1fr_1.2fr_1.2fr] gap-2">
-        <label className="col-span-2 md:col-span-1 flex flex-col gap-1">
-          <span className={`${labelMd} text-on-surface-variant`}>{ITEMS_COPY.whatWasIt}</span>
-          <input
-            className={field}
-            value={item.itemName}
-            maxLength={120}
-            onChange={(e) => onUpdate({ itemName: e.target.value })}
-          />
-        </label>
+        {isCatalog ? (
+          <div className="col-span-2 md:col-span-1 flex flex-col gap-1" data-testid="other-item-catalog">
+            <span className={`${labelMd} text-on-surface-variant`}>{ITEMS_COPY.fromRoamList}</span>
+            <span className="h-10 px-2 bg-surface-container-lowest rounded-lg flex items-center gap-2 min-w-0">
+              <span className="material-symbols-outlined text-[18px] shrink-0" style={{ color: ACCENT.orange }}>
+                {supplyIconSymbol(item.supplyIconKey ?? supplies.find((s) => s.id === item.supplyId)?.iconKey)}
+              </span>
+              <span className="text-sm font-semibold text-on-surface truncate flex-1">{item.itemName}</span>
+              <button
+                type="button"
+                onClick={() => onReplace(unpickCatalogSupply(item))}
+                className={`shrink-0 bg-surface-container hover:bg-surface-container-high text-on-surface ${labelSm} px-2 py-1 rounded-md`}
+              >
+                {ITEMS_COPY.notThisOne}
+              </button>
+            </span>
+          </div>
+        ) : (
+          <label className="col-span-2 md:col-span-1 flex flex-col gap-1">
+            <span className={`${labelMd} text-on-surface-variant`}>{ITEMS_COPY.whatWasIt}</span>
+            <input
+              className={field}
+              value={item.itemName}
+              maxLength={120}
+              onChange={(e) => onUpdate({ itemName: e.target.value })}
+            />
+          </label>
+        )}
         <div className="flex flex-col gap-1">
           <span className={`${labelMd} text-on-surface-variant`}>{ITEMS_COPY.qty}</span>
           <Stepper item={item} onQty={(qty) => onUpdate({ qty })} />
@@ -355,8 +392,26 @@ function OtherItemBlock({
           />
         </label>
       </div>
+      {matches.length ? (
+        <div className="flex flex-wrap items-center gap-1.5" data-testid="other-item-suggestions">
+          <span className={`${labelMd} text-on-surface-variant`}>{ITEMS_COPY.isItOneOfThese}</span>
+          {matches.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => onReplace(pickCatalogSupply(item, s))}
+              className={`bg-surface-container-lowest hover:bg-surface-container-high text-on-surface ${labelMd} font-semibold pl-2 pr-3 min-h-9 rounded-full flex items-center gap-1.5 shadow-xs transition-colors`}
+            >
+              <span className="material-symbols-outlined text-[16px]" style={{ color: ACCENT.orange }}>
+                {supplyIconSymbol(s.iconKey)}
+              </span>
+              {s.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {/* Slice C (LC-04): no Part number box — Roam looks the item up by its name. An old saved number is kept. */}
-      {gapsEnabled ? <RoamLooksItUpLine /> : null}
+      {gapsEnabled && !isCatalog ? <RoamLooksItUpLine /> : null}
       <div className="flex items-center justify-between gap-2">
         {err ? <p className={`${labelMd} text-error`}>{err}</p> : <span />}
         <span className="flex items-center gap-2">
@@ -388,10 +443,10 @@ function Skeleton() {
   );
 }
 
-export function ItemsUsedSection({ jobItems, status, onRetry, items, onChange, currency, jobCharge, onPickPart, beforeTotal, gapsEnabled, quoteTotal = false }: Props) {
+export function ItemsUsedSection({ jobItems, status, onRetry, items, onChange, currency, jobCharge, onPickPart, beforeTotal, gapsEnabled, quoteTotal = false, supplies = [] }: Props) {
   const { usually, sometimes } = groupJobItems(jobItems);
   const itemsTotal = items.reduce((s, i) => s + itemAmount(i), 0);
-  const others = items.map((it, idx) => ({ it, idx })).filter(({ it }) => it.source === "other");
+  const others = items.map((it, idx) => ({ it, idx })).filter(({ it }) => isOtherBlockItem(it));
   const update = (idx: number, patch: Partial<LineItemDraft>) =>
     onChange(items.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
   const updateSuggested = (linkId: string, patch: Partial<LineItemDraft>) =>
@@ -502,8 +557,10 @@ export function ItemsUsedSection({ jobItems, status, onRetry, items, onChange, c
           item={it}
           currency={currency}
           onUpdate={(patch) => update(idx, patch)}
+          onReplace={(next) => onChange(items.map((x, i) => (i === idx ? next : x)))}
           onRemove={() => onChange(items.filter((_, i) => i !== idx))}
           gapsEnabled={gapsEnabled}
+          supplies={supplies}
         />
       ))}
 

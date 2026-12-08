@@ -12,6 +12,11 @@ import {
   splitLineTotal,
   stepQty,
   toggleSuggested,
+  isOtherBlockItem,
+  matchSupplies,
+  pickCatalogSupply,
+  unpickCatalogSupply,
+  type CatalogSupply,
   type JobItem,
 } from "./itemsUsed";
 import {
@@ -238,5 +243,44 @@ describe("draftFromSavedItem", () => {
 
   it("a fits-by-size pick with no maker or part number is still sent as size", () => {
     expect(lineItemForWire({ ...draftFromJobItem(gasket), partFit: "size", partLabel: "Universal clamp" }).partSource).toBe("size");
+  });
+});
+
+describe("Other item → Roam's supply list (S15)", () => {
+  const supplies: CatalogSupply[] = [
+    { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Throttle Body Cleaner", iconKey: "spray_can", family: "cleaner", unitLabelOne: "can", unitLabelMany: "cans" },
+    { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", name: "Brake Cleaner", iconKey: "spray_can", family: "cleaner", unitLabelOne: "can", unitLabelMany: "cans" },
+    { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", name: "Dielectric Grease", iconKey: "tube", family: "grease_lube", unitLabelOne: "tube", unitLabelMany: "tubes" },
+  ];
+
+  it("offers supplies whose words start with what was typed, name-starts first", () => {
+    expect(matchSupplies("c", supplies)).toEqual([]);
+    expect(matchSupplies("clean", supplies).map((s) => s.name)).toEqual(["Brake Cleaner", "Throttle Body Cleaner"]);
+    expect(matchSupplies("brake cl", supplies).map((s) => s.name)).toEqual(["Brake Cleaner"]);
+    expect(matchSupplies("thr", supplies).map((s) => s.name)).toEqual(["Throttle Body Cleaner"]);
+    expect(matchSupplies("shop towel", supplies)).toEqual([]);
+  });
+
+  it("a picked supply saves as a catalogue supply with no May-need link; Not this one goes back", () => {
+    const typed = { ...newOtherItem(), itemName: "throttle", qty: "2", unitCost: "900", brand: "CRC" };
+    const picked = pickCatalogSupply(typed, supplies[0]);
+    expect(isOtherBlockItem(picked)).toBe(true);
+    expect(lineItemForWire(picked)).toMatchObject({
+      source: "catalog",
+      jobItemId: null,
+      itemKind: "supply",
+      supplyId: supplies[0].id,
+      itemName: null,
+      brand: "CRC",
+      partNumber: null,
+      qty: "2",
+      unitCost: "900",
+    });
+    expect(itemErrorText(picked)).toBeNull();
+    expect(qtyWithUnit(picked)).toBe("2 cans");
+
+    const back = unpickCatalogSupply(picked);
+    expect(lineItemForWire(back)).toMatchObject({ source: "other", itemKind: "other", supplyId: null, itemName: "Throttle Body Cleaner" });
+    expect(itemErrorText(back)).toBeNull();
   });
 });

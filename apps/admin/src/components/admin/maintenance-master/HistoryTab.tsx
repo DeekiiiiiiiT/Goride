@@ -7,11 +7,12 @@ import { IconButton, OutlineButton } from "./jobs/jobsUi";
 
 type Props = { token: string; onExport: () => void };
 
-const KINDS: Array<{ id: "all" | "jobs" | "sections" | "links" | "schedules"; label: string }> = [
+const KINDS: Array<{ id: "all" | "jobs" | "sections" | "links" | "supplies" | "schedules"; label: string }> = [
   { id: "all", label: "All" },
   { id: "jobs", label: "Jobs" },
   { id: "sections", label: "Sections" },
   { id: "links", label: "Also-do links" },
+  { id: "supplies", label: "Supplies" },
   { id: "schedules", label: "Schedules" },
 ];
 
@@ -27,6 +28,8 @@ const KIND_CHIP: Record<HistoryKind, { label: string; cls: string }> = {
   section: { label: "Section", cls: "bg-[#eeedf6] text-[#5d5f68]" },
   link: { label: "Also do", cls: "bg-[#dbe1ff] text-[#0047c0]" },
   schedule: { label: "Schedule", cls: "bg-[#dbe1ff] text-[#0047c0]" },
+  supply: { label: "Supply", cls: "bg-[#cffafe] text-[#004e5a]" },
+  may_need: { label: "May need", cls: "bg-[#ede9fe] text-[#5427e6]" },
 };
 
 export function HistoryTab({ token, onExport }: Props) {
@@ -46,10 +49,12 @@ export function HistoryTab({ token, onExport }: Props) {
       const job = new Map(jobs.jobs.map((j) => [j.id, j.name]));
       const group = new Map(jobs.groups.map((g) => [g.id, g.name]));
       const section = new Map(jobs.sectionGroups.flatMap((sg) => sg.sections.map((s) => [s.id, s.name] as const)));
+      const supply = new Map((jobs.supplies ?? []).map((s) => [s.id, s.name]));
       setNames({
         job: (id) => job.get(String(id)) ?? "a job",
         group: (id) => group.get(String(id)) ?? "a group",
         section: (id) => section.get(String(id)) ?? "a section",
+        supply: (id) => supply.get(String(id)) ?? "a supply",
       });
       setRows(items);
     } catch (e: unknown) {

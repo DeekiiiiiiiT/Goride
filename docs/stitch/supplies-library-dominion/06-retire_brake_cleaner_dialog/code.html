@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Dominion — Retire Brake Cleaner</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-fixed-variant": "#862208",
+            "error": "#ba1a1a",
+            "primary-fixed-dim": "#c9bfff",
+            "on-surface-variant": "#484556",
+            "primary-fixed": "#e5deff",
+            "surface-container-lowest": "#ffffff",
+            "error-container": "#ffdad6",
+            "surface-container-highest": "#e3dfff",
+            "surface-container-high": "#e9e5ff",
+            "on-secondary-fixed-variant": "#6900b3",
+            "on-primary-fixed-variant": "#4500d8",
+            "background": "#fcf8ff",
+            "outline": "#797588",
+            "tertiary-fixed-dim": "#ffb4a2",
+            "secondary-fixed": "#f0dbff",
+            "tertiary": "#9a3016",
+            "on-primary-container": "#f4eeff",
+            "on-primary": "#ffffff",
+            "primary": "#5427e6",
+            "on-secondary-container": "#fffbff",
+            "surface-bright": "#fcf8ff",
+            "surface-tint": "#5d36ef",
+            "inverse-on-surface": "#f3eeff",
+            "secondary": "#8127cf",
+            "on-error": "#ffffff",
+            "surface-variant": "#e3dfff",
+            "surface": "#fcf8ff",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-container": "#ffede9",
+            "inverse-surface": "#2f2d4d",
+            "outline-variant": "#c9c4d9",
+            "surface-container-low": "#f6f2ff",
+            "secondary-fixed-dim": "#ddb7ff",
+            "inverse-primary": "#c9bfff",
+            "on-surface": "#1a1837",
+            "on-primary-fixed": "#1b0063",
+            "on-secondary-fixed": "#2c0050",
+            "on-tertiary-fixed": "#3c0700",
+            "on-background": "#1a1837",
+            "primary-container": "#6d4aff",
+            "tertiary-container": "#bb482b",
+            "surface-container": "#f0ebff",
+            "on-secondary": "#ffffff",
+            "surface-dim": "#dad6ff",
+            "on-error-container": "#93000a",
+            "secondary-container": "#9c48ea",
+            "tertiary-fixed": "#ffdad2"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "margin": "2rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "title-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "title-md": ["15px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .canvas-ambient {
+      background:
+        radial-gradient(circle at 12% 18%, rgba(229, 222, 255, 0.85) 0%, transparent 45%),
+        radial-gradient(circle at 88% 12%, rgba(255, 218, 210, 0.65) 0%, transparent 42%),
+        radial-gradient(circle at 78% 85%, rgba(240, 219, 255, 0.7) 0%, transparent 48%),
+        #fcf8ff;
+    }
+    .coral-icon-badge {
+      background: linear-gradient(135deg, #f43f5e 0%, #ec4899 100%);
+    }
+    .coral-btn {
+      background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+      box-shadow: 0 12px 28px -8px rgba(244, 63, 94, 0.35);
+    }
+    .coral-dialog-shadow {
+      box-shadow: 0 24px 60px -12px rgba(244, 63, 94, 0.22);
+    }
+  </style>
+</head>
+<body class="canvas-ambient text-on-surface min-h-screen w-[1440px] mx-auto relative overflow-x-hidden antialiased">
+<!-- Background: Supplies Home Page + Brake Cleaner Supply Drawer (blurred and dimmed) -->
+<div class="flex min-h-screen w-full filter blur-[6px] opacity-65 pointer-events-none select-none">
+<!-- SideNavBar -->
+<aside class="bg-surface-container-lowest/80 backdrop-blur-xl shadow-lg shadow-primary/10 flex flex-col w-64 min-h-screen p-4 gap-2 shrink-0">
+<div class="flex items-center gap-3 px-3 py-3 mb-2">
+<div class="w-9 h-9 rounded-xl bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+</div>
+<div>
+<div class="font-headline-md text-headline-md font-extrabold text-on-surface leading-tight">Dominion</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Roam Console</div>
+</div>
+</div>
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+<span>Vehicles</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[20px]">map</span>
+<span>Places and Maps</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[20px]">local_gas_station</span>
+<span>Fuel</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[20px]">toll</span>
+<span>Tolls</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-primary font-bold bg-primary-fixed/60 font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[20px]">science</span>
+<span>Supplies</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+<span>Tax and Vendors</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[20px]">psychology</span>
+<span>Fuel Brain</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[20px]">apps</span>
+<span>Apps</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Global settings</span>
+</a>
+</nav>
+</aside>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest/80 backdrop-blur-xl shadow-sm shadow-primary/10 flex justify-between items-center w-full px-8 py-4">
+<div class="flex items-center gap-3 bg-surface-container-low rounded-xl px-4 py-2.5 w-80">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">search</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Search supplies, jobs, units...</span>
+</div>
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">dark_mode</span>
+</div>
+<div class="px-3.5 py-2 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md">
+            DT · Deeki T · Owner
+          </div>
+</div>
+</header>
+<!-- Supplies Home Page Grid -->
+<main class="p-8 flex-1">
+<div class="flex items-center justify-between mb-6">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Supplies</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Manage workshop chemicals, fluids, and consumables across Roam Fleet.</p>
+</div>
+<div class="h-12 px-5 rounded-2xl bg-primary-container text-on-primary flex items-center gap-2 font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>Add supply</span>
+</div>
+</div>
+<div class="grid grid-cols-3 gap-6">
+<div class="bg-surface-container-lowest/80 rounded-3xl p-6 shadow-sm">
+<div class="font-headline-sm text-headline-sm text-on-surface">Brake Cleaner</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">25 jobs · Aerosol can</div>
+</div>
+<div class="bg-surface-container-lowest/80 rounded-3xl p-6 shadow-sm">
+<div class="font-headline-sm text-headline-sm text-on-surface">Synthetic Motor Oil 5W-30</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">18 jobs · Quart bottle</div>
+</div>
+<div class="bg-surface-container-lowest/80 rounded-3xl p-6 shadow-sm">
+<div class="font-headline-sm text-headline-sm text-on-surface">DOT 4 Brake Fluid</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">12 jobs · 500 ml bottle</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Brake Cleaner Supply Drawer (Right) -->
+<aside class="w-[420px] bg-surface-container-lowest/90 backdrop-blur-xl shadow-2xl p-8 flex flex-col justify-between border-l border-outline-variant/30">
+<div>
+<div class="flex items-center justify-between mb-6">
+<span class="px-3 py-1 rounded-full bg-surface-container-low text-primary font-label-md text-label-md">Active</span>
+<span class="material-symbols-outlined text-on-surface-variant">close</span>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Brake Cleaner</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-2">Fast-evaporating solvent for brake assemblies and rotors.</p>
+<div class="mt-6 space-y-3">
+<div class="p-4 rounded-2xl bg-surface-container-low">
+<div class="font-label-md text-label-md text-on-surface-variant">Unit</div>
+<div class="font-title-md text-title-md text-on-surface mt-0.5">Aerosol can</div>
+</div>
+<div class="p-4 rounded-2xl bg-surface-container-low">
+<div class="font-label-md text-label-md text-on-surface-variant">Linked jobs</div>
+<div class="font-title-md text-title-md text-on-surface mt-0.5">25 jobs</div>
+</div>
+</div>
+</div>
+</aside>
+</div>
+<!-- Soft Dimmed Overlay -->
+<div class="fixed inset-0 bg-on-surface/20 backdrop-blur-sm flex items-center justify-center p-6 z-50">
+<!-- Foreground: Centred White Dialog (520px wide, 28px rounded corners, soft coral glow, generous padding) -->
+<div aria-labelledby="dialog-title" aria-modal="true" class="w-[520px] bg-surface-container-lowest rounded-[28px] p-8 coral-dialog-shadow border border-surface-container-lowest/80" role="dialog">
+<!-- Header -->
+<div class="flex flex-col items-start">
+<div class="w-12 h-12 rounded-full coral-icon-badge flex items-center justify-center text-on-primary shadow-md mb-5">
+<span class="material-symbols-outlined text-[24px]">archive</span>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-surface" id="dialog-title">
+          Retire Brake Cleaner?
+        </h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1.5">
+          You can restore it at any time.
+        </p>
+</div>
+<!-- Three Soft Rounded Impact Rows -->
+<div class="mt-6 flex flex-col gap-3">
+<!-- Row 1: Amber eye-off -->
+<div class="flex items-start gap-3.5 p-4 rounded-2xl bg-surface-container-low/70">
+<div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background-color: #fff3d6; color: #b45309;">
+<span class="material-symbols-outlined text-[20px]">visibility_off</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface pt-0.5">
+            Hidden from the May need list of 25 jobs (Brake pads, Brake caliper, Brake rotor and 22 more) until restored.
+          </p>
+</div>
+<!-- Row 2: Slate phone -->
+<div class="flex items-center gap-3.5 p-4 rounded-2xl bg-surface-container-low/70">
+<div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background-color: #f1f5f9; color: #475569;">
+<span class="material-symbols-outlined text-[20px]">smartphone</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface">
+            Hidden from logging in Roam Fleet.
+          </p>
+</div>
+<!-- Row 3: Violet shield -->
+<div class="flex items-center gap-3.5 p-4 rounded-2xl bg-surface-container-low/70">
+<div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background-color: #ede9fe; color: #6d4aff;">
+<span class="material-symbols-outlined text-[20px]">shield</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface">
+            Past service logs keep the name — nothing is erased.
+          </p>
+</div>
+</div>
+<!-- Footer Actions -->
+<div class="mt-8 flex items-center justify-end gap-3">
+<button class="h-12 px-6 rounded-2xl bg-surface-container-lowest/80 border border-primary/30 text-primary font-label-lg text-label-lg hover:bg-primary-fixed/30 transition-all duration-200 active:scale-95" type="button">
+          Keep it
+        </button>
+<button class="h-12 px-6 rounded-2xl coral-btn text-on-primary font-label-lg text-label-lg flex items-center gap-2 hover:opacity-95 transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">archive</span>
+<span>Retire supply</span>
+</button>
+</div>
+</div>
+</div>
+</body></html>

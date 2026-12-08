@@ -174,3 +174,22 @@ Deno.test("computeWoLineTotal with items (tests 21–23)", () => {
     0,
   );
 });
+
+Deno.test("parseLineItems catalog source (S15): supplies only, no May-need link", () => {
+  const sup = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const ok = parseLineItems([{ source: "catalog", itemKind: "supply", supplyId: sup, qty: "1" }], { declined: false });
+  assertEquals(ok.ok, true);
+  if (ok.ok) assertEquals(ok.items[0].source, "catalog");
+  const asOther = parseLineItems([{ source: "catalog", itemKind: "other", itemName: "Rag", qty: "1" }], { declined: false });
+  assertEquals(asOther.ok ? null : asOther.code, "source_kind_mismatch");
+  const asPart = parseLineItems(
+    [{ source: "catalog", itemKind: "part_type", partTypeId: sup, qty: "1" }],
+    { declined: false },
+  );
+  assertEquals(asPart.ok ? null : asPart.code, "source_kind_mismatch");
+  const linked = parseLineItems(
+    [{ source: "catalog", itemKind: "supply", supplyId: sup, jobItemId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", qty: "1" }],
+    { declined: false },
+  );
+  assertEquals(linked.ok ? null : linked.code, "job_item_id_not_allowed");
+});
