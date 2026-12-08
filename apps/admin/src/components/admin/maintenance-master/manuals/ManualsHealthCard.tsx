@@ -5,7 +5,7 @@
  * puts those numbers into words.
  */
 import { useEffect, useState } from "react";
-import { decideReasonLabel, decideRunName, getHealth, type HealthFacts } from "./manualsApi";
+import { decideRunName, getHealth, type HealthFacts } from "./manualsApi";
 import { BTN_GLASS, GLASS, HEAD, IconBlob, LIcon, SOFT } from "./library/libraryUi";
 
 /** What a line's button does. Each one opens a real place; a line never has a link with nothing behind it. */
@@ -63,14 +63,6 @@ export function money(usd: number): string {
   return `$${(Number.isFinite(usd) ? usd : 0).toFixed(2)}`;
 }
 
-/** "6 Dec" for the day a count was saved; null when there is none. */
-export function countDay(iso: string | null | undefined): string | null {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-}
-
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
 /**
@@ -86,18 +78,13 @@ export function healthLines(
   const canRun = opts.canApprove && opts.decideOn !== false;
   const lines: HealthLine[] = [];
 
-  // 1. Books waiting for the owner, with the top reasons values wait (the last saved count, never a fresh count here).
+  // 1. Books waiting for the owner. 8 Dec: only the live number. The reasons once came from the last saved count, which
+  // is days old (a full count is never run on live since it froze the database on 6 Dec) and named 1,000+ values
+  // after the final checker had settled every one, so the card never quotes that count.
   if (facts.books.waiting > 0) {
-    const top = (facts.count?.top ?? []).filter((t) => t.values > 0).slice(0, 3);
-    // 7 Dec: the reasons come from the last saved count, which can be days old (a full count is never run on its own
-    // since it froze the live database on 6 Dec), so the line says which day they were counted.
-    const countedOn = countDay(facts.count?.at);
-    const reasons = top.length
-      ? ` ${countedOn ? `At the last count (${countedOn}), most` : "Most"} values waited because ${top.map((t) => `${decideReasonLabel(t.code).toLowerCase()} (${t.values.toLocaleString("en-US")})`).join(", ")}.`
-      : "";
     lines.push({
       key: "waiting",
-      text: `${plural(facts.books.waiting, "book")} waiting for you to check.${reasons}`,
+      text: `${plural(facts.books.waiting, "book")} waiting for you to check.`,
       button: "Show them",
       action: "waiting",
     });
