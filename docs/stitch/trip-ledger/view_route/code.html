@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Ledgers: View Route</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface": "#faf8ff",
+            "error-container": "#ffdad6",
+            "surface-tint": "#4d44e3",
+            "outline": "#777587",
+            "on-secondary": "#ffffff",
+            "error": "#ba1a1a",
+            "on-tertiary-container": "#d1daff",
+            "inverse-on-surface": "#eef0ff",
+            "surface-bright": "#faf8ff",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-high": "#e2e7ff",
+            "on-secondary-container": "#00714e",
+            "on-surface-variant": "#464555",
+            "on-tertiary": "#ffffff",
+            "secondary-fixed-dim": "#68dba9",
+            "surface-variant": "#dae2fd",
+            "on-error-container": "#93000a",
+            "secondary-container": "#82f5c1",
+            "tertiary-fixed-dim": "#b4c5ff",
+            "primary": "#3525cd",
+            "tertiary-container": "#0555dd",
+            "surface-container-highest": "#dae2fd",
+            "surface-container-low": "#f2f3ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-primary": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary-fixed-variant": "#005137",
+            "on-error": "#ffffff",
+            "tertiary": "#003fac",
+            "on-surface": "#131b2e",
+            "on-secondary-fixed": "#002114",
+            "on-primary-fixed-variant": "#3323cc",
+            "secondary": "#006c4a",
+            "on-primary-container": "#dad7ff",
+            "inverse-surface": "#283044",
+            "on-tertiary-fixed-variant": "#003ea8",
+            "secondary-fixed": "#85f8c4",
+            "outline-variant": "#c7c4d8",
+            "tertiary-fixed": "#dbe1ff",
+            "surface-dim": "#d2d9f4",
+            "primary-container": "#4f46e5",
+            "surface-container": "#eaedff",
+            "primary-fixed": "#e2dfff",
+            "on-tertiary-fixed": "#00174b",
+            "inverse-primary": "#c3c0ff",
+            "on-background": "#131b2e",
+            "background": "#faf8ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "margin": "2rem",
+            "space-lg": "1.5rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg-mobile": ["Inter"],
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Inter"],
+            "headline-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "stat-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-lg": ["Inter"],
+            "label-md": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "fontWeight": "600" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "stat-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-lg": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .card-shadow {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+    .modal-shadow {
+      box-shadow: 0 20px 50px rgba(19, 27, 46, 0.18), 0 4px 16px rgba(19, 27, 46, 0.08);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen relative">
+<!-- Background App Shell: Roam Fleet — Ledgers (Trips Tab) -->
+<div class="min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="w-full bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline shadow-sm dark:shadow-none h-16 flex items-center">
+<div class="flex justify-between items-center w-full px-8 max-w-[1440px] mx-auto">
+<div class="flex items-center gap-10">
+<a class="text-headline-sm font-headline-sm font-semibold text-on-surface dark:text-inverse-on-surface tracking-tight" href="#">Roam Fleet</a>
+<nav class="hidden md:flex items-center gap-7">
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 py-1" href="#">Dashboard</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 py-1" href="#">Fleet Operations</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 py-1" href="#">Driver Operations</a>
+<a class="text-label-md font-label-md border-b-2 border-primary dark:border-inverse-primary text-primary dark:text-inverse-primary font-semibold pb-1" href="#">Money</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 py-1" href="#">Analytics</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 py-1" href="#">Business Finance</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<button aria-label="Tasks" class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-dim hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">assignment</span>
+</button>
+<button aria-label="Notifications" class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-dim hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+</button>
+<img alt="Fleet owner profile avatar" class="w-9 h-9 rounded-full object-cover border border-outline-variant ml-1" data-alt="A clean, modern corporate portrait of a fleet operations manager in smart casual attire against a soft neutral studio background, illuminated by natural daylight, matching a refined fintech light-mode aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCnWnlnAB3KFhbal0n-GsOpqUZW_aHu_eFImuumekX6eiZ4SXYYdF7NnrsftI-3YDB1G7Sr9SNo1T0xklwTL7_yeRQMOdAGEfWkiIU9PGt_ywtTiRClRzMBbgRuXkS_X2S9Y6EERnZG0U1jHgI5-iQKmxCEkSvsuJUJRYBtxqvYFAe-8xxz07XH2g60H5aNB8JXRWh7WzJl1Uvwv0phdl0jUMHUaE0AAh35xftD-IAA"/>
+</div>
+</div>
+</header>
+<!-- Main Ledgers Content (Background) -->
+<main class="flex-1 w-full max-w-[1440px] mx-auto px-8 py-8">
+<!-- Page Title & Segmented Tabs -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Ledgers</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Reconcile driver trips, cash-in-hand, and fleet payouts across Kingston.</p>
+</div>
+<div class="inline-flex items-center bg-surface-container-low p-1 rounded-full border border-outline-variant/60">
+<span class="px-5 py-2 rounded-full bg-surface-container-lowest text-on-surface font-label-md text-label-md shadow-sm">Trips</span>
+<span class="px-5 py-2 rounded-full text-on-surface-variant font-label-md text-label-md">Cash-in-Hand</span>
+<span class="px-5 py-2 rounded-full text-on-surface-variant font-label-md text-label-md">Payouts</span>
+</div>
+</div>
+<!-- Summary Stat Cards -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-shadow">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Total Trip Fare (Today)</p>
+<p class="font-stat-lg text-stat-lg text-on-surface tabular-nums mt-2">J$48,920</p>
+<span class="inline-flex items-center gap-1 mt-3 px-2.5 py-0.5 rounded-full bg-secondary-container/40 text-secondary font-label-sm text-label-sm">
+            +12.4% vs yesterday
+          </span>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-shadow">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Cash Held by Drivers</p>
+<p class="font-stat-lg text-stat-lg text-on-surface tabular-nums mt-2">J$14,250</p>
+<span class="inline-flex items-center gap-1 mt-3 px-2.5 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">
+            6 drivers pending
+          </span>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-shadow">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Completed Trips</p>
+<p class="font-stat-lg text-stat-lg text-on-surface tabular-nums mt-2">34</p>
+<span class="inline-flex items-center gap-1 mt-3 px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+            Avg 24 min / trip
+          </span>
+</div>
+</div>
+<!-- Trips Ledger Table Card -->
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-shadow">
+<div class="flex items-center justify-between mb-6">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Recent Trips</h2>
+<div class="flex items-center gap-3">
+<div class="h-10 px-4 rounded-xl border border-outline-variant/80 bg-surface-container-lowest flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[18px]">search</span>
+<span>Search driver or route...</span>
+</div>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant/50 text-on-surface-variant font-label-sm text-label-sm">
+<th class="pb-3 font-medium">Driver</th>
+<th class="pb-3 font-medium">Date &amp; Time</th>
+<th class="pb-3 font-medium">Route</th>
+<th class="pb-3 font-medium">Status</th>
+<th class="pb-3 font-medium text-right">Fare</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/40 font-body-md text-body-md">
+<tr>
+<td class="py-4 font-medium text-on-surface">Shanice Brown</td>
+<td class="py-4 text-on-surface-variant">Tue 8 Dec 2026 · 2:15 PM</td>
+<td class="py-4 text-on-surface">Half Way Tree → Papine Square</td>
+<td class="py-4"><span class="px-3 py-1 rounded-full bg-secondary-container/40 text-secondary font-label-sm text-label-sm">Completed</span></td>
+<td class="py-4 text-right tabular-nums font-medium text-on-surface">J$1,450</td>
+</tr>
+<tr>
+<td class="py-4 font-medium text-on-surface">Marcus Campbell</td>
+<td class="py-4 text-on-surface-variant">Tue 8 Dec 2026 · 1:40 PM</td>
+<td class="py-4 text-on-surface">New Kingston → Cross Roads</td>
+<td class="py-4"><span class="px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">Cash Held</span></td>
+<td class="py-4 text-right tabular-nums font-medium text-on-surface">J$980</td>
+</tr>
+<tr>
+<td class="py-4 font-medium text-on-surface">Devon Reid</td>
+<td class="py-4 text-on-surface-variant">Tue 8 Dec 2026 · 12:55 PM</td>
+<td class="py-4 text-on-surface">Barbican → Constant Spring</td>
+<td class="py-4"><span class="px-3 py-1 rounded-full bg-secondary-container/40 text-secondary font-label-sm text-label-sm">Completed</span></td>
+<td class="py-4 text-right tabular-nums font-medium text-on-surface">J$1,200</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</main>
+</div>
+<!-- Dark Translucent Overlay + Centered 880px Dialog -->
+<div class="fixed inset-0 z-50 bg-on-surface/55 backdrop-blur-[2px] flex items-center justify-center p-6">
+<div aria-labelledby="route-dialog-title" aria-modal="true" class="w-full max-w-[880px] bg-surface-container-lowest rounded-[20px] border border-outline-variant/50 modal-shadow overflow-hidden" role="dialog">
+<!-- Dialog Header -->
+<div class="px-8 pt-7 pb-5 flex items-center gap-4 border-b border-outline-variant/40">
+<div class="w-11 h-11 rounded-full bg-primary-fixed flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[22px]">location_on</span>
+</div>
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface" id="route-dialog-title">Route</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">Shanice Brown · Tue 8 Dec 2026 · 2:15 PM – 2:41 PM</p>
+</div>
+</div>
+<!-- Dialog Content -->
+<div class="px-8 py-6 space-y-6">
+<!-- Large Rounded Map Preview (420px tall) -->
+<div class="relative w-full h-[420px] rounded-xl overflow-hidden border border-outline-variant/60 bg-surface-container-low">
+<img alt="Kingston street map route preview" class="w-full h-full object-cover" data-alt="A clean, minimalist light-mode digital street map of Kingston, Jamaica, showing Half Way Tree, Liguanea, and Papine Square with soft off-white land blocks, pale slate-blue roadways, subtle topographic clarity, and high-key daylight styling matching a modern fintech dashboard." data-location="Kingston, Jamaica" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDvrJgKH1MN3AbX1wEE84O6ZrSNCXq6TqClc7xYlq1SrHJrYUCzg3mdPWYjdj3M_TlEeBsg4cPIRJcKPSN1QUElGQMWTCmHgxpRCK-Pa7hlIH2_f4WICkr9o1YD4J2Gdfyqvqdj3H_yEZnbOtaiHwtAhHYe5gU8tCb4zFSBrTHO25ZDFZ1E-DaVocSi_bRc5W77ay6mrMZ1pVKHoQniBrWoaJo46GebmnWNMK13eCTS"/>
+<!-- Smooth Indigo Route Line Overlay -->
+<svg class="absolute inset-0 w-full h-full pointer-events-none" fill="none" viewbox="0 0 816 420" xmlns="http://www.w3.org/2000/svg">
+<path d="M 165 295 C 235 280, 290 215, 415 205 C 530 195, 595 140, 665 115" stroke="#4f46e5" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"></path>
+<path d="M 165 295 C 235 280, 290 215, 415 205 C 530 195, 595 140, 665 115" stroke="#ffffff" stroke-dasharray="4 6" stroke-linecap="round" stroke-opacity="0.65" stroke-width="1.5"></path>
+</svg>
+<!-- Pickup Pin (Green) -->
+<div class="absolute left-[18%] top-[66%] -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+<div class="w-8 h-8 rounded-full bg-secondary text-on-secondary shadow-md flex items-center justify-center ring-4 ring-surface-container-lowest">
+<span class="material-symbols-outlined text-[18px]">trip_origin</span>
+</div>
+<span class="mt-1.5 px-2.5 py-0.5 rounded-full bg-surface-container-lowest/95 text-on-surface font-label-sm text-label-sm shadow-sm border border-outline-variant/50">Pickup</span>
+</div>
+<!-- Stop 1 Pin (Amber) -->
+<div class="absolute left-[50.5%] top-[48%] -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+<div class="w-8 h-8 rounded-full bg-tertiary-container text-on-tertiary shadow-md flex items-center justify-center ring-4 ring-surface-container-lowest">
+<span class="material-symbols-outlined text-[18px]">pause_circle</span>
+</div>
+<span class="mt-1.5 px-2.5 py-0.5 rounded-full bg-surface-container-lowest/95 text-on-surface font-label-sm text-label-sm shadow-sm border border-outline-variant/50">Stop 1</span>
+</div>
+<!-- Dropoff Pin (Red) -->
+<div class="absolute left-[81.5%] top-[27%] -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+<div class="w-8 h-8 rounded-full bg-error text-on-error shadow-md flex items-center justify-center ring-4 ring-surface-container-lowest">
+<span class="material-symbols-outlined text-[18px]">flag</span>
+</div>
+<span class="mt-1.5 px-2.5 py-0.5 rounded-full bg-surface-container-lowest/95 text-on-surface font-label-sm text-label-sm shadow-sm border border-outline-variant/50">Dropoff</span>
+</div>
+</div>
+<!-- Vertical Timeline List + Stat Chips -->
+<div class="flex flex-col md:flex-row md:items-start justify-between gap-6">
+<!-- Vertical Timeline -->
+<div class="relative pl-6 space-y-4">
+<!-- Thin connecting line -->
+<div class="absolute left-[7px] top-2.5 bottom-2.5 w-px bg-outline-variant"></div>
+<!-- 1. Pickup -->
+<div class="relative flex items-center gap-3">
+<span class="absolute -left-6 w-3.5 h-3.5 rounded-full bg-secondary ring-4 ring-surface-container-lowest"></span>
+<p class="font-body-md text-body-md text-on-surface">Pickup · 2:15 PM · Half Way Tree Transport Centre</p>
+</div>
+<!-- 2. Stop 1 -->
+<div class="relative flex items-center gap-3">
+<span class="absolute -left-6 w-3.5 h-3.5 rounded-full bg-tertiary-container ring-4 ring-surface-container-lowest"></span>
+<p class="font-body-md text-body-md text-on-surface">Stop 1 · Sovereign Centre, Liguanea</p>
+</div>
+<!-- 3. Dropoff -->
+<div class="relative flex items-center gap-3">
+<span class="absolute -left-6 w-3.5 h-3.5 rounded-full bg-error ring-4 ring-surface-container-lowest"></span>
+<p class="font-body-md text-body-md text-on-surface">Dropoff · 2:41 PM · Papine Square</p>
+</div>
+</div>
+<!-- Three Small Stat Chips -->
+<div class="flex flex-wrap items-center gap-2.5 shrink-0">
+<span class="inline-flex items-center px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/60 text-on-surface font-label-sm text-label-sm tabular-nums">9.6 km</span>
+<span class="inline-flex items-center px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/60 text-on-surface font-label-sm text-label-sm tabular-nums">26 min</span>
+<span class="inline-flex items-center px-3.5 py-1.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm tabular-nums">J$1,450 fare</span>
+</div>
+</div>
+</div>
+<!-- Dialog Footer -->
+<div class="px-8 py-5 bg-surface-container-low/50 border-t border-outline-variant/40 flex justify-end">
+<button class="h-10 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low active:scale-[0.98] transition-all duration-200" type="button">
+          Close
+        </button>
+</div>
+</div>
+</div>
+</body></html>

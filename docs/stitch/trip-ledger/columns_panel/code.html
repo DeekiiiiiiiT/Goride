@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Ledgers (Columns Panel)</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-low": "#f2f3ff",
+            "primary": "#3525cd",
+            "on-error-container": "#93000a",
+            "on-tertiary-container": "#d1daff",
+            "on-primary": "#ffffff",
+            "on-tertiary-fixed-variant": "#003ea8",
+            "on-secondary": "#ffffff",
+            "tertiary-container": "#0555dd",
+            "inverse-surface": "#283044",
+            "on-primary-container": "#dad7ff",
+            "surface-tint": "#4d44e3",
+            "on-tertiary-fixed": "#00174b",
+            "secondary-fixed-dim": "#68dba9",
+            "surface-container": "#eaedff",
+            "on-background": "#131b2e",
+            "on-error": "#ffffff",
+            "tertiary": "#003fac",
+            "error-container": "#ffdad6",
+            "background": "#faf8ff",
+            "on-primary-fixed-variant": "#3323cc",
+            "secondary": "#006c4a",
+            "primary-container": "#4f46e5",
+            "on-surface-variant": "#464555",
+            "surface-variant": "#dae2fd",
+            "surface-container-highest": "#dae2fd",
+            "surface-container-lowest": "#ffffff",
+            "surface": "#faf8ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-secondary-container": "#00714e",
+            "error": "#ba1a1a",
+            "inverse-on-surface": "#eef0ff",
+            "primary-fixed": "#e2dfff",
+            "tertiary-fixed": "#dbe1ff",
+            "on-secondary-fixed": "#002114",
+            "inverse-primary": "#c3c0ff",
+            "surface-dim": "#d2d9f4",
+            "tertiary-fixed-dim": "#b4c5ff",
+            "outline-variant": "#c7c4d8",
+            "surface-container-high": "#e2e7ff",
+            "outline": "#777587",
+            "secondary-container": "#82f5c1",
+            "on-tertiary": "#ffffff",
+            "surface-bright": "#faf8ff",
+            "on-surface": "#131b2e",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary-fixed-variant": "#005137",
+            "secondary-fixed": "#85f8c4"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "margin": "2rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem",
+            "space-xl": "2rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "headline-lg-mobile": ["Inter"],
+            "headline-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-sm": ["Inter"],
+            "stat-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-lg": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "fontWeight": "600" }],
+            "stat-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .ambient-card {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+    .panel-shadow {
+      box-shadow: -12px 0 40px rgba(19, 27, 46, 0.14), -2px 0 8px rgba(19, 27, 46, 0.06);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background antialiased relative min-h-screen">
+<!-- TopNavBar (Shared Component) -->
+<header class="sticky top-0 z-20 w-full bg-surface-container-lowest dark:bg-inverse-surface shadow-sm dark:shadow-none">
+<div class="flex justify-between items-center w-full px-8 max-w-[1440px] mx-auto h-16">
+<div class="flex items-center gap-10">
+<a class="text-headline-sm font-headline-sm font-semibold text-on-surface dark:text-inverse-on-surface tracking-tight" href="#">
+          Roam Fleet
+        </a>
+<nav class="hidden md:flex items-center gap-7 h-16">
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 py-5" href="#">Dashboard</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 py-5" href="#">Fleet Operations</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 py-5" href="#">Driver Operations</a>
+<a class="text-label-md font-label-md border-b-2 border-primary dark:border-inverse-primary text-primary dark:text-inverse-primary font-semibold pb-1 py-5" href="#">Money</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 py-5" href="#">Analytics</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 py-5" href="#">Business Finance</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<button aria-label="Tasks" class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-dim hover:text-on-surface transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[22px]">assignment</span>
+</button>
+<button aria-label="Notifications" class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-dim hover:text-on-surface transition-all duration-200 active:scale-95 relative" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary-container"></span>
+</button>
+<div class="h-6 w-px bg-outline-variant/60 mx-1"></div>
+<img alt="Fleet owner profile avatar" class="w-9 h-9 rounded-full object-cover border border-outline-variant" data-alt="A clean, modern corporate headshot portrait of a confident fleet operations manager in smart casual attire, soft neutral studio lighting, light-mode aesthetic with subtle cool slate tones matching a minimalist fintech dashboard." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBXOFKjfPBbZTf5QwDAC5Xmjo7pri_DBKQGuivvHQ9KcaiazB4ph2DXYUtQMNPakdCWBNxhNJO0e3vZ8aiquwta4RUKhnhTE6rFMleCwq4vYvetpT1S2bWPz5mrrNRGrV05rlcdZkSdsub2ShXVS_dNTPSPuP92kPWpwuuGLtSakw_LsWgcyxrmhGGMD5qBcCNDuLIRsjNstKR6Vv7z5QVvBN5FZexSWu-GFWIgw8jj"/>
+</div>
+</div>
+</header>
+<!-- Main Content: Ledgers (Trips Tab) -->
+<main class="max-w-[1440px] mx-auto px-8 py-8 space-y-8">
+<!-- Page Header -->
+<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Ledgers</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant mt-1">Reconcile completed trips, driver cash-in-hand, and platform payouts.</p>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-label-md font-label-md text-on-surface flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+          Export CSV
+        </button>
+<button class="h-10 px-4 rounded-xl bg-primary-container text-label-md font-label-md text-on-primary flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]">sync</span>
+          Sync Platforms
+        </button>
+</div>
+</div>
+<!-- Segmented Tabs -->
+<div class="inline-flex p-1 rounded-full bg-surface-container-low border border-outline-variant/60">
+<button class="px-5 py-2 rounded-full bg-surface-container-lowest text-on-surface font-label-md text-label-md shadow-sm" type="button">Trips</button>
+<button class="px-5 py-2 rounded-full text-on-surface-variant font-label-md text-label-md" type="button">Cash-in-Hand</button>
+<button class="px-5 py-2 rounded-full text-on-surface-variant font-label-md text-label-md" type="button">Settlements</button>
+<button class="px-5 py-2 rounded-full text-on-surface-variant font-label-md text-label-md" type="button">Adjustments</button>
+</div>
+<!-- Summary Stat Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/70 p-6 ambient-card">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Gross Trip Fares</p>
+<p class="font-stat-lg text-stat-lg text-on-surface mt-2 tabular-nums">J$ 1,482,900</p>
+<span class="inline-flex items-center gap-1 mt-3 px-2.5 py-0.5 rounded-full bg-secondary-fixed/50 text-secondary font-label-sm text-label-sm">
+          +12.4% vs last week
+        </span>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/70 p-6 ambient-card">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Net Fleet Earnings</p>
+<p class="font-stat-lg text-stat-lg text-on-surface mt-2 tabular-nums">J$ 1,194,350</p>
+<span class="inline-flex items-center gap-1 mt-3 px-2.5 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">
+          80.5% margin
+        </span>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/70 p-6 ambient-card">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Cash Held by Drivers</p>
+<p class="font-stat-lg text-stat-lg text-on-surface mt-2 tabular-nums">J$ 318,400</p>
+<span class="inline-flex items-center gap-1 mt-3 px-2.5 py-0.5 rounded-full bg-tertiary-fixed text-tertiary font-label-sm text-label-sm">
+          14 drivers pending
+        </span>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/70 p-6 ambient-card">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Completed Trips</p>
+<p class="font-stat-lg text-stat-lg text-on-surface mt-2 tabular-nums">842</p>
+<span class="inline-flex items-center gap-1 mt-3 px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+          Last synced 4m ago
+        </span>
+</div>
+</div>
+<!-- Trips Table Card -->
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/70 p-6 ambient-card">
+<!-- Table Toolbar -->
+<div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-outline-variant/50">
+<div class="flex items-center gap-3">
+<div class="relative">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2">search</span>
+<input class="h-10 pl-10 pr-4 rounded-xl border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm text-on-surface-variant w-64" readonly="" type="text" value="Search driver, car, or trip..."/>
+</div>
+<button class="h-10 px-3.5 rounded-xl border border-outline-variant bg-surface-container-lowest font-label-sm text-label-sm text-on-surface flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]">filter_list</span>
+            Filters
+          </button>
+</div>
+<button class="h-10 px-3.5 rounded-xl border border-primary bg-primary-fixed/40 font-label-sm text-label-sm text-primary flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]">view_column</span>
+          Columns
+        </button>
+</div>
+<!-- Ledger Table -->
+<div class="overflow-x-auto mt-2">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant/50 text-on-surface-variant font-label-sm text-label-sm">
+<th class="py-3.5 pr-4">When</th>
+<th class="py-3.5 px-4">Driver</th>
+<th class="py-3.5 px-4">Car</th>
+<th class="py-3.5 px-4">Platform</th>
+<th class="py-3.5 px-4">Status</th>
+<th class="py-3.5 px-4 text-right">Km</th>
+<th class="py-3.5 px-4 text-right">Fare</th>
+<th class="py-3.5 pl-4 text-right">Net</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/40 font-body-lg text-body-lg">
+<tr>
+<td class="py-4 pr-4 text-on-surface-variant">Today, 14:22</td>
+<td class="py-4 px-4 font-medium text-on-surface">Marcus Campbell</td>
+<td class="py-4 px-4 text-on-surface-variant">Toyota Axio · 4821JK</td>
+<td class="py-4 px-4"><span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm">Uber</span></td>
+<td class="py-4 px-4"><span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/50 text-secondary font-label-sm text-label-sm">Completed</span></td>
+<td class="py-4 px-4 text-right tabular-nums text-on-surface-variant">14.2</td>
+<td class="py-4 px-4 text-right tabular-nums text-on-surface">J$ 2,450</td>
+<td class="py-4 pl-4 text-right tabular-nums font-medium text-on-surface">J$ 1,960</td>
+</tr>
+<tr>
+<td class="py-4 pr-4 text-on-surface-variant">Today, 13:50</td>
+<td class="py-4 px-4 font-medium text-on-surface">Devon Williams</td>
+<td class="py-4 px-4 text-on-surface-variant">Honda Fit · 9104JM</td>
+<td class="py-4 px-4"><span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/40 text-on-secondary-fixed-variant font-label-sm text-label-sm">InDrive</span></td>
+<td class="py-4 px-4"><span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/50 text-secondary font-label-sm text-label-sm">Completed</span></td>
+<td class="py-4 px-4 text-right tabular-nums text-on-surface-variant">8.6</td>
+<td class="py-4 px-4 text-right tabular-nums text-on-surface">J$ 1,500</td>
+<td class="py-4 pl-4 text-right tabular-nums font-medium text-on-surface">J$ 1,350</td>
+</tr>
+<tr>
+<td class="py-4 pr-4 text-on-surface-variant">Today, 12:15</td>
+<td class="py-4 px-4 font-medium text-on-surface">Andre Brown</td>
+<td class="py-4 px-4 text-on-surface-variant">Nissan Note · 3319JL</td>
+<td class="py-4 px-4"><span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm">Uber</span></td>
+<td class="py-4 px-4"><span class="px-2.5 py-0.5 rounded-full bg-tertiary-fixed text-tertiary font-label-sm text-label-sm">Cash Held</span></td>
+<td class="py-4 px-4 text-right tabular-nums text-on-surface-variant">21.4</td>
+<td class="py-4 px-4 text-right tabular-nums text-on-surface">J$ 3,800</td>
+<td class="py-4 pl-4 text-right tabular-nums font-medium text-on-surface">J$ 3,040</td>
+</tr>
+<tr>
+<td class="py-4 pr-4 text-on-surface-variant">Today, 11:08</td>
+<td class="py-4 px-4 font-medium text-on-surface">Keisha Reid</td>
+<td class="py-4 px-4 text-on-surface-variant">Toyota Corolla · 7720JP</td>
+<td class="py-4 px-4"><span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm">Uber</span></td>
+<td class="py-4 px-4"><span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/50 text-secondary font-label-sm text-label-sm">Completed</span></td>
+<td class="py-4 px-4 text-right tabular-nums text-on-surface-variant">6.1</td>
+<td class="py-4 px-4 text-right tabular-nums text-on-surface">J$ 1,150</td>
+<td class="py-4 pl-4 text-right tabular-nums font-medium text-on-surface">J$ 920</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</main>
+<!-- Dark Backdrop Overlay + Docked 480px Right Side Panel -->
+<div class="fixed inset-0 z-30 bg-on-surface/40 backdrop-blur-[1px] pointer-events-auto" id="columns-overlay"></div>
+<aside aria-labelledby="columns-title" aria-modal="true" class="relative z-40 ml-auto w-full max-w-[480px] bg-surface-container-lowest border-l border-outline-variant panel-shadow flex flex-col justify-between" id="columns-panel" role="dialog" style="margin-top: -860px;">
+<!-- Panel Header -->
+<div class="px-6 pt-6 pb-5 border-b border-outline-variant/50 flex items-start justify-between gap-4">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface" id="columns-title">Columns</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Pick what the trips table shows. Saved on this computer.</p>
+</div>
+<button aria-label="Close columns panel" class="w-9 h-9 rounded-xl flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors text-[22px] leading-none" id="close-panel-btn" type="button">
+        ×
+      </button>
+</div>
+<!-- Panel Body: All Groups (No inner scrolling) -->
+<div class="px-6 py-6 space-y-7">
+<!-- Group 1: Basics -->
+<section>
+<h3 class="font-body-md text-body-md font-semibold text-on-surface mb-3">Basics</h3>
+<div class="divide-y divide-outline-variant/40">
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">When</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-primary-container transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-5 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Driver</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-primary-container transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-5 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Car</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-primary-container transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-5 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Platform</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-primary-container transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-5 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Status</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-primary-container transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-5 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Km</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-primary-container transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-5 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Time</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-primary-container transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-5 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Trip ID</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+</div>
+</section>
+<!-- Group 2: Money -->
+<section>
+<h3 class="font-body-md text-body-md font-semibold text-on-surface mb-3">Money</h3>
+<div class="divide-y divide-outline-variant/40">
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Fare</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-primary-container transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-5 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Net</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-primary-container transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-5 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Payment</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-primary-container transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-5 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Cash collected</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-primary-container transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-5 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Tips</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Surge</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Tolls</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Base fare</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Taxes</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Airport fees</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Wait time fee</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+</div>
+</section>
+<!-- Group 3: InDrive -->
+<section>
+<h3 class="font-body-md text-body-md font-semibold text-on-surface mb-3">InDrive</h3>
+<div class="divide-y divide-outline-variant/40">
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">InDrive fee</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">InDrive fee %</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">After InDrive's fee</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Taken from InDrive balance</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+</div>
+</section>
+<!-- Group 4: Uber -->
+<section>
+<h3 class="font-body-md text-body-md font-semibold text-on-surface mb-3">Uber</h3>
+<div class="divide-y divide-outline-variant/40">
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Statement check</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-primary-container transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-5 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+</div>
+</section>
+<!-- Group 5: Places and times -->
+<section>
+<h3 class="font-body-md text-body-md font-semibold text-on-surface mb-3">Places and times</h3>
+<div class="divide-y divide-outline-variant/40">
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Pickup</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Dropoff</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Pickup area</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Dropoff area</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Request time</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Dropoff time</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Courier or ride</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+</div>
+</section>
+<!-- Group 6: More -->
+<section>
+<h3 class="font-body-md text-body-md font-semibold text-on-surface mb-3">More</h3>
+<div class="divide-y divide-outline-variant/40">
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Earnings per km</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Speed</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Efficiency</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<span class="font-body-lg text-body-lg text-on-surface">Where it came from</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-outline-variant transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow transition duration-200 translate-x-0 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+</div>
+</section>
+</div>
+<!-- Sticky Footer -->
+<div class="sticky bottom-0 bg-surface-container-lowest border-t border-outline-variant/60 px-6 py-4 flex items-center justify-between gap-4">
+<button class="h-12 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container-low transition-colors active:scale-[0.98]" id="reset-default-btn" type="button">
+        Reset to default
+      </button>
+<button class="h-12 px-7 rounded-xl bg-primary-container hover:bg-primary font-label-md text-label-md text-on-primary transition-colors active:scale-[0.98]" id="done-btn" type="button">
+        Done
+      </button>
+</div>
+</aside>
+<script>
+    (function () {
+      const switches = document.querySelectorAll('.toggle-switch');
+
+      function setSwitchState(btn, isOn) {
+        btn.setAttribute('aria-checked', String(isOn));
+        const knob = btn.querySelector('.toggle-knob');
+        if (isOn) {
+          btn.classList.remove('bg-outline-variant');
+          btn.classList.add('bg-primary-container');
+          knob.classList.remove('translate-x-0');
+          knob.classList.add('translate-x-5');
+        } else {
+          btn.classList.remove('bg-primary-container');
+          btn.classList.add('bg-outline-variant');
+          knob.classList.remove('translate-x-5');
+          knob.classList.add('translate-x-0');
+        }
+      }
+
+      switches.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const current = btn.getAttribute('aria-checked') === 'true';
+          setSwitchState(btn, !current);
+        });
+      });
+
+      const resetBtn = document.getElementById('reset-default-btn');
+      resetBtn.addEventListener('click', () => {
+        switches.forEach((btn) => {
+          const def = btn.getAttribute('data-default') === 'true';
+          setSwitchState(btn, def);
+        });
+      });
+    })();
+  </script>
+</body></html>

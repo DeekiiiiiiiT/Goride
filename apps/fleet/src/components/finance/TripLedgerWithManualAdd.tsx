@@ -1,8 +1,6 @@
-import { useCallback, useState } from 'react';
-import { Plus } from 'lucide-react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { TripLedgerPage } from '@roam/platform-ops-ui';
 import { ManualTripForm } from '../trips/ManualTripForm';
 import { TripMapDialog } from '../trips/TripMapDialog';
 import { DeleteConfirmationDialog } from '../trips/DeleteConfirmationDialog';
@@ -10,6 +8,11 @@ import { api } from '../../services/api';
 import { createManualTrip, type ManualTripInput } from '../../utils/tripFactory';
 import { usePermissions } from '../../hooks/usePermissions';
 import type { Trip } from '../../types/data';
+import { useLedgerPeriod } from '../../contexts/LedgerPeriodContext';
+import { LogTripsDialog, shortDay, type SavedTrips } from './trips/LogTripsDialog';
+import { TripsTab } from './trips/TripsTab';
+import { TripSidePanel, payWeekOf } from './trips/TripSidePanel';
+import { useLedgerPeople } from './ledgerUi';
 
 type ColumnConfig = {
   key: string;
@@ -60,8 +63,25 @@ function routeForMap(trip: Trip): Trip['route'] {
 }
 
 /** Trip Ledger plus log, edit, delete, and route for trips recorded in the app. */
-export function TripLedgerWithManualAdd({ columnConfig }: { columnConfig?: ColumnConfig[] }) {
+export function TripLedgerWithManualAdd({
+  columnConfig,
+  onOpenWeekRecon,
+}: {
+  columnConfig?: ColumnConfig[];
+  onOpenWeekRecon?: (weekKey: string) => void;
+}) {
   const queryClient = useQueryClient();
+  const { setPeriod } = useLedgerPeriod();
+  const [logOpen, setLogOpen] = useState(false);
+  const [oneTripDefaults, setOneTripDefaults] = useState<{ driverId: string; day: string } | null>(null);
+  const [justAdded, setJustAdded] = useState<string[]>([]);
+  const [panelTrip, setPanelTrip] = useState<Trip | null>(null);
+  // "Just added" fades after a minute.
+  useEffect(() => {
+    if (justAdded.length === 0) return;
+    const t = window.setTimeout(() => setJustAdded([]), 60_000);
+    return () => window.clearTimeout(t);
+  }, [justAdded]);
   const { can } = usePermissions();
   const canEdit = can('transactions.edit');
   const [open, setOpen] = useState(false);
@@ -73,27 +93,7 @@ export function TripLedgerWithManualAdd({ columnConfig }: { columnConfig?: Colum
   const [weekOpen, setWeekOpen] = useState(true);
   const [deleting, setDeleting] = useState(false);
 
-  const { data: drivers = [] } = useQuery({
-    queryKey: ['drivers', 'options'],
-    queryFn: async () => {
-      const rows = await api.getDrivers();
-      return rows.map((d: { id: string; name?: string; driverName?: string }) => ({
-        id: d.id,
-        name: d.name || d.driverName || 'Unknown',
-      }));
-    },
-  });
-
-  const { data: vehicles = [] } = useQuery({
-    queryKey: ['vehicles', 'options'],
-    queryFn: async () => {
-      const rows = await api.getVehicles();
-      return rows.map((v: { id: string; plateNumber?: string; licensePlate?: string }) => ({
-        id: v.id,
-        plate: v.plateNumber || v.licensePlate || v.id,
-      }));
-    },
-  });
+  const { drivers, vehicles } = useLedgerPeople();
 
   const refreshTrips = useCallback(async () => {
     await Promise.all([
@@ -138,6 +138,23 @@ export function TripLedgerWithManualAdd({ columnConfig }: { columnConfig?: Colum
     setEditingTrip(null);
     await refreshTrips();
   };
+
+  const onTripsSaved = useCallback(async (result: SavedTrips) => {
+    setLogOpen(false);
+    const week = result.weekStart && result.weekEnd
+      ? { start: result.weekStart, end: result.weekEnd }
+      : payWeekOf(result.day);
+    setPeriod({ startDate: week.start, endDate: week.end });
+    setJustAdded(result.ids);
+    await refreshTrips();
+    const what = `${result.saved} ${result.saved === 1 ? 'trip' : 'trips'} saved for ${result.driverName} · ${shortDay(result.day)}`;
+    const extra = result.alreadyLogged
+      ? ` (${result.alreadyLogged} already logged, not saved twice)`
+      : '';
+    toast.success(what + extra, {
+      action: { label: 'Log more', onClick: () => setLogOpen(true) },
+    });
+  }, [refreshTrips, setPeriod]);
 
   const onEdit = useCallback(async (trip: Trip) => {
     try {
@@ -189,38 +206,71 @@ export function TripLedgerWithManualAdd({ columnConfig }: { columnConfig?: Colum
 
   return (
     <>
-      <TripLedgerPage
-        hideOwnPeriod
+      <TripsTab
         columnConfig={columnConfig}
-        rowActions={{
-          onViewRoute,
-          ...(canEdit ? { onEdit, onDelete } : {}),
-        }}
-        headerActions={
-          <button
-            type="button"
-            onClick={() => { setEditingTrip(null); setOpen(true); }}
-            className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
-            title="Fleet books only — not Roam driver wallet"
-          >
-            <Plus className="h-4 w-4" />
-            Log Manual Trip
-          </button>
-        }
+        drivers={drivers}
+        vehicles={vehicles}
+        justAdded={justAdded}
+        canLog
+        onLogTrips={() => { setEditingTrip(null); setLogOpen(true); }}
+        onOpenTrip={setPanelTrip}
       />
+      {panelTrip ? (() => {
+        const car = vehicles.find((v: { id: string }) => v.id === panelTrip.vehicleId) as
+          | { plate: string; label?: string }
+          | undefined;
+        return (
+          <TripSidePanel
+            trip={panelTrip}
+            plate={panelTrip.vehiclePlate || car?.plate}
+            carLabel={car?.label}
+            canEdit={canEdit}
+            onClose={() => setPanelTrip(null)}
+            onEdit={(t) => { setPanelTrip(null); void onEdit(t); }}
+            onDelete={(t) => { setPanelTrip(null); void onDelete(t); }}
+            onViewRoute={(t) => { setPanelTrip(null); void onViewRoute(t); }}
+            onOpenWeekRecon={onOpenWeekRecon}
+          />
+        );
+      })() : null}
       <ManualTripForm
         open={open}
         onOpenChange={(next) => {
           setOpen(next);
-          if (!next) setEditingTrip(null);
+          if (!next) {
+            setEditingTrip(null);
+            setOneTripDefaults(null);
+          }
         }}
         onSubmit={handleSubmit}
         isAdmin
         drivers={drivers}
         vehicles={vehicles}
         editingTrip={editingTrip || undefined}
-        initialData={editingTrip ? tripToFormInitial(editingTrip) : undefined}
+        currentDriverId={editingTrip ? undefined : oneTripDefaults?.driverId || undefined}
+        initialData={
+          editingTrip
+            ? tripToFormInitial(editingTrip)
+            : oneTripDefaults
+              ? { date: oneTripDefaults.day, resolutionMethod: 'manual' }
+              : undefined
+        }
       />
+      {logOpen ? (
+        <LogTripsDialog
+          drivers={drivers}
+          vehicles={vehicles}
+          onClose={() => setLogOpen(false)}
+          onSaved={(r) => { void onTripsSaved(r); }}
+          onOneTrip={(opts) => {
+            setLogOpen(false);
+            setEditingTrip(null);
+            setOneTripDefaults(opts.driverId ? opts : { driverId: '', day: opts.day });
+            setOpen(true);
+          }}
+          onOpenWeekRecon={onOpenWeekRecon}
+        />
+      ) : null}
       <TripMapDialog trip={mapTrip} open={mapOpen} onOpenChange={setMapOpen} />
       <DeleteConfirmationDialog
         trip={deleteTrip}

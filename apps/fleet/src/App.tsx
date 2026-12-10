@@ -982,6 +982,7 @@ function AppContent() {
                 onOpenTollRecon={({ startYmd, endYmd }) =>
                   handleNavigate('toll-tags', { startYmd, endYmd })
                 }
+                onOpenWeekRecon={(weekKey) => handleNavigate('week-reconciliation', { weekKey, line: 'rideshare' })}
               />
             </Suspense>
           </PermissionGate>

@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Ledgers</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "outline": "#777587",
+            "surface-container-low": "#f2f3ff",
+            "secondary-fixed-dim": "#68dba9",
+            "surface-container-highest": "#dae2fd",
+            "on-secondary-container": "#00714e",
+            "on-surface": "#131b2e",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-surface-variant": "#464555",
+            "inverse-surface": "#283044",
+            "secondary-container": "#82f5c1",
+            "inverse-primary": "#c3c0ff",
+            "primary": "#3525cd",
+            "on-primary-fixed": "#0f0069",
+            "surface-container-high": "#e2e7ff",
+            "surface-container": "#eaedff",
+            "inverse-on-surface": "#eef0ff",
+            "primary-container": "#4f46e5",
+            "on-error-container": "#93000a",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-primary": "#ffffff",
+            "error": "#ba1a1a",
+            "surface-dim": "#d2d9f4",
+            "on-tertiary": "#ffffff",
+            "secondary": "#006c4a",
+            "on-tertiary-fixed-variant": "#003ea8",
+            "on-background": "#131b2e",
+            "on-error": "#ffffff",
+            "surface-bright": "#faf8ff",
+            "surface": "#faf8ff",
+            "outline-variant": "#c7c4d8",
+            "on-tertiary-container": "#d1daff",
+            "on-tertiary-fixed": "#00174b",
+            "tertiary-fixed": "#dbe1ff",
+            "tertiary-fixed-dim": "#b4c5ff",
+            "on-secondary-fixed-variant": "#005137",
+            "on-secondary-fixed": "#002114",
+            "surface-tint": "#4d44e3",
+            "surface-container-lowest": "#ffffff",
+            "tertiary": "#003fac",
+            "background": "#faf8ff",
+            "surface-variant": "#dae2fd",
+            "on-primary-container": "#dad7ff",
+            "error-container": "#ffdad6",
+            "secondary-fixed": "#85f8c4",
+            "primary-fixed": "#e2dfff",
+            "on-secondary": "#ffffff",
+            "tertiary-container": "#0555dd"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "gutter": "1.5rem",
+            "space-xl": "2rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "headline-md": ["Inter"],
+            "headline-lg": ["Inter"],
+            "headline-lg-mobile": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "stat-lg": ["Inter"],
+            "body-sm": ["Inter"]
+          },
+          "fontSize": {
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-lg": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "fontWeight": "600" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "stat-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .card-shadow {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+    @keyframes shimmerPulse {
+      0%, 100% {
+        opacity: 0.55;
+      }
+      50% {
+        opacity: 1;
+      }
+    }
+    .shimmer-bar {
+      animation: shimmerPulse 1.8s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest shadow-sm sticky top-0 z-30">
+<div class="flex justify-between items-center w-full px-8 max-w-[1440px] mx-auto h-16">
+<!-- Brand Logo -->
+<div class="flex items-center gap-8">
+<a class="flex items-center gap-2.5 shrink-0" href="#">
+<div class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[20px]" data-icon="directions_car">directions_car</span>
+</div>
+<span class="text-headline-sm font-headline-sm font-semibold text-on-surface tracking-tight">Roam Fleet</span>
+</a>
+<!-- Navigation Links -->
+<nav aria-label="Primary" class="hidden md:flex items-center gap-6">
+<a class="text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all duration-200 py-1" href="#">Dashboard</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all duration-200 py-1" href="#">Fleet Operations</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all duration-200 py-1" href="#">Driver Operations</a>
+<a aria-current="page" class="text-label-md font-label-md border-b-2 border-primary text-primary font-semibold pb-1 transition-all duration-200" href="#">Money</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all duration-200 py-1" href="#">Analytics</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all duration-200 py-1" href="#">Business Finance</a>
+</nav>
+</div>
+<!-- Trailing Icon Actions & Profile -->
+<div class="flex items-center gap-3">
+<button aria-label="Assignments" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="assignment">assignment</span>
+</button>
+<button aria-label="Notifications" class="relative w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="notifications">notifications</span>
+<span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-primary-container"></span>
+</button>
+<div class="h-6 w-px bg-outline-variant/60 mx-1"></div>
+<button class="flex items-center gap-2 rounded-full p-0.5 hover:bg-surface-container-low transition-all duration-200" type="button">
+<img alt="Fleet owner profile avatar" class="w-9 h-9 rounded-full object-cover border border-outline-variant" data-alt="A professional studio portrait of a confident fleet operations owner in smart-casual corporate attire, set against a clean, softly lit neutral light-mode background with subtle cool-grey and indigo undertones, conveying calm authority and modern financial leadership." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBG7-ZPWk5wpYsWx3perbfAy7XhmunWIAy0bLKE_kfua6vXJiHalRVPXbOiA_MQo2eKMVh-oWtKUC6h3sudVWJwkrFBvl8-SIu8CUSzsIFdRr9y0mvRtMDEESKHHPPmRC3A4W3m8HaztcxAyeERsqwkyoXeABWqpSLL1j40SJpHu2S6EH-goWSZBp9mI7xKVRz7ymiZ6wRz4fXNDxtpl25wBMcSjbc3m-0Wmlvnqhqx"/>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Workspace Canvas -->
+<main class="max-w-[1440px] mx-auto px-8 py-8 space-y-8">
+<!-- Ledgers Page Header -->
+<section class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+<div class="space-y-3">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Ledgers</h1>
+<!-- Segmented Pill Tabs -->
+<div aria-label="Ledger sections" class="inline-flex items-center bg-surface-container-low p-1 rounded-full border border-outline-variant/50" role="tablist">
+<button aria-selected="true" class="px-5 py-1.5 rounded-full bg-surface-container-lowest text-on-surface font-label-md text-label-md shadow-sm transition-all" role="tab" type="button">
+            Trips
+          </button>
+<button aria-selected="false" class="px-5 py-1.5 rounded-full text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all" role="tab" type="button">
+            Driver Balances
+          </button>
+<button aria-selected="false" class="px-5 py-1.5 rounded-full text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all" role="tab" type="button">
+            Expenses
+          </button>
+<button aria-selected="false" class="px-5 py-1.5 rounded-full text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all" role="tab" type="button">
+            Payouts
+          </button>
+</div>
+</div>
+<!-- Week Picker -->
+<div class="flex items-center gap-3 self-start lg:self-auto">
+<div class="flex items-center bg-surface-container-lowest border border-outline-variant rounded-xl px-2 py-1.5 card-shadow">
+<button aria-label="Previous pay week" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors text-headline-sm font-headline-sm" type="button">
+            ‹
+          </button>
+<div class="px-4 text-center">
+<div class="font-label-sm text-label-sm text-on-surface-variant">Pay week</div>
+<div class="font-body-md text-body-md text-on-surface">Mon 30 Nov – Sun 6 Dec 2026</div>
+</div>
+<button aria-label="Next pay week" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors text-headline-sm font-headline-sm" type="button">
+            ›
+          </button>
+</div>
+</div>
+</section>
+<!-- Five Stat Cards Row -->
+<section aria-label="Weekly ledger summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
+<!-- Stat 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-[20px] p-6 card-shadow flex flex-col justify-between gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Completed trips</span>
+<div class="font-stat-lg text-stat-lg text-on-surface tabular-nums">142 trips</div>
+</div>
+<!-- Stat 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-[20px] p-6 card-shadow flex flex-col justify-between gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Gross trip fares</span>
+<div class="font-stat-lg text-stat-lg text-on-surface tabular-nums">J$158,400</div>
+</div>
+<!-- Stat 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-[20px] p-6 card-shadow flex flex-col justify-between gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Average fare</span>
+<div class="font-stat-lg text-stat-lg text-on-surface tabular-nums">J$1,115</div>
+</div>
+<!-- Stat 4 -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-[20px] p-6 card-shadow flex flex-col justify-between gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Average distance</span>
+<div class="font-stat-lg text-stat-lg text-on-surface tabular-nums">8.2 km</div>
+</div>
+<!-- Stat 5 -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-[20px] p-6 card-shadow flex flex-col justify-between gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Cash held by drivers</span>
+<div class="font-stat-lg text-stat-lg text-on-surface tabular-nums">J$41,900</div>
+</div>
+</section>
+<!-- Trips Card -->
+<section class="bg-surface-container-lowest border border-outline-variant/70 rounded-[20px] p-6 card-shadow space-y-6">
+<!-- Trips Card Header -->
+<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Trips</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Reconcile platform fares, cash-in-hand, and driver settlements for the selected pay week.</p>
+</div>
+<div class="flex flex-wrap items-center gap-3">
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-all flex items-center gap-2 active:scale-98" id="refreshBtn" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="refresh">refresh</span>
+<span>Refresh</span>
+</button>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-all flex items-center gap-2 active:scale-98" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="view_column">view_column</span>
+<span>Columns</span>
+</button>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-all flex items-center gap-2 active:scale-98" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="download">download</span>
+<span>Export</span>
+</button>
+<button class="h-10 px-5 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary transition-all flex items-center gap-2 active:scale-98 shadow-sm" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+<span>Log trips</span>
+</button>
+</div>
+</div>
+<!-- Filter Row -->
+<div class="flex flex-wrap items-center gap-3 pt-1">
+<div class="relative flex-1 min-w-[240px] max-w-sm">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="search">search</span>
+<input class="w-full h-10 pl-10 pr-4 rounded-xl border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary-container focus:ring-2 focus:ring-primary-fixed focus:outline-none transition-all" placeholder="Search trip ID, driver, or vehicle..." type="text"/>
+</div>
+<select class="h-10 pl-3.5 pr-9 rounded-xl border border-outline-variant bg-surface-container-lowest font-label-sm text-label-sm text-on-surface focus:border-primary-container focus:ring-2 focus:ring-primary-fixed focus:outline-none">
+<option>All drivers</option>
+<option>Marcus Campbell</option>
+<option>Devon Reid</option>
+<option>Andre Thompson</option>
+</select>
+<select class="h-10 pl-3.5 pr-9 rounded-xl border border-outline-variant bg-surface-container-lowest font-label-sm text-label-sm text-on-surface focus:border-primary-container focus:ring-2 focus:ring-primary-fixed focus:outline-none">
+<option>All platforms</option>
+<option>InDrive</option>
+<option>Uber</option>
+<option>Direct Dispatch</option>
+</select>
+<select class="h-10 pl-3.5 pr-9 rounded-xl border border-outline-variant bg-surface-container-lowest font-label-sm text-label-sm text-on-surface focus:border-primary-container focus:ring-2 focus:ring-primary-fixed focus:outline-none">
+<option>All payment types</option>
+<option>Cash</option>
+<option>Card / Digital</option>
+</select>
+</div>
+<!-- Table Area: Failed to Load State -->
+<div class="rounded-xl bg-error-container/45 border border-error/20 p-8 flex flex-col items-center text-center gap-3">
+<div class="w-11 h-11 rounded-full bg-error-container flex items-center justify-center text-error">
+<span class="material-symbols-outlined text-[24px]" data-icon="warning">warning</span>
+</div>
+<div class="space-y-1 max-w-md">
+<h3 class="font-headline-sm text-headline-sm text-on-error-container">Trips didn't load</h3>
+<p class="font-body-sm text-body-sm text-on-error-container/90">Check your internet, then try again. Your trips are safe.</p>
+</div>
+<button class="mt-2 h-10 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-all active:scale-98" id="tryAgainBtn" type="button">
+          Try again
+        </button>
+</div>
+<!-- Loading Shimmer Preview Section -->
+<div class="space-y-4 pt-2">
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          While trips load, rows show soft grey shimmer bars in place of each column
+        </p>
+<div class="border border-outline-variant/50 rounded-xl overflow-hidden bg-surface-container-lowest">
+<!-- Shimmer Row 1 -->
+<div class="grid grid-cols-7 gap-4 px-5 py-4 items-center border-b border-outline-variant/40">
+<div class="h-3.5 w-20 rounded-full bg-surface-dim/70 shimmer-bar"></div>
+<div class="h-3.5 w-28 rounded-full bg-surface-dim/70 shimmer-bar"></div>
+<div class="h-3.5 w-24 rounded-full bg-surface-dim/70 shimmer-bar"></div>
+<div class="h-3.5 w-16 rounded-full bg-surface-dim/70 shimmer-bar"></div>
+<div class="h-3.5 w-20 rounded-full bg-surface-dim/70 shimmer-bar"></div>
+<div class="h-3.5 w-14 rounded-full bg-surface-dim/70 shimmer-bar ml-auto"></div>
+<div class="h-3.5 w-20 rounded-full bg-surface-dim/70 shimmer-bar ml-auto"></div>
+</div>
+<!-- Shimmer Row 2 -->
+<div class="grid grid-cols-7 gap-4 px-5 py-4 items-center border-b border-outline-variant/40">
+<div class="h-3.5 w-24 rounded-full bg-surface-dim/70 shimmer-bar" style="animation-delay: 150ms;"></div>
+<div class="h-3.5 w-32 rounded-full bg-surface-dim/70 shimmer-bar" style="animation-delay: 150ms;"></div>
+<div class="h-3.5 w-20 rounded-full bg-surface-dim/70 shimmer-bar" style="animation-delay: 150ms;"></div>
+<div class="h-3.5 w-20 rounded-full bg-surface-dim/70 shimmer-bar" style="animation-delay: 150ms;"></div>
+<div class="h-3.5 w-16 rounded-full bg-surface-dim/70 shimmer-bar" style="animation-delay: 150ms;"></div>
+<div class="h-3.5 w-16 rounded-full bg-surface-dim/70 shimmer-bar ml-auto" style="animation-delay: 150ms;"></div>
+<div class="h-3.5 w-24 rounded-full bg-surface-dim/70 shimmer-bar ml-auto" style="animation-delay: 150ms;"></div>
+</div>
+<!-- Shimmer Row 3 -->
+<div class="grid grid-cols-7 gap-4 px-5 py-4 items-center">
+<div class="h-3.5 w-16 rounded-full bg-surface-dim/70 shimmer-bar" style="animation-delay: 300ms;"></div>
+<div class="h-3.5 w-24 rounded-full bg-surface-dim/70 shimmer-bar" style="animation-delay: 300ms;"></div>
+<div class="h-3.5 w-28 rounded-full bg-surface-dim/70 shimmer-bar" style="animation-delay: 300ms;"></div>
+<div class="h-3.5 w-16 rounded-full bg-surface-dim/70 shimmer-bar" style="animation-delay: 300ms;"></div>
+<div class="h-3.5 w-24 rounded-full bg-surface-dim/70 shimmer-bar" style="animation-delay: 300ms;"></div>
+<div class="h-3.5 w-12 rounded-full bg-surface-dim/70 shimmer-bar ml-auto" style="animation-delay: 300ms;"></div>
+<div class="h-3.5 w-20 rounded-full bg-surface-dim/70 shimmer-bar ml-auto" style="animation-delay: 300ms;"></div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<script>
+    const tryAgainBtn = document.getElementById('tryAgainBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
+
+    function triggerRetryFeedback(btn) {
+      const originalText = btn.innerText;
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70');
+      }, 600);
+    }
+
+    if (tryAgainBtn) {
+      tryAgainBtn.addEventListener('click', () => triggerRetryFeedback(tryAgainBtn));
+    }
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', () => triggerRetryFeedback(refreshBtn));
+    }
+  </script>
+</body></html>

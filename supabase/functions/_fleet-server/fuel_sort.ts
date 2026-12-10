@@ -13,9 +13,7 @@ export const FUEL_SORT_MAP: Record<string, string> = {
   paymentSource: "payment_source",
   entryMode: "entry_mode",
   type: "type",
-  auditStatus: "audit_status",
   id: "id",
-  pricePerLiter: "price_per_liter",
 };
 
 export function resolveFuelSort(

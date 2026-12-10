@@ -12,9 +12,7 @@ export const FUEL_SERVER_SORT_KEYS = [
   'paymentSource',
   'entryMode',
   'type',
-  'auditStatus',
   'id',
-  'pricePerLiter',
 ] as const;
 
 const SET = new Set<string>(FUEL_SERVER_SORT_KEYS);

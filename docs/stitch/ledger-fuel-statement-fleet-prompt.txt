@@ -1,0 +1,317 @@
+ROAM FLEET — LEDGERS: FUEL + STATEMENT SUMMARY — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- Use the SAME Stitch project as the Ledgers Trips screens (and Reports), so these match them exactly.
+- First paste: copy everything from "FIRST PASTE" down to "END OF FIRST PASTE". That is the intro, brand, principles, Screen 1 and Screen 2.
+- After that, paste ONE "SCREEN" block at a time, in order (Screen 3, then Screen 4, and so on).
+- Never paste "NOTES FOR THE OWNER" (just below) or the last section, "FOR CLAUDE — DO NOT PASTE".
+
+NOTES FOR THE OWNER (do not paste)
+- This finishes the Ledgers section. Trips is already designed and built. This covers the other two tabs: Fuel (with its two views, Fill-ups and Fuel expenses) and Statement summary, plus every panel, dialog, empty/error state and the phone layout.
+- Fuel today: a long table with ids ("…a9777c54", driver "…256b9841"), ALL CAPS headings, a second week picker and two date boxes that repeat the page's own week, and "$" instead of "J$". New look: driver names, plates, plain words ("Driver's cash", "Gas card", "Full tank", "Needs a look"), one week picker (the page header), and a side panel for each fill instead of a row that unfolds into a 40-field grid.
+- Fuel expenses (today the "Accounting" button): same data, now a proper view with a clear totals strip, a side panel with Edit / Delete, and a real delete warning.
+- Statement summary today: small tabs, underlined links for "Download", a plain table. New look: the same pill tabs and cards as Trips, the statement as a clear money card per platform, "Ties / Off by J$40 / Not checked" shown plainly, and the per-driver table.
+- Nothing is lost: every filter (payment, type, entry mode, check status, search), columns picker, export, sorting, paging, the fill photo, copy id, statement lines that open the trips or Toll Reconciliation, Fleet/Driver switch, CSV and PDF download, Imported / Reconciled / Closed badges, last week's changes.
+- Sample names, plates and amounts are made up (the repo is public) and match the Trips screens (same 3 cars, same week).
+
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet - Ledgers: Fuel and Statement Summary (Desktop Web App with a phone layout, for the fleet owner):
+
+Design the "Fuel" tab and the "Statement summary" tab of the Ledgers page in Roam Fleet, the web app a fleet owner in Jamaica uses to run their rideshare cars. These sit next to the "Trips" tab already designed in this project and must look like the same product: same header, same pill tabs, same cards, same table, same side panel, same buttons.
+- The Fuel tab is the full record of every fill-up in a week: who filled, which car, where, how many litres, what it cost, who paid (gas card, the driver's cash, or the company), and whether anything looks wrong. It has a second view, "Fuel expenses", which is the money side: the fuel claims and expenses that were approved or rejected.
+- The Statement summary tab is the week's platform statement: what Uber, InDrive and Roam paid the fleet, line by line, how much cash the drivers kept, what landed in the bank, and whether it ties to the bank deposit.
+
+The person using this is a busy business owner, not an accountant: big clear numbers, short plain words, no codes or ids up front. The design must feel modern, premium and effortless, like the best finance products (Stripe Dashboard, Linear, Mercury): generous white space, 20px rounded cards, soft layered shadows, large confident numbers, a calm table that is easy to scan, and colour used only where it means something. Every screen is tall enough to show everything, with no inner scrolling. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY:
+- Keep the existing Roam Fleet app frame exactly as it is today (do not redesign it):
+  - Top: a white nav row with the black "Roam Fleet" app tile, then: Dashboard, Fleet Operations, Driver Operations, Money, Vehicle Operations, Delivery Operations, Analytics, Reports, Business Finance (active, underlined, with a chevron), a clipboard button, a bell with a red count "6", the round avatar.
+  - Dark bar below it: a dark navy strip with a search box "Switch vehicle or search hub…" on the left, and on the right "11:02:22 AM EST", "America/Jamaica", "JM (JMD)" and an org chip "DE · Deeki T".
+  - Everything below the dark bar is the design. Desktop 1440px wide, content max 1240px, centred, 32px side padding, 32px between sections.
+- Ledgers page header (the same on every Ledgers screen, exactly as on the Trips screens):
+  - A small breadcrumb "Business Finance › Ledgers" in muted 13px text.
+  - Left: a 48px soft indigo rounded-square tile with a book icon, the title "Ledgers" (30px semibold) and one muted line "Every trip and fuel record, with the money in full."
+  - Right: the week picker: a white pill button 48px tall with a calendar icon, the week in semibold ("Mon 30 Nov – Sun 6 Dec 2026") and a small muted line under it ("Pay week"), and a chevron. Next to it, two small round secondary buttons with "‹" and "›".
+  - Under the header, the pill tab bar inside a soft #f1f5f9 rounded track: "Trips", "Fuel", "Statement summary". The active tab is a white pill with a soft shadow and dark semibold text; the others are muted text.
+  - This week picker is the ONLY date control on these tabs. No second week picker, no "from" / "to" date boxes inside the cards.
+- LIGHT MODE (default):
+  - Primary: indigo #4f46e5 (hover #4338ca): main buttons, active states, selected items, focus rings.
+  - Soft indigo #eef2ff: icon tiles, selected rows, info boxes.
+  - Page wash #f8fafc. Cards are white (#FFFFFF) with a hairline border #e2e8f0 and a soft layered shadow (0 1px 2px rgba(15,23,42,0.04), 0 12px 32px rgba(15,23,42,0.06)).
+  - Text #0f172a; muted text #64748b; table row dividers #eef2f6; table header text #64748b on #f8fafc.
+  - Good / approved / ties: green #059669 on #ecfdf5.
+  - Rejected / problem: red #dc2626 on #fef2f2.
+  - Needs a look / off / closed week: amber #d97706 on #fffbeb.
+  - Cash the driver holds: blue #2563eb on #eff6ff.
+  - Fuel accent (icon tiles only): amber #d97706 on #fffbeb.
+  - Platform chips (fully rounded, 13px semibold): "Uber" dark #0f172a on #f1f5f9; "InDrive" teal #0f766e on #ccfbf1; "Roam" indigo #4f46e5 on #eef2ff.
+  - Paid-by chips (fully rounded, 13px semibold): "Gas card" violet #7c3aed on #f5f3ff with a card icon; "Driver's cash" blue #2563eb on #eff6ff with a banknote icon; "Company paid" slate #334155 on #f1f5f9 with a building icon; "Driver's own money" slate with a person icon.
+- DARK MODE:
+  - Page #0b0b14, cards #16161f, border #2a2a35, row dividers #23232e.
+  - Text #f8fafc, muted #a1a1aa.
+  - Primary #818cf8, soft indigo #1e1b4b, green #34d399, red #f87171, amber #fbbf24, blue #60a5fa, teal #2dd4bf, violet #a78bfa.
+- Shapes: cards 20px corner radius; buttons and inputs 12px radius, 48px tall (small buttons 40px); chips and tabs fully rounded.
+- Typography: Inter.
+  - Page title 30px semibold; card titles 22px semibold; section titles 18px semibold.
+  - Stat numbers 28px semibold with tabular figures; table money 15px medium with tabular figures, right-aligned.
+  - Labels 15px medium above every input; helper text 13px muted under it.
+- Money always shows "J$", never "$". Tables and cards show no decimals (J$6,848). Inside a side panel's money lines and the statement card, 2 decimals (J$6,848.00). Price per litre always "J$214 / L". Litres "32.0 L". Odometer "128,440 km".
+- Dates and times in plain words: "Sun 6 Dec · 4:20 PM". Never "2026-12-06", never "07/12/2026", never ids up front (a short id appears only inside a side panel, small and muted, with a "Copy" button).
+- Car plates sit in a small rounded plate box (white, 1px #cbd5e1 border, 13px bold text), e.g. "5404LK", followed by the car in plain words "Toyota C-HR 2019" where there is room.
+- Drivers show a 32px round avatar with initials on a soft tint, then the name. Never a driver id.
+- Table headings are sentence case ("Paid by"), never ALL CAPS.
+- Buttons always look like buttons, never underlined text links and never icon-only:
+  - Main button: indigo with white text.
+  - Secondary button: white with a grey #e2e8f0 border and dark text, e.g. "Columns", "Export", "Refresh", "Download CSV".
+  - Danger button: white with a red border and red text, e.g. "Delete expense". The final confirm inside a delete dialog is solid red with white text.
+- Status chips (fully rounded, 13px semibold, a small dot before the word):
+  - Fill check: "All clear" green; "Needs a look" amber with a flag icon; "Being watched" slate with an eye icon; "Fixed itself" green with a tick.
+  - Expense: "Approved" green; "Rejected" red; "Waiting" amber.
+  - Tank: "Full tank" indigo on #eef2ff with a fuel-gauge icon; "Top-up" muted slate.
+  - Statement: "Ties" green with a tick; "Off by J$40" amber with a warning icon; "Not checked yet" slate. Badges "Imported" slate, "Reconciled" green, "Closed week" amber with a lock icon.
+- Pieces used on several screens (draw them the same way every time, and exactly like the Trips screens):
+  - Stat card: a 40px soft-tinted icon circle, the label, the 28px number, and a muted line under it.
+  - Table: header row on #f8fafc with muted 13px sentence-case column names; sortable columns show a small arrow; rows 56px tall with dividers; money right-aligned; the whole row is clickable and turns #f8fafc on hover; a "⋯" small secondary button at the right end of each row.
+  - Paging bar under a table: "Showing 1–6 of 6 fill-ups" on the left; on the right "Rows" with a small select "50", then "‹ Previous" and "Next ›" secondary buttons and "Page 1 of 1".
+  - Sub-view switch (inside a card, under its header): a small pill switch in a soft #f1f5f9 track, the active option a white pill with a soft shadow.
+  - Side panel: a white panel 560px wide sliding in from the right over a dimmed page, with the title at the top, a "Close" button with "×" at the top right, sections with 18px titles, money and detail lines as label-left / value-right rows with hairline dividers, and its buttons in a sticky footer.
+  - Dialog: a centred white card, 20px radius, over a dimmed page; a tinted icon circle top left, title 22px semibold, one muted line under it, a "Close" button with "×" top right, buttons bottom right in a footer with a hairline top border. Always an in-app dialog, never a browser pop-up.
+  - Toast: a small dark rounded card bottom-right with a green tick and one sentence.
+- Sample data (use exactly):
+  - Today is Thu 10 Dec 2026. The fleet: "Deeki T Fleet", 3 cars, 3 drivers.
+  - Cars and drivers: 5404LK Toyota C-HR 2019 (Andre Clarke) · PK1234 Toyota Axio 2016 (Shanice Brown) · 9182HW Nissan Note 2017 (Marlon Reid).
+  - Fill-ups, week Mon 30 Nov – Sun 6 Dec 2026 (newest first):
+    1. Sun 6 Dec · 4:20 PM · Andre Clarke · 5404LK · Total, Half Way Tree · 32.0 L · J$214 / L · J$6,848 · Gas card · Full tank · 128,440 km · All clear
+    2. Sat 5 Dec · 10:05 AM · Marlon Reid · 9182HW · Rubis, Constant Spring Road · 14.0 L · J$212 / L · J$2,968 · Driver's cash · Top-up · 96,210 km · All clear
+    3. Fri 4 Dec · 6:40 PM · Shanice Brown · PK1234 · Texaco, Spanish Town Road · 28.5 L · J$210 / L · J$5,985 · Gas card · Full tank · 151,902 km · Needs a look ("Odometer is lower than the last fill (152,040 km)")
+    4. Thu 3 Dec · 8:15 AM · Andre Clarke · 5404LK · FESCO, Portmore · 9.4 L · J$213 / L · J$2,002 · Driver's cash · Top-up · 128,120 km · Being watched
+    5. Wed 2 Dec · 1:30 PM · Marlon Reid · 9182HW · Total, Half Way Tree · 30.2 L · J$211 / L · J$6,372 · Company paid · Full tank · 95,890 km · All clear
+    6. Tue 1 Dec · 7:50 PM · Shanice Brown · PK1234 · Rubis, Mandela Highway · 11.0 L · J$212 / L · J$2,332 · Gas card · Top-up · 151,610 km · All clear
+    - Week totals: 6 fill-ups (3 full tanks, 3 top-ups) · J$26,507 spent · 125.1 L · average J$212 / L · 1 needs a look.
+    - Paid by: Gas card J$15,165 · Driver's cash J$4,970 · Company paid J$6,372.
+  - Fuel expenses, same week:
+    1. Sat 5 Dec · Marlon Reid · 9182HW · Rubis, Constant Spring Road · Driver paid, pay back · J$2,968 · Approved
+    2. Thu 3 Dec · Andre Clarke · 5404LK · FESCO, Portmore · Driver paid, pay back · J$2,002 · Approved
+    3. Mon 30 Nov · Shanice Brown · PK1234 · Petcom, Washington Boulevard · Driver paid, pay back · J$1,500 · Rejected ("Receipt can't be read")
+    - Totals: Approved J$4,970 · Rejected J$1,500 · Waiting J$0 · Fill-ups J$26,507 · Fill-ups minus approved J$21,537 · 3 lines.
+  - Statement, same week (matches the Trips tab: 142 trips, J$158,400 money in, J$41,900 cash):
+    - Uber (118 trips): Fare J$126,800 · Cancellation J$2,400 · Time at stop J$700 · UberX Priority J$1,900 · Wait time at pick-up J$1,600 → fares J$133,400 · Tips J$3,100 · Toll refund J$2,350 · Total earnings J$138,850 · Cash collected −J$16,900 · Net earnings (paid to bank) J$121,950 · Off by J$40 (bank deposit J$121,910).
+    - vs last week: earnings +J$6,200 · net +J$4,800 · trips +9.
+    - InDrive (22 trips): Fare J$22,000 · InDrive service fee −J$2,200 · Net income J$19,800 · Cash collected J$22,000 (drivers hold all of it).
+    - Roam (2 trips): Fare J$3,000 · Commission — none recorded · Net to fleet J$3,000 · Cash collected J$3,000.
+    - Uber by driver: Andre Clarke J$61,200 earnings · J$7,400 cash · J$53,800 net · Off by J$40 | Shanice Brown J$44,150 · J$5,100 · J$39,050 · Ties | Marlon Reid J$33,500 · J$4,400 · J$29,100 · Ties.
+
+
+DESIGN PRINCIPLES:
+- Same product as the Trips tab: same header, tabs, cards, table, side panel and buttons. A person switching tabs should feel nothing change except the content.
+- One week picker, in the page header. Nothing inside the cards repeats the dates.
+- Names, plates and plain words only up front. Ids live in the side panel's "Record" section, small and muted, with a "Copy" button.
+- Plain words: "Paid by", "Gas card", "Driver's cash", "Company paid", "Full tank", "Top-up", "Needs a look", "Fuel expenses", "Driver paid, pay back", "Ties", "Off by J$40", "Paid to bank". Never "anchor", "floating", "audit status", "reconciliation variance", "KV", "entry mode", "RideShare Cash" or ids up front.
+- A problem is explained in words next to it ("Odometer is lower than the last fill (152,040 km)"), not just a red flag.
+- One view per screen.
+
+
+SCREEN 1: LEDGERS — FUEL TAB, FILL-UPS VIEW (WEEK MON 30 NOV – SUN 6 DEC 2026)
+- Ledgers page header as described, week "Mon 30 Nov – Sun 6 Dec 2026", "Pay week" under it, "‹" "›".
+- Pill tab bar with "Fuel" active.
+- One large white card. Card header: left, a 48px soft amber rounded-square tile with a fuel-pump icon, the title "Fuel" (22px semibold) and a muted line "Every fill-up this week: who filled, where, and who paid." Right: secondary "Refresh", secondary "Columns", secondary "Export".
+- Under the header, the sub-view switch: "Fill-ups" (active) and "Fuel expenses".
+- Filter row: a wide search input "Search car, driver or station" with a search icon; then four 48px rounded selects with a chevron: "Anyone paid" (options: Gas card, Driver's cash, Company paid, Driver's own money), "All fill types" (options: Card charge, Driver paid, pay back, Typed in), "Full tank and top-up" (options: Full tank, Top-up), "Any check" (options: All clear, Needs a look, Being watched, Fixed itself). At the right, muted text "6 fill-ups".
+- Row of five stat cards:
+  - Fuel-pump icon (amber): "Fill-ups" — "6" — "3 full tanks · 3 top-ups".
+  - Arrow-up-right icon (red): "Spent on fuel" — "J$26,507" — "Gas card J$15,165 · Driver's cash J$4,970 · Company J$6,372".
+  - Droplet icon (sky): "Litres" — "125.1 L" — "All 6 fill-ups".
+  - Tag icon (violet): "Average price" — "J$212 / L" — "Across 6 fill-ups".
+  - Flag icon (amber): "Needs a look" — "1" in amber — "Open it to see why".
+- The table with columns: "When", "Driver", "Car", "Station", "Litres", "Price / L", "Cost", "Paid by", "Odometer", "Tank", "Check", and the "⋯" button. Draw the 6 sample fill-ups exactly:
+  - "When" shows the day in semibold and the time muted under it.
+  - "Driver" shows avatar + name. "Car" shows the plate box.
+  - "Station" shows the brand and area in two lines ("Total" / "Half Way Tree").
+  - "Cost" in semibold. "Paid by" shows the paid-by chip. "Tank" shows "Full tank" or "Top-up" chip.
+  - "Check" shows "All clear", the amber "Needs a look" on row 3, and "Being watched" on row 4.
+- Paging bar: "Showing 1–6 of 6 fill-ups", "Rows 50", "‹ Previous" (disabled), "Page 1 of 1", "Next ›" (disabled).
+
+
+SCREEN 2: FILL SIDE PANEL — A FILL THE DRIVER PAID CASH FOR
+- Screen 1 dimmed behind, row 2 (Marlon Reid, Sat 5 Dec) highlighted in soft indigo.
+- Side panel title "Fill-up" with chips "Driver's cash" and "Top-up" and "All clear" next to it; muted line under it "Sat 5 Dec · 10:05 AM". "Close ×" top right.
+- "Who" card: avatar "MR", "Marlon Reid", muted "Pay week Mon 30 Nov – Sun 6 Dec · open" with a small green dot; on the right the plate box "9182HW" and "Nissan Note 2017" under it.
+- "Money" section, label-left / value-right rows: "Cost" J$2,968.00 · "Litres" 14.0 L · "Price per litre" J$212.00 / L · "Paid by" Driver's cash · "Paid back to Marlon" J$2,968.00 in blue, with a small green "Approved" chip.
+- "Car" section: "Odometer" 96,210 km · "Since last fill" 320 km · "Fuel economy" 22.9 km / L, with a muted line "Usual for this car: 21–24 km / L".
+- "Odometer photo" section: a 16:9 rounded thumbnail of a dashboard odometer, with a secondary "View photo" button under it.
+- "Station" section: "Station" Rubis, Constant Spring Road · "Where the phone was" Inside the station (with a small green tick) · a small static map tile 120px tall with a pin.
+- "Record" section, small and muted: "Typed in by the driver · saved Sat 5 Dec, 10:12 AM", "Fill ID fe35d4f3" with a small secondary "Copy" button.
+- Sticky footer: secondary "Close".
+
+==================== END OF FIRST PASTE ====================
+
+
+
+SCREEN 3: FILL SIDE PANEL — A GAS CARD FILL THAT NEEDS A LOOK
+- Screen 1 dimmed behind, row 3 (Shanice Brown, Fri 4 Dec) highlighted.
+- Side panel title "Fill-up" with chips "Gas card", "Full tank" and amber "Needs a look"; muted line "Fri 4 Dec · 6:40 PM".
+- At the top, an amber box with a flag icon: bold "Odometer is lower than the last fill" and the line "This fill says 151,902 km. The last fill on Tue 1 Dec said 151,610 km, and Wed's trip log said 152,040 km."
+- "Who" card: avatar "SB", "Shanice Brown", "Pay week Mon 30 Nov – Sun 6 Dec · open"; plate "PK1234", "Toyota Axio 2016".
+- "Money" section: "Cost" J$5,985.00 · "Litres" 28.5 L · "Price per litre" J$210.00 / L · "Paid by" Gas card · "Card charge" J$5,985.00 with a small green "Matches the card statement" chip.
+- "Car" section: "Odometer" 151,902 km in amber · "Since last fill" 292 km · "Fuel economy" 10.2 km / L in amber, with a muted line "Usual for this car: 15–18 km / L".
+- "Odometer photo" section: thumbnail and secondary "View photo".
+- "Station" section: "Station" Texaco, Spanish Town Road · "Where the phone was" Inside the station · map tile.
+- "Record" section, muted: "From the gas card statement · matched to a fill the driver typed in", "Fill ID a9777c54" with "Copy", "Card charge ID 8812c0" with "Copy".
+- Sticky footer: secondary "Close".
+
+
+SCREEN 4: LEDGERS — FUEL TAB, FUEL EXPENSES VIEW
+- Same page header and "Fuel" tab active. Same card header ("Fuel", amber tile, secondary "Refresh", secondary "Export"; no "Columns" here).
+- Sub-view switch with "Fuel expenses" active. A muted line under it: "Fuel claims and expenses that were approved or rejected. This is the money side of the fill-ups."
+- Search input "Search station or note" (no other filters).
+- Row of five stat cards:
+  - Tick icon (green): "Approved" — "J$4,970" — "2 lines".
+  - Cross icon (red): "Rejected" — "J$1,500" — "1 line".
+  - Clock icon (amber): "Waiting" — "J$0" — "Nothing waiting".
+  - Fuel-pump icon (amber): "Fill-ups this week" — "J$26,507" — "From the Fill-ups view".
+  - Scale icon (slate): "Fill-ups minus approved" — "J$21,537" — "Gas card and company fills are not paid back".
+- Table with columns: "Date", "Driver", "Car", "Station", "Type", "Amount", "Status", and "⋯". Draw the 3 sample lines; type shows "Driver paid, pay back"; status chips "Approved", "Approved", red "Rejected".
+- Paging bar: "Showing 1–3 of 3 lines", "‹ Previous" (disabled), "Page 1 of 1", "Next ›" (disabled).
+
+
+SCREEN 5: FUEL EXPENSE SIDE PANEL
+- Screen 4 dimmed behind, row 1 (Marlon Reid, Sat 5 Dec) highlighted.
+- Side panel title "Fuel expense" with a green "Approved" chip; muted line "Sat 5 Dec".
+- "Who" card: avatar "MR", "Marlon Reid", plate "9182HW", "Nissan Note 2017".
+- "Money" section: "Amount" J$2,968.00 · "Type" Driver paid, pay back · "Paid by" Driver's cash · "Station" Rubis, Constant Spring Road.
+- "Note" section: a soft #f8fafc rounded box with "Top-up before the airport run."
+- "Linked fill-up" section: a small clickable row card: "Sat 5 Dec · 14.0 L · J$2,968" with a "Top-up" chip and a chevron.
+- "Record" section, muted: "Typed in · approved Sat 5 Dec, 2:30 PM", "Line ID 7c21e0" with "Copy".
+- Sticky footer: on the left, the danger button "Delete expense" with a trash icon; on the right, secondary "Close" and the main indigo "Edit expense" with a pencil icon.
+
+
+SCREEN 6: EDIT A FUEL EXPENSE
+- Screen 4 dimmed behind. A dialog 720px wide: amber tile with a pencil icon, title "Edit fuel expense", muted line "Marlon Reid · Sat 5 Dec. Saving also updates the linked fill-up."
+- Fields, labels above 48px inputs, in two columns where it fits:
+  - "Paid by": a segmented control "Gas card" / "Driver's cash" (active) / "Company paid".
+  - "Date" (Sat 5 Dec 2026) and "Time" (10:05 AM).
+  - "Driver" (avatar + "Marlon Reid") and "Car" (plate box "9182HW" Nissan Note 2017).
+  - "Cash amount" J$ 2,968 · "Litres" 14.0 · "Price per litre" J$ 212 (muted helper "Works itself out from amount and litres").
+  - "Odometer" 96,210 km.
+  - "Station": a select showing "Rubis, Constant Spring Road" with a small green "Checked station" chip; under it a small secondary "Type the address instead".
+  - "Note" (textarea) "Top-up before the airport run."
+- Footer: secondary "Cancel", main indigo "Save changes".
+
+
+SCREEN 7: DELETE A FUEL EXPENSE — CONFIRM
+- Screen 5 dimmed behind. A small dialog 480px wide: red tile with a trash icon, title "Delete this fuel expense?".
+- Body: "Marlon Reid · Sat 5 Dec · J$2,968". Under it a soft red box: "This also deletes the linked fill-up (14.0 L at Rubis) and the J$2,968 Marlon is owed for it, so the money stays in line. This can't be undone."
+- Footer: secondary "Keep it", solid red "Delete expense and fill-up".
+
+
+SCREEN 8: FUEL COLUMNS PANEL
+- Screen 1 dimmed behind. Side panel title "Columns", muted line "Pick what the fill-ups table shows. Saved on this computer."
+- Switch rows in groups (switch on the right, label on the left):
+  - "Basics": When (on), Driver (on), Car (on), Station (on), Fill ID (off).
+  - "Money": Litres (on), Price / L (on), Cost (on), Paid by (on), Fill type (off).
+  - "Car": Odometer (on), Tank (on).
+  - "Checks": Check (on), Needs a look? (off), Card statement match (off), Matched station (off), Where the phone was (off).
+  - "More": Entered by (off), Card charge ID (off), Pay week (off), Litres counted for economy (off).
+- Sticky footer: secondary "Reset to default", main "Done".
+
+
+SCREEN 9: FUEL EXPORT DIALOG
+- Screen 1 dimmed behind. Dialog 560px: amber tile with a download icon, title "Export fill-ups", muted line "Mon 30 Nov – Sun 6 Dec · current filters".
+- "Which fill-ups": two radio cards: "All 6 fill-ups in this view" (selected, muted line "Every page, with the filters you have on") and "Only this page (6 fill-ups)" (muted line "Just the rows you can see now").
+- "Columns": muted line "The 11 columns you show in the table" with a secondary "Change columns" button on the right.
+- "File": a small chip "CSV · opens in Excel or Google Sheets".
+- Footer: secondary "Cancel", main indigo "Download CSV" with a download icon.
+
+
+SCREEN 10: FUEL — A WEEK WITH NO FILL-UPS YET
+- Week "Mon 7 Dec – Sun 13 Dec 2026", "Fuel" tab, "Fill-ups" active. Stat cards show "0", "J$0", "0 L", "—", "0".
+- In place of the table: a centred empty state: a 48px soft amber circle with a fuel-pump icon, "No fill-ups this week yet", muted line "Mon 7 Dec – Sun 13 Dec. Drivers log fill-ups in the driver app; gas card charges arrive with the card statement.", and a secondary button "Go to the last week with fill-ups (Sun 6 Dec)".
+
+
+SCREEN 11: FUEL — LOADING, AND A TABLE THAT FAILED TO LOAD
+- Left half: the Fill-ups view while loading: stat cards and 6 table rows drawn as soft grey shimmer bars.
+- Right half: the same card after a failure: stat cards show "—", and in place of the table a soft red box with a warning icon: "Couldn't load the fill-ups", muted line "The connection dropped. Nothing was changed.", and a secondary "Try again" button.
+
+
+SCREEN 12: LEDGERS — STATEMENT SUMMARY, UBER, WHOLE FLEET
+- Page header, week "Mon 30 Nov – Sun 6 Dec 2026", pill tab bar with "Statement summary" active.
+- One large white card. Card header: left, a 48px soft indigo tile with a document icon, the title "Statement summary" (22px semibold) and a muted line "What the platforms paid this week, and what reached the bank." Right: badges "Imported" and "Closed week" (lock), then secondary "Download CSV" and secondary "Download PDF".
+- Under the header, a row: on the left the platform pill switch "All", "Uber" (active), "Roam", "InDrive"; on the right a second pill switch "Whole fleet" (active) / "One driver". Muted "Updated 11:02 AM" at the far right.
+- The Uber statement card (inside the big card, 20px radius, hairline border):
+  - Top row: "Uber" platform chip, "118 trips" muted, and on the right the amber chip "Off by J$40" with a muted line under it "Bank deposit J$121,910".
+  - Three big numbers in a row: "Total earnings J$138,850" (with "+J$6,200 vs last week" small green), "Cash drivers kept J$16,900" in blue, "Paid to bank J$121,950" (with "+J$4,800 vs last week" small green). Muted "+9 trips vs last week".
+  - Under it, the statement lines in three folding groups, each with a chevron and its total on the right:
+    - "Fares J$133,400" (open): Fare J$126,800 · Cancellation J$2,400 · Time at stop J$700 · UberX Priority J$1,900 · Wait time at pick-up J$1,600. "Fare" and "Cancellation" rows end with a small secondary "See trips ›" button.
+    - "Tips J$3,100" (open): Extra (tip given by rider) J$3,100, with "See trips ›".
+    - "Refunds J$2,350" (open): Toll refund J$2,350 with a small secondary "Open Toll Reconciliation ›" button.
+    - "Payout" (open): Cash collected −J$16,900 in blue · Net earnings (paid to bank) J$121,950 in bold.
+  - A small "i" help button next to "UberX Priority" and "Toll refund".
+- Under the card, section title "By driver" and a table: "Driver", "Platform", "Earnings", "Cash kept", "Paid to bank", "Ties?". Rows: Andre Clarke (avatar) · Uber · J$61,200 · J$7,400 · J$53,800 · amber "Off by J$40"; Shanice Brown · Uber · J$44,150 · J$5,100 · J$39,050 · green "Ties"; Marlon Reid · Uber · J$33,500 · J$4,400 · J$29,100 · green "Ties".
+
+
+SCREEN 13: STATEMENT SUMMARY — ALL PLATFORMS
+- Same header and card, platform switch on "All".
+- Three statement cards stacked:
+  - Uber card exactly as Screen 12 but with its line groups folded (chevrons closed, only group totals showing).
+  - InDrive card: "InDrive" chip, "22 trips"; big numbers "Fares J$22,000", "Cash drivers kept J$22,000" in blue, "Net income J$19,800"; lines: Fare J$22,000 (with "See trips ›") · InDrive service fee −J$2,200 · Net income J$19,800. A slate chip "Not checked yet" with muted "InDrive pays no bank deposit; drivers keep the cash".
+  - Roam card: "Roam" chip, "2 trips"; big numbers "Fares J$3,000", "Cash drivers kept J$3,000", "Net to fleet J$3,000"; lines: Fare J$3,000 (with "See trips ›") · Commission "None recorded" muted · Net to fleet J$3,000.
+- "By driver" table with all platforms: Andre Clarke Uber row, Shanice Brown Uber row, Marlon Reid Uber row, Marlon Reid InDrive J$12,400 · J$12,400 · J$11,160 · "Not checked yet", Andre Clarke InDrive J$9,600 · J$9,600 · J$8,640 · "Not checked yet", Shanice Brown Roam J$3,000 · J$3,000 · J$3,000 · "Not checked yet".
+
+
+SCREEN 14: STATEMENT SUMMARY — ONE DRIVER
+- Same header and card. Platform switch on "Uber"; scope switch on "One driver", and next to it a 48px driver select showing avatar "AC" "Andre Clarke".
+- One Uber card for Andre only: "52 trips"; big numbers "Total earnings J$61,200", "Cash Andre kept J$7,400", "Paid to bank J$53,800"; chip "Off by J$40" with muted "Uber's line for Andre says J$53,760".
+- Line groups open with Andre's amounts: Fare J$56,100 · Cancellation J$900 · Time at stop J$300 · UberX Priority J$800 · Wait time at pick-up J$700 → Fares J$58,800 · Tips J$1,400 · Toll refund J$1,000 · Cash collected −J$7,400 · Net earnings J$53,800.
+- No "By driver" table on this screen.
+
+
+SCREEN 15: STATEMENT SUMMARY — NOT CHECKED YET, AND A PLATFORM WITH NOTHING
+- Week "Mon 7 Dec – Sun 13 Dec 2026" (this week, still open: no "Closed week" badge, "Imported" badge shown).
+- Platform switch on "All".
+- Uber card: "41 trips"; big numbers "Total earnings J$47,300", "Cash drivers kept J$5,900", "Paid to bank J$41,400"; slate chip "Not checked yet" with a muted line "No Uber bank deposit in Bank & Cards for this week yet." and a small secondary "Open Bank & Cards ›" button.
+- Under it, two quiet muted lines with a dash icon: "No InDrive trips this week yet" and "No Roam trips this week yet".
+
+
+SCREEN 16: STATEMENT SUMMARY — NO STATEMENT YET, LOADING, FAILED
+- Three panels side by side, each the statement card area only:
+  - "No statement yet": a centred 48px soft indigo circle with a document icon, "No statement for this week yet", muted "Upload the Uber statement in Imports, or log InDrive and Roam trips." and a secondary "Go to the last week with a statement (Sun 6 Dec)".
+  - "Loading": two soft grey shimmer cards.
+  - "Failed": a soft red box with a warning icon, "Couldn't load the statement", muted "Nothing was changed.", secondary "Try again".
+
+
+SCREEN 17: PHONE 390px — FUEL FILL-UPS AND A FILL
+- Two phone screens side by side.
+- Left: the app's phone header; "Ledgers" title; the week pill full width with "‹" "›"; the pill tabs scrollable ("Trips", "Fuel" active, "Statement summary"); the sub-view switch "Fill-ups" / "Fuel expenses"; a search box; a "Filters (0)" secondary button; stat cards in a 2-column grid (Fill-ups 6, Spent J$26,507, Litres 125.1 L, Needs a look 1). Then the fill-ups as cards (no table): each card shows the day and time, the cost big on the right, driver avatar and name, plate box, station, "14.0 L · J$212 / L", paid-by chip and check chip. Draw rows 1–3.
+- Right: the fill side panel as a full-screen sheet for row 3 (the "Needs a look" fill), same sections as Screen 3 stacked, with "Close" in a sticky bottom bar.
+
+
+SCREEN 18: PHONE 390px — STATEMENT SUMMARY
+- One phone screen: "Ledgers" title, week pill, pill tabs with "Statement summary" active, platform switch "All / Uber / Roam / InDrive" scrollable, scope switch "Whole fleet / One driver", secondary "Download CSV" and "Download PDF" side by side full width.
+- The Uber card stacked: chip row, then the three big numbers one under another, then the line groups (Fares open, others folded).
+- "By driver" as cards: name, "Earnings J$61,200 · Cash J$7,400 · Paid to bank J$53,800", and the tie chip.
+
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+Code behind each screen (keep every behaviour; change the look):
+- Fuel tab shell: apps/fleet/src/components/finance/TabbedTransactionList.tsx (fuelView 'fills' | 'accounting', URL ledgerTab=fuel / fuel-expenses / history).
+- Fill-ups: packages/platform-ops-ui/src/database/FuelLedgerPage.tsx + fuel-ledger/{FuelLedgerTable, FuelLedgerFilterBar, FuelLedgerStats, FuelLedgerColumnToggle, FuelLedgerExport}.tsx. Build a Fleet-side FuelTab like trips/TripsTab.tsx (reportsUi r/cx, Overlay SidePanel/Dialog), keep useLedgerQuery domain 'fuel', fuelService.getFuelEntries, server sort keys (isFuelServerSortKey), admin columnConfig (hide Columns when set), localStorage roam_fuel_ledger_columns.
+- Filter values stay the same underneath: paymentSource (Gas Card / RideShare Cash / Company paid / Personal), type (Card Txn / Reimbursement / Fuel Manual / Manual), entryMode (Anchor = Full tank, Floating = Top-up), auditStatus (Clear / Flagged / Observing / Auto-Resolved). Only the labels change.
+- Fill side panel replaces the expanding row (FuelEntryDetails sections: Core, Fuel, Odometer & Efficiency, Location, Audit & Reconciliation, Metadata). Every field there still reachable: the side panel shows the plain ones; ids and technical fields go under "Record" (Fill ID, Linked transaction ID, Matched station ID, anchor period, carryover, edit reason, observation reason, deviation reason, geofence status).
+- Fuel expenses: apps/fleet/src/components/database/FuelExpenseLedgerPage.tsx — keep api.getTransactions({fuelExpenseLedger:true}), totals approved/rejected/pending, getFuelAmountSum tie-out, canManualEdit, fuel.edit_entry / fuel.delete_entry permissions, saveFuelExpense, purgeFuelExpense({cascade:true}), SubmitExpenseModal for edit (canApproveFuel false), the truncated warning.
+- Statement summary: apps/fleet/src/components/finance/PlatformStatementSummary.tsx + StatementSummaryCard.tsx — keep platform tabs (default Uber), Fleet/Driver scope + roster, prior-week deltas, Imported/Reconciled/Closed, updatedAt, line clicks (openTrips via goride:ledger-nav, toll → onOpenTollRecon), tie states (ties / off / not_checked), help popovers, per-driver table, CSV, PDF (window.print — keep, it's the print sheet, not an alert).
+
+Problems found while reading (fix in the build):
+- F-1 Fill-ups "Driver" column shows the driver id ("…256b9841"), not the name. Map with the drivers roster.
+- F-2 Fill-up stat cards add up only the 50 rows on screen, not the week (FuelLedgerStats gets `entries` = one page). Ask the server for week totals (count, cost, litres, flagged, full tanks) — the database adds up, never the app.
+- F-3 A second week picker plus "from/to" date boxes inside the card fight the page's week picker (handleFiltersChange writes back to the shared period). Use the header week only.
+- F-4 Money shows "$" / "JMD 2,000.00" mixes; always J$.
+- F-5 Fill-ups and Fuel expenses page with OFFSET (fuel expenses export up to offset 5,000). CLAUDE.md: no OFFSET on the ledger. Use keyset paging if the fuel list supports a cursor; if not, note it as a server follow-up.
+- F-6 Fuel expenses: "Retry", Previous/Next are underlined links; status chip shows any non-Approved status red (Pending would look rejected).
+- F-7 Statement summary: "Download statement (CSV)" and "Download PDF" are underlined links; "Retry" too.
+- F-8 Fuel expenses loading/error replace the whole view (search box disappears while loading).

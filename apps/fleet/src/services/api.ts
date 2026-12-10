@@ -619,6 +619,30 @@ export const api = {
     return { trip: body.trip as Trip, weekOpen: body.weekOpen !== false };
   },
 
+  /** Is this driver's pay week open for the day? (Log trips checks before saving.) */
+  async getPayWeekStatus(driverId: string, day: string): Promise<{ status: 'open' | 'closed' | 'missing'; weekStart: string; weekEnd: string }> {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/trips/pay-week-status`, {
+      method: 'POST',
+      headers: await getHeaders(),
+      body: JSON.stringify({ driverId, day }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || 'Could not check that pay week');
+    return { status: body.status, weekStart: body.weekStart, weekEnd: body.weekEnd };
+  },
+
+  /** Latest day (before the given day) that has any trips — for the empty week view. */
+  async getLastDayWithTrips(before: string): Promise<string | null> {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/trips/last-day-with-trips`, {
+      method: 'POST',
+      headers: await getHeaders(),
+      body: JSON.stringify({ before }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || 'Could not look up older trips');
+    return body.day ?? null;
+  },
+
   async getTripById(tripId: string): Promise<Record<string, unknown>> {
     const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/trips/analytics/trip`, {
       method: 'POST',

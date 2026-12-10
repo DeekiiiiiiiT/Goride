@@ -2447,7 +2447,8 @@ app.get(`${BASE_PATH}/fuel-entries`, async (c) => {
     if (paymentSource) filters.push({ op: "eq", col: "payment_source", value: paymentSource });
     if (entryMode) filters.push({ op: "eq", col: "entry_mode", value: entryMode });
     if (type) filters.push({ op: "eq", col: "type", value: type });
-    if (auditStatus) filters.push({ op: "eq", col: "audit_status", value: auditStatus });
+    // There is no audit_status column: the check status lives in the fill's payload.
+    if (auditStatus) filters.push({ op: "eq", col: "payload_json->>auditStatus", value: auditStatus });
     // R3: same line-vs-unattributed rule as client fuelEntryMatchesLineFilter (S2)
     filters.push(...buildFuelEntryServiceLineFilters(serviceLineRaw));
     if (search) {
@@ -2476,7 +2477,50 @@ app.get(`${BASE_PATH}/fuel-entries`, async (c) => {
       return c.json({ sum: Number(sumRes.data) || 0, truncated: false });
     }
 
+    if (c.req.query("totalsOnly") === "1") {
+      // Ledgers › Fuel stat cards: the database adds up the whole filtered week.
+      if (!orgFilter) return c.json({ error: "Organization is required", code: "ORG_REQUIRED" }, 403);
+      const { getServiceClient } = await import("./service_client.ts");
+      const totRes = await getServiceClient().rpc("fuel_entries_week_totals", {
+        p_org: orgFilter,
+        p_from: startDate,
+        p_to: /^\d{4}-\d{2}-\d{2}$/.test(endDate) ? endDate : startDate,
+        p_payment: paymentSource || null,
+        p_mode: entryMode || null,
+        p_type: type || null,
+        p_audit: auditStatus || null,
+        p_driver: driverId || null,
+        p_vehicle: vehicleId || null,
+        p_search: search ? search.replace(/,/g, "").replace(/%/g, "") : null,
+        // Same company rule as the list below (orOrg): company callers also see shared / no-company fills.
+        p_shared: !isPlatformCaller(c),
+      });
+      if (totRes.error) return c.json({ error: totRes.error.message }, 500);
+      const row = (Array.isArray(totRes.data) ? totRes.data[0] : totRes.data) as Record<string, unknown> | null;
+      const n = (k: string) => Number(row?.[k]) || 0;
+      return c.json({
+        fills: n("fills"),
+        amount: n("amount"),
+        liters: n("liters"),
+        fullTanks: n("full_tanks"),
+        topUps: n("top_ups"),
+        needsLook: n("needs_look"),
+        gasCard: n("gas_card"),
+        driverCash: n("driver_cash"),
+        companyPaid: n("company_paid"),
+        ownMoney: n("own_money"),
+      });
+    }
+
     const { appliedKey, sqlCol, ascending } = resolveFuelSort(c.req.query("sortKey"), c.req.query("sortDir"));
+
+    // Keyset paging for long reads (newest first): rows after the last one seen, no deep OFFSET.
+    const cursorDate = (c.req.query("cursorDate") || "").slice(0, 10);
+    const cursorId = (c.req.query("cursorId") || "").replace(/[,()"\\]/g, "");
+    const useCursor = appliedKey === "date" && !ascending && /^\d{4}-\d{2}-\d{2}$/.test(cursorDate) && cursorId.length > 0;
+    if (useCursor) {
+      filters.push({ op: "or", value: `date.lt.${cursorDate},and(date.eq.${cursorDate},id.lt."${cursorId}")` });
+    }
 
     const res = await queryFleet("fuel_entries", {
       legacyPrefix: customPrefix.endsWith(":") ? customPrefix : `${customPrefix}:`,
@@ -2488,8 +2532,8 @@ app.get(`${BASE_PATH}/fuel-entries`, async (c) => {
         { col: "id", ascending: false },
       ],
       limit,
-      offset,
-      count: true,
+      offset: useCursor ? 0 : offset,
+      count: !useCursor,
     });
     if (res.error) throw res.error;
 

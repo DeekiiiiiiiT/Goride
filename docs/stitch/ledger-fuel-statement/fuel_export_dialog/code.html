@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Export fill-ups</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-variant": "#dae2fd",
+            "surface-tint": "#4d44e3",
+            "inverse-surface": "#283044",
+            "secondary-fixed-dim": "#68dba9",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary-fixed-variant": "#005137",
+            "on-primary": "#ffffff",
+            "tertiary": "#703a00",
+            "on-tertiary-fixed-variant": "#6e3900",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface": "#faf8ff",
+            "primary-container": "#4f46e5",
+            "on-tertiary": "#ffffff",
+            "on-primary-container": "#dad7ff",
+            "secondary-fixed": "#85f8c4",
+            "on-surface-variant": "#464555",
+            "error-container": "#ffdad6",
+            "outline-variant": "#c7c4d8",
+            "primary": "#3525cd",
+            "tertiary-container": "#934e00",
+            "tertiary-fixed": "#ffdcc3",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container-lowest": "#ffffff",
+            "on-background": "#131b2e",
+            "surface-container-highest": "#dae2fd",
+            "surface-container": "#eaedff",
+            "surface-container-low": "#f2f3ff",
+            "secondary": "#006c4a",
+            "error": "#ba1a1a",
+            "on-error-container": "#93000a",
+            "primary-fixed": "#e2dfff",
+            "surface-container-high": "#e2e7ff",
+            "on-surface": "#131b2e",
+            "inverse-primary": "#c3c0ff",
+            "background": "#faf8ff",
+            "on-secondary-container": "#00714e",
+            "on-tertiary-fixed": "#2f1500",
+            "tertiary-fixed-dim": "#ffb77d",
+            "on-error": "#ffffff",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed": "#002114",
+            "outline": "#777587",
+            "on-tertiary-container": "#ffd2b1",
+            "surface-dim": "#d2d9f4",
+            "surface-bright": "#faf8ff",
+            "inverse-on-surface": "#eef0ff",
+            "secondary-container": "#82f5c1"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "margin": "1.5rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-lg": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-lg-mobile": ["Inter"],
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-lg": ["Inter"],
+            "title-lg": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-sm": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-lg": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-md": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .dialog-shadow {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(15, 23, 42, 0.12);
+    }
+    .card-shadow {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen relative overflow-x-hidden">
+<!-- Background Screen 1: Ledgers — Fuel Tab, Fill-ups View -->
+<div aria-hidden="true" class="min-h-screen flex flex-col select-none pointer-events-none">
+<!-- TopNavBar (Two-Tier) -->
+<header class="w-full sticky top-0 z-10 bg-surface-container-lowest shadow-sm">
+<!-- Upper White Row -->
+<div class="border-b border-outline-variant/60 bg-surface-container-lowest">
+<div class="flex justify-between items-center w-full max-w-[1440px] mx-auto px-6 h-16">
+<!-- Left: Brand + Nav Links -->
+<div class="flex items-center gap-8">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-on-background flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+</div>
+<span class="font-title-lg text-title-lg font-bold tracking-tight text-on-surface">Roam Fleet</span>
+</div>
+<nav class="hidden md:flex items-center gap-6">
+<a class="font-label-md text-label-md text-on-surface-variant py-1" href="#">Dashboard</a>
+<a class="font-label-md text-label-md text-on-surface-variant py-1" href="#">Fleet Operations</a>
+<a class="font-label-md text-label-md text-on-surface-variant py-1" href="#">Driver Operations</a>
+<a class="font-label-md text-label-md text-on-surface-variant py-1" href="#">Money</a>
+<a class="font-label-md text-label-md text-on-surface-variant py-1" href="#">Analytics</a>
+<a class="font-label-md text-label-md border-b-2 border-primary-container text-primary-container pb-1 font-semibold" href="#">Business Finance</a>
+</nav>
+</div>
+<!-- Right: Utility Actions -->
+<div class="flex items-center gap-3">
+<button class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">assignment</span>
+</button>
+<button class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant relative">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-error text-on-error font-label-sm text-[10px] flex items-center justify-center">6</span>
+</button>
+<img alt="Deeki T user avatar" class="w-9 h-9 rounded-full object-cover border border-outline-variant" data-alt="A clean, modern studio headshot of a Caribbean fleet operations executive in smart-casual attire, soft neutral light-mode background, crisp corporate fintech aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAt99ZuS7N1DIMpRYpFKyvS1JG5w_Kc761sUQ4tqRN5bWuCOnZPEuI4zqBM_CMdkyiXWi9q8drdIIyIFeMjlIy67nR-AyL8v70PjWrnfcIGs5ktsf9iosQUnMfwc6t_yGGh_RaGaDlfWriVlMMinyop7I8no6bRJbdezYpywbOAO9NOyCmeAB4DdmchRx-gvL54rjMZmJGqF99_3qVYt6zkn4xW-Oh-9N0nfT0tcZ6K"/>
+</div>
+</div>
+</div>
+<!-- Lower Dark Navy Utility Strip -->
+<div class="bg-inverse-surface text-inverse-on-surface">
+<div class="flex justify-between items-center w-full max-w-[1440px] mx-auto px-6 h-12">
+<div class="flex items-center gap-3 w-80 bg-on-background/40 border border-outline/30 rounded-lg px-3 py-1.5">
+<span class="material-symbols-outlined text-[18px] text-outline-variant">search</span>
+<span class="font-body-sm text-body-sm text-outline-variant">Search vehicles, drivers, or ledgers...</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="font-label-sm text-label-sm text-outline-variant">JM (JMD)</span>
+<div class="flex items-center gap-2 bg-on-background/40 border border-outline/30 rounded-full px-3 py-1">
+<span class="w-5 h-5 rounded-full bg-primary-container text-on-primary font-label-sm text-[10px] flex items-center justify-center">DE</span>
+<span class="font-label-sm text-label-sm text-inverse-on-surface">Deeki T</span>
+</div>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Page Content (Ledgers — Fuel Tab, Fill-ups View) -->
+<main class="flex-1 w-full max-w-[1440px] mx-auto px-6 py-6 space-y-6">
+<!-- Page Header -->
+<div class="flex justify-between items-end">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Business Finance · Ledgers</p>
+<h1 class="font-headline-lg text-headline-lg text-on-surface mt-1">Fuel &amp; Fill-ups</h1>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">download</span>
+            Export
+          </button>
+<button class="h-10 px-4 rounded-xl bg-primary-container font-label-md text-label-md text-on-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">add</span>
+            Log fill-up
+          </button>
+</div>
+</div>
+<!-- KPI Row -->
+<div class="grid grid-cols-4 gap-6">
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-shadow">
+<p class="font-body-sm text-body-sm text-on-surface-variant">Total Fuel Spend</p>
+<p class="font-headline-md text-headline-md text-on-surface tabular-nums mt-2">J$148,420.00</p>
+<p class="font-body-sm text-body-sm text-secondary mt-1">Mon 30 Nov – Sun 6 Dec</p>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-shadow">
+<p class="font-body-sm text-body-sm text-on-surface-variant">Total Litres</p>
+<p class="font-headline-md text-headline-md text-on-surface tabular-nums mt-2">712.4 L</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Across 6 fill-ups</p>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-shadow">
+<p class="font-body-sm text-body-sm text-on-surface-variant">Avg. Cost / Litre</p>
+<p class="font-headline-md text-headline-md text-on-surface tabular-nums mt-2">J$208.34</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">87 Octane &amp; Diesel</p>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-shadow">
+<p class="font-body-sm text-body-sm text-on-surface-variant">Pending Reconciliation</p>
+<p class="font-headline-md text-headline-md text-on-surface tabular-nums mt-2">J$0.00</p>
+<p class="font-body-sm text-body-sm text-secondary mt-1">All receipts verified</p>
+</div>
+</div>
+<!-- Table Card -->
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 overflow-hidden card-shadow">
+<div class="px-6 py-4 border-b border-outline-variant/40 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="px-4 py-1.5 rounded-full bg-surface-container text-primary-container font-label-md text-label-md">Fill-ups (6)</span>
+<span class="px-4 py-1.5 rounded-full text-on-surface-variant font-label-md text-label-md">Fuel Cards</span>
+<span class="px-4 py-1.5 rounded-full text-on-surface-variant font-label-md text-label-md">Stations</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Showing 6 of 6 fill-ups</span>
+</div>
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low/60 border-b border-outline-variant/40 text-on-surface-variant font-label-sm text-label-sm">
+<th class="py-3 px-6">Date</th>
+<th class="py-3 px-6">Vehicle</th>
+<th class="py-3 px-6">Driver</th>
+<th class="py-3 px-6">Station</th>
+<th class="py-3 px-6 text-right">Litres</th>
+<th class="py-3 px-6 text-right">Amount (JMD)</th>
+<th class="py-3 px-6">Status</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/30 font-body-md text-body-md">
+<tr>
+<td class="py-4 px-6">Sun 6 Dec, 14:20</td>
+<td class="py-4 px-6 font-medium">2022 Toyota Corolla · PB 4821</td>
+<td class="py-4 px-6">Marcus Campbell</td>
+<td class="py-4 px-6">Texaco Half Way Tree</td>
+<td class="py-4 px-6 text-right tabular-nums">42.5 L</td>
+<td class="py-4 px-6 text-right tabular-nums font-medium">J$8,840.00</td>
+<td class="py-4 px-6"><span class="px-2.5 py-1 rounded-full bg-secondary-container/40 text-on-secondary-container font-label-sm text-label-sm">Approved</span></td>
+</tr>
+<tr>
+<td class="py-4 px-6">Sat 5 Dec, 09:15</td>
+<td class="py-4 px-6 font-medium">2021 Nissan Note · PC 1190</td>
+<td class="py-4 px-6">Andre Powell</td>
+<td class="py-4 px-6">Rubis Constant Spring</td>
+<td class="py-4 px-6 text-right tabular-nums">38.0 L</td>
+<td class="py-4 px-6 text-right tabular-nums font-medium">J$7,904.00</td>
+<td class="py-4 px-6"><span class="px-2.5 py-1 rounded-full bg-secondary-container/40 text-on-secondary-container font-label-sm text-label-sm">Approved</span></td>
+</tr>
+<tr>
+<td class="py-4 px-6">Fri 4 Dec, 18:45</td>
+<td class="py-4 px-6 font-medium">2023 Kia Rio · PD 9034</td>
+<td class="py-4 px-6">Kemar Brown</td>
+<td class="py-4 px-6">TotalEnergies New Kingston</td>
+<td class="py-4 px-6 text-right tabular-nums">40.2 L</td>
+<td class="py-4 px-6 text-right tabular-nums font-medium">J$8,361.60</td>
+<td class="py-4 px-6"><span class="px-2.5 py-1 rounded-full bg-secondary-container/40 text-on-secondary-container font-label-sm text-label-sm">Approved</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</main>
+</div>
+<!-- Dark Backdrop Overlay -->
+<div class="fixed inset-0 z-40 bg-on-background/50 backdrop-blur-[2px] flex items-center justify-center p-6">
+<!-- Centered 560px White Dialog -->
+<div aria-labelledby="export-dialog-title" aria-modal="true" class="w-full max-w-[560px] bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 dialog-shadow overflow-hidden" role="dialog">
+<!-- Dialog Header -->
+<div class="px-6 pt-6 pb-5 flex items-start justify-between gap-4">
+<div class="flex items-start gap-3.5">
+<!-- 40px Soft Amber Icon Tile -->
+<div class="w-10 h-10 rounded-full bg-tertiary-fixed/60 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px] text-tertiary">download</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface" id="export-dialog-title">Export fill-ups</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">Mon 30 Nov – Sun 6 Dec · current filters</p>
+</div>
+</div>
+<!-- Top Right: Secondary "Close ×" Button -->
+<button class="h-9 px-3 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors flex items-center gap-1 shrink-0" type="button">
+<span>Close</span>
+<span class="text-[16px] leading-none">×</span>
+</button>
+</div>
+<!-- Dialog Body -->
+<div class="px-6 pb-6 space-y-5">
+<!-- Section: Which fill-ups -->
+<div class="space-y-2.5">
+<p class="font-label-md text-label-md text-on-surface">Which fill-ups</p>
+<div class="space-y-2.5" id="radio-card-group">
+<!-- Card 1 (Selected) -->
+<label class="flex items-start gap-3 p-4 rounded-xl border-2 border-primary-container bg-surface-container-low cursor-pointer transition-all" data-radio-card="all">
+<input checked="" class="sr-only" name="export_scope" type="radio" value="all"/>
+<span class="mt-0.5 w-4 h-4 rounded-full border-[5px] border-primary-container bg-surface-container-lowest shrink-0" data-radio-dot=""></span>
+<div class="flex-1">
+<p class="font-label-md text-label-md text-on-surface font-semibold">All 6 fill-ups in this view</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Every page, with the filters you have on</p>
+</div>
+</label>
+<!-- Card 2 (Unselected) -->
+<label class="flex items-start gap-3 p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low/40 cursor-pointer transition-all" data-radio-card="page">
+<input class="sr-only" name="export_scope" type="radio" value="page"/>
+<span class="mt-0.5 w-4 h-4 rounded-full border border-outline-variant bg-surface-container-lowest shrink-0" data-radio-dot=""></span>
+<div class="flex-1">
+<p class="font-label-md text-label-md text-on-surface font-semibold">Only this page (6 fill-ups)</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Just the rows you can see now</p>
+</div>
+</label>
+</div>
+</div>
+<!-- Section: Columns -->
+<div class="space-y-2">
+<p class="font-label-md text-label-md text-on-surface">Columns</p>
+<div class="flex items-center justify-between gap-4">
+<p class="font-body-md text-body-md text-on-surface-variant">The 11 columns you show in the table</p>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors shrink-0" type="button">
+              Change columns
+            </button>
+</div>
+</div>
+<!-- Section: File -->
+<div class="space-y-2">
+<p class="font-label-md text-label-md text-on-surface">File</p>
+<div>
+<span class="inline-flex items-center px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/60 font-label-sm text-label-sm text-on-surface-variant">
+              CSV · opens in Excel or Google Sheets
+            </span>
+</div>
+</div>
+</div>
+<!-- Dialog Footer -->
+<div class="px-6 py-4 border-t border-outline-variant/60 bg-surface-container-lowest flex items-center justify-end gap-3">
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors" type="button">
+          Cancel
+        </button>
+<button class="h-10 px-4 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary transition-colors flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>Download CSV</span>
+</button>
+</div>
+</div>
+</div>
+<script>
+    const radioCards = document.querySelectorAll('[data-radio-card]');
+    radioCards.forEach((card) => {
+      card.addEventListener('click', () => {
+        radioCards.forEach((c) => {
+          const dot = c.querySelector('[data-radio-dot]');
+          c.classList.remove('border-2', 'border-primary-container', 'bg-surface-container-low');
+          c.classList.add('border', 'border-outline-variant', 'bg-surface-container-lowest');
+          dot.classList.remove('border-[5px]', 'border-primary-container');
+          dot.classList.add('border', 'border-outline-variant');
+        });
+        const activeDot = card.querySelector('[data-radio-dot]');
+        card.classList.remove('border', 'border-outline-variant', 'bg-surface-container-lowest');
+        card.classList.add('border-2', 'border-primary-container', 'bg-surface-container-low');
+        activeDot.classList.remove('border', 'border-outline-variant');
+        activeDot.classList.add('border-[5px]', 'border-primary-container');
+      });
+    });
+  </script>
+</body></html>

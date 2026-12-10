@@ -1,0 +1,448 @@
+ROAM FLEET — LEDGERS: TRIPS + LOGGING TRIPS — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- First paste: copy everything from "FIRST PASTE" down to "END OF FIRST PASTE". That is the intro, brand, principles, Screen 1 and Screen 2.
+- After that, paste ONE "SCREEN" block at a time, in order (Screen 3, then Screen 4, and so on).
+- Never paste "NOTES FOR THE OWNER" (just below) or the last section, "FOR CLAUDE — DO NOT PASTE". Those are notes and build notes.
+- Use the SAME Stitch project as the Reports screens (the modern, premium one), so these screens match Reports. Do not use the old Roam Fleet project with the plain "utilitarian" saved design system.
+
+NOTES FOR THE OWNER (do not paste)
+- This redesigns the Trips tab of Business Finance > Ledgers, and the way trips are typed in. The Fuel and Statement Summary tabs are not part of this round.
+- Real numbers behind it (2026 so far): 395 trips were typed in by hand, almost all InDrive, all cash, about 5–6 a day. Uber trips (3,158) only come from the Uber upload; nobody types them in.
+- The big change: a fast "Log trips" sheet. Pick the driver and the day once (the car fills itself), then type each trip as one line: time, Ride / Courier / Cancelled, fare, what InDrive kept, km. The InDrive fee works itself out. One button saves the whole day.
+- The full form stays for a single trip with a route (pickup, stops, dropoff, map) and for cancelled trips, in clear sections instead of one long scroll.
+- "Uber" is removed from typing in (it could count an uploaded trip twice). Platforms you can type: InDrive and Roam.
+- Problems are written next to the box ("More than the fare (J$900)"), never a greyed-out Save button with no reason.
+- After saving, the list jumps to that week and highlights the new trips, so they never seem to vanish.
+- Closed pay weeks: the server already refuses changes there. The screen now says so before you start typing, with a button to Week Reconciliation.
+- Clicking a trip opens a side panel with everything about it (money breakdown, route, Uber statement lines, Edit / Delete). This replaces the row that expands into a wide table.
+- Nothing is lost: search, platform and status filters, columns picker, export, edit, delete, route view, statement-line check, paging and sorting all stay.
+- Sample names, plates and amounts are made up (the repo is public). They are sized like a 3-car fleet and add up across screens.
+
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet - Ledgers: Trips and Logging Trips (Desktop Web App with a phone layout, for the fleet owner):
+
+Design the "Trips" tab of the Ledgers page in Roam Fleet, the web app a fleet owner in Jamaica uses to run their rideshare cars. The Trips tab is the full record of every trip the fleet's drivers did in a week: trips that came in from the Uber upload, and InDrive and Roam trips the owner types in by hand from the driver's phone screenshots. It answers: "What trips did my drivers do this week, what did each one earn, and how much cash did they collect?" The second job, just as important, is typing in trips fast: the owner logs 5 or 6 InDrive trips per driver per day, so logging a whole day must take one sheet and one Save, not six separate forms.
+
+The person using this is a busy business owner, not an accountant: big clear numbers, short plain words, no codes or ids up front, and every problem explained next to the box it is about. The design must feel modern, premium and effortless, like the best finance products (Stripe Dashboard, Linear, Mercury): generous white space, 20px rounded cards, soft layered shadows, large confident numbers, clear visual hierarchy, a calm table that is easy to scan, and colour used only where it means something. Every screen is tall enough to show everything, with no inner scrolling. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY:
+- Keep the existing Roam Fleet app frame exactly as it is today (do not redesign it):
+  - Top: a white nav row with the black "Roam Fleet" app tile, then: Dashboard, Fleet Operations, Driver Operations, Money, Vehicle Operations, Delivery Operations, Analytics, Reports, Business Finance (active, underlined, with a chevron), a clipboard button, a bell with a red count "6", the round avatar.
+  - Dark bar below it: a dark navy strip with a search box "Switch vehicle or search hub…" on the left, and on the right "11:02:22 AM EST", "America/Jamaica", "JM (JMD)" and an org chip "DE · Deeki T".
+  - Everything below the dark bar is the design. Desktop 1440px wide, content max 1240px, centred, 32px side padding, 32px between sections.
+- Ledgers page header (the same on every Ledgers screen):
+  - A small breadcrumb "Business Finance › Ledgers" in muted 13px text.
+  - Left: a 48px soft indigo rounded-square tile with a book icon, the title "Ledgers" (30px semibold) and one muted line "Every trip and fuel record, with the money in full."
+  - Right: the week picker: a white pill button 48px tall with a calendar icon, the week in semibold ("Mon 30 Nov – Sun 6 Dec 2026") and a small muted line under it ("Pay week"), and a chevron. Next to it, two small round secondary buttons with "‹" and "›" to step to the previous or next week.
+  - Under the header, a modern pill tab bar inside a soft #f1f5f9 rounded track: "Trips", "Fuel", "Statement summary". The active tab is a white pill with a soft shadow and dark semibold text; the others are muted text.
+- Trips card header (inside one large white card under the tabs):
+  - Left: the title "Trips" (22px semibold) and a muted line "Uploaded Uber trips and the InDrive and Roam trips you type in."
+  - Right, in a row: a secondary "Refresh" button with a circular-arrow icon, a secondary "Columns" button with a columns icon, a secondary "Export" button with a download icon, and the main indigo "Log trips" button with a plus icon.
+- LIGHT MODE (default):
+  - Primary: indigo #4f46e5 (hover #4338ca): main buttons, active states, selected items, focus rings.
+  - Soft indigo #eef2ff: icon tiles, selected rows, info boxes, newly added rows.
+  - Page wash #f8fafc. Cards are white (#FFFFFF) with a hairline border #e2e8f0 and a soft layered shadow (0 1px 2px rgba(15,23,42,0.04), 0 12px 32px rgba(15,23,42,0.06)).
+  - Text #0f172a; muted text #64748b; table row dividers #eef2f6; table header text #64748b on #f8fafc.
+  - Money in / completed / matches: green #059669 on #ecfdf5.
+  - Cancelled / problem / does not match: red #dc2626 on #fef2f2.
+  - Waiting / check this / closed week: amber #d97706 on #fffbeb.
+  - Cash the driver holds: blue #2563eb on #eff6ff.
+  - Platform chips (fully rounded, 13px semibold): "Uber" dark #0f172a text on #f1f5f9; "InDrive" teal #0f766e on #ccfbf1; "Roam" indigo #4f46e5 on #eef2ff. A courier trip adds a small amber "Courier" chip with a parcel icon.
+- DARK MODE:
+  - Page #0b0b14, cards #16161f, border #2a2a35, row dividers #23232e.
+  - Text #f8fafc, muted #a1a1aa.
+  - Primary #818cf8, soft indigo #1e1b4b, green #34d399, red #f87171, amber #fbbf24, blue #60a5fa, teal #2dd4bf.
+- Shapes: cards 20px corner radius; buttons and inputs 12px radius, 48px tall (small buttons and table inputs 40px); chips and tabs fully rounded.
+- Typography: Inter.
+  - Page title 30px semibold; card titles 22px semibold; section titles 18px semibold.
+  - Stat numbers 28px semibold with tabular figures; table money 15px medium with tabular figures, right-aligned.
+  - Labels 15px medium above every input; helper text 13px muted under it.
+- Money always shows "J$", never "$". Table and cards show no decimals (J$1,860). Inside a trip's money breakdown, 2 decimals (J$1,860.00).
+- Dates and times are in plain words: "Sun 6 Dec · 9:42 PM", "Mon 30 Nov – Sun 6 Dec 2026". Never "2026-12-06", never trip ids up front (a short id appears only inside the trip side panel, small and muted, with a "Copy" button).
+- Car plates sit in a small rounded plate box (white, 1px #cbd5e1 border, 13px bold text), e.g. "5404LK", followed by the car in plain words "Toyota C-HR 2019" where there is room.
+- Drivers show a 32px round avatar with initials on a soft tint, then the name.
+- Buttons always look like buttons, never underlined text links and never icon-only:
+  - Main button: indigo with white text, e.g. "Log trips", "Save 6 trips".
+  - Secondary button: white with a grey #e2e8f0 border and dark text, e.g. "Columns", "Add another trip", "Open Week Reconciliation".
+  - Danger button: white with a red border and red text, e.g. "Delete trip". The final confirm inside the delete dialog is solid red with white text.
+  - Small row buttons (40px) always have a word next to the icon, e.g. "× Remove", "Details ⌄".
+- Status chips (fully rounded, 13px semibold, a small dot before the word): "Completed" green. "Cancelled by rider" / "Cancelled by driver" red. "Typed in" slate #334155 on #f1f5f9 with a pencil icon. "From Uber file" slate with a file icon. "Just added" indigo on #eef2ff. "Closed week" amber with a lock icon. Statement check: "Matches" green with a tick, "Off by J$40" amber, "—" muted when there is no statement.
+- Pieces used on several screens (draw them the same way every time):
+  - Stat card: a 40px soft-tinted icon circle, the label, the 28px number, and a muted line under it.
+  - Trips table: header row on #f8fafc with muted 13px column names in sentence case (never ALL CAPS), sortable columns show a small arrow; rows 56px tall with dividers; money right-aligned; the whole row is clickable and turns #f8fafc on hover; a "⋯" small secondary button at the right end of each row opens its menu.
+  - Paging bar under the table: "Showing 1–50 of 142 trips" on the left; on the right "Rows" with a small select "50", then "‹ Previous" and "Next ›" secondary buttons and "Page 1 of 3".
+  - Inline problem: the input gets a 2px red border and a red 13px line right under it with a small warning icon, e.g. "More than the fare (J$900)". An amber version is used for "check this" warnings that do not stop saving.
+  - Side panel: a white panel 560px wide sliding in from the right over a dimmed page, with the title at the top, a "Close" button with "×" at the top right, and its buttons in a sticky footer.
+  - Dialog: a centred white card, 20px radius, over a dimmed page. A tinted icon circle top left, title 22px semibold, one muted line under it, a "Close" button with "×" top right, fields stacked with labels above 48px inputs, buttons bottom right in a footer with a hairline top border. Always an in-app dialog, never a browser pop-up.
+  - Driver picker: a 48px input with a search icon; when a driver is picked it shows their avatar and name, and right under it a soft indigo line "Car: [plate box 9182HW] Nissan Note 2017 · their assigned car" with a small secondary "Change car" button.
+  - Toast: a small dark rounded card bottom-right with a green tick, one sentence and an optional secondary button.
+- Sample data (use exactly):
+  - Today is Thu 10 Dec 2026. The fleet: "Deeki T Fleet", 3 cars, 3 drivers.
+  - Cars and drivers: 5404LK Toyota C-HR 2019 (Andre Clarke) · PK1234 Toyota Axio 2016 (Shanice Brown) · 9182HW Nissan Note 2017 (Marlon Reid).
+  - Week Mon 30 Nov – Sun 6 Dec 2026: 142 trips (Uber 118 from the upload, InDrive 22 typed in, Roam 2 typed in), money in J$158,400, average trip J$1,115, average distance 8.2 km, completed 131 of 142 (92%), cash collected by drivers J$41,900.
+  - Rows on the first page of that week (newest first):
+    1. Sun 6 Dec · 9:42 PM · Andre Clarke · 5404LK · Uber · Completed · 12.4 km · 24 min · Fare J$1,860 · Net J$1,395 · Card · Cash J$0 · Matches
+    2. Sun 6 Dec · 8:05 PM · Marlon Reid · 9182HW · InDrive · Completed · 6.1 km · 15 min · Fare J$950 · Net J$855 · Cash · Cash J$950 · — · Typed in
+    3. Sun 6 Dec · 6:30 PM · Shanice Brown · PK1234 · Uber · Cancelled by rider · 0 km · — · Fare J$300 (cancellation fee) · Net J$225 · Card · Cash J$0 · Matches
+    4. Sat 5 Dec · 11:15 PM · Andre Clarke · 5404LK · Uber · Completed · 18.9 km · 31 min · Fare J$2,740 · Net J$2,055 · Cash · Cash J$2,740 · Off by J$40
+    5. Sat 5 Dec · 7:20 PM · Marlon Reid · 9182HW · InDrive + Courier · Completed · 4.3 km · 12 min · Fare J$600 · Net J$540 · Cash · Cash J$600 · — · Typed in
+    6. Sat 5 Dec · 2:10 PM · Shanice Brown · PK1234 · Roam · Completed · 9.7 km · 22 min · Fare J$1,500 · Net J$1,500 · Cash · Cash J$1,500 · — · Typed in
+    7. Fri 4 Dec · 5:45 PM · Andre Clarke · 5404LK · Uber · Completed · 7.8 km · 16 min · Fare J$1,210 · Net J$905 · Card · Cash J$0 · Matches
+  - A day of InDrive trips to log for Marlon Reid (9182HW), Wed 9 Dec 2026, all cash:
+    - 7:15 AM · Ride · fare J$1,200 · InDrive kept J$1,080 · fee J$120 (10%) · 8.5 km
+    - 8:40 AM · Ride · fare J$850 · kept J$765 · fee J$85 (10%) · 5.2 km
+    - 11:05 AM · Courier · fare J$600 · kept J$540 · fee J$60 (10%) · 3.9 km
+    - 1:30 PM · Ride · fare J$1,500 · kept J$1,350 · fee J$150 (10%) · 11.0 km
+    - 4:10 PM · Cancelled by rider · no fee · 0 km
+    - 6:45 PM · Ride · fare J$1,050 · kept J$945 · fee J$105 (10%) · 7.4 km
+    - Day total: 5 trips + 1 cancelled · fares J$5,200 · InDrive fees J$520 · after InDrive's fee J$4,680 · cash Marlon collected J$5,200.
+
+
+DESIGN PRINCIPLES:
+- Logging is fast. The common job (a day of InDrive trips for one driver) is one sheet: driver and day once, then one line per trip, one Save.
+- The car follows the driver. Picking a driver fills in their assigned car; changing it is a small secondary button.
+- Only ask what the platform needs. InDrive asks for the fare and what InDrive kept; Roam asks for the fare only; cancelled trips ask who cancelled and any fee. Uber trips are never typed in; they come from the Uber upload.
+- Every problem is written next to its box, in plain words. The Save button never sits greyed out without a reason on screen.
+- The InDrive fee and the totals work themselves out and are shown live, so the owner can check them against the phone screenshot.
+- After saving, the owner sees the trips: the list jumps to that week and the new rows are highlighted.
+- Closed pay weeks are read-only, and the screen says so before typing starts, with a button to Week Reconciliation.
+- Plain words: "Fare", "After InDrive's fee", "Cash collected", "Typed in", "From Uber file", "Statement check". Never "ledger entry", "net payout", "batch", "manual", "reconciliation variance" or ids up front.
+- One view per screen.
+
+
+SCREEN 1: LEDGERS — TRIPS TAB (WEEK MON 30 NOV – SUN 6 DEC 2026)
+- Ledgers page header as described: breadcrumb "Business Finance › Ledgers", "Ledgers", muted line "Every trip and fuel record, with the money in full." Week picker showing "Mon 30 Nov – Sun 6 Dec 2026" with "Pay week" under it, and the "‹" "›" step buttons.
+- Pill tab bar with "Trips" active, then "Fuel", "Statement summary".
+- One large white card. Card header: "Trips", muted line "Uploaded Uber trips and the InDrive and Roam trips you type in." Right: secondary "Refresh", secondary "Columns", secondary "Export", main indigo "Log trips" with a plus icon.
+- Filter row: a wide search input "Search by driver or trip" with a search icon; then four filter buttons shaped like 48px rounded selects with a chevron: "All platforms", "All statuses", "All drivers", "Uploaded and typed in". At the right, muted text "142 trips".
+- Row of five stat cards:
+  - Receipt icon (indigo): "Trips" — "142" — "131 completed · 11 cancelled".
+  - Arrow-down-left icon (green): "Money in" — "J$158,400" — "Fares this week".
+  - Chart icon (violet): "Average trip" — "J$1,115" — "Completed trips".
+  - Route icon (sky): "Average distance" — "8.2 km" — "Trips with distance".
+  - Wallet icon (blue): "Cash collected" — "J$41,900" in blue — "Held by drivers until settled".
+- The trips table with columns: "When", "Driver", "Car", "Platform", "Status", "Km", "Time", "Fare", "Net", "Payment", "Cash collected", "Statement check", and the "⋯" button. Draw the 7 sample rows exactly as listed in the sample data:
+  - "When" shows the day in semibold and the time muted under it ("Sun 6 Dec" / "9:42 PM").
+  - "Driver" shows avatar + name; typed-in rows show a small slate "Typed in" chip under the name.
+  - "Car" shows the plate box only.
+  - "Platform" shows the platform chip; row 5 also shows the small amber "Courier" chip.
+  - "Status" shows the green "Completed" chip, or the red "Cancelled by rider" chip on row 3.
+  - "Cash collected" is blue when above J$0, muted "J$0" otherwise.
+  - "Statement check" shows the green "Matches" chip on rows 1, 3 and 7, the amber "Off by J$40" chip on row 4, and a muted "—" on typed-in rows.
+- Paging bar: "Showing 1–50 of 142 trips", "Rows 50", "‹ Previous" (disabled), "Page 1 of 3", "Next ›".
+
+
+SCREEN 2: LOG TRIPS — A DAY OF INDRIVE TRIPS FOR ONE DRIVER
+- Background: the Trips tab of the Ledgers page (week Mon 7 Dec – Sun 13 Dec 2026), dimmed.
+- A wide dialog, 1040px, centred. Indigo icon circle with a plus, title "Log trips", muted line "Type the trips from the driver's InDrive or Roam screen. Uber trips come from your Uber upload." Close button "×" top right.
+- Under the title, a two-option segmented control (fully rounded, soft #f1f5f9 track, white active pill): "Several trips" (active) and "One trip with route".
+- Top row of three fields, side by side:
+  - "Driver": driver picker showing avatar "MR" and "Marlon Reid", and under it the soft indigo line "Car: [9182HW] Nissan Note 2017 · their assigned car" with a small secondary "Change car" button.
+  - "Day": a 48px date input with a calendar icon showing "Wed 9 Dec 2026", helper text "Pay week Mon 7 – Sun 13 Dec · open" with a small green dot.
+  - "Platform": a segmented control "InDrive" (active, teal) and "Roam". Helper text "Payment: Cash for every trip" with a small secondary "Change" button.
+- The trips grid (a clean table inside the dialog, 6 rows, row height 56px, inputs 40px tall):
+  - Columns: "Pickup time", "Type", "Fare", "After InDrive's fee", "InDrive fee", "Km", and an action column.
+  - "Type" is a small three-option segmented control in each row: "Ride", "Courier", "Cancelled".
+  - "InDrive fee" is not an input: it is calculated text, e.g. "J$120 · 10%", muted.
+  - The action column has two small buttons per row: "Details ⌄" and "× Remove".
+  - Rows (from the sample data):
+    1. 7:15 AM · Ride · J$1,200 · J$1,080 · "J$120 · 10%" · 8.5
+    2. 8:40 AM · Ride · J$850 · J$765 · "J$85 · 10%" · 5.2
+    3. 11:05 AM · Courier (amber when active) · J$600 · J$540 · "J$60 · 10%" · 3.9
+    4. 1:30 PM · Ride · J$1,500 · J$1,350 · "J$150 · 10%" · 11.0
+    5. 4:10 PM · Cancelled (red when active) · the Fare and InDrive cells are replaced by a compact "Who cancelled" select showing "Rider" and a "Fee" input showing "J$0" · 0
+    6. 6:45 PM · Ride · J$1,050 · J$945 · "J$105 · 10%" · 7.4
+  - Under the grid, a secondary button "+ Add another trip", and muted helper text "Tip: press Enter in the last box to add a new line."
+- A soft indigo summary strip at the bottom of the dialog body: "5 trips + 1 cancelled" · "Fares J$5,200" · "InDrive fees J$520" · "After InDrive's fee J$4,680" · "Cash Marlon collected J$5,200" (in blue).
+- Footer: secondary "Cancel" and the main indigo "Save 6 trips".
+
+
+==================== END OF FIRST PASTE ====================
+
+
+
+SCREEN 3: LOG TRIPS — PROBLEMS SHOWN NEXT TO THE BOXES
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Trips tab of the Ledgers page, dimmed.
+- The wide "Log trips" dialog (1040px), "Several trips" selected. Driver "Marlon Reid" with "Car: [9182HW] Nissan Note 2017 · their assigned car", Day "Wed 9 Dec 2026" ("Pay week Mon 7 – Sun 13 Dec · open"), Platform "InDrive", "Payment: Cash for every trip".
+- A soft red box at the top of the grid: warning icon, "2 trips need a fix before saving." and muted "The rest are fine."
+- The trips grid with 4 rows:
+  1. 7:15 AM · Ride · J$1,200 · J$1,080 · "J$120 · 10%" · 8.5 — no problem.
+  2. 8:40 AM · Ride · J$850 · the "After InDrive's fee" box has a red border with "J$900" and the red line under it "More than the fare (J$850)" · fee cell shows "—".
+  3. 11:05 AM · Courier · J$600 · the "After InDrive's fee" box is empty with a red border and the red line "Type what InDrive kept" · fee "—".
+  4. 1:30 PM · Ride · J$1,500 · J$1,350 · "J$150 · 10%" · 11.0 — the whole row has a soft amber background and an amber line under it with a small warning icon: "Looks like a trip already logged for Marlon at 1:30 PM for J$1,500. It will be skipped if it is the same trip." This one does not stop saving.
+- Summary strip: "4 trips" · "Fares J$4,150" · "2 to fix".
+- Footer: secondary "Cancel" and the main indigo button "Save 4 trips" in its normal colour (not greyed out), with a muted line beside it "Fix the 2 red boxes first". When pressed it jumps to the first red box.
+
+
+SCREEN 4: LOG TRIPS — ONE LINE OPENED FOR DETAILS
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Trips tab of the Ledgers page, dimmed.
+- The wide "Log trips" dialog (1040px), "Several trips" selected. Driver "Marlon Reid" with "Car: [9182HW] Nissan Note 2017 · their assigned car", Day "Wed 9 Dec 2026", Platform "InDrive", "Payment: Cash for every trip".
+- The trips grid with 3 rows. Row 2 (8:40 AM · Ride · J$850 · J$765 · "J$85 · 10%" · 5.2) has its "Details ⌃" button active and opens a soft #f8fafc panel under it, full width of the grid, with:
+  - "Dropoff time" input "9:02 AM" with a muted note "22 min".
+  - "Pickup" location input with a green pin: "Half Way Tree Transport Centre".
+  - A secondary small button "+ Add a stop".
+  - "Dropoff" location input with a red pin: "UWI Mona, Papine".
+  - A muted line "Km worked out from the places: 5.2 km" with a small secondary "Type my own" button.
+  - "Payment for this trip": a segmented control "Cash" (active) and "Card".
+  - "Note" input: "Rider paid with exact cash".
+- Rows 1 and 3 stay closed: 7:15 AM · Ride · J$1,200 · J$1,080 · "J$120 · 10%" · 8.5, and 11:05 AM · Courier · J$600 · J$540 · "J$60 · 10%" · 3.9.
+- Summary strip: "3 trips" · "Fares J$2,650" · "InDrive fees J$265" · "After InDrive's fee J$2,385" · "Cash Marlon collected J$2,650" (blue).
+- Footer: secondary "Cancel" and the main indigo "Save 3 trips".
+
+
+SCREEN 5: LOG TRIPS — A DAY IN A CLOSED PAY WEEK
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Trips tab of the Ledgers page, dimmed.
+- The wide "Log trips" dialog (1040px), "Several trips" selected. Driver "Marlon Reid" with "Car: [9182HW] Nissan Note 2017 · their assigned car". The "Day" input shows "Fri 20 Nov 2026" with an amber border and helper text with a lock icon "Pay week Mon 16 – Sun 22 Nov · closed". Platform "InDrive".
+- An amber-tinted box (soft #fffbeb background, amber left edge 4px) right under the top fields: lock icon, bold "This pay week is closed", text "Mon 16 – Sun 22 Nov 2026 is already checked and paid, so trips can't be added to it. Pick another day, or reopen the week first." Two buttons: secondary "Pick another day" and secondary "Open Week Reconciliation".
+- The trips grid is shown faded (40% opacity) with one empty row and no "+ Add another trip" button.
+- Footer: secondary "Cancel" and the main indigo "Save trips" button greyed out, with the muted line beside it "This week is closed".
+
+
+SCREEN 6: TRIPS TAB RIGHT AFTER SAVING (WEEK MON 7 DEC – SUN 13 DEC 2026)
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Ledgers page header: breadcrumb "Business Finance › Ledgers", "Ledgers", muted line "Every trip and fuel record, with the money in full." The week picker has jumped to "Mon 7 Dec – Sun 13 Dec 2026" ("Pay week"), with "‹" "›" buttons. Pill tabs: "Trips" active, "Fuel", "Statement summary".
+- The Trips card: header "Trips" with secondary "Refresh", "Columns", "Export" and main indigo "Log trips". Filter row: search "Search by driver or trip", "All platforms", "All statuses", "All drivers", "Uploaded and typed in", "10 trips".
+- Five stat cards: "Trips" "10" ("9 completed · 1 cancelled"); "Money in" "J$9,950" ("Fares this week"); "Average trip" "J$1,106" ("Completed trips"); "Average distance" "7.4 km" ("Trips with distance"); "Cash collected" "J$9,950" in blue ("Held by drivers until settled").
+- The table (same columns as the main Trips table: When, Driver, Car, Platform, Status, Km, Time, Fare, Net, Payment, Cash collected, Statement check, ⋯). The top six rows have a soft indigo #eef2ff background and an indigo "Just added" chip next to the "Typed in" chip:
+  1. Wed 9 Dec · 6:45 PM · Marlon Reid · 9182HW · InDrive · Completed · 7.4 km · — · J$1,050 · J$945 · Cash · J$1,050 · —
+  2. Wed 9 Dec · 4:10 PM · Marlon Reid · 9182HW · InDrive · Cancelled by rider · 0 km · — · J$0 · J$0 · Cash · J$0 · —
+  3. Wed 9 Dec · 1:30 PM · Marlon Reid · 9182HW · InDrive · Completed · 11.0 km · — · J$1,500 · J$1,350 · Cash · J$1,500 · —
+  4. Wed 9 Dec · 11:05 AM · Marlon Reid · 9182HW · InDrive + Courier · Completed · 3.9 km · — · J$600 · J$540 · Cash · J$600 · —
+  5. Wed 9 Dec · 8:40 AM · Marlon Reid · 9182HW · InDrive · Completed · 5.2 km · 22 min · J$850 · J$765 · Cash · J$850 · —
+  6. Wed 9 Dec · 7:15 AM · Marlon Reid · 9182HW · InDrive · Completed · 8.5 km · — · J$1,200 · J$1,080 · Cash · J$1,200 · —
+- Then four normal rows (white): Tue 8 Dec · 2:15 PM · Shanice Brown · PK1234 · InDrive · Completed · 9.1 km · J$1,450 · J$1,305 · Cash · J$1,450 · Typed in; Tue 8 Dec · 10:30 AM · Andre Clarke · 5404LK · InDrive · Completed · 6.2 km · J$900 · J$810 · Cash · J$900 · Typed in; Mon 7 Dec · 5:20 PM · Shanice Brown · PK1234 · InDrive · Completed · 8.7 km · J$1,300 · J$1,170 · Cash · J$1,300 · Typed in; Mon 7 Dec · 9:10 AM · Andre Clarke · 5404LK · InDrive · Completed · 7.0 km · J$1,100 · J$990 · Cash · J$1,100 · Typed in.
+- Paging bar: "Showing 1–10 of 10 trips", "Rows 50", "Page 1 of 1".
+- Toast bottom-right: green tick, "6 trips saved for Marlon Reid · Wed 9 Dec", and a small secondary button "Log more".
+
+
+SCREEN 7: LOG TRIPS — ONE TRIP WITH ROUTE
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Trips tab of the Ledgers page, dimmed.
+- A dialog 640px wide. Indigo icon circle with a plus, title "Log trips", muted line "Type the trips from the driver's InDrive or Roam screen. Uber trips come from your Uber upload." Segmented control: "Several trips" and "One trip with route" (active).
+- The form is split into four clear sections, each with an 18px semibold title and a hairline divider:
+  - "Who and when":
+    - "Driver" picker: avatar "SB" "Shanice Brown", and under it "Car: [PK1234] Toyota Axio 2016 · their assigned car" with a small secondary "Change car" button.
+    - "Day" "Tue 8 Dec 2026" with helper "Pay week Mon 7 – Sun 13 Dec · open" (green dot).
+    - "Pickup time" "2:15 PM" and "Dropoff time" "2:41 PM" side by side, with a muted line "26 min".
+  - "Trip":
+    - "Platform": segmented control "InDrive" (active, teal) and "Roam".
+    - "Type": segmented control "Ride" (active), "Courier", "Cancelled".
+    - "Payment": segmented control "Cash" (active) and "Card", helper "Cash trips add to the cash Shanice holds until settled."
+  - "Money":
+    - "Fare" input "J$1,450" with helper "What the passenger paid".
+    - "After InDrive's fee" input "J$1,305" with helper "What InDrive shows Shanice kept".
+    - A soft amber info card "InDrive fee" with three numbers: "Fee J$145", "Rate 10%", "Shanice keeps J$1,305" (green). Under it, muted: "Shanice collects J$1,450 cash from the passenger. InDrive takes its J$145 fee from her InDrive balance."
+  - "Route (optional)":
+    - "Pickup" location input with a green pin: "Half Way Tree Transport Centre", with a small secondary "Use my location" button.
+    - "Stop 1" location input with an amber pin: "Sovereign Centre, Liguanea", with a small "× Remove" button.
+    - Secondary small button "+ Add a stop".
+    - "Dropoff" location input with a red pin: "Papine Square".
+    - A rounded map preview 200px tall showing the route line in indigo with the three pins.
+    - "Km" input "9.6" with helper "Worked out from the places" and a small secondary "Type my own" button.
+  - "Note" textarea, placeholder "Anything worth remembering about this trip".
+- Footer: secondary "Cancel" and the main indigo "Save trip".
+
+
+SCREEN 8: LOG TRIPS — ONE CANCELLED TRIP
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Trips tab of the Ledgers page, dimmed.
+- A dialog 640px wide, title "Log trips", muted line "Type the trips from the driver's InDrive or Roam screen. Uber trips come from your Uber upload." Segmented control: "Several trips" and "One trip with route" (active).
+- Section "Who and when": Driver "Andre Clarke" with "Car: [5404LK] Toyota C-HR 2019 · their assigned car" and a small secondary "Change car" button; Day "Wed 9 Dec 2026" (helper "Pay week Mon 7 – Sun 13 Dec · open"); "Pickup time" "3:20 PM"; "Dropoff time" left empty with helper "Not needed for a cancelled trip".
+- Section "Trip": Platform "InDrive" (active); Type "Cancelled" (active, red); Payment "Cash" (active).
+- A soft red-tinted section "Cancellation" with a cancel icon:
+  - "Who cancelled": segmented control "Rider" (active) and "Driver".
+  - "Reason": a select showing "Rider no-show". (Rider reasons: Rider no-show, Rider changed mind, Rider found another ride, Rider entered wrong pickup, Wait time too long, Price disagreement, Other. Driver reasons: Cannot find rider, Unsafe pickup location, Vehicle issue, Too far from pickup, Rider asked to cancel, Route or traffic issue, Other.)
+  - "Cancellation fee collected" input "J$200", helper "Only if the rider paid a fee to the driver. Counts as cash."
+  - "Fare it would have been (optional)" input "J$1,100", helper "Used to show money lost to cancellations."
+- Section "Route (optional)": "Km driven" input "2.1", helper "Distance driven to the pickup".
+- Footer: secondary "Cancel" and the main indigo "Log cancelled trip".
+
+
+SCREEN 9: TRIP SIDE PANEL — A TRIP YOU TYPED IN
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Trips tab of the Ledgers page for Mon 7 Dec – Sun 13 Dec 2026, dimmed; the clicked row is outlined in indigo.
+- A side panel 560px wide from the right. Top: "Trip" (22px semibold), chips "InDrive", "Courier" (amber), "Completed" (green), "Typed in" (slate); muted line "Wed 9 Dec 2026 · 11:05 AM"; a Close button "×".
+- Block "Who": avatar "MR" "Marlon Reid", plate box "9182HW" "Nissan Note 2017". Muted line "Pay week Mon 7 – Sun 13 Dec · open" with a green dot.
+- Block "Money" as a clean list with 2-decimal amounts, right-aligned: "Fare J$600.00", "InDrive fee −J$60.00 (10%)", "After InDrive's fee J$540.00" (bold), "Payment Cash", "Cash Marlon collected J$600.00" (blue).
+- Block "Trip": "Km 3.9", "Time —", "Pickup —", "Dropoff —", "Note —".
+- Block "Record": muted "Typed in by Deeki T on Wed 9 Dec · 7:52 PM" and a muted short id "Trip ID 7f3a…c21" with a small secondary "Copy" button.
+- Sticky footer: danger "Delete trip" on the left; secondary "View route" (greyed out, with a muted note "No places saved") and main indigo "Edit trip" on the right.
+
+
+SCREEN 10: TRIP SIDE PANEL — AN UPLOADED UBER TRIP WITH STATEMENT LINES
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Trips tab of the Ledgers page for Mon 30 Nov – Sun 6 Dec 2026, dimmed; the clicked row is outlined in indigo.
+- A side panel 560px wide from the right. Top: "Trip", chips "Uber", "Completed" (green), "From Uber file" (slate); muted line "Sat 5 Dec 2026 · 11:15 PM"; Close button "×".
+- Block "Who": avatar "AC" "Andre Clarke", plate box "5404LK" "Toyota C-HR 2019". Muted line "Pay week Mon 30 Nov – Sun 6 Dec · open".
+- Block "Money": "Fare J$2,740.00", "Uber fee −J$685.00", "Net J$2,055.00" (bold), "Payment Cash", "Cash Andre collected J$2,740.00" (blue).
+- Block "Statement check": the amber chip "Off by J$40" and the sentence "The Uber statement lines add up to J$2,015.00, J$40.00 less than this trip's net." Then a compact table of the lines with columns "Line", "Paid to you", "Cash", "Fare", "Surge", "Tip": row "Trip fare" · J$2,015.00 · J$2,740.00 · J$2,380.00 · J$360.00 · J$0.00. Muted note under it: "Uber files sometimes split a trip's money across lines. Check this trip in the Uber driver app if it matters."
+- Block "Trip": "Km 18.9", "Time 31 min", "Pickup Norman Manley International Airport", "Dropoff Barbican Road, Kingston".
+- Block "Record": muted "From the Uber file uploaded Mon 7 Dec · 10:14 AM" and "Trip ID 2c91…e0a" with a small secondary "Copy" button.
+- Sticky footer: a muted line on the left "Uploaded trips can't be edited or deleted here." On the right: secondary "View route".
+
+
+SCREEN 11: EDIT A TRIP YOU TYPED IN
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Trips tab of the Ledgers page, dimmed.
+- A dialog 640px wide. Indigo icon circle with a pencil, title "Edit trip", muted line "Typed in · Wed 9 Dec 2026 · pay week open".
+- The same four sections as the one-trip form, filled in:
+  - "Who and when": Driver "Marlon Reid", "Car: [9182HW] Nissan Note 2017" with a small secondary "Change car" button; Day "Wed 9 Dec 2026"; Pickup time "11:05 AM"; Dropoff time "11:17 AM" ("12 min").
+  - "Trip": Platform "InDrive"; Type "Courier" (active, amber); Payment "Cash".
+  - "Money": Fare "J$600", After InDrive's fee "J$540", InDrive fee card "Fee J$60 · Rate 10% · Marlon keeps J$540".
+  - "Route (optional)": Pickup "Cross Roads, Kingston", Dropoff "New Kingston", Km "3.9".
+  - "Note": "Parcel to office".
+- An indigo info line above the footer: "Saving updates Marlon's open pay week (Mon 7 – Sun 13 Dec)."
+- Footer: danger "Delete trip" on the left; secondary "Cancel" and main indigo "Save changes" on the right.
+
+
+SCREEN 12: TRIP SIDE PANEL — A TRIP IN A CLOSED PAY WEEK
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Trips tab of the Ledgers page for Mon 16 Nov – Sun 22 Nov 2026, dimmed.
+- A side panel 560px wide from the right. Top: "Trip", chips "InDrive", "Completed" (green), "Typed in" (slate), "Closed week" (amber with a lock); muted line "Fri 20 Nov 2026 · 6:20 PM"; Close button "×".
+- An amber-tinted box at the top of the panel: lock icon, bold "This trip is in a closed pay week", text "Mon 16 – Sun 22 Nov 2026 is already checked and paid, so this trip can't be changed or deleted." A secondary button "Open Week Reconciliation".
+- Block "Who": avatar "SB" "Shanice Brown", plate box "PK1234" "Toyota Axio 2016".
+- Block "Money": "Fare J$1,250.00", "InDrive fee −J$125.00 (10%)", "After InDrive's fee J$1,125.00" (bold), "Payment Cash", "Cash Shanice collected J$1,250.00" (blue).
+- Block "Trip": "Km 8.0", "Time 19 min", "Pickup Portmore Mall", "Dropoff Downtown Kingston".
+- Sticky footer: only a secondary "View route" on the right. No Edit or Delete buttons.
+
+
+SCREEN 13: DELETE A TRIP — CONFIRM
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Trips tab of the Ledgers page, dimmed.
+- A dialog 520px wide. Red icon circle with a bin, title "Delete this trip?", muted line "This can't be undone."
+- A soft #f8fafc summary card of the trip: "Wed 9 Dec 2026 · 11:05 AM", avatar "MR" "Marlon Reid", plate box "9182HW", chips "InDrive" and "Courier", and on the right "J$600" with "Cash" under it.
+- A soft red box: "The J$600 fare and its J$600 cash come off Marlon Reid's open pay week (Mon 7 – Sun 13 Dec)."
+- Footer: secondary "Keep trip" and solid red "Delete trip".
+
+
+SCREEN 14: VIEW ROUTE
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Trips tab of the Ledgers page, dimmed.
+- A dialog 880px wide. Indigo icon circle with a map pin, title "Route", muted line "Shanice Brown · Tue 8 Dec 2026 · 2:15 PM – 2:41 PM".
+- A large rounded map (420px tall) with the route drawn as a smooth indigo line, a green pin at the pickup, an amber pin at the stop and a red pin at the dropoff.
+- Beside or under the map, a vertical list with a thin connecting line: green dot "Pickup · 2:15 PM · Half Way Tree Transport Centre"; amber dot "Stop 1 · Sovereign Centre, Liguanea"; red dot "Dropoff · 2:41 PM · Papine Square".
+- Three small stat chips: "9.6 km", "26 min", "J$1,450 fare".
+- Footer: secondary "Close".
+
+
+SCREEN 15: COLUMNS PANEL
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Trips tab of the Ledgers page, dimmed.
+- A side panel 480px wide from the right, title "Columns", muted line "Pick what the trips table shows. Saved on this computer.", Close button "×".
+- Groups, each with an 15px semibold title and rows of a label with a switch on the right (indigo when on):
+  - "Basics": When (on), Driver (on), Car (on), Platform (on), Status (on), Km (on), Time (on), Trip ID (off).
+  - "Money": Fare (on), Net (on), Payment (on), Cash collected (on), Tips (off), Surge (off), Tolls (off), Base fare (off), Taxes (off), Airport fees (off), Wait time fee (off).
+  - "InDrive": InDrive fee (off), InDrive fee % (off), After InDrive's fee (off), Taken from InDrive balance (off).
+  - "Uber": Statement check (on).
+  - "Places and times": Pickup (off), Dropoff (off), Pickup area (off), Dropoff area (off), Request time (off), Dropoff time (off), Courier or ride (off).
+  - "More": Earnings per km (off), Speed (off), Efficiency (off), Where it came from (off).
+- Sticky footer: secondary "Reset to default" on the left, main indigo "Done" on the right.
+
+
+SCREEN 16: EXPORT DIALOG
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Trips tab of the Ledgers page, dimmed.
+- A dialog 520px wide. Indigo icon circle with a download arrow, title "Export trips", muted line "Mon 30 Nov – Sun 6 Dec 2026 · current filters".
+- "Which trips": two large selectable option cards stacked, each with a radio circle, a bold title and a muted line:
+  - "All 142 trips in this view" (selected, indigo border, soft indigo fill) — "Every page, with the filters you have on."
+  - "Only this page (50 trips)" — "Just the rows you can see now."
+- "Columns": a muted line "The 12 columns you show in the table" with a small secondary "Change columns" button.
+- "File": a single chip-like card "CSV · opens in Excel or Google Sheets".
+- Footer: secondary "Cancel" and the main indigo "Download CSV".
+
+
+SCREEN 17: A WEEK WITH NO TRIPS YET
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Ledgers page header with the week picker on "Mon 14 Dec – Sun 20 Dec 2026" ("Pay week"), "‹" "›" buttons. Pill tabs: "Trips" active.
+- The Trips card with its header buttons (secondary "Refresh", "Columns", "Export" greyed out, main indigo "Log trips") and the filter row (all filters at their defaults, "0 trips").
+- The five stat cards show "0", "J$0", "—", "—", "J$0" with muted lines.
+- Instead of the table: a calm centred empty state with a 64px soft indigo circle holding a car icon, title "No trips this week yet" (20px semibold), text "Trips show up here after you upload an Uber file or log InDrive and Roam trips." Two buttons: main indigo "Log trips" and secondary "Go to last week with trips (Mon 7 – Sun 13 Dec)".
+
+
+SCREEN 18: LOADING, AND A TABLE THAT FAILED TO LOAD
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Ledgers page header with the week picker on "Mon 30 Nov – Sun 6 Dec 2026", pill tabs "Trips" active, the Trips card header with its buttons and the filter row.
+- The five stat cards are loaded (142 trips, J$158,400, J$1,115, 8.2 km, J$41,900).
+- The table area shows a soft red-tinted box: warning icon, bold "Trips didn't load", text "Check your internet, then try again. Your trips are safe." and a secondary button "Try again".
+- Under it, a muted line: "While trips load, rows show soft grey shimmer bars in place of each column" and a small example of three shimmer rows (rounded grey bars, no text).
+
+
+SCREEN 19: PHONE 390px — TRIPS LIST AND LOG TRIPS
+- Same Roam Fleet colours, cards and style as the earlier screens in this project, on a 390px wide phone screen. Tall enough to show everything, no inner scrolling.
+- Left half of the picture — the Trips tab on a phone:
+  - A compact top bar with the "Roam Fleet" tile and a menu button with the word "Menu".
+  - "Ledgers" (24px semibold), a full-width week picker pill "Mon 30 Nov – Sun 6 Dec 2026", and pill tabs "Trips" (active), "Fuel", "Statement summary" that scroll sideways.
+  - A full-width main indigo "Log trips" button.
+  - Two stat cards side by side: "Trips 142" and "Money in J$158,400".
+  - A search input and a secondary "Filters" button with a count chip "0".
+  - Trips as stacked cards (no table), each card: top line day and time "Sun 6 Dec · 9:42 PM" and the platform chip on the right; middle line driver avatar + name and the plate box; bottom line "Fare J$1,860" in semibold, "Net J$1,395" muted and the status chip. Show cards for sample rows 1, 2 and 3 (row 2 with the "Typed in" chip, row 3 with the red "Cancelled by rider" chip).
+- Right half of the picture — "Log trips" as a full-height phone sheet:
+  - Title "Log trips", Close "×", segmented "Several trips" (active) and "One trip with route".
+  - Driver "Marlon Reid" with "Car: [9182HW] Nissan Note 2017", Day "Wed 9 Dec 2026", Platform "InDrive" (active) / "Roam".
+  - Each trip is a small card instead of a grid row: "7:15 AM" time input, Type segmented "Ride / Courier / Cancelled", then "Fare J$1,200" and "After InDrive's fee J$1,080" side by side, a muted line "InDrive fee J$120 · 10%", "Km 8.5", and small buttons "Details ⌄" and "× Remove". Show two trip cards (7:15 AM Ride, 8:40 AM Ride J$850 / J$765 / "J$85 · 10%" / 5.2 km).
+  - A secondary full-width "+ Add another trip".
+  - A sticky bottom bar with the summary "2 trips · Fares J$2,050 · Cash J$2,050" and the main indigo "Save 2 trips" (full width).
+
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+ADDITIONAL UI COMPONENTS
+- LogTripsDialog (new) replaces how TripLedgerWithManualAdd opens ManualTripForm on the Trips tab. Two modes: "Several trips" (new grid) and "One trip with route" (ManualTripForm content, regrouped into sections). Phone: ResponsiveDialog full-height sheet with trip cards.
+- ManualTripForm stays the engine for one trip and for edit. StopToStopTripWindowSheet (fuel reconciliation) also uses it: keep its props and behaviour working; the regroup is visual.
+- Driver picker: searchable; on select, fill the car from the driver's assigned vehicle (vehicles list has the driver link; check api.getVehicles / driver record for currentVehicleId or assigned driver). "Change car" opens the existing vehicle select.
+- Pay week status under the Day field: reuse the week guard (supabase/functions/_fleet-server/trip_week_guard.ts, payWeekIsOpen in trip_facts_read.ts). Needs a small read route "is this driver's pay week open for this date" (or reuse an existing week-status read) so the warning shows before typing. The server's 409 "That pay week is closed…" stays the real gate.
+- Duplicate hint (Screen 3): check trips already loaded for that driver + day with the same time and fare; amber only, never blocks. The server already skips true duplicates (saveTrips → duplicatesKept).
+- Trip side panel (new) replaces the row expand: money breakdown from the trip, PaymentLinesPanel inside "Statement check" for Uber, Edit / Delete only when isAppLoggedTrip(trip) and the week is open (getStoredTrip returns weekOpen), View route uses TripMapDialog.
+- Single Export button + dialog wraps the existing TripLedgerExport "page" and "filtered set" paths (CSV only, same column rules).
+- Stats cards reuse TripLedgerStats data (getTripStats); add "Cash collected" from the same stats call if present, otherwise sum cashCollected server-side (never sum raw ledger rows in an edge function — the database adds up).
+- Column picker restyle of TripLedgerColumnToggle; keep localStorage key and Super-Admin ledgerConfig merge (mergeTripLedgerColumnConfig). Rename labels only in the UI (keys unchanged): Lines Match → Statement check, Amount → Fare, Net Income → Net, Batch Source → Where it came from.
+- Page header week picker: restyle of PeriodWeekDropdown with ‹ › step buttons; keep LedgerPeriodProvider and the URL params (ledgerTab, from, to, page).
+- Header ALL CAPS column labels (VEHICLE, NET INCOME…) become sentence case.
+
+INTERACTIONS
+- "Log trips": opens the dialog in "Several trips" mode; remembers the last driver and platform (sessionStorage). Default payment Cash, platform InDrive.
+- Grid: Enter in the last box of the last row adds a row; time defaults to the previous row's time; "× Remove" deletes the row; "Details ⌄" opens the per-row panel (dropoff time, pickup, stops, dropoff, km from places, payment, note).
+- InDrive fee = fare − after-fee; percent = fee / fare. Row error when after-fee > fare or missing on a completed InDrive row. Roam rows have Fare only. Cancelled rows: who cancelled (required), reason, fee, optional would-be fare.
+- "Save N trips": validates all rows, scrolls to the first red box if any; otherwise one api.saveTrips([...]) call with createManualTrip per row (same tripFactory maths as today). On success: invalidate the same queries as refreshTrips(), set the ledger period to the saved day's pay week, highlight new trip ids for ~10 s ("Just added"), toast with "Log more".
+- On 409 closed week from the server: show the Screen 5 box instead of a generic "Failed to save trip".
+- Offline (useOffline): keep the existing queue path, but the toast says "Saved on this computer — it will upload when you're back online" (today it says "Trip saved successfully").
+- Remove "Uber (Manual)" from the platform list. Existing manual Uber trips (none in 2026) still show and can still be edited.
+- Remove the "Distance calculated" toast; show the km as helper text instead.
+- No window.open for navigation (owner rule: no browser pop-ups) — drop the dropoff "navigate" button in this dialog.
+- Row click opens the side panel; "⋯" menu: View route, Edit trip, Delete trip (Edit/Delete hidden for uploaded trips and closed weeks).
+- Delete: existing api.deleteTrip; toast keeps the "came off the open pay week" wording.
+- Week with no trips: "Go to last week with trips" needs the latest local_date for the org before the current week (one small read, org + date bound).
+- Every money value shows J$ (today the form shows "$").
+- Touch targets 44px+ (row buttons 40px desktop only, 44px on phone).
+
+SPEC SCREENS / AREA
+| Screen | Area |
+|---|---|
+| 1 | TabbedTransactionList header + TripLedgerPage (filters, stats, table, paging) |
+| 2 | New LogTripsDialog — several trips grid |
+| 3 | LogTripsDialog — inline errors + duplicate hint |
+| 4 | LogTripsDialog — row details panel |
+| 5 | LogTripsDialog — closed pay week |
+| 6 | After save — week jump + Just added + toast |
+| 7 | ManualTripForm regrouped — one completed trip with route |
+| 8 | ManualTripForm regrouped — cancelled trip |
+| 9 | New trip side panel — typed-in trip |
+| 10 | Trip side panel — Uber trip with PaymentLinesPanel |
+| 11 | Edit trip (ManualTripForm edit mode) |
+| 12 | Trip side panel — closed week, read-only |
+| 13 | DeleteConfirmationDialog restyle |
+| 14 | TripMapDialog restyle |
+| 15 | TripLedgerColumnToggle restyle |
+| 16 | TripLedgerExport as one Export dialog |
+| 17 | Empty week state |
+| 18 | Loading + error state |
+| 19 | Phone: trips cards + Log trips sheet |

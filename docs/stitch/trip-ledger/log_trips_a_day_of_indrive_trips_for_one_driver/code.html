@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Log trips</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary": "#ffffff",
+            "background": "#faf8ff",
+            "on-surface-variant": "#464555",
+            "tertiary-fixed": "#dbe1ff",
+            "secondary": "#006c4a",
+            "secondary-container": "#82f5c1",
+            "on-tertiary": "#ffffff",
+            "primary-container": "#4f46e5",
+            "secondary-fixed": "#85f8c4",
+            "error": "#ba1a1a",
+            "on-tertiary-fixed": "#00174b",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "surface-bright": "#faf8ff",
+            "inverse-surface": "#283044",
+            "secondary-fixed-dim": "#68dba9",
+            "surface-dim": "#d2d9f4",
+            "surface-container": "#eaedff",
+            "tertiary": "#003fac",
+            "inverse-on-surface": "#eef0ff",
+            "on-surface": "#131b2e",
+            "on-secondary-fixed-variant": "#005137",
+            "on-error-container": "#93000a",
+            "surface-container-highest": "#dae2fd",
+            "on-secondary-container": "#00714e",
+            "on-secondary-fixed": "#002114",
+            "on-tertiary-container": "#d1daff",
+            "surface": "#faf8ff",
+            "primary": "#3525cd",
+            "surface-tint": "#4d44e3",
+            "on-primary-container": "#dad7ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-background": "#131b2e",
+            "on-tertiary-fixed-variant": "#003ea8",
+            "surface-container-lowest": "#ffffff",
+            "surface-variant": "#dae2fd",
+            "surface-container-high": "#e2e7ff",
+            "on-primary": "#ffffff",
+            "error-container": "#ffdad6",
+            "outline": "#777587",
+            "inverse-primary": "#c3c0ff",
+            "tertiary-container": "#0555dd",
+            "surface-container-low": "#f2f3ff",
+            "outline-variant": "#c7c4d8",
+            "primary-fixed": "#e2dfff",
+            "tertiary-fixed-dim": "#b4c5ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "2rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "headline-lg-mobile": ["Inter"],
+            "stat-lg": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Inter"],
+            "headline-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "stat-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-lg": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .card-shadow {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+    .modal-shadow {
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08), 0 24px 48px rgba(15, 23, 42, 0.16);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface min-h-screen relative antialiased">
+<!-- Background: Roam Fleet Ledgers — Trips tab -->
+<div class="min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest shadow-sm w-full">
+<div class="flex justify-between items-center w-full px-8 max-w-[1440px] mx-auto h-16">
+<div class="flex items-center gap-10">
+<span class="text-headline-sm font-headline-sm font-semibold text-on-surface tracking-tight">Roam Fleet</span>
+<nav class="hidden md:flex items-center gap-7">
+<a class="text-label-md font-label-md text-on-surface-variant hover:text-on-surface py-5" href="#">Dashboard</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:text-on-surface py-5" href="#">Fleet Operations</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:text-on-surface py-5" href="#">Driver Operations</a>
+<a class="text-label-md font-label-md border-b-2 border-primary text-primary font-semibold pb-1 pt-1" href="#">Money</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:text-on-surface py-5" href="#">Analytics</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:text-on-surface py-5" href="#">Business Finance</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<button class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">assignment</span>
+</button>
+<button class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+</button>
+<img alt="Fleet owner profile avatar" class="w-9 h-9 rounded-full object-cover border border-outline-variant ml-1" data-alt="A clean corporate headshot portrait of a fleet operations manager in a modern bright office setting, wearing a crisp navy button-down shirt, soft natural daylight, neutral light background, high-key light-mode aesthetic matching a minimal finance dashboard." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBST0YNFZEKWWWUXXxw5Qq1fkZM4Ov8g7qGaquMPvVUydBcwVAoMXk97gdSYHPsMLn1WOf4q-ROb0yYif0QRajKjCyBC3QXeeeZ9K67OhqQbUIMmGVshp9qeUyTV8-0hVXPFyBcOD7tRi7cufsitrUE7R2cyLE7ZmU1vVXNvwY72RoZQ1Z2eDNLOqZiZwMlIGcNXoxoBuyOMFWg7eCnsNmda9YEc2HRsnLKHgEGEabV"/>
+</div>
+</div>
+</header>
+<!-- Background Ledger Content -->
+<main class="max-w-[1440px] w-full mx-auto px-8 py-8 flex-1">
+<div class="flex justify-between items-end mb-6">
+<div>
+<p class="text-label-sm font-label-sm text-on-surface-variant mb-1">Money / Ledgers</p>
+<h1 class="text-headline-lg font-headline-lg text-on-surface">Ledgers — Trips</h1>
+</div>
+<div class="flex items-center gap-3">
+<div class="px-4 py-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl text-label-md font-label-md text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">calendar_today</span>
+<span>Mon 7 Dec – Sun 13 Dec 2026</span>
+</div>
+<button class="h-12 px-5 bg-primary-container text-on-primary rounded-xl text-label-md font-label-md flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>Log trips</span>
+</button>
+</div>
+</div>
+<!-- Background KPI Cards -->
+<div class="grid grid-cols-4 gap-6 mb-8">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-[20px] p-6 card-shadow">
+<p class="text-label-sm font-label-sm text-on-surface-variant mb-2">Total Trip Fares</p>
+<p class="text-stat-lg font-stat-lg text-on-surface tabular-nums">J$148,450</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-[20px] p-6 card-shadow">
+<p class="text-label-sm font-label-sm text-on-surface-variant mb-2">Platform Fees</p>
+<p class="text-stat-lg font-stat-lg text-on-surface tabular-nums">J$14,845</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-[20px] p-6 card-shadow">
+<p class="text-label-sm font-label-sm text-on-surface-variant mb-2">Cash Held by Drivers</p>
+<p class="text-stat-lg font-stat-lg text-tertiary tabular-nums">J$62,300</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-[20px] p-6 card-shadow">
+<p class="text-label-sm font-label-sm text-on-surface-variant mb-2">Logged Trips</p>
+<p class="text-stat-lg font-stat-lg text-on-surface tabular-nums">114</p>
+</div>
+</div>
+<!-- Background Table Placeholder -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-[20px] p-6 card-shadow">
+<div class="flex items-center justify-between mb-4">
+<div class="flex gap-2 bg-surface-container-low p-1 rounded-full">
+<span class="px-4 py-1.5 rounded-full bg-surface-container-lowest text-label-sm font-label-sm text-on-surface shadow-sm">Trips</span>
+<span class="px-4 py-1.5 rounded-full text-label-sm font-label-sm text-on-surface-variant">Driver Cash</span>
+<span class="px-4 py-1.5 rounded-full text-label-sm font-label-sm text-on-surface-variant">Settlements</span>
+</div>
+</div>
+<div class="space-y-4">
+<div class="h-12 border-b border-surface-container-low flex items-center justify-between text-body-md font-body-md text-on-surface-variant">
+<span>Mon 7 Dec · Marlon Reid · InDrive</span>
+<span class="tabular-nums">J$12,400</span>
+</div>
+<div class="h-12 border-b border-surface-container-low flex items-center justify-between text-body-md font-body-md text-on-surface-variant">
+<span>Tue 8 Dec · Devon Campbell · Roam</span>
+<span class="tabular-nums">J$18,950</span>
+</div>
+<div class="h-12 border-b border-surface-container-low flex items-center justify-between text-body-md font-body-md text-on-surface-variant">
+<span>Tue 8 Dec · Andre Brown · InDrive</span>
+<span class="tabular-nums">J$9,800</span>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Dimmed Modal Overlay -->
+<div class="fixed inset-0 bg-on-surface/40 backdrop-blur-[2px] flex items-center justify-center p-6 z-50">
+<!-- Centered Wide Dialog: 1040px wide white card, 20px radius, soft layered shadow -->
+<div class="w-[1040px] max-w-full bg-surface-container-lowest rounded-[20px] border border-outline-variant modal-shadow flex flex-col overflow-hidden">
+<!-- Dialog Header -->
+<div class="px-8 pt-7 pb-5 flex items-start justify-between">
+<div class="flex items-start gap-4">
+<div class="w-11 h-11 rounded-full bg-surface-container-low flex items-center justify-center text-primary shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[22px]">add</span>
+</div>
+<div>
+<h2 class="text-headline-md font-headline-md text-on-surface">Log trips</h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">Type the trips from the driver's InDrive or Roam screen. Uber trips come from your Uber upload.</p>
+</div>
+</div>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-label-md font-label-md text-on-surface hover:bg-surface-container-low transition-colors flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+<span>Close</span>
+</button>
+</div>
+<!-- Dialog Body -->
+<div class="px-8 pb-6 space-y-6">
+<!-- Two-option segmented control -->
+<div>
+<div class="inline-flex bg-surface-container-low p-1 rounded-full">
+<button class="px-4 py-1.5 rounded-full bg-surface-container-lowest text-label-sm font-label-sm text-on-surface shadow-sm" type="button">Several trips</button>
+<button class="px-4 py-1.5 rounded-full text-label-sm font-label-sm text-on-surface-variant hover:text-on-surface" type="button">One trip with route</button>
+</div>
+</div>
+<!-- Top row of 3 fields side by side -->
+<div class="grid grid-cols-3 gap-6 items-start">
+<!-- 1. Driver -->
+<div>
+<label class="block text-label-md font-label-md text-on-surface mb-2">Driver</label>
+<button class="w-full h-12 px-3.5 bg-surface-container-lowest border border-outline-variant rounded-xl flex items-center justify-between hover:border-outline transition-colors" type="button">
+<div class="flex items-center gap-3">
+<span class="w-7 h-7 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-sm font-label-sm flex items-center justify-center font-semibold">MR</span>
+<span class="text-body-md font-body-md text-on-surface">Marlon Reid</span>
+</div>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">expand_more</span>
+</button>
+<div class="mt-2 px-3 py-2 bg-surface-container-low rounded-xl flex items-center justify-between gap-2">
+<span class="text-body-sm font-body-sm text-on-surface truncate">Car: [9182HW] Nissan Note 2017 · their assigned car</span>
+<button class="px-2.5 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg text-label-sm font-label-sm text-on-surface shrink-0 hover:bg-surface-container-low" type="button">Change car</button>
+</div>
+</div>
+<!-- 2. Day -->
+<div>
+<label class="block text-label-md font-label-md text-on-surface mb-2">Day</label>
+<div class="relative">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2">calendar_today</span>
+<input class="w-full h-12 pl-10 pr-4 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface focus:outline-none focus:border-primary-container" readonly="" type="text" value="Wed 9 Dec 2026"/>
+</div>
+<div class="mt-2.5 flex items-center gap-2 text-body-sm font-body-sm text-on-surface-variant">
+<span class="w-2 h-2 rounded-full bg-secondary inline-block"></span>
+<span>Pay week Mon 7 – Sun 13 Dec · open</span>
+</div>
+</div>
+<!-- 3. Platform -->
+<div>
+<label class="block text-label-md font-label-md text-on-surface mb-2">Platform</label>
+<div class="h-12 p-1 bg-surface-container-low rounded-xl grid grid-cols-2 gap-1">
+<button class="rounded-lg bg-secondary-container text-on-secondary-container text-label-md font-label-md font-semibold flex items-center justify-center" type="button">InDrive</button>
+<button class="rounded-lg text-on-surface-variant text-label-md font-label-md hover:text-on-surface flex items-center justify-center" type="button">Roam</button>
+</div>
+<div class="mt-2.5 flex items-center justify-between">
+<span class="text-body-sm font-body-sm text-on-surface-variant">Payment: Cash for every trip</span>
+<button class="px-2.5 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg text-label-sm font-label-sm text-on-surface hover:bg-surface-container-low" type="button">Change</button>
+</div>
+</div>
+</div>
+<!-- Trips Grid -->
+<div class="border border-outline-variant rounded-2xl overflow-hidden">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low/60 border-b border-outline-variant text-label-sm font-label-sm text-on-surface-variant">
+<th class="py-3 pl-4 pr-2 font-medium w-[120px]">Pickup time</th>
+<th class="py-3 px-2 font-medium w-[235px]">Type</th>
+<th class="py-3 px-2 font-medium w-[125px]">Fare</th>
+<th class="py-3 px-2 font-medium w-[140px]">After InDrive's fee</th>
+<th class="py-3 px-2 font-medium w-[110px]">InDrive fee</th>
+<th class="py-3 px-2 font-medium w-[80px]">Km</th>
+<th class="py-3 pl-2 pr-4 font-medium text-right"></th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container-low text-body-md font-body-md">
+<!-- Row 1 -->
+<tr class="h-14">
+<td class="pl-4 pr-2 py-2">
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface tabular-nums" type="text" value="7:15 AM"/>
+</td>
+<td class="px-2 py-2">
+<div class="h-10 p-1 bg-surface-container-low rounded-xl grid grid-cols-3 gap-0.5 text-label-sm font-label-sm">
+<button class="rounded-lg bg-surface-container-lowest text-on-surface shadow-sm font-medium" type="button">Ride</button>
+<button class="rounded-lg text-on-surface-variant" type="button">Courier</button>
+<button class="rounded-lg text-on-surface-variant" type="button">Cancelled</button>
+</div>
+</td>
+<td class="px-2 py-2">
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface text-right tabular-nums" type="text" value="J$1,200"/>
+</td>
+<td class="px-2 py-2">
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface text-right tabular-nums" type="text" value="J$1,080"/>
+</td>
+<td class="px-2 py-2 text-body-sm font-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">J$120 · 10%</td>
+<td class="px-2 py-2">
+<input class="w-full h-10 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface text-right tabular-nums" type="text" value="8.5"/>
+</td>
+<td class="pl-2 pr-4 py-2">
+<div class="flex items-center justify-end gap-1.5">
+<button class="h-10 px-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-label-sm font-label-sm text-on-surface hover:bg-surface-container-low whitespace-nowrap" type="button">Details ⌄</button>
+<button class="h-10 px-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-label-sm font-label-sm text-on-surface hover:bg-surface-container-low whitespace-nowrap" type="button">× Remove</button>
+</div>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="h-14">
+<td class="pl-4 pr-2 py-2">
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface tabular-nums" type="text" value="8:40 AM"/>
+</td>
+<td class="px-2 py-2">
+<div class="h-10 p-1 bg-surface-container-low rounded-xl grid grid-cols-3 gap-0.5 text-label-sm font-label-sm">
+<button class="rounded-lg bg-surface-container-lowest text-on-surface shadow-sm font-medium" type="button">Ride</button>
+<button class="rounded-lg text-on-surface-variant" type="button">Courier</button>
+<button class="rounded-lg text-on-surface-variant" type="button">Cancelled</button>
+</div>
+</td>
+<td class="px-2 py-2">
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface text-right tabular-nums" type="text" value="J$850"/>
+</td>
+<td class="px-2 py-2">
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface text-right tabular-nums" type="text" value="J$765"/>
+</td>
+<td class="px-2 py-2 text-body-sm font-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">J$85 · 10%</td>
+<td class="px-2 py-2">
+<input class="w-full h-10 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface text-right tabular-nums" type="text" value="5.2"/>
+</td>
+<td class="pl-2 pr-4 py-2">
+<div class="flex items-center justify-end gap-1.5">
+<button class="h-10 px-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-label-sm font-label-sm text-on-surface hover:bg-surface-container-low whitespace-nowrap" type="button">Details ⌄</button>
+<button class="h-10 px-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-label-sm font-label-sm text-on-surface hover:bg-surface-container-low whitespace-nowrap" type="button">× Remove</button>
+</div>
+</td>
+</tr>
+<!-- Row 3: Courier active -->
+<tr class="h-14">
+<td class="pl-4 pr-2 py-2">
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface tabular-nums" type="text" value="11:05 AM"/>
+</td>
+<td class="px-2 py-2">
+<div class="h-10 p-1 bg-surface-container-low rounded-xl grid grid-cols-3 gap-0.5 text-label-sm font-label-sm">
+<button class="rounded-lg text-on-surface-variant" type="button">Ride</button>
+<button class="rounded-lg bg-tertiary-fixed text-on-tertiary-fixed-variant font-medium" type="button">Courier</button>
+<button class="rounded-lg text-on-surface-variant" type="button">Cancelled</button>
+</div>
+</td>
+<td class="px-2 py-2">
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface text-right tabular-nums" type="text" value="J$600"/>
+</td>
+<td class="px-2 py-2">
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface text-right tabular-nums" type="text" value="J$540"/>
+</td>
+<td class="px-2 py-2 text-body-sm font-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">J$60 · 10%</td>
+<td class="px-2 py-2">
+<input class="w-full h-10 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface text-right tabular-nums" type="text" value="3.9"/>
+</td>
+<td class="pl-2 pr-4 py-2">
+<div class="flex items-center justify-end gap-1.5">
+<button class="h-10 px-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-label-sm font-label-sm text-on-surface hover:bg-surface-container-low whitespace-nowrap" type="button">Details ⌄</button>
+<button class="h-10 px-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-label-sm font-label-sm text-on-surface hover:bg-surface-container-low whitespace-nowrap" type="button">× Remove</button>
+</div>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="h-14">
+<td class="pl-4 pr-2 py-2">
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface tabular-nums" type="text" value="1:30 PM"/>
+</td>
+<td class="px-2 py-2">
+<div class="h-10 p-1 bg-surface-container-low rounded-xl grid grid-cols-3 gap-0.5 text-label-sm font-label-sm">
+<button class="rounded-lg bg-surface-container-lowest text-on-surface shadow-sm font-medium" type="button">Ride</button>
+<button class="rounded-lg text-on-surface-variant" type="button">Courier</button>
+<button class="rounded-lg text-on-surface-variant" type="button">Cancelled</button>
+</div>
+</td>
+<td class="px-2 py-2">
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface text-right tabular-nums" type="text" value="J$1,500"/>
+</td>
+<td class="px-2 py-2">
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface text-right tabular-nums" type="text" value="J$1,350"/>
+</td>
+<td class="px-2 py-2 text-body-sm font-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">J$150 · 10%</td>
+<td class="px-2 py-2">
+<input class="w-full h-10 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface text-right tabular-nums" type="text" value="11.0"/>
+</td>
+<td class="pl-2 pr-4 py-2">
+<div class="flex items-center justify-end gap-1.5">
+<button class="h-10 px-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-label-sm font-label-sm text-on-surface hover:bg-surface-container-low whitespace-nowrap" type="button">Details ⌄</button>
+<button class="h-10 px-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-label-sm font-label-sm text-on-surface hover:bg-surface-container-low whitespace-nowrap" type="button">× Remove</button>
+</div>
+</td>
+</tr>
+<!-- Row 5: Cancelled active -->
+<tr class="h-14">
+<td class="pl-4 pr-2 py-2">
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface tabular-nums" type="text" value="4:10 PM"/>
+</td>
+<td class="px-2 py-2">
+<div class="h-10 p-1 bg-surface-container-low rounded-xl grid grid-cols-3 gap-0.5 text-label-sm font-label-sm">
+<button class="rounded-lg text-on-surface-variant" type="button">Ride</button>
+<button class="rounded-lg text-on-surface-variant" type="button">Courier</button>
+<button class="rounded-lg bg-error-container text-error font-medium" type="button">Cancelled</button>
+</div>
+</td>
+<td class="px-2 py-2" colspan="2">
+<div class="grid grid-cols-2 gap-2">
+<div class="relative">
+<select class="w-full h-10 pl-3 pr-7 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-sm font-body-sm text-on-surface appearance-none">
+<option selected="">Rider</option>
+<option>Driver</option>
+</select>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
+</div>
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface text-right tabular-nums" type="text" value="J$0"/>
+</div>
+</td>
+<td class="px-2 py-2 text-body-sm font-body-sm text-on-surface-variant">—</td>
+<td class="px-2 py-2">
+<input class="w-full h-10 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface text-right tabular-nums" type="text" value="0"/>
+</td>
+<td class="pl-2 pr-4 py-2">
+<div class="flex items-center justify-end gap-1.5">
+<button class="h-10 px-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-label-sm font-label-sm text-on-surface hover:bg-surface-container-low whitespace-nowrap" type="button">Details ⌄</button>
+<button class="h-10 px-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-label-sm font-label-sm text-on-surface hover:bg-surface-container-low whitespace-nowrap" type="button">× Remove</button>
+</div>
+</td>
+</tr>
+<!-- Row 6 -->
+<tr class="h-14">
+<td class="pl-4 pr-2 py-2">
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface tabular-nums" type="text" value="6:45 PM"/>
+</td>
+<td class="px-2 py-2">
+<div class="h-10 p-1 bg-surface-container-low rounded-xl grid grid-cols-3 gap-0.5 text-label-sm font-label-sm">
+<button class="rounded-lg bg-surface-container-lowest text-on-surface shadow-sm font-medium" type="button">Ride</button>
+<button class="rounded-lg text-on-surface-variant" type="button">Courier</button>
+<button class="rounded-lg text-on-surface-variant" type="button">Cancelled</button>
+</div>
+</td>
+<td class="px-2 py-2">
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface text-right tabular-nums" type="text" value="J$1,050"/>
+</td>
+<td class="px-2 py-2">
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface text-right tabular-nums" type="text" value="J$945"/>
+</td>
+<td class="px-2 py-2 text-body-sm font-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">J$105 · 10%</td>
+<td class="px-2 py-2">
+<input class="w-full h-10 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl text-body-md font-body-md text-on-surface text-right tabular-nums" type="text" value="7.4"/>
+</td>
+<td class="pl-2 pr-4 py-2">
+<div class="flex items-center justify-end gap-1.5">
+<button class="h-10 px-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-label-sm font-label-sm text-on-surface hover:bg-surface-container-low whitespace-nowrap" type="button">Details ⌄</button>
+<button class="h-10 px-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-label-sm font-label-sm text-on-surface hover:bg-surface-container-low whitespace-nowrap" type="button">× Remove</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Under the grid -->
+<div class="flex items-center gap-4">
+<button class="h-10 px-4 rounded-xl border border-outline-variant bg-surface-container-lowest text-label-md font-label-md text-on-surface hover:bg-surface-container-low transition-colors" type="button">
+            + Add another trip
+          </button>
+<span class="text-body-sm font-body-sm text-on-surface-variant">Tip: press Enter in the last box to add a new line.</span>
+</div>
+<!-- Soft indigo summary strip -->
+<div class="px-5 py-3.5 bg-surface-container-low rounded-xl flex items-center justify-between text-body-md font-body-md text-on-surface tabular-nums">
+<div class="flex items-center gap-3 flex-wrap">
+<span>5 trips + 1 cancelled</span>
+<span class="text-outline-variant">·</span>
+<span>Fares J$5,200</span>
+<span class="text-outline-variant">·</span>
+<span>InDrive fees J$520</span>
+<span class="text-outline-variant">·</span>
+<span>After InDrive's fee J$4,680</span>
+</div>
+<span class="text-tertiary font-semibold">Cash Marlon collected J$5,200</span>
+</div>
+</div>
+<!-- Dialog Footer -->
+<div class="px-8 py-5 border-t border-outline-variant flex items-center justify-end gap-3 bg-surface-container-lowest">
+<button class="h-12 px-5 rounded-xl border border-outline-variant bg-surface-container-lowest text-label-md font-label-md text-on-surface hover:bg-surface-container-low transition-colors" type="button">
+          Cancel
+        </button>
+<button class="h-12 px-6 rounded-xl bg-primary-container text-on-primary text-label-md font-label-md hover:bg-primary transition-colors" type="button">
+          Save 6 trips
+        </button>
+</div>
+</div>
+</div>
+</body></html>

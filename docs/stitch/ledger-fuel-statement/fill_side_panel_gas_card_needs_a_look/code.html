@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Ledgers: Fill-up Side Panel</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error": "#ba1a1a",
+            "primary-fixed-dim": "#c3c0ff",
+            "tertiary-fixed": "#ffdcc3",
+            "on-tertiary-fixed-variant": "#6e3900",
+            "error-container": "#ffdad6",
+            "outline": "#777587",
+            "surface": "#faf8ff",
+            "tertiary": "#703a00",
+            "primary": "#3525cd",
+            "surface-dim": "#d2d9f4",
+            "secondary": "#006c4a",
+            "outline-variant": "#c7c4d8",
+            "on-secondary-container": "#00714e",
+            "on-background": "#131b2e",
+            "surface-bright": "#faf8ff",
+            "tertiary-container": "#934e00",
+            "secondary-container": "#82f5c1",
+            "secondary-fixed": "#85f8c4",
+            "on-secondary": "#ffffff",
+            "surface-container-high": "#e2e7ff",
+            "surface-container-highest": "#dae2fd",
+            "on-surface": "#131b2e",
+            "tertiary-fixed-dim": "#ffb77d",
+            "surface-container-lowest": "#ffffff",
+            "surface-container": "#eaedff",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-secondary-fixed": "#002114",
+            "on-surface-variant": "#464555",
+            "on-primary": "#ffffff",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "surface-container-low": "#f2f3ff",
+            "inverse-primary": "#c3c0ff",
+            "secondary-fixed-dim": "#68dba9",
+            "surface-variant": "#dae2fd",
+            "background": "#faf8ff",
+            "surface-tint": "#4d44e3",
+            "on-tertiary": "#ffffff",
+            "primary-fixed": "#e2dfff",
+            "primary-container": "#4f46e5",
+            "on-tertiary-container": "#ffd2b1",
+            "on-secondary-fixed-variant": "#005137",
+            "inverse-surface": "#283044",
+            "on-primary-container": "#dad7ff",
+            "inverse-on-surface": "#eef0ff",
+            "on-tertiary-fixed": "#2f1500",
+            "on-error-container": "#93000a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "margin": "1.5rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "label-lg": ["Inter"],
+            "label-sm": ["Inter"],
+            "title-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "title-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "headline-lg-mobile": ["Inter"],
+            "headline-lg": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-sm": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-md": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-lg": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen overflow-hidden">
+<!-- Background: Dimmed Ledgers — Fuel Tab, Fill-ups View -->
+<div class="min-h-screen flex flex-col">
+<!-- TopNavBar (Two-Tier) -->
+<header class="w-full z-10">
+<!-- Upper Tier -->
+<div class="bg-surface-container-lowest dark:bg-inverse-surface shadow-sm dark:shadow-none">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-6 h-16">
+<div class="flex items-center gap-8">
+<!-- Brand Logo -->
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-on-surface text-surface-container-lowest flex items-center justify-center font-title-md text-title-md">
+                R
+              </div>
+<span class="text-title-lg font-title-lg text-on-surface dark:text-inverse-on-surface font-bold tracking-tight">Roam Fleet</span>
+</div>
+<!-- Navigation Links -->
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Dashboard</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Driver Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Money</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Analytics</a>
+<a class="border-b-2 border-primary-container text-primary-container dark:border-inverse-primary dark:text-inverse-primary pb-1 font-semibold font-label-md text-label-md" href="#">Business Finance</a>
+</nav>
+</div>
+<!-- Trailing Icon Actions & Avatar -->
+<div class="flex items-center gap-3">
+<button aria-label="Tasks" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200">
+<span class="material-symbols-outlined text-[20px]">assignment</span>
+</button>
+<button aria-label="Notifications" class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-1 right-1 w-4 h-4 rounded-full bg-error text-on-error text-[10px] font-bold flex items-center justify-center">6</span>
+</button>
+<img alt="Deeki T user avatar" class="w-8 h-8 rounded-full object-cover border border-outline-variant" data-alt="A clean, modern corporate portrait of a fleet operations manager named Deeki T in smart casual attire, soft studio lighting, neutral light gray background, friendly and confident expression, high-key fintech aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBCbB_iv7lm6TK3q_sZCYBBNFvyvS7BlL7OsgGgyb5aekYbJfQin7ZW2K5Z2PZxZ6n8lTxPSF4id5tAsxt8dZy4yzBZwV7Eftq04yHp8Ojd3OFdICD0B_bJiT88Z7KyRm3H4L-ifPrOM4mwm9Fqyz4EGi1O8GJ_cXEAkX0PnNEZn0e5nQKWe_5MDrcGaTbasm8oH0GJ_vjL6SVHmawcmV2ywW0u0TvlENTwKa0KmqAx"/>
+</div>
+</div>
+</div>
+<!-- Lower Tier: Dark Jamaica Hub Bar -->
+<div class="bg-inverse-surface text-inverse-on-surface">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-6 h-11">
+<div class="flex items-center gap-3 w-80">
+<div class="relative w-full">
+<span class="material-symbols-outlined text-[16px] text-outline-variant absolute left-3 top-1/2 -translate-y-1/2">search</span>
+<input class="w-full bg-on-surface/40 border border-outline/40 rounded-lg pl-9 pr-3 py-1 text-body-sm font-body-sm text-inverse-on-surface placeholder:text-outline-variant focus:outline-none" placeholder="Search drivers, plates, transactions..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-4 text-body-sm font-body-sm">
+<span class="flex items-center gap-1.5 text-inverse-on-surface/90">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+              JM (JMD)
+            </span>
+<span class="px-2.5 py-0.5 rounded-full bg-on-surface/50 border border-outline/40 text-label-sm font-label-sm">
+              DE · Deeki T
+            </span>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Content: Ledgers — Fuel Tab, Fill-ups View -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-6 py-6 space-y-6">
+<!-- Page Title & Week Picker -->
+<div class="flex flex-wrap items-center justify-between gap-4">
+<div>
+<h1 class="font-headline-md text-headline-md text-on-surface">Ledgers</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Fleet fuel, maintenance, and driver payout records</p>
+</div>
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-2 bg-surface-container-lowest border border-outline-variant rounded-xl px-3.5 py-2 shadow-sm">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">calendar_today</span>
+<span class="font-label-md text-label-md text-on-surface">Mon 30 Nov – Sun 6 Dec 2026</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</div>
+</div>
+</div>
+<!-- Tabs -->
+<div class="flex items-center gap-2 border-b border-outline-variant/60 pb-2">
+<button class="px-4 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant">Overview</button>
+<button class="px-4 py-1.5 rounded-full font-label-md text-label-md bg-primary-container text-on-primary">Fuel</button>
+<button class="px-4 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant">Maintenance</button>
+<button class="px-4 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant">Payouts</button>
+</div>
+<!-- 5 Stat Cards -->
+<div class="grid grid-cols-5 gap-4">
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-4 shadow-sm">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Total Fuel Spend</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-1 tabular-nums">J$148,420</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-4 shadow-sm">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Total Litres</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-1 tabular-nums">706.8 L</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-4 shadow-sm">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Avg Price / L</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-1 tabular-nums">J$210.00</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-4 shadow-sm">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Gas Card Fills</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-1 tabular-nums">18</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-4 shadow-sm">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Needs a Look</p>
+<p class="font-headline-sm text-headline-sm text-tertiary mt-1 tabular-nums">2</p>
+</div>
+</div>
+<!-- 6-Row Fill-ups Table -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl overflow-hidden shadow-sm">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low/60 border-b border-outline-variant/60 text-on-surface-variant font-label-sm text-label-sm">
+<th class="py-3 px-4">Date &amp; Time</th>
+<th class="py-3 px-4">Driver</th>
+<th class="py-3 px-4">Plate</th>
+<th class="py-3 px-4">Station</th>
+<th class="py-3 px-4 text-right">Litres</th>
+<th class="py-3 px-4 text-right">Cost</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/40 font-body-md text-body-md">
+<tr>
+<td class="py-3.5 px-4 text-on-surface-variant">Fri 4 Dec · 8:15 PM</td>
+<td class="py-3.5 px-4 font-medium text-on-surface">Marcus Reid</td>
+<td class="py-3.5 px-4 text-on-surface">PJ8821</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Total, Half Way Tree</td>
+<td class="py-3.5 px-4 text-right tabular-nums">31.0 L</td>
+<td class="py-3.5 px-4 text-right tabular-nums font-medium">J$6,510.00</td>
+</tr>
+<tr>
+<td class="py-3.5 px-4 text-on-surface-variant">Fri 4 Dec · 7:10 PM</td>
+<td class="py-3.5 px-4 font-medium text-on-surface">Devon Campbell</td>
+<td class="py-3.5 px-4 text-on-surface">PL4092</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Rubis, Constant Spring</td>
+<td class="py-3.5 px-4 text-right tabular-nums">24.2 L</td>
+<td class="py-3.5 px-4 text-right tabular-nums font-medium">J$5,082.00</td>
+</tr>
+<!-- Row 3 Highlighted in Soft Indigo -->
+<tr class="bg-surface-container-low">
+<td class="py-3.5 px-4 text-on-surface font-medium">Fri 4 Dec · 6:40 PM</td>
+<td class="py-3.5 px-4 font-semibold text-on-surface">Shanice Brown</td>
+<td class="py-3.5 px-4 font-semibold text-on-surface">PK1234</td>
+<td class="py-3.5 px-4 text-on-surface">Texaco, Spanish Town Road</td>
+<td class="py-3.5 px-4 text-right tabular-nums font-medium">28.5 L</td>
+<td class="py-3.5 px-4 text-right tabular-nums font-semibold">J$5,985.00</td>
+</tr>
+<tr>
+<td class="py-3.5 px-4 text-on-surface-variant">Thu 3 Dec · 5:22 PM</td>
+<td class="py-3.5 px-4 font-medium text-on-surface">Keisha Grant</td>
+<td class="py-3.5 px-4 text-on-surface">PM3104</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Texaco, Hagley Park</td>
+<td class="py-3.5 px-4 text-right tabular-nums">26.0 L</td>
+<td class="py-3.5 px-4 text-right tabular-nums font-medium">J$5,460.00</td>
+</tr>
+<tr>
+<td class="py-3.5 px-4 text-on-surface-variant">Thu 3 Dec · 1:05 PM</td>
+<td class="py-3.5 px-4 font-medium text-on-surface">Andre Wilson</td>
+<td class="py-3.5 px-4 text-on-surface">PK9910</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Petcom, Portmore</td>
+<td class="py-3.5 px-4 text-right tabular-nums">29.4 L</td>
+<td class="py-3.5 px-4 text-right tabular-nums font-medium">J$6,174.00</td>
+</tr>
+<tr>
+<td class="py-3.5 px-4 text-on-surface-variant">Wed 2 Dec · 4:50 PM</td>
+<td class="py-3.5 px-4 font-medium text-on-surface">Shanice Brown</td>
+<td class="py-3.5 px-4 text-on-surface">PK1234</td>
+<td class="py-3.5 px-4 text-on-surface-variant">Texaco, Spanish Town Road</td>
+<td class="py-3.5 px-4 text-right tabular-nums">27.8 L</td>
+<td class="py-3.5 px-4 text-right tabular-nums font-medium">J$5,838.00</td>
+</tr>
+</tbody>
+</table>
+</div>
+</main>
+</div>
+<!-- Dark Translucent Overlay -->
+<div class="fixed inset-0 bg-on-surface/40 backdrop-blur-[1px] z-40"></div>
+<!-- Foreground: 560px-wide Slide-Over Side Panel -->
+<aside class="fixed top-0 right-0 h-full w-[560px] max-w-full bg-surface-container-lowest shadow-2xl z-50 flex flex-col border-l border-outline-variant/60">
+<!-- Panel Header -->
+<div class="px-6 pt-6 pb-4 border-b border-outline-variant/50 flex items-start justify-between gap-4">
+<div class="space-y-2">
+<div class="flex flex-wrap items-center gap-2">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Fill-up</h2>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">credit_card</span>
+            Gas card
+          </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container text-primary-container font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">local_gas_station</span>
+            Full tank
+          </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-tertiary-fixed text-tertiary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">flag</span>
+            Needs a look
+          </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Fri 4 Dec · 6:40 PM</p>
+</div>
+<button class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors" type="button">
+        Close ×
+      </button>
+</div>
+<!-- Scrollable Body -->
+<div class="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+<!-- Alert Box -->
+<div class="bg-tertiary-fixed/50 border border-tertiary-fixed-dim rounded-xl p-4 flex items-start gap-3">
+<span class="material-symbols-outlined text-[20px] text-tertiary mt-0.5 shrink-0">flag</span>
+<div class="space-y-1">
+<p class="font-label-md text-label-md font-semibold text-on-tertiary-fixed">Odometer is lower than the last fill</p>
+<p class="font-body-sm text-body-sm text-on-tertiary-fixed-variant leading-relaxed">
+            This fill says 151,902 km. The last fill on Tue 1 Dec said 151,610 km, and Wed's trip log said 152,040 km.
+          </p>
+</div>
+</div>
+<!-- "Who" Card -->
+<div class="border border-outline-variant/80 rounded-xl p-4 flex items-center justify-between gap-4 bg-surface-container-lowest">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-primary flex items-center justify-center font-label-md text-label-md font-semibold shrink-0">
+            SB
+          </div>
+<div>
+<p class="font-title-md text-title-md text-on-surface">Shanice Brown</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1.5 mt-0.5">
+<span>Pay week Mon 30 Nov – Sun 6 Dec · open</span>
+<span class="w-2 h-2 rounded-full bg-secondary inline-block"></span>
+</p>
+</div>
+</div>
+<div class="text-right shrink-0">
+<span class="inline-block px-2.5 py-0.5 rounded bg-surface-container-lowest border border-outline-variant font-label-md text-label-md font-bold text-on-surface">
+            PK1234
+          </span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Toyota Axio 2016</p>
+</div>
+</div>
+<!-- "Money" Section -->
+<section class="space-y-2">
+<h3 class="font-title-lg text-title-lg text-on-surface">Money</h3>
+<div class="divide-y divide-outline-variant/40 border-t border-b border-outline-variant/40">
+<div class="py-3 flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Cost</span>
+<span class="font-body-lg text-body-lg font-medium text-on-surface tabular-nums">J$5,985.00</span>
+</div>
+<div class="py-3 flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Litres</span>
+<span class="font-body-lg text-body-lg font-medium text-on-surface tabular-nums">28.5 L</span>
+</div>
+<div class="py-3 flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Price per litre</span>
+<span class="font-body-lg text-body-lg font-medium text-on-surface tabular-nums">J$210.00 / L</span>
+</div>
+<div class="py-3 flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Paid by</span>
+<span class="font-body-lg text-body-lg font-medium text-on-surface">Gas card</span>
+</div>
+<div class="py-3 flex items-center justify-between gap-2">
+<span class="font-body-md text-body-md text-on-surface-variant">Card charge</span>
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-secondary-container/60 text-on-secondary-container font-label-sm text-label-sm">
+                Matches the card statement
+              </span>
+<span class="font-body-lg text-body-lg font-medium text-on-surface tabular-nums">J$5,985.00</span>
+</div>
+</div>
+</div>
+</section>
+<!-- "Car" Section -->
+<section class="space-y-2">
+<h3 class="font-title-lg text-title-lg text-on-surface">Car</h3>
+<div class="divide-y divide-outline-variant/40 border-t border-b border-outline-variant/40">
+<div class="py-3 flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Odometer</span>
+<span class="font-body-lg text-body-lg font-semibold text-tertiary tabular-nums">151,902 km</span>
+</div>
+<div class="py-3 flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Since last fill</span>
+<span class="font-body-lg text-body-lg font-medium text-on-surface tabular-nums">292 km</span>
+</div>
+<div class="py-3 flex items-start justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Fuel economy</span>
+<div class="text-right">
+<span class="font-body-lg text-body-lg font-semibold text-tertiary tabular-nums">10.2 km / L</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Usual for this car: 15–18 km / L</p>
+</div>
+</div>
+</div>
+</section>
+<!-- "Odometer photo" Section -->
+<section class="space-y-3">
+<h3 class="font-title-lg text-title-lg text-on-surface">Odometer photo</h3>
+<div class="space-y-2.5">
+<img alt="Car dashboard odometer" class="w-full aspect-video object-cover rounded-xl border border-outline-variant/60" data-alt="A close-up photograph of a 2016 Toyota Axio car dashboard instrument cluster showing a digital odometer reading 151902 km, illuminated with crisp white and soft amber backlighting inside a clean vehicle cabin, natural daylight, sharp focus, realistic mobile photo aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDQO5Qi9eO83ZKZRVkCM0lKzBOxW3utGG9W6ePWPs-QnXY4t-suloql2e1pLWGIp6w4TdgYn3YNY6uurDnLy5qi05IpuWauQmGOpqDmJrKm14C5UaU0jZLimd5qdVuWQL8hmR3jI1Bay51mjE43ttR8vFm7obvBbmd8AUe2CO0l5A5psaskVPDZVap1etu5-Jh3THEh8MId6k88TvTI9enHp51ku2aXYRsJMA3D23Jc"/>
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">photo_camera</span>
+            View photo
+          </button>
+</div>
+</section>
+<!-- "Station" Section -->
+<section class="space-y-3">
+<h3 class="font-title-lg text-title-lg text-on-surface">Station</h3>
+<div class="divide-y divide-outline-variant/40 border-t border-b border-outline-variant/40">
+<div class="py-3 flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Station</span>
+<span class="font-body-lg text-body-lg font-medium text-on-surface">Texaco, Spanish Town Road</span>
+</div>
+<div class="py-3 flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Where the phone was</span>
+<span class="inline-flex items-center gap-1.5 font-body-lg text-body-lg font-medium text-on-surface">
+<span class="material-symbols-outlined text-[18px] text-secondary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+              Inside the station
+            </span>
+</div>
+</div>
+<!-- 120px-tall static map tile -->
+<div class="relative w-full h-[120px] rounded-xl overflow-hidden border border-outline-variant/60">
+<img alt="Map of Texaco, Spanish Town Road" class="w-full h-full object-cover" data-alt="A clean, minimalist light-mode street map tile of Spanish Town Road in Kingston, Jamaica, featuring soft off-white road networks, subtle gray city blocks, and muted labels in a modern fintech UI style." data-location="Spanish Town Road, Kingston, Jamaica" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBTrNLD7keC7vRTmkbAEWuW10kdIPAVxOESflhjL5YJPDEz0DWQo62XpSpcOtROI6t_iIq8cuZSZFQ3kyqWCIXrqsFFD94TikR3NYRqQvgJq4iweTrBRfMwgKmDwgna_8Tg1FNjGSIHoYQA4rctpgER7RTHg9mfGAm0DYjTmp7QpoHn1GWEwYzn9VXryvXq8QE6wXoUpkQWyoL3r4d2IAZR9V9nm5iGXcKxUqIEqOWH"/>
+<div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-md border-2 border-surface-container-lowest">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">location_on</span>
+</div>
+</div>
+</div>
+</section>
+<!-- "Record" Section -->
+<section class="space-y-2.5 pt-2 border-t border-outline-variant/40">
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          From the gas card statement · matched to a fill the driver typed in
+        </p>
+<div class="flex flex-wrap items-center gap-4">
+<div class="inline-flex items-center gap-2">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Fill ID <span class="font-medium text-on-surface">a9777c54</span></span>
+<button class="px-2 py-0.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-sm text-label-sm hover:bg-surface-container-low transition-colors" onclick="copyId(this, 'a9777c54')" type="button">
+              Copy
+            </button>
+</div>
+<div class="inline-flex items-center gap-2">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Card charge ID <span class="font-medium text-on-surface">8812c0</span></span>
+<button class="px-2 py-0.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-sm text-label-sm hover:bg-surface-container-low transition-colors" onclick="copyId(this, '8812c0')" type="button">
+              Copy
+            </button>
+</div>
+</div>
+</section>
+</div>
+<!-- Sticky Footer -->
+<div class="px-6 py-4 border-t border-outline-variant/60 bg-surface-container-lowest flex justify-end">
+<button class="px-5 py-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors" type="button">
+        Close
+      </button>
+</div>
+</aside>
+<script>
+    function copyId(btn, text) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text);
+      }
+      const original = btn.textContent;
+      btn.textContent = 'Copied';
+      setTimeout(() => {
+        btn.textContent = original;
+      }, 1500);
+    }
+  </script>
+</body></html>

@@ -235,3 +235,63 @@ export function factsUnavailable(error: unknown): boolean {
   const msg = error instanceof Error ? error.message : String(error || "");
   return missingFacts({ message: msg });
 }
+
+/** Mon–Sun pay week around a day: week start/end and whether the driver's week is closed. */
+export async function payWeekStatusForDay(
+  orgId: string,
+  driverId: string,
+  day: string,
+): Promise<{ status: "open" | "closed" | "missing"; weekStart: string; weekEnd: string } | null> {
+  const ymd = String(day || "").slice(0, 10);
+  if (!driverId || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return null;
+  const weekStart = periodKeyFor(ymd);
+  if (!weekStart) return null;
+  const end = new Date(`${weekStart}T12:00:00Z`);
+  end.setUTCDate(end.getUTCDate() + 6);
+  const weekEnd = end.toISOString().slice(0, 10);
+  const { data, error } = await fleet()
+    .from("driver_financial_periods")
+    .select("status, metadata, closed_at")
+    .eq("organization_id", orgId)
+    .eq("driver_id", driverId)
+    .eq("period_anchor", weekStart)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return { status: "missing", weekStart, weekEnd };
+  const row = data as { status?: string | null; metadata?: Record<string, unknown> | null; closed_at?: string | null };
+  const frozen = isPeriodFrozen({
+    status: row.status,
+    metadata: row.metadata,
+    closedAt: row.closed_at,
+    settlementStatus: row.status,
+  });
+  return { status: frozen ? "closed" : "open", weekStart, weekEnd };
+}
+
+/** Latest day with a trip before `before` (looks back one year at most). */
+export async function lastDayWithTrips(orgId: string, before: string): Promise<string | null> {
+  const ymd = String(before || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return null;
+  const to = new Date(`${ymd}T12:00:00Z`);
+  to.setUTCDate(to.getUTCDate() - 1);
+  const from = new Date(to);
+  from.setUTCDate(from.getUTCDate() - 365);
+  const filters = buildTripAnalyticsFilter({
+    startDate: from.toISOString().slice(0, 10),
+    endDate: to.toISOString().slice(0, 10),
+  });
+  const { data, error } = await fleet().rpc("trip_fact_page", {
+    p_org: orgId,
+    f: filters,
+    p_limit: 1,
+    p_offset: 0,
+    p_sort: "local_date",
+    p_asc: false,
+  });
+  if (error) {
+    if (missingFacts(error)) return null;
+    throw new Error(error.message || "Trip facts search failed");
+  }
+  const row = ((data || {}) as { rows?: Array<{ local_date?: string | null }> }).rows?.[0];
+  return row?.local_date ? String(row.local_date).slice(0, 10) : null;
+}

@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Delete Fuel Expense</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-variant": "#dae2fd",
+            "surface-tint": "#4d44e3",
+            "inverse-surface": "#283044",
+            "secondary-fixed-dim": "#68dba9",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary-fixed-variant": "#005137",
+            "on-primary": "#ffffff",
+            "tertiary": "#703a00",
+            "on-tertiary-fixed-variant": "#6e3900",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface": "#faf8ff",
+            "primary-container": "#4f46e5",
+            "on-tertiary": "#ffffff",
+            "on-primary-container": "#dad7ff",
+            "secondary-fixed": "#85f8c4",
+            "on-surface-variant": "#464555",
+            "error-container": "#ffdad6",
+            "outline-variant": "#c7c4d8",
+            "primary": "#3525cd",
+            "tertiary-container": "#934e00",
+            "tertiary-fixed": "#ffdcc3",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container-lowest": "#ffffff",
+            "on-background": "#131b2e",
+            "surface-container-highest": "#dae2fd",
+            "surface-container": "#eaedff",
+            "surface-container-low": "#f2f3ff",
+            "secondary": "#006c4a",
+            "error": "#ba1a1a",
+            "on-error-container": "#93000a",
+            "primary-fixed": "#e2dfff",
+            "surface-container-high": "#e2e7ff",
+            "on-surface": "#131b2e",
+            "inverse-primary": "#c3c0ff",
+            "background": "#faf8ff",
+            "on-secondary-container": "#00714e",
+            "on-tertiary-fixed": "#2f1500",
+            "tertiary-fixed-dim": "#ffb77d",
+            "on-error": "#ffffff",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed": "#002114",
+            "outline": "#777587",
+            "on-tertiary-container": "#ffd2b1",
+            "surface-dim": "#d2d9f4",
+            "surface-bright": "#faf8ff",
+            "inverse-on-surface": "#eef0ff",
+            "secondary-container": "#82f5c1"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "margin": "1.5rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-lg": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-lg-mobile": ["Inter"],
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-lg": ["Inter"],
+            "title-lg": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-sm": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-lg": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-md": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .ambient-shadow {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+    .dialog-shadow {
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08), 0 24px 48px rgba(15, 23, 42, 0.16);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface min-h-screen antialiased overflow-hidden">
+<!-- Background App Shell: Screen 5 (Fuel Expense Side Panel) -->
+<div aria-hidden="true" class="w-full min-h-screen flex flex-col">
+<!-- Two-Tier Top Navigation Bar -->
+<header class="w-full docked full-width top shadow-sm dark:shadow-none">
+<!-- Upper White Tier -->
+<div class="bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-6 h-16">
+<!-- Left: Brand Logo & Primary Nav -->
+<div class="flex items-center gap-8">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-on-surface flex items-center justify-center text-surface-container-lowest font-title-lg text-title-lg">
+                R
+              </div>
+<span class="text-title-lg font-title-lg text-on-surface dark:text-inverse-on-surface font-bold tracking-tight">Roam Fleet</span>
+</div>
+<nav class="hidden md:flex items-center gap-6 h-16">
+<a class="font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Dashboard</a>
+<a class="font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Fleet Operations</a>
+<a class="font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Driver Operations</a>
+<a class="font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Money</a>
+<a class="font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Analytics</a>
+<a class="font-label-md text-label-md border-b-2 border-primary-container text-primary-container dark:border-inverse-primary dark:text-inverse-primary pb-1 font-semibold" href="#">Business Finance</a>
+</nav>
+</div>
+<!-- Right: Utility Actions & Avatar -->
+<div class="flex items-center gap-3">
+<button aria-label="Tasks" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]">assignment</span>
+</button>
+<button aria-label="Notifications" class="relative w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-error text-on-error font-label-sm text-[10px] flex items-center justify-center font-semibold">6</span>
+</button>
+<div class="w-9 h-9 rounded-full overflow-hidden border border-outline-variant">
+<img alt="Deeki T user avatar" class="w-full h-full object-cover" data-alt="A professional studio portrait of a Caribbean fleet operations executive in smart-casual business attire, set against a clean, soft-lit neutral studio backdrop. High-key modern light-mode aesthetic with crisp focus, warm natural skin tones, and subtle slate-blue accents matching a minimalist corporate fintech interface." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCLGEnlb09rOn-oret5o--rM97siIYh3KiwGTEx7tW65hpb2VR15__q8hi6OhAmIQI_4--StQcNQ0wPQrz3IE-yU5XEI4H6AVUN66VMEjL8XHR20Ih4my73b9-hSTUjzUwKyt5w9Qcp9vPGUd6w9UEdrNjm5eTIxkclyL4w3rb6HdBF_kQ7mWrlbuRIj7FVyVStdVdEmSRnoHSASf1EOpkDQFf04SHQ2RuCCHNtg_t9"/>
+</div>
+</div>
+</div>
+</div>
+<!-- Lower Dark Navy Utility Strip -->
+<div class="bg-inverse-surface text-inverse-on-surface">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-6 h-12">
+<div class="flex items-center gap-2 bg-on-surface/40 px-3 py-1.5 rounded-lg w-80 border border-outline/30">
+<span class="material-symbols-outlined text-[18px] text-inverse-on-surface/70">search</span>
+<span class="font-body-sm text-body-sm text-inverse-on-surface/70">Search drivers, vehicles, expenses...</span>
+</div>
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-1.5 font-label-sm text-label-sm text-inverse-on-surface/80">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span>JM (JMD)</span>
+</div>
+<div class="flex items-center gap-2 bg-on-surface/40 px-3 py-1 rounded-full border border-outline/30">
+<span class="w-5 h-5 rounded-full bg-primary-container text-on-primary font-label-sm text-[10px] flex items-center justify-center">DE</span>
+<span class="font-label-sm text-label-sm text-inverse-on-surface">Deeki T</span>
+</div>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Workspace Canvas + Side Panel -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-6 py-6 flex gap-6 relative">
+<!-- Left: Fuel Expenses Table -->
+<div class="flex-1 flex flex-col gap-6">
+<div class="flex items-center justify-between">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Fuel Expenses</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Track fleet fuel fill-ups, driver reimbursements, and station receipts.</p>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface" type="button">Export CSV</button>
+<button class="h-10 px-4 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md" type="button">+ Log Fuel Expense</button>
+</div>
+</div>
+<!-- KPI Summary Row -->
+<div class="grid grid-cols-3 gap-6">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-[20px] p-6 ambient-shadow">
+<p class="font-label-sm text-label-sm text-on-surface-variant">This Week Fuel Spend</p>
+<p class="font-headline-sm text-headline-sm text-on-surface tabular-nums mt-2">J$48,920</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-[20px] p-6 ambient-shadow">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Total Volume</p>
+<p class="font-headline-sm text-headline-sm text-on-surface tabular-nums mt-2">230.8 L</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-[20px] p-6 ambient-shadow">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Pending Reimbursements</p>
+<p class="font-headline-sm text-headline-sm text-on-surface tabular-nums mt-2">J$11,450</p>
+</div>
+</div>
+<!-- Expense Table Card -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-[20px] ambient-shadow overflow-hidden">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant">
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant">Driver</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant">Date</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant">Station</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant text-right">Volume</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant text-right">Amount</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/50">
+<tr class="bg-surface-container">
+<td class="py-3.5 px-4 font-label-md text-label-md text-on-surface">Marlon Reid</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface-variant">Sat 5 Dec</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface">Rubis</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface text-right tabular-nums">14.0 L</td>
+<td class="py-3.5 px-4 font-label-lg text-label-lg text-on-surface text-right tabular-nums">J$2,968</td>
+</tr>
+<tr>
+<td class="py-3.5 px-4 font-label-md text-label-md text-on-surface">Devon Campbell</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface-variant">Fri 4 Dec</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface">Texaco</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface text-right tabular-nums">22.5 L</td>
+<td class="py-3.5 px-4 font-label-lg text-label-lg text-on-surface text-right tabular-nums">J$4,770</td>
+</tr>
+<tr>
+<td class="py-3.5 px-4 font-label-md text-label-md text-on-surface">Andre Brown</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface-variant">Thu 3 Dec</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface">TotalEnergies</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface text-right tabular-nums">18.2 L</td>
+<td class="py-3.5 px-4 font-label-lg text-label-lg text-on-surface text-right tabular-nums">J$3,858</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Right: Fuel Expense Side Panel (Screen 5) -->
+<aside class="w-96 bg-surface-container-lowest border border-outline-variant rounded-[20px] p-6 ambient-shadow flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between pb-4 border-b border-outline-variant">
+<span class="font-title-md text-title-md text-on-surface">Fuel Expense Details</span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">close</span>
+</div>
+<div class="py-5 space-y-4">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Driver</p>
+<p class="font-body-lg text-body-lg text-on-surface mt-0.5">Marlon Reid</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Date</p>
+<p class="font-body-lg text-body-lg text-on-surface mt-0.5">Sat 5 Dec</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Linked Fill-up</p>
+<p class="font-body-lg text-body-lg text-on-surface mt-0.5">14.0 L at Rubis</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Amount Owed</p>
+<p class="font-headline-sm text-headline-sm text-on-surface tabular-nums mt-0.5">J$2,968</p>
+</div>
+</div>
+</div>
+<div class="pt-4 border-t border-outline-variant flex justify-between items-center">
+<button class="h-10 px-4 rounded-xl bg-error-container text-error font-label-md text-label-md" type="button">Delete</button>
+<button class="h-10 px-4 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md" type="button">Approve</button>
+</div>
+</aside>
+</main>
+</div>
+<!-- Dark Backdrop Overlay -->
+<div aria-labelledby="delete-dialog-title" aria-modal="true" class="fixed inset-0 bg-on-surface/55 backdrop-blur-[2px] flex items-center justify-center p-6 z-50" role="dialog">
+<!-- Centered 480px White Dialog -->
+<div class="w-full max-w-[480px] bg-surface-container-lowest rounded-[20px] border border-outline-variant dialog-shadow overflow-hidden">
+<!-- Dialog Header & Body -->
+<div class="p-6">
+<!-- Top Row: Icon Tile + Title + Close Button -->
+<div class="flex items-start justify-between gap-4">
+<div class="flex items-center gap-3.5">
+<!-- 40px Soft Red Rounded-Full Icon Tile -->
+<div class="w-10 h-10 rounded-full bg-error-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px] text-error">delete</span>
+</div>
+<!-- Title (22px semibold) -->
+<h2 class="font-headline-sm text-headline-sm text-on-surface" id="delete-dialog-title">
+              Delete this fuel expense?
+            </h2>
+</div>
+<!-- Top Right: Secondary "Close ×" Button -->
+<button class="h-8 px-3 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors shrink-0 flex items-center gap-1" type="button">
+<span>Close</span>
+<span aria-hidden="true">×</span>
+</button>
+</div>
+<!-- Body Text -->
+<p class="font-body-lg text-body-lg text-on-surface-variant mt-4 tabular-nums">
+          Marlon Reid · Sat 5 Dec · J$2,968
+        </p>
+<!-- Soft Red Warning Box -->
+<div class="mt-4 p-4 rounded-xl bg-error-container/60 border border-error/25">
+<p class="font-body-md text-body-md text-on-error-container">
+            This also deletes the linked fill-up (14.0 L at Rubis) and the J$2,968 Marlon is owed for it, so the money stays in line. This can't be undone.
+          </p>
+</div>
+</div>
+<!-- Footer with Hairline Top Border -->
+<div class="px-6 py-4 border-t border-outline-variant/60 bg-surface-container-lowest flex items-center justify-end gap-3">
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors" type="button">
+          Keep it
+        </button>
+<button class="h-10 px-4 rounded-xl bg-error text-on-error font-label-md text-label-md hover:bg-on-error-container transition-colors" type="button">
+          Delete expense and fill-up
+        </button>
+</div>
+</div>
+</div>
+</body></html>
