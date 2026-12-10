@@ -5,7 +5,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Clock, Download, Fuel, MoreHorizontal, RotateCw, Scale, Search, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, Download, Fuel, RotateCw, Scale, Search, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '../../../services/api';
 import { fuelService } from '../../../services/fuelService';
@@ -326,10 +326,7 @@ export function FuelExpensesView({
                     </th>
                   ))}
                   <th className={cx(r.th, 'text-right')}>Amount</th>
-                  <th className={r.th}>Status</th>
-                  <th className={cx(r.th, 'w-14 last:pr-4 sm:last:pr-8')}>
-                    <span className="sr-only">Open</span>
-                  </th>
+                  <th className={cx(r.th, 'pr-4 sm:pr-8')}>Status</th>
                 </tr>
               </thead>
               <tbody className={cx(listQuery.isFetching && 'opacity-70 transition-opacity')}>
@@ -338,29 +335,28 @@ export function FuelExpensesView({
                   const plate = carOf(t.vehicleId)?.plate || t.vehiclePlate;
                   const reason = t.status === 'Rejected' ? txRejectReason(t) : null;
                   return (
-                    <tr key={t.id} className={cx(r.row, 'cursor-pointer hover:bg-[#f2f3ff]/70 dark:hover:bg-[#1f1f2a]')} onClick={() => setOpen(t)}>
+                    <tr
+                      key={t.id}
+                      className={cx(r.row, 'cursor-pointer hover:bg-[#f2f3ff]/70 dark:hover:bg-[#1f1f2a] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#4f46e5]')}
+                      tabIndex={0}
+                      aria-label="Open this fuel expense"
+                      onClick={() => setOpen(t)}
+                      onKeyDown={(ev) => {
+                        if (ev.key === 'Enter' || ev.key === ' ') {
+                          ev.preventDefault();
+                          setOpen(t);
+                        }
+                      }}
+                    >
                       <td className={cx(r.td, 'first:pl-4 sm:first:pl-8 whitespace-nowrap')}>{dayLabel(txDay(t))}</td>
                       <td className={r.td}>{name ? <Person name={name} /> : <span className={r.faint}>—</span>}</td>
                       <td className={r.td}>{plate ? <Plate plate={plate} /> : <span className={r.faint}>—</span>}</td>
                       <td className={r.td}>{t.vendor || <span className={r.faint}>—</span>}</td>
                       <td className={cx(r.td, r.muted)}>{txTypeLabel(t)}</td>
                       <td className={cx(r.td, 'text-right font-semibold whitespace-nowrap')}>{jmd(Math.abs(Number(t.amount) || 0))}</td>
-                      <td className={r.td}>
+                      <td className={cx(r.td, 'pr-4 sm:pr-8')}>
                         <StatusChip status={t.status} />
                         {reason ? <span className={cx('block mt-1', r.small, r.muted)}>{reason}</span> : null}
-                      </td>
-                      <td className={cx(r.td, 'last:pr-4 sm:last:pr-8 text-right')}>
-                        <button
-                          type="button"
-                          className={r.round}
-                          aria-label="Open this fuel expense"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setOpen(t);
-                          }}
-                        >
-                          <MoreHorizontal className="w-4 h-4" />
-                        </button>
                       </td>
                     </tr>
                   );

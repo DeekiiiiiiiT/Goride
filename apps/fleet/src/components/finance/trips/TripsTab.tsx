@@ -13,7 +13,6 @@ import {
   ChevronsUpDown,
   Columns3,
   Download,
-  MoreHorizontal,
   Plus,
   ReceiptText,
   RotateCw,
@@ -621,7 +620,7 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
                     return (
                       <th
                         key={col.key}
-                        className={cx(r.th, 'first:pl-4 sm:first:pl-8', col.align === 'right' && 'text-right')}
+                        className={cx(r.th, 'first:pl-4 sm:first:pl-8 last:pr-4 sm:last:pr-8', col.align === 'right' && 'text-right')}
                         aria-sort={on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
                       >
                         {col.sortKey ? (
@@ -643,9 +642,6 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
                       </th>
                     );
                   })}
-                  <th className={cx(r.th, 'w-14 pr-4 sm:pr-8')}>
-                    <span className="sr-only">Open</span>
-                  </th>
                 </tr>
               </thead>
               <tbody className={cx(rowsQuery.isFetching && 'opacity-70 transition-opacity')}>
@@ -657,13 +653,21 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
                       data-testid="trip-row"
                       className={cx(
                         r.row,
-                        'cursor-pointer hover:bg-[#f2f3ff]/70 dark:hover:bg-[#1f1f2a]',
+                        'cursor-pointer hover:bg-[#f2f3ff]/70 dark:hover:bg-[#1f1f2a] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#4f46e5]',
                         fresh && 'bg-[#e2dfff]/40 dark:bg-[#1e1b4b]/40',
                       )}
+                      tabIndex={0}
+                      aria-label="Open this trip"
                       onClick={() => onOpenTrip(trip)}
+                      onKeyDown={(ev) => {
+                        if (ev.key === 'Enter' || ev.key === ' ') {
+                          ev.preventDefault();
+                          onOpenTrip(trip);
+                        }
+                      }}
                     >
                       {columns.map((col) => (
-                        <td key={col.key} className={cx(r.td, 'first:pl-4 sm:first:pl-8', col.align === 'right' && 'text-right whitespace-nowrap')}>
+                        <td key={col.key} className={cx(r.td, 'first:pl-4 sm:first:pl-8 last:pr-4 sm:last:pr-8', col.align === 'right' && 'text-right whitespace-nowrap')}>
                           {cellFor(col, trip, plateFor)}
                           {fresh && col.key === 'date' ? (
                             <span className="mt-1 inline-block">
@@ -672,19 +676,6 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
                           ) : null}
                         </td>
                       ))}
-                      <td className={cx(r.td, 'pr-4 sm:pr-8 text-right')}>
-                        <button
-                          type="button"
-                          className={r.round}
-                          aria-label={`Open trip ${trip.id}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenTrip(trip);
-                          }}
-                        >
-                          <MoreHorizontal className="w-4 h-4" />
-                        </button>
-                      </td>
                     </tr>
                   );
                 })}
