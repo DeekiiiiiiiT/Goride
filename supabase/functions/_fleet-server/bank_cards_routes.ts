@@ -179,7 +179,9 @@ async function loadBills(orgId: string, from: string, to: string, used: Set<stri
 }
 
 async function loadConfirmedWeeks(orgId: string, used: Set<string>): Promise<ConfirmedWeek[]> {
-  const rows = (await kv.getByPrefixForOrg("fleet_bank_confirm:org:", orgId)) as Row[];
+  // Same read as the Deposits tab (GET /fleet-bank-confirms). A narrower "fleet_bank_confirm:org:" prefix
+  // misses the confirms table and returned nothing, so payouts never matched their weeks.
+  const rows = ((await kv.getByPrefix("fleet_bank_confirm:")) || []) as Row[];
   const seen = new Set<string>();
   const out: ConfirmedWeek[] = [];
   for (const r of rows) {

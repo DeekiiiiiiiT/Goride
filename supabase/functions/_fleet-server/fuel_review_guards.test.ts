@@ -68,3 +68,9 @@ Deno.test("CR-06 approve: a phone fill with no odometer is refused, unless a rea
 Deno.test("CR-06 approve: old-app fills without a captureId are unchanged (no odometer check)", () => {
   assertEquals(approveRefusal(fill({ odometer: 0 })), null);
 });
+
+Deno.test("odometer out of line: refused until a reading is typed (10 Dec, 5179KZ)", () => {
+  const f = fill({ odometer: 20252 }, { captureId: "c1", odometerOutOfLine: true });
+  assertEquals(approveRefusal(f)?.code, "ODOMETER_OUT_OF_LINE");
+  assertEquals(approveRefusal(f, 202521), null);
+});
