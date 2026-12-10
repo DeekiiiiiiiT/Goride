@@ -202,8 +202,16 @@ export function FuelExpenseSidePanel({
             {approvedAt && tx.status === 'Approved' ? ` · approved ${new Date(approvedAt).toLocaleString('en-GB', { timeZone: 'America/Jamaica', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : ''}
           </p>
           <p className={cx(r.small, r.muted, 'flex flex-wrap items-center gap-2')}>
-            Line ID <span className="font-mono text-[12px] break-all">{tx.id}</span>
-            <button type="button" className={cx(r.btn, 'min-h-[44px] sm:min-h-[32px] px-3 text-[13px]')} onClick={() => void copy()}>
+            Line ID{' '}
+            <span className="font-mono text-[13px] text-[#131b2e] dark:text-slate-200" title={tx.id}>
+              {String(tx.id).slice(0, 8)}
+            </span>
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#c7c4d8] bg-white px-2.5 min-h-[44px] sm:min-h-[28px] text-[13px] font-medium text-[#131b2e] hover:bg-[#f2f3ff] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200"
+              onClick={() => void copy()}
+              aria-label="Copy line ID"
+            >
               <Copy className="w-3.5 h-3.5" /> Copy
             </button>
           </p>

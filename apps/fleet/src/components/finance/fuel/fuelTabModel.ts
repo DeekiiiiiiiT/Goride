@@ -44,20 +44,51 @@ export function fillTypeLabel(type: string | undefined | null): string {
   return FILL_TYPES.find((t) => t.value === type)?.label || (type ? String(type) : '—');
 }
 
-export function tankLabel(entry: { entryMode?: string | null; isFullTank?: boolean | null }): string | null {
-  if (entry.entryMode === 'Anchor' || entry.isFullTank === true) return 'Full tank';
-  if (entry.entryMode === 'Floating') return 'Top-up';
+type Meta = Record<string, unknown>;
+const metaOf = (e: { metadata?: unknown }): Meta => ((e && typeof e.metadata === 'object' && e.metadata) || {}) as Meta;
+
+/** Full tank / Top-up. Phone fills keep it in metadata.isFullTank, older ones in entryMode. */
+export function tankLabel(entry: { entryMode?: string | null; isFullTank?: boolean | null; metadata?: unknown }): string | null {
+  const m = metaOf(entry);
+  if (entry.entryMode === 'Anchor' || entry.isFullTank === true || m.isFullTank === true) return 'Full tank';
+  if (entry.entryMode === 'Floating' || m.isFullTank === false) return 'Top-up';
   return null;
 }
 
-/** "Needs a look" when the check says Flagged or the fill carries the flag. */
-export function needsLook(entry: Pick<FuelEntry, 'auditStatus' | 'isFlagged'>): boolean {
-  return entry.auditStatus === 'Flagged' || entry.isFlagged === true;
+/** The check word the server saved: top level first, then metadata (phone fills). */
+export function auditOf(entry: { auditStatus?: string | null; metadata?: unknown }): string | null {
+  const v = entry.auditStatus || metaOf(entry).auditStatus;
+  return v ? String(v) : null;
 }
 
-export function checkChip(entry: Pick<FuelEntry, 'auditStatus' | 'isFlagged'>): { label: string; tone: Tone } | null {
+/** Odometer photo: the old field, or the proof photo phone fills save in metadata. */
+export function odometerPhoto(entry: { odometerImageUrl?: string | null; metadata?: unknown }): string | null {
+  const v = entry.odometerImageUrl || metaOf(entry).odometerProofUrl;
+  return v ? String(v) : null;
+}
+
+/** Pump / receipt photo from the phone, when there is one. */
+export function receiptPhoto(entry: { metadata?: unknown }): string | null {
+  const v = metaOf(entry).receiptUrl;
+  return v ? String(v) : null;
+}
+
+/** km per litre this fill worked out to, and this car's usual, as the server saved them. */
+export function economyOf(entry: { metadata?: unknown }): { actual: number | null; usual: number | null } {
+  const m = metaOf(entry);
+  const a = Number(m.actualKmPerLiter);
+  const u = Number(m.rollingAvgKmPerLiter);
+  return { actual: Number.isFinite(a) && a > 0 ? a : null, usual: Number.isFinite(u) && u > 0 ? u : null };
+}
+
+/** "Needs a look" when the check says Flagged or the fill carries the flag. */
+export function needsLook(entry: Pick<FuelEntry, 'auditStatus' | 'isFlagged' | 'metadata'>): boolean {
+  return auditOf(entry) === 'Flagged' || entry.isFlagged === true;
+}
+
+export function checkChip(entry: Pick<FuelEntry, 'auditStatus' | 'isFlagged' | 'metadata'>): { label: string; tone: Tone } | null {
   if (needsLook(entry)) return { label: 'Needs a look', tone: 'amber' };
-  const hit = CHECKS.find((c) => c.value === entry.auditStatus);
+  const hit = CHECKS.find((c) => c.value === auditOf(entry));
   return hit ? { label: hit.label, tone: hit.tone } : null;
 }
 

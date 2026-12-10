@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Car, ChevronLeft, ChevronRight, Fuel, FileText } from 'lucide-react';
+import { BookOpen, CalendarDays, Car, ChevronDown, ChevronLeft, ChevronRight, Fuel, FileText } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { TripLedgerWithManualAdd } from './TripLedgerWithManualAdd';
 import { mergeTripLedgerColumnConfig } from '@roam/platform-ops-ui';
@@ -12,6 +12,13 @@ import { useBusinessConfig } from '../auth/BusinessConfigContext';
 import { API_ENDPOINTS } from '../../services/apiConfig';
 import { BusinessType } from '../../types/data';
 import { cx, r } from '../reports/reportsUi';
+import { dayLabel } from './ledgerUi';
+
+/** Stitch week button: "Mon 7 Dec – Sun 13 Dec 2026" over "Pay week". */
+function weekButtonLabel(start?: string | null, end?: string | null): string {
+  if (!start || !end) return 'Pick a week';
+  return `${dayLabel(start)} – ${dayLabel(end)} ${String(end).slice(0, 4)}`;
+}
 
 function shiftYmd(ymd: string, days: number): string {
   const d = new Date(`${ymd}T12:00:00Z`);
@@ -166,8 +173,10 @@ function LedgersInner({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <div className="min-w-[240px]">
+          <div className="relative min-w-[300px] sm:min-w-[320px]">
             <PeriodWeekDropdown
+              menuAlign="end"
+              buttonClassName="w-full min-h-[52px] rounded-full !bg-white !border-[#c7c4d8] hover:!bg-[#f2f3ff] [&>*]:invisible dark:!bg-[#16161f] dark:!border-[#2a2a35]"
               selectedStart={period.startDate || undefined}
               selectedEnd={period.endDate || undefined}
               onSelect={(opt) => {
@@ -177,6 +186,14 @@ function LedgersInner({
               }}
               placeholder="Pay week"
             />
+            <div className="pointer-events-none absolute inset-0 flex items-center gap-3 px-5" aria-hidden="true">
+              <CalendarDays className="w-5 h-5 shrink-0 text-[#4f46e5] dark:text-[#a5b4fc]" />
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className={cx('block truncate text-[15px] font-semibold', r.text)}>{weekButtonLabel(period.startDate, period.endDate)}</span>
+                <span className={cx('block text-[13px]', r.muted)}>Pay week</span>
+              </span>
+              <ChevronDown className={cx('w-4 h-4 shrink-0', r.muted)} />
+            </div>
           </div>
           <button
             type="button"

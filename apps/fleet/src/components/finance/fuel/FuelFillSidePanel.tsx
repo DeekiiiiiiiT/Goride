@@ -13,15 +13,18 @@ import { Chip, Plate, cx, jmd, r } from '../../reports/reportsUi';
 import { Lines, Section, dayLabel, initialsOf, type VehicleOption } from '../ledgerUi';
 import {
   checkChip,
+  economyOf,
   enteredBy,
   fillWhen,
   km,
   litres,
   lookReason,
   needsLook,
+  odometerPhoto,
   paidBy,
   phonePlace,
   pricePerL,
+  receiptPhoto,
   tankLabel,
 } from './fuelTabModel';
 
@@ -37,9 +40,17 @@ function CopyRow({ label, value }: { label: string; value?: string | null }) {
   }
   return (
     <p className={cx(r.small, r.muted, 'flex flex-wrap items-center gap-2')}>
-      {label} <span className="font-mono text-[12px] break-all">{value}</span>
-      <button type="button" className={cx(r.btn, 'min-h-[44px] sm:min-h-[32px] px-3 text-[13px]')} onClick={() => void copy()}>
-        <Copy className="w-3.5 h-3.5" /> Copy
+      {label}{' '}
+      <span className="font-mono text-[13px] text-[#131b2e] dark:text-slate-200" title={String(value)}>
+        {String(value).slice(0, 8)}
+      </span>
+      <button
+        type="button"
+        className="inline-flex items-center gap-1 rounded-lg border border-[#c7c4d8] bg-white px-2.5 min-h-[44px] sm:min-h-[28px] text-[13px] font-medium text-[#131b2e] hover:bg-[#f2f3ff] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200"
+        onClick={() => void copy()}
+        aria-label={`Copy ${label}`}
+      >
+        <Copy className="w-3.5 h-3.5" aria-hidden="true" /> Copy
       </button>
     </p>
   );
@@ -58,7 +69,7 @@ export function FuelFillSidePanel({
   car?: VehicleOption;
   onClose: () => void;
 }) {
-  const [photo, setPhoto] = useState(false);
+  const [photo, setPhoto] = useState<null | 'odometer' | 'pump'>(null);
   const [more, setMore] = useState(false);
   const w = fillWhen(entry);
   const paid = paidBy(entry);
@@ -80,9 +91,11 @@ export function FuelFillSidePanel({
   });
   const wk = weekQuery.data;
 
-  const economy = Number(meta.predictedEconomy);
-  const variance = Number(meta.varianceFromBaseline);
-  const varianceBad = Number.isFinite(variance) && Math.abs(variance) >= 15;
+  const econ = economyOf(entry);
+  const econBad = econ.actual != null && econ.usual != null && Math.abs(econ.actual - econ.usual) / econ.usual > 0.3;
+  const sinceFull = Number(meta.distanceSinceAnchor);
+  const odoPhoto = odometerPhoto(entry);
+  const pumpPhoto = receiptPhoto(entry);
 
   const recordRows = [
     { label: 'Pay week anchor', value: entry.anchorPeriodId },
@@ -190,12 +203,13 @@ export function FuelFillSidePanel({
           <Lines
             rows={[
               { label: 'Odometer', value: km(entry.odometer), className: look ? r.amber : undefined },
-              Number.isFinite(economy) && economy > 0
+              Number.isFinite(sinceFull) && sinceFull > 0 ? { label: 'Since last full tank', value: km(sinceFull) } : null,
+              econ.actual != null
                 ? {
-                    label: 'Expected fuel economy',
-                    value: `${economy.toFixed(1)} km / L`,
-                    sub: Number.isFinite(variance) ? `${variance > 0 ? '+' : ''}${variance.toFixed(0)}% from this car's usual` : undefined,
-                    className: varianceBad ? r.amber : undefined,
+                    label: 'Fuel economy',
+                    value: `${econ.actual.toFixed(1)} km / L`,
+                    sub: econ.usual != null ? `Usual for this car: ${econ.usual.toFixed(1)} km / L` : undefined,
+                    className: econBad ? r.amber : undefined,
                   }
                 : null,
             ]}
@@ -203,12 +217,12 @@ export function FuelFillSidePanel({
         </Section>
 
         <Section title="Odometer photo">
-          {entry.odometerImageUrl ? (
+          {odoPhoto ? (
             <div className="space-y-3">
-              <button type="button" className="block w-full overflow-hidden rounded-2xl border border-[#c7c4d8]/60" onClick={() => setPhoto(true)}>
-                <img src={entry.odometerImageUrl} alt="Odometer photo" className="w-full aspect-video object-cover" loading="lazy" />
+              <button type="button" className="block w-full overflow-hidden rounded-2xl border border-[#c7c4d8]/60" onClick={() => setPhoto('odometer')}>
+                <img src={odoPhoto} alt="Odometer photo" className="w-full aspect-video object-cover" loading="lazy" />
               </button>
-              <button type="button" className={r.btn} onClick={() => setPhoto(true)}>
+              <button type="button" className={r.btn} onClick={() => setPhoto('odometer')}>
                 View photo
               </button>
             </div>
@@ -216,6 +230,14 @@ export function FuelFillSidePanel({
             <p className={cx(r.body, r.muted)}>No photo on this fill.</p>
           )}
         </Section>
+
+        {pumpPhoto ? (
+          <Section title="Pump photo">
+            <button type="button" className="block w-full overflow-hidden rounded-2xl border border-[#c7c4d8]/60" onClick={() => setPhoto('pump')}>
+              <img src={pumpPhoto} alt="Pump photo" className="w-full aspect-video object-cover" loading="lazy" />
+            </button>
+          </Section>
+        ) : null}
 
         <Section title="Station">
           <Lines
@@ -246,9 +268,9 @@ export function FuelFillSidePanel({
         </section>
       </div>
 
-      {photo && entry.odometerImageUrl ? (
-        <Dialog title="Odometer photo" subtitle={`${driverName} · ${w.day}${plate ? ` · ${plate}` : ''}`} onClose={() => setPhoto(false)} width={900}>
-          <img src={entry.odometerImageUrl} alt="Odometer photo" className="w-full rounded-xl object-contain max-h-[70vh]" />
+      {photo && (photo === 'pump' ? pumpPhoto : odoPhoto) ? (
+        <Dialog title={photo === 'pump' ? 'Pump photo' : 'Odometer photo'} subtitle={`${driverName} · ${w.day}${plate ? ` · ${plate}` : ''}`} onClose={() => setPhoto(null)} width={900}>
+          <img src={String(photo === 'pump' ? pumpPhoto : odoPhoto)} alt={photo === 'pump' ? 'Pump photo' : 'Odometer photo'} className="w-full rounded-xl object-contain max-h-[70vh]" />
         </Dialog>
       ) : null}
     </SidePanel>

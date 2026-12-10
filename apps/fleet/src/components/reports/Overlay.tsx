@@ -35,7 +35,7 @@ export function Dialog({
   useEffect(() => ref.current?.focus(), []);
   return (
     <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-6">
-      <div className="absolute inset-0 bg-[#131b2e]/40 backdrop-blur-[2px]" onClick={onClose} aria-hidden="true" />
+      <div className="absolute inset-0 bg-[#131b2e]/40 backdrop-blur-[1px]" onClick={onClose} aria-hidden="true" />
       <div
         ref={ref}
         tabIndex={-1}
@@ -87,7 +87,7 @@ export function SidePanel({
   useEscape(onClose);
   return (
     <div className="fixed inset-0 z-[70] flex justify-end">
-      <div className="absolute inset-0 bg-[#131b2e]/40 backdrop-blur-[2px]" onClick={onClose} aria-hidden="true" />
+      <div className="absolute inset-0 bg-[#131b2e]/40 backdrop-blur-[1px]" onClick={onClose} aria-hidden="true" />
       <aside
         role="dialog"
         aria-modal="true"
