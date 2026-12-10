@@ -49,6 +49,10 @@ export type StatementLine = {
   linkLabel: string | null;
   billStatus: string | null;
   ruleId: string | null;
+  /** Words a "Remember this" rule would keep (payee, no reference codes). */
+  ruleWords?: string;
+  /** Money out to the gas card company (JAA). */
+  looksLikeGasTopup?: boolean;
   suggestion: LineSuggestion | null;
   ignoreReason: string | null;
   decidedBy: string | null;
@@ -189,6 +193,8 @@ export const bankCardsService = {
     post<{ success: true; alsoChanged: number }>(`/lines/${encodeURIComponent(id)}/transfer`, { remember, otherAccountId: otherAccountId || null }),
   ignore: (id: string, reason: string, remember = false) =>
     post<{ success: true; alsoChanged: number }>(`/lines/${encodeURIComponent(id)}/ignore`, { reason, remember }),
+  gasTopup: (id: string) =>
+    post<{ success: true; created: boolean; topupId: string }>(`/lines/${encodeURIComponent(id)}/gas-topup`, {}),
   income: (id: string) => post<{ success: true }>(`/lines/${encodeURIComponent(id)}/income`, {}),
   restore: (id: string) => post<{ success: true }>(`/lines/${encodeURIComponent(id)}/restore`, {}),
   acceptSuggested: (ids: string[]) =>

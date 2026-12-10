@@ -386,6 +386,23 @@ export function matchWords(description: string): string {
   );
 }
 
+/** Words a "Remember this" rule keeps: reference codes and account numbers are dropped,
+ *  and so is the note after a SWIFT code, so the next payment to the same payee matches.
+ *  (matchWords stays as is: saved fingerprints use it.) */
+export function ruleWords(description: string): string {
+  const kept = collapse(description)
+    .replace(/\bSW-?\s*[A-Za-z0-9]+\b.*$/i, ' ')
+    .split(' ')
+    .filter((w) => !/\d/.test(w))
+    .join(' ');
+  return matchWords(kept);
+}
+
+/** A bank transfer to the gas card company (JAA). */
+export function isGasCardTopupText(description: string): boolean {
+  return /\bJAMAICA\s+AUTOMOBILE\s+ASSOC|\bJAA\b/i.test(description);
+}
+
 /** Same day + amount + words (+ how many times that exact line already appeared). */
 export function lineFingerprint(line: Pick<ParsedStatementLine, 'postedOn' | 'amount' | 'description'>, repeat = 0): string {
   return `${line.postedOn}|${round2(line.amount).toFixed(2)}|${matchWords(line.description) || collapse(line.description).toUpperCase()}|${repeat}`;
@@ -429,12 +446,17 @@ function titleCase(s: string): string {
     .toLowerCase()
     .replace(/\b([a-z])/g, (c) => c.toUpperCase())
     .replace(/\bLtd\b/g, 'Ltd')
-    .replace(/\bJps\b/g, 'JPS');
+    .replace(/\b(Jps|Jmmb|Ncb|Jn|Bns|Jaa|Sbj)\b/g, (w) => w.toUpperCase());
 }
 
-/** "Digicel top up, Kingston" style words for the screen; the raw line is kept too. */
-export function friendlyDescription(description: string): string {
-  const d = collapse(description);
+/** "Digicel top up, Kingston" style words for the screen; the raw line is kept too.
+ *  amount (optional) turns a bank transfer into "Sent to …" or "Received from …". */
+export function friendlyDescription(description: string, amount?: number): string {
+  // Sagicor puts reference codes first ("ACH2IN-11-27- 2026… ACH Clearing Deposit …").
+  const words = collapse(description).split(' ');
+  let skip = 0;
+  while (skip < words.length - 1 && (words[skip].match(/\d/g) || []).length >= 3) skip++;
+  const d = words.slice(skip).join(' ');
   const u = d.toUpperCase();
   if (isUberPayout(u)) return 'Uber BV payout';
   if (isInDrivePayout(u)) return 'InDrive payout';
@@ -442,9 +464,14 @@ export function friendlyDescription(description: string): string {
   if (/OUTGOING\s+RTGS\s+CHARGE/.test(u)) return 'RTGS transfer charge';
   const transfer = u.match(/(?:FUNDS\s+TRANSFER|OUTGOING\s+RTGS)\s+VIA\s+E-?BANK\s+(.*)$/);
   if (transfer) {
-    const who = transfer[1].replace(/\b[A-Z]*\d[A-Z\d-]*\b/g, ' ').replace(/\bSW\b.*$/, '');
+    // The words after the SWIFT code are the note typed on the transfer ("fuel", "build").
+    const memoMatch = transfer[1].match(/\bSW-?\s*[A-Z0-9]+\s+(.+)$/);
+    const who = transfer[1].replace(/\bSW\b.*$/, '').replace(/\b[A-Z]*\d[A-Z\d-]*\b/g, ' ');
     const name = collapse(who);
-    return name ? `Transfer · ${titleCase(name)}` : 'Transfer';
+    if (!name) return 'Transfer';
+    const verb = amount == null ? 'Transfer ·' : amount < 0 ? 'Sent to' : 'Received from';
+    const memo = memoMatch ? collapse(memoMatch[1]).toLowerCase() : '';
+    return `${verb} ${titleCase(name)}${memo ? ` · ${memo}` : ''}`;
   }
   const ach = u.match(/^ACH\s+CLEARING\s+DEPOSIT\s+(.*)$/);
   if (ach) {

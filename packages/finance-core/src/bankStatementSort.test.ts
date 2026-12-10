@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ruleMatches, sortStatementLines, type SortInput, type SortLine } from './bankStatementSort.ts';
+import { ruleWords } from './bankStatementLines.ts';
 
 const accounts: SortInput['accounts'] = [
   { id: 'bank', kind: 'bank', last4: '4821', nickname: 'Sagicor current account', paidFromAccountId: null },
@@ -104,5 +105,51 @@ describe('sortStatementLines', () => {
   it('rule words must appear as whole words', () => {
     expect(ruleMatches({ matchWords: 'KFC' }, 'KFC NEW KINGSTON')).toBe(true);
     expect(ruleMatches({ matchWords: 'KFC' }, 'KFCX STORE')).toBe(false);
+  });
+});
+
+describe('gas card (JAA) top-ups', () => {
+  const jaa = 'FT2630742FY4\\ SBJ Outgoing RTGS via e-bank The Jamaica Automobile Association 301067259 SW- JNCBJMKX fuel';
+
+  it('links to a saved top-up with the same money within 3 days', () => {
+    const r = sortStatementLines([line('j', 'bank', '2026-11-03', -20000, jaa)], {
+      ...empty,
+      gasTopups: [{ id: 'g1', date: '2026-11-03', amount: 20000 }],
+    });
+    expect(r.get('j')).toMatchObject({ status: 'linked', linkType: 'fuel_topup', linkId: 'g1', decidedByRoam: true });
+  });
+
+  it('one top-up links only one payment', () => {
+    const r = sortStatementLines(
+      [line('a', 'bank', '2026-11-03', -20000, jaa), line('b', 'bank', '2026-11-04', -20000, jaa)],
+      { ...empty, gasTopups: [{ id: 'g1', date: '2026-11-03', amount: 20000 }] },
+    );
+    expect(r.get('a')).toMatchObject({ linkId: 'g1' });
+    expect(r.get('b')).toMatchObject({ status: 'to_review', suggestion: null });
+  });
+
+  it('with no saved top-up it waits in To review and never suggests an expense', () => {
+    const r = sortStatementLines([line('j', 'bank', '2026-11-03', -20000, jaa)], {
+      ...empty,
+      bills: [{ id: 'b1', date: '2026-11-03', amount: 20000, vendorId: null, vendorName: 'JAA', description: 'x', status: 'approved' } as never],
+    });
+    expect(r.get('j')).toMatchObject({ status: 'to_review', suggestion: null });
+  });
+
+  it('Sagicor interest with reference codes first is income', () => {
+    const r = sortStatementLines([line('i', 'bank', '2026-11-30', 535.34, 'AAACT26334V2 9Y6KY3 Interest Gross Int: 713.79 / Tax: 178.45')], empty);
+    expect(r.get('i')).toMatchObject({ status: 'income' });
+  });
+});
+
+describe('rules use the payee, not the reference code', () => {
+  it('a rule saved from one JAA transfer matches the next one', () => {
+    const first = 'FT2630742FY4\\ SBJ Outgoing RTGS via e-bank The Jamaica Automobile Association 301067259 SW- JNCBJMKX fuel';
+    const next = 'FT26321PY3XM\\ SBJ Outgoing RTGS via e-bank The Jamaica Automobile Association 301067259 SW- JNCBJMKX fuel';
+    expect(ruleMatches({ matchWords: ruleWords(first) }, next)).toBe(true);
+    expect(ruleWords(first)).toBe('SBJ OUTGOING RTGS VIA BANK JAMAICA AUTOMOBILE ASSOCIATION');
+  });
+  it('still matches card lines with codes in the middle', () => {
+    expect(ruleMatches({ matchWords: ruleWords('POS DIGICEL TOPUP 4410 KINGSTON') }, 'POS DIGICEL TOPUP 9921 KINGSTON')).toBe(true);
   });
 });

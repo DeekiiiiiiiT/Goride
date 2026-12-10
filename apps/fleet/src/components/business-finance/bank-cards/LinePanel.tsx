@@ -134,6 +134,12 @@ export function LinePanel({
                 onTransfer={() => setAsk('transfer')}
                 onIgnore={() => setAsk('ignore')}
                 onIncome={() => run(() => bankCardsService.income(line.id), 'Marked as business income')}
+                onGasTopup={() =>
+                  run(async () => {
+                    const r = await bankCardsService.gasTopup(line.id);
+                    toast.success(r.created ? 'Saved as a gas card top-up' : 'Linked to your gas card top-up');
+                  }, '')
+                }
               />
             ) : (
               <Settled line={line} busy={busy} canEdit={canEdit} nav={nav} onRestore={() => run(() => bankCardsService.restore(line.id), 'Moved back to To review', false)} />
@@ -186,6 +192,7 @@ function RecordForm({
   onTransfer,
   onIgnore,
   onIncome,
+  onGasTopup,
 }: {
   line: StatementLine;
   accounts: MoneyAccount[];
@@ -195,6 +202,7 @@ function RecordForm({
   onTransfer: () => void;
   onIgnore: () => void;
   onIncome: () => void;
+  onGasTopup: () => void;
 }) {
   const { can } = usePermissions();
   const canRecord = canEdit && can('expenses.create');
@@ -212,6 +220,8 @@ function RecordForm({
   const [note, setNote] = React.useState('');
   const [remember, setRemember] = React.useState(false);
   const [vendorAsk, setVendorAsk] = React.useState(false);
+  // A JAA transfer is a gas card top-up, not an expense: the expense form stays hidden unless asked for.
+  const [showExpense, setShowExpense] = React.useState(!line.looksLikeGasTopup);
 
   React.useEffect(() => {
     if (!category && categories.length) setCategory(categories[0].value);
@@ -274,6 +284,33 @@ function RecordForm({
       remember,
     });
   };
+
+  if (!showExpense) {
+    return (
+      <div className="space-y-5">
+        <p className="flex items-start gap-3 rounded-xl px-4 py-3 bg-[#e2dfff]/50 text-[#191c1e] dark:bg-[#1e1b4b] dark:text-[#f8fafc] text-[14px]">
+          <Info className={`w-[18px] h-[18px] mt-0.5 shrink-0 ${bf.indigo}`} aria-hidden />
+          This is money for your gas card (JAA). It isn't an expense: the fills on the gas card are the spending, so recording it here
+          would count your fuel twice.
+        </p>
+        {canEdit ? (
+          <div className="flex flex-col gap-3">
+            <button type="button" className={bf.btnPrimary} disabled={busy} onClick={onGasTopup}>
+              It's a gas card top-up
+            </button>
+            <p className={`${bf.small} ${bf.muted}`}>
+              Links it to the top-up already saved for this amount. If there isn't one, Roam saves it on your gas card balance.
+            </p>
+            <button type="button" className={bf.btn} disabled={busy} onClick={() => setShowExpense(true)}>
+              It's something else
+            </button>
+          </div>
+        ) : (
+          <p className={`${bf.body} ${bf.muted}`}>You can look at this payment. Someone with edit rights decides what it is.</p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -352,7 +389,7 @@ function RecordForm({
             <textarea id="bc-rec-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} className={`${hub.input} py-3`} />
           </div>
           <Tick id="bc-rec-remember" checked={remember} onChange={setRemember}>
-            Remember this: payments that say "{line.description.replace(/\d+/g, '').trim().slice(0, 40)}" go to{' '}
+            Remember this: payments that say "{(line.ruleWords || line.displayText).slice(0, 60)}" go to{' '}
             <strong>{[catLabel, vendor?.name].filter(Boolean).join(' · ')}</strong>
           </Tick>
           <p className={`${bf.small} ${bf.muted}`}>This saves a paid bill in Expense Hub, with this statement line as the receipt.</p>
@@ -464,6 +501,7 @@ function Settled({
     if (line.linkType === 'expense_doc' && linkId && linkId !== 'pending') return { label: 'Open bill', go: () => nav.openBill(linkId) };
     if (line.linkType === 'fuel_entry') return { label: 'Open fuel fill', go: () => nav.goTo('fuel-logs') };
     if (line.linkType === 'toll_topup') return { label: 'Open toll tags', go: () => nav.goTo('tag-inventory') };
+    if (line.linkType === 'fuel_topup') return { label: 'Open gas card', go: () => nav.goTo('fuel-management') };
     if (line.linkType === 'deposit_week') return { label: 'Open week', go: () => nav.openWeek(linkId.split('|')[0]) };
     return null;
   })();
