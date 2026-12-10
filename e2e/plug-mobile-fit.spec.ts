@@ -7,7 +7,10 @@ async function noSideScroll(page: Page) {
 }
 
 async function tapTargets(page: Page, route: string) {
-  const boxes = await page.locator('button, a, [role="radio"], [role="switch"]').evaluateAll((els) => (
+  const controls = page.locator('button, a, [role="radio"], [role="switch"]');
+  // Wait until the screen has drawn at least one control: measuring mid-render found none (main CI, 10 Dec).
+  await expect(controls.locator('visible=true').first(), route).toBeVisible();
+  const boxes = await controls.evaluateAll((els) => (
     els.flatMap((el) => {
       const style = getComputedStyle(el);
       if (style.display === 'none' || style.visibility === 'hidden') return [];
