@@ -20,13 +20,17 @@ import {
 } from "./rbac_middleware.ts";
 import { OPS_HTTP_PREFIX } from "./ops_http_prefix.ts";
 import { mergeCategoryCatalog } from "./platform_vendor_routes.ts";
+import { logAdminAction } from "./audit_log.ts";
+import type { FleetTopup } from "./fuel_jaa_account.ts";
 import {
   checkBalance,
   fingerprintAll,
   friendlyDescription,
   guessKind,
+  isGasCardTopupText,
   matchWords,
   round2,
+  ruleWords,
   type ParsedStatementLine,
   type StatementLineStatus,
 } from "../../../packages/finance-core/src/bankStatementLines.ts";
@@ -85,6 +89,20 @@ function weekLabel(ymd: string): string {
 
 /* ─────────────────────────────── loaders ─────────────────────────────── */
 
+/** Gas card (JAA) top-ups this fleet saved, not reversed, not linked to a statement line yet. */
+async function loadGasTopups(orgId: string, from: string, to: string, used: Set<string>): Promise<FleetTopup[]> {
+  const all = ((await kv.getByPrefix("fleet_fuel_topup:")) || []) as FleetTopup[];
+  return all.filter(
+    (t) =>
+      t &&
+      String(t.organizationId) === orgId &&
+      !t.reversed &&
+      String(t.date) >= from &&
+      String(t.date) <= to &&
+      !used.has(`fuel_topup:${t.id}`),
+  );
+}
+
 async function loadAccounts(orgId: string): Promise<Row[]> {
   const { data, error } = await fleet()
     .from("fleet_money_accounts")
@@ -102,6 +120,7 @@ function toSortAccount(a: Row): SortAccount {
     kind: a.kind === "card" ? "card" : "bank",
     last4: (a.last4 as string) || null,
     nickname: String(a.nickname || ""),
+    bankName: (a.bank_name as string) || null,
     paidFromAccountId: (a.paid_from_account_id as string) || null,
   };
 }
@@ -224,12 +243,13 @@ async function sortLines(orgId: string, lines: SortableLine[]): Promise<Map<stri
   const to = addDays(days[days.length - 1], 7);
   const used = await loadUsedLinks(orgId);
   const span = (Date.parse(to) - Date.parse(from)) / 86_400_000;
-  const [accounts, rules, bills, confirmedWeeks, pool, others] = await Promise.all([
+  const [accounts, rules, bills, confirmedWeeks, pool, gasTopups, others] = await Promise.all([
     loadAccounts(orgId),
     loadRules(orgId),
     loadBills(orgId, from, to, used),
     loadConfirmedWeeks(orgId, used),
     span <= 120 ? loadPool(orgId, from, to, used) : Promise.resolve({ fuel: [], tolls: [] }),
+    loadGasTopups(orgId, from, to, used),
     fleet()
       .from("fleet_statement_lines")
       .select("id, account_id, posted_on, amount, description, status")
@@ -257,6 +277,7 @@ async function sortLines(orgId: string, lines: SortableLine[]): Promise<Map<stri
     bills,
     fuel: pool.fuel,
     tolls: pool.tolls,
+    gasTopups: gasTopups.map((t) => ({ id: String(t.id), date: String(t.date), amount: Number(t.amount) || 0 })),
     confirmedWeeks,
     otherLines,
   });
@@ -295,7 +316,7 @@ async function setLine(orgId: string, id: string, patch: Row, onlyIf?: { statuse
 }
 
 async function saveRule(orgId: string, c: Context, description: string, rule: Partial<SortRule> & { action: SortRule["action"] }) {
-  const words = matchWords(description);
+  const words = ruleWords(description) || matchWords(description);
   if (!words) return null;
   const { data, error } = await fleet()
     .from("fleet_statement_rules")
@@ -498,6 +519,10 @@ async function linkLabels(orgId: string, rows: Row[]): Promise<Map<string, { lab
     const li = String(r.link_id || "");
     if (lt === "fuel_entry") out.set(id, { label: `Fuel fill${fuel.get(li) ? ` · ${fuel.get(li)}` : ""}` });
     else if (lt === "toll_topup") out.set(id, { label: "Toll top-up" });
+    else if (lt === "fuel_topup") {
+      const t = (await kv.get(`fleet_fuel_topup:${li}`)) as FleetTopup | null;
+      out.set(id, { label: t ? `Gas card top-up · ${weekLabel(String(t.date))}${t.reversed ? " (reversed)" : ""}` : "Gas card top-up" });
+    }
     else if (lt === "deposit_week") {
       const [week, platform] = li.split("|");
       const p = platform === "indrive" ? "InDrive" : platform === "roam" ? "Roam" : "Uber";
@@ -536,6 +561,8 @@ function toClientLine(r: Row, label?: { label: string; billStatus?: string }) {
     linkLabel: label?.label ?? null,
     billStatus: label?.billStatus ?? null,
     ruleId: r.rule_id ?? null,
+    ruleWords: ruleWords(String(r.description || "")) || matchWords(String(r.description || "")),
+    looksLikeGasTopup: Number(r.amount) < 0 && isGasCardTopupText(String(r.description || "")),
     suggestion: r.suggestion ?? null,
     ignoreReason: r.ignore_reason ?? null,
     decidedBy: r.decided_by ?? null,
@@ -813,7 +840,7 @@ export function registerBankCardsRoutes(app: Hono) {
         upload_id: upload.id,
         posted_on: l.postedOn,
         description: l.description,
-        display_text: friendlyDescription(l.description),
+        display_text: friendlyDescription(l.description, l.amount),
         amount: l.amount,
         running_balance: l.runningBalance,
         fingerprint: l.fingerprint,
@@ -971,6 +998,61 @@ export function registerBankCardsRoutes(app: Hono) {
       if (ruleId) alsoChanged = await applyRuleToWaiting(orgId, ruleId);
     }
     return c.json({ success: true, alsoChanged });
+  }));
+
+  /** A transfer to the gas card company: link it to the saved top-up, or save the top-up now.
+   *  Never an expense — the fills on the gas card are the spending. */
+  app.post(`${PREFIX}/lines/:id/gas-topup`, ...edit, lineAction(async (c, orgId, line) => {
+    const amount = round2(Math.abs(Number(line.amount)));
+    if (!(Number(line.amount) < 0)) return bad(c, "Only money going out can be a gas card top-up.");
+    const day = String(line.posted_on);
+    // Claim the line first so two clicks never make two top-ups.
+    const claimed = await setLine(
+      orgId,
+      String(line.id),
+      { link_type: "fuel_topup", link_id: "pending", decided_by: actor(c), decided_at: new Date().toISOString() },
+      { statuses: ["to_review", "suggested"], noLink: true },
+    );
+    if (!claimed) return bad(c, "This payment was already handled.", 409);
+    const release = () =>
+      setLine(orgId, String(line.id), { link_type: null, link_id: null, decided_by: null, decided_at: null });
+    try {
+      const used = await loadUsedLinks(orgId);
+      const saved = (await loadGasTopups(orgId, addDays(day, -3), addDays(day, 3), used))
+        .filter((t) => Math.abs(round2(Number(t.amount)) - amount) < 0.01)
+        .sort((x, y) => Math.abs(Date.parse(x.date) - Date.parse(day)) - Math.abs(Date.parse(y.date) - Date.parse(day)));
+      let topup: FleetTopup | undefined = saved[0];
+      const created = !topup;
+      if (!topup) {
+        const who = c.get("rbacUser") as RbacUser | undefined;
+        topup = {
+          id: crypto.randomUUID(),
+          organizationId: orgId,
+          date: day,
+          amount,
+          method: "Bank transfer",
+          reference: "",
+          note: `Saved from Bank & Cards: ${String(line.display_text || "").slice(0, 200)}`,
+          recordedBy: String(who?.email || who?.userId || ""),
+          recordedAt: new Date().toISOString(),
+          reversed: null,
+        };
+        await kv.set(`fleet_fuel_topup:${topup.id}`, topup);
+        await logAdminAction({
+          actorId: String(who?.userId || ""),
+          actorName: String(who?.email || ""),
+          action: "fleet_fuel_topup_recorded",
+          targetId: orgId,
+          targetEmail: "N/A",
+          details: `Fuel top-up ${amount} on ${day} (Bank transfer, from Bank & Cards).`,
+        }).catch(() => {});
+      }
+      await setLine(orgId, String(line.id), { status: "linked", link_id: topup.id, suggestion: null });
+      return c.json({ success: true, created, topupId: topup.id });
+    } catch (err) {
+      await release();
+      throw err;
+    }
   }));
 
   app.post(`${PREFIX}/lines/:id/income`, ...edit, lineAction(async (c, orgId, line) => {

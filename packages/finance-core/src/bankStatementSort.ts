@@ -8,8 +8,11 @@
  *   - the two sides of a card payment (bank "payment to card" + card "payment received").
  */
 import {
+  friendlyDescription,
   guessKind,
+  isGasCardTopupText,
   matchWords,
+  ruleWords,
   round2,
   type StatementKind,
   type StatementLineStatus,
@@ -28,6 +31,8 @@ export type SortAccount = {
   kind: 'bank' | 'card';
   last4: string | null;
   nickname: string;
+  /** Bank or card company, e.g. Sagicor (bank fees are paid to them). */
+  bankName?: string | null;
   paidFromAccountId: string | null;
 };
 
@@ -52,6 +57,8 @@ export type BillCandidate = {
 };
 export type FuelCandidate = { id: string; date: string; amount: number; plate: string };
 export type TollCandidate = { id: string; date: string; amount: number };
+/** Money put on the prepaid gas card (JAA), saved under Fuel → gas card. */
+export type GasTopupCandidate = { id: string; date: string; amount: number };
 export type ConfirmedWeek = {
   weekStartYmd: string;
   platform: string;
@@ -61,7 +68,7 @@ export type ConfirmedWeek = {
 /** A line already saved on another account, for pairing card payments. */
 export type OtherLine = SortLine & { status: StatementLineStatus };
 
-export type LinkType = 'expense_doc' | 'fuel_entry' | 'toll_topup' | 'deposit_week' | 'transfer_line';
+export type LinkType = 'expense_doc' | 'fuel_entry' | 'toll_topup' | 'fuel_topup' | 'deposit_week' | 'transfer_line';
 
 export type Suggestion =
   | {
@@ -99,6 +106,7 @@ export type SortInput = {
   bills: BillCandidate[];
   fuel: FuelCandidate[];
   tolls: TollCandidate[];
+  gasTopups?: GasTopupCandidate[];
   confirmedWeeks: ConfirmedWeek[];
   otherLines: OtherLine[];
 };
@@ -116,7 +124,9 @@ const sameMoney = (a: number, b: number) => Math.abs(round2(Math.abs(a)) - round
 export function ruleMatches(rule: Pick<SortRule, 'matchWords'>, description: string): boolean {
   const want = matchWords(rule.matchWords);
   if (!want) return false;
-  return ` ${matchWords(description)} `.includes(` ${want} `);
+  return (
+    ` ${matchWords(description)} `.includes(` ${want} `) || ` ${ruleWords(description)} `.includes(` ${want} `)
+  );
 }
 
 function vendorWordsMatch(vendorName: string, description: string): boolean {
@@ -210,7 +220,7 @@ export function sortStatementLines(lines: SortLine[], input: SortInput): Map<str
     }
 
     if (line.amount > 0) {
-      out.set(line.id, plain(kind, /^INTEREST\b/i.test(line.description.trim()) ? 'income' : 'to_review'));
+      out.set(line.id, plain(kind, friendlyDescription(line.description) === 'Interest' ? 'income' : 'to_review'));
       continue;
     }
 
@@ -231,6 +241,20 @@ export function sortStatementLines(lines: SortLine[], input: SortInput): Map<str
     );
     if (toll) {
       out.set(line.id, { ...plain(kind, 'linked'), linkType: 'toll_topup', linkId: toll.id, decidedByRoam: true });
+      continue;
+    }
+
+    // 5b. Gas card (JAA) top-up already saved, same money, within 3 days.
+    if (isGasCardTopupText(line.description)) {
+      const gas = (input.gasTopups || []).find(
+        (g) => sameMoney(g.amount, spend) && daysApart(g.date, line.postedOn) <= 3 && take(`gas:${g.id}`),
+      );
+      if (gas) {
+        out.set(line.id, { ...plain(kind, 'linked'), linkType: 'fuel_topup', linkId: gas.id, decidedByRoam: true });
+        continue;
+      }
+      // Not saved yet: never suggest an expense for it (the fills are the spending).
+      out.set(line.id, plain(kind, 'to_review'));
       continue;
     }
 
@@ -286,7 +310,7 @@ export function sortStatementLines(lines: SortLine[], input: SortInput): Map<str
           ruleId: null,
           category: 'Bank fees',
           vendorId: null,
-          vendorName: account?.nickname ? account.nickname.split(' ')[0] : null,
+          vendorName: account?.bankName || (account?.nickname ? account.nickname.split(' ')[0] : null),
           vehicleIds: [],
         },
       });

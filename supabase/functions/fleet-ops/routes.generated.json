@@ -1,7 +1,7 @@
 {
   "slug": "fleet-ops",
-  "generatedAt": "2026-12-10T14:11:58.717Z",
-  "routeCount": 236,
+  "generatedAt": "2026-12-10T16:02:39.489Z",
+  "routeCount": 237,
   "routes": [
     "DELETE ${ADMIN_CAT}/:id",
     "DELETE ${ADMIN}/:id",
@@ -133,6 +133,7 @@
     "POST ${PREFIX}/documents/:id/reject",
     "POST ${PREFIX}/documents/:id/submit",
     "POST ${PREFIX}/documents/:id/void",
+    "POST ${PREFIX}/lines/:id/gas-topup",
     "POST ${PREFIX}/lines/:id/ignore",
     "POST ${PREFIX}/lines/:id/income",
     "POST ${PREFIX}/lines/:id/link",

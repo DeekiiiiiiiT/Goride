@@ -145,3 +145,28 @@ describe('small readers', () => {
     expect(friendlyDescription('POS PURCHASE DIGICEL TOPUP 4421990 KINGSTON')).toBe('Digicel Topup Kingston');
   });
 });
+
+describe('friendlyDescription with Sagicor reference codes', () => {
+  it('skips the reference codes Sagicor puts first', () => {
+    expect(friendlyDescription('AAACT26334V2 9Y6KY3 Interest Gross Int: 713.79 / Tax: 178.45')).toBe('Interest');
+    expect(friendlyDescription('ACH2IN-11-27- 202647983370 ACH Clearing Deposit JMMB S. Thomas/ ADMIN')).toBe('Deposit · JMMB S. Thomas/ Admin');
+    expect(friendlyDescription('ACH2IN-11-03- 202606633540 ACH Clearing Deposit VISA PAYMENTS LI 075DC')).not.toMatch(/^Ach2in/);
+    expect(friendlyDescription('7ELEVEN KINGSTON')).toBe('7eleven Kingston');
+  });
+  it('says who money went to or came from', () => {
+    const out = 'FT2630742FY4\\ SBJ Outgoing RTGS via e-bank The Jamaica Automobile Association';
+    expect(friendlyDescription(out, -20000)).toBe('Sent to The Jamaica Automobile Association');
+    const inn = 'FT26331LVHJP\\ SBJ Funds Transfer via e-bank PHILLIP BAILEY T/A PREMIER';
+    expect(friendlyDescription(inn, 272000)).toBe('Received from Phillip Bailey T/A Premier');
+    expect(friendlyDescription(out)).toBe('Transfer · The Jamaica Automobile Association');
+  });
+});
+
+describe('friendlyDescription keeps the transfer note', () => {
+  it('adds the words typed after the SWIFT code', () => {
+    expect(friendlyDescription('FT2630742FY4\\ SBJ Outgoing RTGS via e-bank The Jamaica Automobile Association 301067259 SW- JNCBJMKX fuel', -20000))
+      .toBe('Sent to The Jamaica Automobile Association · fuel');
+    expect(friendlyDescription('FT26334L4DBF\\ SBJ Outgoing RTGS via e-bank Clifton Thomas 1001707843 SW-FCIBJMKN build', -544766.02))
+      .toBe('Sent to Clifton Thomas · build');
+  });
+});

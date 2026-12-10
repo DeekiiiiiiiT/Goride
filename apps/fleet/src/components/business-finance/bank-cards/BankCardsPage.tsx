@@ -51,6 +51,24 @@ export function BankCardsPage({
   }, []);
 
   const [period, setPeriod] = React.useState<SimplePeriod>(() => periodFor('this_month'));
+  // If the newest statement ends before the dates shown, open on that statement's month,
+  // so an upload never looks empty. Stops once the user picks dates themself.
+  const userPickedPeriod = React.useRef(false);
+  const pickPeriod = React.useCallback((p: SimplePeriod) => {
+    userPickedPeriod.current = true;
+    setPeriod(p);
+  }, []);
+  const newestStatement = accounts.reduce<string | null>(
+    (best, a) => (a.statementUpTo && (!best || a.statementUpTo > best) ? a.statementUpTo : best),
+    null,
+  );
+  React.useEffect(() => {
+    if (userPickedPeriod.current || !newestStatement || newestStatement >= period.from) return;
+    const [y, m] = newestStatement.slice(0, 10).split('-').map(Number);
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const mm = String(m).padStart(2, '0');
+    setPeriod({ preset: 'custom', from: `${y}-${mm}-01`, to: `${y}-${mm}-${String(last).padStart(2, '0')}` });
+  }, [newestStatement, period.from]);
   const [refreshKey, setRefreshKey] = React.useState(0);
   const [lineId, setLineId] = React.useState<string | null>(null);
   const [billId, setBillId] = React.useState<string | null>(null);
@@ -91,7 +109,7 @@ export function BankCardsPage({
             </div>
           </div>
           <div className="flex flex-wrap items-start gap-3">
-            {tab === 'transactions' && !firstVisit ? <DateFilter value={period} onChange={setPeriod} /> : null}
+            {tab === 'transactions' && !firstVisit ? <DateFilter value={period} onChange={pickPeriod} /> : null}
             <button type="button" className={`${bf.btn} h-11 px-4 rounded-xl`} onClick={refresh}>
               <RefreshCw className={`w-[18px] h-[18px] ${accountsQ.isFetching ? 'animate-spin' : ''}`} aria-hidden />
               <span>Refresh</span>
