@@ -7,7 +7,8 @@ import React from 'react';
 import { Landmark, Plus, RefreshCw, Upload } from 'lucide-react';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { bf } from '../simple/bfUi';
-import { DateFilter, periodFor, type SimplePeriod } from '../simple/DateFilter';
+import { periodFor, type SimplePeriod } from '../simple/DateFilter';
+import { PeriodWeekDropdown } from '../../ui/PeriodWeekDropdown';
 import { hub } from '../simple/hub/hubParts';
 import { ExpenseDetailPanel } from '../simple/hub/ExpenseDetailPanel';
 import { useExpenseHubFlag } from '../../../hooks/useExpenseHub';
@@ -109,7 +110,18 @@ export function BankCardsPage({
             </div>
           </div>
           <div className="flex flex-wrap items-start gap-3">
-            {tab === 'transactions' && !firstVisit ? <DateFilter value={period} onChange={pickPeriod} /> : null}
+            {tab === 'transactions' && !firstVisit ? (
+              // Same week/period picker as the rest of Roam Fleet; Custom range picks a whole month.
+              <PeriodWeekDropdown
+                selectedStart={period.from}
+                selectedEnd={period.to}
+                onSelect={(w) => pickPeriod({ preset: 'custom', from: w.startDate, to: w.endDate })}
+                allowCustomRange
+                menuAlign="end"
+                placeholder="Select week period"
+                buttonClassName="h-11 min-h-11 rounded-xl text-sm"
+              />
+            ) : null}
             <button type="button" className={`${bf.btn} h-11 px-4 rounded-xl`} onClick={refresh}>
               <RefreshCw className={`w-[18px] h-[18px] ${accountsQ.isFetching ? 'animate-spin' : ''}`} aria-hidden />
               <span>Refresh</span>
