@@ -48,7 +48,7 @@ describe('Fleet Balances UI contract', () => {
     expect(page).toMatch(/Expected/);
     expect(page).toMatch(/Received/);
     expect(page).toMatch(/onOpenDriver/);
-    expect(page).toMatch(/Bank Deposits/);
+    expect(page).toMatch(/Bank & Cards/);
     expect(page).not.toMatch(/Log Cash/);
     expect(page).not.toMatch(/Record Payout/);
     expect(page).toMatch(/onNavigate\('driver-settlements'\)/);

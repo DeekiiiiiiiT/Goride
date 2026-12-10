@@ -512,3 +512,5 @@ export type {
 export { computeWeekResult, type WeekResult, type WeekStatementRow } from './weekResult.ts';
 export { buildBusinessFinanceSummary, bankPlatform } from './businessFinanceSummary.ts';
 export type { BusinessFinanceSummary, FinanceTotals } from './businessFinanceSummary.ts';
+export * from './bankStatementLines.ts';
+export * from './bankStatementSort.ts';

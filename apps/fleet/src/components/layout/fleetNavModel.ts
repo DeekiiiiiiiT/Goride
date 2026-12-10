@@ -248,7 +248,7 @@ export function buildFleetNavModel(input: BuildFleetNavModelInput): FleetNavMode
     }),
     leaf(canView('fleet-financials'), {
       id: 'fleet-financials',
-      label: 'Bank Deposits',
+      label: 'Bank & Cards',
     }),
     leaf(canSeeWeekReconciliation, {
       id: 'week-reconciliation',

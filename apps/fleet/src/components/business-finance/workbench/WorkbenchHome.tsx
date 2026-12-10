@@ -93,7 +93,7 @@ export function WorkbenchHome({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
         <span className="font-medium text-slate-600 dark:text-slate-400">Quick links</span>
         {[
-          { page: 'fleet-financials', label: 'Bank Deposits' },
+          { page: 'fleet-financials', label: 'Bank & Cards' },
           { page: 'indrive-wallet', label: 'InDrive Wallet' },
           { page: 'transaction-list', label: 'Ledgers' },
         ].map((d, i) => (

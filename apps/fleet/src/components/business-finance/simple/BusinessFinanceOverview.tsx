@@ -29,6 +29,7 @@ import { DateFilter, periodFor, periodFromRange, type SimplePeriod } from './Dat
 import {
   useApprovalsWaiting,
   useBankWaiting,
+  useCardsToReview,
   useFinanceSummary,
   useFuelMissing,
   useOwedToOwner,
@@ -318,6 +319,7 @@ function NeedsAttention({
   const qc = useQueryClient();
   const hint = { startYmd: period.from, endYmd: period.to };
   const bank = useBankWaiting(period.from, period.to, summary.data);
+  const cards = useCardsToReview(period.from, period.to);
   const fuel = useFuelMissing();
   const tolls = useTollFlags();
   const wallet = useWalletShort(period.from, period.to);
@@ -327,6 +329,7 @@ function NeedsAttention({
 
   const sources = [
     { q: bank, what: 'bank statements', waiting: summary.isLoading },
+    { q: cards, what: 'card and bank payments' },
     { q: fuel, what: 'fuel fills' },
     { q: tolls, what: 'tag tolls' },
     { q: wallet, what: 'InDrive wallets' },
@@ -341,7 +344,18 @@ function NeedsAttention({
       icon: Landmark,
       tone: bf.tone.blue,
       text: `Week of ${dayMonth(week)} is waiting for a bank statement`,
-      button: 'Open Bank Deposits',
+      button: 'Open Bank & Cards',
+      onClick: () => onNavigate?.('fleet-financials'),
+    });
+  }
+  if (cards.data && cards.data.count > 0) {
+    const n = cards.data.count;
+    rows.push({
+      key: 'cards',
+      icon: Landmark,
+      tone: bf.tone.red,
+      text: `${n} card and bank payment${n === 1 ? ' is' : 's are'} not recorded yet (${jmd(cards.data.amount)})`,
+      button: 'Open Bank & Cards',
       onClick: () => onNavigate?.('fleet-financials'),
     });
   }
@@ -587,7 +601,7 @@ export function BusinessFinanceOverview({ onNavigate }: { onNavigate?: Nav }) {
   }, [period.from, period.to]);
 
   const refresh = () => {
-    for (const key of ['bf-summary', 'bf-bank-waiting', 'bf-fuel-missing', 'bf-toll-flags', 'bf-wallet-short', 'bf-approvals-waiting', 'bf-owed-to-owner']) {
+    for (const key of ['bf-summary', 'bf-bank-waiting', 'bf-cards-to-review', 'bf-fuel-missing', 'bf-toll-flags', 'bf-wallet-short', 'bf-approvals-waiting', 'bf-owed-to-owner']) {
       void qc.invalidateQueries({ queryKey: [key] });
     }
   };
