@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Business Finance</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-container": "#5c647a",
+            "surface-container": "#eceef0",
+            "on-tertiary": "#ffffff",
+            "on-error-container": "#93000a",
+            "secondary-container": "#dae2fd",
+            "error-container": "#ffdad6",
+            "surface-container-lowest": "#ffffff",
+            "outline-variant": "#c7c4d8",
+            "primary-container": "#4f46e5",
+            "secondary-fixed-dim": "#bec6e0",
+            "on-secondary-fixed-variant": "#3f465c",
+            "surface": "#f7f9fb",
+            "on-tertiary-container": "#7df1bd",
+            "error": "#ba1a1a",
+            "on-secondary-fixed": "#131b2e",
+            "surface-tint": "#4d44e3",
+            "on-primary": "#ffffff",
+            "on-error": "#ffffff",
+            "surface-dim": "#d8dadc",
+            "tertiary": "#005338",
+            "on-primary-container": "#dad7ff",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container-highest": "#e0e3e5",
+            "on-surface-variant": "#464555",
+            "secondary": "#565e74",
+            "tertiary-fixed": "#85f8c4",
+            "surface-container-high": "#e6e8ea",
+            "on-background": "#191c1e",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-variant": "#e0e3e5",
+            "inverse-surface": "#2d3133",
+            "on-surface": "#191c1e",
+            "surface-container-low": "#f2f4f6",
+            "background": "#f7f9fb",
+            "primary-fixed": "#e2dfff",
+            "secondary-fixed": "#dae2fd",
+            "on-secondary": "#ffffff",
+            "primary": "#3525cd",
+            "on-primary-fixed": "#0f0069",
+            "inverse-primary": "#c3c0ff",
+            "on-tertiary-fixed-variant": "#005137",
+            "tertiary-fixed-dim": "#68dba9",
+            "on-tertiary-fixed": "#002114",
+            "inverse-on-surface": "#eff1f3",
+            "outline": "#777587",
+            "surface-bright": "#f7f9fb",
+            "tertiary-container": "#006e4c"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "margin": "2rem",
+            "space-xl": "2rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "kpi-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "headline-sm": ["Inter"],
+            "label-plate": ["Inter"],
+            "kpi-lg-mobile": ["Inter"],
+            "body-sm": ["Inter"]
+          },
+          "fontSize": {
+            "kpi-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-plate": ["13px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "kpi-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .card-shadow {
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    .modal-shadow {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), 0 24px 48px rgba(15, 23, 42, 0.16);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col">
+<!-- Top Navigation Bar (Shared Component: TopNavBar) -->
+<header class="w-full bg-surface-container-lowest shadow-sm sticky top-0 z-30">
+<div class="w-full px-8 max-w-7xl mx-auto flex items-center justify-between h-16">
+<!-- Left: Brand Logo + Navigation Links -->
+<div class="flex items-center gap-8">
+<a class="flex items-center gap-2.5 shrink-0" href="#">
+<div class="w-8 h-8 rounded-lg bg-on-background text-surface-container-lowest flex items-center justify-center font-label-plate text-label-plate tracking-tight">
+            RF
+          </div>
+<span class="text-headline-sm font-headline-sm text-on-surface font-bold tracking-tight">Roam Fleet</span>
+</a>
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Dashboard</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Fleet Operations</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Driver Operations</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Money</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Analytics</a>
+<a class="text-label-md font-label-md border-b-2 border-primary text-primary pb-1 px-2 py-1.5 transition-colors duration-150" href="#">Business Finance</a>
+</nav>
+</div>
+<!-- Right: Trailing Icon Actions + Profile Avatar -->
+<div class="flex items-center gap-3">
+<button aria-label="Tasks" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">assignment</span>
+</button>
+<button aria-label="Notifications" class="relative w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-error text-on-error text-[10px] font-bold flex items-center justify-center leading-none">6</span>
+</button>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-outline-variant ml-1">
+<img alt="Deeki T user avatar" class="w-full h-full object-cover" data-alt="A clean, minimalist corporate headshot portrait of a fleet operations manager named Deeki T in a bright modern office, wearing smart casual attire, soft natural lighting, neutral light gray background matching a modern fintech web application." src="https://lh3.googleusercontent.com/aida-public/AB6AXuChuj8f7iBprNjyFAX9TZ3f58OwS31NyUYPBe0mGHs9ieuc9pmrZrQrJdx0J6pUj3lU1f7hvFu6iOHFh_BQ3lRL24ft6CIvG_d7gJfpYXN_y8WLagsk0FEVdpJFvBg_gZ3KWJ4New3-wGFfvvRK1sukvRRcMTMRm_fXfVQFWdkn_KvsTDZN7prls1CQ_nyJ3U2kTqaFh_rq_PyzKDFFYsmoN7IxqWpS2Z8H-46gPYI"/>
+</div>
+</div>
+</div>
+<!-- Dark Navy Utility Strip -->
+<div class="w-full bg-on-secondary-fixed text-inverse-on-surface">
+<div class="w-full px-8 max-w-7xl mx-auto h-10 flex items-center justify-between">
+<div class="flex items-center gap-2 text-body-sm font-body-sm text-secondary-fixed-dim">
+<span class="material-symbols-outlined text-[16px]">search</span>
+<span>Switch vehicle or search hub...</span>
+</div>
+<div class="text-body-sm font-body-sm text-secondary-fixed-dim">
+          11:22:23 AM EST · America/Jamaica · JM (JMD) · DE · <span class="text-inverse-on-surface font-medium">Deeki T</span>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Workspace (Dimmed Background Content) -->
+<div class="relative flex-1 w-full">
+<main class="w-full max-w-[1200px] mx-auto px-8 py-8 space-y-8">
+<!-- Page Header -->
+<div class="flex items-center justify-between">
+<div>
+<h1 class="text-headline-lg font-headline-lg text-on-background">Business Finance Overview — Last Week</h1>
+<p class="text-body-md font-body-md text-on-surface-variant mt-1">Mon 30 Nov – Sun 6 Dec · All active fleet vehicles</p>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-12 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-label-lg font-label-lg text-on-surface" type="button">
+            Export CSV
+          </button>
+<button class="h-12 px-5 rounded-xl bg-primary-container text-on-primary text-label-lg font-label-lg" type="button">
+            Record Expense
+          </button>
+</div>
+</div>
+<!-- 4 Big Number KPI Cards -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-shadow">
+<div class="text-label-md font-label-md text-on-surface-variant">Gross Fleet Revenue</div>
+<div class="text-kpi-lg font-kpi-lg text-on-background mt-2 tabular-nums">J$482,400</div>
+<div class="text-body-sm font-body-sm text-tertiary mt-2 flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">trending_up</span>
+<span>+8.4% vs prior week</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-shadow">
+<div class="text-label-md font-label-md text-on-surface-variant">Total Operating Spend</div>
+<div class="text-kpi-lg font-kpi-lg text-on-background mt-2 tabular-nums">J$164,850</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant mt-2">Fuel, maintenance &amp; tolls</div>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-shadow">
+<div class="text-label-md font-label-md text-on-surface-variant">Net Fleet Profit</div>
+<div class="text-kpi-lg font-kpi-lg text-on-background mt-2 tabular-nums">J$317,550</div>
+<div class="text-body-sm font-body-sm text-tertiary mt-2">65.8% operating margin</div>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-shadow">
+<div class="text-label-md font-label-md text-on-surface-variant">Pending Reimbursements</div>
+<div class="text-kpi-lg font-kpi-lg text-primary mt-2 tabular-nums">J$4,500</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant mt-2">2 out-of-pocket fuel fills</div>
+</div>
+</section>
+<!-- Two-Column Bento: Where the money went & Needs your attention -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<!-- Where the money went -->
+<div class="lg:col-span-7 bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-shadow space-y-5">
+<div class="flex items-center justify-between">
+<h2 class="text-headline-md font-headline-md text-on-background">Where the money went</h2>
+<span class="text-label-md font-label-md text-on-surface-variant">J$164,850 total</span>
+</div>
+<div class="divide-y divide-outline-variant/50">
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">local_gas_station</span>
+</div>
+<div>
+<div class="text-label-lg font-label-lg text-on-surface">Fuel &amp; Energy</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant">18 fills across 6 vehicles</div>
+</div>
+</div>
+<div class="text-label-lg font-label-lg text-on-surface tabular-nums">J$94,200.00</div>
+</div>
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-secondary-container flex items-center justify-center text-on-secondary-fixed-variant">
+<span class="material-symbols-outlined text-[20px]">build</span>
+</div>
+<div>
+<div class="text-label-lg font-label-lg text-on-surface">Scheduled Maintenance</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant">Brake pads &amp; oil service</div>
+</div>
+</div>
+<div class="text-label-lg font-label-lg text-on-surface tabular-nums">J$48,500.00</div>
+</div>
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">toll</span>
+</div>
+<div>
+<div class="text-label-lg font-label-lg text-on-surface">Highway Tolls &amp; Permits</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant">T-Tag auto-replenishment</div>
+</div>
+</div>
+<div class="text-label-lg font-label-lg text-on-surface tabular-nums">J$22,150.00</div>
+</div>
+</div>
+</div>
+<!-- Needs your attention -->
+<div class="lg:col-span-5 bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-shadow space-y-5">
+<div class="flex items-center justify-between">
+<h2 class="text-headline-md font-headline-md text-on-background">Needs your attention</h2>
+<span class="px-3 py-1 rounded-full bg-error-container text-on-error-container text-label-md font-label-md">2 items</span>
+</div>
+<div class="space-y-4">
+<div class="p-4 rounded-xl border border-outline-variant/60 bg-surface-container-low flex items-center justify-between">
+<div>
+<div class="text-label-lg font-label-lg text-on-surface">Out-of-pocket fuel repayment</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">2 fills · J$4,500.00 owed to you</div>
+</div>
+<span class="text-label-md font-label-md text-primary">Review</span>
+</div>
+<div class="p-4 rounded-xl border border-outline-variant/60 bg-surface-container-low flex items-center justify-between">
+<div>
+<div class="text-label-lg font-label-lg text-on-surface">Unverified receipt</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">Vehicle JM-4029 · J$12,400.00</div>
+</div>
+<span class="text-label-md font-label-md text-primary">Inspect</span>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Dimmed Backdrop Overlay -->
+<div class="fixed inset-0 bg-on-background/40 backdrop-blur-[2px] z-40 flex items-center justify-center p-4" id="modal-backdrop">
+<!-- Centered 560px White In-App Dialog Card -->
+<div aria-labelledby="modal-title" aria-modal="true" class="w-full max-w-[560px] bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 modal-shadow" id="repay-modal" role="dialog">
+<!-- Top Row: 40px Green-tinted Icon Circle + Close Button -->
+<div class="flex items-center justify-between mb-5">
+<div class="w-10 h-10 rounded-full bg-tertiary-fixed/40 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+</div>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" id="close-modal-btn" type="button">
+<span>Close</span>
+<span class="text-headline-sm leading-none">×</span>
+</button>
+</div>
+<!-- Title & Body Text -->
+<div class="space-y-2 mb-6">
+<h2 class="text-[22px] leading-[28px] font-semibold tracking-[-0.01em] text-on-background" id="modal-title">
+            Mark fuel money as repaid
+          </h2>
+<p class="text-body-md font-body-md text-on-surface-variant">
+            You paid for these fills yourself. Mark them repaid once the company has paid you back.
+          </p>
+</div>
+<!-- Checklist of Fuel Fills -->
+<div class="divide-y divide-outline-variant/60 border-t border-b border-outline-variant/60 mb-5">
+<label class="py-4 flex items-center justify-between gap-4 cursor-pointer hover:bg-surface-container-low/60 px-2 -mx-2 rounded-lg transition-colors duration-150">
+<div class="flex items-center gap-3.5">
+<input checked="" class="fuel-checkbox w-5 h-5 rounded-[6px] border-outline text-primary-container focus:ring-primary-container focus:ring-offset-0 cursor-pointer" data-amount="2000" type="checkbox"/>
+<span class="text-body-md font-body-md text-on-surface">Tue 1 Dec · Half Way Tree service station</span>
+</div>
+<span class="text-label-lg font-label-lg text-on-background tabular-nums shrink-0">J$2,000.00</span>
+</label>
+<label class="py-4 flex items-center justify-between gap-4 cursor-pointer hover:bg-surface-container-low/60 px-2 -mx-2 rounded-lg transition-colors duration-150">
+<div class="flex items-center gap-3.5">
+<input checked="" class="fuel-checkbox w-5 h-5 rounded-[6px] border-outline text-primary-container focus:ring-primary-container focus:ring-offset-0 cursor-pointer" data-amount="2500" type="checkbox"/>
+<span class="text-body-md font-body-md text-on-surface">Fri 4 Dec · Portmore service station</span>
+</div>
+<span class="text-label-lg font-label-lg text-on-background tabular-nums shrink-0">J$2,500.00</span>
+</label>
+</div>
+<!-- Total Line -->
+<div class="flex items-center justify-between mb-6">
+<span class="text-label-lg font-label-lg font-semibold text-on-background">Repaid to you:</span>
+<span class="text-headline-md font-headline-md font-semibold text-on-background tabular-nums" id="total-repaid">J$4,500.00</span>
+</div>
+<!-- Bottom Right Action Buttons -->
+<div class="flex items-center justify-end gap-3">
+<button class="h-12 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-label-lg font-label-lg text-on-background hover:bg-surface-container-low transition-colors duration-150" id="cancel-modal-btn" type="button">
+            Cancel
+          </button>
+<button class="h-12 px-6 rounded-xl bg-primary-container text-on-primary text-label-lg font-label-lg hover:bg-primary transition-colors duration-150" id="confirm-repay-btn" type="button">
+            Mark repaid
+          </button>
+</div>
+</div>
+</div>
+</div>
+<script>
+    (function () {
+      const checkboxes = document.querySelectorAll('.fuel-checkbox');
+      const totalEl = document.getElementById('total-repaid');
+      const confirmBtn = document.getElementById('confirm-repay-btn');
+
+      function updateTotal() {
+        let sum = 0;
+        checkboxes.forEach((cb) => {
+          if (cb.checked) {
+            sum += Number(cb.dataset.amount || 0);
+          }
+        });
+        totalEl.textContent = 'J$' + sum.toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+        confirmBtn.disabled = sum === 0;
+        confirmBtn.classList.toggle('opacity-50', sum === 0);
+        confirmBtn.classList.toggle('cursor-not-allowed', sum === 0);
+      }
+
+      checkboxes.forEach((cb) => cb.addEventListener('change', updateTotal));
+    })();
+  </script>
+</body></html>

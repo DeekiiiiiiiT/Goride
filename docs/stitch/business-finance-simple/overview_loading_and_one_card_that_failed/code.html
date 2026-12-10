@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Business Finance — Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-surface": "#2d3133",
+            "on-error-container": "#93000a",
+            "background": "#f7f9fb",
+            "secondary-container": "#dae2fd",
+            "on-tertiary-fixed": "#002114",
+            "on-tertiary-container": "#7df1bd",
+            "secondary-fixed-dim": "#bec6e0",
+            "on-surface": "#191c1e",
+            "error": "#ba1a1a",
+            "surface": "#f7f9fb",
+            "on-primary-fixed": "#0f0069",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-fixed-variant": "#005137",
+            "on-error": "#ffffff",
+            "surface-dim": "#d8dadc",
+            "on-secondary": "#ffffff",
+            "surface-variant": "#e0e3e5",
+            "outline-variant": "#c7c4d8",
+            "tertiary": "#005338",
+            "on-secondary-fixed-variant": "#3f465c",
+            "tertiary-container": "#006e4c",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-surface-variant": "#464555",
+            "secondary-fixed": "#dae2fd",
+            "primary-fixed": "#e2dfff",
+            "inverse-primary": "#c3c0ff",
+            "error-container": "#ffdad6",
+            "surface-container": "#eceef0",
+            "outline": "#777587",
+            "tertiary-fixed-dim": "#68dba9",
+            "surface-tint": "#4d44e3",
+            "tertiary-fixed": "#85f8c4",
+            "surface-container-high": "#e6e8ea",
+            "on-tertiary": "#ffffff",
+            "surface-bright": "#f7f9fb",
+            "surface-container-highest": "#e0e3e5",
+            "on-background": "#191c1e",
+            "primary-container": "#4f46e5",
+            "inverse-on-surface": "#eff1f3",
+            "surface-container-low": "#f2f4f6",
+            "on-primary-container": "#dad7ff",
+            "primary": "#3525cd",
+            "on-primary": "#ffffff",
+            "on-secondary-container": "#5c647a",
+            "secondary": "#565e74",
+            "on-secondary-fixed": "#131b2e",
+            "on-primary-fixed-variant": "#3323cc"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "2rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "kpi-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-sm": ["Inter"],
+            "label-plate": ["Inter"],
+            "kpi-lg-mobile": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "kpi-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-plate": ["13px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "kpi-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .ambient-card {
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen antialiased">
+<!-- Top Navigation Bar -->
+<header class="w-full sticky top-0 z-30">
+<div class="bg-surface-container-lowest shadow-sm">
+<div class="w-full px-8 max-w-7xl mx-auto flex items-center justify-between h-16">
+<div class="flex items-center gap-8">
+<a class="flex items-center gap-2.5 shrink-0" href="#">
+<span class="w-8 h-8 rounded-lg bg-primary-container text-on-primary flex items-center justify-center text-label-md font-label-md tracking-tight">RF</span>
+<span class="text-headline-sm font-headline-sm text-on-surface font-bold tracking-tight">Roam Fleet</span>
+</a>
+<nav aria-label="Primary Navigation" class="hidden md:flex items-center gap-6">
+<a class="text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Dashboard</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Fleet Operations</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Driver Operations</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Money</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Analytics</a>
+<a aria-current="page" class="text-label-md font-label-md border-b-2 border-primary text-primary pb-1 pt-1.5 px-1 transition-colors duration-150" href="#">Business Finance</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<button aria-label="Assignments" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">assignment</span>
+</button>
+<button aria-label="Notifications" class="relative w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-error text-on-error text-[10px] font-semibold flex items-center justify-center leading-none">6</span>
+</button>
+<div class="pl-1">
+<img alt="Deeki T user avatar" class="w-8 h-8 rounded-full object-cover border border-outline-variant" data-alt="Clean, minimalist corporate portrait of a fleet operations manager named Deeki T, wearing smart-casual business attire against a soft neutral light grey studio background, natural even lighting, high-key modern light-mode aesthetic with subtle indigo and slate tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAyEXwD546Y3IMd1f3WIJ4SPljDTqCRGIsEdpuPJbLYWaLxN_6GxvPnN-Py_M0YQ5FBLTxEMlu8qIEdiG6o0bNAih6689OLomRi5itpaqvXVhG0cVCi2xQcznj8Z8onFLK2ZSKYWePnRZrXAIrh7lAgsNMzWuvt-i8kCQk39T5NLOUJ7xMmqiHNS2RoUAerhnt0R1lfXy21TENdBBZvDftJybPOlV4ryanxMydEI6o"/>
+</div>
+</div>
+</div>
+</div>
+<!-- Dark Navy Utility Strip -->
+<div class="bg-inverse-surface text-inverse-on-surface">
+<div class="w-full px-8 max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4 py-2.5">
+<div class="relative w-full sm:w-72">
+<span class="material-symbols-outlined text-[18px] text-secondary-fixed-dim absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input aria-label="Switch vehicle or search hub" class="w-full h-9 pl-9 pr-3 rounded-lg bg-on-secondary-fixed text-inverse-on-surface placeholder-secondary-fixed-dim border border-outline text-body-sm font-body-sm focus:outline-none focus:border-inverse-primary" placeholder="Switch vehicle or search hub…" type="text"/>
+</div>
+<div class="flex flex-wrap items-center gap-4 text-label-md font-label-md text-secondary-fixed-dim">
+<span>11:22:23 AM EST</span>
+<span class="text-outline">•</span>
+<span>America/Jamaica</span>
+<span class="text-outline">•</span>
+<span>JM (JMD)</span>
+<span class="text-outline">•</span>
+<span class="text-inverse-on-surface">DE · Deeki T</span>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="w-full max-w-7xl mx-auto px-8 py-8 space-y-8">
+<!-- Page Header -->
+<section class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+<div class="flex items-start gap-4">
+<div class="w-11 h-11 rounded-xl bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">account_balance</span>
+</div>
+<div>
+<h1 class="text-headline-lg font-headline-lg text-on-surface">Business Finance</h1>
+<p class="text-body-md font-body-md text-on-surface-variant mt-1">How your business did for the dates you picked.</p>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-3">
+<div class="flex flex-col items-start sm:items-end">
+<div class="inline-flex items-center p-1 rounded-xl bg-surface-container-lowest border border-outline-variant">
+<button class="px-3.5 py-2 rounded-lg text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-colors" type="button">Today</button>
+<button class="px-3.5 py-2 rounded-lg text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-colors" type="button">This week</button>
+<button class="px-3.5 py-2 rounded-lg text-label-md font-label-md bg-primary-container text-on-primary transition-colors" type="button">This month</button>
+<button class="px-3.5 py-2 rounded-lg text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-colors" type="button">Custom</button>
+</div>
+<span class="text-body-sm font-body-sm text-on-surface-variant mt-1.5">Tue 1 Dec – Thu 31 Dec 2026</span>
+</div>
+<button class="h-12 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-label-lg font-label-lg hover:bg-surface-container-low transition-colors inline-flex items-center gap-2 self-start" type="button">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+<span>Refresh</span>
+</button>
+</div>
+</section>
+<!-- Row of Four Number Cards -->
+<section aria-label="Financial summary cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+<!-- Money in (Green top edge, loading) -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant border-t-4 border-t-tertiary p-6 ambient-card flex flex-col justify-between min-h-[176px]">
+<div class="flex items-center justify-between">
+<span class="text-label-lg font-label-lg text-on-surface-variant">Money in</span>
+<span class="w-8 h-8 rounded-lg bg-tertiary-fixed text-tertiary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">arrow_downward</span>
+</span>
+</div>
+<div aria-busy="true" aria-label="Loading Money in" class="mt-5 space-y-3">
+<div class="h-9 w-36 rounded-lg bg-surface-container-high animate-pulse"></div>
+<div class="h-4 w-44 rounded bg-surface-container animate-pulse"></div>
+</div>
+</article>
+<!-- Money out (Red top edge, loading) -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant border-t-4 border-t-error p-6 ambient-card flex flex-col justify-between min-h-[176px]">
+<div class="flex items-center justify-between">
+<span class="text-label-lg font-label-lg text-on-surface-variant">Money out</span>
+<span class="w-8 h-8 rounded-lg bg-error-container text-error flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">arrow_upward</span>
+</span>
+</div>
+<div aria-busy="true" aria-label="Loading Money out" class="mt-5 space-y-3">
+<div class="h-9 w-32 rounded-lg bg-surface-container-high animate-pulse"></div>
+<div class="h-4 w-40 rounded bg-surface-container animate-pulse"></div>
+</div>
+</article>
+<!-- Profit (Indigo top edge, loading) -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant border-t-4 border-t-primary p-6 ambient-card flex flex-col justify-between min-h-[176px]">
+<div class="flex items-center justify-between">
+<span class="text-label-lg font-label-lg text-on-surface-variant">Profit</span>
+</div>
+<div aria-busy="true" aria-label="Loading Profit" class="mt-5 space-y-3">
+<div class="flex items-center gap-2.5">
+<div class="h-9 w-32 rounded-lg bg-surface-container-high animate-pulse"></div>
+<div class="h-6 w-16 rounded-full bg-surface-container animate-pulse"></div>
+</div>
+<div class="h-4 w-44 rounded bg-surface-container animate-pulse"></div>
+</div>
+</article>
+<!-- Cash still with drivers (Blue top edge, failed to load) -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant border-t-4 border-t-surface-tint p-6 ambient-card flex flex-col justify-between min-h-[176px]">
+<div class="flex items-center justify-between">
+<span class="text-label-lg font-label-lg text-on-surface-variant">Cash still with drivers</span>
+</div>
+<div class="mt-4 space-y-3">
+<div class="flex items-center gap-2 text-error">
+<span class="material-symbols-outlined text-[18px]">error</span>
+<span class="text-body-sm font-body-sm text-on-surface">Couldn't load driver cash.</span>
+</div>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-label-md font-label-md hover:bg-surface-container-low transition-colors" type="button">
+            Try again
+          </button>
+</div>
+</article>
+</section>
+<!-- Two Cards Side by Side Below -->
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+<!-- Left: Where the money went -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 ambient-card">
+<div class="flex items-center justify-between mb-5">
+<h2 class="text-headline-md font-headline-md text-on-surface">Where the money went</h2>
+</div>
+<div aria-busy="true" aria-label="Loading expense breakdown" class="divide-y divide-outline-variant">
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high animate-pulse"></div>
+<div class="space-y-1.5">
+<div class="h-4 w-32 rounded bg-surface-container-high animate-pulse"></div>
+<div class="h-3 w-20 rounded bg-surface-container animate-pulse"></div>
+</div>
+</div>
+<div class="h-4 w-20 rounded bg-surface-container-high animate-pulse"></div>
+</div>
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high animate-pulse"></div>
+<div class="space-y-1.5">
+<div class="h-4 w-36 rounded bg-surface-container-high animate-pulse"></div>
+<div class="h-3 w-24 rounded bg-surface-container animate-pulse"></div>
+</div>
+</div>
+<div class="h-4 w-20 rounded bg-surface-container-high animate-pulse"></div>
+</div>
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high animate-pulse"></div>
+<div class="space-y-1.5">
+<div class="h-4 w-28 rounded bg-surface-container-high animate-pulse"></div>
+<div class="h-3 w-16 rounded bg-surface-container animate-pulse"></div>
+</div>
+</div>
+<div class="h-4 w-20 rounded bg-surface-container-high animate-pulse"></div>
+</div>
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high animate-pulse"></div>
+<div class="space-y-1.5">
+<div class="h-4 w-40 rounded bg-surface-container-high animate-pulse"></div>
+<div class="h-3 w-24 rounded bg-surface-container animate-pulse"></div>
+</div>
+</div>
+<div class="h-4 w-20 rounded bg-surface-container-high animate-pulse"></div>
+</div>
+</div>
+</article>
+<!-- Right: Needs your attention -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 ambient-card">
+<div class="flex items-center justify-between mb-5">
+<h2 class="text-headline-md font-headline-md text-on-surface">Needs your attention</h2>
+</div>
+<div aria-busy="true" aria-label="Loading items needing attention" class="divide-y divide-outline-variant">
+<div class="py-4 flex items-center justify-between gap-4">
+<div class="space-y-1.5">
+<div class="h-4 w-44 rounded bg-surface-container-high animate-pulse"></div>
+<div class="h-3 w-28 rounded bg-surface-container animate-pulse"></div>
+</div>
+<div class="h-7 w-20 rounded-full bg-surface-container animate-pulse"></div>
+</div>
+<div class="py-4 flex items-center justify-between gap-4">
+<div class="space-y-1.5">
+<div class="h-4 w-52 rounded bg-surface-container-high animate-pulse"></div>
+<div class="h-3 w-32 rounded bg-surface-container animate-pulse"></div>
+</div>
+<div class="h-7 w-20 rounded-full bg-surface-container animate-pulse"></div>
+</div>
+<div class="py-4 flex items-center justify-between gap-4">
+<div class="space-y-1.5">
+<div class="h-4 w-40 rounded bg-surface-container-high animate-pulse"></div>
+<div class="h-3 w-24 rounded bg-surface-container animate-pulse"></div>
+</div>
+<div class="h-7 w-20 rounded-full bg-surface-container animate-pulse"></div>
+</div>
+<div class="py-4 flex items-center justify-between gap-4">
+<div class="space-y-1.5">
+<div class="h-4 w-48 rounded bg-surface-container-high animate-pulse"></div>
+<div class="h-3 w-28 rounded bg-surface-container animate-pulse"></div>
+</div>
+<div class="h-7 w-20 rounded-full bg-surface-container animate-pulse"></div>
+</div>
+</div>
+</article>
+</section>
+</main>
+</body></html>

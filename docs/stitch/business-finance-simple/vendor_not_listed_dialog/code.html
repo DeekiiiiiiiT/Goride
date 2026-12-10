@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Ask Roam to add a vendor</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error-container": "#93000a",
+            "on-error": "#ffffff",
+            "primary-fixed-dim": "#c3c0ff",
+            "primary": "#3525cd",
+            "surface-variant": "#e0e3e5",
+            "surface-container-low": "#f2f4f6",
+            "on-secondary-fixed": "#131b2e",
+            "on-primary-container": "#dad7ff",
+            "secondary": "#565e74",
+            "primary-container": "#4f46e5",
+            "surface": "#f7f9fb",
+            "inverse-surface": "#2d3133",
+            "secondary-fixed": "#dae2fd",
+            "on-background": "#191c1e",
+            "on-primary": "#ffffff",
+            "on-surface": "#191c1e",
+            "surface-bright": "#f7f9fb",
+            "tertiary": "#005338",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-fixed-variant": "#005137",
+            "error": "#ba1a1a",
+            "on-tertiary-container": "#7df1bd",
+            "error-container": "#ffdad6",
+            "primary-fixed": "#e2dfff",
+            "surface-container": "#eceef0",
+            "inverse-primary": "#c3c0ff",
+            "on-surface-variant": "#464555",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary-container": "#5c647a",
+            "secondary-container": "#dae2fd",
+            "outline-variant": "#c7c4d8",
+            "surface-container-high": "#e6e8ea",
+            "secondary-fixed-dim": "#bec6e0",
+            "surface-container-highest": "#e0e3e5",
+            "on-secondary": "#ffffff",
+            "background": "#f7f9fb",
+            "outline": "#777587",
+            "inverse-on-surface": "#eff1f3",
+            "tertiary-fixed": "#85f8c4",
+            "tertiary-fixed-dim": "#68dba9",
+            "surface-tint": "#4d44e3",
+            "on-tertiary-fixed": "#002114",
+            "tertiary-container": "#006e4c",
+            "on-secondary-fixed-variant": "#3f465c",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-dim": "#d8dadc",
+            "on-tertiary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "margin": "2rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "kpi-lg": ["Inter"],
+            "headline-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "kpi-lg-mobile": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-plate": ["Inter"],
+            "label-lg": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "kpi-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "kpi-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-plate": ["13px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .ambient-card-shadow {
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    .modal-shadow {
+      box-shadow: 0 20px 48px rgba(15, 23, 42, 0.18), 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen w-[1440px] mx-auto relative overflow-x-hidden antialiased">
+<!-- Top Navigation Bar (Shared Component: TopNavBar) -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface shadow-sm dark:shadow-none w-full relative z-10">
+<div class="w-full px-8 max-w-7xl mx-auto flex items-center justify-between h-16">
+<!-- Left: Brand Logo + Navigation Links -->
+<div class="flex items-center gap-8">
+<a class="flex items-center gap-2.5 shrink-0" href="#">
+<div class="w-8 h-8 rounded-lg bg-on-surface text-surface-container-lowest flex items-center justify-center font-headline-sm text-headline-sm tracking-tight">
+            RF
+          </div>
+<span class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface tracking-tight">Roam Fleet</span>
+</a>
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-highest hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150 px-2 py-1 rounded-lg" href="#">Dashboard</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-highest hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150 px-2 py-1 rounded-lg" href="#">Fleet Operations</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-highest hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150 px-2 py-1 rounded-lg" href="#">Driver Operations</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-highest hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150 px-2 py-1 rounded-lg" href="#">Money</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-highest hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150 px-2 py-1 rounded-lg" href="#">Analytics</a>
+<a class="text-label-md font-label-md border-b-2 border-primary dark:border-inverse-primary text-primary dark:text-inverse-primary pb-1 transition-colors duration-150" href="#">Business Finance</a>
+</nav>
+</div>
+<!-- Right: Trailing Icon Actions & Avatar -->
+<div class="flex items-center gap-4">
+<button aria-label="Tasks" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">assignment</span>
+</button>
+<button aria-label="Notifications" class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-1 right-1 w-4 h-4 rounded-full bg-error text-on-error text-[10px] font-semibold flex items-center justify-center leading-none">6</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center font-label-md text-label-md border border-outline-variant" title="Deeki T user avatar">
+          DT
+        </div>
+</div>
+</div>
+<!-- Dark Navy Utility Bar -->
+<div class="bg-on-secondary-fixed text-inverse-on-surface w-full py-2 px-8">
+<div class="max-w-7xl mx-auto flex items-center justify-between">
+<div class="flex items-center gap-2 bg-inverse-surface/60 px-3 py-1.5 rounded-lg w-72 border border-outline/30">
+<span class="material-symbols-outlined text-[16px] text-secondary-fixed-dim">search</span>
+<span class="font-body-sm text-body-sm text-secondary-fixed-dim">Switch vehicle or search hub…</span>
+</div>
+<div class="font-body-sm text-body-sm text-secondary-fixed-dim">
+          11:22:23 AM EST · America/Jamaica · JM (JMD) · DE · Deeki T
+        </div>
+</div>
+</div>
+</header>
+<!-- Main Workspace: Expense Hub (Dimmed Background) -->
+<main class="max-w-7xl mx-auto px-8 py-8 relative">
+<!-- Page Header -->
+<div class="flex items-center justify-between mb-8">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Expense Hub</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Track fleet expenses, vendor disbursements, and approvals across Jamaica.</p>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-12 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+          Export CSV
+        </button>
+<button class="h-12 px-5 rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+          New expense
+        </button>
+</div>
+</div>
+<!-- KPI Row -->
+<div class="grid grid-cols-3 gap-6 mb-8">
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant p-6 ambient-card-shadow">
+<span class="font-label-md text-label-md text-on-surface-variant">Total Spend (MTD)</span>
+<div class="font-kpi-lg text-kpi-lg text-on-surface mt-2">J$1,482,900</div>
+<span class="font-body-sm text-body-sm text-tertiary mt-1 inline-block">+4.2% vs last month</span>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant p-6 ambient-card-shadow">
+<span class="font-label-md text-label-md text-on-surface-variant">Pending Approvals</span>
+<div class="font-kpi-lg text-kpi-lg text-on-surface mt-2">12</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1 inline-block">J$245,000 awaiting review</span>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant p-6 ambient-card-shadow">
+<span class="font-label-md text-label-md text-on-surface-variant">Active Vendors</span>
+<div class="font-kpi-lg text-kpi-lg text-on-surface mt-2">38</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1 inline-block">Across 14 parishes</span>
+</div>
+</div>
+<!-- Expense Table Card -->
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant p-6 ambient-card-shadow">
+<div class="flex items-center justify-between mb-6">
+<h2 class="font-headline-md text-headline-md text-on-surface">Recent Expenses</h2>
+<div class="flex items-center gap-3">
+<div class="h-10 px-3 rounded-xl border border-outline-variant bg-surface flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[18px]">filter_list</span>
+            All Parishes
+          </div>
+</div>
+</div>
+<div class="divide-y divide-outline-variant/60">
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<span class="px-2 py-1 rounded-md border border-outline-variant bg-surface-container-lowest font-label-plate text-label-plate text-on-surface">PK 4829</span>
+<div>
+<div class="font-label-lg text-label-lg text-on-surface">Kingston Tyre &amp; Auto</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Car repairs · St Andrew</div>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<span class="px-3 py-1 rounded-full bg-tertiary-fixed/40 text-tertiary font-label-md text-label-md">Paid</span>
+<span class="font-label-lg text-label-lg text-on-surface tabular-nums">J$42,500</span>
+</div>
+</div>
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<span class="px-2 py-1 rounded-md border border-outline-variant bg-surface-container-lowest font-label-plate text-label-plate text-on-surface">PG 1104</span>
+<div>
+<div class="font-label-lg text-label-lg text-on-surface">TotalEnergies Half Way Tree</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Fuel · St Andrew</div>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<span class="px-3 py-1 rounded-full bg-tertiary-fixed/40 text-tertiary font-label-md text-label-md">Paid</span>
+<span class="font-label-lg text-label-lg text-on-surface tabular-nums">J$18,200</span>
+</div>
+</div>
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<span class="px-2 py-1 rounded-md border border-outline-variant bg-surface-container-lowest font-label-plate text-label-plate text-on-surface">PM 9021</span>
+<div>
+<div class="font-label-lg text-label-lg text-on-surface">Island Car Parts Ltd.</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Maintenance · St Catherine</div>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<span class="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-md text-label-md">Pending</span>
+<span class="font-label-lg text-label-lg text-on-surface tabular-nums">J$64,000</span>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- First Dimming Backdrop (over Expense Hub) -->
+<div class="fixed inset-0 bg-on-surface/35 backdrop-blur-[1px] z-20"></div>
+<!-- Dimmed "New expense" Step 1 Dialog -->
+<div class="fixed inset-0 z-30 flex items-center justify-center pointer-events-none">
+<div class="w-[680px] bg-surface-container-lowest rounded-[20px] border border-outline-variant p-8 modal-shadow opacity-50 scale-[0.98]">
+<div class="flex items-center justify-between mb-6">
+<div>
+<span class="font-label-md text-label-md text-primary-container">Step 1 of 3</span>
+<h2 class="font-headline-lg text-headline-lg text-on-surface mt-0.5">New expense</h2>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant">Close ×</span>
+</div>
+<div class="space-y-5">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Vehicle</label>
+<div class="h-12 px-4 rounded-xl border border-outline-variant bg-surface flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface">PK 4829 · 2021 Toyota Hiace</span>
+<span class="material-symbols-outlined text-on-surface-variant">expand_more</span>
+</div>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Vendor</label>
+<div class="h-12 px-4 rounded-xl border border-outline-variant bg-surface flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Search or select vendor…</span>
+<span class="material-symbols-outlined text-on-surface-variant">search</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Amount (JMD)</label>
+<div class="h-12 px-4 rounded-xl border border-outline-variant bg-surface flex items-center">
+<span class="font-body-md text-body-md text-on-surface-variant">0.00</span>
+</div>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5">Date</label>
+<div class="h-12 px-4 rounded-xl border border-outline-variant bg-surface flex items-center">
+<span class="font-body-md text-body-md text-on-surface">Today</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Second Dimming Backdrop (between Step 1 Dialog and Top Modal) -->
+<div class="fixed inset-0 bg-on-surface/35 z-40"></div>
+<!-- Focused In-App Dialog: "Ask Roam to add a vendor" (520px wide) -->
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+<div aria-labelledby="vendor-modal-title" aria-modal="true" class="w-[520px] bg-surface-container-lowest rounded-[20px] border border-outline-variant p-6 modal-shadow" role="dialog">
+<!-- Top Row: 40px Soft Indigo Icon Circle & Close Button -->
+<div class="flex items-start justify-between mb-4">
+<div class="w-10 h-10 rounded-full bg-primary-fixed text-primary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">storefront</span>
+</div>
+<button class="text-label-md font-label-md text-on-surface-variant hover:text-on-surface px-2 py-1 rounded-lg hover:bg-surface-container-low transition-colors duration-150" type="button">
+          Close ×
+        </button>
+</div>
+<!-- Title & Body -->
+<h2 class="font-headline-md text-headline-md text-on-surface" id="vendor-modal-title">
+        Ask Roam to add a vendor
+      </h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-2 mb-6">
+        Tell us who they are. We'll add them for everyone in Jamaica, usually within a day. You can save your expense as a draft meanwhile.
+      </p>
+<!-- Stacked Form Fields -->
+<form class="space-y-4">
+<!-- Business name -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="business-name">
+            Business name
+          </label>
+<input class="w-full h-12 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed transition-colors duration-150" id="business-name" type="text" value="Glass Masters"/>
+</div>
+<!-- Parish dropdown -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="parish">
+            Parish
+          </label>
+<div class="relative">
+<select class="w-full h-12 pl-4 pr-10 rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed transition-colors duration-150" id="parish">
+<option selected="">St Andrew</option>
+<option>Kingston</option>
+<option>St Catherine</option>
+<option>St James</option>
+<option>Manchester</option>
+</select>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+              expand_more
+            </span>
+</div>
+</div>
+<!-- Phone (optional) -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="phone">
+            Phone (optional)
+          </label>
+<input class="w-full h-12 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed transition-colors duration-150" id="phone" type="tel" value="876-555-0188"/>
+</div>
+<!-- What do they sell? dropdown -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="category">
+            What do they sell?
+          </label>
+<div class="relative">
+<select class="w-full h-12 pl-4 pr-10 rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed transition-colors duration-150" id="category">
+<option selected="">Car repairs</option>
+<option>Fuel</option>
+<option>Tyres &amp; Alignment</option>
+<option>Auto Parts</option>
+<option>Car Wash &amp; Detailing</option>
+</select>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+              expand_more
+            </span>
+</div>
+</div>
+<!-- Bottom Right Action Buttons -->
+<div class="flex items-center justify-end gap-3 pt-4">
+<button class="h-12 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-lg text-label-lg text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">
+            Cancel
+          </button>
+<button class="h-12 px-6 rounded-xl bg-primary-container font-label-lg text-label-lg text-on-primary hover:bg-primary transition-colors duration-150" type="submit">
+            Send request
+          </button>
+</div>
+</form>
+</div>
+</div>
+</body></html>

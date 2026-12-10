@@ -22,6 +22,7 @@ import { getServiceClient } from "./service_client.ts";
 import {
   rebuildOneDriverPeriod,
   rebuildAllPeriodsForDriver,
+  DRIVER_HAS_NO_WEEKS,
   rebuildPeriodsForAnchors,
   listDriverFinancialPeriods,
   getDriverFinancialPeriodDetail,
@@ -159,7 +160,15 @@ app.get(BASE, async (c) => {
     let periods = await listPeriodsAcrossAliases(driverId, access.aliasMap);
     if (periods.length === 0) {
       // First paint: rebuild once for the requested id (shared context).
-      await rebuildAllPeriodsForDriver(driverId);
+      // A driver with no trips, pay or cash yet has no weeks: that is an empty
+      // list, not an error (it used to 500 and blank Business Finance).
+      try {
+        await rebuildAllPeriodsForDriver(driverId);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        if (message !== DRIVER_HAS_NO_WEEKS) throw err;
+        return c.json({ success: true, data: [] });
+      }
       periods = await listPeriodsAcrossAliases(driverId, access.aliasMap);
     }
     return c.json({ success: true, data: periods });

@@ -59,7 +59,6 @@ import { showCatalogGateToastIfApplicable } from '../../utils/catalogGateErrors'
 import { type CatalogVariantPickerSource } from './CatalogVariantPicker';
 import { useCatalogCandidates } from '../../hooks/useCatalogCandidates';
 import { useVehicleCatalogAnchorFacets } from '../../hooks/useVehicleCatalogAnchorFacets';
-import { FixedExpensesManager } from './expenses/FixedExpensesManager';
 import { MaintenanceLog } from './MaintenanceManager';
 import type {
   CatalogMaintenanceTaskOption,
@@ -85,7 +84,7 @@ interface VehicleDetailProps {
   onNavigateToExpenseHub?: (vehicleId: string) => void;
 }
 
-export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate, onNavigateToExpenseHub }: VehicleDetailProps) {
+export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate }: VehicleDetailProps) {
 
   const { session } = useAuth();
   const token = session?.access_token;
@@ -1096,7 +1095,6 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
           <TabsList>
               <TabsTrigger value="performance">Performance</TabsTrigger>
               <TabsTrigger value="where-now">Tracking</TabsTrigger>
-              <TabsTrigger value="expenses">Vehicle Expenses</TabsTrigger>
               <TabsTrigger value="odometer">Odometer</TabsTrigger>
               <TabsTrigger value="km-tracking">Km Tracking</TabsTrigger>
               <TabsTrigger value="profile">Profile</TabsTrigger>
@@ -1112,13 +1110,6 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
                 window.setTimeout(() => document.getElementById('vehicle-gps-tracker-row')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
               }}
             />
-          </TabsContent>
-
-          <TabsContent value="expenses" className="space-y-6 mt-6">
-              <FixedExpensesManager
-                vehicleId={vehicle.id || vehicle.licensePlate}
-                onNavigateToExpenseHub={onNavigateToExpenseHub}
-              />
           </TabsContent>
 
           <VehicleDetailOdometerTab

@@ -1,0 +1,206 @@
+/**
+ * Business Finance Overview — one answer from database totals.
+ *
+ * Input: `svc_business_finance_totals` (the database adds up the ledger) plus the
+ * week read (sealed statements, coverage). Output: the four cards, money out by
+ * type, and the Profit & Loss lines. Same maths the old browser bundle used
+ * (businessFinancePnL + profitAfterCompanyFuel), but on totals, never raw rows.
+ *
+ * Profit here is BEFORE driver pay. Fleet profit = profit − driver pay.
+ */
+
+export type FinanceTotalsPlatform = {
+  platform: string;
+  explicitFees: number;
+  impliedFees: number;
+  fareGross: number;
+  tips: number;
+};
+
+export type FinanceTotalsMoney = {
+  fuelGross: number;
+  fuelRecovered: number;
+  fuelReinstated: number;
+  tollPlaza: number;
+  tollTripWashed: number;
+  tollTripCoverage: number;
+  tollRefund: number;
+  tollOffsetPlatform: number;
+  tollOffsetOther: number;
+  tollReinstated: number;
+  fixed: number;
+  fixedCoveredLump: number;
+  maintenance: number;
+  operating: number;
+  otherIncome: number;
+  rowCount: number;
+};
+
+export type FinanceTotalsBankWeek = {
+  weekStartYmd: string;
+  allSum: number;
+  orgSum: number;
+  platform: string;
+};
+
+export type FinanceTotalsDrivers = {
+  driverShare: number;
+  cashWrittenOff: number;
+  cashStillHeld: number;
+  driversHoldingCash: number;
+  weekCount: number;
+};
+
+export type FinanceTotals = {
+  platforms: FinanceTotalsPlatform[];
+  money: FinanceTotalsMoney;
+  bankWeeks: FinanceTotalsBankWeek[];
+  drivers: FinanceTotalsDrivers;
+};
+
+export type FinanceWeekReadLike = {
+  weekStatus: 'Closed' | 'Open';
+  companyFuelSealed: boolean;
+  sealedCompanyShare: number;
+  engineCompanyShare: number;
+  coverageRecognised: number;
+  coveredSourceIds: string[];
+};
+
+export type BusinessFinanceSummary = {
+  from: string;
+  to: string;
+  weekStatus: 'Closed' | 'Open';
+  moneyIn: { fares: number; tips: number; otherIncome: number; total: number };
+  moneyOut: {
+    fuel: number;
+    tolls: number;
+    maintenance: number;
+    fixed: number;
+    other: number;
+    total: number;
+  };
+  profit: { beforeDriverPay: number; marginPercent: number | null; driverPay: number; fleetProfit: number };
+  driverCash: { stillHeld: number; drivers: number };
+  bankWeeks: Array<{ weekStartYmd: string; expected: number; platform: 'uber' | 'indrive' | 'roam' }>;
+  notes: string[];
+};
+
+function n(v: unknown): number {
+  const x = Number(v);
+  return Number.isFinite(x) ? x : 0;
+}
+
+export function round2(v: number): number {
+  return Math.round((v + Number.EPSILON) * 100) / 100;
+}
+
+/** finance-core platformFeeRecognition on per-platform totals. */
+export function recognizeFromPlatformTotals(rows: FinanceTotalsPlatform[]): {
+  gross: number;
+  fees: number;
+  tips: number;
+} {
+  let gross = 0;
+  let fees = 0;
+  let tips = 0;
+  for (const r of rows || []) {
+    const explicit = n(r.explicitFees);
+    const platformFees = explicit > 0 ? explicit : n(r.impliedFees);
+    const platformGross = n(r.fareGross) + n(r.tips);
+    if (platformFees < 0.005 && platformGross < 0.005) continue;
+    fees += platformFees;
+    gross += platformGross;
+    tips += n(r.tips);
+  }
+  return { gross: round2(gross), fees: round2(fees), tips: round2(tips) };
+}
+
+/** computeFuelFleetLossNetting on totals. */
+export function fuelNetFromTotals(m: FinanceTotalsMoney): { net: number; clipped: boolean } {
+  const raw = n(m.fuelGross) - n(m.fuelRecovered) + n(m.fuelReinstated);
+  return { net: round2(Math.max(0, raw)), clipped: raw < -0.005 };
+}
+
+/** toll-core computeTollFleetLossNetting on totals. */
+export function tollNetFromTotals(m: FinanceTotalsMoney): { net: number; clipped: boolean } {
+  const coverage = n(m.tollTripCoverage);
+  const recovered =
+    n(m.tollRefund) + n(m.tollOffsetOther) + coverage + Math.max(0, n(m.tollOffsetPlatform) - coverage);
+  const gross = n(m.tollPlaza) + n(m.tollTripWashed);
+  const raw = gross - recovered + n(m.tollReinstated);
+  return { net: round2(Math.max(0, raw)), clipped: raw < -0.005 };
+}
+
+export function bankPlatform(raw: string): 'uber' | 'indrive' | 'roam' {
+  const p = String(raw || '').toLowerCase();
+  if (p.includes('indrive') || p.includes('in_drive')) return 'indrive';
+  if (p.includes('roam')) return 'roam';
+  return 'uber';
+}
+
+export function buildBusinessFinanceSummary(input: {
+  from: string;
+  to: string;
+  totals: FinanceTotals;
+  weekRead: FinanceWeekReadLike | null;
+}): BusinessFinanceSummary {
+  const { totals, weekRead } = input;
+  const money = totals.money;
+  const notes: string[] = [];
+
+  const recognized = recognizeFromPlatformTotals(totals.platforms);
+  const fares = round2(recognized.gross - recognized.fees - recognized.tips);
+  const tips = recognized.tips;
+  const otherIncome = round2(n(money.otherIncome));
+  const moneyInTotal = round2(fares + tips + otherIncome);
+
+  const fuelNet = fuelNetFromTotals(money);
+  const engine = n(weekRead?.engineCompanyShare);
+  const fuel = weekRead
+    ? round2(weekRead.companyFuelSealed ? n(weekRead.sealedCompanyShare) : engine > 0.005 ? engine : fuelNet.net)
+    : fuelNet.net;
+  if (fuelNet.clipped) notes.push('Fuel paid back was more than fuel bought. Fuel shows J$0.');
+
+  const tollNet = tollNetFromTotals(money);
+  if (tollNet.clipped) notes.push('Tolls paid back were more than tolls paid. Tolls show J$0.');
+
+  let fixed = round2(n(money.fixed));
+  if (weekRead && n(weekRead.coverageRecognised) > 0.005 && (weekRead.coveredSourceIds || []).length) {
+    fixed = round2(fixed - n(money.fixedCoveredLump) + n(weekRead.coverageRecognised));
+  }
+
+  const maintenance = round2(n(money.maintenance));
+  const writtenOff = round2(n(totals.drivers?.cashWrittenOff));
+  const other = round2(n(money.operating) + writtenOff);
+  const moneyOutTotal = round2(fuel + tollNet.net + maintenance + fixed + other);
+
+  const beforeDriverPay = round2(moneyInTotal - moneyOutTotal);
+  const driverPay = round2(Math.max(0, n(totals.drivers?.driverShare)));
+
+  return {
+    from: input.from,
+    to: input.to,
+    weekStatus: weekRead?.weekStatus ?? 'Open',
+    moneyIn: { fares, tips, otherIncome, total: moneyInTotal },
+    moneyOut: { fuel, tolls: tollNet.net, maintenance, fixed, other, total: moneyOutTotal },
+    profit: {
+      beforeDriverPay,
+      marginPercent: moneyInTotal > 0.005 ? Math.round((beforeDriverPay / moneyInTotal) * 100) : null,
+      driverPay,
+      fleetProfit: round2(beforeDriverPay - driverPay),
+    },
+    driverCash: {
+      stillHeld: round2(n(totals.drivers?.cashStillHeld)),
+      drivers: Math.max(0, Math.round(n(totals.drivers?.driversHoldingCash))),
+    },
+    bankWeeks: (totals.bankWeeks || [])
+      .map((w) => ({
+        weekStartYmd: String(w.weekStartYmd).slice(0, 10),
+        expected: round2(n(w.orgSum) > 0.005 ? n(w.orgSum) : n(w.allSum)),
+        platform: bankPlatform(w.platform),
+      }))
+      .filter((w) => w.expected > 0.005),
+    notes,
+  };
+}

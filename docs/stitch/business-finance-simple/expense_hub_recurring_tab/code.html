@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Expense Hub (Recurring)</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-highest": "#e0e3e5",
+            "surface-variant": "#e0e3e5",
+            "primary": "#3525cd",
+            "on-secondary-fixed": "#131b2e",
+            "on-tertiary-fixed": "#002114",
+            "on-tertiary-container": "#7df1bd",
+            "secondary": "#565e74",
+            "surface-container-high": "#e6e8ea",
+            "on-error-container": "#93000a",
+            "secondary-fixed": "#dae2fd",
+            "outline": "#777587",
+            "on-primary": "#ffffff",
+            "on-tertiary-fixed-variant": "#005137",
+            "error": "#ba1a1a",
+            "on-primary-container": "#dad7ff",
+            "surface-tint": "#4d44e3",
+            "tertiary-fixed": "#85f8c4",
+            "tertiary-container": "#006e4c",
+            "secondary-container": "#dae2fd",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-tertiary": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-primary-fixed": "#0f0069",
+            "inverse-surface": "#2d3133",
+            "inverse-on-surface": "#eff1f3",
+            "on-secondary": "#ffffff",
+            "on-error": "#ffffff",
+            "on-background": "#191c1e",
+            "background": "#f7f9fb",
+            "surface-container-lowest": "#ffffff",
+            "outline-variant": "#c7c4d8",
+            "surface-bright": "#f7f9fb",
+            "tertiary-fixed-dim": "#68dba9",
+            "secondary-fixed-dim": "#bec6e0",
+            "inverse-primary": "#c3c0ff",
+            "tertiary": "#005338",
+            "on-surface": "#191c1e",
+            "surface-dim": "#d8dadc",
+            "primary-fixed": "#e2dfff",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-secondary-container": "#5c647a",
+            "on-secondary-fixed-variant": "#3f465c",
+            "on-surface-variant": "#464555",
+            "surface-container-low": "#f2f4f6",
+            "primary-container": "#4f46e5",
+            "surface-container": "#eceef0",
+            "surface": "#f7f9fb"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "margin": "2rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Inter"],
+            "kpi-lg": ["Inter"],
+            "kpi-lg-mobile": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "label-lg": ["Inter"],
+            "label-plate": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "kpi-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "kpi-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-plate": ["13px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .card-ambient {
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface min-h-screen antialiased">
+<!-- Top Navigation Bar -->
+<header class="w-full bg-surface-container-lowest dark:bg-inverse-surface shadow-sm dark:shadow-none sticky top-0 z-30">
+<div class="w-full px-8 max-w-7xl mx-auto flex items-center justify-between h-16">
+<div class="flex items-center gap-8">
+<a class="flex items-center gap-2.5 shrink-0" href="#">
+<div class="w-8 h-8 rounded-lg bg-primary-container text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+</div>
+<span class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface tracking-tight font-bold">Roam Fleet</span>
+</a>
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-highest hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Dashboard</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-highest hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Fleet Operations</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-highest hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Driver Operations</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-highest hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Money</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-highest hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Analytics</a>
+<a class="text-label-md font-label-md border-b-2 border-primary dark:border-inverse-primary text-primary dark:text-inverse-primary pb-1 pt-1.5 px-1 transition-colors duration-150" href="#">Business Finance</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<button aria-label="Tasks" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">assignment</span>
+</button>
+<button aria-label="Notifications" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150 relative" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="w-2 h-2 rounded-full bg-primary-container absolute top-2 right-2"></span>
+</button>
+<div class="h-6 w-px bg-outline-variant mx-1"></div>
+<button class="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-full hover:bg-surface-container-low transition-colors duration-150" type="button">
+<img alt="Deeki T user avatar" class="w-8 h-8 rounded-full object-cover border border-outline-variant" data-alt="A clean, modern corporate portrait headshot of Deeki T, a friendly fleet finance manager in smart-casual business attire against a bright, minimalist neutral studio background with soft natural lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAt5ezuHIfv4ok9LhE5qDsMhq_10fDnc8ywi9zHHeHOw4R3XIn0hmI1K-6gFP9Hq_isXQr-Sd_6go-lnyb31AGvbTVQCjSUbnNto7VqfCqpTKUfrFhBNQ-IgbveQrWRgkb6gNAP-JKTnhmvVCcHL6su7iCzG_kMbpjtnCEK0nLJKazbM7X4fYjhbnnwe1FwQIgdYoCOoz3Pk6yt-3S3709p_0eD4aKKIsNqtccB0DI"/>
+<span class="text-label-md font-label-md text-on-surface hidden sm:inline">Deeki T</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Secondary Sub-header Bar -->
+<div class="w-full bg-surface-container-low border-b border-outline-variant/60">
+<div class="w-full px-8 max-w-7xl mx-auto py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div class="relative w-full sm:w-80">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">search</span>
+<input class="w-full h-9 pl-9 pr-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-sm font-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-fixed" placeholder="Switch vehicle or search hub..." type="text"/>
+</div>
+<div class="flex items-center gap-2 text-body-sm font-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">schedule</span>
+<span>11:22:23 AM EST · America/Jamaica · JM (JMD) · DE · Deeki T</span>
+</div>
+</div>
+</div>
+<!-- Main Content -->
+<main class="w-full px-8 max-w-7xl mx-auto py-8 space-y-6">
+<!-- Page Header -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-xl bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">receipt_long</span>
+</div>
+<div>
+<h1 class="text-headline-lg font-headline-lg text-on-surface">Expense Hub</h1>
+<p class="text-body-md font-body-md text-on-surface-variant mt-0.5">Add, approve and pay your business bills.</p>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-12 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-label-lg font-label-lg text-on-surface hover:bg-surface-container-low transition-colors duration-150 inline-flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+<span>Refresh</span>
+</button>
+<button class="h-12 px-5 rounded-xl bg-primary-container text-on-primary text-label-lg font-label-lg hover:bg-primary transition-colors duration-150 inline-flex items-center gap-2 shadow-sm" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>New recurring bill</span>
+</button>
+</div>
+</div>
+<!-- Tabs -->
+<div class="border-b border-outline-variant flex items-center gap-8">
+<a class="pb-3 text-label-lg font-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150" href="#">Expenses</a>
+<a class="pb-3 text-label-lg font-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150 inline-flex items-center gap-2" href="#">
+<span>Approvals</span>
+<span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container text-label-md font-label-md">3</span>
+</a>
+<a class="pb-3 text-label-lg font-label-lg text-primary border-b-2 border-primary -mb-px" href="#">Recurring</a>
+</div>
+<!-- Below Tabs: Muted Line + Soft Amber Note Banner -->
+<div class="space-y-4">
+<p class="text-body-md font-body-md text-on-surface-variant">
+        Bills that come back every month or year. Roam adds them for you on the due date.
+      </p>
+<div class="w-full rounded-xl bg-error-container/40 border border-error-container px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-on-error-container shrink-0">event_upcoming</span>
+<p class="text-body-md font-body-md text-on-surface">
+            Car insurance ends Thu 31 Dec 2026 · Renew it so January is added.
+          </p>
+</div>
+<button class="h-10 px-5 rounded-xl bg-primary-container text-on-primary text-label-md font-label-md hover:bg-primary transition-colors duration-150 shrink-0" type="button">
+          Renew
+        </button>
+</div>
+</div>
+<!-- List Card -->
+<section class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/80 card-ambient overflow-hidden">
+<!-- Top Bar Inside Card -->
+<div class="p-6 border-b border-outline-variant/60 flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="relative w-full md:w-80">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-fixed" id="recurring-search" placeholder="Search recurring bills or vendor" type="text"/>
+</div>
+<div class="flex items-center gap-2 flex-wrap" id="filter-pills">
+<button class="filter-pill h-9 px-4 rounded-full text-label-md font-label-md bg-primary-container text-on-primary transition-colors duration-150" data-filter="all" type="button">All</button>
+<button class="filter-pill h-9 px-4 rounded-full text-label-md font-label-md bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-150" data-filter="active" type="button">Active</button>
+<button class="filter-pill h-9 px-4 rounded-full text-label-md font-label-md bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-150" data-filter="paused" type="button">Paused</button>
+<button class="filter-pill h-9 px-4 rounded-full text-label-md font-label-md bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-150" data-filter="ended" type="button">Ended</button>
+</div>
+</div>
+<!-- Four Roomy Card-Rows -->
+<div class="divide-y divide-outline-variant/60" id="recurring-list">
+<!-- Row 1 -->
+<div class="recurring-row p-6 hover:bg-surface-container-low/60 transition-colors duration-150 flex flex-col lg:flex-row lg:items-center justify-between gap-4" data-search="car insurance jamguard insurance" data-status="active">
+<div class="space-y-1.5">
+<div class="flex items-center gap-3 flex-wrap">
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Car insurance</h2>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed/50 text-on-tertiary-fixed-variant text-label-md font-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                Active
+              </span>
+</div>
+<div class="flex items-center gap-2 flex-wrap text-body-md font-body-md text-on-surface-variant">
+<span class="font-medium text-on-surface">JamGuard Insurance</span>
+<span>·</span>
+<span class="tabular-nums font-medium text-on-surface">J$9,500.00 every month</span>
+<span>·</span>
+<span>3 cars</span>
+<span>·</span>
+<span>next Fri 1 Jan 2027</span>
+</div>
+</div>
+<div class="flex items-center gap-2.5 shrink-0">
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-label-md font-label-md text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">Edit</button>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-label-md font-label-md text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">Pause</button>
+<button class="h-10 px-4 rounded-xl bg-error-container/60 border border-error-container text-label-md font-label-md text-on-error-container hover:bg-error-container transition-colors duration-150" type="button">End</button>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="recurring-row p-6 hover:bg-surface-container-low/60 transition-colors duration-150 flex flex-col lg:flex-row lg:items-center justify-between gap-4" data-search="tracker subscription tracker ja" data-status="active">
+<div class="space-y-1.5">
+<div class="flex items-center gap-3 flex-wrap">
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Tracker subscription</h2>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed/50 text-on-tertiary-fixed-variant text-label-md font-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                Active
+              </span>
+</div>
+<div class="flex items-center gap-2 flex-wrap text-body-md font-body-md text-on-surface-variant">
+<span class="font-medium text-on-surface">Tracker JA</span>
+<span>·</span>
+<span class="tabular-nums font-medium text-on-surface">J$500.00 per car every month</span>
+<span>·</span>
+<span>3 cars</span>
+<span>·</span>
+<span>next Fri 1 Jan 2027</span>
+</div>
+</div>
+<div class="flex items-center gap-2.5 shrink-0">
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-label-md font-label-md text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">Edit</button>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-label-md font-label-md text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">Pause</button>
+<button class="h-10 px-4 rounded-xl bg-error-container/60 border border-error-container text-label-md font-label-md text-on-error-container hover:bg-error-container transition-colors duration-150" type="button">End</button>
+</div>
+</div>
+<!-- Row 3 -->
+<div class="recurring-row p-6 hover:bg-surface-container-low/60 transition-colors duration-150 flex flex-col lg:flex-row lg:items-center justify-between gap-4" data-search="fitness and road licence island transport authority" data-status="active">
+<div class="space-y-1.5">
+<div class="flex items-center gap-3 flex-wrap">
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Fitness and road licence</h2>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed/50 text-on-tertiary-fixed-variant text-label-md font-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                Active
+              </span>
+</div>
+<div class="flex items-center gap-2 flex-wrap text-body-md font-body-md text-on-surface-variant">
+<span class="font-medium text-on-surface">Island Transport Authority</span>
+<span>·</span>
+<span class="tabular-nums font-medium text-on-surface">J$7,200.00 per car every year</span>
+<span>·</span>
+<span>3 cars</span>
+<span>·</span>
+<span>next Mon 1 Mar 2027</span>
+</div>
+</div>
+<div class="flex items-center gap-2.5 shrink-0">
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-label-md font-label-md text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">Edit</button>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-label-md font-label-md text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">Pause</button>
+<button class="h-10 px-4 rounded-xl bg-error-container/60 border border-error-container text-label-md font-label-md text-on-error-container hover:bg-error-container transition-colors duration-150" type="button">End</button>
+</div>
+</div>
+<!-- Row 4 -->
+<div class="recurring-row p-6 hover:bg-surface-container-low/60 transition-colors duration-150 flex flex-col lg:flex-row lg:items-center justify-between gap-4" data-search="parking space rent hope road parking" data-status="paused">
+<div class="space-y-1.5">
+<div class="flex items-center gap-3 flex-wrap">
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Parking space rent</h2>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high text-on-secondary-container text-label-md font-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                Paused
+              </span>
+</div>
+<div class="flex items-center gap-2 flex-wrap text-body-md font-body-md text-on-surface-variant">
+<span class="font-medium text-on-surface">Hope Road Parking</span>
+<span>·</span>
+<span class="tabular-nums font-medium text-on-surface">J$3,000.00 every month</span>
+<span>·</span>
+<span>no car</span>
+</div>
+</div>
+<div class="flex items-center gap-2.5 shrink-0">
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-label-md font-label-md text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">Edit</button>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-label-md font-label-md text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">Resume</button>
+<button class="h-10 px-4 rounded-xl bg-error-container/60 border border-error-container text-label-md font-label-md text-on-error-container hover:bg-error-container transition-colors duration-150" type="button">End</button>
+</div>
+</div>
+</div>
+</section>
+</main>
+<script>
+    (function () {
+      const searchInput = document.getElementById('recurring-search');
+      const filterPills = document.querySelectorAll('.filter-pill');
+      const rows = document.querySelectorAll('.recurring-row');
+      let currentFilter = 'all';
+
+      function applyFilters() {
+        const query = (searchInput.value || '').trim().toLowerCase();
+        rows.forEach((row) => {
+          const status = row.getAttribute('data-status');
+          const searchText = row.getAttribute('data-search') || '';
+          const matchesFilter = currentFilter === 'all' || status === currentFilter;
+          const matchesSearch = !query || searchText.includes(query);
+          row.style.display = matchesFilter && matchesSearch ? '' : 'none';
+        });
+      }
+
+      filterPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          currentFilter = pill.getAttribute('data-filter');
+          filterPills.forEach((p) => {
+            p.classList.remove('bg-primary-container', 'text-on-primary');
+            p.classList.add('bg-surface-container-low', 'text-on-surface-variant');
+          });
+          pill.classList.remove('bg-surface-container-low', 'text-on-surface-variant');
+          pill.classList.add('bg-primary-container', 'text-on-primary');
+          applyFilters();
+        });
+      });
+
+      searchInput.addEventListener('input', applyFilters);
+    })();
+  </script>
+</body></html>
