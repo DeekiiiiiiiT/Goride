@@ -116,7 +116,7 @@ import { assessFillPlausibility, fillPlausibilityBlocksSave } from "../../../pac
 import { fuelFillEditRight, fuelFillLockMessage, fuelFillLoggedFrom } from "../../../packages/fuel-core/src/fuelFillEditRight.ts";
 import { getServiceClient } from "./service_client.ts";
 import { registerDriverPhoneOutboxRoutes } from "./driver_phone_outbox_routes.ts";
-import { registerFuelPhotoReaderRoutes } from "./fuel_photo_reader_routes.ts";
+import { odometerOutOfLineFlag, registerFuelPhotoReaderRoutes } from "./fuel_photo_reader_routes.ts";
 import { registerFuelOwedToOwnerRoutes } from "./fuel_owed_to_owner_routes.ts";
 import { registerFuelJaaAccountRoutes } from "./fuel_jaa_account_routes.ts";
 import { registerTelematicsRoutes } from "./telematics_routes.ts";
@@ -2650,6 +2650,19 @@ async function releaseHeldTransaction(learnt: any, resolvedStationId: string, st
     };
     tx.vendor = stationName;
     tx.matchedStationId = resolvedStationId;
+
+    // Station is fine now, but a reading that doesn't fit the car's last fill still goes to the
+    // odometer check instead of being posted.
+    const odoFlag = await odometerOutOfLineFlag(tx, tx.organizationId);
+    if (odoFlag) {
+        tx.status = 'Pending';
+        tx.isReconciled = false;
+        const { approvedAt: _a, approvalReason: _r, ...rest } = tx.metadata || {};
+        tx.metadata = { ...rest, ...odoFlag };
+        await kv.set(`transaction:${tx.id}`, tx);
+        console.log(`[StationGate-Release] ${txId} station released; odometer out of line — left for the odometer check.`);
+        return 0;
+    }
 
     const result = await ensureFuelEntryForApprovedTx(tx, {
         source: 'Fuel Log',

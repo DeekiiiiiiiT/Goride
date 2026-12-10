@@ -30,9 +30,17 @@ export function isPhoneFillBeingRead(t: FinancialTransaction): boolean {
   return String(t.status) === 'Pending' && typeof m.captureId === 'string' && m.photoReadStatus === 'waiting';
 }
 
+/** Server flag: the odometer is lower than the car's last fill, or far past it. */
+export function isOdometerOutOfLine(t: FinancialTransaction): boolean {
+  const v = ((t.metadata || {}) as Meta).odometerOutOfLine;
+  return v === true || v === 'true';
+}
+
 /** Phone fills list what the photo reader filled in (readFromPhoto); odometerMethod may not say so. */
 function odometerReadFromPhoto(t: FinancialTransaction): boolean {
   const m = (t.metadata || {}) as Meta;
+  // The server found the photo reading out of line with the last fill: it needs the odometer check.
+  if (isOdometerOutOfLine(t)) return false;
   const fromPhoto = Array.isArray(m.readFromPhoto) ? (m.readFromPhoto as string[]) : [];
   const method = String(m.odometerMethod || '');
   // Same test as the card's "From photo" chip — these were approved straight from the card before.
@@ -212,6 +220,8 @@ function FillCard({
   const fromPhoto = Array.isArray(m.readFromPhoto) ? (m.readFromPhoto as string[]) : [];
   const odoMethod = String(m.odometerMethod || '');
   const odoFromPhoto = fromPhoto.includes('odometer') || odoMethod === 'ai_verified' || odoMethod === 'photo_read';
+  const odoOutOfLine = isOdometerOutOfLine(t);
+  const lastFillOdo = odoOutOfLine ? Number(m.odometerLastFill) || 0 : 0;
   const noLocation = !m.locationMetadata;
   const chosen = stations.find((s) => s.id === stationId);
   const stationName = chosen?.name || String(m.stationName || (t as { vendor?: string }).vendor || '');
@@ -227,7 +237,9 @@ function FillCard({
   const reasonChip = m.needsLookReason ? String(m.needsLookReason) : odoNeeded ? odoReason || 'Odometer not confirmed' : '';
 
   const odoNote: PhotoNote = odo
-    ? odoFromPhoto && !odoNeeded
+    ? odoOutOfLine
+      ? { tone: 'bad', text: `Doesn't fit the last fill (${odo.toLocaleString('en-US')} km)` }
+      : odoFromPhoto && !odoNeeded
       ? { tone: 'good', text: `Read clearly (${odo.toLocaleString('en-US')} km)` }
       : { tone: 'plain', text: `Typed by driver (${odo.toLocaleString('en-US')} km)` }
     : { tone: 'bad', text: "Couldn't read" };
@@ -313,7 +325,11 @@ function FillCard({
             <span className={`${label} mb-0.5 block`}>Odometer reading</span>
             <span className="flex items-center gap-2 text-[20px] font-bold tabular-nums text-[#0d1c2e] dark:text-zinc-50">
               {odo ? `${odo.toLocaleString('en-US')} km` : '—'}
-              {odo && odoFromPhoto ? (
+              {odo && odoOutOfLine ? (
+                <span className="flex items-center gap-0.5 rounded-full bg-[#ffdad6] px-2 py-0.5 text-[12px] font-semibold text-[#ba1a1a]">
+                  <span className="material-symbols-outlined text-[12px]">error</span> Check this
+                </span>
+              ) : odo && odoFromPhoto ? (
                 <span className="flex items-center gap-0.5 rounded-full bg-[#82f5c1] px-2 py-0.5 text-[12px] font-semibold text-[#00714e]">
                   <span className="material-symbols-outlined text-[12px]">check</span> From photo
                 </span>
@@ -397,11 +413,22 @@ function FillCard({
                       <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-[15px] font-semibold text-[#47464c]">km</span>
                     </div>
                     <p className="text-[12px] font-semibold text-[#47464c] dark:text-zinc-400">
-                      {odo
-                        ? `Driver typed ${odo.toLocaleString('en-US')} km — check it against the photo.`
-                        : 'Read it from the odometer photo.'}
+                      {odo && odoOutOfLine
+                        ? `The photo was read as ${odo.toLocaleString('en-US')} km, which doesn't fit the last fill. Type the reading from the photo.`
+                        : odo
+                          ? `Driver typed ${odo.toLocaleString('en-US')} km — check it against the photo.`
+                          : 'Read it from the odometer photo.'}
                     </p>
-                    {odoTyped && odo && odoTyped < odo ? (
+                    {odoTyped && lastFillOdo && odoTyped <= lastFillOdo ? (
+                      <p className="text-[12px] font-semibold text-amber-800">
+                        This is not above the last fill ({lastFillOdo.toLocaleString('en-US')} km). Please double-check.
+                      </p>
+                    ) : odoTyped && lastFillOdo && odoTyped - lastFillOdo > 1000 ? (
+                      <p className="text-[12px] font-semibold text-amber-800">
+                        This is {(odoTyped - lastFillOdo).toLocaleString('en-US')} km past the last fill ({lastFillOdo.toLocaleString('en-US')} km). Please double-check.
+                      </p>
+                    ) : null}
+                    {odoTyped && odo && odoTyped < odo && !odoOutOfLine ? (
                       <p className="text-[12px] font-semibold text-amber-800">
                         This is lower than the driver&apos;s {odo.toLocaleString('en-US')} km. Please double-check.
                       </p>

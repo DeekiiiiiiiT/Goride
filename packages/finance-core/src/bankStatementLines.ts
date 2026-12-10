@@ -460,7 +460,7 @@ export function friendlyDescription(description: string, amount?: number): strin
   const u = d.toUpperCase();
   if (isUberPayout(u)) return 'Uber BV payout';
   if (isInDrivePayout(u)) return 'InDrive payout';
-  if (/^INTEREST\b/.test(u)) return 'Interest';
+  if (/^INTEREST\b/.test(u) || /\bINTEREST\s+GROSS\s+INT\b/.test(u)) return 'Interest';
   if (/OUTGOING\s+RTGS\s+CHARGE/.test(u)) return 'RTGS transfer charge';
   const transfer = u.match(/(?:FUNDS\s+TRANSFER|OUTGOING\s+RTGS)\s+VIA\s+E-?BANK\s+(.*)$/);
   if (transfer) {

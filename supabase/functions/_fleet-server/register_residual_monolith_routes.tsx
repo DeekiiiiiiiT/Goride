@@ -19,7 +19,7 @@ import {
   needsPhotoRead,
   withFixAgeFromCapture,
 } from "./fuel_offline_fill.ts";
-import { enqueueFuelPhotoRead } from "./fuel_photo_reader_routes.ts";
+import { enqueueFuelPhotoRead, odometerOutOfLineFlag } from "./fuel_photo_reader_routes.ts";
 import { fleetSelect } from "./fleet_select.ts";
 import { countBy, listByBatch, queryFleet, fleetDb, fleetTable, rowToKvValue } from "./repos/baseRepo.ts";
 import OpenAI from "npm:openai";
@@ -3451,6 +3451,15 @@ export function registerResidualMonolithRoutes(app: Hono) {
                               : 'Manual odometer override — pending admin verification'),
                   };
               }
+              await kv.set(`transaction:${transaction.id}`, stampOrg(transaction, c));
+              return c.json({ success: true, data: transaction });
+          }
+
+          // The phone's odometer read is trusted only when it is in line with the car's last fill.
+          // A lower reading (or one far past it) is a misread: odometer check, never auto-approve.
+          const odoFlag = await odometerOutOfLineFlag(transaction, txOrgId);
+          if (odoFlag) {
+              transaction.metadata = { ...transaction.metadata, ...odoFlag };
               await kv.set(`transaction:${transaction.id}`, stampOrg(transaction, c));
               return c.json({ success: true, data: transaction });
           }

@@ -1,6 +1,7 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
   cleanFillProblems,
+  odometerOutOfLine,
   tryAutoApproveCleanFill,
   type AutoApproveDeps,
   type CleanCheckContext,
@@ -224,4 +225,34 @@ Deno.test("auto: the claim stamp alone does not count as an edit", async () => {
   assertEquals(await tryAutoApproveCleanFill(readFill(), d), "approved");
   assertEquals(calls, ["claim", "approve"]);
   assertEquals("reviewClaim" in store["zz-fill-1"], false);
+});
+
+// 10 Dec: 5179KZ photo read as 20,252 km; the car's last fill was 202,199 km (a dropped digit).
+Deno.test("odometer: a reading below the last fill is out of line, with a plain reason", () => {
+  const hist: RecentFill[] = [{ date: "2026-12-08", amount: 2000, liters: 9.4, odometer: 202199 }];
+  const r = odometerOutOfLine({ date: "2026-12-10", odometer: 20252 }, hist);
+  assertEquals(r.last, 202199);
+  assert(r.reason?.includes("20,252 km") && r.reason.includes("202,199 km"), String(r.reason));
+  assertEquals(odometerOutOfLine({ date: "2026-12-10", odometer: 202521 }, hist).reason, null);
+  assertEquals(odometerOutOfLine({ date: "2026-12-10", odometer: 20252 }, []).reason, null);
+});
+
+Deno.test("auto: an out-of-line odometer goes to the odometer check, not Ready to approve", async () => {
+  const store = { "zz-fill-1": readFill({ odometer: 20192 }) };
+  const { d } = deps(store);
+  assertEquals(await tryAutoApproveCleanFill(readFill({ odometer: 20192 }), d), "kept");
+  const m = store["zz-fill-1"].metadata as Record<string, unknown>;
+  assertEquals(m.needsLogReview, true);
+  assertEquals(m.odometerOutOfLine, true);
+  assertEquals(m.odometerLastFill, 201621);
+  assert(String(m.logReviewReason).includes("not above the last fill"));
+});
+
+Deno.test("auto: other failed checks leave the odometer alone", async () => {
+  const store = { "zz-fill-1": readFill({ amount: -800 }) };
+  const { d } = deps(store);
+  assertEquals(await tryAutoApproveCleanFill(readFill({ amount: -800 }), d), "kept");
+  const m = store["zz-fill-1"].metadata as Record<string, unknown>;
+  assertEquals(m.needsLogReview, undefined);
+  assertEquals(m.odometerOutOfLine, undefined);
 });

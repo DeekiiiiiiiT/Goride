@@ -98,6 +98,8 @@ export type SortResult = {
   suggestion: Suggestion | null;
   /** Who decided: Roam matched it on its own. */
   decidedByRoam: boolean;
+  /** Why it is not business, when Roam decided that itself. */
+  reason?: string;
 };
 
 export type SortInput = {
@@ -135,6 +137,8 @@ function vendorWordsMatch(vendorName: string, description: string): boolean {
   const d = ` ${matchWords(description)} `;
   return v.some((w) => d.includes(` ${w} `));
 }
+
+export const BANK_INTEREST_REASON = 'Bank interest, not fleet income';
 
 function plain(kind: StatementKind, status: StatementLineStatus): SortResult {
   return { kind, status, linkType: null, linkId: null, ruleId: null, suggestion: null, decidedByRoam: false };
@@ -220,7 +224,12 @@ export function sortStatementLines(lines: SortLine[], input: SortInput): Map<str
     }
 
     if (line.amount > 0) {
-      out.set(line.id, plain(kind, friendlyDescription(line.description) === 'Interest' ? 'income' : 'to_review'));
+      // Bank interest is the bank paying the owner, not fleet income.
+      if (friendlyDescription(line.description) === 'Interest') {
+        out.set(line.id, { ...plain(kind, 'not_business'), decidedByRoam: true, reason: BANK_INTEREST_REASON });
+      } else {
+        out.set(line.id, plain(kind, 'to_review'));
+      }
       continue;
     }
 

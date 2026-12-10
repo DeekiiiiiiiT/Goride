@@ -93,12 +93,12 @@ describe('sortStatementLines', () => {
     expect(r.get('s')).toMatchObject({ kind: 'bank_fee', status: 'suggested', suggestion: { type: 'record', category: 'Bank fees' } });
   });
 
-  it('interest is income; other money in waits for review', () => {
+  it('interest is not fleet income; other money in waits for review', () => {
     const r = sortStatementLines(
       [line('i', 'bank', '2026-06-30', 387.25, 'Interest Gross Int: 516.34'), line('j', 'bank', '2026-06-25', 328326.64, 'ACH Clearing Deposit JMMB ADMIN')],
       empty,
     );
-    expect(r.get('i')?.status).toBe('income');
+    expect(r.get('i')).toMatchObject({ status: 'not_business', reason: 'Bank interest, not fleet income', decidedByRoam: true });
     expect(r.get('j')?.status).toBe('to_review');
   });
 
@@ -136,9 +136,9 @@ describe('gas card (JAA) top-ups', () => {
     expect(r.get('j')).toMatchObject({ status: 'to_review', suggestion: null });
   });
 
-  it('Sagicor interest with reference codes first is income', () => {
+  it('Sagicor interest with reference codes first is not fleet income', () => {
     const r = sortStatementLines([line('i', 'bank', '2026-11-30', 535.34, 'AAACT26334V2 9Y6KY3 Interest Gross Int: 713.79 / Tax: 178.45')], empty);
-    expect(r.get('i')).toMatchObject({ status: 'income' });
+    expect(r.get('i')).toMatchObject({ status: 'not_business' });
   });
 });
 

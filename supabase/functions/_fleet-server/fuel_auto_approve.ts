@@ -98,6 +98,52 @@ export function isAutoApproveCandidate(tx: Rec): boolean {
   return str(m.photoReadStatus) === "read" && str(m.decisionReason) === "PHOTO_READ_REVIEW";
 }
 
+const km = (n: number) => `${n.toLocaleString("en-US")} km`;
+
+/**
+ * Check 5 on its own: the fill's odometer against the car's highest earlier reading.
+ * `problem` (check wording) and `reason` (shown to the owner) are set only when it is out of line.
+ */
+export function odometerOutOfLine(
+  tx: Rec,
+  recentFills: RecentFill[],
+): { last: number | null; problem: string | null; reason: string | null } {
+  const odo = pos(tx.odometer);
+  const date = str(tx.date).slice(0, 10);
+  const earlier = recentFills
+    .filter((f) => str(f.date).slice(0, 10) <= date)
+    .map((f) => pos(f.odometer))
+    .filter((n): n is number => n != null);
+  if (odo == null || !earlier.length) return { last: null, problem: null, reason: null };
+  const last = Math.max(...earlier);
+  if (odo <= last) {
+    return {
+      last,
+      problem: `Odometer ${odo} is not above the last fill (${last})`,
+      reason: `Odometer ${km(odo)} is not above the last fill (${km(last)}) — check the photo`,
+    };
+  }
+  if (odo - last > MAX_KM_SINCE_LAST) {
+    return {
+      last,
+      problem: `${odo - last} km since the last fill is too many`,
+      reason: `Odometer ${km(odo)} is ${km(odo - last)} past the last fill (${km(last)}) — check the photo`,
+    };
+  }
+  return { last, problem: null, reason: null };
+}
+
+/** The metadata keys the odometer check reads (Fleet FuelNeedsLookPanel). */
+export function odometerCheckMeta(reason: string, lastFillOdometer: number | null): Rec {
+  return {
+    needsLogReview: true,
+    odometerOutOfLine: true,
+    odometerLastFill: lastFillOdometer ?? undefined,
+    decisionReason: "REVIEW_ODO",
+    logReviewReason: reason,
+  };
+}
+
 /** Plain-language reasons the fill is not clean. Empty list = clean. Pure. */
 export function cleanFillProblems(tx: Rec, ctx: CleanCheckContext): string[] {
   const problems: string[] = [];
@@ -147,18 +193,9 @@ export function cleanFillProblems(tx: Rec, ctx: CleanCheckContext): string[] {
 
   // 5. odometer goes up a normal amount since the last fill
   if (odo != null) {
-    const date = str(tx.date).slice(0, 10);
-    const earlier = ctx.recentFills
-      .filter((f) => str(f.date).slice(0, 10) <= date)
-      .map((f) => pos(f.odometer))
-      .filter((n): n is number => n != null);
-    if (!earlier.length) {
-      problems.push("No earlier odometer to compare");
-    } else {
-      const last = Math.max(...earlier);
-      if (odo <= last) problems.push(`Odometer ${odo} is not above the last fill (${last})`);
-      else if (odo - last > MAX_KM_SINCE_LAST) problems.push(`${odo - last} km since the last fill is too many`);
-    }
+    const odoCheck = odometerOutOfLine(tx, ctx.recentFills);
+    if (odoCheck.last == null) problems.push("No earlier odometer to compare");
+    else if (odoCheck.problem) problems.push(odoCheck.problem);
   }
 
   // 6. litres fit in the tank
@@ -188,7 +225,7 @@ export interface AutoApproveDeps {
 
 export type AutoApproveOutcome = "approved" | "kept" | "skipped";
 
-function minusDays(ymd: string, days: number): string {
+export function minusDays(ymd: string, days: number): string {
   const t = Date.parse(`${ymd}T00:00:00Z`);
   if (!Number.isFinite(t)) return ymd;
   return new Date(t - days * 86_400_000).toISOString().slice(0, 10);
@@ -213,14 +250,22 @@ export async function tryAutoApproveCleanFill(fill: Rec, deps: AutoApproveDeps):
   const tankCapacity = vehicleId ? await deps.tankCapacity(vehicleId) : null;
   const problems = cleanFillProblems(fill, { stationVerified: !!claim.station, recentFills, tankCapacity });
   if (!vehicleId) problems.push("No car on the fill");
+  // A photo reading lower than the last fill (or far past it) is a misread: send it to the
+  // odometer check, where the owner types the right reading, instead of "Ready to approve".
+  const odoFlag = odometerOutOfLine(fill, recentFills);
 
   /** Write why it waited — only onto the stored fill, and only while it is still undecided. */
   const keep = async (reasons: string[]) => {
     const current = await deps.load(id);
     if (!current || str(current.status).toLowerCase() !== "pending" || current.reviewClaim) return "skipped" as const;
+    const sameReading = pos(current.odometer) === pos(fill.odometer);
     await deps.save({
       ...current,
-      metadata: { ...meta(current), autoApproveCheck: { at: nowIso, passed: false, problems: reasons } },
+      metadata: {
+        ...meta(current),
+        autoApproveCheck: { at: nowIso, passed: false, problems: reasons },
+        ...(odoFlag.reason && sameReading ? odometerCheckMeta(odoFlag.reason, odoFlag.last) : {}),
+      },
     });
     return "kept" as const;
   };

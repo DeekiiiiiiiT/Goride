@@ -179,7 +179,9 @@ async function loadBills(orgId: string, from: string, to: string, used: Set<stri
 }
 
 async function loadConfirmedWeeks(orgId: string, used: Set<string>): Promise<ConfirmedWeek[]> {
-  const rows = (await kv.getByPrefixForOrg("fleet_bank_confirm:org:", orgId)) as Row[];
+  // Same read as the Deposits tab (GET /fleet-bank-confirms). A narrower "fleet_bank_confirm:org:" prefix
+  // misses the confirms table and returned nothing, so payouts never matched their weeks.
+  const rows = ((await kv.getByPrefix("fleet_bank_confirm:")) || []) as Row[];
   const seen = new Set<string>();
   const out: ConfirmedWeek[] = [];
   for (const r of rows) {
@@ -396,6 +398,19 @@ type RecordInput = {
   ruleId?: string | null;
 };
 
+/** Calls an Expense Hub route as the same person (same checks as doing it by hand). */
+async function hubPost(app: Hono, c: Context, path: string, body: unknown) {
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/\/bank-cards\/.*$/, `/expense-hub${path}`);
+  url.search = "";
+  const headers = new Headers(c.req.raw.headers);
+  headers.delete("content-length");
+  headers.set("content-type", "application/json");
+  const res = await app.request(url.toString(), { method: "POST", headers, body: JSON.stringify(body) });
+  const json = (await res.json().catch(() => ({}))) as { error?: string; data?: Row };
+  return { res, json };
+}
+
 /** Makes the bill through the Expense Hub route (same checks as a bill typed by hand). */
 async function recordLine(app: Hono, c: Context, orgId: string, line: Row, input: RecordInput) {
   const amount = round2(Math.abs(Number(line.amount)));
@@ -419,8 +434,36 @@ async function recordLine(app: Hono, c: Context, orgId: string, line: Row, input
     let docId = `stmt-${line.id}`;
     const existing = (await kv.get(`expense_doc:${docId}`)) as Row | null;
     if (existing && String(existing.organizationId || "") === orgId && !["voided", "rejected"].includes(String(existing.status))) {
-      await setLine(orgId, String(line.id), { status: "recorded", link_id: docId, rule_id: input.ruleId ?? line.rule_id ?? null });
-      return { ok: true as const, docId, status: String(existing.status) };
+      // A paid-now bill whose payment step failed is left "submitted": finish approving and paying it.
+      let status = String(existing.status);
+      if (existing.paidNow && may(c, "expenses.pay") && ["draft", "submitted", "approved", "posted"].includes(status)) {
+        if (status !== "approved" && status !== "posted") {
+          const a = await hubPost(app, c, `/documents/${encodeURIComponent(docId)}/approve`, {});
+          if (!a.res.ok) {
+            await release();
+            return { ok: false as const, status: a.res.status >= 400 ? a.res.status : 500, error: a.json.error || "Could not approve the bill." };
+          }
+        }
+        const p = await hubPost(app, c, `/documents/${encodeURIComponent(docId)}/payments`, {
+          amount: Number(existing.netAmount) || amount,
+          paymentDate: String(existing.incurredDate || line.posted_on),
+          paymentMethod: String(existing.paymentMethod || "Bank Transfer"),
+          reference: String(existing.reference || ""),
+          idempotencyKey: `stmt-pay:${docId}`,
+        });
+        if (!p.res.ok || !p.json.data) {
+          await release();
+          return { ok: false as const, status: p.res.status >= 400 ? p.res.status : 500, error: p.json.error || "Could not pay the bill." };
+        }
+        status = String(p.json.data.status || "paid");
+      }
+      await setLine(orgId, String(line.id), {
+        status: "recorded",
+        link_id: docId,
+        rule_id: input.ruleId ?? line.rule_id ?? null,
+        suggestion: null,
+      });
+      return { ok: true as const, docId, status };
     }
     if (existing) docId = `stmt-${line.id}-${Date.now()}`;
 
@@ -867,7 +910,7 @@ export function registerBankCardsRoutes(app: Hono) {
         link_id: r?.linkId ?? null,
         rule_id: r?.ruleId ?? null,
         suggestion: r?.suggestion ?? null,
-        ignore_reason: r?.status === "not_business" ? "Rule" : null,
+        ignore_reason: r?.status === "not_business" ? r.reason || "Rule" : null,
         decided_by: r?.decidedByRoam ? "roam" : null,
         decided_at: r?.decidedByRoam ? now : null,
       };

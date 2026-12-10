@@ -53,6 +53,9 @@ export function TransactionsTab({
   const [q, setQ] = React.useState('');
   const [page, setPage] = React.useState(0);
   const [acceptOpen, setAcceptOpen] = React.useState(false);
+  // Ticked payments, kept across pages; cleared when the list changes.
+  const [picked, setPicked] = React.useState<Map<string, StatementLine>>(new Map());
+  React.useEffect(() => setPicked(new Map()), [period.from, period.to, account, filter, q]);
 
   React.useEffect(() => {
     const t = setTimeout(() => setQ(text.trim()), 300);
@@ -76,6 +79,26 @@ export function TransactionsTab({
   const items = lines.data || [];
   const byId = new Map(accounts.map((a) => [a.id, a]));
   const suggestedCount = counts?.suggested ?? 0;
+  const togglePick = (line: StatementLine) =>
+    setPicked((prev) => {
+      const n = new Map(prev);
+      if (n.has(line.id)) n.delete(line.id);
+      else n.set(line.id, line);
+      return n;
+    });
+  const pageAllPicked = items.length > 0 && items.every((l) => picked.has(l.id));
+  const togglePage = () =>
+    setPicked((prev) => {
+      const n = new Map(prev);
+      if (pageAllPicked) items.forEach((l) => n.delete(l.id));
+      else items.forEach((l) => n.set(l.id, l));
+      return n;
+    });
+  const afterBulk = () => {
+    setPicked(new Map());
+    void summary.refetch();
+    void lines.refetch();
+  };
 
   return (
     <div className="space-y-6">
@@ -198,12 +221,31 @@ export function TransactionsTab({
             {filter || q || account ? 'No payments match.' : 'No payments in these dates. Upload a statement to see them here.'}
           </p>
         ) : (
-          <ul className="divide-y divide-[#c7c4d8] dark:divide-[#2a2a35]">
-            {items.map((line) => (
-              <LineRow key={line.id} line={line} account={byId.get(line.accountId)} onOpen={() => onOpenLine(line.id)} />
-            ))}
-          </ul>
+          <>
+            {canEdit ? (
+              <label className={`px-4 sm:px-6 py-2 border-b ${bf.divider} flex items-center gap-3 min-h-[44px] cursor-pointer ${bf.small} ${bf.muted}`}>
+                <input type="checkbox" className="w-5 h-5 accent-[#4f46e5]" checked={pageAllPicked} onChange={togglePage} />
+                Pick all on this page
+              </label>
+            ) : null}
+            <ul className="divide-y divide-[#c7c4d8] dark:divide-[#2a2a35]">
+              {items.map((line) => (
+                <LineRow
+                  key={line.id}
+                  line={line}
+                  account={byId.get(line.accountId)}
+                  onOpen={() => onOpenLine(line.id)}
+                  picked={canEdit ? picked.has(line.id) : undefined}
+                  onPick={() => togglePick(line)}
+                />
+              ))}
+            </ul>
+          </>
         )}
+
+        {canEdit && picked.size > 0 ? (
+          <BulkBar picked={[...picked.values()]} canRecord={canRecord} onClear={() => setPicked(new Map())} onDone={afterBulk} />
+        ) : null}
 
         <div className={`px-4 sm:px-6 py-3 border-t ${bf.divider} flex items-center justify-between gap-3`}>
           <p className={`${bf.small} ${bf.muted}`}>
@@ -237,16 +279,39 @@ export function TransactionsTab({
   );
 }
 
-function LineRow({ line, account, onOpen }: { line: StatementLine; account?: MoneyAccount; onOpen: () => void }) {
+function LineRow({
+  line,
+  account,
+  onOpen,
+  picked,
+  onPick,
+}: {
+  line: StatementLine;
+  account?: MoneyAccount;
+  onOpen: () => void;
+  /** undefined = no tick box (view only). */
+  picked?: boolean;
+  onPick: () => void;
+}) {
   const hint = lineHint(line);
   const primary = line.status === 'to_review' || line.status === 'suggested';
   return (
-    <li className="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
-      <div className="flex-1 min-w-0">
+    <li className={`px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center gap-3 ${picked ? 'bg-[#f3f2ff] dark:bg-[#1e1b4b]/40' : ''}`}>
+      {picked !== undefined ? (
+        <label className="hidden sm:flex items-center justify-center w-11 h-11 -ml-3 shrink-0 cursor-pointer">
+          <input type="checkbox" className="w-5 h-5 accent-[#4f46e5]" checked={picked} onChange={onPick} aria-label={`Pick ${line.displayText}`} />
+        </label>
+      ) : null}
+      <div className="flex-1 min-w-0 flex items-start gap-3">
+        {picked !== undefined ? (
+          <input type="checkbox" className="sm:hidden w-5 h-5 mt-0.5 accent-[#4f46e5] shrink-0" checked={picked} onChange={onPick} aria-label={`Pick ${line.displayText}`} />
+        ) : null}
+        <div className="min-w-0">
         <p className={`text-[15px] font-semibold truncate ${bf.text}`}>{line.displayText}</p>
         <p className={`${bf.small} ${bf.muted}`}>
           {dayLabel(line.postedOn)} · {accountShort(account)}
         </p>
+        </div>
       </div>
       <div className="sm:w-[150px] sm:text-right text-[15px]">
         <SignedMoney amount={line.amount} />
@@ -407,6 +472,177 @@ function AcceptAllDialog({
             Accept {picked.length}
           </button>
         </div>
+      </div>
+    </HubDialog>
+  );
+}
+
+/* ───────────────────────────── Bulk actions ───────────────────────────── */
+
+const isOpen = (l: StatementLine) => l.status === 'to_review' || l.status === 'suggested';
+
+/** Runs one action per payment, one after another, and says how many worked. */
+async function runEach(lines: StatementLine[], fn: (l: StatementLine) => Promise<unknown>, doneWord: string) {
+  let done = 0;
+  const failed: string[] = [];
+  for (const l of lines) {
+    try {
+      await fn(l);
+      done += 1;
+    } catch (e) {
+      failed.push(`${l.displayText}: ${errText(e, 'did not work')}`);
+    }
+  }
+  if (done) toast.success(`${done} payment${done === 1 ? '' : 's'} ${doneWord}`);
+  if (failed.length) toast.error(`${failed.length} could not be done. ${failed[0]}`);
+}
+
+function BulkBar({
+  picked,
+  canRecord,
+  onClear,
+  onDone,
+}: {
+  picked: StatementLine[];
+  canRecord: boolean;
+  onClear: () => void;
+  onDone: () => void;
+}) {
+  const [busy, setBusy] = React.useState(false);
+  const [askReason, setAskReason] = React.useState(false);
+  const open = picked.filter(isOpen);
+  const moneyIn = open.filter((l) => l.amount > 0);
+  const gas = open.filter((l) => l.looksLikeGasTopup);
+  const suggested = picked.filter((l) => l.status === 'suggested');
+  const settled = picked.filter((l) => !isOpen(l));
+  const left = picked.length - open.length;
+
+  const go = async (lines: StatementLine[], fn: (l: StatementLine) => Promise<unknown>, word: string) => {
+    setBusy(true);
+    try {
+      await runEach(lines, fn, word);
+    } finally {
+      setBusy(false);
+      onDone();
+    }
+  };
+
+  const accept = async () => {
+    setBusy(true);
+    try {
+      const r = await bankCardsService.acceptSuggested(suggested.map((l) => l.id));
+      if (r.done.length) toast.success(`${r.done.length} payment${r.done.length === 1 ? '' : 's'} done`);
+      if (r.failed.length) toast.error(`${r.failed.length} could not be done: ${r.failed[0].error}`);
+    } catch (e) {
+      toast.error(errText(e, 'That did not work. Try again.'));
+    } finally {
+      setBusy(false);
+      onDone();
+    }
+  };
+
+  return (
+    <div
+      // Pinned to the bottom of the screen (no transform, so the reason dialog still covers the page).
+      className={`fixed z-40 left-4 right-4 bottom-20 sm:bottom-6 mx-auto max-w-[1040px] px-4 sm:px-6 py-3 rounded-xl border ${bf.divider} bg-[#ffffff] dark:bg-[#16161f] shadow-[0_8px_24px_rgba(0,0,0,0.12)] flex flex-col lg:flex-row lg:items-center gap-3`}
+      role="region"
+      aria-label="Picked payments"
+    >
+      <p className={`${bf.body} ${bf.text} font-semibold shrink-0`}>
+        {picked.length} picked
+        {left ? <span className={`${bf.small} ${bf.muted} font-normal`}> · {left} already sorted</span> : null}
+      </p>
+      <div className="flex flex-wrap gap-2 lg:ml-auto">
+        {suggested.length && canRecord ? (
+          <button type="button" className={bf.btnPrimary} disabled={busy} onClick={() => void accept()}>
+            Accept suggestion ({suggested.length})
+          </button>
+        ) : null}
+        {gas.length ? (
+          <button
+            type="button"
+            className={bf.btn}
+            disabled={busy}
+            onClick={() => void go(gas, (l) => bankCardsService.gasTopup(l.id), 'saved as gas card top-ups')}
+          >
+            Gas card top-up ({gas.length})
+          </button>
+        ) : null}
+        <button type="button" className={bf.btn} disabled={busy || !open.length} onClick={() => setAskReason(true)}>
+          Not business ({open.length})
+        </button>
+        <button
+          type="button"
+          className={bf.btn}
+          disabled={busy || !moneyIn.length}
+          onClick={() => void go(moneyIn, (l) => bankCardsService.income(l.id), 'marked as business income')}
+        >
+          Business income ({moneyIn.length})
+        </button>
+        {settled.length ? (
+          <button
+            type="button"
+            className={bf.btn}
+            disabled={busy}
+            onClick={() => void go(settled, (l) => bankCardsService.restore(l.id), 'sent back to To review')}
+          >
+            Back to To review ({settled.length})
+          </button>
+        ) : null}
+        <button type="button" className={bf.btn} disabled={busy} onClick={onClear}>
+          Clear
+        </button>
+      </div>
+
+      {askReason ? (
+        <ReasonDialog
+          count={open.length}
+          busy={busy}
+          onClose={() => setAskReason(false)}
+          onSave={(reason) => {
+            setAskReason(false);
+            void go(open, (l) => bankCardsService.ignore(l.id, reason), 'marked not business');
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function ReasonDialog({
+  count,
+  busy,
+  onClose,
+  onSave,
+}: {
+  count: number;
+  busy: boolean;
+  onClose: () => void;
+  onSave: (reason: string) => void;
+}) {
+  const [reason, setReason] = React.useState('');
+  const ok = reason.trim().length >= 3;
+  return (
+    <HubDialog labelledBy="bc-bulk-reason" onClose={onClose} busy={busy}>
+      <h2 id="bc-bulk-reason" className={`${bf.h2} ${bf.text}`}>
+        {count} payment{count === 1 ? '' : 's'} not business
+      </h2>
+      <p className={`${bf.body} ${bf.muted} mt-2`}>They stay out of your books. Say why once, for all of them.</p>
+      <label htmlFor="bc-bulk-reason-input" className={`block mt-5 ${bf.label} ${bf.text}`}>Why</label>
+      <input
+        id="bc-bulk-reason-input"
+        autoFocus
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && ok && onSave(reason.trim())}
+        placeholder="e.g. personal transfer"
+        className={`${hub.input} mt-2`}
+      />
+      <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+        <button type="button" className={bf.btn} onClick={onClose} disabled={busy}>Cancel</button>
+        <button type="button" className={bf.btnPrimary} disabled={busy || !ok} onClick={() => onSave(reason.trim())}>
+          Mark {count} not business
+        </button>
       </div>
     </HubDialog>
   );

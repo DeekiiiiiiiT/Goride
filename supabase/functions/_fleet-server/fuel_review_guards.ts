@@ -47,6 +47,10 @@ export function approveRefusal(tx: TxLike, odometerReading?: unknown): ReviewRef
   if (typeof m.captureId === "string" && m.captureId && !odo) {
     return { status: 409, code: "NO_ODOMETER", error: "This fill has no odometer reading. Approve it from Log Review and type the reading." };
   }
+  // The odometer doesn't fit the car's last fill: approve only with a reading typed from the photo.
+  if (on(m.odometerOutOfLine) && !(Number(odometerReading) > 0)) {
+    return { status: 409, code: "ODOMETER_OUT_OF_LINE", error: "The odometer doesn't fit the last fill. Type the reading from the photo to approve." };
+  }
   return null;
 }
 

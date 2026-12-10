@@ -92,8 +92,9 @@ function Month({
       </div>
       <div className={`grid grid-cols-7 text-center gap-y-1 ${bf.small} tabular-nums`}>
         {rows.map(({ ymd, inMonth }) => {
-          const edge = ymd === from || ymd === to;
-          const inside = from && to && ymd > from && ymd < to;
+          // Days from the next/previous month are shown faded, never marked as picked.
+          const edge = inMonth && (ymd === from || ymd === to);
+          const inside = inMonth && from && to && ymd > from && ymd < to;
           const day = Number(ymd.slice(8));
           return (
             <button
