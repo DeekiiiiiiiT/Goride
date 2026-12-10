@@ -48,7 +48,7 @@ export function CashBankTab({
             </Badge>
           )}
           <Button type="button" size="sm" className="w-full mt-2 bg-indigo-600 hover:bg-indigo-600" onClick={onOpenBankDeposits}>
-            Open Bank Deposits
+            Open Bank &amp; Cards
           </Button>
         </CardContent>
       </Card>

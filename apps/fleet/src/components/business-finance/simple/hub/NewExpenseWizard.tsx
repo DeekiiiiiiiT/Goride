@@ -107,7 +107,7 @@ export function VendorRequestDialog({
   );
 }
 
-function VendorPicker({
+export function VendorPicker({
   vendors,
   loading,
   failed,

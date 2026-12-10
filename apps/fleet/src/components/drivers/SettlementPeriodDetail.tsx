@@ -178,7 +178,7 @@ export function SettlementPeriodDetail({
                 }
                 sub={
                   bankDisplay.kind === 'pending'
-                    ? 'Confirm fleet bank receipt on Bank Deposits (org week)'
+                    ? 'Confirm fleet bank receipt on Bank & Cards → Deposits (org week)'
                     : 'Allocation to this driver — not the fleet wire recipient'
                 }
               />

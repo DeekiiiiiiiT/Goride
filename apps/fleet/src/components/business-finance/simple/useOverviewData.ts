@@ -12,6 +12,7 @@ import { requireAuthHeaders } from '../../../utils/authHeaders';
 import { API_ENDPOINTS } from '../../../services/apiConfig';
 import { api } from '../../../services/api';
 import { expenseHubService } from '../../../services/expenseHubService';
+import { bankCardsService } from '../../../services/bankCardsService';
 import { fetchTollV2Weeks } from '../../fleet-financials/recon/tolls-v2/useTollV2Weeks';
 import { fleetBankDisplayStatus, mergeBankReceiveConfirms } from '../../../utils/fleetBankReceive';
 import { fetchOwedToOwner } from '../owedToOwner';
@@ -63,6 +64,20 @@ export function useBankWaiting(from: string, to: string, summary: BusinessFinanc
         .filter((r) => fleetBankDisplayStatus(r) === 'needs_statement')
         .map((r) => r.weekStartYmd)
         .sort();
+    },
+  });
+}
+
+/** Card and bank payments in range not in the books yet (Bank & Cards, To review). */
+export function useCardsToReview(from: string, to: string) {
+  const { key } = useKeyBase(from, to);
+  return useQuery({
+    queryKey: ['bf-cards-to-review', ...key],
+    enabled: Boolean(from && to),
+    staleTime: STALE,
+    queryFn: async () => {
+      const s = (await bankCardsService.summary(from, to)).data;
+      return { count: Number(s.counts?.to_review) || 0, amount: Number(s.toReviewAmount) || 0 };
     },
   });
 }

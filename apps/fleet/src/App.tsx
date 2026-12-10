@@ -78,9 +78,9 @@ const TollHealthPage = lazy(() =>
     default: m.TollHealthPage,
   })),
 );
-const FleetFinancialsPage = lazy(() =>
-  import('./components/fleet-financials/FleetFinancialsPage').then((m) => ({
-    default: m.FleetFinancialsPage,
+const BankCardsPage = lazy(() =>
+  import('./components/business-finance/bank-cards/BankCardsPage').then((m) => ({
+    default: m.BankCardsPage,
   })),
 );
 const CloseWeekPage = lazy(() =>
@@ -1042,12 +1042,13 @@ function AppContent() {
         )}
         {currentPage === 'fleet-financials' && (
           <PermissionGate permission="nav.financial_analytics" onNavigate={setCurrentPage}>
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading fleet financials…</div>}>
-              <FleetFinancialsPage
+            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading Bank &amp; Cards…</div>}>
+              <BankCardsPage
                 initialWeekFrom={financePeriodHint?.startYmd}
                 initialWeekTo={financePeriodHint?.endYmd}
                 onBackToBusinessFinance={() => handleNavigate('business-finance')}
                 onPeriodHintConsumed={() => setFinancePeriodHint(null)}
+                onNavigate={(page) => handleNavigate(page)}
               />
             </Suspense>
           </PermissionGate>

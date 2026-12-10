@@ -16,7 +16,7 @@ export const extractionStatus = {
     "ops": {
       "slug": "fleet-ops",
       "cutover": "done",
-      "routeCount": 221
+      "routeCount": 236
     },
     "claims": {
       "slug": "fleet-claims",

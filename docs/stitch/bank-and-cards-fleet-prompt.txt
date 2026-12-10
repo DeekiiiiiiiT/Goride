@@ -1,0 +1,373 @@
+ROAM FLEET — BANK & CARDS — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- First paste: copy everything from "FIRST PASTE" down to "END OF FIRST PASTE" (the intro, brand, principles, Screen 1 and Screen 2).
+- After that, paste ONE "SCREEN" block at a time, in order (Screen 3, then Screen 4, and so on).
+- Never paste "NOTES FOR THE OWNER" (just below) or the last section, "FOR CLAUDE — DO NOT PASTE".
+- Use the same Stitch project as the new Business Finance screens (the modern banking-app look). If Stitch turns plain or "utilitarian", start a fresh project and paste the first block again.
+
+NOTES FOR THE OWNER (do not paste)
+- This replaces the Bank Deposits page. Plan: docs/bank-and-cards-plan.md.
+- Sample banks, card numbers, vendors and amounts are made up (the repo is public).
+- Nothing is removed until we build from your screens. The removal list is in the plan, section 7.
+
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet - Bank & Cards (Desktop Web App with a phone layout, for the fleet owner):
+
+Design the "Bank & Cards" page inside Roam Fleet, the web app a fleet owner in Jamaica uses to run their rideshare and delivery cars. The owner uploads the statement from their business bank account or business card (a PDF or a CSV file). Roam reads every line and sorts it: Uber and InDrive payouts confirm the weekly deposits, payments that are already in the books get linked, and new spending is shown so the owner can turn it into a paid expense in one click. The page has four tabs: Transactions, Deposits, Statements and Accounts. The person using this is a busy business owner, not an accountant: big clear numbers, short plain words, no codes. The design must feel modern, calm and effortless, like the best business banking apps (Revolut Business, Mercury, Stripe): generous spacing, 16-20px rounded cards, soft shadows, larger type, clear hierarchy, and a list of payments that reads like a banking app feed. Every screen is tall enough to show everything, with no inner scrolling. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY:
+- Keep the existing Roam Fleet app frame exactly as it is today (do not redesign it):
+  - Top: a white nav row with the black "Roam Fleet" app tile, then: Dashboard, Fleet Operations, Driver Operations, Money, Vehicle Operations, Delivery Operations, Analytics, Reports, Business Finance (active, underlined), a clipboard button, a bell with a red count "6", the round avatar.
+  - Dark bar below it: a dark navy strip with a search box "Switch vehicle or search hub…" on the left, and on the right "11:22:23 AM EST", "America/Jamaica", "JM (JMD)" and an org chip "DE · Deeki T".
+  - Everything below the dark bar is the design. Desktop 1440px wide, content max 1200px, centred, 32px side padding.
+- Above the page title, a small breadcrumb "Business Finance › Bank & Cards" where "Business Finance" is a small secondary button with a left arrow.
+- Page header: a 44px soft indigo rounded-square tile with a bank icon, the title "Bank & Cards", and one muted line under it. On the right of the title row: the date filter, a secondary "Refresh" button with a circular-arrow icon, and the main indigo button "Upload statement" with an upload icon.
+- Date filter: a segmented control with four parts "This week", "Last week", "This month", "Custom". The selected part is indigo with white text. Under it, small muted text with the exact dates, e.g. "Tue 1 Dec – Thu 31 Dec 2026".
+- Tabs under the header (indigo underline on the active one): "Transactions", "Deposits" with an amber count bubble "2", "Statements", "Accounts".
+- LIGHT MODE (default):
+  - Primary: indigo #4f46e5 (hover #4338ca): main buttons, the selected date part, the active tab.
+  - Soft indigo #eef2ff: selected cards, info boxes, icon tiles.
+  - Page wash #f8fafc. Cards are white (#FFFFFF) with a hairline border #e2e8f0 and a soft shadow (0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(15,23,42,0.06)).
+  - Text #0f172a; muted text #64748b.
+  - Money in / done / good: green #059669 on #ecfdf5.
+  - Money out amounts are dark text #0f172a with a minus sign (not red). Red #dc2626 on #fef2f2 is only for problems.
+  - Waiting / needs a look: amber #d97706 on #fffbeb.
+  - Linked to something / transfer: blue #2563eb on #eff6ff.
+- DARK MODE:
+  - Page #0b0b14, cards #16161f, border #2a2a35.
+  - Text #f8fafc, muted #a1a1aa.
+  - Primary #818cf8, soft indigo #1e1b4b, green #34d399, red #f87171, amber #fbbf24, blue #60a5fa.
+- Shapes: cards 20px corner radius; buttons and inputs 12px radius, 48px tall; chips fully rounded.
+- Typography: Inter.
+  - Page title 28px semibold.
+  - Section titles 18px semibold.
+  - Big numbers 36px semibold with tabular figures.
+  - Labels 15px medium; helper text 13px muted.
+- Money always shows "J$". Cards show no decimals (J$102,840). Payment rows show 2 decimals (−J$3,500.00, +J$48,920.40).
+- Dates are in plain words: "Thu 10 Dec", "Mon 30 Nov – Sun 6 Dec 2026". Never "2026-12-10", never ids.
+- Card numbers only ever show the last four digits after two dots: "••1234".
+- Car plates sit in a small rounded plate box (white, 1px #cbd5e1 border, 13px bold text), e.g. "5404LK".
+- Buttons always look like buttons, never underlined text links and never icon-only:
+  - Main button: indigo with white text, e.g. "Record expense".
+  - Secondary button: white with a grey border and dark text, e.g. "Open bill".
+  - Danger button: white with a red border and red text, e.g. "Unlink". The final confirm inside a danger dialog is solid red with white text.
+- Chips (fully rounded, 13px semibold, a small dot before the word):
+  - To review: amber.
+  - Suggested: indigo on soft indigo, with a small sparkle icon instead of the dot.
+  - Linked: blue. Recorded: green. Transfer: slate #334155 on #f1f5f9. Not business: slate, with the words struck through lightly.
+  - Platform chips: "Uber" black on #f1f5f9, "InDrive" green, "Roam" indigo.
+- Pieces used on several screens (draw them the same way every time):
+  - Account card: a 40px round logo-style tile (a bank building for a bank account, a card shape for a card), the nickname, a muted line "Credit card · ••1234", a small muted line "Statement up to Fri 27 Nov", and a small secondary "Upload" button.
+  - Big number card: a 40px soft-tinted icon circle, the label, the big number, one helper line, and a 4px coloured top edge.
+  - Payment row (72px, like a banking app feed): a 40px tinted round icon for what it looks like (fuel pump, phone, wrench, bank, arrows for transfer, shopping bag), the description in plain words as the bank printed it but in normal capitalisation ("Digicel top up, Kingston"), under it a muted line with the date and a small account chip ("Visa ••1234"), then the amount on the right (green with "+" for money in, dark with "−" for money out), the status chip, and ONE button at the far right.
+  - Side panel: a white panel 520px wide sliding in from the right over a dimmed page, 20px radius on the left corners, with a "Close" button with "×" at the top right.
+  - Dialog: a centred white card 560px wide, 20px radius, over a dimmed page. A tinted icon circle top left, title 22px semibold, a "Close" button with "×" top right, fields stacked with labels above 48px inputs, buttons bottom right. Always an in-app dialog, never a browser pop-up.
+- Sample data (use exactly):
+  - Today is Thu 10 Dec 2026. The fleet: "Deeki T Fleet", 3 cars: 5404LK Toyota C-HR 2019 · PK1234 Toyota Axio 2016 · 9182HW Nissan Note 2017.
+  - Accounts:
+    - "Sagicor current account" · Bank account · ••4821 · statement up to Mon 30 Nov
+    - "Sagicor Visa business" · Credit card · ••1234 · statement up to Fri 27 Nov
+    - "NCB debit card" · Debit card · ••7790 · no statement yet
+  - Vendors: Island Auto Parts, Kingston Tyre Centre, Sparkle Wash Ltd, Tracker JA, Digicel, Flow Jamaica.
+
+
+DESIGN PRINCIPLES:
+- What needs me comes first: the "To review" number and the "Accept all suggested" button are the first things the eye lands on.
+- One button per payment. The row says what Roam thinks; the button does the next step.
+- A statement is proof, not a second set of books. Nothing on this page is counted as spending until it is a bill, fuel fill or toll. Say this in the wording ("Record expense", "Link"), never "import" or "post".
+- Money moving between the owner's own accounts (paying the credit card from the bank) is a "Transfer" and never looks like spending.
+- Plain words: "Money in", "Money out", "To review", "Suggested", "Linked", "Recorded", "Transfer", "Not business". Never "ledger", "reconcile", "variance", "match score", "import batch", "UUID" or "sync".
+- Each card and the list load on their own. One slow part never blanks the page.
+- One view per screen.
+
+
+SCREEN 1: TRANSACTIONS TAB — THIS MONTH
+- Page title "Bank & Cards", muted line "Every payment in and out of your bank account and business cards." Date filter with "This month" selected and "Tue 1 Dec – Thu 31 Dec 2026" under it. A secondary "Refresh" button and the main indigo button "Upload statement".
+- Tabs: "Transactions" (active), "Deposits" with an amber bubble "2", "Statements", "Accounts".
+- A row of three account cards (they scroll sideways if there are more):
+  - "Sagicor current account" · "Bank account · ••4821" · "Statement up to Mon 30 Nov" · "Upload"
+  - "Sagicor Visa business" · "Credit card · ••1234" · "Statement up to Fri 27 Nov" · "Upload"
+  - "NCB debit card" · "Debit card · ••7790" · amber line "No statement yet" · "Upload"
+- Row of four big number cards:
+  - "Money in" — "J$102,840" in green — helper "2 Uber payouts" — green top edge.
+  - "Money out" — "J$68,770" — helper "Spending on 3 accounts, transfers left out" — slate top edge.
+  - "To review" — "7" in amber — helper "J$24,310 not in your books yet" — amber top edge.
+  - "Suggested" — "10" in indigo — helper "Roam knows what these are" — indigo top edge, and inside the card the main button "Accept all suggested".
+- One big white list card:
+  - Top row: a search box "Search payments", then filter pills: "All 46" (selected, indigo), "To review 7", "Suggested 10", "Linked 19", "Recorded 4", "Transfers 3", "Not business 3". On the right a small select "All accounts".
+  - Rows (newest first), each with its one button:
+    - Digicel top up, Kingston · Thu 10 Dec · Visa ••1234 · −J$3,500.00 · Suggested chip and a muted line under the chip "Phone & internet · Digicel" · button "Record"
+    - Uber BV payout · Wed 9 Dec · Sagicor ••4821 · +J$48,920.40 in green · Linked chip, muted "Uber · week of Mon 30 Nov" · button "Open week"
+    - Total Half Way Tree · Wed 9 Dec · Visa ••1234 · −J$8,200.00 · Linked chip, muted "Fuel fill · 5404LK" · button "Open"
+    - Island Auto Parts Ltd · Tue 8 Dec · NCB ••7790 · −J$8,500.00 · Suggested chip, muted "Same as bill: Brake pads and rotors" · button "Review"
+    - Flow Jamaica · Tue 8 Dec · Visa ••1234 · −J$4,200.00 · Recorded chip, muted "Phone & internet" · button "Open bill"
+    - Amazon marketplace · Mon 7 Dec · Visa ••1234 · −J$12,600.00 · To review chip · main button "Review"
+    - Payment to card ••1234 · Mon 7 Dec · Sagicor ••4821 · −J$40,000.00 · Transfer chip, muted "To Sagicor Visa business" · button "Open"
+    - Service charge · Fri 4 Dec · Sagicor ••4821 · −J$450.00 · Suggested chip, muted "Bank fees" · button "Record"
+    - T-Tag top up · Thu 3 Dec · NCB ••7790 · −J$5,000.00 · Linked chip, muted "Toll top-up" · button "Open"
+    - KFC New Kingston · Wed 2 Dec · Visa ••1234 · −J$2,180.00 · Not business chip · button "Open"
+  - Bottom: "Showing 10 of 46" and secondary "Previous" / "Next" buttons.
+
+
+SCREEN 2: RECORD A PAYMENT AS AN EXPENSE — SIDE PANEL
+- The Transactions tab from Screen 1, dimmed, with a white side panel 520px wide open on the right. "Close" button with "×" at the top right.
+- Panel top: a 48px amber round icon with a shopping bag, the title "Amazon marketplace", and the amount "−J$12,600.00" in 28px semibold. Under it three small facts in a row: "Mon 7 Dec", account chip "Sagicor Visa business ••1234", "From your November card statement".
+- A soft amber info box: "Roam couldn't find this payment in your books. Record it as a paid expense, or tell Roam what it is."
+- Section "Record as an expense":
+  - "What was it for" select showing "Equipment".
+  - "Vendor" search box showing "Amazon", with a small secondary button "New vendor".
+  - "What did you buy" input: "3 dash cameras".
+  - "Which cars" — three selectable car chips, all selected (indigo outline, tick): 5404LK, PK1234, 9182HW, and a fourth chip "Not for a car". Under them muted text "Split evenly · J$4,200.00 each".
+  - "Note (optional)" input, empty.
+  - A tick box, ticked: "Remember this: payments that say \"AMAZON MARKETPLACE\" go to Equipment · Amazon".
+- Muted line: "This saves a paid bill in Expense Hub, with this statement line as the receipt."
+- Buttons at the bottom of the panel: main "Record expense" (full width). Under it, side by side, two secondary buttons: "It's a transfer" and "Not business".
+
+==================== END OF FIRST PASTE ====================
+
+
+SCREEN 3: SUGGESTED LINK TO A BILL — SIDE PANEL
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Bank & Cards Transactions tab, dimmed. A white side panel 520px wide on the right with a "Close" button with "×".
+- Panel top: a 48px indigo round icon with a wrench, the title "Island Auto Parts Ltd", the amount "−J$8,500.00" in 28px semibold, facts "Tue 8 Dec", account chip "NCB debit card ••7790".
+- A soft indigo card with a small sparkle icon and the heading "This looks like a bill you already have":
+  - "Brake pads and rotors"
+  - "Island Auto Parts · Tue 8 Dec · plate box 5404LK · J$8,500.00"
+  - A green chip "Paid in Expense Hub"
+  - Small muted reasons with ticks: "Same amount", "Same day", "Same vendor".
+- Buttons: main "Link to this bill" (full width). Under it a secondary "Not this one".
+- Muted line under the buttons: "Linking doesn't add a new expense. It marks the bill as paid from this card."
+
+
+SCREEN 4: LINKED PAYMENT — SIDE PANEL
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Bank & Cards Transactions tab, dimmed. A white side panel 520px wide on the right with a "Close" button with "×".
+- Panel top: a 48px blue round icon with a fuel pump, the title "Total Half Way Tree", the amount "−J$8,200.00", facts "Wed 9 Dec", account chip "Sagicor Visa business ••1234", and a blue "Linked" chip.
+- A white card "Linked to":
+  - "Fuel fill" with plate box 5404LK and "Toyota C-HR 2019"
+  - "Wed 9 Dec · 31.2 L · J$8,200.00 · Company paid"
+  - A secondary button "Open fuel fill"
+- Muted line: "Linked by Roam on Thu 10 Dec · same amount, same day."
+- At the bottom of the panel: a danger button "Unlink" and the muted line "The payment goes back to To review. The fuel fill is not changed."
+
+
+SCREEN 5: ACCEPT ALL SUGGESTED — DIALOG
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Bank & Cards Transactions tab, dimmed. A centred white dialog 640px wide with an indigo icon circle with a sparkle, the title "Accept 10 suggestions?" and a "Close" button with "×".
+- Line: "9 become paid expenses in Expense Hub. 1 is linked to a bill you already have."
+- A list inside the dialog, each row: date, payment, what it becomes, amount:
+  - Thu 10 Dec · Digicel top up · "Phone & internet · Digicel" · J$3,500.00
+  - Tue 8 Dec · Island Auto Parts Ltd · blue "Link to bill: Brake pads and rotors" · J$8,500.00
+  - Tue 8 Dec · Flow Jamaica · "Phone & internet · Flow Jamaica" · J$4,200.00
+  - Fri 4 Dec · Service charge · "Bank fees" · J$450.00
+  - Fri 4 Dec · Tax on service charge · "Bank fees" · J$67.50
+  - Thu 3 Dec · Sparkle Wash Ltd · "Car wash · 3 cars" · J$1,500.00
+  - Wed 2 Dec · Tracker JA · "Tracker · 3 cars" · J$1,500.00
+  - Tue 1 Dec · JPS electricity · "Office power" · J$9,500.00
+  - Tue 1 Dec · Sparkle Wash Ltd · "Car wash · 3 cars" · J$1,500.00
+  - Tue 1 Dec · Kingston Tyre Centre · "Maintenance · PK1234" · J$2,375.00
+- A total row: "New expenses J$24,592.50" and "Linked J$8,500.00".
+- Each row has a small secondary "Leave out" button on the right.
+- Buttons bottom right: secondary "Cancel", main "Accept 10".
+
+
+SCREEN 6: NOT BUSINESS — DIALOG
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Bank & Cards Transactions tab, dimmed. A centred white dialog 560px wide with a slate icon circle (a crossed-out briefcase), the title "Not a business payment?" and a "Close" button with "×".
+- The payment in a small grey box: "KFC New Kingston · Wed 2 Dec · Visa ••1234 · −J$2,180.00".
+- "Why" input (required), filled: "Lunch, paid back by me".
+- A tick box, unticked: "Always treat payments that say \"KFC\" as not business".
+- Muted line: "It stays on the statement but never counts as spending. You can undo this later."
+- Buttons bottom right: secondary "Cancel", main "Mark not business".
+
+
+SCREEN 7: UPLOAD A STATEMENT — PICK THE ACCOUNT AND FILE
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Bank & Cards Transactions tab, dimmed. A centred white dialog 640px wide with an indigo icon circle with an upload arrow, the title "Upload a statement", a small muted "Step 1 of 2" and a "Close" button with "×".
+- "Which account is this statement for?" — three selectable account cards in a row, the first one selected (indigo border, soft indigo fill, tick):
+  - "Sagicor current account" · "Bank account · ••4821"
+  - "Sagicor Visa business" · "Credit card · ••1234"
+  - "NCB debit card" · "Debit card · ••7790"
+  - and a dashed fourth card with a plus: secondary button "Add an account".
+- A large dashed drop area (soft indigo wash): a document icon, "Drop your statement here", muted "PDF from Sagicor online banking, or a CSV file from any bank or card", and a secondary button "Choose file".
+- Under it, the chosen file in a small white row: a PDF icon, "sagicor-nov-2026.pdf", "214 KB", and a small secondary "Remove" button.
+- Buttons bottom right: secondary "Cancel", main "Continue".
+
+
+SCREEN 8: UPLOAD A CSV — WHICH COLUMN IS WHICH
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Bank & Cards Transactions tab, dimmed. A centred white dialog 720px wide with an indigo icon circle with a table icon, the title "Tell Roam how to read this file", a small muted "Step 2 of 3", the file name "ncb-nov-2026.csv" with account chip "NCB debit card ••7790", and a "Close" button with "×".
+- Five selects in a grid, each with its label above:
+  - "Date" → "Txn Date"
+  - "Description" → "Narrative"
+  - "Money out" → "Debit"
+  - "Money in" → "Credit"
+  - "Date looks like" → "Day/Month/Year (31/12/2026)"
+- A tick box, ticked: "The first row is the column names".
+- "How Roam reads it" — a small preview card with three rows:
+  - Mon 2 Nov · Total Constant Spring · −J$6,800.00
+  - Tue 3 Nov · T-Tag top up · −J$5,000.00
+  - Thu 5 Nov · Refund Island Auto Parts · +J$1,200.00 in green
+- A small secondary button "Use one Amount column instead".
+- Buttons bottom right: secondary "Back", main "Continue".
+
+
+SCREEN 9: UPLOAD A STATEMENT — CHECK AND SAVE
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Bank & Cards Transactions tab, dimmed. A centred white dialog 640px wide with a green icon circle with a tick, the title "Check your statement", a small muted "Step 2 of 2" and a "Close" button with "×".
+- A summary card with label and value pairs:
+  - Account: chip "Sagicor current account ••4821"
+  - Dates: "Sun 1 Nov – Mon 30 Nov 2026"
+  - Payments found: "64"
+  - Money in: "J$186,400.12" in green
+  - Money out: "J$142,915.60"
+- A green box with a tick: "Adds up. Opening balance J$58,210.40 + these payments = closing balance J$101,694.92."
+- A soft slate box: "3 payments from your October statement are already saved and will be skipped."
+- "What Roam found" — five small rows with tinted icons and counts:
+  - "4 Uber payouts" — "Confirms 4 deposit weeks"
+  - "31 already in your books" — "Fuel, tolls and bills"
+  - "19 Roam has a rule for" — "Suggested"
+  - "2 transfers" — "Card payments"
+  - "8 to review" — amber
+- Buttons bottom right: secondary "Back", main "Save statement".
+
+
+SCREEN 10: UPLOAD — FILE CAN'T BE READ
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Bank & Cards Transactions tab, dimmed. A centred white dialog 560px wide with a red icon circle with a document and a small exclamation, the title "We couldn't read this file" and a "Close" button with "×".
+- Line: "\"statement-photo.jpg\" is a picture. Roam needs the statement file itself."
+- "Roam can read:" with two rows with green ticks:
+  - "PDF statements from Sagicor online banking"
+  - "CSV files from any bank or card (download \"CSV\" or \"Excel CSV\" from online banking)"
+- Buttons bottom right: secondary "Cancel", main "Try another file".
+
+
+SCREEN 11: DEPOSITS TAB
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Bank & Cards page with the header (title "Bank & Cards", date filter with "Custom" selected and "Mon 2 Nov – Sun 6 Dec 2026" under it, "Refresh", main "Upload statement") and the tabs, "Deposits" active with an amber bubble "2".
+- Muted line under the tabs: "Uber, InDrive and Roam card fares paid into your bank, week by week. Uploading a statement fills these in."
+- Row of four big number cards, each with a small split at the bottom (Uber / Roam / InDrive):
+  - "Expected" — "J$228,281" — split Uber J$221,831 · Roam J$6,450 · InDrive J$0 — indigo top edge.
+  - "Received" — "J$139,146" in green — helper "4 of 6 weeks" — split Uber J$132,746 · Roam J$6,400 · InDrive J$0 — green top edge.
+  - "Waiting" — "J$89,085" in amber — helper "2 weeks need a statement" — amber top edge.
+  - "Difference" — "−J$50" in red — helper "Roam, week of Mon 16 Nov" — red top edge.
+- One list card with a segmented control "Waiting 2" / "Done 4" and "All" (All selected), and a small secondary "Show older weeks" button on the right.
+  - Columns: Week · Platform · Expected · Received · Difference · Paid in on · Status · (button).
+  - Mon 30 Nov – Sun 6 Dec · Uber · J$48,920.40 · J$48,920.40 · J$0.00 · Wed 9 Dec · green "From statement" · secondary "Undo"
+  - Mon 23 Nov – Sun 29 Nov · Uber · J$51,204.75 · — · — · — · amber "Waiting for statement" · secondary "Confirm" and secondary "Enter amount"
+  - Mon 16 Nov – Sun 22 Nov · Uber · J$37,880.10 · — · — · — · amber "Waiting for statement" · secondary "Confirm" and secondary "Enter amount"
+  - Mon 16 Nov – Sun 22 Nov · Roam · J$6,450.00 · J$6,400.00 · red "−J$50.00" · Fri 27 Nov · blue "Entered by hand" · secondary "Edit"
+  - Mon 9 Nov – Sun 15 Nov · Uber · J$44,615.32 · J$44,615.32 · J$0.00 · Tue 17 Nov · green "From statement" · secondary "Undo"
+  - Mon 2 Nov – Sun 8 Nov · Uber · J$39,210.00 · J$39,210.00 · J$0.00 · Tue 10 Nov · green "From statement" · secondary "Undo"
+
+
+SCREEN 12: ENTER AMOUNT RECEIVED — DIALOG
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Bank & Cards Deposits tab, dimmed. A centred white dialog 560px wide with a green icon circle with a bank, the title "How much came in?" and a "Close" button with "×".
+- A small grey box: "Uber · Mon 23 Nov – Sun 29 Nov 2026 · Expected J$51,204.75".
+- "Amount received" input with "J$" in front, filled "51,204.75".
+- "Date it reached the bank" date input, filled "Wed 2 Dec 2026".
+- Muted line: "Tip: upload your bank statement and Roam fills this in for you."
+- Buttons bottom right: secondary "Cancel", main "Save".
+
+
+SCREEN 13: STATEMENTS TAB
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Bank & Cards page with the header and tabs, "Statements" active.
+- One list card "Uploaded statements", with a small select "All accounts" on the right. Each row: a PDF or CSV icon, the account chip, the dates, the count, money in and out, a check chip, who and when, and a secondary "View file" button:
+  - Sagicor current account ••4821 · Sun 1 Nov – Mon 30 Nov 2026 · 64 payments · in J$186,400.12 · out J$142,915.60 · green "Adds up" · Deeki T, Thu 3 Dec
+  - Sagicor Visa business ••1234 · Wed 28 Oct – Fri 27 Nov 2026 · 38 payments · in J$40,000.00 · out J$51,330.45 · green "Adds up" · Deeki T, Mon 30 Nov
+  - Sagicor current account ••4821 · Thu 1 Oct – Sat 31 Oct 2026 · 59 payments · in J$171,220.80 · out J$139,004.15 · amber "Off by J$1,250.00" · Deeki T, Wed 4 Nov
+- A second, quieter card "Older uploads — deposits only" with muted text "Uploaded before Bank & Cards. Only the Uber payouts were kept." and three slim rows: "statement-sep.pdf · 5 Uber payouts · Thu 15 Oct", "statement-aug.pdf · 4 Uber payouts · Fri 4 Sep", "statement-jun.pdf · 5 Uber payouts · Fri 4 Sep".
+
+
+SCREEN 14: ACCOUNTS TAB
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Bank & Cards page with the header and tabs, "Accounts" active.
+- Card "Your accounts" with the main button "Add account" at the top right. Three rows, each with the round tile, nickname, type and ••last four, a muted line, and secondary buttons "Edit" and "Turn off":
+  - Sagicor current account · Bank account ••4821 · "Statement up to Mon 30 Nov"
+  - Sagicor Visa business · Credit card ••1234 · "Paid from Sagicor current account ••4821"
+  - NCB debit card · Debit card ••7790 · amber "No statement yet"
+- Card "Rules Roam has learned", muted line "Made when you tick \"Remember this\". Roam uses them to suggest, never to record on its own." Rows, each with a secondary "Delete" button:
+  - When a payment says "DIGICEL" → Phone & internet · Digicel · used 6 times
+  - When a payment says "SERVICE CHARGE" → Bank fees · used 11 times
+  - When a payment says "SPARKLE WASH" → Car wash · 3 cars · used 4 times
+  - When a payment says "PAYMENT TO CARD 1234" → Transfer to Sagicor Visa business · used 4 times
+  - When a payment says "KFC" → Not business · used 3 times
+- A folded card "Uber and Roam company IDs" with a chevron and muted line "Used to know which payouts belong to your fleet." It is closed on this screen, with a secondary button "Show".
+
+
+SCREEN 15: ADD AN ACCOUNT — DIALOG
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Bank & Cards Accounts tab, dimmed. A centred white dialog 560px wide with an indigo icon circle with a card, the title "Add an account" and a "Close" button with "×".
+- "What is it" — a segmented control "Bank account" / "Debit card" / "Credit card", with "Credit card" selected.
+- "Bank" select showing "Sagicor".
+- "Nickname" input: "Sagicor Visa business".
+- "Last 4 digits" input: "1234", with muted help "Only the last four. Never the full card number."
+- "Paid from" select (only for credit cards): "Sagicor current account ••4821", muted help "So Roam knows card payments from this account are transfers, not spending."
+- Buttons bottom right: secondary "Cancel", main "Add account".
+
+
+SCREEN 16: FIRST VISIT — NOTHING SET UP YET
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Bank & Cards page with the header and tabs, "Transactions" active, for a fleet with no accounts yet.
+- One large centred card with a soft, friendly illustration of a bank card and a statement page, the title "See every payment in one place", the line "Add your bank account and business cards, then upload a statement. Roam sorts every payment for you.", and two buttons: main "Add account", secondary "Upload statement".
+- Under it three small step tiles in a row, each with a number circle: "1 Add your accounts", "2 Upload a statement", "3 Review what Roam found".
+
+
+SCREEN 17: PHONE 390px — TRANSACTIONS
+- Same Roam Fleet colours, cards and style as the earlier screens in this project, on a 390px phone. Tall enough to show everything, no inner scrolling.
+- Top: the compact Roam Fleet phone header (black app tile, page title "Bank & Cards", bell). Under it the tabs as a segmented control "Transactions / Deposits 2 / Statements / Accounts", "Transactions" selected.
+- The date filter as a full-width segmented control with "This month" selected and "Tue 1 Dec – Thu 31 Dec 2026" under it.
+- The three account cards in a row that scrolls sideways (the third one cut off at the edge).
+- Four number cards in a 2 × 2 grid with 24px numbers: Money in J$102,840 (green) · Money out J$68,770 · To review 7 (amber) · Suggested 10 (indigo), and a full-width main button "Accept all suggested" under the grid.
+- Filter pills in a sideways-scrolling row: "All 46", "To review 7", "Suggested 10", "Linked 19"…
+- Payments as stacked rows: icon, description, date and account chip under it, amount on the right, status chip under the amount, and the row's button full width under each row:
+  - Digicel top up, Kingston · Thu 10 Dec · Visa ••1234 · −J$3,500.00 · Suggested · "Record"
+  - Uber BV payout · Wed 9 Dec · Sagicor ••4821 · +J$48,920.40 · Linked · "Open week"
+  - Amazon marketplace · Mon 7 Dec · Visa ••1234 · −J$12,600.00 · To review · main "Review"
+- A round indigo floating button with an upload arrow at the bottom right, labelled "Upload".
+
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+Spec screens / Area
+| Screen | Area |
+|---|---|
+| 1 | Transactions tab (account strip, 4 cards, list) |
+| 2 | Line panel — record as expense |
+| 3 | Line panel — suggested link |
+| 4 | Line panel — linked / recorded |
+| 5 | Accept all suggested dialog |
+| 6 | Not business dialog |
+| 7 | Upload step 1 — account + file |
+| 8 | Upload CSV — columns |
+| 9 | Upload — check and save |
+| 10 | Upload — can't read |
+| 11 | Deposits tab (today's weekly table) |
+| 12 | Enter amount dialog |
+| 13 | Statements tab |
+| 14 | Accounts tab (accounts, rules, platform IDs) |
+| 15 | Add account dialog |
+| 16 | First visit empty state |
+| 17 | Phone — Transactions |
+
+ADDITIONAL UI COMPONENTS
+- Reuse simple/DateFilter (periodFromRange) and the Business Finance header pieces; nav label "Bank Deposits" → "Bank & Cards", page id stays `fleet-financials`.
+- StatementLineRow, LinePanel (three states: to review / suggested / linked-or-recorded), AccountCard, UploadWizard (pick → CSV columns → check), AcceptSuggestedDialog, NotBusinessDialog, AddAccountDialog, DepositsTable (today's table restyled), StatementsList, RulesList.
+- Each number card and the list load on their own with their own error + Try again.
+- Not drawn but needed: "It's a transfer" picks the other account (small select in the panel), Undo on Not business / Transfer (panel button "Put back to review"), the amber "Off by J$…" version of Screen 9 with "Save anyway" + "Cancel", Edit account (Screen 15 filled in), "Show" on platform IDs opens today's two inputs + "Save IDs".
+
+INTERACTIONS (build notes)
+- All reads go through fleet-ops `/bank-cards/*` (plan §5); totals and counts are added up in the database with org + date range.
+- Accept all = rule suggestions become bills (`POST /expense-hub/documents`, id `stmt-{lineId}`, paidNow when `expenses.pay`) + link suggestions get linked. "Leave out" removes a row from this run only.
+- Deposit confirms keep writing today's `fleet_bank_confirm` record (Settlement "Bank Settled" and the Overview depend on it).
+- Overview "Needs your attention": add "N card and bank payments not recorded yet" → "Open Bank & Cards"; rename "Open Bank Deposits" → "Open Bank & Cards".
+- File upload → `POST /upload` (R2 private); "View file" opens a signed link in an in-app viewer, never a new browser pop-up.
+- No browser pop-ups; every confirm is an in-app dialog.

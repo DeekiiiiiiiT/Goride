@@ -272,7 +272,7 @@ export function OverviewTab({ overview, onNavigateTab, onNavigatePage }: Props) 
         <CardContent className="pt-3 space-y-0.5">
           <Row
             label="Needs statement"
-            hint="Bank Deposits"
+            hint="Bank & Cards"
             value={String(risks.needsStatementWeeks)}
             onClick={() => onNavigatePage?.('fleet-financials')}
           />

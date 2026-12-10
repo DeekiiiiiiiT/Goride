@@ -69,7 +69,7 @@ export function BalancesTab({ period, onPeriodChange, onNavigate, onOpenDriver }
             outstanding > 0.005 && snapshot.balance.payoutScheduledLabel
               ? `Awaiting bank confirmation · Payout scheduled: ${snapshot.balance.payoutScheduledLabel}`
               : outstanding > 0.005
-                ? 'Awaiting bank confirmation (same as Bank Deposits)'
+                ? 'Awaiting bank confirmation (same as Bank & Cards → Deposits)'
                 : bankReceived > 0.005
                   ? 'Bank deposits confirmed for this period'
                   : 'No fleet bank deposits expected this period'
@@ -196,7 +196,7 @@ function PlatformBreakdown({
   return (
     <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-slate-200/80 pt-3 text-xs text-slate-600 dark:border-slate-700 dark:text-slate-400">
       <span className="w-full text-[11px] uppercase tracking-wide text-slate-400">
-        Expected by platform (Bank Deposits)
+        Expected by platform (Bank & Cards)
       </span>
       <span>Roam {formatJmd(byPlatform.roam)}</span>
       <span>Uber {formatJmd(byPlatform.uber)}</span>
