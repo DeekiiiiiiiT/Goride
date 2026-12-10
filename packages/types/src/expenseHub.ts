@@ -152,6 +152,8 @@ export type ExpenseDocument = {
   /** When true, approve+pay in one command. */
   paidNow?: boolean;
   evidenceUrls?: string[];
+  /** Uploaded receipt files: R2 link, file name, and when it was added. */
+  receipts?: Array<{ url: string; fileName: string; uploadedAt: string }>;
   notes?: string;
   rejectionReason?: string;
   voidReason?: string;

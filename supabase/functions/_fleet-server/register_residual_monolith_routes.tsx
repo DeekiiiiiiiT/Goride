@@ -87,7 +87,7 @@ import {
   callerOrganizationIdFromToken,
   type RbacUser,
 } from "./rbac_middleware.ts";
-import { logAdminAction, getAuditLogs, getAuditLogsByActor } from "./audit_log.ts";
+import { logAdminAction, getAuditLogs, getAuditLogsByActor, orgIdOfUser } from "./audit_log.ts";
 import { logRoleChange } from "../_shared/auditLog.ts";
 import { requireServiceKey, serviceKey, publicApiKey } from "../_shared/serviceKey.ts";
 import { authorizeCronOrServiceRole } from "../_shared/authorizeCronOrServiceRole.ts";
@@ -234,6 +234,9 @@ import { registerFleetAdminMaintenanceLedgerRoutes } from "./fleet_admin_mainten
 import { registerReconWorkerSwitchRoutes } from "./recon_worker_switch_routes.ts";
 import { registerTollPlatformAdminRoutes } from "./toll_platform_admin_routes.ts";
 import { registerTrackerAdminRoutes } from "./tracker_admin_routes.ts";
+import { registerFleetAdminCompanyRoutes } from "./fleet_admin_company_routes.ts";
+import { registerFleetAdminStaffAuditRoutes } from "./fleet_admin_staff_audit_routes.ts";
+import { signOutUserEverywhere } from "./sign_out_everywhere.ts";
 import { registerEnterpriseAdminRoutes } from "./enterprise_admin_routes.ts";
 import { registerFleetPortalRoutes } from "./fleet_portal_routes.ts";
 import { registerEnterpriseIntakeAdminRoutes } from "./enterprise_intake_admin_routes.ts";
@@ -539,6 +542,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
   registerReconWorkerSwitchRoutes(app, supabase);
   registerTollPlatformAdminRoutes(app, supabase);
   registerTrackerAdminRoutes(app, supabase);
+  registerFleetAdminCompanyRoutes(app, supabase);
+  registerFleetAdminStaffAuditRoutes(app, supabase);
   registerPendingVehicleCatalogRoutes(app, supabase);
   registerVehiclePictureRoutes(app, supabase);
   registerVehiclePictureAdminRoutes(app, supabase);
@@ -11324,6 +11329,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
         organizationId,
         serviceLines: metaLines.length ? metaLines : ["rideshare"],
         accountStatus: u.user_metadata?.accountStatus || null,
+        phone: u.phone || u.user_metadata?.phone || null,
+        rejectedReason: u.user_metadata?.rejectedReason || null,
+        decidedAt: u.user_metadata?.decidedAt || null,
+        decidedBy: u.user_metadata?.decidedBy || null,
         createdAt: u.created_at || null,
         lastSignIn: u.last_sign_in_at || null,
         status: u.last_sign_in_at
@@ -11341,17 +11350,22 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (orgIds.length > 0) {
         const { data: orgs } = await supabase
           .from("organizations")
-          .select("id, service_lines")
+          .select("id, service_lines, name, contact_phone")
           .in("id", orgIds);
         const byId = new Map(
-          (orgs || []).map((o: { id: string; service_lines?: string[] | null }) => [o.id, o]),
+          (orgs || []).map((o: { id: string; service_lines?: string[] | null; name?: string | null; contact_phone?: string | null }) => [o.id, o]),
         );
         customers = customers.map((c: any) => {
           const org = byId.get(c.organizationId);
           const lines = Array.isArray(org?.service_lines)
             ? org!.service_lines!.filter((l) => l === "rideshare" || l === "rush_delivery")
             : [];
-          return lines.length ? { ...c, serviceLines: lines } : c;
+          const named = {
+            ...c,
+            companyName: org?.name || null,
+            phone: c.phone || org?.contact_phone || null,
+          };
+          return lines.length ? { ...named, serviceLines: lines } : named;
         });
       }
     } catch (enrichErr: unknown) {
@@ -12276,6 +12290,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
         actorName: auth.email,
         action: "fleet_admin_update_org_service_lines",
         targetId: orgId,
+        orgId,
         targetEmail: "",
         details: `Before: ${JSON.stringify(before?.service_lines ?? [])}; After: ${lines.join(", ")}`,
       });
@@ -12310,9 +12325,15 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
 
       const meta = { ...(target.user.user_metadata || {}) };
+      // A rejected sign-up was blocked from signing in; approving it later lifts only that block.
+      const wasRejected = meta.accountStatus === "rejected";
       delete meta.accountStatus;
+      delete meta.rejectedReason;
+      meta.decidedAt = new Date().toISOString();
+      meta.decidedBy = auth.email || "";
       const { error: updErr } = await supabase.auth.admin.updateUserById(userId, {
         user_metadata: meta,
+        ...(wasRejected ? { ban_duration: "none" } : {}),
       });
       if (updErr) throw updErr;
 
@@ -12323,12 +12344,67 @@ export function registerResidualMonolithRoutes(app: Hono) {
         action: "approve_fleet_customer",
         targetId: userId,
         targetEmail: target.user.email || "",
+        orgId: orgIdOfUser(target.user),
         details: "Cleared pending_approval",
       });
 
       return c.json({ success: true });
     } catch (e: any) {
       console.log(`fleet-admin/approve error: ${e.message}`);
+      return c.json({ error: e.message }, 500);
+    }
+  });
+
+  /** Fleet Admin revamp: say no to a sign-up. Keeps the account, blocks sign-in, stores the reason. */
+  app.post("/make-server-37f42386/fleet-admin/customers/:userId/reject", async (c) => {
+    try {
+      const auth = await requireProductAdmin(c, "fleet");
+      if (auth instanceof Response) return auth;
+
+      const userId = c.req.param("userId");
+      const body = await c.req.json().catch(() => ({})) as { reason?: unknown };
+      const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : "";
+      if (!reason) return c.json({ error: "A reason is required" }, 400);
+
+      const { data: target, error: getErr } = await supabase.auth.admin.getUserById(userId);
+      if (getErr || !target.user) return c.json({ error: "User not found" }, 404);
+      if (!userIsFleetManager(target.user)) {
+        return c.json({ error: "Not a fleet manager account" }, 400);
+      }
+      if (inferProductLineFromUser(target.user.user_metadata) !== "fleet") {
+        return c.json({ error: "User is not a Roam Fleet customer" }, 400);
+      }
+      if (target.user.user_metadata?.accountStatus !== "pending_approval") {
+        return c.json({ error: "This sign-up is not waiting for a decision" }, 409);
+      }
+
+      const meta = {
+        ...(target.user.user_metadata || {}),
+        accountStatus: "rejected",
+        rejectedReason: reason,
+        decidedAt: new Date().toISOString(),
+        decidedBy: auth.email || "",
+      };
+      const { error: updErr } = await supabase.auth.admin.updateUserById(userId, {
+        user_metadata: meta,
+        ban_duration: "876000h",
+      });
+      if (updErr) throw updErr;
+
+      await invalidateCustomerCache();
+      await logAdminAction({
+        actorId: auth.id,
+        actorName: auth.email,
+        action: "reject_fleet_customer",
+        targetId: userId,
+        targetEmail: target.user.email || "",
+        orgId: orgIdOfUser(target.user),
+        details: reason,
+      });
+
+      return c.json({ success: true });
+    } catch (e: any) {
+      console.log(`fleet-admin/reject error: ${e.message}`);
       return c.json({ error: e.message }, 500);
     }
   });
@@ -12371,6 +12447,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
         action: "suspend_fleet_customer",
         targetId: userId,
         targetEmail: target.user.email || "",
+        orgId: orgIdOfUser(target.user),
         details: reason,
       });
 
@@ -12414,6 +12491,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
         action: "reactivate_fleet_customer",
         targetId: userId,
         targetEmail: target.user.email || "",
+        orgId: orgIdOfUser(target.user),
         details: "Account reactivated",
       });
 
@@ -12439,8 +12517,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
         return c.json({ error: "User not found" }, 404);
       }
 
-      const { error } = await supabase.auth.admin.signOut(userId, "global");
-      if (error) throw error;
+      await signOutUserEverywhere(supabase, userId);
 
       await logAdminAction({
         actorId: auth.id,
@@ -12448,6 +12525,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
         action: "sign_out_fleet_customer",
         targetId: userId,
         targetEmail: target.user.email || "",
+        orgId: orgIdOfUser(target.user),
         details: "All sessions terminated",
       });
 
@@ -12482,6 +12560,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
         return c.json({ error: "User is not a Roam Fleet customer" }, 400);
       }
 
+      const removeBody = await c.req.json().catch(() => ({})) as { reason?: unknown };
+      const removeReason = typeof removeBody.reason === "string" ? removeBody.reason.trim().slice(0, 500) : "";
+
       // Clear fleet-related metadata (role, productLine, businessType)
       const meta = { ...(target.user.user_metadata || {}) };
       delete meta.role;
@@ -12496,7 +12577,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (updErr) throw updErr;
 
       // Sign out from all devices
-      await supabase.auth.admin.signOut(userId, "global");
+      await signOutUserEverywhere(supabase, userId).catch((e) => console.warn(`[fleet-admin/delete] sign-out: ${e.message}`));
 
       await invalidateCustomerCache();
       await logAdminAction({
@@ -12505,7 +12586,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
         action: "delete_fleet_customer",
         targetId: userId,
         targetEmail: target.user.email || "",
-        details: "Fleet access removed",
+        orgId: orgIdOfUser(target.user),
+        details: removeReason ? `Fleet access removed: ${removeReason}` : "Fleet access removed",
       });
 
       return c.json({ success: true, message: "Fleet access removed. User can re-apply as a new customer." });
@@ -13202,6 +13284,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   app.get("/make-server-37f42386/admin/export-data", async (c) => {
     try {
       const auth = await verifySuperadmin(c);
+      if (auth instanceof Response) return auth;
       const prefixes = ['platform:', 'customer:', 'driver:', 'fuel:', 'toll:', 'audit:', 'station:', 'team:', 'user:', 'vehicle:', 'trip:', 'login_attempts:', 'invitation:', 'org:'];
       const sections: Record<string, any[]> = {};
       let totalEntries = 0;
@@ -13233,6 +13316,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   app.get("/make-server-37f42386/admin/system-health", async (c) => {
     try {
       const auth = await verifySuperadmin(c);
+      if (auth instanceof Response) return auth;
       let dbStatus = 'healthy';
       let lastSettingsUpdate: string | null = null;
       let kvRowCount = 0;
@@ -13260,6 +13344,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   app.post("/make-server-37f42386/admin/terminate-all-sessions", async (c) => {
     try {
       const auth = await verifySuperadmin(c);
+      if (auth instanceof Response) return auth;
       // List all users and sign them out
       let count = 0;
       let page = 1;
@@ -13270,7 +13355,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
         if (!users || users.length === 0) break;
         for (const u of users) {
           try {
-            await supabase.auth.admin.signOut(u.id, 'global');
+            // admin.signOut() needs the person's own token (and returns its error instead of throwing),
+            // so it never signed anyone out; end their sessions in the database instead.
+            await signOutUserEverywhere(supabase, u.id);
             count++;
           } catch (e: any) {
             console.log(`[TerminateAll] Failed to sign out user ${u.id}: ${e.message}`);
@@ -13295,7 +13382,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // PUT /admin/platform-settings
   app.put("/make-server-37f42386/admin/platform-settings", async (c) => {
     try {
-      const auth = await verifySettingsAccess(c);
+      const auth = await verifySettingsAccess(c, { write: true });
       if (auth instanceof Response) return auth;
 
       const segment = resolveSettingsSegment(c);

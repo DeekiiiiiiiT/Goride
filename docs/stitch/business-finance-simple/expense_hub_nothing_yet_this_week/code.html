@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Expense Hub — Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "outline": "#777587",
+            "primary": "#3525cd",
+            "surface-container-lowest": "#ffffff",
+            "secondary-fixed": "#dae2fd",
+            "surface-container-highest": "#e0e3e5",
+            "on-secondary": "#ffffff",
+            "on-error": "#ffffff",
+            "background": "#f7f9fb",
+            "primary-container": "#4f46e5",
+            "inverse-primary": "#c3c0ff",
+            "inverse-surface": "#2d3133",
+            "on-tertiary-fixed": "#002114",
+            "on-secondary-fixed-variant": "#3f465c",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary-fixed": "#131b2e",
+            "tertiary-fixed-dim": "#68dba9",
+            "on-surface-variant": "#464555",
+            "tertiary-fixed": "#85f8c4",
+            "surface": "#f7f9fb",
+            "surface-container": "#eceef0",
+            "on-error-container": "#93000a",
+            "outline-variant": "#c7c4d8",
+            "error-container": "#ffdad6",
+            "primary-fixed-dim": "#c3c0ff",
+            "tertiary": "#005338",
+            "surface-dim": "#d8dadc",
+            "secondary": "#565e74",
+            "error": "#ba1a1a",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-secondary-container": "#5c647a",
+            "secondary-container": "#dae2fd",
+            "inverse-on-surface": "#eff1f3",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-container": "#7df1bd",
+            "primary-fixed": "#e2dfff",
+            "surface-container-high": "#e6e8ea",
+            "on-surface": "#191c1e",
+            "surface-container-low": "#f2f4f6",
+            "on-primary-container": "#dad7ff",
+            "on-tertiary-fixed-variant": "#005137",
+            "surface-tint": "#4d44e3",
+            "secondary-fixed-dim": "#bec6e0",
+            "on-background": "#191c1e",
+            "surface-variant": "#e0e3e5",
+            "surface-bright": "#f7f9fb",
+            "on-primary": "#ffffff",
+            "tertiary-container": "#006e4c"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "2rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "label-lg": [
+              "Inter"
+            ],
+            "headline-md": [
+              "Inter"
+            ],
+            "kpi-lg": [
+              "Inter"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "headline-lg": [
+              "Inter"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "label-plate": [
+              "Inter"
+            ],
+            "kpi-lg-mobile": [
+              "Inter"
+            ],
+            "headline-sm": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "label-lg": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-md": [
+              "18px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "600"
+              }
+            ],
+            "kpi-lg": [
+              "36px",
+              {
+                "lineHeight": "44px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg": [
+              "28px",
+              {
+                "lineHeight": "36px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "500"
+              }
+            ],
+            "label-plate": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "kpi-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "36px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-sm": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "600"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .card-ambient {
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest shadow-sm sticky top-0 z-30">
+<div class="w-full px-8 max-w-7xl mx-auto flex items-center justify-between h-16 gap-6">
+<!-- Left: Brand & Search -->
+<div class="flex items-center gap-6">
+<a class="flex items-center gap-2.5 shrink-0" href="#">
+<div class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+</div>
+<span class="text-headline-sm font-headline-sm text-on-surface tracking-tight font-bold">Roam Fleet</span>
+</a>
+<div class="relative hidden lg:block w-64">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">search</span>
+<input class="w-full h-9 pl-9 pr-3 rounded-lg bg-surface-container-low border border-outline-variant/60 text-body-sm font-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed transition-colors duration-150" placeholder="Search vehicles, drivers, bills..." type="text"/>
+</div>
+</div>
+<!-- Center: Navigation Links -->
+<nav class="hidden md:flex items-center gap-6 h-full">
+<a class="text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Dashboard</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Fleet Operations</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Driver Operations</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Money</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface px-2 py-1.5 rounded-lg transition-colors duration-150" href="#">Analytics</a>
+<a class="text-label-md font-label-md border-b-2 border-primary text-primary pb-1 px-1 transition-colors duration-150" href="#">Business Finance</a>
+</nav>
+<!-- Right: Trailing Icon Actions & Profile -->
+<div class="flex items-center gap-2 shrink-0">
+<button aria-label="Assignments" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">assignment</span>
+</button>
+<button aria-label="Notifications" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150 relative" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<div class="h-6 w-px bg-outline-variant/50 mx-1"></div>
+<button class="flex items-center gap-2 rounded-full p-0.5 hover:bg-surface-container-low transition-colors duration-150" type="button">
+<img alt="Deeki T user avatar" class="w-8 h-8 rounded-full object-cover border border-outline-variant" data-alt="Clean corporate headshot portrait of a fleet finance manager in a bright modern office, wearing smart casual attire, soft natural lighting, neutral light gray background, minimalist aesthetic matching a modern business banking web application." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA-5mhC0bfGMoVmHdYE3IbEG-__zvJp_rFCAGc41H1sQ00j2sjcTBDQD9VAHGllh9hUMn6d0YSYNgtuS_ojXTspYuad4hxep_3yetm6m3DwumdHeHz7s3Q4SaZX5t7ShkxjblKWmUKS1fv9WejyHLRyePJPXuB7Syw_CuYIbprAJ8UG2ZCY1pLz7BD-Km771doNZ1hnHuLdGtrh9_49vChJS9xl6G2XC_xiIqQCjoc"/>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-8 py-8 flex flex-col gap-6">
+<!-- Page Header -->
+<div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+<div>
+<h1 class="text-headline-lg font-headline-lg text-on-surface">Expense Hub</h1>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-1">Mon 7 Dec – Sun 13 Dec 2026</p>
+</div>
+<!-- Controls: Date Filter Segmented Control + Refresh + New expense -->
+<div class="flex flex-wrap items-center gap-3">
+<!-- Segmented Control -->
+<div class="inline-flex items-center bg-surface-container-low p-1 rounded-xl border border-outline-variant/60">
+<button class="date-tab px-3.5 py-2 rounded-lg text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-150" data-range="Today" type="button">Today</button>
+<button class="date-tab px-3.5 py-2 rounded-lg text-label-md font-label-md bg-surface-container-lowest text-on-surface shadow-sm transition-colors duration-150" data-range="This week" type="button">This week</button>
+<button class="date-tab px-3.5 py-2 rounded-lg text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-150" data-range="This month" type="button">This month</button>
+<button class="date-tab px-3.5 py-2 rounded-lg text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-150" data-range="Custom" type="button">Custom</button>
+</div>
+<!-- Refresh Button -->
+<button class="h-12 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-label-lg font-label-lg inline-flex items-center gap-2 hover:bg-surface-container-low transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">refresh</span>
+<span>Refresh</span>
+</button>
+<!-- Primary CTA -->
+<button class="h-12 px-5 rounded-xl bg-primary-container text-on-primary text-label-lg font-label-lg inline-flex items-center gap-2 hover:bg-primary transition-colors duration-150 shadow-sm" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>New expense</span>
+</button>
+</div>
+</div>
+<!-- Sub-navigation Tabs -->
+<div class="border-b border-outline-variant/60 flex items-center gap-6">
+<button class="pb-3 text-label-lg font-label-lg text-primary border-b-2 border-primary transition-colors duration-150" type="button">Expenses</button>
+<button class="pb-3 text-label-lg font-label-lg text-on-surface-variant hover:text-on-surface border-b-2 border-transparent transition-colors duration-150" type="button">Approvals</button>
+<button class="pb-3 text-label-lg font-label-lg text-on-surface-variant hover:text-on-surface border-b-2 border-transparent transition-colors duration-150" type="button">Recurring</button>
+</div>
+<!-- Three Summary Number Cards -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<!-- Card 1 -->
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-ambient flex flex-col justify-between gap-3">
+<div class="flex items-center justify-between">
+<span class="text-label-md font-label-md text-on-surface-variant">Total expenses</span>
+<span class="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+</span>
+</div>
+<div class="text-kpi-lg font-kpi-lg text-on-surface-variant tabular-nums">J$0</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-ambient flex flex-col justify-between gap-3">
+<div class="flex items-center justify-between">
+<span class="text-label-md font-label-md text-on-surface-variant">Pending approval</span>
+<span class="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">pending_actions</span>
+</span>
+</div>
+<div class="text-kpi-lg font-kpi-lg text-on-surface-variant tabular-nums">0</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-ambient flex flex-col justify-between gap-3">
+<div class="flex items-center justify-between">
+<span class="text-label-md font-label-md text-on-surface-variant">Bills recorded</span>
+<span class="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+</span>
+</div>
+<div class="text-kpi-lg font-kpi-lg text-on-surface-variant tabular-nums">0</div>
+</div>
+</section>
+<!-- Centred Empty State Card -->
+<section class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-12 card-ambient flex flex-col items-center justify-center text-center">
+<div class="w-44 h-36 mb-6 rounded-2xl bg-surface-container-low flex items-center justify-center overflow-hidden border border-outline-variant/40">
+<img alt="Receipt and car illustration" class="w-full h-full object-cover" data-alt="Soft, friendly minimalist flat vector illustration of a clean paper receipt alongside a modern compact fleet car, rendered in a calm corporate palette of soft indigo, slate gray, and crisp white on a very light cool gray background, gentle ambient lighting, clean editorial fintech aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCdqXKi_TEpZ6OmJRhfXt11_cMuzvMBpl7bce1N0wUEKFUZbfw9H9Hvg52JzSvHOCGY4-_7BPXcaK5M7v8yFIRkXkrkwHkF11ky0pZheinDMmN9UQRip3b23JJ8YwyJU-ZAbmVCArCji-ZXFv67IJRhooXbaduu9Z2IG5DAHB55MpHUTLW9821aSLXEFbqyLq-7PnBn_C4xRx3PoHQ-_73ezJ9MBankcizxzLB1J0E"/>
+</div>
+<h2 class="text-headline-md font-headline-md text-on-surface">No expenses yet</h2>
+<p class="text-body-md font-body-md text-on-surface-variant mt-2 max-w-md">
+        Add your first bill. You can attach a photo of the receipt.
+      </p>
+<button class="mt-6 h-12 px-6 rounded-xl bg-primary-container text-on-primary text-label-lg font-label-lg inline-flex items-center gap-2 hover:bg-primary transition-colors duration-150 shadow-sm" type="button">
+<span>New expense</span>
+</button>
+</section>
+</main>
+<script>
+    // Interactive segmented control for date filter
+    document.querySelectorAll('.date-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.date-tab').forEach(b => {
+          b.classList.remove('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm');
+          b.classList.add('text-on-surface-variant');
+        });
+        btn.classList.add('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm');
+        btn.classList.remove('text-on-surface-variant');
+      });
+    });
+  </script>
+</body></html>

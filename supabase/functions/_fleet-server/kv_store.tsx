@@ -280,3 +280,42 @@ export const getByPrefix = async (prefix: string): Promise<any[]> => {
   }
   return out;
 };
+
+/**
+ * Prefix read for one company: the database filters by organization, so the
+ * edge never pages through every fleet's rows (Business Finance review, Hub reads).
+ * Fleet-table prefixes filter on organization_id; KV-only prefixes on value.organizationId.
+ */
+export const getByPrefixForOrg = async (prefix: string, orgId: string | null): Promise<any[]> => {
+  if (!orgId) return getByPrefix(prefix);
+  const { domainForPrefix, iterateFleet } = await import("./repos/baseRepo.ts");
+  const def = domainForPrefix(prefix);
+  if (def && def.prefixes.includes(prefix)) {
+    const out: any[] = [];
+    for await (const row of iterateFleet(def.domain, {
+      org: orgId,
+      order: { col: "legacy_kv_id", ascending: true },
+    })) {
+      out.push(row);
+    }
+    return out;
+  }
+  const supabase = client();
+  const out: any[] = [];
+  let from = 0;
+  for (;;) {
+    const { data, error } = await supabase
+      .from("kv_store_37f42386")
+      .select("key, value")
+      .like("key", prefix + "%")
+      .or(`value->>organizationId.eq.${orgId},value->>organizationId.is.null,value->>organizationId.eq.roam-default-org`)
+      .order("key", { ascending: true })
+      .range(from, from + KV_PAGE_SIZE - 1);
+    if (error) throw new Error(error.message);
+    const rows = data ?? [];
+    for (const row of rows) out.push(row.value);
+    if (rows.length < KV_PAGE_SIZE) break;
+    from += KV_PAGE_SIZE;
+  }
+  return out;
+};

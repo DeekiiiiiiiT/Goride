@@ -2107,6 +2107,9 @@ function isSignedWeekRow(r: {
   return tollsClear;
 }
 
+/** Thrown by rebuildAllPeriodsForDriver when a driver has nothing to build yet. */
+export const DRIVER_HAS_NO_WEEKS = "driver has no weeks yet";
+
 export async function rebuildAllPeriodsForDriver(
   driverId: string,
   opts?: { force?: boolean },
@@ -2186,6 +2189,10 @@ export async function rebuildAllPeriodsForDriver(
       const msg = err instanceof Error ? err.message : String(err);
       console.error(`[DriverFinancialPeriods] rebuild ${driverId} ${anchor}:`, msg);
     }
+  }
+  if (anchors.size === 0) {
+    // No trips, pay, cash or saved weeks yet: nothing to build (not a failure).
+    throw new Error(DRIVER_HAS_NO_WEEKS);
   }
   if (n === 0 && skippedSigned === 0) {
     throw new Error("rebuild wrote 0 weeks");

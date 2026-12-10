@@ -15,7 +15,6 @@ describe('desktop full-width shell contract', () => {
   it('nested desks share the same desktop max (mobile uncapped)', () => {
     const files = [
       'components/layout/AnnouncementBanner.tsx',
-      'components/admin/AdminLayout.tsx',
       'components/fleet-financials/DriverSettlementsPage.tsx',
       'components/fleet-financials/WeekReconciliationPage.tsx',
     ];

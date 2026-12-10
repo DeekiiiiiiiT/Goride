@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Audit log — Roam Fleet Admin</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error-container": "#93000a",
+            "on-primary-container": "#f4fffc",
+            "surface-container-lowest": "#ffffff",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed": "#001e2f",
+            "surface-bright": "#f8f9ff",
+            "on-background": "#0b1c30",
+            "on-tertiary-container": "#f6fff6",
+            "on-tertiary-fixed": "#042014",
+            "error": "#ba1a1a",
+            "on-surface-variant": "#3d4947",
+            "on-tertiary-fixed-variant": "#314d3e",
+            "secondary-fixed-dim": "#89ceff",
+            "primary-container": "#008378",
+            "tertiary-fixed-dim": "#afceba",
+            "surface": "#f8f9ff",
+            "surface-container-low": "#eff4ff",
+            "surface-container-high": "#dce9ff",
+            "on-surface": "#0b1c30",
+            "primary": "#00685f",
+            "outline": "#6d7a77",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary-fixed": "#00201d",
+            "primary-fixed-dim": "#6bd8cb",
+            "surface-container": "#e5eeff",
+            "secondary-container": "#39b8fd",
+            "surface-variant": "#d3e4fe",
+            "on-secondary-container": "#004666",
+            "primary-fixed": "#89f5e7",
+            "on-primary-fixed-variant": "#005049",
+            "secondary": "#006591",
+            "tertiary-fixed": "#caead6",
+            "tertiary-container": "#5e7b6a",
+            "secondary-fixed": "#c9e6ff",
+            "tertiary": "#466252",
+            "inverse-surface": "#213145",
+            "inverse-primary": "#6bd8cb",
+            "surface-container-highest": "#d3e4fe",
+            "background": "#f8f9ff",
+            "inverse-on-surface": "#eaf1ff",
+            "on-tertiary": "#ffffff",
+            "outline-variant": "#bcc9c6",
+            "on-error": "#ffffff",
+            "surface-tint": "#006a61",
+            "surface-dim": "#cbdbf5",
+            "error-container": "#ffdad6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "2rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "headline-sm": ["Manrope"],
+            "headline-lg-mobile": ["Manrope"],
+            "body-md-semibold": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg": ["Manrope"],
+            "label-sm": ["Inter"],
+            "stat-lg": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "stat-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .bg-harbour-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+    }
+    .shadow-card-teal {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .bg-sky-mint-wash {
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.72) 0%, rgba(209, 250, 229, 0.45) 55%, rgba(248, 249, 255, 0) 100%);
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen relative">
+<!-- Top 320px Sky-to-Mint Atmospheric Wash -->
+<div class="pointer-events-none absolute inset-x-0 top-0 h-80 bg-sky-mint-wash -z-10"></div>
+<div class="flex min-h-screen w-full max-w-[1440px] mx-auto">
+<!-- Floating Left Sidebar (SideNavBar) -->
+<aside class="hidden md:flex flex-col shrink-0">
+<nav aria-label="Primary Navigation" class="bg-surface-container-lowest dark:bg-inverse-surface floating rounded-xl w-64 m-4 border border-outline-variant dark:border-outline shadow-lg dark:shadow-none flex flex-col justify-between h-full p-space-md">
+<div class="flex flex-col gap-space-lg">
+<!-- Brand Header -->
+<div class="flex items-center gap-space-sm px-2 pt-1">
+<div aria-label="Roam Fleet R logo" class="w-10 h-10 rounded-xl bg-harbour-gradient flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shadow-sm">
+              R
+            </div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface dark:text-inverse-on-surface leading-tight">Roam Fleet</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Admin</span>
+</div>
+</div>
+<!-- Primary CTA -->
+<a class="h-11 px-4 rounded-xl bg-surface-container-low text-primary font-label-md text-label-md flex items-center justify-between hover:bg-surface-container transition-all duration-200 active:scale-95" href="#">
+<span>Driver admin</span>
+<span class="material-symbols-outlined text-[18px]" data-icon="open_in_new">open_in_new</span>
+</a>
+<!-- Navigation Groups -->
+<div class="flex flex-col gap-space-md">
+<!-- Overview -->
+<div class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="dashboard">dashboard</span>
+<span>Overview</span>
+</a>
+</div>
+<!-- CUSTOMERS -->
+<div class="flex flex-col gap-1">
+<div class="px-3 pb-1 font-label-sm text-label-sm text-outline tracking-wider">CUSTOMERS</div>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="business">business</span>
+<span>Companies</span>
+</a>
+<a class="flex items-center justify-between px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]" data-icon="person_add">person_add</span>
+<span>Sign-up requests</span>
+</div>
+<span class="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm">1</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="group">group</span>
+<span>People</span>
+</a>
+</div>
+<!-- FLEET SETUP -->
+<div class="flex flex-col gap-1">
+<div class="px-3 pb-1 font-label-sm text-label-sm text-outline tracking-wider">FLEET SETUP</div>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="toll">toll</span>
+<span>Toll platforms</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="gps_fixed">gps_fixed</span>
+<span>Trackers</span>
+</a>
+</div>
+<!-- SYSTEM -->
+<div class="flex flex-col gap-1">
+<div class="px-3 pb-1 font-label-sm text-label-sm text-outline tracking-wider">SYSTEM</div>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="monitor_heart">monitor_heart</span>
+<span>Health</span>
+</a>
+<a aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-harbour-gradient text-on-primary font-label-md text-label-md shadow-sm transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="history" data-weight="fill" style="font-variation-settings: 'FILL' 1;">history</span>
+<span>Audit log</span>
+</a>
+</div>
+<!-- ROAM STAFF -->
+<div class="flex flex-col gap-1">
+<div class="px-3 pb-1 font-label-sm text-label-sm text-outline tracking-wider">ROAM STAFF</div>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="admin_panel_settings">admin_panel_settings</span>
+<span>Staff &amp; access</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span>
+<span>Settings</span>
+</a>
+</div>
+</div>
+</div>
+<!-- Footer Tabs -->
+<div class="flex flex-col gap-1 pt-space-lg border-t border-outline-variant">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="person">person</span>
+<span>Deeki T (Owner)</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="logout">logout</span>
+<span>Sign out</span>
+</a>
+</div>
+</nav>
+</aside>
+<!-- Main Content Column -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- TopNavBar -->
+<header class="bg-transparent dark:bg-transparent flex justify-between items-center w-full px-gutter py-space-md">
+<div class="flex items-center gap-space-md">
+<div class="relative w-72 hidden sm:block">
+<span class="material-symbols-outlined text-[20px] text-outline absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="search">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all" placeholder="Quick jump..." type="text"/>
+</div>
+<span class="md:hidden font-headline-sm text-headline-sm text-on-surface">Roam Fleet Admin</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<button aria-label="Notifications" class="w-11 h-11 rounded-xl bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="notifications">notifications</span>
+</button>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="flex-1 px-gutter pb-space-xl pt-space-sm flex flex-col gap-space-lg">
+<!-- Header Row -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-md">
+<div class="flex flex-col gap-1">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Audit log</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Every action Roam staff took in this admin. Nothing here can be edited or deleted.</p>
+</div>
+<button class="h-12 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container-low transition-all duration-200 active:scale-95 inline-flex items-center gap-2 shrink-0 self-start sm:self-auto" id="downloadCsvBtn" type="button">
+<span class="material-symbols-outlined text-[20px] text-primary" data-icon="download">download</span>
+<span>Download CSV</span>
+</button>
+</div>
+<!-- Filter Row -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-space-md shadow-card-teal">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-space-md items-center">
+<!-- Search input -->
+<div class="lg:col-span-4 relative">
+<span class="material-symbols-outlined text-[20px] text-outline absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="search">search</span>
+<input class="w-full h-12 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all" id="auditSearch" placeholder="Search staff, company or action" type="text"/>
+</div>
+<!-- Staff Select -->
+<div class="lg:col-span-2">
+<select aria-label="Filter by staff" class="w-full h-12 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all" id="staffFilter">
+<option value="all">Staff: Everyone</option>
+<option value="Shanice Brown">Shanice Brown</option>
+<option value="Deeki T">Deeki T</option>
+</select>
+</div>
+<!-- Company Select -->
+<div class="lg:col-span-2">
+<select aria-label="Filter by company" class="w-full h-12 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all" id="companyFilter">
+<option value="all">Company: All</option>
+<option value="Deeki T Fleet">Deeki T Fleet</option>
+<option value="Kingston Rides Ltd">Kingston Rides Ltd</option>
+<option value="All companies">All companies</option>
+<option value="Roam staff">Roam staff</option>
+<option value="Quick Taxi JA">Quick Taxi JA</option>
+<option value="Island Movers">Island Movers</option>
+</select>
+</div>
+<!-- Kind Select -->
+<div class="lg:col-span-2">
+<select aria-label="Filter by action kind" class="w-full h-12 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all" id="kindFilter">
+<option value="all">Kind: All actions</option>
+<option value="tracker">Tracker</option>
+<option value="feature">Feature</option>
+<option value="toll">Toll platform</option>
+<option value="security">Security</option>
+<option value="staff">Staff</option>
+<option value="signup">Sign-up</option>
+<option value="account">Account</option>
+</select>
+</div>
+<!-- Date Select -->
+<div class="lg:col-span-2">
+<select aria-label="Filter by date range" class="w-full h-12 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all" id="dateFilter">
+<option value="30">Last 30 days</option>
+<option value="7">Last 7 days</option>
+<option value="90">Last 90 days</option>
+</select>
+</div>
+</div>
+</div>
+<!-- Audit Log List Card (Grouped by Day, No Inner Scrolling) -->
+<section aria-label="Audit log entries" class="bg-surface-container-lowest rounded-xl border border-outline-variant p-space-lg shadow-card-teal flex flex-col gap-space-lg">
+<!-- Group: Today -->
+<div class="audit-group flex flex-col gap-space-sm">
+<h2 class="font-label-sm text-label-sm text-on-surface-variant px-2">Today</h2>
+<div class="divide-y divide-outline-variant">
+<div class="audit-row flex flex-col lg:flex-row lg:items-center justify-between gap-space-md py-4 px-2 rounded-lg hover:bg-surface-container-low transition-colors" data-company="Deeki T Fleet" data-kind="tracker" data-search="9:45 AM Shanice Brown Moved tracker 864636060412875 to 5179KZ Toyota Roomy 2019 Deeki T Fleet" data-staff="Shanice Brown">
+<div class="flex items-start lg:items-center gap-space-md min-w-0 flex-1">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed text-secondary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]" data-icon="gps_fixed">gps_fixed</span>
+</div>
+<div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 min-w-0 flex-1">
+<div class="flex items-center gap-2.5 shrink-0">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm flex items-center justify-center">SB</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Shanice Brown</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface truncate">Moved tracker 864636060412875 to 5179KZ Toyota Roomy 2019</p>
+</div>
+</div>
+<div class="flex items-center justify-between lg:justify-end gap-space-md shrink-0 pl-14 lg:pl-0">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-surface-container text-on-surface-variant font-label-sm text-label-sm flex items-center justify-center">DT</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Deeki T Fleet</span>
+</div>
+<span class="font-body-sm text-body-sm text-outline tabular-nums w-16 text-right">9:45 AM</span>
+<button class="details-btn h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">Details</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Group: Yesterday -->
+<div class="audit-group flex flex-col gap-space-sm">
+<h2 class="font-label-sm text-label-sm text-on-surface-variant px-2">Yesterday</h2>
+<div class="divide-y divide-outline-variant">
+<div class="audit-row flex flex-col lg:flex-row lg:items-center justify-between gap-space-md py-4 px-2 rounded-lg hover:bg-surface-container-low transition-colors" data-company="Kingston Rides Ltd" data-kind="feature" data-search="3:05 PM Deeki T Turned on Delivery Kingston Rides Ltd" data-staff="Deeki T">
+<div class="flex items-start lg:items-center gap-space-md min-w-0 flex-1">
+<div class="w-10 h-10 rounded-full bg-tertiary-fixed text-tertiary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]" data-icon="toggle_on">toggle_on</span>
+</div>
+<div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 min-w-0 flex-1">
+<div class="flex items-center gap-2.5 shrink-0">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm flex items-center justify-center">DT</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Deeki T</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface truncate">Turned on Delivery</p>
+</div>
+</div>
+<div class="flex items-center justify-between lg:justify-end gap-space-md shrink-0 pl-14 lg:pl-0">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-surface-container text-on-surface-variant font-label-sm text-label-sm flex items-center justify-center">KR</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Kingston Rides Ltd</span>
+</div>
+<span class="font-body-sm text-body-sm text-outline tabular-nums w-16 text-right">3:05 PM</span>
+<button class="details-btn h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">Details</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Group: Tuesday 8 December -->
+<div class="audit-group flex flex-col gap-space-sm">
+<h2 class="font-label-sm text-label-sm text-on-surface-variant px-2">Tuesday 8 December</h2>
+<div class="divide-y divide-outline-variant">
+<div class="audit-row flex flex-col lg:flex-row lg:items-center justify-between gap-space-md py-4 px-2 rounded-lg hover:bg-surface-container-low transition-colors" data-company="All companies" data-kind="toll" data-search="11:20 AM Deeki T Toll platform Uber: days to dispute 30 14 All companies" data-staff="Deeki T">
+<div class="flex items-start lg:items-center gap-space-md min-w-0 flex-1">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed text-secondary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]" data-icon="toll">toll</span>
+</div>
+<div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 min-w-0 flex-1">
+<div class="flex items-center gap-2.5 shrink-0">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm flex items-center justify-center">DT</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Deeki T</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface truncate">Toll platform Uber: days to dispute 30 → 14</p>
+</div>
+</div>
+<div class="flex items-center justify-between lg:justify-end gap-space-md shrink-0 pl-14 lg:pl-0">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-surface-container text-on-surface-variant font-label-sm text-label-sm flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]" data-icon="public">public</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">All companies</span>
+</div>
+<span class="font-body-sm text-body-sm text-outline tabular-nums w-16 text-right">11:20 AM</span>
+<button class="details-btn h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">Details</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Group: Monday 7 December -->
+<div class="audit-group flex flex-col gap-space-sm">
+<h2 class="font-label-sm text-label-sm text-on-surface-variant px-2">Monday 7 December</h2>
+<div class="divide-y divide-outline-variant">
+<div class="audit-row flex flex-col lg:flex-row lg:items-center justify-between gap-space-md py-4 px-2 rounded-lg hover:bg-surface-container-low transition-colors" data-company="Kingston Rides Ltd" data-kind="security" data-search="9:47 AM Shanice Brown Reset password for ops@kingstonrides.com Kingston Rides Ltd" data-staff="Shanice Brown">
+<div class="flex items-start lg:items-center gap-space-md min-w-0 flex-1">
+<div class="w-10 h-10 rounded-full bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]" data-icon="lock_reset">lock_reset</span>
+</div>
+<div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 min-w-0 flex-1">
+<div class="flex items-center gap-2.5 shrink-0">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm flex items-center justify-center">SB</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Shanice Brown</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface truncate">Reset password for ops@kingstonrides.com</p>
+</div>
+</div>
+<div class="flex items-center justify-between lg:justify-end gap-space-md shrink-0 pl-14 lg:pl-0">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-surface-container text-on-surface-variant font-label-sm text-label-sm flex items-center justify-center">KR</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Kingston Rides Ltd</span>
+</div>
+<span class="font-body-sm text-body-sm text-outline tabular-nums w-16 text-right">9:47 AM</span>
+<button class="details-btn h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">Details</button>
+</div>
+</div>
+<div class="audit-row flex flex-col lg:flex-row lg:items-center justify-between gap-space-md py-4 px-2 rounded-lg hover:bg-surface-container-low transition-colors" data-company="Roam staff" data-kind="staff" data-search="9:30 AM Deeki T Invited Andre Clarke as Support Roam staff" data-staff="Deeki T">
+<div class="flex items-start lg:items-center gap-space-md min-w-0 flex-1">
+<div class="w-10 h-10 rounded-full bg-tertiary-fixed text-tertiary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]" data-icon="person_add">person_add</span>
+</div>
+<div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 min-w-0 flex-1">
+<div class="flex items-center gap-2.5 shrink-0">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm flex items-center justify-center">DT</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Deeki T</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface truncate">Invited Andre Clarke as Support</p>
+</div>
+</div>
+<div class="flex items-center justify-between lg:justify-end gap-space-md shrink-0 pl-14 lg:pl-0">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-surface-container text-on-surface-variant font-label-sm text-label-sm flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]" data-icon="shield_person">shield_person</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Roam staff</span>
+</div>
+<span class="font-body-sm text-body-sm text-outline tabular-nums w-16 text-right">9:30 AM</span>
+<button class="details-btn h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">Details</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Group: Friday 4 December -->
+<div class="audit-group flex flex-col gap-space-sm">
+<h2 class="font-label-sm text-label-sm text-on-surface-variant px-2">Friday 4 December</h2>
+<div class="divide-y divide-outline-variant">
+<div class="audit-row flex flex-col lg:flex-row lg:items-center justify-between gap-space-md py-4 px-2 rounded-lg hover:bg-surface-container-low transition-colors" data-company="Quick Taxi JA" data-kind="signup" data-search="2:14 PM Shanice Brown Rejected sign-up duplicate sign-up Quick Taxi JA" data-staff="Shanice Brown">
+<div class="flex items-start lg:items-center gap-space-md min-w-0 flex-1">
+<div class="w-10 h-10 rounded-full bg-error-container text-error flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]" data-icon="person_off">person_off</span>
+</div>
+<div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 min-w-0 flex-1">
+<div class="flex items-center gap-2.5 shrink-0">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm flex items-center justify-center">SB</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Shanice Brown</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface truncate">Rejected sign-up — duplicate sign-up</p>
+</div>
+</div>
+<div class="flex items-center justify-between lg:justify-end gap-space-md shrink-0 pl-14 lg:pl-0">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-surface-container text-on-surface-variant font-label-sm text-label-sm flex items-center justify-center">QT</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Quick Taxi JA</span>
+</div>
+<span class="font-body-sm text-body-sm text-outline tabular-nums w-16 text-right">2:14 PM</span>
+<button class="details-btn h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">Details</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Group: Saturday 28 November -->
+<div class="audit-group flex flex-col gap-space-sm">
+<h2 class="font-label-sm text-label-sm text-on-surface-variant px-2">Saturday 28 November</h2>
+<div class="divide-y divide-outline-variant">
+<div class="audit-row flex flex-col lg:flex-row lg:items-center justify-between gap-space-md py-4 px-2 rounded-lg hover:bg-surface-container-low transition-colors" data-company="Island Movers" data-kind="account" data-search="2:10 PM Deeki T Suspended unpaid account Island Movers" data-staff="Deeki T">
+<div class="flex items-start lg:items-center gap-space-md min-w-0 flex-1">
+<div class="w-10 h-10 rounded-full bg-error-container text-error flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]" data-icon="block">block</span>
+</div>
+<div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 min-w-0 flex-1">
+<div class="flex items-center gap-2.5 shrink-0">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm flex items-center justify-center">DT</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Deeki T</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface truncate">Suspended — unpaid account</p>
+</div>
+</div>
+<div class="flex items-center justify-between lg:justify-end gap-space-md shrink-0 pl-14 lg:pl-0">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-surface-container text-on-surface-variant font-label-sm text-label-sm flex items-center justify-center">IM</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Island Movers</span>
+</div>
+<span class="font-body-sm text-body-sm text-outline tabular-nums w-16 text-right">2:10 PM</span>
+<button class="details-btn h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">Details</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Empty State (hidden by default) -->
+<div class="hidden py-12 flex flex-col items-center justify-center text-center gap-3" id="emptyState">
+<div class="w-12 h-12 rounded-full bg-surface-container-low text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[24px]" data-icon="search_off">search_off</span>
+</div>
+<p class="font-headline-sm text-headline-sm text-on-surface">No matching audit entries</p>
+<p class="font-body-md text-body-md text-on-surface-variant">Try adjusting your search or filter selections.</p>
+</div>
+</section>
+</main>
+</div>
+</div>
+<!-- Details Modal -->
+<div aria-labelledby="modalTitle" aria-modal="true" class="hidden fixed inset-0 z-50 bg-on-surface/30 backdrop-blur-sm flex items-center justify-center p-4" id="detailsModal" role="dialog">
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-lg w-full max-w-lg p-space-lg flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface" id="modalTitle">Audit entry details</h3>
+<button aria-label="Close details" class="w-9 h-9 rounded-lg hover:bg-surface-container-low flex items-center justify-center text-on-surface-variant" id="closeModalBtn" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="close">close</span>
+</button>
+</div>
+<div class="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-2">
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Staff member</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface" id="modalStaff"></span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Company</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface" id="modalCompany"></span>
+</div>
+<div class="flex flex-col gap-1 pt-2 border-t border-outline-variant">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Action</span>
+<span class="font-body-md text-body-md text-on-surface" id="modalAction"></span>
+</div>
+</div>
+<div class="flex justify-end">
+<button class="h-11 px-5 rounded-xl bg-harbour-gradient text-on-primary font-label-md text-label-md transition-all duration-200 active:scale-95" id="doneModalBtn" type="button">Close</button>
+</div>
+</div>
+</div>
+<script>
+    (function () {
+      const searchInput = document.getElementById('auditSearch');
+      const staffFilter = document.getElementById('staffFilter');
+      const companyFilter = document.getElementById('companyFilter');
+      const kindFilter = document.getElementById('kindFilter');
+      const groups = document.querySelectorAll('.audit-group');
+      const emptyState = document.getElementById('emptyState');
+
+      function applyFilters() {
+        const query = searchInput.value.trim().toLowerCase();
+        const staff = staffFilter.value;
+        const company = companyFilter.value;
+        const kind = kindFilter.value;
+        let visibleTotal = 0;
+
+        groups.forEach(group => {
+          const rows = group.querySelectorAll('.audit-row');
+          let groupVisible = 0;
+          rows.forEach(row => {
+            const matchesSearch = !query || row.dataset.search.toLowerCase().includes(query);
+            const matchesStaff = staff === 'all' || row.dataset.staff === staff;
+            const matchesCompany = company === 'all' || row.dataset.company === company;
+            const matchesKind = kind === 'all' || row.dataset.kind === kind;
+
+            if (matchesSearch && matchesStaff && matchesCompany && matchesKind) {
+              row.classList.remove('hidden');
+              groupVisible++;
+              visibleTotal++;
+            } else {
+              row.classList.add('hidden');
+            }
+          });
+          group.classList.toggle('hidden', groupVisible === 0);
+        });
+
+        emptyState.classList.toggle('hidden', visibleTotal > 0);
+      }
+
+      [searchInput, staffFilter, companyFilter, kindFilter].forEach(el => {
+        el.addEventListener('input', applyFilters);
+        el.addEventListener('change', applyFilters);
+      });
+
+      const modal = document.getElementById('detailsModal');
+      const modalStaff = document.getElementById('modalStaff');
+      const modalCompany = document.getElementById('modalCompany');
+      const modalAction = document.getElementById('modalAction');
+
+      document.querySelectorAll('.details-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const row = btn.closest('.audit-row');
+          modalStaff.textContent = row.dataset.staff;
+          modalCompany.textContent = row.dataset.company;
+          modalAction.textContent = row.querySelector('p').textContent;
+          modal.classList.remove('hidden');
+        });
+      });
+
+      function closeModal() {
+        modal.classList.add('hidden');
+      }
+
+      document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+      document.getElementById('doneModalBtn').addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+    })();
+  </script>
+</body></html>

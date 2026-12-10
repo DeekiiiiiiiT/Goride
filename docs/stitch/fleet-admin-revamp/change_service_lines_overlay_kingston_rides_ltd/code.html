@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Change Service Lines</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-tint": "#006a61",
+            "primary-container": "#008378",
+            "error": "#ba1a1a",
+            "tertiary-fixed-dim": "#afceba",
+            "on-tertiary-container": "#f6fff6",
+            "surface-bright": "#f8f9ff",
+            "surface-container-high": "#dce9ff",
+            "on-tertiary": "#ffffff",
+            "surface-container": "#e5eeff",
+            "inverse-on-surface": "#eaf1ff",
+            "primary-fixed-dim": "#6bd8cb",
+            "on-background": "#0b1c30",
+            "background": "#f8f9ff",
+            "on-error": "#ffffff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary-container": "#f4fffc",
+            "secondary-fixed-dim": "#89ceff",
+            "outline-variant": "#bcc9c6",
+            "inverse-primary": "#6bd8cb",
+            "surface-container-lowest": "#ffffff",
+            "on-surface": "#0b1c30",
+            "primary-fixed": "#89f5e7",
+            "secondary": "#006591",
+            "on-primary-fixed": "#00201d",
+            "tertiary": "#466252",
+            "inverse-surface": "#213145",
+            "surface": "#f8f9ff",
+            "on-surface-variant": "#3d4947",
+            "secondary-container": "#39b8fd",
+            "error-container": "#ffdad6",
+            "on-error-container": "#93000a",
+            "primary": "#00685f",
+            "on-secondary-fixed": "#001e2f",
+            "on-tertiary-fixed-variant": "#314d3e",
+            "on-primary-fixed-variant": "#005049",
+            "surface-dim": "#cbdbf5",
+            "tertiary-container": "#5e7b6a",
+            "on-tertiary-fixed": "#042014",
+            "outline": "#6d7a77",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container-low": "#eff4ff",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#d3e4fe",
+            "surface-variant": "#d3e4fe",
+            "on-primary": "#ffffff",
+            "tertiary-fixed": "#caead6",
+            "on-secondary-container": "#004666"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "2rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "headline-sm": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "headline-lg-mobile": ["Manrope"],
+            "stat-lg": ["Manrope"],
+            "label-md": ["Inter"],
+            "body-md": ["Inter"],
+            "body-md-semibold": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-md": ["Manrope"]
+          },
+          "fontSize": {
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "stat-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .harbour-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+    }
+    .indigo-sky-band {
+      background: linear-gradient(135deg, #312e81 0%, #0284c7 100%);
+    }
+    .ambient-sky-wash {
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.75) 0%, rgba(209, 250, 229, 0.35) 55%, rgba(248, 249, 255, 0) 100%);
+    }
+    .card-shadow {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .modal-shadow {
+      box-shadow: 0 24px 64px -12px rgba(11, 28, 48, 0.24), 0 8px 24px -8px rgba(13, 148, 136, 0.16);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md antialiased h-screen w-screen overflow-hidden relative select-none">
+<div class="relative h-full w-full flex overflow-hidden blur-[3px] opacity-80 pointer-events-none">
+<div class="absolute top-0 left-0 right-0 h-80 ambient-sky-wash pointer-events-none"></div>
+<aside class="bg-surface-container-lowest dark:bg-inverse-surface floating rounded-xl w-64 m-4 border border-outline-variant dark:border-outline shadow-lg dark:shadow-none flex flex-col justify-between h-[calc(100%-2rem)] p-space-md shrink-0 z-10">
+<div class="flex flex-col gap-space-lg">
+<div class="flex items-center gap-3 px-2 pt-1">
+<div class="w-10 h-10 rounded-xl harbour-gradient flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shadow-sm">
+            R
+          </div>
+<div class="flex flex-col">
+<span class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface leading-tight">Roam Fleet</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Admin</span>
+</div>
+</div>
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant dark:text-surface-variant text-label-md font-label-md transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="dashboard">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg harbour-gradient text-on-primary text-label-md font-label-md shadow-sm transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="business">business</span>
+<span>Companies</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant dark:text-surface-variant text-label-md font-label-md transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="person_add">person_add</span>
+<span>Sign-up requests</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant dark:text-surface-variant text-label-md font-label-md transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="group">group</span>
+<span>People</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant dark:text-surface-variant text-label-md font-label-md transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="toll">toll</span>
+<span>Toll platforms</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant dark:text-surface-variant text-label-md font-label-md transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="gps_fixed">gps_fixed</span>
+<span>Trackers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant dark:text-surface-variant text-label-md font-label-md transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="monitor_heart">monitor_heart</span>
+<span>Health</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant dark:text-surface-variant text-label-md font-label-md transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="history">history</span>
+<span>Audit log</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant dark:text-surface-variant text-label-md font-label-md transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="admin_panel_settings">admin_panel_settings</span>
+<span>Staff &amp; access</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant dark:text-surface-variant text-label-md font-label-md transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<div class="flex flex-col gap-3">
+<button class="w-full h-11 rounded-xl border border-outline-variant bg-surface-container-low text-primary font-label-md text-label-md flex items-center justify-center gap-2">
+<span>Driver admin</span>
+</button>
+<div class="pt-2 border-t border-outline-variant/60 flex flex-col gap-1">
+<div class="flex items-center gap-3 px-3 py-2 text-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant" data-icon="person">person</span>
+<span>Deeki T (Owner)</span>
+</div>
+<div class="flex items-center gap-3 px-3 py-2 text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[18px]" data-icon="logout">logout</span>
+<span>Sign out</span>
+</div>
+</div>
+</div>
+</aside>
+<div class="flex-1 flex flex-col h-full overflow-hidden pr-space-xl py-space-md">
+<header class="bg-transparent dark:bg-transparent flex justify-between items-center w-full px-gutter py-space-md">
+<div class="flex items-center gap-4">
+<div class="relative w-80">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" data-icon="search">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface-variant" readonly="" type="text" value="Search companies, drivers, or plates..."/>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<span class="text-label-md font-label-md text-on-surface-variant">Roam Fleet Admin</span>
+<button class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]" data-icon="notifications">notifications</span>
+</button>
+</div>
+</header>
+<main class="flex-1 flex flex-col gap-space-lg px-gutter pt-2 overflow-hidden">
+<div class="indigo-sky-band rounded-xl p-6 text-on-primary flex items-center justify-between shadow-md">
+<div class="flex items-center gap-4">
+<div class="w-14 h-14 rounded-xl bg-surface-container-lowest/20 backdrop-blur-sm flex items-center justify-center font-headline-md text-headline-md">
+              KR
+            </div>
+<div>
+<div class="flex items-center gap-3">
+<h1 class="font-headline-lg text-headline-lg leading-tight">Kingston Rides Ltd</h1>
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                  Active
+                </span>
+</div>
+<p class="font-body-md text-body-md text-on-primary/80 mt-1">Company ID: CMP-88412 · Kingston, Jamaica · Overview</p>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-11 px-4 rounded-xl bg-surface-container-lowest/15 border border-on-primary/30 text-on-primary font-label-md text-label-md">
+              Edit company
+            </button>
+</div>
+</div>
+<div class="grid grid-cols-4 gap-gutter">
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-5 card-shadow">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Active drivers</span>
+<div class="font-stat-lg text-stat-lg text-on-surface mt-2 tabular-nums">148</div>
+<span class="font-body-sm text-body-sm text-primary mt-1 block">+12 this month</span>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-5 card-shadow">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Trips (7d)</span>
+<div class="font-stat-lg text-stat-lg text-on-surface mt-2 tabular-nums">3,492</div>
+<span class="font-body-sm text-body-sm text-primary mt-1 block">98.4% completion</span>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-5 card-shadow">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Weekly volume</span>
+<div class="font-stat-lg text-stat-lg text-on-surface mt-2 tabular-nums">$42,810</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1 block">JMD settled</span>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-5 card-shadow">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Account health</span>
+<div class="font-stat-lg text-stat-lg text-primary mt-2">Good</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1 block">No open flags</span>
+</div>
+</div>
+<div class="grid grid-cols-12 gap-gutter flex-1">
+<div class="col-span-7 bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-6 card-shadow">
+<div class="flex items-center justify-between mb-4">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Service lines</h2>
+<span class="font-label-md text-label-md text-primary">Change service lines</span>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant/60">
+<div class="font-body-md-semibold text-body-md-semibold text-on-surface">Rideshare</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Enabled · 112 drivers</div>
+</div>
+<div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant/60">
+<div class="font-body-md-semibold text-body-md-semibold text-on-surface">Delivery</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Enabled · 36 couriers</div>
+</div>
+</div>
+</div>
+<div class="col-span-5 bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-6 card-shadow">
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-4">Account details</h2>
+<div class="space-y-3">
+<div class="flex justify-between py-2 border-b border-outline-variant/50">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Primary contact</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Marcus Reid</span>
+</div>
+<div class="flex justify-between py-2 border-b border-outline-variant/50">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Billing cycle</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Weekly (Mondays)</span>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</div>
+<div class="fixed inset-0 bg-on-surface/35 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
+<div aria-labelledby="modal-title" aria-modal="true" class="bg-surface-container-lowest modal-shadow border border-outline-variant/50 p-space-lg flex flex-col gap-space-lg" role="dialog" style="width: 580px; border-radius: 24px;">
+<div class="flex items-start justify-between gap-4">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-primary-fixed/50 text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]" data-icon="layers">layers</span>
+</div>
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface" id="modal-title">Service lines for Kingston Rides Ltd</h2>
+</div>
+</div>
+<button class="h-9 px-3 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md flex items-center gap-1.5 transition-colors shrink-0" id="close-modal-btn" type="button">
+<span>Close</span>
+<span class="text-[18px] leading-none">×</span>
+</button>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant -mt-2">
+        Choose what this company runs. They see the matching menus in Roam Fleet.
+      </p>
+<div class="flex flex-col gap-space-md">
+<div class="service-card h-24 px-5 bg-surface-container-lowest border border-outline-variant flex items-center justify-between gap-4 transition-all duration-200 hover:border-primary/50" style="border-radius: 16px;">
+<div class="flex items-center gap-4">
+<div class="w-14 h-14 rounded-xl bg-surface-container-low flex items-center justify-center overflow-hidden shrink-0">
+<img class="w-12 h-12 object-contain" data-alt="A clean, modern minimalist 3D-style illustration of a compact white and teal rideshare sedan car angled slightly forward on a soft sky-blue background. Bright sunlit SaaS aesthetic with smooth rounded edges, subtle mint and sky ambient highlights, crisp studio lighting, and zero harsh shadows." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCQAniQH5QJ7O5uR40Sf2oFpmI0PjxCBfMe5HOwrb0m8daAKk4RC9y1R34_WEyROsA3HIprr3ALRqWXfR3HE62lkfm9PtulQJd7oSU4iH5Y0jWoABXuqe4okhk2UrAw-Pd0rMoBEKkjcLzeliQqtz8mlO8RMf2xzKHS4ZCvqszwQwLFw-A2M-yzVkd5J6Mm3nSq0Ve6oAoA6qTNYuQ_xCzzc8mmIVR-XUMhm1MeGd_d"/>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Rideshare</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Drivers, trips, earnings and settlements</span>
+</div>
+</div>
+<button aria-checked="true" class="service-toggle harbour-gradient w-12 h-7 rounded-full p-1 flex items-center justify-end transition-all duration-200 cursor-pointer shrink-0 shadow-sm" role="switch" type="button">
+<span class="w-5 h-5 rounded-full bg-surface-container-lowest shadow-sm transition-transform duration-200"></span>
+</button>
+</div>
+<div class="service-card h-24 px-5 bg-surface-container-lowest border border-outline-variant flex items-center justify-between gap-4 transition-all duration-200 hover:border-primary/50" style="border-radius: 16px;">
+<div class="flex items-center gap-4">
+<div class="w-14 h-14 rounded-xl bg-surface-container-low flex items-center justify-center overflow-hidden shrink-0">
+<img class="w-12 h-12 object-contain" data-alt="A clean, modern minimalist 3D-style illustration of a neatly taped kraft and teal delivery parcel box with a small sky-blue shipping label on a soft mint-tinted background. Bright sunlit SaaS aesthetic with smooth rounded edges, crisp studio lighting, and friendly operational warmth." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA8Ex_XhFU7WijHHqlUPWkLzn6uCImGkd0XkG6Vv-s4CgH5wOKRt16Adq4_VhlP-GUCgOEkR3sAZUCS5qlSTBQjqpDMWo4X71utDVxPm1XQR8uuR1O6XQHwDb9Qkx_txJMbFcinA48Hn1a0ByF8nITtWb4uvioneJXVXvcXic1f5vIgmN7abK4588ZKWrGjHEw_6btgc-1ErxX1bGmdHgOxKW9BZNrjPFoyDlvsfcrF"/>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Delivery</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Couriers, deliveries and cash handed in</span>
+</div>
+</div>
+<button aria-checked="true" class="service-toggle harbour-gradient w-12 h-7 rounded-full p-1 flex items-center justify-end transition-all duration-200 cursor-pointer shrink-0 shadow-sm" role="switch" type="button">
+<span class="w-5 h-5 rounded-full bg-surface-container-lowest shadow-sm transition-transform duration-200"></span>
+</button>
+</div>
+</div>
+<div class="flex items-center justify-end gap-3 pt-2">
+<button class="h-12 px-5 bg-surface-container-lowest border-[1.5px] border-error text-error font-label-md text-label-md hover:bg-error-container/30 transition-colors" id="cancel-btn" style="border-radius: 14px;" type="button">
+          Cancel
+        </button>
+<button class="h-12 px-6 harbour-gradient text-on-primary font-label-md text-label-md shadow-sm hover:opacity-95 active:scale-[0.99] transition-all" id="save-btn" style="border-radius: 14px;" type="button">
+          Save
+        </button>
+</div>
+</div>
+</div>
+<script>
+    document.querySelectorAll('.service-toggle').forEach((toggle) => {
+      toggle.addEventListener('click', () => {
+        const isChecked = toggle.getAttribute('aria-checked') === 'true';
+        const nextState = !isChecked;
+        toggle.setAttribute('aria-checked', String(nextState));
+        if (nextState) {
+          toggle.classList.add('harbour-gradient', 'justify-end');
+          toggle.classList.remove('bg-outline-variant', 'justify-start');
+        } else {
+          toggle.classList.remove('harbour-gradient', 'justify-end');
+          toggle.classList.add('bg-outline-variant', 'justify-start');
+        }
+      });
+    });
+  </script>
+</body></html>

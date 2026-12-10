@@ -16,10 +16,13 @@ import type {
   ExpenseVendor,
 } from '../types/expenseHub';
 
-const BASE = `${API_ENDPOINTS.financial}/expense-hub`;
+/** Expense Hub routes live on fleet-ops (moved Sep 2026, ADR-0021 F2). */
+const BASE = `${API_ENDPOINTS.fleetOps}/expense-hub`;
+/** Vendor requests still go to fleet-core (platform_vendor_routes). */
+const CORE_BASE = `${API_ENDPOINTS.financial}/expense-hub`;
 
-async function hubFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${BASE}${path}`, {
+async function hubFetch<T>(path: string, init?: RequestInit, base: string = BASE): Promise<T> {
+  const response = await fetch(`${base}${path}`, {
     ...init,
     headers: {
       ...(await requireAuthHeaders(init?.body ? undefined : null)),
@@ -56,9 +59,14 @@ export const expenseHubService = {
     q?: string;
     limit?: number;
     offset?: number;
+    /** Bills dated in this range; overdue bills always stay in the list. */
+    startYmd?: string;
+    endYmd?: string;
   } = {}) {
     const qs = new URLSearchParams();
     if (params.status) qs.set('status', params.status);
+    if (params.startYmd) qs.set('startYmd', params.startYmd);
+    if (params.endYmd) qs.set('endYmd', params.endYmd);
     if (params.vehicleId) qs.set('vehicleId', params.vehicleId);
     if (params.q) qs.set('q', params.q);
     if (params.limit != null) qs.set('limit', String(params.limit));
@@ -203,6 +211,7 @@ export const expenseHubService = {
     return hubFetch<{ success: boolean; data: ExpenseVendor; alreadyExists?: boolean }>(
       '/vendors/request',
       { method: 'POST', body: JSON.stringify(body) },
+      CORE_BASE,
     );
   },
 

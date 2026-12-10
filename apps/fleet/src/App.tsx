@@ -308,6 +308,24 @@ function AppContent() {
       setCurrentPage('expense-hub');
       return;
     }
+    // Business Finance "Open Approvals" → Expense Hub Approvals tab
+    if (page === 'expense-hub-approvals') {
+      setExpenseHubVehicleId(null);
+      setExpenseHubSubview('approvals');
+      clearDriverDetail();
+      setCurrentPage('expense-hub');
+      if (typeof window !== 'undefined') {
+        const base = pathForPageId('expense-hub');
+        const qs = new URLSearchParams();
+        if (periodHint) {
+          qs.set('from', periodHint.startYmd);
+          qs.set('to', periodHint.endYmd);
+        }
+        const nextPath = qs.toString() ? `${base}?${qs.toString()}` : base;
+        window.history.pushState({ page: 'expense-hub' }, '', nextPath);
+      }
+      return;
+    }
     // Legacy Fuel Overview / Fuel Management hub → Fuel Analytics
     if (page === 'fuel-overview' || page === 'fuel-management') {
       clearDriverDetail();

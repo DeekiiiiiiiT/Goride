@@ -5,6 +5,7 @@
 import type { Context } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { requireProductAdmin, type ProductAdminUser } from "./product_admin_guard.ts";
+import { logAdminAction } from "./audit_log.ts";
 import {
   DAILY_TEMP_IO_LIMIT_BYTES,
   LARGER_FLEET_HOLD_NOTE,
@@ -250,6 +251,14 @@ export function registerReconWorkerSwitchRoutes(app: RouteApp, supabase: Supabas
           warning = "Stopped. If a computer was left on from before, it could not be reached, so it may keep running until the next deploy.";
         }
       }
+      await logAdminAction({
+        actorId: auth.id,
+        actorName: auth.email,
+        action: stopping ? "week_calculator_stop" : "week_calculator_resume",
+        targetId: "week_calculator",
+        targetEmail: "",
+        details: stopping ? "Emergency stop of the week calculator" : "Turned the week calculator back on",
+      });
       return c.json({ ...(await buildStatus(supabase, auth)), warning });
     } catch (e) {
       const message = e instanceof Error ? e.message : "Could not change the week calculator.";

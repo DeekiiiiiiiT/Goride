@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Toll platforms — Roam Fleet Admin</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface-variant": "#3d4947",
+            "on-primary-fixed-variant": "#005049",
+            "background": "#f8f9ff",
+            "on-tertiary-fixed": "#042014",
+            "tertiary-container": "#5e7b6a",
+            "surface-container-highest": "#d3e4fe",
+            "on-secondary-fixed": "#001e2f",
+            "surface-dim": "#cbdbf5",
+            "outline": "#6d7a77",
+            "inverse-primary": "#6bd8cb",
+            "inverse-on-surface": "#eaf1ff",
+            "surface-variant": "#d3e4fe",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-secondary": "#ffffff",
+            "error": "#ba1a1a",
+            "on-tertiary": "#ffffff",
+            "error-container": "#ffdad6",
+            "surface-tint": "#006a61",
+            "on-primary-fixed": "#00201d",
+            "secondary": "#006591",
+            "on-primary-container": "#f4fffc",
+            "surface": "#f8f9ff",
+            "secondary-fixed": "#c9e6ff",
+            "outline-variant": "#bcc9c6",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-container": "#004666",
+            "surface-container": "#e5eeff",
+            "on-background": "#0b1c30",
+            "tertiary-fixed": "#caead6",
+            "primary-fixed": "#89f5e7",
+            "on-tertiary-fixed-variant": "#314d3e",
+            "secondary-container": "#39b8fd",
+            "surface-container-high": "#dce9ff",
+            "surface-container-low": "#eff4ff",
+            "primary-fixed-dim": "#6bd8cb",
+            "primary-container": "#008378",
+            "inverse-surface": "#213145",
+            "on-tertiary-container": "#f6fff6",
+            "tertiary-fixed-dim": "#afceba",
+            "on-surface": "#0b1c30",
+            "primary": "#00685f",
+            "secondary-fixed-dim": "#89ceff",
+            "tertiary": "#466252",
+            "on-error": "#ffffff",
+            "surface-bright": "#f8f9ff",
+            "on-error-container": "#93000a",
+            "on-primary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "margin": "2rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "headline-lg-mobile": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "label-md": ["Inter"],
+            "body-md-semibold": ["Inter"],
+            "headline-sm": ["Manrope"],
+            "body-sm": ["Inter"],
+            "stat-lg": ["Manrope"],
+            "label-sm": ["Inter"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "stat-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      background-color: #f6f8fb;
+      font-family: 'Inter', sans-serif;
+    }
+    .top-wash {
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.85) 0%, rgba(220, 252, 231, 0.55) 55%, rgba(246, 248, 251, 0) 100%);
+    }
+    .harbour-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+    }
+    .harbour-gradient-hover:hover {
+      box-shadow: 0 10px 24px -6px rgba(13, 148, 136, 0.45);
+    }
+    .card-elevated {
+      border-radius: 20px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="text-on-surface antialiased min-h-screen relative">
+<!-- Top 320px Sky-to-Mint Atmospheric Wash -->
+<div class="top-wash absolute top-0 left-0 right-0 h-80 pointer-events-none z-0"></div>
+<div class="relative z-10 max-w-[1440px] mx-auto flex items-start min-h-screen">
+<!-- Floating SideNavBar -->
+<aside class="bg-surface-container-lowest floating rounded-xl w-64 m-4 border border-outline-variant shadow-lg flex flex-col justify-between p-space-md shrink-0 sticky top-4">
+<div>
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 py-2 mb-4">
+<div class="w-10 h-10 rounded-full harbour-gradient flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shrink-0 shadow-sm">
+            R
+          </div>
+<div>
+<div class="text-headline-sm font-headline-sm text-on-surface leading-tight">Roam Fleet</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">Admin</div>
+</div>
+</div>
+<!-- Primary Navigation -->
+<nav class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">business</span>
+<span>Companies</span>
+</a>
+<a class="flex items-center justify-between px-3 py-2.5 rounded-xl text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]">person_add</span>
+<span>Sign-up requests</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm tabular-nums" style="background-color: #fef3c7; color: #b45309;">1</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span>People</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl harbour-gradient text-on-primary font-label-md text-label-md shadow-sm transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">toll</span>
+<span>Toll platforms</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">gps_fixed</span>
+<span>Trackers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">monitor_heart</span>
+<span>Health</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span>Audit log</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">admin_panel_settings</span>
+<span>Staff &amp; access</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Bottom CTA & Footer Links -->
+<div class="pt-6 mt-6 border-t border-outline-variant/50 space-y-3">
+<button class="w-full h-11 rounded-xl bg-surface-container-low hover:bg-surface-container text-primary font-label-md text-label-md flex items-center justify-center gap-2 transition-all duration-200 active:scale-95" type="button">
+<span>Driver admin</span>
+</button>
+<div class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">person</span>
+<span>Deeki T (Owner)</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">logout</span>
+<span>Sign out</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- TopNavBar -->
+<header class="bg-transparent flex justify-between items-center w-full px-gutter py-space-md">
+<!-- Search Bar on Left -->
+<div class="relative w-full max-w-md">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
+<input class="w-full h-12 pl-11 pr-20 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-secondary focus:border-secondary shadow-sm transition-all" placeholder="Search companies, people, plates..." type="text"/>
+<kbd class="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-surface-container-low border border-outline-variant/60 text-label-sm font-label-sm text-on-surface-variant">Ctrl K</kbd>
+</div>
+<!-- Trailing Icon Actions -->
+<div class="flex items-center gap-3">
+<button aria-label="Notifications" class="relative w-11 h-11 rounded-full bg-surface-container-lowest border border-outline-variant/60 flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-all duration-200 active:scale-95 shadow-sm" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full ring-2 ring-surface-container-lowest" style="background-color: #f59e0b;"></span>
+</button>
+</div>
+</header>
+<!-- Page Content -->
+<main class="px-gutter pb-12 pt-2">
+<!-- Page Header -->
+<div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Toll platforms</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">One set of rules for every company. Saving updates all companies.</p>
+</div>
+<div class="flex items-center gap-4">
+<!-- Small Amber Chip -->
+<span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full font-label-sm text-label-sm" id="changes-chip" style="background-color: #fef3c7; color: #b45309;">
+<span class="w-1.5 h-1.5 rounded-full" style="background-color: #b45309;"></span>
+<span>2 changes</span>
+</span>
+<!-- Primary Harbour-Gradient Button -->
+<button class="h-12 px-5 rounded-[14px] harbour-gradient harbour-gradient-hover text-on-primary font-label-md text-label-md flex items-center gap-2 transition-all duration-200 active:scale-95 shadow-sm" id="save-btn" type="button">
+<span>Save changes</span>
+</button>
+</div>
+</div>
+<!-- 2-Column Grid of Platform Cards -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter">
+<!-- 1. Uber -->
+<section class="bg-surface-container-lowest card-elevated p-space-lg">
+<div class="flex items-center gap-3.5 mb-6">
+<div class="w-12 h-12 rounded-full bg-on-surface text-on-primary flex items-center justify-center font-headline-sm text-headline-sm shrink-0">
+                U
+              </div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Uber</h2>
+</div>
+<div class="space-y-4">
+<!-- Pays tolls back -->
+<div class="flex items-center justify-between gap-4 py-1">
+<label class="font-body-md-semibold text-body-md-semibold text-on-surface" for="uber-pays">Pays tolls back</label>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-secondary" id="uber-pays" role="switch" style="background-color: #0d9488;" type="button">
+<span class="translate-x-5 pointer-events-none inline-block h-6 w-6 transform rounded-full bg-surface-container-lowest shadow ring-0 transition duration-200 ease-in-out"></span>
+</button>
+</div>
+<!-- How -->
+<div class="flex items-center justify-between gap-4 py-1">
+<label class="font-body-md-semibold text-body-md-semibold text-on-surface" for="uber-how">How</label>
+<select class="w-60 h-12 px-3.5 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary focus:border-secondary" id="uber-how">
+<option selected="">In weekly adjustments</option>
+<option>On each trip</option>
+<option>Roam charges the rider</option>
+</select>
+</div>
+<!-- Takes disputes -->
+<div class="flex items-center justify-between gap-4 py-1">
+<label class="font-body-md-semibold text-body-md-semibold text-on-surface" for="uber-disputes">Takes disputes</label>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-secondary" id="uber-disputes" role="switch" style="background-color: #0d9488;" type="button">
+<span class="translate-x-5 pointer-events-none inline-block h-6 w-6 transform rounded-full bg-surface-container-lowest shadow ring-0 transition duration-200 ease-in-out"></span>
+</button>
+</div>
+<!-- Days to dispute -->
+<div class="flex items-center justify-between gap-4 py-1">
+<div class="flex items-center gap-2">
+<label class="font-body-md-semibold text-body-md-semibold text-on-surface" for="uber-days">Days to dispute</label>
+<span class="inline-flex items-center gap-1.5 font-label-sm text-label-sm" style="color: #b45309;">
+<span class="w-2 h-2 rounded-full" style="background-color: #f59e0b;"></span>
+<span>changed</span>
+</span>
+</div>
+<input class="w-24 h-12 px-3.5 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-secondary focus:border-secondary" id="uber-days" type="number" value="14"/>
+</div>
+</div>
+</section>
+<!-- 2. InDrive -->
+<section class="bg-surface-container-lowest card-elevated p-space-lg">
+<div class="flex items-center gap-3.5 mb-6">
+<div class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center font-headline-sm text-headline-sm shrink-0">
+                I
+              </div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">InDrive</h2>
+</div>
+<div class="space-y-4">
+<!-- Pays tolls back -->
+<div class="flex items-center justify-between gap-4 py-1">
+<label class="font-body-md-semibold text-body-md-semibold text-on-surface" for="indrive-pays">Pays tolls back</label>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-secondary" id="indrive-pays" role="switch" style="background-color: #0d9488;" type="button">
+<span class="translate-x-5 pointer-events-none inline-block h-6 w-6 transform rounded-full bg-surface-container-lowest shadow ring-0 transition duration-200 ease-in-out"></span>
+</button>
+</div>
+<!-- How -->
+<div class="flex items-center justify-between gap-4 py-1">
+<label class="font-body-md-semibold text-body-md-semibold text-on-surface" for="indrive-how">How</label>
+<select class="w-60 h-12 px-3.5 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary focus:border-secondary" id="indrive-how">
+<option>In weekly adjustments</option>
+<option selected="">On each trip</option>
+<option>Roam charges the rider</option>
+</select>
+</div>
+<!-- Takes disputes -->
+<div class="flex items-center justify-between gap-4 py-1">
+<label class="font-body-md-semibold text-body-md-semibold text-on-surface" for="indrive-disputes">Takes disputes</label>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-secondary" id="indrive-disputes" role="switch" style="background-color: #0d9488;" type="button">
+<span class="translate-x-5 pointer-events-none inline-block h-6 w-6 transform rounded-full bg-surface-container-lowest shadow ring-0 transition duration-200 ease-in-out"></span>
+</button>
+</div>
+<!-- Days to dispute -->
+<div class="flex items-center justify-between gap-4 py-1">
+<label class="font-body-md-semibold text-body-md-semibold text-on-surface" for="indrive-days">Days to dispute</label>
+<input class="w-24 h-12 px-3.5 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-secondary focus:border-secondary" id="indrive-days" type="number" value="30"/>
+</div>
+</div>
+</section>
+<!-- 3. Bolt -->
+<section class="bg-surface-container-lowest card-elevated p-space-lg">
+<div class="flex items-center gap-3.5 mb-6">
+<div class="w-12 h-12 rounded-full bg-tertiary text-on-tertiary flex items-center justify-center font-headline-sm text-headline-sm shrink-0">
+                B
+              </div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Bolt</h2>
+</div>
+<div class="space-y-4">
+<!-- Pays tolls back -->
+<div class="flex items-center justify-between gap-4 py-1">
+<label class="font-body-md-semibold text-body-md-semibold text-on-surface" for="bolt-pays">Pays tolls back</label>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-secondary bg-outline-variant/70" id="bolt-pays" role="switch" type="button">
+<span class="translate-x-0 pointer-events-none inline-block h-6 w-6 transform rounded-full bg-surface-container-lowest shadow ring-0 transition duration-200 ease-in-out"></span>
+</button>
+</div>
+<!-- How -->
+<div class="flex items-center justify-between gap-4 py-1">
+<label class="font-body-md-semibold text-body-md-semibold text-on-surface" for="bolt-how">How</label>
+<select class="w-60 h-12 px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant/60 font-body-md text-body-md text-on-surface-variant cursor-not-allowed" disabled="" id="bolt-how">
+<option selected="">Not paid back</option>
+</select>
+</div>
+<!-- Takes disputes -->
+<div class="flex items-center justify-between gap-4 py-1">
+<label class="font-body-md-semibold text-body-md-semibold text-on-surface" for="bolt-disputes">Takes disputes</label>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-secondary bg-outline-variant/70" id="bolt-disputes" role="switch" type="button">
+<span class="translate-x-0 pointer-events-none inline-block h-6 w-6 transform rounded-full bg-surface-container-lowest shadow ring-0 transition duration-200 ease-in-out"></span>
+</button>
+</div>
+<!-- Days to dispute -->
+<div class="flex items-center justify-between gap-4 py-1 h-12">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Days to dispute</span>
+<span class="font-body-md text-body-md text-on-surface-variant pr-2">—</span>
+</div>
+</div>
+</section>
+<!-- 4. Roam -->
+<section class="bg-surface-container-lowest card-elevated p-space-lg">
+<div class="flex items-center gap-3.5 mb-6">
+<div class="w-12 h-12 rounded-full harbour-gradient text-on-primary flex items-center justify-center font-headline-sm text-headline-sm shrink-0">
+                R
+              </div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Roam</h2>
+</div>
+<div class="space-y-4">
+<!-- Pays tolls back -->
+<div class="flex items-center justify-between gap-4 py-1">
+<label class="font-body-md-semibold text-body-md-semibold text-on-surface" for="roam-pays">Pays tolls back</label>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-secondary" id="roam-pays" role="switch" style="background-color: #0d9488;" type="button">
+<span class="translate-x-5 pointer-events-none inline-block h-6 w-6 transform rounded-full bg-surface-container-lowest shadow ring-0 transition duration-200 ease-in-out"></span>
+</button>
+</div>
+<!-- How -->
+<div class="flex items-center justify-between gap-4 py-1">
+<div class="flex items-center gap-2">
+<label class="font-body-md-semibold text-body-md-semibold text-on-surface" for="roam-how">How</label>
+<span class="inline-flex items-center gap-1.5 font-label-sm text-label-sm" style="color: #b45309;">
+<span class="w-2 h-2 rounded-full" style="background-color: #f59e0b;"></span>
+<span>changed</span>
+</span>
+</div>
+<select class="w-60 h-12 px-3.5 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary focus:border-secondary" id="roam-how">
+<option>In weekly adjustments</option>
+<option>On each trip</option>
+<option selected="">Roam charges the rider</option>
+</select>
+</div>
+<!-- Takes disputes -->
+<div class="flex items-center justify-between gap-4 py-1">
+<label class="font-body-md-semibold text-body-md-semibold text-on-surface" for="roam-disputes">Takes disputes</label>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-secondary bg-outline-variant/70" id="roam-disputes" role="switch" type="button">
+<span class="translate-x-0 pointer-events-none inline-block h-6 w-6 transform rounded-full bg-surface-container-lowest shadow ring-0 transition duration-200 ease-in-out"></span>
+</button>
+</div>
+<!-- Days to dispute -->
+<div class="flex items-center justify-between gap-4 py-1 h-12">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Days to dispute</span>
+<span class="font-body-md text-body-md text-on-surface-variant pr-2">—</span>
+</div>
+</div>
+</section>
+<!-- 5. Cash rides -->
+<section class="bg-surface-container-lowest card-elevated p-space-lg">
+<div class="flex items-center gap-3.5 mb-6">
+<div class="w-12 h-12 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-headline-sm text-headline-sm shrink-0">
+                C
+              </div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Cash rides</h2>
+</div>
+<div class="space-y-4">
+<!-- Pays tolls back -->
+<div class="flex items-center justify-between gap-4 py-1">
+<label class="font-body-md-semibold text-body-md-semibold text-on-surface" for="cash-pays">Pays tolls back</label>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-secondary bg-outline-variant/70" id="cash-pays" role="switch" type="button">
+<span class="translate-x-0 pointer-events-none inline-block h-6 w-6 transform rounded-full bg-surface-container-lowest shadow ring-0 transition duration-200 ease-in-out"></span>
+</button>
+</div>
+<!-- How -->
+<div class="flex items-center justify-between gap-4 py-1">
+<label class="font-body-md-semibold text-body-md-semibold text-on-surface" for="cash-how">How</label>
+<select class="w-60 h-12 px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant/60 font-body-md text-body-md text-on-surface-variant cursor-not-allowed" disabled="" id="cash-how">
+<option selected="">The rider pays the driver</option>
+</select>
+</div>
+<!-- Takes disputes -->
+<div class="flex items-center justify-between gap-4 py-1">
+<label class="font-body-md-semibold text-body-md-semibold text-on-surface" for="cash-disputes">Takes disputes</label>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-secondary bg-outline-variant/70" id="cash-disputes" role="switch" type="button">
+<span class="translate-x-0 pointer-events-none inline-block h-6 w-6 transform rounded-full bg-surface-container-lowest shadow ring-0 transition duration-200 ease-in-out"></span>
+</button>
+</div>
+<!-- Days to dispute -->
+<div class="flex items-center justify-between gap-4 py-1 h-12">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Days to dispute</span>
+<span class="font-body-md text-body-md text-on-surface-variant pr-2">—</span>
+</div>
+</div>
+</section>
+</div>
+<!-- Footer Attribution Line -->
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-6">
+          Only the owner can change these. Last changed by Deeki T on Tue 8 Dec · 11:20 AM.
+        </p>
+</main>
+</div>
+</div>
+<script>
+    document.querySelectorAll('.toggle-switch').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const isChecked = btn.getAttribute('aria-checked') === 'true';
+        const nextState = !isChecked;
+        btn.setAttribute('aria-checked', String(nextState));
+        const knob = btn.querySelector('span');
+        if (nextState) {
+          btn.style.backgroundColor = '#0d9488';
+          btn.classList.remove('bg-outline-variant/70');
+          knob.classList.remove('translate-x-0');
+          knob.classList.add('translate-x-5');
+        } else {
+          btn.style.backgroundColor = '';
+          btn.classList.add('bg-outline-variant/70');
+          knob.classList.remove('translate-x-5');
+          knob.classList.add('translate-x-0');
+        }
+      });
+    });
+  </script>
+</body></html>

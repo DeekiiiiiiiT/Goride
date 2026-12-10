@@ -15,6 +15,11 @@ import {
 } from "../../../packages/finance-core/src/businessWeekFacts.ts";
 import { periodKeyFor, nextPeriodAnchor } from "../../../packages/finance-core/src/periodKey.ts";
 import { uberWeekNeedsStatement } from "../../../packages/finance-core/src/businessStatement.ts";
+import {
+  buildBusinessFinanceSummary,
+  type BusinessFinanceSummary,
+  type FinanceTotals,
+} from "../../../packages/finance-core/src/businessFinanceSummary.ts";
 
 const PREFIX = `${OPS_HTTP_PREFIX}/business-finance`;
 
@@ -279,4 +284,49 @@ export function registerBusinessFinanceRoutes(app: {
       return c.json({ success: true, data });
     },
   );
+
+  // Overview: one answer, added up in the database (review BF-01/02).
+  app.get(
+    `${PREFIX}/summary`,
+    requireAuth(),
+    requireAnyPermission("expenses.view", "transactions.view"),
+    async (c: Context) => {
+      const orgId = getOrgId(c);
+      if (!orgId) return c.json({ error: "ORG_REQUIRED" }, 400);
+      const from = ymd(c.req.query("from"));
+      const to = ymd(c.req.query("to"));
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || to < from) {
+        return c.json({ error: "from and to are required" }, 400);
+      }
+      const scopeRaw = String(c.req.query("scope") || "");
+      const serviceLine = scopeRaw === "rideshare" || scopeRaw === "rush_delivery" ? scopeRaw : null;
+      try {
+        const data = await loadBusinessFinanceSummary(orgId, from, to, serviceLine);
+        return c.json({ success: true, data });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        console.error("[business-finance] summary failed", message);
+        return c.json({ error: message }, 500);
+      }
+    },
+  );
+}
+
+export async function loadBusinessFinanceSummary(
+  orgId: string,
+  from: string,
+  to: string,
+  serviceLine: string | null,
+): Promise<BusinessFinanceSummary> {
+  const weekRead = await loadBusinessFinanceWeekRead(orgId, from, to);
+  const sb = getServiceClient();
+  const { data, error } = await sb.rpc("svc_business_finance_totals", {
+    p_org: orgId,
+    p_from: from,
+    p_to: to,
+    p_service_line: serviceLine,
+    p_covered_ids: weekRead.coveredSourceIds.length ? weekRead.coveredSourceIds : null,
+  });
+  if (error) throw new Error(`business finance totals failed: ${error.message}`);
+  return buildBusinessFinanceSummary({ from, to, totals: data as FinanceTotals, weekRead });
 }

@@ -1,0 +1,462 @@
+ROAM FLEET — BUSINESS FINANCE (OVERVIEW + EXPENSE HUB) — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- First paste: copy everything from "FIRST PASTE" down to "END OF FIRST PASTE" (the intro, brand, principles, Screen 1 and Screen 2).
+- After that, paste ONE "SCREEN" block at a time, in order (Screen 3, then Screen 4, and so on).
+- Never paste "NOTES FOR THE OWNER" (just below) or the last section, "FOR CLAUDE — DO NOT PASTE". Those are notes and build notes.
+- Tip: start a fresh Stitch project (or switch the design system) if the old Roam Fleet project gives a plain, "utilitarian" look. These pages should feel like a modern business banking app.
+
+NOTES FOR THE OWNER (do not paste)
+- This replaces the old 7-tab Overview and the old Expense Hub look. Review: docs/business-finance-simplify-review.md.
+- Overview becomes ONE page with no tabs. Expense Hub keeps 3 tabs: Expenses, Approvals, Recurring.
+- Sample amounts, vendors and plates are made up (the repo is public). They are sized like a 3-car fleet.
+- Nothing is deleted until we build from your screens. The removal list is in the "FOR CLAUDE" section.
+
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet - Business Finance: Overview and Expense Hub (Desktop Web App with a phone layout, for the fleet owner):
+
+Design two pages inside Roam Fleet, the web app a fleet owner in Jamaica uses to run their rideshare and delivery cars.
+
+"Overview" answers one question in five seconds: how is my business doing for the dates I picked, and is anything waiting for me?
+- It shows four big numbers: Money in, Money out, Profit, Cash still with drivers.
+- Then what the money was spent on.
+- Then a short "Needs your attention" list, where every row has one button that goes to the page that fixes it.
+- Then a Profit & Loss statement that folds open.
+
+"Expense Hub" is where the owner adds bills, approves them and sets up bills that repeat every month. It has three tabs: Expenses, Approvals and Recurring.
+
+The person using this is a busy business owner, not an accountant: big clear numbers, short plain words, no codes, no tables full of raw records. The design must feel modern, calm and effortless, like the best business banking apps (Revolut Business, Stripe, Mercury): generous spacing, 16-20px rounded cards, soft shadows, larger type, clear hierarchy. Every screen is tall enough to show everything, with no inner scrolling. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY:
+- Keep the existing Roam Fleet app frame exactly as it is today (do not redesign it):
+  - Top: a white nav row with the black "Roam Fleet" app tile, then: Dashboard, Fleet Operations, Driver Operations, Money, Vehicle Operations, Delivery Operations, Analytics, Reports, Business Finance (active, underlined), a clipboard button, a bell with a red count "6", the round avatar.
+  - Dark bar below it: a dark navy strip with a search box "Switch vehicle or search hub…" on the left, and on the right "11:22:23 AM EST", "America/Jamaica", "JM (JMD)" and an org chip "DE · Deeki T".
+  - Everything below the dark bar is the design. Desktop 1440px wide, content max 1200px, centred, 32px side padding.
+- Page header on every page: a 44px soft indigo rounded-square tile with a bank icon (Overview) or a receipt icon (Expense Hub), the page title, and one muted line under it. On the right of the title row: the date filter, then a secondary "Refresh" button with a circular-arrow icon.
+- Date filter (the same on both pages): a segmented control with four parts "This week", "Last week", "This month", "Custom". The selected part is indigo with white text. Under it, small muted text with the exact dates, e.g. "Mon 30 Nov – Sun 6 Dec 2026".
+- LIGHT MODE (default):
+  - Primary: indigo #4f46e5 (hover #4338ca): main buttons, the selected date part, the active tab.
+  - Soft indigo #eef2ff: selected cards, info boxes, icon tiles.
+  - Page wash #f8fafc. Cards are white (#FFFFFF) with a hairline border #e2e8f0 and a soft shadow (0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(15,23,42,0.06)).
+  - Text #0f172a; muted text #64748b.
+  - Money in / profit / good: green #059669 on #ecfdf5.
+  - Money out / loss / overdue: red #dc2626 on #fef2f2.
+  - Waiting / needs a look: amber #d97706 on #fffbeb.
+  - Driver money: blue #2563eb on #eff6ff.
+- DARK MODE:
+  - Page #0b0b14, cards #16161f, border #2a2a35.
+  - Text #f8fafc, muted #a1a1aa.
+  - Primary #818cf8, soft indigo #1e1b4b, green #34d399, red #f87171, amber #fbbf24, blue #60a5fa.
+- Shapes: cards 20px corner radius; buttons and inputs 12px radius, 48px tall; chips fully rounded.
+- Typography: Inter.
+  - Page title 28px semibold.
+  - Section titles 18px semibold.
+  - Big numbers 36px semibold with tabular figures.
+  - Labels 15px medium; helper text 13px muted.
+- Money always shows "J$" and no decimals on cards (J$96,400). Hovering a number shows the exact amount with 2 decimals (J$96,400.00). Statement rows and expense rows show 2 decimals.
+- Dates are in plain words: "Tue 8 Dec", "Mon 30 Nov – Sun 6 Dec 2026". Never "2026-12-08", never ids or codes.
+- Car plates sit in a small rounded plate box (white, 1px #cbd5e1 border, 13px bold text), e.g. "5404LK", followed by the car in plain words: "Toyota C-HR 2019".
+- Buttons always look like buttons, never underlined text links and never icon-only:
+  - Main button: indigo with white text, e.g. "New expense".
+  - Secondary button: white with a grey border and dark text, e.g. "Open Fuel".
+  - Danger button: white with a red border and red text, e.g. "Reject". The final confirm inside a danger dialog is solid red with white text.
+  - Each "Needs your attention" row ends in a small secondary button that names the place it opens, e.g. "Open Bank Deposits".
+- Chips (fully rounded, 13px semibold, a small dot before the word):
+  - Paid / Approved: green.
+  - Waiting approval / Draft: amber.
+  - Overdue / Rejected / Voided: red.
+  - Active (recurring bill): green. Paused: slate #334155 on #f1f5f9. Ended: slate.
+- Pieces used on several screens (draw them the same way every time):
+  - Big number card: a 40px soft-tinted icon circle, the label, the big number, one helper line, and a 4px coloured top edge (green for money in, red for money out, indigo for profit, blue for driver cash).
+  - Category row: a 36px tinted round icon (fuel pump, road, wrench, shield, satellite, receipt), the category name, a thin rounded bar showing its share, the amount on the right, and a small secondary "Open" button for Fuel, Tolls and Maintenance.
+  - List card: one white card with a search box and filter pills at the top (selected pill = indigo with white text; others white with a #e2e8f0 border), small muted column labels, 72px rows with faint lines and a soft hover, and row buttons on the right.
+  - Dialog: a centred white card 560px wide, 20px radius, over a dimmed page. A tinted icon circle top left, title 22px semibold, a "Close" button with "×" top right, fields stacked with labels above 48px inputs, buttons bottom right. Always an in-app dialog, never a browser pop-up.
+  - Side panel: a white panel 520px wide sliding in from the right over a dimmed page, with a "Close" button at the top right.
+- Sample data (use exactly):
+  - Today is Thu 10 Dec 2026. The fleet: "Deeki T Fleet", 3 cars, 3 drivers.
+  - Cars: 5404LK Toyota C-HR 2019 · PK1234 Toyota Axio 2016 · 9182HW Nissan Note 2017.
+  - Drivers: Andre Clarke, Shanice Brown, Marlon Reid.
+  - Overview, "Last week" (Mon 30 Nov – Sun 6 Dec 2026):
+    - Money in J$96,400 (fares J$95,900.00 + tips J$500.00)
+    - Money out J$41,250
+    - Profit J$55,150 (57% margin). Fleet profit J$30,100, driver profit J$25,050.
+    - Cash still with drivers J$12,300 (2 drivers)
+    - Money out by type: Fuel J$26,800 · Tolls J$2,150 · Maintenance J$8,500 · Fixed costs J$3,000 · Other J$800
+  - Expense Hub, "This month" (Tue 1 Dec – Thu 31 Dec 2026, so far):
+    - Spent J$58,300 · Waiting approval 3 (J$14,750) · Overdue 1 (J$6,000)
+    - By category: Fuel J$31,200 · Maintenance J$12,400 · Insurance J$9,500 · Tolls J$2,900 · Tracker J$1,500 · Other J$800
+    - Vendors: Island Auto Parts, Kingston Tyre Centre, JamGuard Insurance, Tracker JA, Sparkle Wash Ltd, Glass Masters.
+
+
+DESIGN PRINCIPLES:
+- Four numbers first. The owner should know how the business did without scrolling.
+- Problems come before details: "Needs your attention" sits right under the numbers, and every row has the one button that fixes it.
+- One place per thing. Bank deposits, week checks, driver pay and the InDrive wallet each have their own page. These pages only link to them, never copy them.
+- One way to add an expense: the "New expense" button. No second "log" button anywhere.
+- Plain words: "Money in", "Money out", "Profit", "Cash still with drivers", "Waiting approval". Never "ledger", "accrual", "canonical", "variance", "sync", "backfill", "operating ratio" or "workbench".
+- Colour means something: green is money in or good, red is money out or late, amber is waiting, blue is driver money. Nothing else is coloured.
+- Each card loads on its own. One slow or broken card never blanks the whole page.
+- One view per screen.
+
+
+SCREEN 1: OVERVIEW — LAST WEEK
+- Page title "Business Finance", muted line "How your business did for the dates you picked." Date filter with "Last week" selected and "Mon 30 Nov – Sun 6 Dec 2026" under it. A secondary "Refresh" button.
+- Row of four big number cards:
+  - "Money in" — "J$96,400" — helper "Fares and tips" — green top edge, a green arrow-down-into-tray icon.
+  - "Money out" — "J$41,250" — helper "Fuel, tolls, repairs and bills" — red top edge, a red arrow-out icon.
+  - "Profit" — "J$55,150" in green — a green chip "57% margin" — helper "Fleet J$30,100 · Drivers J$25,050" — indigo top edge.
+  - "Cash still with drivers" — "J$12,300" in blue — helper "2 drivers" — blue top edge, a small secondary "Open Driver Settlements" button at the bottom of the card.
+- Two cards side by side below:
+  - Left (wider), "Where the money went": five category rows with share bars:
+    - Fuel J$26,800 (65%), button "Open Fuel"
+    - Tolls J$2,150 (5%), button "Open Tolls"
+    - Maintenance J$8,500 (21%), button "Open Maintenance"
+    - Fixed costs J$3,000 (7%)
+    - Other J$800 (2%)
+    At the bottom, a secondary button "Open Expense Hub".
+  - Right, "Needs your attention", with an amber count chip "5". Each row has a tinted icon, one sentence, and a button:
+    - "Week of 23 Nov is waiting for a bank statement" — "Open Bank Deposits"
+    - "2 fuel fills are missing from your books" — "Open Fuel"
+    - "Marlon Reid is J$1,200 short on the InDrive wallet" — "Open InDrive Wallet"
+    - "3 expenses are waiting for your approval" — "Open Approvals"
+    - "The company owes you J$4,500 for fuel you paid" — "Mark repaid"
+- At the bottom, a folded card "Profit & Loss" with a chevron and a secondary "Show statement" button. It is closed on this screen.
+
+
+SCREEN 2: EXPENSE HUB — EXPENSES TAB
+- Page title "Expense Hub", muted line "Add, approve and pay your business bills." Date filter with "This month" selected and "Tue 1 Dec – Thu 31 Dec 2026" under it. A secondary "Refresh" button and the main indigo button "New expense" with a plus icon.
+- Tabs under the header (indigo underline on the active one): "Expenses" (active), "Approvals" with an amber count bubble "3", "Recurring".
+- Row of three number cards:
+  - "Spent" — "J$58,300" — helper "Approved and paid this month"
+  - "Waiting approval" — "3" in amber — helper "J$14,750", small secondary button "Review"
+  - "Overdue" — "1" in red — helper "J$6,000 · due Thu 3 Dec"
+- Two cards side by side:
+  - Left, "By category": six category rows with share bars:
+    - Fuel J$31,200, button "Open Fuel"
+    - Maintenance J$12,400, button "Open Maintenance"
+    - Insurance J$9,500
+    - Tolls J$2,900, button "Open Tolls"
+    - Tracker J$1,500
+    - Other J$800
+  - Right, "Spent each week": a simple rounded bar chart with four bars: "30 Nov" J$21,400, "7 Dec" J$36,900, "14 Dec" J$0, "21 Dec" J$0. Light grey bars for weeks that haven't happened yet. No legend, no toggles.
+- Full-width list card "All expenses":
+  - Top: a search box "Search vendor or description", filter pills "All", "Waiting approval", "Approved", "Paid", "Overdue", and a "Car" dropdown "All cars".
+  - Columns: Date · What · Vendor · Car · Amount · Status. Rows:
+    - Thu 10 Dec · Car wash, 3 cars · Sparkle Wash Ltd · "3 cars" · J$1,500.00 · amber "Waiting approval"
+    - Wed 9 Dec · Two front tyres · Kingston Tyre Centre · PK1234 · J$4,750.00 · amber "Waiting approval"
+    - Tue 8 Dec · Brake pads and rotors · Island Auto Parts · 5404LK · J$8,500.00 · amber "Waiting approval"
+    - Fri 4 Dec · Oil change · Island Auto Parts · 9182HW · J$3,900.00 · green "Approved"
+    - Tue 1 Dec · Car insurance, December · JamGuard Insurance · "3 cars" · J$9,500.00 · green "Paid"
+    - Tue 1 Dec · Tracker subscription · Tracker JA · "3 cars" · J$1,500.00 · green "Paid"
+    - Mon 23 Nov · Windscreen repair · Glass Masters · 5404LK · J$6,000.00 · red "Overdue"
+  - Bottom: "Showing 7 of 7" and secondary "Previous" / "Next" buttons, both disabled.
+
+==================== END OF FIRST PASTE ====================
+
+
+SCREEN 3: OVERVIEW — PROFIT & LOSS OPEN
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Business Finance Overview page for "Last week" (Mon 30 Nov – Sun 6 Dec 2026), scrolled down. At the top you can still see the four number cards: Money in J$96,400, Money out J$41,250, Profit J$55,150, Cash still with drivers J$12,300.
+- The "Profit & Loss" card is open (chevron pointing up, button now reads "Hide statement"). On its right, a secondary button "Download CSV" with a download icon.
+- The statement as clean rows with 2 decimals. Section labels are small muted capitals; totals are bold with a thin line above.
+  - MONEY IN: Fares J$95,900.00 · Tips J$500.00 · Total money in J$96,400.00 (bold, green)
+  - MONEY OUT: Fuel J$26,800.00 · Tolls J$2,150.00 · Maintenance J$8,500.00 · Fixed costs J$3,000.00 · Other J$800.00 · Total money out J$41,250.00 (bold, red)
+  - Profit J$55,150.00 (bold, green, with a "57% margin" chip)
+  - SHARED: Driver pay J$25,050.00 (blue) · Fleet profit J$30,100.00 (bold)
+- One muted line under the statement: "Numbers come from closed and open weeks in these dates. Weeks still open can change."
+
+
+SCREEN 4: OVERVIEW — LOADING AND ONE CARD THAT FAILED
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Business Finance Overview page just after picking "This month" (Tue 1 Dec – Thu 31 Dec 2026). The header, date filter and card titles show straight away.
+- Money in, Money out and Profit: soft grey shimmer blocks where the numbers go, with labels already in place.
+- "Cash still with drivers" failed to load. Inside that card only: a small red alert icon, "Couldn't load driver cash.", and a secondary button "Try again". The other cards keep loading.
+- "Where the money went": shimmer rows. "Needs your attention": shimmer rows.
+- No full-page spinner and no "Loading business finance…" text anywhere.
+
+
+SCREEN 5: CUSTOM DATES — PICKER
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Business Finance Overview page with "Custom" selected in the date filter. A white rounded popover opens under the filter.
+- Inside: two month calendars side by side, "November 2026" and "December 2026", weeks starting on Monday. Range Mon 16 Nov to Sun 6 Dec is selected: start and end days are solid indigo circles, the days between are soft indigo.
+- On the left of the calendars, quick buttons: "Last 2 weeks", "Last month", "Last 3 months".
+- Bottom: "Mon 16 Nov – Sun 6 Dec 2026 · 3 weeks" in muted text, then secondary "Cancel" and main "Apply" buttons.
+
+
+SCREEN 6: MARK REPAID — DIALOG
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- An in-app dialog over the dimmed Business Finance Overview page.
+- Green tinted wallet icon. Title "Mark fuel money as repaid".
+- Body: "You paid for these fills yourself. Mark them repaid once the company has paid you back."
+- A short list with a checkbox on each row (all ticked): Date · Station · Amount.
+  - Tue 1 Dec · Half Way Tree service station · J$2,000.00
+  - Fri 4 Dec · Portmore service station · J$2,500.00
+- Total line: "Repaid to you: J$4,500.00".
+- Buttons: secondary "Cancel", main "Mark repaid".
+
+
+SCREEN 7: EXPENSE HUB — APPROVALS TAB
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Expense Hub page (title "Expense Hub", date filter "This month", "Refresh" and main "New expense" buttons). Tabs: "Expenses", "Approvals" (active, amber bubble "3"), "Recurring".
+- One muted line: "3 expenses waiting · J$14,750.00".
+- List card with a search box and filter pills "All", "Maintenance", "Other". Each row is a roomy card-row: date, what, vendor, car plate box, amount (bold), who added it ("Added by Shanice Brown"), a small receipt thumbnail, and on the right a main "Approve" button and a danger "Reject" button.
+  - Thu 10 Dec · Car wash, 3 cars · Sparkle Wash Ltd · "3 cars" · J$1,500.00 · Added by Shanice Brown
+  - Wed 9 Dec · Two front tyres · Kingston Tyre Centre · PK1234 Toyota Axio 2016 · J$4,750.00 · Added by Andre Clarke
+  - Tue 8 Dec · Brake pads and rotors · Island Auto Parts · 5404LK Toyota C-HR 2019 · J$8,500.00 · Added by Deeki T
+- Clicking a row opens the expense detail (drawn separately).
+
+
+SCREEN 8: REJECT EXPENSE — DIALOG
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- An in-app dialog over the dimmed Expense Hub Approvals tab.
+- Red tinted icon. Title "Reject this expense?"
+- Summary box: "Two front tyres · Kingston Tyre Centre · J$4,750.00 · Wed 9 Dec".
+- A text box "Why are you rejecting it?" with the hint "At least 8 characters. The person who added it will see this."
+- Buttons: secondary "Cancel", solid red "Reject" (disabled until the reason is long enough).
+
+
+SCREEN 9: EXPENSE DETAIL — SIDE PANEL
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A side panel over the dimmed Expense Hub Expenses tab, for "Oil change" from Island Auto Parts.
+- Top: title "Oil change", status chip green "Approved", the amount "J$3,900.00" in 32px, muted "Island Auto Parts · Fri 4 Dec 2026 · Maintenance". A "Close" button top right.
+- One scrolling column of small sections (no tabs):
+  - "Details": Paid by "Bank transfer" · Due "Fri 18 Dec" · Notes "5W-30, 4 litres, new filter".
+  - "Car": 9182HW Nissan Note 2017 · J$3,900.00 (100%).
+  - "Receipt": one receipt thumbnail with a secondary "View" button.
+  - "Payments": "Nothing paid yet · J$3,900.00 left to pay".
+  - "History" (a simple timeline with small dots):
+    - "Added by Shanice Brown · Fri 4 Dec · 2:10 PM"
+    - "Approved by Deeki T · Fri 4 Dec · 6:45 PM"
+- Sticky bottom bar of the panel: main "Record payment", danger "Void expense".
+
+
+SCREEN 10: RECORD PAYMENT — DIALOG
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- An in-app dialog over the dimmed expense side panel for "Oil change · Island Auto Parts".
+- Green tinted icon. Title "Record a payment".
+- Muted line: "J$3,900.00 left to pay".
+- Fields:
+  - "Amount" (filled "3,900.00", with a small secondary "Pay all" button beside it)
+  - "Date paid" (filled "Thu 10 Dec 2026")
+  - "How it was paid", segmented: "Bank transfer" (selected), "Card", "Cash"
+  - "Note (optional)"
+- Buttons: secondary "Cancel", main "Save payment".
+
+
+SCREEN 11: VOID EXPENSE — DIALOG
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- An in-app dialog over the dimmed expense side panel.
+- Red tinted icon. Title "Void this expense?"
+- Body: "Voiding takes it out of your totals. It stays in the history so you can always see it happened."
+- Summary box: "Oil change · Island Auto Parts · J$3,900.00".
+- A text box "Why are you voiding it?" with the hint "At least 8 characters".
+- Buttons: secondary "Cancel", solid red "Void expense" (disabled until the reason is long enough).
+
+
+SCREEN 12: NEW EXPENSE — STEP 1 OF 2, DETAILS
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A large in-app dialog (720px wide) over the dimmed Expense Hub page. Title "New expense". Above the title, two short rounded bars (first indigo, second light grey) and muted "Step 1 of 2 · Details".
+- Fields, in a two-column grid:
+  - "What was it for?" (filled "Brake pads and rotors"), full width
+  - "Category": dropdown "Maintenance"
+  - "Vendor": a search dropdown "Island Auto Parts", with a small secondary "Vendor not listed?" button under it
+  - "Date of the bill" ("Tue 8 Dec 2026"), "Due date" ("Tue 22 Dec 2026")
+  - "Amount" ("8,500.00", with "J$" in front)
+  - "How will it be paid?" segmented: "Bank transfer" (selected), "Card", "Cash"
+  - "Receipt": a dashed drop area with an upload icon, "Drop a photo or PDF here", and a secondary "Choose file" button. One uploaded file chip "brakes-receipt.jpg" with a "Remove" button.
+  - "Notes (optional)", full width
+- Buttons: secondary "Cancel", main "Next: choose cars".
+
+
+SCREEN 13: NEW EXPENSE — STEP 2 OF 2, CARS
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The same large "New expense" dialog over the dimmed Expense Hub page. Both step bars are indigo; muted "Step 2 of 2 · Cars".
+- Summary strip at the top: "Brake pads and rotors · Island Auto Parts · J$8,500.00".
+- "Which car is this for?" Three selectable car cards, each with the plate box, the car name and a checkbox:
+  - 5404LK Toyota C-HR 2019, ticked, soft indigo fill
+  - PK1234 Toyota Axio 2016
+  - 9182HW Nissan Note 2017
+- A small secondary button "Not for a car (office or company bill)".
+- "Split": one row per ticked car with an amount box, "5404LK · J$8,500.00 (100%)", and a green check line "Adds up to J$8,500.00".
+- Buttons: secondary "Back", secondary "Save as draft", main "Submit for approval".
+
+
+SCREEN 14: VENDOR NOT LISTED — DIALOG
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A small in-app dialog over the "New expense" step 1 dialog.
+- Indigo tinted store icon. Title "Ask Roam to add a vendor".
+- Body: "Tell us who they are. We'll add them for everyone in Jamaica, usually within a day. You can save your expense as a draft meanwhile."
+- Fields: "Business name" ("Glass Masters"), "Parish" dropdown ("St Andrew"), "Phone (optional)" ("876-555-0188"), "What do they sell?" dropdown ("Car repairs").
+- Buttons: secondary "Cancel", main "Send request".
+
+
+SCREEN 15: EXPENSE HUB — RECURRING TAB
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Expense Hub page (title "Expense Hub", "Refresh"). Tabs: "Expenses", "Approvals" (amber bubble "3"), "Recurring" (active). The main header button here reads "New recurring bill".
+- Muted line: "Bills that come back every month or year. Roam adds them for you on the due date."
+- List card with a search box and pills "All", "Active", "Paused", "Ended". Each row shows the name, the vendor, how much and how often, the cars, the next date and a status chip. On the right of each row: secondary "Edit", and either secondary "Pause" or secondary "Resume", and danger "End".
+  - Car insurance · JamGuard Insurance · J$9,500.00 every month · 3 cars · next Fri 1 Jan 2027 · green "Active"
+  - Tracker subscription · Tracker JA · J$500.00 per car every month · 3 cars · next Fri 1 Jan 2027 · green "Active"
+  - Fitness and road licence · Island Transport Authority · J$7,200.00 per car every year · 3 cars · next Mon 1 Mar 2027 · green "Active"
+  - Parking space rent · Hope Road Parking · J$3,000.00 every month · no car · slate "Paused" (with "Resume" in place of "Pause")
+- A soft amber note above the list: "Car insurance ends Thu 31 Dec 2026 · Renew it so January is added." with a main "Renew" button.
+
+
+SCREEN 16: NEW RECURRING BILL — STEP 1 OF 2, THE BILL
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A large in-app dialog (720px wide) over the dimmed Expense Hub Recurring tab. Title "New recurring bill". Two step bars (first indigo) and muted "Step 1 of 2 · The bill".
+- Fields:
+  - "Name" ("Car insurance")
+  - "Vendor" dropdown ("JamGuard Insurance")
+  - "Category" dropdown ("Insurance")
+  - "Amount" ("9,500.00"), with a segmented choice "For all cars together" (selected) or "Per car"
+  - "How often" segmented: "Every month" (selected), "Every 3 months", "Every year"
+  - "Starts" ("Fri 1 Jan 2027"), "Ends" ("Fri 31 Dec 2027")
+  - A switch "Renew automatically when it ends", switched on
+- Buttons: secondary "Cancel", main "Next: choose cars".
+
+
+SCREEN 17: NEW RECURRING BILL — STEP 2 OF 2, CARS AND PREVIEW
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The same "New recurring bill" dialog. Both step bars indigo; muted "Step 2 of 2 · Cars and preview".
+- Summary strip: "Car insurance · JamGuard Insurance · J$9,500.00 every month".
+- "Which cars?" Three car cards with checkboxes, all ticked: 5404LK Toyota C-HR 2019, PK1234 Toyota Axio 2016, 9182HW Nissan Note 2017. Each card shows its share: "J$3,166.67 a month".
+- "Next 3 bills Roam will add" as a short list:
+  - Fri 1 Jan 2027 · J$9,500.00
+  - Mon 1 Feb 2027 · J$9,500.00
+  - Mon 1 Mar 2027 · J$9,500.00
+- Buttons: secondary "Back", main "Create recurring bill".
+
+
+SCREEN 18: END RECURRING BILL — DIALOG
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- An in-app dialog over the dimmed Expense Hub Recurring tab.
+- Red tinted icon. Title "End \"Parking space rent\"?"
+- Body: "Roam stops adding this bill from the date you pick. Bills already added stay in your history."
+- Field: "Last bill on" ("Tue 1 Dec 2026").
+- Buttons: secondary "Cancel", solid red "End bill".
+
+
+SCREEN 19: EXPENSE HUB — NOTHING YET THIS WEEK
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Expense Hub page, Expenses tab, date filter "This week" (Mon 7 Dec – Sun 13 Dec 2026) for a brand-new fleet with no bills yet.
+- The three number cards show "J$0", "0" and "0" in muted text.
+- One centred empty card with a soft, friendly illustration of a receipt and a car, the title "No expenses yet", the line "Add your first bill. You can attach a photo of the receipt.", and the main button "New expense".
+
+
+SCREEN 20: PHONE 390px — OVERVIEW
+- Same Roam Fleet colours, cards and style as the earlier screens in this project, on a 390px phone. Tall enough to show everything, no inner scrolling.
+- Top: the compact Roam Fleet phone header (black app tile, page title "Business Finance", bell).
+- The date filter as a full-width segmented control "This week / Last week / This month / Custom" with "Last week" selected, and "Mon 30 Nov – Sun 6 Dec 2026" under it.
+- The four number cards in a 2 × 2 grid with smaller numbers (24px):
+  - Money in J$96,400
+  - Money out J$41,250
+  - Profit J$55,150 (green, "57%")
+  - Cash with drivers J$12,300 (blue)
+- "Needs your attention" card with the same five rows. Each button is full width under its sentence.
+- "Where the money went" card with the five category rows.
+- The folded "Profit & Loss" card with a full-width "Show statement" button.
+
+
+SCREEN 21: PHONE 390px — EXPENSE HUB
+- Same Roam Fleet colours, cards and style as the earlier screens in this project, on a 390px phone. Tall enough to show everything, no inner scrolling.
+- Top: the compact phone header with title "Expense Hub". Under it, the three tabs as a segmented control "Expenses / Approvals 3 / Recurring" with "Expenses" selected.
+- Three small number cards in a row: Spent J$58,300 · Waiting 3 · Overdue 1.
+- The expense list as stacked cards, each card showing: what, vendor, date, plate box, amount on the right, and the status chip.
+  - Car wash, 3 cars · Sparkle Wash Ltd · Thu 10 Dec · J$1,500.00 · amber "Waiting approval"
+  - Two front tyres · Kingston Tyre Centre · Wed 9 Dec · PK1234 · J$4,750.00 · amber "Waiting approval"
+  - Brake pads and rotors · Island Auto Parts · Tue 8 Dec · 5404LK · J$8,500.00 · amber "Waiting approval"
+  - Windscreen repair · Glass Masters · Mon 23 Nov · 5404LK · J$6,000.00 · red "Overdue"
+- A round indigo floating button with a plus at the bottom right, labelled "New expense".
+
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+ADDITIONAL UI COMPONENTS
+- DateFilter: segmented This week / Last week / This month / Custom plus a range popover (Screen 5). Shared by both pages. It replaces the PeriodToolbar presets, month select, week-period picker, From/To inputs and Clear. The range goes into the URL (?from&to), as today.
+- BigNumberCard: icon circle, label, number, helper, coloured top edge. Each card has its own loading shimmer and its own error state with Try again (Screen 4).
+- CategoryRow: icon, name, share bar, amount, optional "Open" button.
+- AttentionList: rows of sentence plus one button; the count chip is the number of rows. Hidden when empty, with a green line "Nothing waiting. You're all caught up."
+- StatementTable (P&L): sections, totals, Download CSV.
+- ExpenseList: search, status pills, car select, 25 per page with Previous/Next.
+- ExpenseSidePanel: one scrolling column. Replaces the 5-tab Detail dialog (Overview / Allocation / Approval / Payments / Audit).
+- Wizards: New expense (2 steps) and New recurring bill (2 steps). Edit rule reuses the recurring wizard, filled in. Renew reuses step 1 with new start/end dates.
+
+INTERACTIONS (build notes)
+- Overview data: ONE new server route (fleet-ops) `GET /business-finance/summary?from&to` returns money in, money out by type, profit, the fleet/driver split, cash with drivers, the attention items and the P&L lines.
+  - Totals are added up in the database, with org + date range (CLAUDE.md ledger rule).
+  - No raw ledger rows are sent to the browser. This replaces the browser-side `fetchBusinessFinanceBundle` (review BF-01/02).
+- Each Overview card is its own query, so one failure only marks its own card (BF-01, Screen 4). The query key must be stable after the page opens (BF-05).
+- Cash still with drivers comes from driver periods. Fix the fleet-pay 500 "rebuild wrote 0 weeks" first (BF-03).
+- Ledger fleet summary must accept the page's ranges, or stop being used (BF-04). The week-read route must stop locking weeks on a read (BF-06).
+- Attention rows (sources):
+  - Bank statement waiting → fleet-financials (Bank Deposits)
+  - Fuel fills missing → fuel periods-health
+  - Tag tolls missing → toll nightly check
+  - InDrive wallet short → indrive-wallet/fleet
+  - Expenses waiting → expense-hub documents status=submitted (count)
+  - Company owes owner → fuel owed-to-owner. "Mark repaid" = the existing markFuelOwedToOwnerRepaid (Screen 6).
+  - Week-of labels come from the data. Never hard-code a week (the old "overpaid Oct 12" label).
+- Download CSV = the P&L lines for the picked dates (replaces Workbench › Export packs).
+- Expense Hub: point `expenseHubService` at `API_ENDPOINTS.fleetOps` (review EH-01). Every tab follows the date filter.
+- Expense Hub totals and the weekly chart come from the server (`/expense-hub/summary` + `/spend-breakdown`), added up in the database. Fuel/Tolls/Maintenance amounts come from ONE source.
+- Approve / Reject / Record payment / Void / Submit / Save draft: the existing /expense-hub/documents/* routes. Reasons need at least 8 characters.
+- Receipts: real upload (R2 storage), replacing pasted URLs.
+- "Vendor not listed?" → the existing POST /expense-hub/vendors/request.
+- Recurring: Pause / Resume / End / Edit → POST /rules/:id/bulk. Renew → /rules/:id/renew. New → /rules/preview then /rules. Keep FitnessBucketAssign: it shows in step 2 only when the category is "Fitness and road licence".
+- Edge: Hub reads must filter by org and date at the query, not `kv.getByPrefix` plus an in-memory filter. A missing svc_* RPC must fail loudly, not report success.
+- No browser pop-ups; every confirm is an in-app dialog.
+
+BEHAVIOUR REMOVED (listed so nothing disappears silently; each one still lives on another page or is retired on purpose)
+- Overview tabs: Cash & Bank, Expenses, Budgets, Driver Balances, Workbench (Home, Approvals, Settlement, Export packs).
+  - Platform bank: on Bank Deposits.
+  - Driver cash, debtors and settlement: on Driver Settlements.
+  - Wallet transfers: on InDrive Wallet.
+  - Business payments by method: retired.
+  - Expenses tab: replaced by Expense Hub.
+  - Budgets (KV `budget:*`, 4 rows): retired for now.
+  - Workbench approvals (old `transaction:` queue): replaced by Expense Hub Approvals.
+  - Export packs: replaced by one P&L CSV.
+- Overview cards:
+  - "Does this week agree?": on Week Reconciliation.
+  - Transfers card: on InDrive Wallet.
+  - Profit health: folded into the Profit card.
+  - Courier in/out: on Delivery pages.
+- P&L Accrual/Cash toggle: one basis (accrual).
+- PeriodToolbar: Last 90 days, month select, week-period picker.
+- Expense Hub:
+  - "Log expense" dialog (legacy POST /transactions): one entry path only, the wizard.
+  - "Sync historical" (canonical backfill): admin tool, stays on the data tools page.
+  - Raw "Expense detail" ledger table: the register replaces it.
+  - KPI "Paid" and "Active rules": folded into Spent and the Recurring tab.
+  - Spend chart lens and grain toggles: retired.
+  - ExpenseHubVendors.tsx (not rendered), vendor bulk add (always throws), category create/edit (always 403), unused service methods reverseOccurrence and migrate dry-run/apply/shadow-compare.
+
+Spec screens / Area
+| Screen | Area |
+| 1 | Overview — last week, four numbers, where the money went, needs your attention |
+| 2 | Expense Hub — Expenses tab |
+| 3 | Overview — Profit & Loss open + Download CSV |
+| 4 | Overview — loading per card + one failed card |
+| 5 | Custom dates picker |
+| 6 | Mark fuel money repaid dialog |
+| 7 | Expense Hub — Approvals tab |
+| 8 | Reject expense dialog |
+| 9 | Expense detail side panel |
+| 10 | Record payment dialog |
+| 11 | Void expense dialog |
+| 12 | New expense — step 1 details |
+| 13 | New expense — step 2 cars |
+| 14 | Vendor not listed dialog |
+| 15 | Expense Hub — Recurring tab |
+| 16 | New recurring bill — step 1 |
+| 17 | New recurring bill — step 2 cars and preview |
+| 18 | End recurring bill dialog |
+| 19 | Expense Hub — empty state |
+| 20 | Phone 390px — Overview |
+| 21 | Phone 390px — Expense Hub |

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Settings — Roam Fleet Admin</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error": "#ffffff",
+            "on-tertiary-fixed": "#042014",
+            "surface-tint": "#006a61",
+            "secondary": "#006591",
+            "surface-container-highest": "#d3e4fe",
+            "inverse-primary": "#6bd8cb",
+            "primary-fixed-dim": "#6bd8cb",
+            "surface-container": "#e5eeff",
+            "on-primary-container": "#f4fffc",
+            "primary": "#00685f",
+            "tertiary-fixed-dim": "#afceba",
+            "on-background": "#0b1c30",
+            "surface-container-low": "#eff4ff",
+            "surface-container-lowest": "#ffffff",
+            "tertiary": "#466252",
+            "on-error-container": "#93000a",
+            "primary-fixed": "#89f5e7",
+            "error": "#ba1a1a",
+            "surface-dim": "#cbdbf5",
+            "on-surface-variant": "#3d4947",
+            "primary-container": "#008378",
+            "on-secondary-fixed": "#001e2f",
+            "on-secondary": "#ffffff",
+            "outline-variant": "#bcc9c6",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface": "#f8f9ff",
+            "secondary-fixed-dim": "#89ceff",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed": "#00201d",
+            "secondary-container": "#39b8fd",
+            "on-tertiary-container": "#f6fff6",
+            "on-primary-fixed-variant": "#005049",
+            "background": "#f8f9ff",
+            "on-primary": "#ffffff",
+            "tertiary-fixed": "#caead6",
+            "inverse-surface": "#213145",
+            "error-container": "#ffdad6",
+            "surface-bright": "#f8f9ff",
+            "on-secondary-container": "#004666",
+            "surface-variant": "#d3e4fe",
+            "secondary-fixed": "#c9e6ff",
+            "inverse-on-surface": "#eaf1ff",
+            "tertiary-container": "#5e7b6a",
+            "outline": "#6d7a77",
+            "on-tertiary-fixed-variant": "#314d3e",
+            "on-surface": "#0b1c30",
+            "surface-container-high": "#dce9ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "space-xl": "2rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "headline-sm": ["Manrope"],
+            "stat-lg": ["Manrope"],
+            "body-md-semibold": ["Inter"],
+            "headline-md": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-lg-mobile": ["Manrope"]
+          },
+          "fontSize": {
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "stat-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .harbour-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+    }
+    .harbour-gradient:hover {
+      box-shadow: 0 10px 24px -8px rgba(13, 148, 136, 0.45);
+    }
+    .card-shadow {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .sky-mint-wash {
+      background: linear-gradient(180deg, rgba(14, 165, 233, 0.09) 0%, rgba(13, 148, 136, 0.05) 55%, rgba(248, 249, 255, 0) 100%);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md text-body-md antialiased min-h-screen relative overflow-x-hidden">
+<!-- Top 320px Sky-to-Mint Atmospheric Wash -->
+<div class="sky-mint-wash absolute top-0 left-0 right-0 h-80 pointer-events-none z-0"></div>
+<div class="relative z-10 flex min-h-screen max-w-[1440px] mx-auto">
+<!-- Floating Left SideNavBar -->
+<aside class="bg-surface-container-lowest dark:bg-inverse-surface floating rounded-xl w-64 m-4 border border-outline-variant dark:border-outline shadow-lg dark:shadow-none flex flex-col justify-between p-space-md shrink-0 self-start sticky top-4">
+<div>
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 py-2 mb-4">
+<div aria-label="Roam Fleet R logo" class="w-10 h-10 rounded-xl harbour-gradient flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shadow-sm">
+            R
+          </div>
+<div>
+<div class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface leading-tight">Roam Fleet</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">Admin</div>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Primary Navigation" class="space-y-4">
+<!-- Overview -->
+<div>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span class="text-label-md font-label-md">Overview</span>
+</a>
+</div>
+<!-- CUSTOMERS -->
+<div>
+<div class="px-3 mb-1.5 text-label-sm font-label-sm text-outline tracking-wider">CUSTOMERS</div>
+<div class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">business</span>
+<span class="text-label-md font-label-md">Companies</span>
+</a>
+<a class="flex items-center justify-between px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]">person_add</span>
+<span class="text-label-md font-label-md">Sign-up requests</span>
+</div>
+<span class="px-2 py-0.5 rounded-full text-label-sm font-label-sm bg-[#fef3c7] text-[#b45309] tabular-nums">1</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span class="text-label-md font-label-md">People</span>
+</a>
+</div>
+</div>
+<!-- FLEET SETUP -->
+<div>
+<div class="px-3 mb-1.5 text-label-sm font-label-sm text-outline tracking-wider">FLEET SETUP</div>
+<div class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">toll</span>
+<span class="text-label-md font-label-md">Toll platforms</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">gps_fixed</span>
+<span class="text-label-md font-label-md">Trackers</span>
+</a>
+</div>
+</div>
+<!-- SYSTEM -->
+<div>
+<div class="px-3 mb-1.5 text-label-sm font-label-sm text-outline tracking-wider">SYSTEM</div>
+<div class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">monitor_heart</span>
+<span class="text-label-md font-label-md">Health</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span class="text-label-md font-label-md">Audit log</span>
+</a>
+</div>
+</div>
+<!-- ROAM STAFF -->
+<div>
+<div class="px-3 mb-1.5 text-label-sm font-label-sm text-outline tracking-wider">ROAM STAFF</div>
+<div class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">admin_panel_settings</span>
+<span class="text-label-md font-label-md">Staff &amp; access</span>
+</a>
+<a aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded-xl harbour-gradient text-on-primary font-label-md text-label-md shadow-sm transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">settings</span>
+<span class="text-label-md font-label-md">Settings</span>
+</a>
+</div>
+</div>
+</nav>
+</div>
+<!-- Footer CTA & User -->
+<div class="pt-4 mt-6 border-t border-outline-variant/60 space-y-2">
+<button class="w-full flex items-center justify-center gap-2 h-11 px-4 rounded-xl bg-surface-container-low text-primary font-label-md text-label-md hover:bg-surface-container transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[18px]">directions_car</span>
+<span>Driver admin</span>
+</button>
+<div class="pt-2 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">person</span>
+<span class="text-label-md font-label-md truncate">Deeki T (Owner)</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">logout</span>
+<span class="text-label-md font-label-md">Sign out</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Main Workspace -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- TopNavBar -->
+<header class="bg-transparent dark:bg-transparent flex justify-between items-center w-full px-gutter py-space-md">
+<div class="flex items-center gap-4 flex-1 max-w-md">
+<div class="relative w-full">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all" placeholder="Search companies, people, or settings..." type="search"/>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button aria-label="Notifications" class="h-11 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95 flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="text-label-sm font-label-sm">Alerts</span>
+</button>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="px-gutter pb-space-xl pt-2 space-y-6">
+<!-- Page Header -->
+<div class="flex flex-wrap items-center justify-between gap-4">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Settings</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">How Roam Fleet works for every company.</p>
+</div>
+<button class="harbour-gradient h-12 px-5 rounded-[14px] text-on-primary font-label-md text-label-md flex items-center gap-2 transition-all duration-200 active:scale-95" id="saveBtn" type="button">
+<span class="material-symbols-outlined text-[20px]">check</span>
+<span>Save changes</span>
+</button>
+</div>
+<!-- Tab Pill Bar -->
+<div aria-label="Settings sections" class="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-full bg-surface-container-lowest border border-outline-variant card-shadow" role="tablist">
+<button aria-selected="true" class="harbour-gradient px-5 py-2 rounded-full text-on-primary font-label-md text-label-md transition-all" role="tab" type="button">General</button>
+<button aria-selected="false" class="px-5 py-2 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-all" role="tab" type="button">Sign-up</button>
+<button aria-selected="false" class="px-5 py-2 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-all" role="tab" type="button">Security</button>
+<button aria-selected="false" class="px-5 py-2 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-all" role="tab" type="button">Announcements</button>
+</div>
+<!-- 12-Column Bento Grid -->
+<div class="grid grid-cols-12 gap-gutter items-start">
+<!-- Left Column: Roam Fleet & Maintenance Mode -->
+<div class="col-span-12 lg:col-span-8 space-y-6">
+<!-- Card: Roam Fleet -->
+<section class="bg-surface-container-lowest rounded-[20px] border border-outline-variant p-space-lg card-shadow">
+<div class="flex items-center gap-3 mb-6">
+<div class="w-10 h-10 rounded-full bg-primary-fixed/40 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[22px]">tune</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Roam Fleet</h2>
+</div>
+<div class="space-y-4">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="company-name">Name shown to companies</label>
+<input class="w-full h-12 px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all" id="company-name" type="text" value="Roam Fleet"/>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="default-currency">Default currency</label>
+<select class="w-full h-12 px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all" id="default-currency">
+<option selected="">JMD — Jamaican Dollar</option>
+<option>USD — US Dollar</option>
+<option>GBP — British Pound</option>
+</select>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="time-zone">Time zone</label>
+<select class="w-full h-12 px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all" id="time-zone">
+<option selected="">America/Jamaica — Jamaica</option>
+<option>America/New_York — Eastern Time</option>
+<option>UTC — Coordinated Universal Time</option>
+</select>
+</div>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="welcome-message">Welcome message</label>
+<textarea class="w-full p-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all resize-none" id="welcome-message" rows="3">Welcome to Roam Fleet. Your fleet, all in one place.</textarea>
+</div>
+</div>
+</section>
+<!-- Card: Maintenance mode -->
+<section class="bg-surface-container-lowest rounded-[20px] border border-outline-variant p-space-lg card-shadow">
+<div class="flex flex-wrap items-start justify-between gap-4 mb-5">
+<div class="flex items-center gap-4">
+<!-- Small illustration of a wrench and a cloud -->
+<div class="relative w-12 h-12 rounded-2xl bg-secondary-fixed/60 flex items-center justify-center text-secondary shrink-0">
+<span class="material-symbols-outlined text-[28px]">cloud</span>
+<span class="material-symbols-outlined text-[16px] absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-primary shadow-sm">build</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Maintenance mode</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">Show a 'We'll be right back' page to every company.</p>
+</div>
+</div>
+<!-- Switch (Off) -->
+<button aria-checked="false" aria-label="Toggle maintenance mode" class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-outline-variant transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-secondary-container" id="maintenanceToggle" role="switch" type="button">
+<span class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-surface-container-lowest shadow ring-0 transition duration-200 ease-in-out translate-x-0" id="maintenanceKnob"></span>
+</button>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1.5" for="maintenance-message">Message</label>
+<textarea class="w-full p-4 rounded-[14px] bg-surface-container-low/70 border border-outline-variant/70 font-body-md text-body-md text-on-surface-variant/60 placeholder:text-on-surface-variant/50 cursor-not-allowed resize-none" disabled="" id="maintenance-message" placeholder="We're performing scheduled maintenance and will be right back." rows="3"></textarea>
+</div>
+</section>
+</div>
+<!-- Right Column: At a glance -->
+<div class="col-span-12 lg:col-span-4">
+<section class="bg-surface-container-lowest rounded-[20px] border border-outline-variant p-space-lg card-shadow">
+<div class="flex items-center gap-3 mb-5">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed/60 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[22px]">visibility</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">At a glance</h2>
+</div>
+<div class="divide-y divide-outline-variant/60">
+<!-- Row 1 -->
+<div class="py-4 first:pt-0 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-9 h-9 rounded-full bg-[#d1fae5] flex items-center justify-center text-[#047857] shrink-0">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">New companies need approval</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d1fae5] text-[#047857] font-label-sm text-label-sm shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-[#047857]"></span>
+                    On
+                  </span>
+</div>
+<!-- Row 2 -->
+<div class="py-4 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-9 h-9 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[18px]">passkey</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Two-step sign-in for owners</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f1f5f9] text-[#334155] font-label-sm text-label-sm shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-[#334155]"></span>
+                    Required
+                  </span>
+</div>
+<!-- Row 3 -->
+<div class="py-4 last:pb-0 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-9 h-9 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[18px]">campaign</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Banner showing to companies</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f1f5f9] text-[#334155] font-label-sm text-label-sm shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-[#334155]"></span>
+                    None
+                  </span>
+</div>
+</div>
+</section>
+</div>
+</div>
+</main>
+</div>
+</div>
+<script>
+    const toggle = document.getElementById('maintenanceToggle');
+    const knob = document.getElementById('maintenanceKnob');
+    const msg = document.getElementById('maintenance-message');
+
+    toggle.addEventListener('click', () => {
+      const isChecked = toggle.getAttribute('aria-checked') === 'true';
+      toggle.setAttribute('aria-checked', String(!isChecked));
+      if (!isChecked) {
+        toggle.classList.remove('bg-outline-variant');
+        toggle.classList.add('bg-primary');
+        knob.classList.remove('translate-x-0');
+        knob.classList.add('translate-x-5');
+        msg.disabled = false;
+        msg.classList.remove('bg-surface-container-low/70', 'text-on-surface-variant/60', 'cursor-not-allowed');
+        msg.classList.add('bg-surface-container-lowest', 'text-on-surface');
+      } else {
+        toggle.classList.add('bg-outline-variant');
+        toggle.classList.remove('bg-primary');
+        knob.classList.add('translate-x-0');
+        knob.classList.remove('translate-x-5');
+        msg.disabled = true;
+        msg.classList.add('bg-surface-container-low/70', 'text-on-surface-variant/60', 'cursor-not-allowed');
+        msg.classList.remove('bg-surface-container-lowest', 'text-on-surface');
+      }
+    });
+  </script>
+</body></html>

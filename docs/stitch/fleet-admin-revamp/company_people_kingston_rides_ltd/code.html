@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Kingston Rides Ltd · People</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed-dim": "#89ceff",
+            "tertiary-container": "#5e7b6a",
+            "on-secondary-fixed": "#001e2f",
+            "surface-container-high": "#dce9ff",
+            "on-tertiary-fixed": "#042014",
+            "background": "#f8f9ff",
+            "tertiary-fixed-dim": "#afceba",
+            "surface-dim": "#cbdbf5",
+            "surface-container-highest": "#d3e4fe",
+            "surface-container-low": "#eff4ff",
+            "on-secondary-container": "#004666",
+            "inverse-on-surface": "#eaf1ff",
+            "on-error": "#ffffff",
+            "error-container": "#ffdad6",
+            "primary": "#00685f",
+            "secondary-container": "#39b8fd",
+            "on-secondary-fixed-variant": "#004c6e",
+            "outline-variant": "#bcc9c6",
+            "on-tertiary-container": "#f6fff6",
+            "tertiary": "#466252",
+            "on-primary": "#ffffff",
+            "on-primary-container": "#f4fffc",
+            "on-primary-fixed": "#00201d",
+            "surface-container": "#e5eeff",
+            "surface-variant": "#d3e4fe",
+            "primary-fixed": "#89f5e7",
+            "on-surface": "#0b1c30",
+            "outline": "#6d7a77",
+            "on-tertiary-fixed-variant": "#314d3e",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed": "#caead6",
+            "on-surface-variant": "#3d4947",
+            "error": "#ba1a1a",
+            "surface": "#f8f9ff",
+            "surface-bright": "#f8f9ff",
+            "inverse-surface": "#213145",
+            "primary-fixed-dim": "#6bd8cb",
+            "inverse-primary": "#6bd8cb",
+            "on-secondary": "#ffffff",
+            "surface-tint": "#006a61",
+            "on-background": "#0b1c30",
+            "secondary": "#006591",
+            "secondary-fixed": "#c9e6ff",
+            "primary-container": "#008378",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-fixed-variant": "#005049",
+            "on-error-container": "#93000a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "margin": "2rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-sm": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "headline-lg-mobile": ["Manrope"],
+            "body-sm": ["Inter"],
+            "body-md-semibold": ["Inter"],
+            "stat-lg": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "label-md": ["Inter"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "stat-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      background-color: #f6f8fb;
+      font-family: 'Inter', sans-serif;
+    }
+    .top-wash {
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.72) 0%, rgba(209, 250, 229, 0.35) 55%, rgba(246, 248, 251, 0) 100%);
+    }
+    .harbour-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+    }
+    .harbour-gradient:hover {
+      box-shadow: 0 10px 24px -8px rgba(13, 148, 136, 0.45);
+    }
+    .indigo-sky-gradient {
+      background: linear-gradient(135deg, #6366f1 0%, #38bdf8 100%);
+    }
+    .card-elevated {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .sidebar-floating {
+      width: 264px;
+      border-radius: 24px;
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.18);
+    }
+    .avatar-grad-1 { background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%); }
+    .avatar-grad-2 { background: linear-gradient(135deg, #6366f1 0%, #38bdf8 100%); }
+    .avatar-grad-3 { background: linear-gradient(135deg, #0ea5e9 0%, #10b981 100%); }
+    .avatar-grad-4 { background: linear-gradient(135deg, #8b5cf6 0%, #0ea5e9 100%); }
+    .avatar-grad-5 { background: linear-gradient(135deg, #14b8a6 0%, #3b82f6 100%); }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-on-surface antialiased relative overflow-x-hidden">
+<!-- Top 320px Sky-to-Mint Atmospheric Wash -->
+<div class="top-wash absolute top-0 left-0 right-0 h-[320px] pointer-events-none z-0"></div>
+<div class="relative z-10 max-w-[1440px] mx-auto flex items-start min-h-screen">
+<!-- Floating Left SideNavBar (264px wide, 24px rounded) -->
+<aside class="sidebar-floating bg-surface-container-lowest border border-outline-variant/60 m-4 shrink-0 flex flex-col justify-between p-space-md sticky top-4">
+<div>
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 py-2 mb-5">
+<div aria-label="Roam Fleet R logo" class="w-10 h-10 rounded-xl harbour-gradient flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shadow-sm">
+            R
+          </div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface leading-tight">Roam Fleet</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Admin</div>
+</div>
+</div>
+<!-- Navigation Tabs -->
+<nav aria-label="Main navigation" class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md harbour-gradient text-on-primary shadow-sm transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">business</span>
+<span>Companies</span>
+</a>
+<a class="flex items-center justify-between px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]">person_add</span>
+<span>Sign-up requests</span>
+</span>
+<span class="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#fef3c7] text-[#b45309] font-label-sm text-label-sm">1</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span>People</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">toll</span>
+<span>Toll platforms</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">gps_fixed</span>
+<span>Trackers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">monitor_heart</span>
+<span>Health</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span>Audit log</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">admin_panel_settings</span>
+<span>Staff &amp; access</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+<!-- Sidebar CTA -->
+<div class="mt-5 pt-4 border-t border-outline-variant/50">
+<button class="w-full h-[44px] px-4 rounded-[14px] bg-surface-container-low text-primary font-label-md text-label-md hover:bg-surface-container transition-all duration-200 active:scale-95 flex items-center justify-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]">directions_car</span>
+<span>Driver admin</span>
+</button>
+</div>
+</div>
+<!-- Sidebar Footer -->
+<div class="mt-6 pt-4 border-t border-outline-variant/50 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">person</span>
+<span>Deeki T (Owner)</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">logout</span>
+<span>Sign out</span>
+</a>
+</div>
+</aside>
+<!-- Main Workspace -->
+<div class="flex-1 min-w-0 flex flex-col pr-margin pb-12">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center w-full px-gutter py-space-md bg-transparent">
+<!-- Search Bar on Left -->
+<div class="relative w-full max-w-[440px]">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-[48px] pl-11 pr-20 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all" placeholder="Search companies, people, plates..." type="text"/>
+<kbd class="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-surface-container-low border border-outline-variant/60 font-label-sm text-label-sm text-on-surface-variant">Ctrl K</kbd>
+</div>
+<!-- Trailing Icon Actions -->
+<div class="flex items-center gap-3">
+<button aria-label="Notifications" class="relative w-[48px] h-[48px] rounded-[14px] bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-error"></span>
+</button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="px-gutter space-y-6">
+<!-- Back Button -->
+<div>
+<a class="inline-flex items-center gap-2 h-[48px] px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container-low transition-all duration-200 active:scale-95" href="#">
+<span>← Companies</span>
+</a>
+</div>
+<!-- Company Header Card -->
+<section class="card-elevated overflow-hidden">
+<!-- Top 96px Indigo-to-Sky Gradient Band -->
+<div class="h-[96px] w-full indigo-sky-gradient"></div>
+<div class="px-6 pb-6">
+<!-- Overlapping 72px Company Avatar Tile "KR" -->
+<div class="-mt-[36px] mb-4 flex flex-wrap items-end justify-between gap-4">
+<div class="w-[72px] h-[72px] rounded-2xl harbour-gradient ring-4 ring-surface-container-lowest flex items-center justify-center text-on-primary font-headline-md text-headline-md shadow-md">
+                KR
+              </div>
+</div>
+<!-- Title, Status, Meta & Action Buttons -->
+<div class="flex flex-wrap items-start justify-between gap-6">
+<div class="space-y-2">
+<div class="flex flex-wrap items-center gap-3">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Kingston Rides Ltd</h1>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d1fae5] text-[#047857] font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-[#047857]"></span>
+<span>Active</span>
+</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+                  ops@kingstonrides.com · Joined Mon 12 Oct 2026 · Last active Yesterday · 4:12 PM
+                </p>
+</div>
+<!-- Right Action Buttons -->
+<div class="flex flex-wrap items-center gap-3">
+<button class="h-[48px] px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+                  Reset owner password
+                </button>
+<button class="h-[48px] px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-[#f43f5e] font-label-md text-label-md text-[#e11d48] hover:bg-[#ffe4e6]/40 transition-all duration-200 active:scale-95" type="button">
+                  Sign out of all devices
+                </button>
+<button class="h-[48px] px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-[#f43f5e] font-label-md text-label-md text-[#e11d48] hover:bg-[#ffe4e6]/40 transition-all duration-200 active:scale-95" type="button">
+                  Suspend
+                </button>
+</div>
+</div>
+</div>
+</section>
+<!-- Tab Pill Bar -->
+<nav aria-label="Company sections" class="flex flex-wrap items-center gap-2">
+<a class="h-[44px] px-5 rounded-full bg-surface-container-lowest border border-outline-variant/70 font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low inline-flex items-center transition-all duration-200" href="#">
+            Overview
+          </a>
+<a class="h-[44px] px-5 rounded-full harbour-gradient font-label-md text-label-md text-on-primary inline-flex items-center gap-2 shadow-sm transition-all duration-200" href="#">
+<span>People</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-lowest/20 text-on-primary font-label-sm text-label-sm tabular-nums">9</span>
+</a>
+<a class="h-[44px] px-5 rounded-full bg-surface-container-lowest border border-outline-variant/70 font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low inline-flex items-center gap-2 transition-all duration-200" href="#">
+<span>Cars</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm tabular-nums">11</span>
+</a>
+<a class="h-[44px] px-5 rounded-full bg-surface-container-lowest border border-outline-variant/70 font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low inline-flex items-center transition-all duration-200" href="#">
+            Activity
+          </a>
+</nav>
+<!-- People List Card -->
+<section class="card-elevated p-6">
+<!-- Top Bar: Search & Role Filter Pills -->
+<div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-outline-variant/60">
+<div class="relative w-full max-w-[340px]">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-[48px] pl-11 pr-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all" id="people-search" placeholder="Search name or email" type="text"/>
+</div>
+<div class="flex flex-wrap items-center gap-2" id="role-filters">
+<button class="role-pill h-[40px] px-4 rounded-full harbour-gradient font-label-sm text-label-sm text-on-primary shadow-sm transition-all duration-200" data-role="All" type="button">
+                All
+              </button>
+<button class="role-pill h-[40px] px-4 rounded-full bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-all duration-200" data-role="Owner" type="button">
+                Owners
+              </button>
+<button class="role-pill h-[40px] px-4 rounded-full bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-all duration-200" data-role="Manager" type="button">
+                Managers
+              </button>
+<button class="role-pill h-[40px] px-4 rounded-full bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-all duration-200" data-role="Driver" type="button">
+                Drivers
+              </button>
+</div>
+</div>
+<!-- Table -->
+<div class="w-full overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant/60 text-on-surface-variant font-label-sm text-label-sm">
+<th class="py-3.5 pr-4 font-semibold">Person</th>
+<th class="py-3.5 px-4 font-semibold">Role</th>
+<th class="py-3.5 px-4 font-semibold">Last signed in</th>
+<th class="py-3.5 px-4 font-semibold">Status</th>
+<th class="py-3.5 pl-4 text-right font-semibold"></th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/50" id="people-tbody">
+<!-- Row 1 -->
+<tr class="person-row hover:bg-surface-container-low/50 transition-colors" data-role="Owner" data-search="marlon reid ops@kingstonrides.com">
+<td class="py-4 pr-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full avatar-grad-1 flex items-center justify-center text-on-primary font-label-sm text-label-sm shrink-0">MR</div>
+<div>
+<div class="font-body-md-semibold text-body-md-semibold text-on-surface">Marlon Reid</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">ops@kingstonrides.com</div>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-[#f1f5f9] text-[#334155] font-label-sm text-label-sm">Owner</span>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface-variant tabular-nums">Yesterday · 4:12 PM</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d1fae5] text-[#047857] font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-[#047857]"></span>
+<span>Active</span>
+</span>
+</td>
+<td class="py-4 pl-4 text-right">
+<div class="inline-flex items-center justify-end gap-2">
+<button class="h-[40px] px-4 rounded-[12px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-all" type="button">Reset password</button>
+<button class="h-[40px] px-4 rounded-[12px] bg-surface-container-lowest border-[1.5px] border-[#f43f5e] font-label-sm text-label-sm text-[#e11d48] hover:bg-[#ffe4e6]/40 transition-all" type="button">Sign out of all devices</button>
+</div>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="person-row hover:bg-surface-container-low/50 transition-colors" data-role="Manager" data-search="tanya grant tanya@kingstonrides.com">
+<td class="py-4 pr-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full avatar-grad-2 flex items-center justify-center text-on-primary font-label-sm text-label-sm shrink-0">TG</div>
+<div>
+<div class="font-body-md-semibold text-body-md-semibold text-on-surface">Tanya Grant</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">tanya@kingstonrides.com</div>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-[#f1f5f9] text-[#334155] font-label-sm text-label-sm">Manager</span>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface-variant tabular-nums">Tue 8 Dec · 10:02 AM</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d1fae5] text-[#047857] font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-[#047857]"></span>
+<span>Active</span>
+</span>
+</td>
+<td class="py-4 pl-4 text-right">
+<div class="inline-flex items-center justify-end gap-2">
+<button class="h-[40px] px-4 rounded-[12px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-all" type="button">Reset password</button>
+<button class="h-[40px] px-4 rounded-[12px] bg-surface-container-lowest border-[1.5px] border-[#f43f5e] font-label-sm text-label-sm text-[#e11d48] hover:bg-[#ffe4e6]/40 transition-all" type="button">Sign out of all devices</button>
+</div>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="person-row hover:bg-surface-container-low/50 transition-colors" data-role="Driver" data-search="kevin lewis kevin.l@kingstonrides.com">
+<td class="py-4 pr-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full avatar-grad-3 flex items-center justify-center text-on-primary font-label-sm text-label-sm shrink-0">KL</div>
+<div>
+<div class="font-body-md-semibold text-body-md-semibold text-on-surface">Kevin Lewis</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">kevin.l@kingstonrides.com</div>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-[#f1f5f9] text-[#334155] font-label-sm text-label-sm">Driver</span>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface-variant tabular-nums">2 h ago</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d1fae5] text-[#047857] font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-[#047857]"></span>
+<span>Active</span>
+</span>
+</td>
+<td class="py-4 pl-4 text-right">
+<div class="inline-flex items-center justify-end gap-2">
+<button class="h-[40px] px-4 rounded-[12px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-all" type="button">Reset password</button>
+<button class="h-[40px] px-4 rounded-[12px] bg-surface-container-lowest border-[1.5px] border-[#f43f5e] font-label-sm text-label-sm text-[#e11d48] hover:bg-[#ffe4e6]/40 transition-all" type="button">Sign out of all devices</button>
+</div>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="person-row hover:bg-surface-container-low/50 transition-colors" data-role="Driver" data-search="shawn walker shawn.w@kingstonrides.com">
+<td class="py-4 pr-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full avatar-grad-4 flex items-center justify-center text-on-primary font-label-sm text-label-sm shrink-0">SW</div>
+<div>
+<div class="font-body-md-semibold text-body-md-semibold text-on-surface">Shawn Walker</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">shawn.w@kingstonrides.com</div>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-[#f1f5f9] text-[#334155] font-label-sm text-label-sm">Driver</span>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-[#f1f5f9] text-[#334155] font-label-sm text-label-sm">Never</span>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#e0e7ff] text-[#4338ca] font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-[#4338ca]"></span>
+<span>Invited</span>
+</span>
+</td>
+<td class="py-4 pl-4 text-right">
+<div class="inline-flex items-center justify-end gap-2">
+<button class="h-[40px] px-4 rounded-[12px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-all" type="button">Resend invite</button>
+</div>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="person-row hover:bg-surface-container-low/50 transition-colors" data-role="Driver" data-search="andre campbell andre.c@kingstonrides.com">
+<td class="py-4 pr-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full avatar-grad-5 flex items-center justify-center text-on-primary font-label-sm text-label-sm shrink-0">AC</div>
+<div>
+<div class="font-body-md-semibold text-body-md-semibold text-on-surface">Andre Campbell</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">andre.c@kingstonrides.com</div>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-[#f1f5f9] text-[#334155] font-label-sm text-label-sm">Driver</span>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface-variant tabular-nums">Yesterday · 6:45 PM</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d1fae5] text-[#047857] font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-[#047857]"></span>
+<span>Active</span>
+</span>
+</td>
+<td class="py-4 pl-4 text-right">
+<div class="inline-flex items-center justify-end gap-2">
+<button class="h-[40px] px-4 rounded-[12px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-all" type="button">Reset password</button>
+<button class="h-[40px] px-4 rounded-[12px] bg-surface-container-lowest border-[1.5px] border-[#f43f5e] font-label-sm text-label-sm text-[#e11d48] hover:bg-[#ffe4e6]/40 transition-all" type="button">Sign out of all devices</button>
+</div>
+</td>
+</tr>
+<!-- Row 6 -->
+<tr class="person-row hover:bg-surface-container-low/50 transition-colors" data-role="Driver" data-search="devon brown devon.b@kingstonrides.com">
+<td class="py-4 pr-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full avatar-grad-1 flex items-center justify-center text-on-primary font-label-sm text-label-sm shrink-0">DB</div>
+<div>
+<div class="font-body-md-semibold text-body-md-semibold text-on-surface">Devon Brown</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">devon.b@kingstonrides.com</div>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-[#f1f5f9] text-[#334155] font-label-sm text-label-sm">Driver</span>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface-variant tabular-nums">4 h ago</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d1fae5] text-[#047857] font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-[#047857]"></span>
+<span>Active</span>
+</span>
+</td>
+<td class="py-4 pl-4 text-right">
+<div class="inline-flex items-center justify-end gap-2">
+<button class="h-[40px] px-4 rounded-[12px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-all" type="button">Reset password</button>
+<button class="h-[40px] px-4 rounded-[12px] bg-surface-container-lowest border-[1.5px] border-[#f43f5e] font-label-sm text-label-sm text-[#e11d48] hover:bg-[#ffe4e6]/40 transition-all" type="button">Sign out of all devices</button>
+</div>
+</td>
+</tr>
+<!-- Row 7 -->
+<tr class="person-row hover:bg-surface-container-low/50 transition-colors" data-role="Driver" data-search="kemar williams kemar.w@kingstonrides.com">
+<td class="py-4 pr-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full avatar-grad-2 flex items-center justify-center text-on-primary font-label-sm text-label-sm shrink-0">KW</div>
+<div>
+<div class="font-body-md-semibold text-body-md-semibold text-on-surface">Kemar Williams</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">kemar.w@kingstonrides.com</div>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-[#f1f5f9] text-[#334155] font-label-sm text-label-sm">Driver</span>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface-variant tabular-nums">Wed 9 Dec · 1:15 PM</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d1fae5] text-[#047857] font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-[#047857]"></span>
+<span>Active</span>
+</span>
+</td>
+<td class="py-4 pl-4 text-right">
+<div class="inline-flex items-center justify-end gap-2">
+<button class="h-[40px] px-4 rounded-[12px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-all" type="button">Reset password</button>
+<button class="h-[40px] px-4 rounded-[12px] bg-surface-container-lowest border-[1.5px] border-[#f43f5e] font-label-sm text-label-sm text-[#e11d48] hover:bg-[#ffe4e6]/40 transition-all" type="button">Sign out of all devices</button>
+</div>
+</td>
+</tr>
+<!-- Row 8 -->
+<tr class="person-row hover:bg-surface-container-low/50 transition-colors" data-role="Driver" data-search="dwayne reid dwayne.r@kingstonrides.com">
+<td class="py-4 pr-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full avatar-grad-3 flex items-center justify-center text-on-primary font-label-sm text-label-sm shrink-0">DR</div>
+<div>
+<div class="font-body-md-semibold text-body-md-semibold text-on-surface">Dwayne Reid</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">dwayne.r@kingstonrides.com</div>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-[#f1f5f9] text-[#334155] font-label-sm text-label-sm">Driver</span>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface-variant tabular-nums">Tue 8 Dec · 5:30 PM</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d1fae5] text-[#047857] font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-[#047857]"></span>
+<span>Active</span>
+</span>
+</td>
+<td class="py-4 pl-4 text-right">
+<div class="inline-flex items-center justify-end gap-2">
+<button class="h-[40px] px-4 rounded-[12px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-all" type="button">Reset password</button>
+<button class="h-[40px] px-4 rounded-[12px] bg-surface-container-lowest border-[1.5px] border-[#f43f5e] font-label-sm text-label-sm text-[#e11d48] hover:bg-[#ffe4e6]/40 transition-all" type="button">Sign out of all devices</button>
+</div>
+</td>
+</tr>
+<!-- Row 9 -->
+<tr class="person-row hover:bg-surface-container-low/50 transition-colors" data-role="Driver" data-search="ricardo miller ricardo.m@kingstonrides.com">
+<td class="py-4 pr-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full avatar-grad-4 flex items-center justify-center text-on-primary font-label-sm text-label-sm shrink-0">RM</div>
+<div>
+<div class="font-body-md-semibold text-body-md-semibold text-on-surface">Ricardo Miller</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">ricardo.m@kingstonrides.com</div>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-[#f1f5f9] text-[#334155] font-label-sm text-label-sm">Driver</span>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface-variant tabular-nums">Mon 7 Dec · 9:10 AM</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d1fae5] text-[#047857] font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-[#047857]"></span>
+<span>Active</span>
+</span>
+</td>
+<td class="py-4 pl-4 text-right">
+<div class="inline-flex items-center justify-end gap-2">
+<button class="h-[40px] px-4 rounded-[12px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-all" type="button">Reset password</button>
+<button class="h-[40px] px-4 rounded-[12px] bg-surface-container-lowest border-[1.5px] border-[#f43f5e] font-label-sm text-label-sm text-[#e11d48] hover:bg-[#ffe4e6]/40 transition-all" type="button">Sign out of all devices</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+</div>
+<script>
+    (function () {
+      const searchInput = document.getElementById('people-search');
+      const roleButtons = document.querySelectorAll('.role-pill');
+      const rows = document.querySelectorAll('.person-row');
+      let activeRole = 'All';
+
+      function filterRows() {
+        const query = (searchInput.value || '').trim().toLowerCase();
+        rows.forEach((row) => {
+          const role = row.getAttribute('data-role');
+          const text = row.getAttribute('data-search') || '';
+          const matchesRole = activeRole === 'All' || role === activeRole;
+          const matchesSearch = !query || text.includes(query);
+          row.style.display = matchesRole && matchesSearch ? '' : 'none';
+        });
+      }
+
+      roleButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeRole = btn.getAttribute('data-role');
+          roleButtons.forEach((b) => {
+            b.classList.remove('harbour-gradient', 'text-on-primary', 'shadow-sm');
+            b.classList.add('bg-surface-container-low', 'text-on-surface-variant');
+          });
+          btn.classList.remove('bg-surface-container-low', 'text-on-surface-variant');
+          btn.classList.add('harbour-gradient', 'text-on-primary', 'shadow-sm');
+          filterRows();
+        });
+      });
+
+      searchInput.addEventListener('input', filterRows);
+    })();
+  </script>
+</body></html>

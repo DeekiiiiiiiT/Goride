@@ -214,8 +214,8 @@ await req(
 );
 
 await req(
-  "GET fleet-admin maintenance-ledger overview (owner)",
-  `${fleetCore}/fleet-admin/maintenance-ledger/overview`,
+  "GET fleet-admin maintenance-ledger for one company (owner)",
+  `${fleetCore}/fleet-admin/maintenance-ledger/orgs/${encodeURIComponent(ORG)}`,
   { token: ownerJwt, anonKey },
 );
 

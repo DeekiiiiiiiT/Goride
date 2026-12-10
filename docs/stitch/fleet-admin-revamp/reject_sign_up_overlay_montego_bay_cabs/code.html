@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Reject Sign-up</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-container": "#5e7b6a",
+            "primary-fixed": "#89f5e7",
+            "on-primary-container": "#f4fffc",
+            "background": "#f8f9ff",
+            "secondary-container": "#39b8fd",
+            "secondary": "#006591",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#d3e4fe",
+            "primary-fixed-dim": "#6bd8cb",
+            "on-error": "#ffffff",
+            "primary-container": "#008378",
+            "surface-container": "#e5eeff",
+            "surface-dim": "#cbdbf5",
+            "surface-container-high": "#dce9ff",
+            "surface": "#f8f9ff",
+            "on-tertiary-container": "#f6fff6",
+            "on-primary-fixed-variant": "#005049",
+            "on-surface": "#0b1c30",
+            "on-background": "#0b1c30",
+            "on-error-container": "#93000a",
+            "on-tertiary-fixed-variant": "#314d3e",
+            "inverse-surface": "#213145",
+            "inverse-primary": "#6bd8cb",
+            "on-secondary-fixed": "#001e2f",
+            "surface-bright": "#f8f9ff",
+            "outline-variant": "#bcc9c6",
+            "tertiary": "#466252",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed": "#caead6",
+            "on-primary-fixed": "#00201d",
+            "surface-container-low": "#eff4ff",
+            "error-container": "#ffdad6",
+            "primary": "#00685f",
+            "surface-container-lowest": "#ffffff",
+            "on-surface-variant": "#3d4947",
+            "tertiary-fixed-dim": "#afceba",
+            "surface-tint": "#006a61",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-variant": "#d3e4fe",
+            "on-secondary-container": "#004666",
+            "on-primary": "#ffffff",
+            "on-tertiary-fixed": "#042014",
+            "inverse-on-surface": "#eaf1ff",
+            "secondary-fixed": "#c9e6ff",
+            "error": "#ba1a1a",
+            "on-secondary-fixed-variant": "#004c6e",
+            "outline": "#6d7a77"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "margin": "2rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-sm": ["Manrope"],
+            "body-md-semibold": ["Inter"],
+            "headline-lg-mobile": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "stat-lg": ["Manrope"],
+            "label-md": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Manrope"]
+          },
+          "fontSize": {
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "stat-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .atmospheric-wash {
+      background: linear-gradient(180deg, rgba(201, 230, 255, 0.45) 0%, rgba(137, 245, 231, 0.18) 55%, rgba(248, 249, 255, 0) 100%);
+    }
+    .card-shadow {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .modal-shadow {
+      box-shadow: 0 24px 48px -12px rgba(11, 28, 48, 0.22);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed overflow-hidden h-screen">
+<!-- Background: Sign-up requests page (blurred and dimmed under a soft slate scrim) -->
+<div aria-hidden="true" class="relative flex h-screen w-full overflow-hidden blur-[3px] opacity-85 pointer-events-none select-none">
+<!-- Top 320px atmospheric wash -->
+<div class="absolute inset-x-0 top-0 h-80 atmospheric-wash pointer-events-none"></div>
+<!-- SideNavBar (Floating left menu) -->
+<aside class="bg-surface-container-lowest dark:bg-inverse-surface floating rounded-xl w-64 m-4 border border-outline-variant dark:border-outline shadow-lg dark:shadow-none flex-shrink-0 z-10">
+<div class="flex flex-col justify-between h-full p-space-md">
+<!-- Brand Header & CTA -->
+<div>
+<div class="flex items-center gap-3 px-2 py-2 mb-4">
+<div class="w-9 h-9 rounded-lg bg-primary flex items-center justify-center text-on-primary font-headline-sm text-headline-sm">
+              R
+            </div>
+<div>
+<div class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface leading-tight">Roam Fleet</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">Admin</div>
+</div>
+</div>
+<button class="w-full mb-4 h-10 px-3 rounded-lg bg-surface-container-low text-primary font-label-md text-label-md flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]" data-icon="directions_car">directions_car</span>
+<span>Driver admin</span>
+</button>
+<!-- Navigation Tabs -->
+<nav class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="dashboard">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="business">business</span>
+<span>Companies</span>
+</a>
+<!-- Active Tab: Sign-up requests -->
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg bg-primary-fixed/40 text-primary dark:text-inverse-primary font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="person_add" data-weight="fill" style="font-variation-settings: 'FILL' 1;">person_add</span>
+<span>Sign-up requests</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="group">group</span>
+<span>People</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="toll">toll</span>
+<span>Toll platforms</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="gps_fixed">gps_fixed</span>
+<span>Trackers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="monitor_heart">monitor_heart</span>
+<span>Health</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="history">history</span>
+<span>Audit log</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="admin_panel_settings">admin_panel_settings</span>
+<span>Staff &amp; access</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Footer Tabs -->
+<div class="pt-4 border-t border-outline-variant/50 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="person">person</span>
+<span>Deeki T (Owner)</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="logout">logout</span>
+<span>Sign out</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col min-w-0 z-10">
+<!-- TopNavBar -->
+<header class="bg-transparent dark:bg-transparent flex justify-between items-center w-full px-gutter py-space-md">
+<div class="flex items-center gap-6">
+<span class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface">Roam Fleet Admin</span>
+<div class="relative w-80">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] absolute left-3.5 top-1/2 -translate-y-1/2" data-icon="search">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface" readonly="" type="text" value="Montego"/>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]" data-icon="notifications">notifications</span>
+</button>
+</div>
+</header>
+<!-- Page Body -->
+<main class="flex-1 px-gutter pb-space-xl overflow-hidden">
+<div class="max-w-[1440px] mx-auto">
+<div class="flex items-center justify-between mb-6">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Sign-up requests</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Review and approve fleet operator onboarding applications.</p>
+</div>
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                3 waiting review
+              </span>
+</div>
+</div>
+<!-- Montego Bay Cabs waiting request card -->
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/70 p-space-lg card-shadow mb-6">
+<div class="flex items-start justify-between gap-6">
+<div class="flex items-start gap-4">
+<div class="w-12 h-12 rounded-full bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed-variant flex-shrink-0">
+<span class="material-symbols-outlined text-[24px]" data-icon="local_taxi">local_taxi</span>
+</div>
+<div>
+<div class="flex items-center gap-3">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Montego Bay Cabs</h2>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                      Waiting review
+                    </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">hello@mbcabs.com • Submitted 2 hours ago • 42 vehicles</p>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-error font-label-md text-label-md">Reject</button>
+<button class="h-12 px-5 rounded-[14px] bg-primary text-on-primary font-label-md text-label-md">Approve sign-up</button>
+</div>
+</div>
+</div>
+<!-- Secondary background card -->
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/70 p-space-lg card-shadow opacity-70">
+<div class="flex items-start justify-between gap-6">
+<div class="flex items-start gap-4">
+<div class="w-12 h-12 rounded-full bg-primary-fixed flex items-center justify-center text-on-primary-fixed-variant flex-shrink-0">
+<span class="material-symbols-outlined text-[24px]" data-icon="airport_shuttle">airport_shuttle</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Kingston Express Shuttles</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">ops@kingstonexpress.jm • Submitted 5 hours ago • 18 vehicles</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</div>
+<!-- Soft Slate Scrim -->
+<div aria-labelledby="reject-modal-title" aria-modal="true" class="fixed inset-0 bg-on-surface/40 backdrop-blur-[2px] flex items-center justify-center p-4 z-50" role="dialog">
+<!-- Centred Overlay Card (580px wide, pure white, 24px rounded, crisp shadow) -->
+<div class="w-full max-w-[580px] bg-surface-container-lowest rounded-[24px] p-space-lg modal-shadow border border-outline-variant/40">
+<!-- Top Row: Rose-tinted icon circle & Close button -->
+<div class="flex items-start justify-between gap-4">
+<div class="w-12 h-12 rounded-full bg-error-container text-error flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[24px]" data-icon="block">block</span>
+</div>
+<button class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors" type="button">
+<span>Close ×</span>
+</button>
+</div>
+<!-- Title & Body -->
+<div class="mt-4">
+<h2 class="font-headline-md text-headline-md text-on-surface" id="reject-modal-title">
+          Reject Montego Bay Cabs?
+        </h2>
+<p class="mt-2 font-body-md text-body-md text-on-surface-variant">
+          hello@mbcabs.com gets an email saying the sign-up was not approved.
+        </p>
+</div>
+<!-- Reason Field -->
+<div class="mt-6">
+<label class="block font-label-sm text-label-sm text-on-surface mb-2" for="reject-reason">
+          Reason (required, only Roam staff see this)
+        </label>
+<textarea class="w-full rounded-[14px] bg-surface-container-lowest border border-outline-variant px-4 py-3 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-secondary focus:border-secondary resize-none transition-shadow" id="reject-reason" placeholder="Why is this sign-up being rejected?" rows="3"></textarea>
+</div>
+<!-- Bottom Right Buttons -->
+<div class="mt-6 flex items-center justify-end gap-3">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low active:scale-[0.98] transition-all" type="button">
+          Cancel
+        </button>
+<button class="h-12 px-5 rounded-[14px] bg-error text-on-error font-label-md text-label-md hover:opacity-95 active:scale-[0.98] transition-all shadow-sm" type="button">
+          Reject sign-up
+        </button>
+</div>
+</div>
+</div>
+</body></html>

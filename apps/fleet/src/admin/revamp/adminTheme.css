@@ -1,0 +1,71 @@
+/*
+ * Roam Fleet Admin revamp — look from docs/stitch/fleet-admin-revamp (Stitch is the spec).
+ * Scoped to .fa so the Roam Fleet customer app keeps its own look.
+ */
+.fa {
+  --fa-canvas: #f6f8fb;
+  --fa-ink: #0f172a;
+  --fa-body: #475569;
+  --fa-muted: #64748b;
+  --fa-line: #e2e8f0;
+  --fa-line-strong: #cbd5e1;
+  font-family: 'Inter', system-ui, sans-serif;
+  background-color: var(--fa-canvas);
+  color: var(--fa-ink);
+}
+
+.fa .fa-head,
+.fa h1,
+.fa h2,
+.fa h3 {
+  font-family: 'Manrope', 'Inter', system-ui, sans-serif;
+}
+
+.fa .fa-harbour {
+  background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+  color: #fff;
+}
+.fa .fa-harbour-hover:hover {
+  box-shadow: 0 10px 24px -8px rgba(13, 148, 136, 0.45);
+}
+
+.fa .fa-wash {
+  background: linear-gradient(180deg, rgba(224, 242, 254, 0.72) 0%, rgba(209, 250, 229, 0.42) 55%, rgba(246, 248, 251, 0) 100%);
+}
+
+.fa .fa-card {
+  background: #fff;
+  border: 1px solid var(--fa-line);
+  border-radius: 20px;
+  box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+}
+
+.fa .fa-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.fa .material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+.fa .material-symbols-outlined.fa-fill {
+  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+
+@keyframes fa-shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.fa .fa-shimmer {
+  background: linear-gradient(90deg, #eef2f7 0%, #f8fafc 50%, #eef2f7 100%);
+  background-size: 800px 100%;
+  animation: fa-shimmer 1.4s linear infinite;
+}

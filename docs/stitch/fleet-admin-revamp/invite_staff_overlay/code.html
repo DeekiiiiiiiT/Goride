@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Invite staff — Roam Fleet Admin</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-dim": "#cbdbf5",
+            "inverse-surface": "#213145",
+            "on-primary-fixed-variant": "#005049",
+            "primary": "#00685f",
+            "on-primary-fixed": "#00201d",
+            "secondary-fixed": "#c9e6ff",
+            "on-tertiary-container": "#f6fff6",
+            "surface-container-low": "#eff4ff",
+            "tertiary-container": "#5e7b6a",
+            "secondary": "#006591",
+            "error-container": "#ffdad6",
+            "primary-container": "#008378",
+            "on-primary": "#ffffff",
+            "on-tertiary-fixed": "#042014",
+            "background": "#f8f9ff",
+            "surface-bright": "#f8f9ff",
+            "on-error": "#ffffff",
+            "on-surface": "#0b1c30",
+            "surface-container": "#e5eeff",
+            "on-tertiary-fixed-variant": "#314d3e",
+            "primary-fixed": "#89f5e7",
+            "surface-container-highest": "#d3e4fe",
+            "on-surface-variant": "#3d4947",
+            "surface-tint": "#006a61",
+            "surface-variant": "#d3e4fe",
+            "primary-fixed-dim": "#6bd8cb",
+            "surface-container-high": "#dce9ff",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "tertiary-fixed": "#caead6",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-error-container": "#93000a",
+            "surface": "#f8f9ff",
+            "on-secondary-fixed": "#001e2f",
+            "tertiary": "#466252",
+            "secondary-fixed-dim": "#89ceff",
+            "outline": "#6d7a77",
+            "tertiary-fixed-dim": "#afceba",
+            "secondary-container": "#39b8fd",
+            "inverse-primary": "#6bd8cb",
+            "on-background": "#0b1c30",
+            "error": "#ba1a1a",
+            "inverse-on-surface": "#eaf1ff",
+            "on-primary-container": "#f4fffc",
+            "outline-variant": "#bcc9c6",
+            "on-secondary-container": "#004666"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "margin": "2rem",
+            "space-lg": "1.5rem",
+            "space-xl": "2rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "headline-sm": ["Manrope"],
+            "stat-lg": ["Manrope"],
+            "body-md-semibold": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-lg": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-lg-mobile": ["Manrope"]
+          },
+          "fontSize": {
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "stat-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .harbour-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+    }
+    .harbour-gradient-border {
+      background: linear-gradient(#ffffff, #ffffff) padding-box,
+                  linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%) border-box;
+      border: 2px solid transparent;
+    }
+    .card-shadow {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .overlay-shadow {
+      box-shadow: 0 24px 60px -16px rgba(11, 28, 48, 0.22), 0 16px 36px -16px rgba(13, 148, 136, 0.2);
+    }
+    .sky-mint-wash {
+      background: linear-gradient(180deg, rgba(201, 230, 255, 0.55) 0%, rgba(202, 234, 214, 0.28) 55%, rgba(248, 249, 255, 0) 100%);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen relative overflow-x-hidden">
+<!-- Background App Shell (Blurred & Dimmed behind Scrim) -->
+<div aria-hidden="true" class="relative min-h-screen flex filter blur-[3px] opacity-75 pointer-events-none select-none">
+<!-- Top 320px Sky-to-Mint Atmospheric Wash -->
+<div class="absolute top-0 left-0 right-0 h-80 sky-mint-wash pointer-events-none"></div>
+<!-- SideNavBar (Floating) -->
+<aside class="bg-surface-container-lowest floating rounded-xl w-64 m-4 border border-outline-variant shadow-lg flex flex-col justify-between p-space-md shrink-0 relative z-10">
+<div>
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 py-2 mb-4">
+<div class="w-10 h-10 rounded-xl harbour-gradient flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shadow-sm">
+            R
+          </div>
+<div>
+<div class="text-headline-sm font-headline-sm text-on-surface leading-tight">Roam Fleet</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">Admin</div>
+</div>
+</div>
+<!-- CTA -->
+<button class="w-full h-11 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md flex items-center justify-center gap-2 mb-5">
+<span class="material-symbols-outlined text-[20px]" data-icon="directions_car">directions_car</span>
+<span>Driver admin</span>
+</button>
+<!-- Navigation Tabs -->
+<nav class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant font-body-md text-body-md">
+<span class="material-symbols-outlined text-[20px]" data-icon="dashboard">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant font-body-md text-body-md">
+<span class="material-symbols-outlined text-[20px]" data-icon="business">business</span>
+<span>Companies</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant font-body-md text-body-md">
+<span class="material-symbols-outlined text-[20px]" data-icon="person_add">person_add</span>
+<span>Sign-up requests</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant font-body-md text-body-md">
+<span class="material-symbols-outlined text-[20px]" data-icon="group">group</span>
+<span>People</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant font-body-md text-body-md">
+<span class="material-symbols-outlined text-[20px]" data-icon="toll">toll</span>
+<span>Toll platforms</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant font-body-md text-body-md">
+<span class="material-symbols-outlined text-[20px]" data-icon="gps_fixed">gps_fixed</span>
+<span>Trackers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant font-body-md text-body-md">
+<span class="material-symbols-outlined text-[20px]" data-icon="monitor_heart">monitor_heart</span>
+<span>Health</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant font-body-md text-body-md">
+<span class="material-symbols-outlined text-[20px]" data-icon="history">history</span>
+<span>Audit log</span>
+</a>
+<!-- Active Tab: Staff & access -->
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-surface-container-low text-primary font-label-md text-label-md">
+<span class="material-symbols-outlined text-[20px]" data-icon="admin_panel_settings" style="font-variation-settings: 'FILL' 1;">admin_panel_settings</span>
+<span>Staff &amp; access</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant font-body-md text-body-md">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Footer Tabs -->
+<div class="pt-4 border-t border-outline-variant/50 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant font-body-md text-body-md">
+<span class="material-symbols-outlined text-[20px]" data-icon="person">person</span>
+<span>Deeki T (Owner)</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant font-body-md text-body-md">
+<span class="material-symbols-outlined text-[20px]" data-icon="logout">logout</span>
+<span>Sign out</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Area (Staff & access) -->
+<div class="flex-1 flex flex-col min-w-0 relative z-10 pr-margin">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center w-full px-gutter py-space-md">
+<div class="flex items-center gap-3 w-80 bg-surface-container-lowest/90 border border-outline-variant rounded-xl px-3.5 h-11">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]" data-icon="search">search</span>
+<span class="text-body-md font-body-md text-on-surface-variant">Search staff, roles, or logs...</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="text-headline-sm font-headline-sm text-on-surface">Roam Fleet Admin</span>
+<button class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]" data-icon="notifications">notifications</span>
+</button>
+</div>
+</header>
+<!-- Staff & access Page Content -->
+<main class="px-gutter pb-space-xl space-y-6">
+<div class="flex items-center justify-between">
+<div>
+<h1 class="text-headline-lg font-headline-lg text-on-surface">Staff &amp; access</h1>
+<p class="text-body-md font-body-md text-on-surface-variant mt-1">Manage internal team members, permissions, and two-step sign-in.</p>
+</div>
+<button class="h-12 px-5 rounded-[14px] harbour-gradient text-on-primary font-label-md text-label-md flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px]" data-icon="person_add">person_add</span>
+<span>Invite staff</span>
+</button>
+</div>
+<!-- Role Cards: Owner / Support / Viewer -->
+<div class="grid grid-cols-3 gap-gutter">
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant p-space-lg card-shadow">
+<div class="flex items-center gap-3 mb-3">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]" data-icon="shield_person">shield_person</span>
+</div>
+<div>
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Owner</h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Everything</p>
+</div>
+</div>
+<p class="text-body-md font-body-md text-on-surface-variant">Full access to billing, staff roles, API keys, and fleet operations.</p>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant p-space-lg card-shadow">
+<div class="flex items-center gap-3 mb-3">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[20px]" data-icon="support_agent">support_agent</span>
+</div>
+<div>
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Support</h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Day-to-day help</p>
+</div>
+</div>
+<p class="text-body-md font-body-md text-on-surface-variant">Manage companies, sign-up requests, trackers, and driver issues.</p>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant p-space-lg card-shadow">
+<div class="flex items-center gap-3 mb-3">
+<div class="w-10 h-10 rounded-full bg-tertiary-fixed flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[20px]" data-icon="visibility">visibility</span>
+</div>
+<div>
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Viewer</h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Look only</p>
+</div>
+</div>
+<p class="text-body-md font-body-md text-on-surface-variant">Read-only access to dashboards, health metrics, and audit logs.</p>
+</div>
+</div>
+<!-- Staff List Table -->
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant p-space-lg card-shadow">
+<div class="flex items-center justify-between mb-4">
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Team members</h2>
+<span class="text-label-sm font-label-sm text-on-surface-variant">4 active</span>
+</div>
+<div class="divide-y divide-outline-variant/60">
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-label-md text-label-md">DT</div>
+<div>
+<div class="text-body-md-semibold font-body-md-semibold text-on-surface">Deeki T</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant">deeki@roamfleet.co</div>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-sm font-label-sm">Owner</span>
+</div>
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center font-label-md text-label-md">MK</div>
+<div>
+<div class="text-body-md-semibold font-body-md-semibold text-on-surface">Maya Kowalski</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant">maya@roamfleet.co</div>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant text-label-sm font-label-sm">Support</span>
+</div>
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center font-label-md text-label-md">JL</div>
+<div>
+<div class="text-body-md-semibold font-body-md-semibold text-on-surface">Jordan Lee</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant">jordan@roamfleet.co</div>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant text-label-sm font-label-sm">Viewer</span>
+</div>
+</div>
+</div>
+</main>
+</div>
+</div>
+<!-- Soft Slate Scrim + Centred Overlay -->
+<div class="fixed inset-0 z-50 bg-on-surface/35 backdrop-blur-sm flex items-center justify-center p-6">
+<!-- Centred White Rounded Overlay Card -->
+<div aria-labelledby="invite-staff-title" aria-modal="true" class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/80 w-full max-w-[640px] p-space-xl overlay-shadow" role="dialog">
+<!-- Header: Teal icon circle + Title + Close button -->
+<div class="flex items-center justify-between mb-6">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[22px]" data-icon="person_add">person_add</span>
+</div>
+<h2 class="text-headline-md font-headline-md text-on-surface" id="invite-staff-title">Invite staff</h2>
+</div>
+<button class="h-12 px-4 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-md text-label-md flex items-center gap-1.5 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="close">close</span>
+<span>Close</span>
+</button>
+</div>
+<!-- Form Fields -->
+<form class="space-y-5" onsubmit="return false;">
+<!-- Name & Email -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div>
+<label class="block text-label-md font-label-md text-on-surface mb-2" for="staff-name">Name</label>
+<input class="w-full h-12 px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary-container focus:border-transparent" id="staff-name" type="text" value="Andre Clarke"/>
+</div>
+<div>
+<label class="block text-label-md font-label-md text-on-surface mb-2" for="staff-email">Email</label>
+<input class="w-full h-12 px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary-container focus:border-transparent" id="staff-email" type="email" value="andre@roamfleet.co"/>
+</div>
+</div>
+<!-- Role Selection: 3 Large Selectable Cards -->
+<div>
+<span class="block text-label-md font-label-md text-on-surface mb-2.5">Role</span>
+<div class="grid grid-cols-3 gap-3.5">
+<!-- Owner -->
+<button class="role-card text-left p-4 rounded-2xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low/50 transition-all flex flex-col justify-between min-h-[116px]" type="button">
+<div class="flex items-start justify-between w-full">
+<div class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]" data-icon="shield_person">shield_person</span>
+</div>
+</div>
+<div class="mt-3">
+<div class="text-label-md font-label-md text-on-surface">Owner</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">Everything</div>
+</div>
+</button>
+<!-- Support (Selected: harbour-gradient 2px border + teal tick) -->
+<button class="role-card text-left p-4 rounded-2xl harbour-gradient-border transition-all flex flex-col justify-between min-h-[116px] shadow-sm" type="button">
+<div class="flex items-start justify-between w-full">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]" data-icon="support_agent">support_agent</span>
+</div>
+<span class="material-symbols-outlined text-primary text-[22px]" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div class="mt-3">
+<div class="text-label-md font-label-md text-on-surface">Support</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">Day-to-day help</div>
+</div>
+</button>
+<!-- Viewer -->
+<button class="role-card text-left p-4 rounded-2xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low/50 transition-all flex flex-col justify-between min-h-[116px]" type="button">
+<div class="flex items-start justify-between w-full">
+<div class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]" data-icon="visibility">visibility</span>
+</div>
+</div>
+<div class="mt-3">
+<div class="text-label-md font-label-md text-on-surface">Viewer</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">Look only</div>
+</div>
+</button>
+</div>
+</div>
+<!-- Slate Info Line -->
+<p class="text-body-sm font-body-sm text-on-surface-variant pt-1">
+          They get an email to set a password and turn on two-step sign-in before they can see anything.
+        </p>
+<!-- Bottom Right Actions -->
+<div class="flex items-center justify-end gap-3 pt-2">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-error text-error font-label-md text-label-md hover:bg-error-container/30 transition-colors" type="button">
+            Cancel
+          </button>
+<button class="h-12 px-5 rounded-[14px] harbour-gradient text-on-primary font-label-md text-label-md shadow-sm hover:opacity-95 transition-opacity flex items-center gap-2" type="submit">
+<span class="material-symbols-outlined text-[18px]" data-icon="send">send</span>
+<span>Send invite</span>
+</button>
+</div>
+</form>
+</div>
+</div>
+</body></html>

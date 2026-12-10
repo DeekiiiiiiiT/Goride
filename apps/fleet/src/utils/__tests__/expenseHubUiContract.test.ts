@@ -5,17 +5,19 @@ import { resolve } from 'node:path';
 const ROOT = resolve(__dirname, '../..');
 
 describe('Expense Hub accessibility & UI contract', () => {
-  it('shell uses min 44px touch targets on primary ops nav', () => {
-    const shell = readFileSync(
-      resolve(ROOT, 'components/business-finance/expense-hub/ExpenseHubShell.tsx'),
+  // Review §5 / §8 Round 2: the Hub is 3 tabs (Expenses · Approvals · Recurring). The old
+  // "Register" tab and "Recurring expenses" label were dropped with the simple Stitch Hub.
+  it('hub uses min 44px touch targets and the 3 tabs', () => {
+    const hub = readFileSync(
+      resolve(ROOT, 'components/business-finance/simple/hub/ExpenseHub.tsx'),
       'utf8',
     );
-    expect(shell).toMatch(/min-h-11|min-h-\[44px\]|h-11|h-12/);
-    expect(shell).toMatch(/Register/);
-    expect(shell).toMatch(/Approvals/);
-    expect(shell).toMatch(/Recurring expenses/);
-    expect(shell).toMatch(/id: 'recurring'/);
-    expect(shell).not.toMatch(/id: 'settings'/);
+    expect(hub).toMatch(/min-h-\[44px\]/);
+    expect(hub).toContain("['expenses', 'Expenses']");
+    expect(hub).toContain("['approvals', 'Approvals']");
+    expect(hub).toContain("['recurring', 'Recurring']");
+    expect(hub).not.toMatch(/'Register'/);
+    expect(hub).not.toMatch(/'settings'/);
   });
 
   it('hub components exist for full workflow', () => {
@@ -40,8 +42,12 @@ describe('Expense Hub accessibility & UI contract', () => {
   it('exposes Expense Hub (with Recurring expenses) in Business Finance nav', () => {
     const navModel = readFileSync(resolve(ROOT, 'components/layout/fleetNavModel.ts'), 'utf8');
     const app = readFileSync(resolve(ROOT, 'App.tsx'), 'utf8');
-    const shell = readFileSync(
-      resolve(ROOT, 'components/business-finance/expense-hub/ExpenseHubShell.tsx'),
+    const hub = readFileSync(
+      resolve(ROOT, 'components/business-finance/simple/hub/ExpenseHub.tsx'),
+      'utf8',
+    );
+    const page = readFileSync(
+      resolve(ROOT, 'components/business-finance/expense-hub/ExpenseHubPage.tsx'),
       'utf8',
     );
     expect(navModel).toContain("id: 'expense-hub'");
@@ -49,8 +55,9 @@ describe('Expense Hub accessibility & UI contract', () => {
     expect(navModel).not.toContain("id: 'expense-accounting'");
     expect(app).toContain("currentPage === 'expense-hub'");
     expect(app).toContain('<ExpenseHubPage');
-    expect(shell).toContain("id: 'recurring'");
-    expect(shell).toContain('ExpenseHubRules');
+    expect(page).toContain('<ExpenseHub');
+    expect(hub).toContain("['recurring', 'Recurring']");
+    expect(hub).toContain('<RecurringTab');
   });
 
   it('Stitch inventory documents all 18 screens', () => {

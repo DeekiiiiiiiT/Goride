@@ -63,12 +63,17 @@ function ymd(d = new Date()) {
   return d.toISOString().slice(0, 10);
 }
 
+/** Today's date in Jamaica (the fleet's day), for due-date checks. */
+function todayInJamaica(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Jamaica" }).format(new Date());
+}
+
 function actorId(c: Context): string {
   const u = c.get("rbacUser") as { userId?: string } | undefined;
   return u?.userId || "unknown";
 }
 
-/** Atomic bill, payment, and void. A missing function means the v2 tables are not applied yet. */
+/** Atomic bill, payment, and void. All three are live; a missing one is an error, never a silent skip. */
 async function statementRpc(
   fn: "post_expense_bill" | "record_expense_payment" | "void_expense_bill",
   args: Record<string, unknown>,
@@ -76,11 +81,25 @@ async function statementRpc(
   const { error } = await getServiceClient().rpc(`svc_${fn}`, args);
   if (!error) return;
   const message = error.message || "";
-  if (/does not exist|schema cache/i.test(message)) return;
   if (/week locked/i.test(message)) throw new Error("This week is closed.");
   if (/overpay/i.test(message)) throw new Error("Payment is more than the balance");
   if (/duplicate key|already exists|23505/i.test(message)) return;
   throw new Error(message);
+}
+
+/** Receipt files (R2 links from /upload) with the name and day they were added. */
+function cleanReceipts(raw: unknown): Array<{ url: string; fileName: string; uploadedAt: string }> | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out = raw
+    .map((r) => (r && typeof r === "object" ? r as Record<string, unknown> : {}))
+    .filter((r) => typeof r.url === "string" && /^https:\/\//.test(r.url))
+    .slice(0, 10)
+    .map((r) => ({
+      url: String(r.url),
+      fileName: String(r.fileName || "receipt").slice(0, 200),
+      uploadedAt: typeof r.uploadedAt === "string" && r.uploadedAt ? r.uploadedAt : nowIso(),
+    }));
+  return out.length ? out : undefined;
 }
 
 async function requireHubWrites(c: Context): Promise<Response | null> {
@@ -273,9 +292,9 @@ export function registerExpenseHubRoutes(app: {
   app.get(`${PREFIX}/summary`, requireAuth(), requirePermission("expenses.view"), async (c: Context) => {
     const start = String(c.req.query("startYmd") || "").slice(0, 10);
     const end = String(c.req.query("endYmd") || "").slice(0, 10);
-    const docs = filterByOrg(await kv.getByPrefix("expense_doc:"), c) as ExpenseDocument[];
-    const rules = filterByOrg(await kv.getByPrefix("expense_rule_group:"), c) as ExpenseRuleGroup[];
-    const payments = filterByOrg(await kv.getByPrefix("expense_payment:"), c) as ExpensePayment[];
+    const docs = filterByOrg(await kv.getByPrefixForOrg("expense_doc:", getOrgId(c)), c) as ExpenseDocument[];
+    const rules = filterByOrg(await kv.getByPrefixForOrg("expense_rule_group:", getOrgId(c)), c) as ExpenseRuleGroup[];
+    const payments = filterByOrg(await kv.getByPrefixForOrg("expense_payment:", getOrgId(c)), c) as ExpensePayment[];
     const inPeriod = (d: string) => (!start || d >= start) && (!end || d <= end);
     const posted = docs.filter(
       (d) => ["posted", "partially_paid", "paid"].includes(d.status) && inPeriod(d.incurredDate),
@@ -317,11 +336,11 @@ export function registerExpenseHubRoutes(app: {
       }
 
       const groups = filterByOrg(
-        await kv.getByPrefix("expense_rule_group:"),
+        await kv.getByPrefixForOrg("expense_rule_group:", getOrgId(c)),
         c,
       ) as ExpenseRuleGroup[];
       const assignments = filterByOrg(
-        await kv.getByPrefix("expense_rule_assignment:"),
+        await kv.getByPrefixForOrg("expense_rule_assignment:", getOrgId(c)),
         c,
       ) as ExpenseRuleAssignment[];
 
@@ -343,7 +362,7 @@ export function registerExpenseHubRoutes(app: {
       }
 
       // Also include legacy vehicle fixed expenses not managed by Hub (same coverage math).
-      const configs = filterByOrg(await kv.getByPrefix("fixed_expense:"), c) as FixedExpenseConfig[];
+      const configs = filterByOrg(await kv.getByPrefixForOrg("fixed_expense:", getOrgId(c)), c) as FixedExpenseConfig[];
       const hubAssignmentIds = new Set(
         assignments.map((a) => a.fixedExpenseConfigId).filter(Boolean),
       );
@@ -475,8 +494,23 @@ export function registerExpenseHubRoutes(app: {
     const status = c.req.query("status");
     const vehicleId = c.req.query("vehicleId");
     const q = String(c.req.query("q") || "").toLowerCase();
-    let docs = filterByOrg(await kv.getByPrefix("expense_doc:"), c) as ExpenseDocument[];
-    if (status) docs = docs.filter((d) => d.status === status);
+    let docs = filterByOrg(await kv.getByPrefixForOrg("expense_doc:", getOrgId(c)), c) as ExpenseDocument[];
+    // "overdue" = approved/posted/part-paid bills past their due date. Several statuses: comma list.
+    const today = todayInJamaica();
+    const isOverdue =(d: ExpenseDocument) =>
+      ["posted", "partially_paid", "approved"].includes(d.status) && Boolean(d.dueDate) && String(d.dueDate) < today;
+    if (status) {
+      const wanted = String(status).split(",").map((s) => s.trim()).filter(Boolean);
+      docs = docs.filter((d) => wanted.some((w) => (w === "overdue" ? isOverdue(d) : d.status === w)));
+    }
+    // Expense Hub date filter: bills dated in the range. Overdue bills always stay (they still need paying).
+    const fromYmd = String(c.req.query("startYmd") || "").slice(0, 10);
+    const toYmd = String(c.req.query("endYmd") || "").slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(fromYmd) && /^\d{4}-\d{2}-\d{2}$/.test(toYmd)) {
+      docs = docs.filter(
+        (d) => (String(d.incurredDate) >= fromYmd && String(d.incurredDate) <= toYmd) || isOverdue(d),
+      );
+    }
     if (vehicleId) docs = docs.filter((d) => d.allocations?.some((a) => a.vehicleId === vehicleId));
     if (q) {
       docs = docs.filter(
@@ -498,13 +532,13 @@ export function registerExpenseHubRoutes(app: {
     if (!doc) return c.json({ error: "Not found" }, 404);
     const scoped = filterByOrg([doc], c);
     if (!scoped.length) return c.json({ error: "Not found" }, 404);
-    const payments = filterByOrg(await kv.getByPrefix(`expense_payment:`), c).filter(
+    const payments = filterByOrg(await kv.getByPrefixForOrg(`expense_payment:`, getOrgId(c)), c).filter(
       (p: ExpensePayment) => p.documentId === id,
     );
-    const journals = filterByOrg(await kv.getByPrefix(`expense_journal:`), c).filter(
+    const journals = filterByOrg(await kv.getByPrefixForOrg(`expense_journal:`, getOrgId(c)), c).filter(
       (j: { documentId?: string }) => j.documentId === id,
     );
-    const audits = filterByOrg(await kv.getByPrefix("expense_audit:"), c)
+    const audits = filterByOrg(await kv.getByPrefixForOrg("expense_audit:", getOrgId(c)), c)
       .filter((a: ExpenseAuditEvent) => a.entityId === id)
       .sort((a: ExpenseAuditEvent, b: ExpenseAuditEvent) => b.at.localeCompare(a.at));
     return c.json({ document: scoped[0], payments, journals, audits });
@@ -549,7 +583,13 @@ export function registerExpenseHubRoutes(app: {
       allocations,
       paymentMethod: body.paymentMethod,
       paidNow,
-      evidenceUrls: body.evidenceUrls || [],
+      evidenceUrls: [
+        ...new Set([
+          ...((body.evidenceUrls as string[] | undefined) || []),
+          ...(cleanReceipts(body.receipts) || []).map((r) => r.url),
+        ]),
+      ],
+      receipts: cleanReceipts(body.receipts),
       notes: body.notes,
       assetId: body.assetId,
       accountCode: body.accountCode,
@@ -847,7 +887,7 @@ export function registerExpenseHubRoutes(app: {
       if (!["posted", "partially_paid", "approved"].includes(doc.status)) {
         return c.json({ error: `Cannot pay document in status ${doc.status}` }, 400);
       }
-      const existing = (filterByOrg(await kv.getByPrefix("expense_payment:"), c) as ExpensePayment[])
+      const existing = (filterByOrg(await kv.getByPrefixForOrg("expense_payment:", getOrgId(c)), c) as ExpensePayment[])
         .filter((p) => p.documentId === id);
       const idempotencyKey = String(body.idempotencyKey || "").trim();
       if (idempotencyKey) {
@@ -898,7 +938,7 @@ export function registerExpenseHubRoutes(app: {
         `expense_journal:${journal.id}`,
         stampOrg(journal as unknown as Record<string, unknown>, c),
       );
-      const prior = (filterByOrg(await kv.getByPrefix("expense_payment:"), c) as ExpensePayment[])
+      const prior = (filterByOrg(await kv.getByPrefixForOrg("expense_payment:", getOrgId(c)), c) as ExpensePayment[])
         .filter((p) => p.documentId === id)
         .reduce((s, p) => s + Number(p.amount || 0), 0);
       const status = prior + 1e-9 >= doc.netAmount ? "paid" : "partially_paid";
@@ -939,9 +979,9 @@ export function registerExpenseHubRoutes(app: {
 
   // ── Rules ──────────────────────────────────────────────────────────────
   app.get(`${PREFIX}/rules`, requireAuth(), requirePermission("expenses.view"), async (c: Context) => {
-    const rules = filterByOrg(await kv.getByPrefix("expense_rule_group:"), c) as ExpenseRuleGroup[];
+    const rules = filterByOrg(await kv.getByPrefixForOrg("expense_rule_group:", getOrgId(c)), c) as ExpenseRuleGroup[];
     const assignments = filterByOrg(
-      await kv.getByPrefix("expense_rule_assignment:"),
+      await kv.getByPrefixForOrg("expense_rule_assignment:", getOrgId(c)),
       c,
     ) as ExpenseRuleAssignment[];
     const enriched = rules.map((r) => ({
@@ -958,7 +998,7 @@ export function registerExpenseHubRoutes(app: {
     const group = filterByOrg([raw], c)[0] as ExpenseRuleGroup;
     if (!group) return c.json({ error: "Not found" }, 404);
     const assignments = (
-      filterByOrg(await kv.getByPrefix("expense_rule_assignment:"), c) as ExpenseRuleAssignment[]
+      filterByOrg(await kv.getByPrefixForOrg("expense_rule_assignment:", getOrgId(c)), c) as ExpenseRuleAssignment[]
     ).filter((a) => a.ruleGroupId === id);
     return c.json({ group, assignments });
   });
@@ -1004,7 +1044,7 @@ export function registerExpenseHubRoutes(app: {
       (nextGroup as ExpenseRuleGroup & { renewedFrom?: string }).renewedFrom = group.id;
       await kv.set(`expense_rule_group:${groupId}`, stampOrg(nextGroup, c));
       const oldAssignments = (
-        filterByOrg(await kv.getByPrefix("expense_rule_assignment:"), c) as ExpenseRuleAssignment[]
+        filterByOrg(await kv.getByPrefixForOrg("expense_rule_assignment:", getOrgId(c)), c) as ExpenseRuleAssignment[]
       ).filter((a) => a.ruleGroupId === id && a.isActive);
       const assignments: ExpenseRuleAssignment[] = [];
       for (const old of oldAssignments) {
@@ -1271,7 +1311,7 @@ export function registerExpenseHubRoutes(app: {
       }
       await kv.set(`expense_rule_group:${id}`, stampOrg(next, c));
       const assignments = (
-        filterByOrg(await kv.getByPrefix("expense_rule_assignment:"), c) as ExpenseRuleAssignment[]
+        filterByOrg(await kv.getByPrefixForOrg("expense_rule_assignment:", getOrgId(c)), c) as ExpenseRuleAssignment[]
       ).filter((a) => a.ruleGroupId === id);
       for (const a of assignments) {
         const updatedA = {
@@ -1401,7 +1441,7 @@ export function registerExpenseHubRoutes(app: {
     requireAuth(),
     requirePermission("data.backfill"),
     async (c: Context) => {
-      const configs = filterByOrg(await kv.getByPrefix("fixed_expense:"), c) as FixedExpenseConfig[];
+      const configs = filterByOrg(await kv.getByPrefixForOrg("fixed_expense:", getOrgId(c)), c) as FixedExpenseConfig[];
       const already = configs.filter((x) => x.ruleGroupId || x.managedByExpenseHub);
       const pending = configs.filter((x) => !x.ruleGroupId && !x.managedByExpenseHub);
       const byName = new Map<string, FixedExpenseConfig[]>();
@@ -1438,7 +1478,7 @@ export function registerExpenseHubRoutes(app: {
       if (blocked) return blocked;
       const body = await c.req.json().catch(() => ({}));
       if (!body.confirm) return c.json({ error: "Pass confirm:true after dry-run review" }, 400);
-      const configs = filterByOrg(await kv.getByPrefix("fixed_expense:"), c) as FixedExpenseConfig[];
+      const configs = filterByOrg(await kv.getByPrefixForOrg("fixed_expense:", getOrgId(c)), c) as FixedExpenseConfig[];
       const pending = configs.filter((x) => !x.ruleGroupId && !x.managedByExpenseHub && x.id);
       const byName = new Map<string, FixedExpenseConfig[]>();
       for (const cfg of pending) {
@@ -1497,7 +1537,7 @@ export function registerExpenseHubRoutes(app: {
         }
       }
       // Legacy paid transactions → adapter documents (no re-post)
-      const txs = filterByOrg(await kv.getByPrefix("transaction:"), c) as Record<string, unknown>[];
+      const txs = filterByOrg(await kv.getByPrefixForOrg("transaction:", getOrgId(c)), c) as Record<string, unknown>[];
       let legacyDocs = 0;
       for (const tx of txs) {
         const id = String(tx.id || "");
@@ -1548,10 +1588,10 @@ export function registerExpenseHubRoutes(app: {
     requireAuth(),
     requirePermission("data.backfill"),
     async (c: Context) => {
-      const configs = filterByOrg(await kv.getByPrefix("fixed_expense:"), c) as FixedExpenseConfig[];
-      const rules = filterByOrg(await kv.getByPrefix("expense_rule_group:"), c) as ExpenseRuleGroup[];
+      const configs = filterByOrg(await kv.getByPrefixForOrg("fixed_expense:", getOrgId(c)), c) as FixedExpenseConfig[];
+      const rules = filterByOrg(await kv.getByPrefixForOrg("expense_rule_group:", getOrgId(c)), c) as ExpenseRuleGroup[];
       const assignments = filterByOrg(
-        await kv.getByPrefix("expense_rule_assignment:"),
+        await kv.getByPrefixForOrg("expense_rule_assignment:", getOrgId(c)),
         c,
       ) as ExpenseRuleAssignment[];
       const legacyAnnual = configs.reduce(

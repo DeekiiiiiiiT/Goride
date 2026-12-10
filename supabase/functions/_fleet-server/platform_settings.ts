@@ -316,8 +316,14 @@ export async function getLatestSettingsUpdatedAt(): Promise<string | null> {
 
 type SettingsActor = { userId: string; email: string; name: string };
 
-/** Platform staff or segment product admin may read/write segment settings. Global is platform staff only. */
-export async function verifySettingsAccess(c: Context): Promise<SettingsActor | Response> {
+/** Fleet Admin roles that may change Roam Fleet settings (Support and Viewer may only look). */
+const FLEET_SETTINGS_OWNER_ROLES = new Set(["fleet_admin"]);
+
+/**
+ * Platform staff or segment product admin may read segment settings. Global is platform staff only.
+ * With { write: true }, a Fleet product admin must also be an owner (fleet_admin).
+ */
+export async function verifySettingsAccess(c: Context, opts?: { write?: boolean }): Promise<SettingsActor | Response> {
   const segment = resolveSettingsSegment(c);
   const authHeader = c.req.header("Authorization");
   if (!authHeader?.startsWith("Bearer ")) {
@@ -352,6 +358,9 @@ export async function verifySettingsAccess(c: Context): Promise<SettingsActor | 
 
   const productAuth = await requireProductAdmin(c, segment as FleetProductKey);
   if (productAuth instanceof Response) return productAuth;
+  if (opts?.write && segment === "fleet" && ![productAuth.role, ...(productAuth.roles ?? [])].some((r) => FLEET_SETTINGS_OWNER_ROLES.has(r))) {
+    return c.json({ error: "Only an owner can change these settings." }, 403);
+  }
 
   return {
     userId: productAuth.id,

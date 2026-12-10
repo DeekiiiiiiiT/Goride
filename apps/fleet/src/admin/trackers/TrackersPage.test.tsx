@@ -97,7 +97,7 @@ describe('Trackers page', () => {
     svc.addTracker.mockRejectedValue(new Error('This tracker is already on 5179KZ (Deeki T Fleet).'));
     render(<TrackersPage accessToken="t" />);
     await waitFor(() => expect(screen.getByText('60918244')).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: '+ Add tracker' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add tracker' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Tracker ID'), { target: { value: '864636060412875' } });
     await waitFor(() => expect(within(dialog).getByRole('option', { name: '1505LM · Honda Fit 2018' })).toBeTruthy());
@@ -114,7 +114,7 @@ describe('Trackers page', () => {
     });
     render(<TrackersPage accessToken="t" />);
     await waitFor(() => expect(screen.getByText(/Can’t reach the tracking server/)).toBeTruthy());
-    expect((screen.getByRole('button', { name: '+ Add tracker' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Add tracker' }) as HTMLButtonElement).disabled).toBe(true);
     expect((within(rowOf('60918244')).getByRole('button', { name: 'Move to another car' }) as HTMLButtonElement).disabled).toBe(true);
     cleanup();
 
@@ -146,7 +146,7 @@ describe('Trackers page', () => {
     svc.addTracker.mockResolvedValue({ ok: true });
     render(<TrackersPage accessToken="t" />);
     await waitFor(() => expect(screen.getByText('60918244')).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: '+ Add tracker' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add tracker' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Tracker ID'), { target: { value: '864636060499999' } });
     await waitFor(() => expect(within(dialog).getByRole('option', { name: '1505LM · Honda Fit 2018' })).toBeTruthy());
