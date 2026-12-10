@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Business report · November 2026</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container": "#eaedff",
+            "outline-variant": "#c7c4d8",
+            "primary": "#3525cd",
+            "on-tertiary": "#ffffff",
+            "outline": "#777587",
+            "on-primary-container": "#dad7ff",
+            "error-container": "#ffdad6",
+            "surface-container-high": "#e2e7ff",
+            "secondary-fixed": "#89f5e7",
+            "on-error": "#ffffff",
+            "on-surface-variant": "#464555",
+            "inverse-primary": "#c3c0ff",
+            "surface-dim": "#d2d9f4",
+            "on-secondary-fixed-variant": "#005049",
+            "on-tertiary-fixed-variant": "#005137",
+            "on-error-container": "#93000a",
+            "tertiary-container": "#006e4c",
+            "surface-variant": "#dae2fd",
+            "surface-bright": "#faf8ff",
+            "error": "#ba1a1a",
+            "surface": "#faf8ff",
+            "on-secondary-fixed": "#00201d",
+            "on-tertiary-container": "#7df1bd",
+            "surface-container-highest": "#dae2fd",
+            "background": "#faf8ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "inverse-on-surface": "#eef0ff",
+            "tertiary-fixed-dim": "#68dba9",
+            "on-secondary-container": "#006f66",
+            "inverse-surface": "#283044",
+            "secondary": "#006a61",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-tertiary-fixed": "#002114",
+            "primary-fixed": "#e2dfff",
+            "on-primary-fixed": "#0f0069",
+            "surface-tint": "#4d44e3",
+            "secondary-fixed-dim": "#6bd8cb",
+            "on-background": "#131b2e",
+            "on-surface": "#131b2e",
+            "secondary-container": "#86f2e4",
+            "tertiary-fixed": "#85f8c4",
+            "tertiary": "#005338",
+            "on-secondary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "primary-container": "#4f46e5",
+            "on-primary": "#ffffff",
+            "surface-container-low": "#f2f3ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "margin": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "card-number": ["Inter"],
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-sm": ["Inter"],
+            "hero-number": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "hero-number-mobile": ["Inter"],
+            "headline-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-xs": ["Inter"]
+          },
+          "fontSize": {
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "card-number": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "hero-number": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "hero-number-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-lg": ["30px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-xs": ["12px", { "lineHeight": "16px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      background-color: #f1f5f9;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .a4-page {
+      width: 794px;
+      height: 1123px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06), 0 20px 48px rgba(15, 23, 42, 0.10);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .draft-banner {
+      background-color: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #b45309;
+    }
+    .delta-positive {
+      background-color: #ecfdf5;
+      color: #059669;
+    }
+    .delta-amber {
+      background-color: #fffbeb;
+      color: #d97706;
+    }
+    @media print {
+      body {
+        background-color: #ffffff;
+        padding: 0;
+      }
+      .a4-page {
+        box-shadow: none;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen py-10 px-4 flex justify-center items-start">
+<main class="a4-page bg-surface-container-lowest text-on-surface px-10 py-9 flex flex-col justify-between">
+<div class="space-y-5">
+<!-- Document Header -->
+<header class="flex items-start justify-between pb-4 border-b border-outline-variant/60">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-on-surface text-on-primary flex items-center justify-center shrink-0">
+<span class="font-headline-sm text-headline-sm tracking-tight">RF</span>
+</div>
+<div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">Roam Fleet</div>
+<h1 class="font-headline-md text-headline-md text-on-surface">Deeki T Fleet</h1>
+</div>
+</div>
+<div class="text-right">
+<div class="font-headline-sm text-headline-sm text-on-surface">Business report · November 2026</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Sun 1 Nov – Mon 30 Nov 2026</div>
+</div>
+</header>
+<!-- Draft Status Banner -->
+<div class="draft-banner rounded-lg px-3.5 py-2 flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span class="font-label-sm text-label-sm">DRAFT · 1 week not closed yet (week of Mon 23 Nov)</span>
+</div>
+<!-- 4 KPI Number Boxes -->
+<section class="grid grid-cols-4 gap-3.5">
+<!-- Money in -->
+<div class="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-4">
+<div class="font-label-sm text-label-sm text-on-surface-variant">Money in</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums mt-1.5">J$402,600</div>
+<div class="mt-2 inline-flex items-center px-2 py-0.5 rounded-full delta-positive font-label-xs text-label-xs tabular-nums">
+            ▲ 8%
+          </div>
+</div>
+<!-- Money out -->
+<div class="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-4">
+<div class="font-label-sm text-label-sm text-on-surface-variant">Money out</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums mt-1.5">J$171,900</div>
+<div class="mt-2 inline-flex items-center px-2 py-0.5 rounded-full delta-amber font-label-xs text-label-xs tabular-nums">
+            ▲ 3%
+          </div>
+</div>
+<!-- Profit -->
+<div class="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-4">
+<div class="font-label-sm text-label-sm text-on-surface-variant">Profit</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums mt-1.5">J$230,700</div>
+<div class="mt-2 inline-flex items-center px-2 py-0.5 rounded-full delta-positive font-label-xs text-label-xs tabular-nums">
+            ▲ 13%
+          </div>
+</div>
+<!-- Cash still with drivers -->
+<div class="rounded-xl border border-outline-variant/60 bg-surface-container-low/60 p-4">
+<div class="font-label-sm text-label-sm text-on-surface-variant">Cash still with drivers</div>
+<div class="font-headline-md text-headline-md text-primary tabular-nums mt-1.5">J$12,300</div>
+<div class="mt-2 font-label-xs text-label-xs text-on-surface-variant">Pending remittance</div>
+</div>
+</section>
+<!-- Profit over the last 6 months Line Chart -->
+<section class="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5">
+<div class="flex items-center justify-between mb-3">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Profit over the last 6 months</h2>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Jun – Nov 2026</span>
+</div>
+<div class="w-full">
+<svg aria-label="Profit over the last 6 months line chart" class="w-full h-auto overflow-visible" viewbox="0 0 680 185">
+<defs>
+<lineargradient id="profitAreaGrad" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#4f46e5" stop-opacity="0.16"></stop>
+<stop offset="100%" stop-color="#4f46e5" stop-opacity="0.00"></stop>
+</lineargradient>
+</defs>
+<!-- Subtle horizontal gridlines -->
+<line stroke="#eef2f6" stroke-width="1" x1="36" x2="644" y1="35" y2="35"></line>
+<line stroke="#eef2f6" stroke-width="1" x1="36" x2="644" y1="75" y2="75"></line>
+<line stroke="#eef2f6" stroke-width="1" x1="36" x2="644" y1="115" y2="115"></line>
+<line stroke="#e2e8f0" stroke-width="1" x1="36" x2="644" y1="150" y2="150"></line>
+<!-- Area fill -->
+<path d="M 60 118 C 110 112, 130 102, 175 100 C 220 98, 245 108, 290 105 C 335 102, 360 85, 405 82 C 450 79, 475 72, 520 68 C 565 64, 595 45, 630 38 L 630 150 L 60 150 Z" fill="url(#profitAreaGrad)"></path>
+<!-- Smooth indigo line -->
+<path d="M 60 118 C 110 112, 130 102, 175 100 C 220 98, 245 108, 290 105 C 335 102, 360 85, 405 82 C 450 79, 475 72, 520 68 C 565 64, 595 45, 630 38" fill="none" stroke="#4f46e5" stroke-linecap="round" stroke-width="2.5"></path>
+<!-- Data points & direct labels -->
+<!-- Jun -->
+<circle cx="60" cy="118" fill="#ffffff" r="4" stroke="#4f46e5" stroke-width="2.2"></circle>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" font-weight="500" text-anchor="middle" x="60" y="105">J$168,300</text>
+<text fill="#777587" font-family="Inter, sans-serif" font-size="11" font-weight="500" text-anchor="middle" x="60" y="170">Jun</text>
+<!-- Jul -->
+<circle cx="175" cy="100" fill="#ffffff" r="4" stroke="#4f46e5" stroke-width="2.2"></circle>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" font-weight="500" text-anchor="middle" x="175" y="87">J$181,400</text>
+<text fill="#777587" font-family="Inter, sans-serif" font-size="11" font-weight="500" text-anchor="middle" x="175" y="170">Jul</text>
+<!-- Aug -->
+<circle cx="290" cy="105" fill="#ffffff" r="4" stroke="#4f46e5" stroke-width="2.2"></circle>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" font-weight="500" text-anchor="middle" x="290" y="92">J$176,900</text>
+<text fill="#777587" font-family="Inter, sans-serif" font-size="11" font-weight="500" text-anchor="middle" x="290" y="170">Aug</text>
+<!-- Sep -->
+<circle cx="405" cy="82" fill="#ffffff" r="4" stroke="#4f46e5" stroke-width="2.2"></circle>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" font-weight="500" text-anchor="middle" x="405" y="69">J$194,200</text>
+<text fill="#777587" font-family="Inter, sans-serif" font-size="11" font-weight="500" text-anchor="middle" x="405" y="170">Sep</text>
+<!-- Oct -->
+<circle cx="520" cy="68" fill="#ffffff" r="4" stroke="#4f46e5" stroke-width="2.2"></circle>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" font-weight="500" text-anchor="middle" x="520" y="55">J$204,100</text>
+<text fill="#777587" font-family="Inter, sans-serif" font-size="11" font-weight="500" text-anchor="middle" x="520" y="170">Oct</text>
+<!-- Nov -->
+<circle cx="630" cy="38" fill="#4f46e5" r="4.5" stroke="#ffffff" stroke-width="2"></circle>
+<text fill="#131b2e" font-family="Inter, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" x="630" y="24">J$230,700</text>
+<text fill="#131b2e" font-family="Inter, sans-serif" font-size="11" font-weight="600" text-anchor="middle" x="630" y="170">Nov</text>
+</svg>
+</div>
+</section>
+<!-- Two Small Tables Side by Side -->
+<section class="grid grid-cols-2 gap-5">
+<!-- Left: Where the money came from -->
+<div class="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-4">
+<div class="flex items-center justify-between pb-2.5 border-b border-outline-variant/50">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Where the money came from</h3>
+<span class="font-label-xs text-label-xs text-on-surface-variant tabular-nums">J$402,600</span>
+</div>
+<table class="w-full mt-1">
+<tbody class="divide-y divide-outline-variant/30">
+<tr>
+<td class="py-2 font-body-sm text-body-sm text-on-surface">Uber</td>
+<td class="py-2 font-label-sm text-label-sm text-on-surface text-right tabular-nums">J$288,400</td>
+</tr>
+<tr>
+<td class="py-2 font-body-sm text-body-sm text-on-surface">InDrive</td>
+<td class="py-2 font-label-sm text-label-sm text-on-surface text-right tabular-nums">J$96,700</td>
+</tr>
+<tr>
+<td class="py-2 font-body-sm text-body-sm text-on-surface">Deliveries</td>
+<td class="py-2 font-label-sm text-label-sm text-on-surface text-right tabular-nums">J$15,500</td>
+</tr>
+<tr>
+<td class="py-2 font-body-sm text-body-sm text-on-surface">Tips</td>
+<td class="py-2 font-label-sm text-label-sm text-on-surface text-right tabular-nums">J$2,000</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Right: Where the money went -->
+<div class="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-4">
+<div class="flex items-center justify-between pb-2.5 border-b border-outline-variant/50">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Where the money went</h3>
+<span class="font-label-xs text-label-xs text-on-surface-variant tabular-nums">J$171,900</span>
+</div>
+<table class="w-full mt-1">
+<tbody class="divide-y divide-outline-variant/30">
+<tr>
+<td class="py-1.5 font-body-sm text-body-sm text-on-surface">Fuel</td>
+<td class="py-1.5 font-label-sm text-label-sm text-on-surface text-right tabular-nums">J$110,400</td>
+</tr>
+<tr>
+<td class="py-1.5 font-body-sm text-body-sm text-on-surface">Maintenance</td>
+<td class="py-1.5 font-label-sm text-label-sm text-on-surface text-right tabular-nums">J$31,200</td>
+</tr>
+<tr>
+<td class="py-1.5 font-body-sm text-body-sm text-on-surface">Fixed costs</td>
+<td class="py-1.5 font-label-sm text-label-sm text-on-surface text-right tabular-nums">J$15,000</td>
+</tr>
+<tr>
+<td class="py-1.5 font-body-sm text-body-sm text-on-surface">Tolls</td>
+<td class="py-1.5 font-label-sm text-label-sm text-on-surface text-right tabular-nums">J$9,100</td>
+</tr>
+<tr>
+<td class="py-1.5 font-body-sm text-body-sm text-on-surface">Other</td>
+<td class="py-1.5 font-label-sm text-label-sm text-on-surface text-right tabular-nums">J$4,500</td>
+</tr>
+<tr>
+<td class="py-1.5 font-body-sm text-body-sm text-on-surface">Bank fees</td>
+<td class="py-1.5 font-label-sm text-label-sm text-on-surface text-right tabular-nums">J$1,700</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- Cars Table -->
+<section class="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-4">
+<div class="flex items-center justify-between pb-2.5 border-b border-outline-variant/50">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Cars</h3>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Net profit by vehicle</span>
+</div>
+<table class="w-full mt-1">
+<tbody class="divide-y divide-outline-variant/30">
+<tr>
+<td class="py-2.5 font-label-sm text-label-sm text-on-surface">5404LK</td>
+<td class="py-2.5 font-body-sm text-body-sm text-on-surface-variant text-right tabular-nums">45.8% of profit</td>
+<td class="py-2.5 font-label-sm text-label-sm text-on-surface text-right tabular-nums w-32">J$105,600</td>
+</tr>
+<tr>
+<td class="py-2.5 font-label-sm text-label-sm text-on-surface">PK1234</td>
+<td class="py-2.5 font-body-sm text-body-sm text-on-surface-variant text-right tabular-nums">37.4% of profit</td>
+<td class="py-2.5 font-label-sm text-label-sm text-on-surface text-right tabular-nums w-32">J$86,200</td>
+</tr>
+<tr>
+<td class="py-2.5 font-label-sm text-label-sm text-on-surface">9182HW</td>
+<td class="py-2.5 font-body-sm text-body-sm text-on-surface-variant text-right tabular-nums">19.5% of profit</td>
+<td class="py-2.5 font-label-sm text-label-sm text-on-surface text-right tabular-nums w-32">J$45,100</td>
+</tr>
+</tbody>
+</table>
+</section>
+</div>
+<!-- Footer -->
+<footer class="pt-3 border-t border-outline-variant/50 flex items-center justify-between">
+<span class="font-label-xs text-label-xs text-on-surface-variant">Made by Roam Fleet on Thu 10 Dec 2026 · Page 1 of 3</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Deeki T Fleet</span>
+</footer>
+</main>
+</body></html>

@@ -936,7 +936,7 @@ function AppContent() {
         )}
         {currentPage === 'reports' && (
           <PermissionGate permission="nav.reports" onNavigate={setCurrentPage}>
-            <ReportsPage />
+            <ReportsPage onNavigate={setCurrentPage} />
           </PermissionGate>
         )}
         {currentPage === 'business-finance' && (

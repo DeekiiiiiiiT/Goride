@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Export Report</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-container": "#7df1bd",
+            "surface": "#faf8ff",
+            "primary": "#3525cd",
+            "on-background": "#131b2e",
+            "outline": "#777587",
+            "tertiary-fixed-dim": "#68dba9",
+            "surface-tint": "#4d44e3",
+            "background": "#faf8ff",
+            "on-primary-container": "#dad7ff",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary": "#ffffff",
+            "surface-container-high": "#e2e7ff",
+            "tertiary": "#005338",
+            "on-surface-variant": "#464555",
+            "secondary-fixed-dim": "#6bd8cb",
+            "error-container": "#ffdad6",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-tertiary": "#ffffff",
+            "surface-bright": "#faf8ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "inverse-on-surface": "#eef0ff",
+            "secondary": "#006a61",
+            "primary-fixed": "#e2dfff",
+            "on-error": "#ffffff",
+            "primary-container": "#4f46e5",
+            "on-error-container": "#93000a",
+            "error": "#ba1a1a",
+            "inverse-primary": "#c3c0ff",
+            "secondary-container": "#86f2e4",
+            "inverse-surface": "#283044",
+            "tertiary-fixed": "#85f8c4",
+            "secondary-fixed": "#89f5e7",
+            "surface-variant": "#dae2fd",
+            "on-primary": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "surface-container-low": "#f2f3ff",
+            "on-surface": "#131b2e",
+            "on-tertiary-fixed-variant": "#005137",
+            "surface-dim": "#d2d9f4",
+            "tertiary-container": "#006e4c",
+            "outline-variant": "#c7c4d8",
+            "on-secondary-container": "#006f66",
+            "surface-container": "#eaedff",
+            "on-secondary-fixed": "#00201d",
+            "surface-container-highest": "#dae2fd",
+            "on-tertiary-fixed": "#002114",
+            "on-secondary-fixed-variant": "#005049"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "margin": "1.5rem",
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "headline-md": ["Inter"],
+            "hero-number-mobile": ["Inter"],
+            "hero-number": ["Inter"],
+            "card-number": ["Inter"],
+            "label-lg": ["Inter"],
+            "headline-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-xs": ["Inter"],
+            "label-sm": ["Inter"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "hero-number-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "hero-number": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "card-number": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-lg": ["30px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-xs": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .card-shadow {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+    .dialog-shadow {
+      box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 24px 48px -12px rgba(15, 23, 42, 0.18);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-[960px] relative overflow-x-hidden">
+<!-- Background: Reports Page (Business Tab, November 2026) -->
+<div aria-hidden="true" class="min-h-[960px] flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface w-full h-16 flex items-center">
+<div class="max-w-7xl mx-auto px-8 flex justify-between items-center w-full">
+<div class="flex items-center gap-6">
+<span class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface font-bold tracking-tight">Roam Fleet</span>
+<div class="hidden md:flex items-center bg-surface-container-low rounded-xl px-3 h-9 w-52 gap-2 border border-outline-variant/50">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">search</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant">Search vehicles, drivers...</span>
+</div>
+</div>
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-on-surface-variant dark:text-surface-variant font-label-md text-label-md" href="#">Dashboard</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-md text-label-md" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-md text-label-md" href="#">Driver Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-md text-label-md" href="#">Money</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-md text-label-md" href="#">Analytics</a>
+<a class="border-b-2 border-primary text-primary font-label-md text-label-md pb-1 dark:border-inverse-primary dark:text-inverse-primary" href="#">Reports</a>
+</nav>
+<div class="flex items-center gap-3">
+<button class="h-9 px-3.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-label-md font-label-md">Schedule emails</button>
+<button class="h-9 px-4 rounded-xl bg-primary-container text-on-primary text-label-md font-label-md">Export</button>
+<button class="w-9 h-9 rounded-xl flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">content_paste</span>
+</button>
+<button class="w-9 h-9 rounded-xl flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<img alt="Deeki T profile avatar" class="w-8 h-8 rounded-full object-cover border border-outline-variant" data-alt="A clean, modern corporate portrait headshot of a fleet operations manager named Deeki T, wearing smart-casual business attire against a soft neutral light-mode studio background with gentle natural lighting and crisp focus." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD8snFpUqPorbKS8-CqIiA65QiFuIi8xi2xJkMahYYAaYAfWAWUecIdq0RoxZqa2AKtCfBX1VOyyebfrAQ-KKmIxpqUbS4nibwAp9eVM1Fd6Fza7P0fLRF6AZS50G-pCZLAgX53vqxmLbJZJdL_otR5nMeTU4fjmoS6FGFbM7DCRgG43ch52-WaVl70Dgn9Yr0x3rBnx34d8IJorQJXL-rl3ub0HyJIwinU19xXY3E"/>
+</div>
+</div>
+</header>
+<!-- Main Reports Content -->
+<main class="max-w-7xl mx-auto px-8 py-8 w-full flex-1 space-y-6">
+<div class="flex flex-wrap items-center justify-between gap-4">
+<div>
+<h1 class="text-headline-lg font-headline-lg text-on-surface">Reports</h1>
+<p class="text-body-md font-body-md text-on-surface-variant mt-1">November 2026 · Sun 1 Nov – Mon 30 Nov 2026</p>
+</div>
+<div class="flex items-center gap-3">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-full p-1 flex items-center gap-1">
+<span class="px-4 py-1.5 rounded-full bg-primary-container text-on-primary text-label-md font-label-md">Business</span>
+<span class="px-4 py-1.5 rounded-full text-on-surface-variant text-label-md font-label-md">Cars</span>
+<span class="px-4 py-1.5 rounded-full text-on-surface-variant text-label-md font-label-md">Drivers</span>
+<span class="px-4 py-1.5 rounded-full text-on-surface-variant text-label-md font-label-md">Fuel</span>
+<span class="px-4 py-1.5 rounded-full text-on-surface-variant text-label-md font-label-md">Tolls</span>
+<span class="px-4 py-1.5 rounded-full text-on-surface-variant text-label-md font-label-md">Maintenance</span>
+</div>
+</div>
+</div>
+<!-- KPI Row -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-[20px] p-6 card-shadow">
+<p class="text-label-lg font-label-lg text-on-surface-variant">Gross Revenue</p>
+<p class="text-card-number font-card-number text-on-surface tabular-nums mt-2">J$4,820,500</p>
+<span class="inline-flex items-center gap-1 mt-3 px-2.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant text-label-xs font-label-xs">+8.4% vs Oct</span>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-[20px] p-6 card-shadow">
+<p class="text-label-lg font-label-lg text-on-surface-variant">Operating Expenses</p>
+<p class="text-card-number font-card-number text-on-surface tabular-nums mt-2">J$1,640,200</p>
+<span class="inline-flex items-center gap-1 mt-3 px-2.5 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant text-label-xs font-label-xs">-2.1% vs Oct</span>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-[20px] p-6 card-shadow">
+<p class="text-label-lg font-label-lg text-on-surface-variant">Net Profit</p>
+<p class="text-card-number font-card-number text-on-surface tabular-nums mt-2">J$3,180,300</p>
+<span class="inline-flex items-center gap-1 mt-3 px-2.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant text-label-xs font-label-xs">+14.2% vs Oct</span>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-[20px] p-6 card-shadow">
+<p class="text-label-lg font-label-lg text-on-surface-variant">Fleet Utilization</p>
+<p class="text-card-number font-card-number text-on-surface tabular-nums mt-2">91.4%</p>
+<span class="inline-flex items-center gap-1 mt-3 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-xs font-label-xs">24 / 26 active</span>
+</div>
+</div>
+<!-- Ledger Table Preview -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-[20px] p-6 card-shadow">
+<div class="flex items-center justify-between mb-4">
+<h2 class="text-headline-md font-headline-md text-on-surface">Weekly Business Summary — November 2026</h2>
+<span class="text-body-sm font-body-sm text-on-surface-variant">4 weeks</span>
+</div>
+<div class="divide-y divide-outline-variant/40">
+<div class="py-3.5 flex justify-between text-label-md font-label-md text-on-surface-variant">
+<span>Week 1 (1–7 Nov)</span>
+<span class="tabular-nums text-on-surface">J$1,180,000</span>
+</div>
+<div class="py-3.5 flex justify-between text-label-md font-label-md text-on-surface-variant">
+<span>Week 2 (8–14 Nov)</span>
+<span class="tabular-nums text-on-surface">J$1,245,500</span>
+</div>
+<div class="py-3.5 flex justify-between text-label-md font-label-md text-on-surface-variant">
+<span>Week 3 (15–21 Nov)</span>
+<span class="tabular-nums text-on-surface">J$1,210,000</span>
+</div>
+<div class="py-3.5 flex justify-between text-label-md font-label-md text-on-surface-variant">
+<span>Week 4 (22–30 Nov) · Open</span>
+<span class="tabular-nums text-on-surface">J$1,185,000</span>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Soft Dark Overlay -->
+<div class="fixed inset-0 bg-on-surface/40 backdrop-blur-[2px] flex items-center justify-center p-6 z-50">
+<!-- Export Dialog Card (600px wide, 20px border radius) -->
+<div aria-labelledby="export-dialog-title" aria-modal="true" class="w-[600px] max-w-full bg-surface-container-lowest rounded-[20px] border border-outline-variant dialog-shadow p-6 space-y-6" role="dialog">
+<!-- Top Header -->
+<div class="flex items-start justify-between gap-4">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary-container text-[20px]">download</span>
+</div>
+<div>
+<h2 class="text-[22px] leading-[28px] font-semibold tracking-[-0.01em] text-on-surface" id="export-dialog-title">Export report</h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">November 2026 · Sun 1 Nov – Mon 30 Nov 2026</p>
+</div>
+</div>
+<button class="h-10 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-label-md font-label-md inline-flex items-center gap-1.5 hover:bg-surface-container-low transition-colors" type="button">
+<span class="text-[16px] leading-none">×</span>
+<span>Close</span>
+</button>
+</div>
+<!-- Section: File type -->
+<div class="space-y-3">
+<label class="block text-label-lg font-label-lg text-on-surface">File type</label>
+<div class="grid grid-cols-2 gap-4">
+<!-- Left card (selected) -->
+<button class="text-left p-4 rounded-xl border-2 border-primary-container bg-surface-container-low transition-all relative" id="card-pdf" type="button">
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-headline-sm font-headline-sm text-on-surface">PDF report</span>
+<span class="material-symbols-outlined text-primary-container text-[20px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Looks like the screen. Good for printing and sharing.</p>
+</button>
+<!-- Right card (unselected) -->
+<button class="text-left p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low/50 transition-all relative" id="card-csv" type="button">
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-headline-sm font-headline-sm text-on-surface">CSV spreadsheet</span>
+<span class="material-symbols-outlined text-outline-variant text-[20px] hidden">check_circle</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Every number, ready for Excel.</p>
+</button>
+</div>
+</div>
+<!-- Section: What to include -->
+<div class="space-y-3">
+<label class="block text-label-lg font-label-lg text-on-surface">What to include</label>
+<div class="flex flex-wrap gap-2.5">
+<!-- Checked chips -->
+<button class="include-chip inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-surface-container-low border border-primary-container text-primary text-label-md font-label-md transition-colors" data-checked="true" type="button">
+<span class="w-[18px] h-[18px] rounded-[6px] bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[14px]">check</span>
+</span>
+<span>Business</span>
+</button>
+<button class="include-chip inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-surface-container-low border border-primary-container text-primary text-label-md font-label-md transition-colors" data-checked="true" type="button">
+<span class="w-[18px] h-[18px] rounded-[6px] bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[14px]">check</span>
+</span>
+<span>Cars</span>
+</button>
+<button class="include-chip inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-surface-container-low border border-primary-container text-primary text-label-md font-label-md transition-colors" data-checked="true" type="button">
+<span class="w-[18px] h-[18px] rounded-[6px] bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[14px]">check</span>
+</span>
+<span>Drivers</span>
+</button>
+<button class="include-chip inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-surface-container-low border border-primary-container text-primary text-label-md font-label-md transition-colors" data-checked="true" type="button">
+<span class="w-[18px] h-[18px] rounded-[6px] bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[14px]">check</span>
+</span>
+<span>Fuel</span>
+</button>
+<button class="include-chip inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-surface-container-low border border-primary-container text-primary text-label-md font-label-md transition-colors" data-checked="true" type="button">
+<span class="w-[18px] h-[18px] rounded-[6px] bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[14px]">check</span>
+</span>
+<span>Tolls</span>
+</button>
+<button class="include-chip inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-surface-container-low border border-primary-container text-primary text-label-md font-label-md transition-colors" data-checked="true" type="button">
+<span class="w-[18px] h-[18px] rounded-[6px] bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[14px]">check</span>
+</span>
+<span>Maintenance</span>
+</button>
+<!-- Unchecked chip -->
+<button class="include-chip inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface text-label-md font-label-md transition-colors" data-checked="false" type="button">
+<span class="w-[18px] h-[18px] rounded-[6px] border border-outline-variant bg-surface-container-lowest flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[14px] hidden">check</span>
+</span>
+<span>Year end</span>
+</button>
+</div>
+</div>
+<!-- Amber Info Box -->
+<div class="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-start gap-3">
+<span class="material-symbols-outlined text-amber-600 text-[20px] shrink-0 mt-0.5">warning</span>
+<p class="text-body-sm font-body-sm text-amber-700">This period has 1 week that is not closed yet. The file will be marked DRAFT.</p>
+</div>
+<!-- Bottom Actions -->
+<div class="flex items-center justify-end gap-3 pt-1">
+<button class="h-12 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-label-lg font-label-lg hover:bg-surface-container-low transition-colors" type="button">Cancel</button>
+<button class="h-12 px-6 rounded-xl bg-primary-container text-on-primary text-label-lg font-label-lg hover:bg-primary transition-colors" id="download-btn" type="button">Download PDF</button>
+</div>
+</div>
+</div>
+<script>
+    const cardPdf = document.getElementById('card-pdf');
+    const cardCsv = document.getElementById('card-csv');
+    const downloadBtn = document.getElementById('download-btn');
+
+    function selectFileType(type) {
+      if (type === 'pdf') {
+        cardPdf.className = 'text-left p-4 rounded-xl border-2 border-primary-container bg-surface-container-low transition-all relative';
+        cardPdf.querySelector('.material-symbols-outlined').classList.remove('hidden');
+        cardCsv.className = 'text-left p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low/50 transition-all relative';
+        cardCsv.querySelector('.material-symbols-outlined').classList.add('hidden');
+        downloadBtn.textContent = 'Download PDF';
+      } else {
+        cardCsv.className = 'text-left p-4 rounded-xl border-2 border-primary-container bg-surface-container-low transition-all relative';
+        cardCsv.querySelector('.material-symbols-outlined').classList.remove('hidden');
+        cardPdf.className = 'text-left p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low/50 transition-all relative';
+        cardPdf.querySelector('.material-symbols-outlined').classList.add('hidden');
+        downloadBtn.textContent = 'Download CSV';
+      }
+    }
+
+    cardPdf.addEventListener('click', () => selectFileType('pdf'));
+    cardCsv.addEventListener('click', () => selectFileType('csv'));
+
+    document.querySelectorAll('.include-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const isChecked = chip.getAttribute('data-checked') === 'true';
+        const box = chip.querySelector('span:first-child');
+        const icon = box.querySelector('.material-symbols-outlined');
+        if (isChecked) {
+          chip.setAttribute('data-checked', 'false');
+          chip.className = 'include-chip inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface text-label-md font-label-md transition-colors';
+          box.className = 'w-[18px] h-[18px] rounded-[6px] border border-outline-variant bg-surface-container-lowest flex items-center justify-center text-on-primary';
+          icon.classList.add('hidden');
+        } else {
+          chip.setAttribute('data-checked', 'true');
+          chip.className = 'include-chip inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-surface-container-low border border-primary-container text-primary text-label-md font-label-md transition-colors';
+          box.className = 'w-[18px] h-[18px] rounded-[6px] bg-primary-container flex items-center justify-center text-on-primary';
+          icon.classList.remove('hidden');
+        }
+      });
+    });
+  </script>
+</body></html>

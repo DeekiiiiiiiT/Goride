@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Reports: Tolls (November 2026)</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-container": "#006f66",
+            "surface-bright": "#faf8ff",
+            "background": "#faf8ff",
+            "on-primary-fixed-variant": "#3323cc",
+            "primary-container": "#4f46e5",
+            "surface-container-highest": "#dae2fd",
+            "on-surface": "#131b2e",
+            "on-tertiary": "#ffffff",
+            "secondary-container": "#86f2e4",
+            "on-secondary-fixed": "#00201d",
+            "on-tertiary-fixed-variant": "#005137",
+            "tertiary-fixed": "#85f8c4",
+            "tertiary-container": "#006e4c",
+            "secondary-fixed": "#89f5e7",
+            "on-tertiary-container": "#7df1bd",
+            "surface-container-lowest": "#ffffff",
+            "on-error": "#ffffff",
+            "secondary-fixed-dim": "#6bd8cb",
+            "surface-variant": "#dae2fd",
+            "error-container": "#ffdad6",
+            "on-primary-container": "#dad7ff",
+            "surface-container": "#eaedff",
+            "inverse-primary": "#c3c0ff",
+            "surface-container-low": "#f2f3ff",
+            "secondary": "#006a61",
+            "on-surface-variant": "#464555",
+            "primary-fixed": "#e2dfff",
+            "outline": "#777587",
+            "surface": "#faf8ff",
+            "on-background": "#131b2e",
+            "on-primary-fixed": "#0f0069",
+            "outline-variant": "#c7c4d8",
+            "on-tertiary-fixed": "#002114",
+            "on-error-container": "#93000a",
+            "inverse-surface": "#283044",
+            "surface-tint": "#4d44e3",
+            "tertiary": "#005338",
+            "inverse-on-surface": "#eef0ff",
+            "tertiary-fixed-dim": "#68dba9",
+            "surface-dim": "#d2d9f4",
+            "surface-container-high": "#e2e7ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "primary": "#3525cd",
+            "error": "#ba1a1a",
+            "on-secondary-fixed-variant": "#005049",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "margin": "1.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "hero-number-mobile": ["Inter"],
+            "headline-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "label-xs": ["Inter"],
+            "body-sm": ["Inter"],
+            "card-number": ["Inter"],
+            "label-sm": ["Inter"],
+            "hero-number": ["Inter"],
+            "label-md": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-md": ["Inter"]
+          },
+          "fontSize": {
+            "hero-number-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-lg": ["30px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-xs": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "card-number": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "hero-number": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      -webkit-font-smoothing: antialiased;
+    }
+    .card-surface {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="text-on-surface min-h-screen flex flex-col">
+<!-- Top Navigation Bar -->
+<header class="bg-surface-container-lowest w-full h-16 flex items-center">
+<div class="max-w-7xl mx-auto px-8 flex justify-between items-center w-full">
+<!-- Left: Brand & Navigation Links -->
+<div class="flex items-center gap-8">
+<a class="flex items-center gap-2.5 shrink-0" href="#">
+<div class="w-8 h-8 rounded-lg bg-on-surface text-on-primary flex items-center justify-center font-headline-sm text-headline-sm tracking-tight">
+            RF
+          </div>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">Roam Fleet</span>
+</a>
+<nav class="hidden md:flex items-center gap-6 h-16">
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors py-5" href="#">Dashboard</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors py-5" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors py-5" href="#">Driver Operations</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors py-5" href="#">Money</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors py-5" href="#">Analytics</a>
+<a class="border-b-2 border-primary text-primary font-label-md text-label-md pb-1 py-5" href="#">Reports</a>
+</nav>
+</div>
+<!-- Right: Utility Icons & Profile -->
+<div class="flex items-center gap-3">
+<button aria-label="Clipboard" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">content_paste</span>
+</button>
+<button aria-label="Notifications" class="relative w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-error text-on-error text-[11px] font-semibold flex items-center justify-center leading-none">6</span>
+</button>
+<div class="pl-1">
+<img class="w-9 h-9 rounded-full object-cover border border-outline-variant" data-alt="A clean, professional headshot portrait of a Caribbean fleet operations manager in smart casual attire, set against a soft neutral studio background with natural lighting. Minimalist corporate aesthetic matching a modern light-mode SaaS dashboard with crisp white and indigo accents." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDghlZ9DB75VkqNBTBIQHd3XMUl4P92c-Sudnhl4Z-lZuJOPFZITFnR38jFRBK8qmOU9liZxRFMLPdcfXOTPUL1sCYyKTeOrao2WT68ItqvjpCgOpUgryFnteEybawVWLjSSDSTuA0RPBsf1fI9915kE0REkSAQk5TsO1hxVQCfXTW7PLLPlv-gbCNVQ5TeH8KPMRGsG8FkIPpVR7Gvaf4dBnsYem1Mcy7oTIBSjn4"/>
+</div>
+</div>
+</div>
+</header>
+<!-- Dark Navy Utility Strip -->
+<div class="bg-inverse-surface text-inverse-on-surface w-full py-2.5">
+<div class="max-w-7xl mx-auto px-8 flex flex-wrap justify-between items-center gap-4">
+<!-- Search Box -->
+<div class="relative w-full sm:w-80">
+<span class="material-symbols-outlined text-[18px] text-inverse-on-surface/60 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-9 pl-9 pr-3 rounded-lg bg-on-surface/40 border border-outline/30 text-inverse-on-surface placeholder:text-inverse-on-surface/60 font-body-sm text-body-sm focus:outline-none focus:ring-2 focus:ring-primary-container" placeholder="Switch vehicle or search hub..." type="text"/>
+</div>
+<!-- Right Status & Org Chip -->
+<div class="flex items-center gap-4 font-label-xs text-label-xs text-inverse-on-surface/80">
+<span class="tabular-nums">11:02:22 AM EST</span>
+<span class="text-inverse-on-surface/30">•</span>
+<span>America/Jamaica</span>
+<span class="text-inverse-on-surface/30">•</span>
+<span>JM (JMD)</span>
+<span class="ml-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-on-surface/50 border border-outline/30 text-inverse-on-surface font-label-xs text-label-xs">
+          DE · Deeki T
+        </span>
+</div>
+</div>
+</div>
+<!-- Main Content Canvas -->
+<main class="flex-1 w-full max-w-[1240px] mx-auto px-8 py-8 space-y-8">
+<!-- Report Header -->
+<section class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-xl bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">bar_chart</span>
+</div>
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Reports</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Your business, checked and summed up.</p>
+</div>
+</div>
+<!-- Right Controls -->
+<div class="flex flex-wrap items-center gap-3">
+<!-- Period Picker & Stepper -->
+<div class="flex items-center gap-2">
+<button aria-label="Previous period" class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant/70 flex items-center justify-center text-on-surface hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">chevron_left</span>
+</button>
+<div class="px-4 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant/70 text-center min-w-[190px]">
+<div class="font-label-md text-label-md text-on-surface font-semibold leading-tight">November 2026</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant leading-tight">Sun 1 Nov – Mon 30 Nov 2026</div>
+</div>
+<button aria-label="Next period" class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant/70 flex items-center justify-center text-on-surface hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">chevron_right</span>
+</button>
+</div>
+<!-- Secondary Action -->
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant/70 text-on-surface font-label-md text-label-md inline-flex items-center gap-2 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">mail</span>
+<span>Schedule emails</span>
+</button>
+<!-- Primary Action -->
+<button class="h-10 px-4 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md inline-flex items-center gap-2 hover:bg-primary transition-colors shadow-sm" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>Export</span>
+</button>
+</div>
+</section>
+<!-- Compare Row -->
+<section class="flex flex-wrap items-center gap-3 -mt-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Compared with October 2026</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label-xs text-label-xs" style="background-color: #fffbeb; color: #d97706;">
+<span class="w-1.5 h-1.5 rounded-full" style="background-color: #d97706;"></span>
+        Draft · 1 week not closed yet
+      </span>
+</section>
+<!-- Pill Tab Bar -->
+<section>
+<div class="inline-flex flex-wrap items-center gap-1 p-1 rounded-full border border-outline-variant/60" style="background-color: #f1f5f9;">
+<button class="px-4 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" type="button">Business</button>
+<button class="px-4 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" type="button">Cars</button>
+<button class="px-4 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" type="button">Drivers</button>
+<button class="px-4 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" type="button">Fuel</button>
+<button class="px-4 py-1.5 rounded-full font-label-md text-label-md bg-surface-container-lowest text-on-surface font-semibold shadow-sm" type="button">Tolls</button>
+<button class="px-4 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" type="button">Maintenance</button>
+<button class="px-4 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" type="button">Year end</button>
+</div>
+</section>
+<!-- Row of Four Hero Number Cards -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+<!-- Card 1 -->
+<div class="card-surface p-6 flex flex-col justify-between">
+<div class="font-label-lg text-label-lg text-on-surface-variant">Tolls paid</div>
+<div class="mt-3 font-hero-number text-hero-number text-on-surface tabular-nums">J$15,500</div>
+<div class="mt-2 font-body-sm text-body-sm text-on-surface-variant">182 toll passes</div>
+</div>
+<!-- Card 2 -->
+<div class="card-surface p-6 flex flex-col justify-between">
+<div class="font-label-lg text-label-lg text-on-surface-variant">Paid back by passengers</div>
+<div class="mt-3 font-hero-number text-hero-number tabular-nums" style="color: #059669;">J$6,400</div>
+<div class="mt-2 font-body-sm text-body-sm text-on-surface-variant"> </div>
+</div>
+<!-- Card 3 -->
+<div class="card-surface p-6 flex flex-col justify-between">
+<div class="font-label-lg text-label-lg text-on-surface-variant">Still to recover</div>
+<div class="mt-3 font-hero-number text-hero-number tabular-nums" style="color: #d97706;">J$9,100</div>
+<div class="mt-2 font-body-sm text-body-sm text-on-surface-variant"> </div>
+</div>
+<!-- Card 4 -->
+<div class="card-surface p-6 flex flex-col justify-between">
+<div class="font-label-lg text-label-lg text-on-surface-variant">Open disputes</div>
+<div class="mt-3 font-hero-number text-hero-number tabular-nums" style="color: #d97706;">2</div>
+<div class="mt-2 font-body-sm text-body-sm text-on-surface-variant tabular-nums">J$1,150</div>
+</div>
+</section>
+<!-- Chart Card: Tolls by week -->
+<section class="card-surface p-6">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+<h2 class="font-headline-md text-headline-md text-on-surface">Tolls by week</h2>
+<div class="flex items-center gap-5 font-label-sm text-label-sm text-on-surface-variant">
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-sm inline-block" style="background-color: #059669;"></span>
+<span>Paid back</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-sm inline-block" style="background-color: #d97706;"></span>
+<span>Still to recover</span>
+</div>
+</div>
+</div>
+<!-- Stacked Bar Chart Area -->
+<div class="relative h-64 flex flex-col justify-end pt-4">
+<!-- Faint Horizontal Gridlines -->
+<div class="absolute inset-0 flex flex-col justify-between pointer-events-none pb-8">
+<div class="flex items-center gap-3 w-full">
+<span class="font-label-xs text-label-xs text-on-surface-variant w-14 text-right tabular-nums">J$4,500</span>
+<div class="flex-1 border-b border-outline-variant/40"></div>
+</div>
+<div class="flex items-center gap-3 w-full">
+<span class="font-label-xs text-label-xs text-on-surface-variant w-14 text-right tabular-nums">J$3,000</span>
+<div class="flex-1 border-b border-outline-variant/40"></div>
+</div>
+<div class="flex items-center gap-3 w-full">
+<span class="font-label-xs text-label-xs text-on-surface-variant w-14 text-right tabular-nums">J$1,500</span>
+<div class="flex-1 border-b border-outline-variant/40"></div>
+</div>
+<div class="flex items-center gap-3 w-full">
+<span class="font-label-xs text-label-xs text-on-surface-variant w-14 text-right tabular-nums">J$0</span>
+<div class="flex-1 border-b border-outline-variant/60"></div>
+</div>
+</div>
+<!-- Bars Container -->
+<div class="relative z-10 pl-16 pr-4 h-full flex items-end justify-around pb-8">
+<!-- Week 1: Mon 2 Nov (Total ~J$3,600: Paid back J$1,600, Still to recover J$2,000) -->
+<div class="flex flex-col items-center gap-2 h-full justify-end w-24">
+<div class="w-12 flex flex-col justify-end rounded-t-lg overflow-hidden" style="height: 78%;">
+<div class="w-full" style="height: 55%; background-color: #d97706;" title="Still to recover: J$2,000"></div>
+<div class="w-full" style="height: 45%; background-color: #059669;" title="Paid back: J$1,600"></div>
+</div>
+</div>
+<!-- Week 2: Mon 9 Nov (Total ~J$4,100: Paid back J$1,800, Still to recover J$2,300) -->
+<div class="flex flex-col items-center gap-2 h-full justify-end w-24">
+<div class="w-12 flex flex-col justify-end rounded-t-lg overflow-hidden" style="height: 89%;">
+<div class="w-full" style="height: 56%; background-color: #d97706;" title="Still to recover: J$2,300"></div>
+<div class="w-full" style="height: 44%; background-color: #059669;" title="Paid back: J$1,800"></div>
+</div>
+</div>
+<!-- Week 3: Mon 16 Nov (Total ~J$3,900: Paid back J$1,500, Still to recover J$2,400) -->
+<div class="flex flex-col items-center gap-2 h-full justify-end w-24">
+<div class="w-12 flex flex-col justify-end rounded-t-lg overflow-hidden" style="height: 84%;">
+<div class="w-full" style="height: 61%; background-color: #d97706;" title="Still to recover: J$2,400"></div>
+<div class="w-full" style="height: 39%; background-color: #059669;" title="Paid back: J$1,500"></div>
+</div>
+</div>
+<!-- Week 4: Mon 23 Nov (Total ~J$3,900: Paid back J$1,500, Still to recover J$2,400) -->
+<div class="flex flex-col items-center gap-2 h-full justify-end w-24">
+<div class="w-12 flex flex-col justify-end rounded-t-lg overflow-hidden" style="height: 84%;">
+<div class="w-full" style="height: 61%; background-color: #d97706;" title="Still to recover: J$2,400"></div>
+<div class="w-full" style="height: 39%; background-color: #059669;" title="Paid back: J$1,500"></div>
+</div>
+</div>
+</div>
+<!-- X-Axis Labels -->
+<div class="pl-16 pr-4 flex justify-around -mt-6">
+<span class="font-label-xs text-label-xs text-on-surface-variant w-24 text-center">Mon 2 Nov</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant w-24 text-center">Mon 9 Nov</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant w-24 text-center">Mon 16 Nov</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant w-24 text-center">Mon 23 Nov</span>
+</div>
+</div>
+</section>
+<!-- Card: Tolls by car -->
+<section class="card-surface overflow-hidden">
+<div class="px-6 pt-6 pb-4">
+<h2 class="font-headline-md text-headline-md text-on-surface">Tolls by car</h2>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant/50">
+<th class="py-3 px-6 font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider">Car</th>
+<th class="py-3 px-6 font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider text-right">Passes</th>
+<th class="py-3 px-6 font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider text-right">Paid</th>
+<th class="py-3 px-6 font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider text-right">Paid back</th>
+<th class="py-3 px-6 font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider text-right">Still to recover</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/40">
+<tr class="h-14 hover:bg-surface-container-low/50 transition-colors">
+<td class="px-6 py-3.5">
+<div class="flex items-center gap-3">
+<span class="px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant/70 font-label-xs text-label-xs text-on-surface font-semibold tabular-nums">5404LK</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">Toyota C-HR 2019</span>
+</div>
+</td>
+<td class="px-6 py-3.5 text-right font-body-md text-body-md text-on-surface-variant tabular-nums">71</td>
+<td class="px-6 py-3.5 text-right font-body-md text-body-md text-on-surface font-medium tabular-nums">J$6,100</td>
+<td class="px-6 py-3.5 text-right font-body-md text-body-md font-medium tabular-nums" style="color: #059669;">J$2,900</td>
+<td class="px-6 py-3.5 text-right font-body-md text-body-md font-medium tabular-nums" style="color: #d97706;">J$3,200</td>
+</tr>
+<tr class="h-14 hover:bg-surface-container-low/50 transition-colors">
+<td class="px-6 py-3.5">
+<div class="flex items-center gap-3">
+<span class="px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant/70 font-label-xs text-label-xs text-on-surface font-semibold tabular-nums">PK1234</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">Toyota Axio 2016</span>
+</div>
+</td>
+<td class="px-6 py-3.5 text-right font-body-md text-body-md text-on-surface-variant tabular-nums">64</td>
+<td class="px-6 py-3.5 text-right font-body-md text-body-md text-on-surface font-medium tabular-nums">J$5,300</td>
+<td class="px-6 py-3.5 text-right font-body-md text-body-md font-medium tabular-nums" style="color: #059669;">J$2,200</td>
+<td class="px-6 py-3.5 text-right font-body-md text-body-md font-medium tabular-nums" style="color: #d97706;">J$3,100</td>
+</tr>
+<tr class="h-14 hover:bg-surface-container-low/50 transition-colors">
+<td class="px-6 py-3.5">
+<div class="flex items-center gap-3">
+<span class="px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant/70 font-label-xs text-label-xs text-on-surface font-semibold tabular-nums">9182HW</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">Nissan Note 2017</span>
+</div>
+</td>
+<td class="px-6 py-3.5 text-right font-body-md text-body-md text-on-surface-variant tabular-nums">47</td>
+<td class="px-6 py-3.5 text-right font-body-md text-body-md text-on-surface font-medium tabular-nums">J$4,100</td>
+<td class="px-6 py-3.5 text-right font-body-md text-body-md font-medium tabular-nums" style="color: #059669;">J$1,300</td>
+<td class="px-6 py-3.5 text-right font-body-md text-body-md font-medium tabular-nums" style="color: #d97706;">J$2,800</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- Amber-Tinted Attention Card -->
+<section class="rounded-[20px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border" style="background-color: #fffbeb; border-color: #fde68a;">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background-color: #fef3c7; color: #d97706;">
+<span class="material-symbols-outlined text-[20px]">warning</span>
+</div>
+<p class="font-body-md text-body-md font-medium text-on-surface">
+          2 toll disputes are still open (J$1,150)
+        </p>
+</div>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant/70 text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors shrink-0" type="button">
+        Open Toll Management
+      </button>
+</section>
+</main>
+</body></html>

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Reports (Period Picker Open)</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "outline-variant": "#c7c4d8",
+            "surface-container": "#eaedff",
+            "inverse-surface": "#283044",
+            "surface-container-low": "#f2f3ff",
+            "on-surface": "#131b2e",
+            "on-primary-fixed-variant": "#3323cc",
+            "inverse-on-surface": "#eef0ff",
+            "tertiary-fixed-dim": "#68dba9",
+            "tertiary": "#005338",
+            "background": "#faf8ff",
+            "surface": "#faf8ff",
+            "surface-container-lowest": "#ffffff",
+            "surface-dim": "#d2d9f4",
+            "on-secondary": "#ffffff",
+            "secondary": "#006a61",
+            "primary-container": "#4f46e5",
+            "on-primary-fixed": "#0f0069",
+            "on-tertiary-container": "#7df1bd",
+            "on-background": "#131b2e",
+            "on-secondary-container": "#006f66",
+            "on-secondary-fixed-variant": "#005049",
+            "on-error-container": "#93000a",
+            "surface-tint": "#4d44e3",
+            "primary": "#3525cd",
+            "secondary-fixed": "#89f5e7",
+            "primary-fixed": "#e2dfff",
+            "on-surface-variant": "#464555",
+            "secondary-container": "#86f2e4",
+            "error": "#ba1a1a",
+            "surface-container-high": "#e2e7ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-tertiary": "#ffffff",
+            "surface-container-highest": "#dae2fd",
+            "secondary-fixed-dim": "#6bd8cb",
+            "inverse-primary": "#c3c0ff",
+            "tertiary-fixed": "#85f8c4",
+            "on-secondary-fixed": "#00201d",
+            "on-primary": "#ffffff",
+            "outline": "#777587",
+            "error-container": "#ffdad6",
+            "on-error": "#ffffff",
+            "surface-variant": "#dae2fd",
+            "on-tertiary-fixed-variant": "#005137",
+            "tertiary-container": "#006e4c",
+            "on-primary-container": "#dad7ff",
+            "on-tertiary-fixed": "#002114",
+            "surface-bright": "#faf8ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "hero-number": ["Inter"],
+            "headline-sm": ["Inter"],
+            "label-xs": ["Inter"],
+            "label-lg": ["Inter"],
+            "card-number": ["Inter"],
+            "hero-number-mobile": ["Inter"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-lg": ["30px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "hero-number": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-xs": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "card-number": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "hero-number-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .card-shadow {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+    .popover-shadow {
+      box-shadow: 0 20px 50px -12px rgba(19, 27, 46, 0.22), 0 4px 16px -4px rgba(19, 27, 46, 0.08);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen relative overflow-x-hidden">
+<!-- TopNavBar (Shared Component) -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface w-full sticky top-0 z-10">
+<div class="max-w-7xl mx-auto px-8 flex justify-between items-center w-full h-16">
+<div class="flex items-center gap-6">
+<a class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface tracking-tight font-bold flex items-center gap-2" href="#">
+<span class="w-7 h-7 rounded-lg bg-primary-container text-on-primary flex items-center justify-center font-label-sm text-label-sm">R</span>
+<span>Roam Fleet</span>
+</a>
+<div class="hidden lg:flex items-center bg-surface-container-low rounded-xl px-3 h-9 w-56 border border-outline-variant/60">
+<span class="material-symbols-outlined text-on-surface-variant text-label-lg mr-2">search</span>
+<input class="bg-transparent border-none p-0 text-body-sm font-body-sm text-on-surface placeholder:text-on-surface-variant focus:ring-0 w-full" placeholder="Search vehicles, drivers..." type="text"/>
+</div>
+<nav class="hidden md:flex items-center gap-6 ml-2">
+<a class="text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Dashboard</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Driver Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Money</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Analytics</a>
+<a class="border-b-2 border-primary text-primary font-label-md text-label-md pb-1 dark:border-inverse-primary dark:text-inverse-primary" href="#">Reports</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<button class="hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200">
+          Schedule emails
+        </button>
+<button class="inline-flex items-center justify-center h-9 px-4 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary transition-all duration-200">
+          Export
+        </button>
+<button aria-label="Clipboard" class="w-9 h-9 rounded-xl flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-all duration-200">
+<span class="material-symbols-outlined">content_paste</span>
+</button>
+<button aria-label="Notifications" class="w-9 h-9 rounded-xl flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-all duration-200">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<img alt="Deeki T profile avatar" class="w-9 h-9 rounded-full object-cover border border-outline-variant" data-alt="A clean, modern professional headshot portrait of a fleet operations manager in smart casual attire against a soft, neutral light-mode studio background, crisp lighting, corporate SaaS aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA892K6fflOrR7k5Xh9r3JOnbLM8XGwF90WUn4jwDRMp0P1MlTS1blc0Tnku1J7DjruuG0kjOX047BjFT2_XEAonA_VqIBJXRKsasFd9AQlRAhiR3uCxL9t0chlTh0z8EZTXMdGmye-26gwTLjDQn53gX-fJh5Daf3dUda6_si68WztvfcnRbpJt26iRVdU4Mcfm9XPO6aS018NSo1iOVECHpED1vVCfbXg5Gcaesc"/>
+</div>
+</div>
+</header>
+<!-- Dark Navy Context Bar -->
+<div class="bg-inverse-surface text-inverse-on-surface w-full py-2.5 px-8">
+<div class="max-w-7xl mx-auto flex items-center justify-between text-label-sm font-label-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-inverse-primary text-label-lg">verified_user</span>
+<span>Kingston &amp; Montego Bay Fleet Ledger · JMD Currency</span>
+</div>
+<span class="text-inverse-on-surface/80">Last synced 2 mins ago</span>
+</div>
+</div>
+<!-- Main Reports Page Content (Behind Backdrop) -->
+<main class="max-w-7xl mx-auto px-8 py-8 space-y-6">
+<!-- Reports Header & Period Picker Trigger -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Reports</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Financial performance, remittances, and fleet profitability</p>
+</div>
+<!-- Period Picker Button (Anchor for Floating Card) -->
+<div class="relative inline-block">
+<button class="inline-flex items-center gap-3 bg-surface-container-lowest border border-primary-container rounded-xl px-4 py-2.5 card-shadow text-left" id="periodPickerTrigger">
+<span class="material-symbols-outlined text-primary-container">calendar_month</span>
+<div>
+<div class="font-label-lg text-label-lg text-on-surface">November 2026</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Sun 1 Nov – Mon 30 Nov 2026</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant ml-2">expand_less</span>
+</button>
+</div>
+</div>
+<!-- Segmented Tabs (Business active) -->
+<div class="inline-flex items-center bg-surface-container-low p-1 rounded-full border border-outline-variant/60">
+<button class="px-5 py-2 rounded-full bg-surface-container-lowest text-on-surface font-label-md text-label-md card-shadow">Business</button>
+<button class="px-5 py-2 rounded-full text-on-surface-variant font-label-md text-label-md">Vehicles</button>
+<button class="px-5 py-2 rounded-full text-on-surface-variant font-label-md text-label-md">Drivers</button>
+<button class="px-5 py-2 rounded-full text-on-surface-variant font-label-md text-label-md">Expenses</button>
+</div>
+<!-- Attention Strip -->
+<div class="bg-error-container/50 border border-outline-variant rounded-xl px-4 py-3 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-error-container">warning</span>
+<span class="font-label-md text-label-md text-on-error-container">1 week in November 2026 is not closed yet. Remittance totals may update once settled.</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-error-container underline">Review week 4</span>
+</div>
+<!-- 4 Hero KPI Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-xl p-6 card-shadow">
+<div class="font-label-lg text-label-lg text-on-surface-variant">Gross Revenue</div>
+<div class="font-card-number text-card-number text-on-surface tabular-nums mt-2">J$4,820,500</div>
+<div class="mt-3 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-xs text-label-xs">
+<span>+8.4% vs Oct</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-xl p-6 card-shadow">
+<div class="font-label-lg text-label-lg text-on-surface-variant">Driver Remittances</div>
+<div class="font-card-number text-card-number text-on-surface tabular-nums mt-2">J$3,190,000</div>
+<div class="mt-3 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-xs text-label-xs">
+<span>94.2% collected</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-xl p-6 card-shadow">
+<div class="font-label-lg text-label-lg text-on-surface-variant">Fuel &amp; Maintenance</div>
+<div class="font-card-number text-card-number text-on-surface tabular-nums mt-2">J$1,142,300</div>
+<div class="mt-3 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label-xs text-label-xs">
+<span>+3.1% vs Oct</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-xl p-6 card-shadow">
+<div class="font-label-lg text-label-lg text-on-surface-variant">Net Profit</div>
+<div class="font-card-number text-card-number text-on-surface tabular-nums mt-2">J$2,048,200</div>
+<div class="mt-3 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-xs text-label-xs">
+<span>+11.2% vs Oct</span>
+</div>
+</div>
+</div>
+<!-- Profit over the last 6 months Chart -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-xl p-6 card-shadow">
+<div class="flex items-center justify-between mb-6">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Profit over the last 6 months</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Net operating profit in JMD</p>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Jun – Nov 2026</span>
+</div>
+<div class="h-56 flex items-end justify-between gap-6 pt-6 border-b border-outline-variant/50 pb-2 px-4">
+<div class="flex-1 flex flex-col items-center gap-2">
+<div class="w-full max-w-[56px] bg-surface-container-high rounded-t-lg h-28"></div>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Jun</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-2">
+<div class="w-full max-w-[56px] bg-surface-container-high rounded-t-lg h-32"></div>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Jul</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-2">
+<div class="w-full max-w-[56px] bg-surface-container-high rounded-t-lg h-36"></div>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Aug</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-2">
+<div class="w-full max-w-[56px] bg-surface-container-high rounded-t-lg h-32"></div>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Sep</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-2">
+<div class="w-full max-w-[56px] bg-surface-container-high rounded-t-lg h-40"></div>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Oct</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-2">
+<div class="w-full max-w-[56px] bg-primary-container rounded-t-lg h-48"></div>
+<span class="font-label-xs text-label-xs text-primary font-semibold">Nov</span>
+</div>
+</div>
+</div>
+</main>
+<!-- Semi-transparent Dark Backdrop -->
+<div class="fixed inset-0 bg-on-surface/40 backdrop-blur-[2px] z-20"></div>
+<!-- Floating Period Picker Card (640px wide, 20px corner radius, soft large shadow) -->
+<div class="fixed inset-0 z-30 pointer-events-none">
+<div class="max-w-7xl mx-auto px-8 pt-[172px] flex justify-end">
+<div class="pointer-events-auto w-full max-w-[640px] bg-surface-container-lowest border border-outline-variant/70 p-6 popover-shadow" style="border-radius: 20px;">
+<!-- Top Pill Segmented Control -->
+<div class="bg-surface-container-low p-1 rounded-full flex items-center justify-between gap-1 border border-outline-variant/50">
+<button class="period-tab flex-1 py-2 px-3 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" type="button">Week</button>
+<button class="period-tab flex-1 py-2 px-3 rounded-full font-label-md text-label-md bg-primary-container text-on-primary transition-all" type="button">Month</button>
+<button class="period-tab flex-1 py-2 px-3 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" type="button">Quarter</button>
+<button class="period-tab flex-1 py-2 px-3 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" type="button">Year</button>
+<button class="period-tab flex-1 py-2 px-3 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" type="button">Custom</button>
+</div>
+<!-- List of Months -->
+<div class="mt-5 space-y-2">
+<!-- December 2026 -->
+<div class="month-row flex items-center justify-between px-4 py-3 rounded-xl border border-transparent hover:bg-surface-container-low cursor-pointer transition-all">
+<div class="flex items-center gap-3">
+<span class="font-headline-sm text-headline-sm text-on-surface">December 2026</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Tue 1 Dec – Thu 10 Dec</span>
+</div>
+<span class="px-3 py-1 rounded-full bg-error-container/60 text-on-error-container font-label-xs text-label-xs">In progress</span>
+</div>
+<!-- November 2026 (Selected) -->
+<div class="month-row flex items-center justify-between px-4 py-3 rounded-xl bg-surface-container-low border border-primary-container cursor-pointer transition-all">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary-container text-headline-md" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">November 2026</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Sun 1 Nov – Mon 30 Nov</span>
+</div>
+<span class="px-3 py-1 rounded-full bg-error-container/60 text-on-error-container font-label-xs text-label-xs">1 week not closed</span>
+</div>
+<!-- October 2026 -->
+<div class="month-row flex items-center justify-between px-4 py-3 rounded-xl border border-transparent hover:bg-surface-container-low cursor-pointer transition-all">
+<div class="flex items-center gap-3">
+<span class="font-headline-sm text-headline-sm text-on-surface">October 2026</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Thu 1 Oct – Sat 31 Oct</span>
+</div>
+<span class="px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-xs text-label-xs">Checked</span>
+</div>
+<!-- September 2026 -->
+<div class="month-row flex items-center justify-between px-4 py-3 rounded-xl border border-transparent hover:bg-surface-container-low cursor-pointer transition-all">
+<div class="flex items-center gap-3">
+<span class="font-headline-sm text-headline-sm text-on-surface">September 2026</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Tue 1 Sep – Wed 30 Sep</span>
+</div>
+<span class="px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-xs text-label-xs">Checked</span>
+</div>
+<!-- August 2026 -->
+<div class="month-row flex items-center justify-between px-4 py-3 rounded-xl border border-transparent hover:bg-surface-container-low cursor-pointer transition-all">
+<div class="flex items-center gap-3">
+<span class="font-headline-sm text-headline-sm text-on-surface">August 2026</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Sat 1 Aug – Mon 31 Aug</span>
+</div>
+<span class="px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-xs text-label-xs">Checked</span>
+</div>
+</div>
+<!-- Compare with Row -->
+<div class="mt-5 pt-4 border-t border-outline-variant/50 flex items-center justify-between">
+<span class="font-label-lg text-label-lg text-on-surface">Compare with</span>
+<div class="relative">
+<select class="h-10 pl-3.5 pr-9 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md focus:border-primary-container focus:ring-0 cursor-pointer">
+<option selected="">The period before</option>
+<option>Same period last year</option>
+<option>None</option>
+</select>
+</div>
+</div>
+<!-- Bottom Right Actions -->
+<div class="mt-6 flex items-center justify-end gap-3">
+<button class="h-11 px-5 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all" type="button">
+            Cancel
+          </button>
+<button class="h-11 px-6 rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-all" type="button">
+            Show report
+          </button>
+</div>
+</div>
+</div>
+</div>
+<script>
+    document.querySelectorAll('.period-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.period-tab').forEach(t => {
+          t.classList.remove('bg-primary-container', 'text-on-primary');
+          t.classList.add('text-on-surface-variant');
+        });
+        tab.classList.add('bg-primary-container', 'text-on-primary');
+        tab.classList.remove('text-on-surface-variant');
+      });
+    });
+  </script>
+</body></html>
