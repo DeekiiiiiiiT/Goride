@@ -1,6 +1,6 @@
 // Stitch: dominion-redesign/d8107f1d4b7c4c8bbb570fed4a8216be
 import React, { useState } from 'react';
-import { Shield, Loader2, AlertCircle, Eye, EyeOff, ArrowRight, Lock, LockKeyhole } from 'lucide-react';
+import { Shield, Loader2, AlertCircle, Eye, EyeOff, ArrowRight, Lock } from 'lucide-react';
 import { supabase } from '../../utils/supabase/client';
 import { API_ENDPOINTS } from '../../services/apiConfig';
 import { supabaseAnonFunctionHeaders } from '@roam/api-client';
@@ -112,18 +112,14 @@ export function AdminLoginPage() {
 
       <header className="relative z-10 flex w-full flex-col items-center pb-4 pt-10">
         <div className="mb-2 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-dominion-navy shadow-sm">
-            <Shield className="h-6 w-6 text-white" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-dominion-navy shadow-sm dark:bg-dominion-blue">
+            <Shield className="h-6 w-6 text-[#ffffff]" />
           </div>
-          <span className="font-headline text-2xl font-bold tracking-tight text-dominion-navy">Dominion</span>
+          <span className="font-headline text-2xl font-bold tracking-tight text-dominion-navy dark:text-[#f8fafc]">Dominion</span>
         </div>
-        <p className="mb-3 font-headline text-sm font-medium tracking-normal text-slate-500">
+        <p className="font-headline text-sm font-medium tracking-normal text-slate-500">
           Roam Admin Console
         </p>
-        <div className="inline-flex items-center gap-2 rounded border border-slate-300/80 bg-slate-200/70 px-2.5 py-1 font-mono text-[11px] text-slate-700">
-          <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-600" />
-          <span>KGN-DC-01 • Secure Entry</span>
-        </div>
       </header>
 
       <main className="relative z-10 mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center px-4 py-6">
@@ -133,13 +129,13 @@ export function AdminLoginPage() {
               <span className="flex h-5 w-5 items-center justify-center rounded-full border border-dominion-blue/30 bg-blue-50 font-mono text-[11px] text-dominion-blue">
                 1
               </span>
-              <span>1 Sign in</span>
+              <span>Sign in</span>
             </div>
             <div className="flex items-center gap-2 text-slate-400">
               <span className="flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-slate-100 font-mono text-[11px] text-slate-500">
                 2
               </span>
-              <span>2 Authenticator</span>
+              <span>Authenticator</span>
             </div>
           </div>
           <div className="grid h-1.5 grid-cols-2 gap-2">
@@ -296,40 +292,6 @@ export function AdminLoginPage() {
               </div>
             </>
           )}
-        </section>
-
-        <section className="rounded-xl border border-slate-200/80 bg-white/80 p-5 shadow-xs">
-          <div className="mb-2 flex items-center gap-2.5">
-            <div className="flex h-6 w-6 items-center justify-center rounded bg-slate-100 text-slate-600">
-              <LockKeyhole className="h-3.5 w-3.5" />
-            </div>
-            <h2 className="font-headline text-sm font-semibold text-slate-800">Authenticator</h2>
-            <span className="ml-auto rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-[10px] text-slate-500">
-              STAGE 2
-            </span>
-          </div>
-          <p className="mb-3.5 font-body text-xs text-slate-500">
-            Use the code from your authenticator app.
-          </p>
-          <div className="mb-3.5 grid grid-cols-6 gap-2">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <input
-                key={i}
-                type="text"
-                maxLength={1}
-                disabled
-                className="h-10 cursor-not-allowed rounded border border-slate-200 bg-slate-50/70 text-center font-mono text-base font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-dominion-blue"
-              />
-            ))}
-          </div>
-          <button
-            type="button"
-            disabled
-            className="flex w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-lg border border-slate-200/80 bg-slate-100 px-3 py-2 font-headline text-xs font-medium text-slate-400"
-          >
-            <Shield className="h-3.5 w-3.5" />
-            <span>Verify</span>
-          </button>
         </section>
       </main>
 

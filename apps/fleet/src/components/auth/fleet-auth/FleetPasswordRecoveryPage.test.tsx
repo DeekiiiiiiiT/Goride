@@ -1,0 +1,54 @@
+/**
+ * @vitest-environment jsdom
+ *
+ * "Save and sign in" must hand the reset session to the app WITHOUT cancelling it on the
+ * server (signOut() on the recovery client would revoke the very session just handed over).
+ */
+import React from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+const { recoveryAuth, setSession } = vi.hoisted(() => {
+  const session = { access_token: 'a', refresh_token: 'r', user: { email: 'deeki@islandcabs.com' } };
+  return {
+    recoveryAuth: {
+      onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
+      getSession: vi.fn(async () => ({ data: { session }, error: null })),
+      updateUser: vi.fn(async () => ({ error: null })),
+      signOut: vi.fn(async () => ({ error: null })),
+    },
+    setSession: vi.fn(async () => ({})),
+  };
+});
+vi.mock('@roam/auth-client', () => ({
+  supabaseRecovery: { auth: recoveryAuth },
+  isPasswordRecoveryUrl: () => true,
+  consumeRecoverySignInHref: (fallback: string) => fallback,
+}));
+vi.mock('@roam/api-client', () => ({ projectId: 'proj' }));
+vi.mock('../../../utils/supabase/client', () => ({ supabase: { auth: { setSession } } }));
+
+import { FleetPasswordRecoveryPage } from './FleetPasswordRecoveryPage';
+
+describe('choose a new password', () => {
+  it('saves, signs in, and never revokes the session', async () => {
+    const replace = vi.fn();
+    Object.defineProperty(window, 'location', {
+      value: { ...window.location, search: '', hash: '#type=recovery', replace },
+      writable: true,
+    });
+    localStorage.setItem('sb-proj-auth-recovery', '{}');
+
+    render(<FleetPasswordRecoveryPage signInHref="/" />);
+    expect(await screen.findByRole('heading', { name: 'Choose a new password' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'NewPass123' } });
+    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'NewPass123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save and sign in' }));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
+    expect(recoveryAuth.updateUser).toHaveBeenCalledWith({ password: 'NewPass123' });
+    expect(setSession).toHaveBeenCalledWith({ access_token: 'a', refresh_token: 'r' });
+    expect(recoveryAuth.signOut).not.toHaveBeenCalled();
+    expect(localStorage.getItem('sb-proj-auth-recovery')).toBeNull();
+  });
+});

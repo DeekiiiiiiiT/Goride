@@ -1,0 +1,369 @@
+ROAM FLEET — SIGN IN AND CREATE YOUR FLEET — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- First paste: copy everything from "FIRST PASTE" down to "END OF FIRST PASTE" (the intro, brand, principles, Screen 1 and Screen 2).
+- After that, paste ONE "SCREEN" block at a time, in order (Screen 3, then Screen 4, and so on).
+- Never paste the last section, "FOR CLAUDE — DO NOT PASTE". Those are build notes.
+- Tip: start a fresh Stitch project (or switch the design system) if the old Roam Fleet project gives a plain, "utilitarian" look. This flow should feel like a modern consumer app.
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet - Sign in and Create your fleet (Desktop Web App with a phone layout, for fleet owners and their office staff):
+
+Design the full sign-in experience for Roam Fleet, the web app fleet owners use to run their rideshare and delivery cars: drivers, vehicles, fuel, tolls, maintenance and money. Everyone who works in the office uses the same sign-in page: the owner, managers, accountants and viewers. There is no role picker; Roam works out who they are after they sign in. People can sign in three ways: "Continue with Google", "Continue with Apple", or email and password. New fleet owners can create a fleet account in a few short steps. The people using this are busy business owners, not tech people, so everything must be short, friendly and obvious. The design must feel modern, calm and effortless, like the sign-in of the best banking and productivity apps (Stripe, Linear, Revolut). Every screen is tall enough to show everything, with no inner scrolling. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY:
+- Product name: "Roam Fleet". Logo: a rounded-square near-black tile (#030213) with a white car icon, next to the words "Roam Fleet" in semibold.
+- Desktop layout for every screen: a split page at 1440px wide.
+  - Left 45%: the brand panel. Deep indigo-to-near-black gradient (#1e1b4b to #030213) over a soft, blurred photo of clean modern cars parked in a row at golden hour, so the photo is a gentle texture, not the focus. On it: the Roam Fleet logo top-left (white words), a short headline in large white type "Run your whole fleet from one place.", one supporting line in soft white "Drivers, cars, fuel, tolls and pay — all in Roam Fleet.", then three simple rows, each a small white line icon plus a few words: "See every car and driver", "Know your profit each week", "Pay drivers with confidence". Bottom-left: small muted "© 2026 Roam Fleet". No made-up numbers, no stats, no badges.
+  - Right 55%: plain white page with the form centred in a column 420px wide. Top-right corner of this side: a small "Help" button (outline, rounded).
+- Phone layout (390px): the brand panel becomes a short header: logo and the words "Roam Fleet" centred at the top on white. The form fills the width with 24px side margins.
+- LIGHT MODE (default):
+  - Primary: indigo #4f46e5 (hover #4338ca) — main buttons, links-as-buttons, the active step
+  - Soft indigo: #eef2ff — selected cards, info boxes
+  - Page: #FFFFFF; field fill #f8fafc; field border #e2e8f0; focus ring indigo at 20%
+  - Text: #0f172a; muted text: #64748b
+  - Success green #059669 on #ecfdf5; error red #dc2626 on #fef2f2; warning amber #d97706 on #fffbeb
+- DARK MODE:
+  - Page #0b0b14, cards and fields #16161f, border #2a2a35
+  - Text #f8fafc, muted #a1a1aa
+  - Primary #818cf8, soft indigo #1e1b4b, green #34d399, red #f87171, amber #fbbf24
+- Shapes: inputs and buttons 12px corner radius, 48px tall. Cards 20px radius with a soft shadow (0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(15,23,42,0.06)). Chips fully rounded.
+- Typography: Inter. Page title 28px semibold. Subtitle 15px muted. Field labels 14px medium. Helper and small print 13px muted.
+- Buttons always look like buttons, never underlined text:
+  - Main button: full-width indigo with white text, e.g. "Sign in".
+  - Google button: full-width white with a light grey border, the four-colour Google "G" on the left, dark text "Continue with Google".
+  - Apple button: full-width solid black (#000000) with a white Apple logo on the left and white text "Continue with Apple". Same size and weight as the Google button.
+  - Secondary button: white with a grey border and dark text, e.g. "Back".
+  - Small text buttons like "Forgot password?" are indigo text in a soft rounded pill that tints on hover, so they still read as buttons.
+- Divider between the social buttons and the email form: a thin line with "or" in the middle.
+- Error messages sit in a soft red rounded box with a small alert icon, above the form. Success messages sit in a soft green rounded box.
+- Steps in "Create your fleet": a row of 6 short rounded bars above the title; done and current bars are indigo, the rest light grey. Under the bars, small muted text "Step 2 of 6".
+- Sample data (use exactly):
+  - Owner: Deeki T, email deeki@islandcabs.com
+  - Company: Island Cabs Ltd, trading as "Island Cabs", parish Kingston, phone 876-555-0142
+  - Staff member being invited: Marsha Brown, invited as Manager by Deeki T
+
+
+DESIGN PRINCIPLES:
+- One job per screen. One main button per screen.
+- Google and Apple first, email second. Both social buttons are the same size.
+- Plain words only: "Sign in", "Create your fleet", "Forgot password?". Never "credentials", "authenticate", "portal", "console", "operator" or "SSO".
+- No made-up numbers, no marketing stats, no reCAPTCHA lines.
+- Mistakes are explained kindly with what to do next.
+- Every action is an in-app screen or panel, never a browser pop-up.
+- One view per screen.
+
+
+SCREEN 1: SIGN IN
+- Desktop split page: brand panel on the left, form on the right.
+- Title "Welcome back". Subtitle "Sign in to your fleet."
+- "Continue with Google" button, then "Continue with Apple" button.
+- Divider "or".
+- Field "Email" with placeholder "you@company.com".
+- Field "Password" with an eye icon on the right to show or hide it. On the same line as the "Password" label, on the right: the small "Forgot password?" pill button.
+- Main button "Sign in" with a small right arrow.
+- Under it, centred: muted "New to Roam Fleet?" followed by an indigo pill button "Create your fleet".
+- Bottom of the form column, small muted text: "By continuing you agree to the Terms and Privacy Policy." with "Terms" and "Privacy Policy" in indigo.
+
+
+SCREEN 2: SIGN IN — WRONG PASSWORD
+- Same split page and form as the sign-in screen, with the email "deeki@islandcabs.com" filled in and the password field empty and outlined in red.
+- Above the "Continue with Google" button, a soft red box with an alert icon: bold "That password didn't work." and on the next line "Check it and try again. 2 tries left before sign-in pauses for 15 minutes."
+- Everything else as on the sign-in screen: Google, Apple, "or", Email, Password with "Forgot password?", "Sign in", "New to Roam Fleet? Create your fleet", terms line.
+
+END OF FIRST PASTE
+
+
+==================== SCREEN 3 ====================
+
+SCREEN 3: TOO MANY TRIES — SIGN-IN PAUSED
+Same Roam Fleet sign-in page, colours, buttons and style as the earlier screens in this project: brand panel on the left, form column on the right. Tall enough to show everything, no inner scrolling.
+- In place of the form, one centred white card with a soft shadow.
+- A round amber icon with a padlock and a small clock.
+- Title "Sign-in paused". Text "Too many wrong passwords. For your safety, try again in:"
+- A large countdown "14:52" in semibold, with a thin amber progress ring around the icon showing time left.
+- Main button "Reset your password" (indigo, full width).
+- Under it a muted line "Or wait and sign in again when the timer ends."
+- No Google or Apple buttons on this screen.
+
+
+==================== SCREEN 4 ====================
+
+SCREEN 4: FORGOT PASSWORD
+Same Roam Fleet sign-in page, colours, buttons and style as the earlier screens in this project: brand panel on the left, form column on the right. Tall enough to show everything, no inner scrolling.
+- Top of the form column: a secondary "Back to sign in" button with a left arrow.
+- A round soft-indigo icon with a key.
+- Title "Forgot your password?". Subtitle "Enter your email and we'll send you a link to choose a new one."
+- Field "Email" filled with "deeki@islandcabs.com".
+- Main button "Send reset link".
+- Small muted note under it: "Signed up with Google or Apple? Use that button on the sign-in page instead."
+
+
+==================== SCREEN 5 ====================
+
+SCREEN 5: CHECK YOUR EMAIL
+Same Roam Fleet sign-in page, colours, buttons and style as the earlier screens in this project: brand panel on the left, form column on the right. Tall enough to show everything, no inner scrolling.
+- A round soft-green icon with an envelope and a small tick.
+- Title "Check your email". Text "We sent a reset link to deeki@islandcabs.com. The link works for 1 hour."
+- Main button "Open email app".
+- Secondary button "Resend link". Under it, small muted "You can resend in 0:45."
+- At the bottom, a secondary "Back to sign in" button.
+
+
+==================== SCREEN 6 ====================
+
+SCREEN 6: CHOOSE A NEW PASSWORD
+Same Roam Fleet sign-in page, colours, buttons and style as the earlier screens in this project: brand panel on the left, form column on the right. Tall enough to show everything, no inner scrolling.
+- A round soft-indigo icon with a padlock.
+- Title "Choose a new password". Subtitle "For deeki@islandcabs.com".
+- Field "New password" with the eye icon, filled with dots.
+- Under it a small checklist with green ticks: "At least 8 characters" (ticked), "Not the same as your email" (ticked).
+- Field "Confirm new password" with the eye icon, filled with dots, and a small green tick inside the field on the right.
+- Main button "Save and sign in".
+
+
+==================== SCREEN 7 ====================
+
+SCREEN 7: RESET LINK EXPIRED
+Same Roam Fleet sign-in page, colours, buttons and style as the earlier screens in this project: brand panel on the left, form column on the right. Tall enough to show everything, no inner scrolling.
+- A round soft-amber icon with a broken link.
+- Title "This link has expired". Text "Reset links work for 1 hour and only once. Ask for a new one below."
+- Main button "Send a new link".
+- Secondary button "Back to sign in".
+
+
+==================== SCREEN 8 ====================
+
+SCREEN 8: SIGNING YOU IN
+Same Roam Fleet sign-in page, colours and style as the earlier screens in this project, but the whole page is one calm white screen (no brand panel). Tall enough to show everything, no inner scrolling.
+- In the centre: the Roam Fleet logo tile, gently pulsing.
+- Under it, "Signing you in…" in 17px medium, and a slim indigo progress bar 160px wide sliding left to right.
+- Nothing else.
+
+
+==================== SCREEN 9 ====================
+
+SCREEN 9: CREATE YOUR FLEET — CHOOSE HOW TO SIGN UP
+Same Roam Fleet sign-in page, colours, buttons and style as the earlier screens in this project: brand panel on the left, form column on the right. Tall enough to show everything, no inner scrolling.
+- Title "Create your fleet". Subtitle "Set up Roam Fleet in a few minutes. Free to start."
+- "Continue with Google" button, then "Continue with Apple" button.
+- Divider "or".
+- Secondary button "Continue with email" with a small envelope icon on the left (white with grey border, same size as the social buttons).
+- Under it, centred: muted "Already have a fleet?" followed by an indigo pill button "Sign in".
+- Bottom small print: "By continuing you agree to the Terms and Privacy Policy."
+
+
+==================== SCREEN 10 ====================
+
+SCREEN 10: CREATE YOUR FLEET — SIGN UP WITH EMAIL
+Same Roam Fleet sign-in page, colours, buttons and style as the earlier screens in this project: brand panel on the left, form column on the right. Tall enough to show everything, no inner scrolling.
+- Top: a secondary "Back" button with a left arrow.
+- Title "Sign up with email". Subtitle "You'll use this to sign in to Roam Fleet."
+- Field "Full name" filled with "Deeki T".
+- Field "Email" filled with "deeki@islandcabs.com".
+- Field "Password" with the eye icon, filled with dots. Under it a small green tick "At least 8 characters".
+- Field "Confirm password" with the eye icon, filled with dots.
+- A checkbox row (ticked): "I accept the Terms and Privacy Policy."
+- Main button "Create account".
+- Under it, centred: muted "Already have a fleet?" and an indigo pill button "Sign in".
+
+
+==================== SCREEN 11 ====================
+
+SCREEN 11: FLEET SETUP — STEP 1, YOUR COMPANY
+Same Roam Fleet sign-in page, colours, buttons and style as the earlier screens in this project: brand panel on the left, form column on the right. Tall enough to show everything, no inner scrolling.
+- Above the title: the row of 6 step bars, bar 1 indigo, the rest light grey, with "Step 1 of 6" under it.
+- Title "What's your company called?". Subtitle "This is the name your drivers and staff will see."
+- One large field "Company or fleet name" filled with "Island Cabs Ltd".
+- Main button "Continue".
+- Small muted line at the bottom: "Signed in as deeki@islandcabs.com" followed by a small secondary button "Not you?".
+
+
+==================== SCREEN 12 ====================
+
+SCREEN 12: FLEET SETUP — STEP 2, COMPANY DETAILS
+Same Roam Fleet sign-in page, colours, buttons and style as the earlier screens in this project: brand panel on the left, form column on the right. Tall enough to show everything, no inner scrolling.
+- Step bars: bars 1–2 indigo, the rest light grey, "Step 2 of 6".
+- Title "A few more details". Subtitle "You can change these later in Settings."
+- Field "Trading name" with a small grey "Optional" chip, filled with "Island Cabs".
+- Field "Parish" as a dropdown showing "Kingston".
+- Field "Contact phone" filled with "876-555-0142", with a small Jamaica flag and "+1" on the left inside the field.
+- Field "TRN / GCT number" with a small grey "Optional" chip, empty, placeholder "123-456-789".
+- Two buttons side by side: secondary "Back" (left) and main "Continue" (right).
+
+
+==================== SCREEN 13 ====================
+
+SCREEN 13: FLEET SETUP — STEP 3, WHAT YOU RUN
+Same Roam Fleet sign-in page, colours, buttons and style as the earlier screens in this project: brand panel on the left, form column on the right. Tall enough to show everything, no inner scrolling.
+- Step bars: bars 1–3 indigo, the rest light grey, "Step 3 of 6".
+- Title "What does your fleet do?". Subtitle "Pick one or both. You can run them together in one place."
+- Two large selectable cards stacked, each with an icon tile on the left, a title, a short line, and a round check on the right:
+  - "Rideshare" — car icon — "Uber, inDrive and other ride apps, with driver pay." — SELECTED: soft indigo fill #eef2ff, indigo border, filled indigo check.
+  - "Deliveries" — parcel icon — "Couriers and delivery jobs." — not selected: white with a grey border, empty circle. A small amber chip "Paid add-on" next to the title.
+- Two buttons side by side: secondary "Back" and main "Continue".
+
+
+==================== SCREEN 14 ====================
+
+SCREEN 14: FLEET SETUP — STEP 4, ABOUT YOUR FLEET
+Same Roam Fleet sign-in page, colours, buttons and style as the earlier screens in this project: brand panel on the left, form column on the right. Tall enough to show everything, no inner scrolling.
+- Step bars: bars 1–4 indigo, the rest light grey, "Step 4 of 6".
+- Title "Tell us about your fleet". Subtitle "This helps us set up your dashboard."
+- Section label "Rideshare" with a small car icon.
+- "Which ride apps do you use?" — a row of selectable chips: "Uber" (selected, indigo), "inDrive" (selected, indigo), "Roam" (not selected, grey outline), "Other" (not selected).
+- "How many drivers?" — a row of selectable chips: "1–5", "6–15" (selected, indigo), "16–50", "50+".
+- Two buttons side by side: secondary "Back" and main "Continue".
+
+
+==================== SCREEN 15 ====================
+
+SCREEN 15: FLEET SETUP — STEP 5, DELIVERIES ADD-ON
+Same Roam Fleet sign-in page, colours, buttons and style as the earlier screens in this project: brand panel on the left, form column on the right. Tall enough to show everything, no inner scrolling. (This step only shows when the owner picked Deliveries.)
+- Step bars: bars 1–5 indigo, the last light grey, "Step 5 of 6".
+- Title "Turn on Deliveries". Subtitle "Deliveries is a paid add-on. Pay once with WiPay in Jamaican dollars to unlock it."
+- A white card with a soft shadow: parcel icon tile, "Deliveries add-on", three short rows with green ticks: "Add couriers and delivery jobs", "Track cash on delivery", "Pay couriers each week".
+- A checkbox row (ticked): "I understand Deliveries is billed separately."
+- Main button "Pay with WiPay" with a small lock icon.
+- Under it, two buttons side by side: secondary "Back" and a disabled grey "Continue" (it turns on after payment).
+- Small muted line: "You'll come back here after paying."
+
+
+==================== SCREEN 16 ====================
+
+SCREEN 16: FLEET SETUP — STEP 6, ABOUT YOU
+Same Roam Fleet sign-in page, colours, buttons and style as the earlier screens in this project: brand panel on the left, form column on the right. Tall enough to show everything, no inner scrolling.
+- Step bars: all 6 indigo, "Step 6 of 6".
+- Title "Last step — about you". Subtitle "You'll be the owner of this fleet."
+- Field "Your full name" filled with "Deeki T".
+- A summary card in soft grey (#f8fafc) with 20px radius, titled "Your fleet", three rows with a label on the left and the value on the right: "Company — Island Cabs Ltd", "Parish — Kingston", "Runs — Rideshare". A small indigo pill button "Edit" in the card's top-right corner.
+- Two buttons side by side: secondary "Back" and main "Create my fleet".
+
+
+==================== SCREEN 17 ====================
+
+SCREEN 17: YOUR FLEET IS READY
+Same Roam Fleet sign-in page, colours, buttons and style as the earlier screens in this project: brand panel on the left, form column on the right. Tall enough to show everything, no inner scrolling.
+- A large round soft-green icon with a white tick on green, with a little confetti of small indigo and green dots around it.
+- Title "Island Cabs Ltd is ready". Subtitle "Here's what to do first:"
+- A short checklist card with three rows, each a numbered indigo circle and a line: "1 Add your first car", "2 Add your drivers", "3 Invite your office staff".
+- Main button "Go to my dashboard" with a right arrow.
+
+
+==================== SCREEN 18 ====================
+
+SCREEN 18: YOU'VE BEEN INVITED
+Same Roam Fleet sign-in page, colours, buttons and style as the earlier screens in this project, but no brand panel: one centred card on a soft #f8fafc page. Tall enough to show everything, no inner scrolling.
+- At the top of the card: the Roam Fleet logo, then a round avatar with the initials "IC" for Island Cabs Ltd.
+- Title "Join Island Cabs Ltd". Text "Deeki T invited you to help run this fleet on Roam Fleet."
+- A soft-indigo box: "Your role" label, then the role in semibold "Manager", then the line "Runs day-to-day work. Can't invite staff or remove drivers."
+- Signed-in line: small avatar "MB", "Marsha Brown", "marsha@islandcabs.com" muted.
+- Main button "Accept and continue".
+- Secondary button "Use a different account".
+
+
+==================== SCREEN 19 ====================
+
+SCREEN 19: THIS ACCOUNT IS FOR ANOTHER ROAM APP
+Same Roam Fleet sign-in page, colours, buttons and style as the earlier screens in this project, but no brand panel: one centred card on a soft #f8fafc page. Tall enough to show everything, no inner scrolling.
+- A round soft-amber icon with two arrows going different ways.
+- Title "Wrong app". Text "deeki@islandcabs.com is set up on Roam Enterprise, not Roam Fleet. Open Roam Enterprise to see your dashboard."
+- Main button "Open Roam Enterprise" with a small arrow pointing up and out.
+- Secondary button "Sign out".
+
+
+==================== SCREEN 20 ====================
+
+SCREEN 20: THIS IS A RIDER ACCOUNT
+Same Roam Fleet sign-in page, colours, buttons and style as the earlier screens in this project, but no brand panel: one centred card on a soft #f8fafc page. Tall enough to show everything, no inner scrolling.
+- A round soft-indigo icon with a person and a small car.
+- Title "This is a rider account". Text "You signed in with a Roam Rides account. Roam Fleet is for fleet owners and their office staff."
+- Main button "Open Roam Rides".
+- Secondary button "Sign out".
+- Small muted line at the bottom: "Own a fleet? Sign out, then choose Create your fleet."
+
+
+==================== SCREEN 21 ====================
+
+SCREEN 21: UNDER MAINTENANCE
+Same Roam Fleet colours and style as the earlier screens in this project, but no brand panel: one calm centred card on a soft #f8fafc page. Tall enough to show everything, no inner scrolling.
+- The Roam Fleet logo at the top of the card.
+- A round soft-indigo icon with a small wrench and sparkle.
+- Title "We're making Roam Fleet better". Text "Roam Fleet is down for a short upgrade. Your data is safe."
+- A soft-indigo chip "Back in about 30 minutes".
+- Secondary button "Check again" with a small refresh icon.
+- Small muted line: "Questions? Email support@roamfleet.co"
+
+
+==================== SCREEN 22 ====================
+
+SCREEN 22: PHONE 390px — SIGN IN
+Same Roam Fleet sign-in page, colours, buttons and style as the earlier screens in this project, drawn as a phone screen 390px wide. Tall enough to show everything, no inner scrolling.
+- Top: the Roam Fleet logo tile and the words "Roam Fleet" centred on white, 32px from the top. No brand panel and no photo.
+- Title "Welcome back". Subtitle "Sign in to your fleet."
+- Full-width "Continue with Google" button, then full-width black "Continue with Apple" button.
+- Divider "or".
+- Field "Email", placeholder "you@company.com".
+- Field "Password" with the eye icon; the small "Forgot password?" pill button on the right of the label.
+- Full-width main button "Sign in".
+- "New to Roam Fleet?" with the indigo pill button "Create your fleet".
+- Small print at the bottom: "By continuing you agree to the Terms and Privacy Policy."
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+ADDITIONAL UI COMPONENTS:
+- Brand panel (desktop only): gradient + blurred car photo, logo, headline, one line, three icon rows, © line. Hidden on screens 8 and 18–21 and on the phone.
+- Social buttons: Google (white, grey border, colour G) and Apple (solid black, white logo), always same size, Google first. Apple's own rules: black or white button, Apple logo, "Continue with Apple" or "Sign in with Apple".
+- "or" divider.
+- Password field with show/hide eye.
+- Pill text button (Forgot password?, Create your fleet, Sign in, Edit, Not you?): indigo text in a rounded pill that tints on hover.
+- Step bars (6) + "Step N of 6".
+- Selectable card (service lines) and selectable chips (ride apps, driver count).
+- Alert boxes: soft red (error), soft green (success), soft amber (warning).
+- Status icon circle: 56px round, soft colour fill, line icon.
+
+INTERACTIONS:
+- Sign in (1/22): Google → supabase signInWithOAuth('google'), back to "/". Apple → signInWithOAuth('apple') — needs Apple switched on in Supabase (config.toml [auth.external.apple] enabled = false today; owner needs an Apple Developer account, a Services ID and a key). Email + password → existing admin-login edge route (rate limited). Today's "Sign In as Manager" and "Admin Dashboard" box go away.
+- New Google/Apple user with no fleet → goes to fleet setup (screen 11). Existing staff/owner → dashboard. Same email across Google/Apple/password links to one account.
+- Wrong password (2): show attemptsRemaining from the server. Network failure keeps today's "Cannot reach Roam servers" message in the same red box.
+- Lockout (3): server retryAfterSec drives the countdown; when it ends, back to screen 1. Replaces LockoutCountdown.
+- Forgot (4) → useForgotPassword (recovery surface fleet) → screen 5. "Open email app" = mailto: on phone, hidden on desktop if not useful. Resend has a 45s cool-down.
+- New password (6) and expired link (7) replace PasswordRecoveryPage / AuthRecoveryGate visuals for Fleet (shared package: keep other apps' behaviour, Fleet-only look).
+- Signing in (8) replaces "Loading application..." / "Loading…" / "Loading dashboard…" plain-text screens.
+- Create your fleet (9): Google → FleetGoogleSignupButton (already works); Apple → new, same intent key; email → screen 10. Phone sign-up is NOT shown (FleetPhoneAuthWizard stays in code, unused). from=roamdriver variant subtitle: "Same account works on Roam Driver."
+- Registration modes: invite_only → screen 1 swaps "New to Roam Fleet? Create your fleet" for "Joining a fleet? Ask the owner to invite you."; domain_restricted → small amber note under the email field on screen 10.
+- Setup wizard (11–16) = FleetOwnerSignupComplete steps company, company-detail, service-lines, line-detail, plan (only when Deliveries picked), owner. When Deliveries is not picked, it is "Step N of 5" and screen 15 is skipped. Delivery line-detail fields (parishes served, courier count, vehicle types) show under a "Deliveries" section on screen 14 when picked. Ride apps and driver count become chips (stored as today's text fields). Parish becomes a dropdown of the 14 parishes.
+- "Not you?" (11) signs out and returns to screen 9.
+- Ready (17): "Go to my dashboard" → "/". Checklist rows open Vehicles, Drivers, Users.
+- Invite (18) replaces StaffInviteBanner page; "Use a different account" = sign out.
+- Wrong app (19) = WrongProductLineGate; Rider (20) = PassengerFleetSurfaceGate (Hauler variant: "Roam Haul" wording); Maintenance (21) = PlatformMaintenanceSplash, "Check again" re-reads status.
+- Dark mode follows the device setting.
+
+Spec screens / Area
+| Screen | Area |
+| 1 | Sign in (desktop) |
+| 2 | Sign in — wrong password |
+| 3 | Sign-in paused (lockout countdown) |
+| 4 | Forgot password |
+| 5 | Check your email |
+| 6 | Choose a new password |
+| 7 | Reset link expired |
+| 8 | Signing you in (loading) |
+| 9 | Create your fleet — choose how |
+| 10 | Sign up with email |
+| 11 | Setup step 1 — company name |
+| 12 | Setup step 2 — company details |
+| 13 | Setup step 3 — Rideshare / Deliveries |
+| 14 | Setup step 4 — about your fleet |
+| 15 | Setup step 5 — Deliveries add-on (WiPay) |
+| 16 | Setup step 6 — about you + summary |
+| 17 | Your fleet is ready |
+| 18 | You've been invited (staff) |
+| 19 | Wrong app |
+| 20 | Rider account |
+| 21 | Under maintenance |
+| 22 | Phone 390px — sign in |
