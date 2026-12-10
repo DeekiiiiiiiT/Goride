@@ -6,6 +6,7 @@ import {
   isPasswordRecoveryUrl,
   supabaseRecovery,
 } from '@roam/auth-client';
+import { projectId } from '@roam/api-client';
 import { supabase } from '../../../utils/supabase/client';
 import { FleetSigningIn } from './FleetSigningIn';
 import {
@@ -123,7 +124,13 @@ export function FleetPasswordRecoveryPage({
           access_token: session.access_token,
           refresh_token: session.refresh_token,
         });
-        await supabaseRecovery.auth.signOut({ scope: 'local' });
+        // Forget the copy on this device only. signOut() would cancel the session on the
+        // server, and the main client is now using that same session.
+        try {
+          localStorage.removeItem(`sb-${projectId}-auth-recovery`);
+        } catch {
+          /* private mode: nothing stored */
+        }
       }
       window.location.replace(doneHref);
     } catch (err: unknown) {

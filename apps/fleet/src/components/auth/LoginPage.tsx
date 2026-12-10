@@ -216,9 +216,11 @@ export function LoginPage() {
           setError({
             title: "That password didn't work.",
             body:
-              typeof left === 'number' && left <= 3
-                ? `Check it and try again. ${left} ${left === 1 ? 'try' : 'tries'} left before sign-in pauses.`
-                : 'Check your email and password and try again.',
+              left === 0
+                ? 'Sign-in is now paused for a few minutes. Reset your password, or wait and try again.'
+                : typeof left === 'number' && left <= 3
+                  ? `Check it and try again. ${left} ${left === 1 ? 'try' : 'tries'} left before sign-in pauses.`
+                  : 'Check your email and password and try again.',
           });
         } else {
           setError({ title: msg });
@@ -375,12 +377,16 @@ export function LoginPage() {
 
       {error ? <ErrorBox title={error.title}>{error.body}</ErrorBox> : null}
 
-      <div className="space-y-3">
-        <GoogleButton loading={oauthBusy === 'google'} disabled={oauthBusy !== null} onClick={() => void handleOAuth('google')} />
-        <AppleButton loading={oauthBusy === 'apple'} disabled={oauthBusy !== null} onClick={() => void handleOAuth('apple')} />
-      </div>
-
-      <OrDivider />
+      {/* Roam Enterprise shares this page, but its owners can't be made through the Fleet setup steps. */}
+      {!IS_ENTERPRISE_PRODUCT ? (
+        <>
+          <div className="space-y-3">
+            <GoogleButton loading={oauthBusy === 'google'} disabled={oauthBusy !== null} onClick={() => void handleOAuth('google')} />
+            <AppleButton loading={oauthBusy === 'apple'} disabled={oauthBusy !== null} onClick={() => void handleOAuth('apple')} />
+          </div>
+          <OrDivider />
+        </>
+      ) : null}
 
       <form onSubmit={handleLogin} className="space-y-4">
         <TextField

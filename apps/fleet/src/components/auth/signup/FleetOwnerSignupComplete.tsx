@@ -1,9 +1,12 @@
 // Stitch: Roam Fleet sign-in flow — screens 11–17 (fleet setup steps + "Your fleet is ready")
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Car, Check, ChevronDown, Lock, Package } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import { provisionFleetOwnerAccount, startFleetModuleCheckout } from '../../../services/fleetOwnerAuth';
 import { supabase } from '../../../utils/supabase/client';
+import { API_ENDPOINTS } from '../../../services/apiConfig';
+import { withProductLineHeaders } from '../../../config/productLine';
+import { supabaseAnonFunctionHeaders } from '@roam/api-client';
 import type { ServiceLine } from '../BusinessConfigContext';
 import {
   ArrowIcon,
@@ -148,6 +151,17 @@ export function FleetOwnerSignupComplete({
 }) {
   const { user, signOut } = useAuth();
   const [step, setStep] = useState<WizardStep>('company');
+  // A new Google/Apple account can land here even when joining is invite-only; say so
+  // now instead of at the last step (the server refuses to create the fleet).
+  const [inviteOnly, setInviteOnly] = useState(false);
+  useEffect(() => {
+    fetch(`${API_ENDPOINTS.admin}/platform-status`, {
+      headers: withProductLineHeaders(supabaseAnonFunctionHeaders()),
+    })
+      .then((res) => res.json())
+      .then((data) => setInviteOnly(data?.registrationMode === 'invite_only'))
+      .catch(() => {});
+  }, []);
   const [companyName, setCompanyName] = useState('');
   const [tradingName, setTradingName] = useState('');
   const [parish, setParish] = useState('');
@@ -307,6 +321,28 @@ export function FleetOwnerSignupComplete({
 
   const errorBox = error ? <ErrorBox title={error} /> : null;
   const bars = step !== 'ready' ? <StepBars current={stepNumber[step]} total={totalSteps} /> : null;
+
+  if (inviteOnly && step !== 'ready') {
+    return (
+      <AuthSplitShell>
+        <AuthHeading
+          title="Joining is by invite only"
+          subtitle={`${user?.email ? `${user.email} isn't part of a fleet yet. ` : ''}New fleets can't sign up right now. Ask the fleet owner to invite you, then sign in again.`}
+        />
+        <SecondaryButton
+          type="button"
+          onClick={() => {
+            void signOut().then(() => {
+              window.history.replaceState({}, '', '/');
+              window.location.href = '/';
+            });
+          }}
+        >
+          Sign out
+        </SecondaryButton>
+      </AuthSplitShell>
+    );
+  }
 
   /* ── Ready ── */
   if (step === 'ready') {

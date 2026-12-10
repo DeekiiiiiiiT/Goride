@@ -230,7 +230,7 @@ export function PillButton({ children, className = '', ...rest }: React.ButtonHT
     <button
       type="button"
       {...rest}
-      className={`inline-flex items-center rounded-full bg-[#eef2ff] px-3 py-1 text-xs font-semibold text-[#4f46e5] transition-colors hover:bg-[#e0e7ff] hover:text-[#4338ca] disabled:opacity-50 dark:bg-[#1e1b4b] dark:text-[#a5b4fc] dark:hover:bg-[#312e81] ${className}`}
+      className={`relative inline-flex items-center rounded-full bg-[#eef2ff] px-3 py-1 text-xs before:absolute before:-inset-x-1 before:-inset-y-2.5 before:content-['']  font-semibold text-[#4f46e5] transition-colors hover:bg-[#e0e7ff] hover:text-[#4338ca] disabled:opacity-50 dark:bg-[#1e1b4b] dark:text-[#a5b4fc] dark:hover:bg-[#312e81] ${className}`}
     >
       {children}
     </button>
@@ -242,7 +242,7 @@ export function BackButton({ onClick, label = 'Back' }: { onClick: () => void; l
     <button
       type="button"
       onClick={onClick}
-      className="mb-6 inline-flex min-h-[40px] items-center gap-1.5 rounded-[12px] border border-[#e2e8f0] bg-[#ffffff] px-3 text-sm font-medium text-[#334155] transition-colors hover:bg-[#f8fafc] dark:border-[#2a2a35] dark:bg-[#16161f] dark:text-[#e2e8f0]"
+      className="mb-6 inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border border-[#e2e8f0] bg-[#ffffff] px-3 text-sm font-medium text-[#334155] transition-colors hover:bg-[#f8fafc] dark:border-[#2a2a35] dark:bg-[#16161f] dark:text-[#e2e8f0]"
     >
       <ArrowLeft className="h-4 w-4" aria-hidden />
       {label}
@@ -384,7 +384,7 @@ export function PasswordInput({
           type="button"
           aria-label={show ? 'Hide password' : 'Show password'}
           onClick={() => setShow((v) => !v)}
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-[#94a3b8] transition-colors hover:text-[#475569] focus:outline-none dark:hover:text-[#e2e8f0]"
+          className="flex h-11 w-11 items-center justify-center rounded-lg text-[#94a3b8] transition-colors hover:text-[#475569] focus:outline-none dark:hover:text-[#e2e8f0]"
         >
           {show ? <EyeOff className="h-5 w-5" aria-hidden /> : <Eye className="h-5 w-5" aria-hidden />}
         </button>

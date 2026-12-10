@@ -4,6 +4,7 @@ import type { User } from '@supabase/supabase-js';
 import { ArrowUpRight, Car, Truck, UserRound } from 'lucide-react';
 import { userMetadataSurface } from '@roam/auth-client';
 import { AuthCardShell, PrimaryButton, SecondaryButton, StatusIcon } from './fleet-auth/AuthKit';
+import { IS_ENTERPRISE_PRODUCT } from '../../config/productLine';
 
 const RIDES_PUBLIC = 'https://roam-s.co/login';
 const HAUL_PUBLIC = 'https://roamhaul.co';
@@ -31,7 +32,7 @@ export function PassengerFleetSurfaceGate({ user, onSignOut }: Props) {
         {isHauler ? 'This is a hauler account' : 'This is a rider account'}
       </h1>
       <p className="mt-3 text-[15px] leading-relaxed text-[#475569] dark:text-[#a1a1aa]">
-        You signed in with a {appName} account. Roam Fleet is for fleet owners and their office staff.
+        You signed in with a {appName} account. {IS_ENTERPRISE_PRODUCT ? 'Roam Enterprise' : 'Roam Fleet'} is for fleet owners and their office staff.
       </p>
       <div className="mt-8 space-y-3">
         <PrimaryButton type="button" onClick={() => { window.location.href = isHauler ? HAUL_PUBLIC : RIDES_PUBLIC; }}>

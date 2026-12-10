@@ -62,7 +62,7 @@ export function FleetOwnerSignupPage({
     setError(null);
     setOauthBusy(provider);
     try {
-      await startFleetOAuth(provider, { createFleet: true });
+      await startFleetOAuth(provider);
     } catch (err) {
       setError(oauthErrorMessage(provider, err));
       setOauthBusy(null);
@@ -85,6 +85,20 @@ export function FleetOwnerSignupPage({
             window.location.reload();
           }}
         />
+      </AuthSplitShell>
+    );
+  }
+
+  if (registrationMode === 'invite_only') {
+    return (
+      <AuthSplitShell>
+        <AuthHeading
+          title="Joining is by invite only"
+          subtitle="New fleets can't sign up right now. If you're joining a fleet, ask the owner to invite you."
+        />
+        <SecondaryButton type="button" onClick={goLogin}>
+          Back to sign in
+        </SecondaryButton>
       </AuthSplitShell>
     );
   }

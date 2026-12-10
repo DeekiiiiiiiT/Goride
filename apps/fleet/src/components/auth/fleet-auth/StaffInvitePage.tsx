@@ -2,6 +2,9 @@
 import React, { useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { api } from '../../../services/api';
+import { IS_ENTERPRISE_PRODUCT } from '../../../config/productLine';
+
+const PRODUCT_NAME = IS_ENTERPRISE_PRODUCT ? 'Roam Enterprise' : 'Roam Fleet';
 import { AuthCardShell, ErrorBox, PrimaryButton, RoamFleetLogo, SecondaryButton } from './AuthKit';
 
 const ROLE_COPY: Record<string, { label: string; line: string }> = {
@@ -45,14 +48,14 @@ export function StaffInvitePage({
       .then(() => onAccepted())
       .catch((e) => {
         setError(e instanceof Error ? e.message : 'Could not accept the invite. Try again.');
-        setBusy(false);
-      });
+      })
+      .finally(() => setBusy(false));
   };
 
   return (
     <AuthCardShell>
       <div className="mb-6 flex justify-center">
-        <RoamFleetLogo />
+        <RoamFleetLogo name={PRODUCT_NAME} />
       </div>
       <div className="mx-auto mb-6 flex h-[72px] w-[72px] items-center justify-center rounded-full bg-[#e0e7ff] text-2xl font-semibold text-[#4338ca] dark:bg-[#1e1b4b] dark:text-[#a5b4fc]">
         {initials(invite.organizationName)}
@@ -61,7 +64,7 @@ export function StaffInvitePage({
         Join {invite.organizationName}
       </h1>
       <p className="mt-2 text-center text-[15px] text-[#475569] dark:text-[#a1a1aa]">
-        You've been invited to help run this fleet on Roam Fleet.
+        You've been invited to help run this fleet on {PRODUCT_NAME}.
       </p>
 
       <div className="mt-8 rounded-[16px] border border-[#e0e7ff] bg-[#eef2ff] p-5 dark:border-[#312e81] dark:bg-[#1e1b4b]">

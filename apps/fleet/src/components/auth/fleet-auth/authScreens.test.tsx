@@ -42,6 +42,8 @@ import { WrongProductLineGate } from '../WrongProductLineGate';
 import { PassengerFleetSurfaceGate } from '../PassengerFleetSurfaceGate';
 import { PlatformMaintenanceSplash } from '../../PlatformMaintenanceSplash';
 import { FleetSigningIn } from './FleetSigningIn';
+import { startFleetOAuth } from './fleetOAuth';
+import { FLEET_OAUTH_INTENT_KEY } from '../../../utils/fleetAuthSignup';
 
 beforeEach(() => {
   globalThis.fetch = vi.fn(async () => new Response('{}', { status: 200 })) as typeof fetch;
@@ -143,5 +145,33 @@ describe('after sign-in screens', () => {
     r3.unmount();
     render(<FleetSigningIn />);
     expect(screen.getByText('Signing you in…')).toBeTruthy();
+  });
+});
+
+describe('review fixes', () => {
+  const inviteOnly = () => {
+    globalThis.fetch = vi.fn(
+      async () => new Response(JSON.stringify({ registrationMode: 'invite_only' }), { status: 200 }),
+    ) as typeof fetch;
+  };
+
+  it('Google from Create your fleet does not set the quick-create flag (setup steps run)', async () => {
+    sessionStorage.removeItem(FLEET_OAUTH_INTENT_KEY);
+    globalThis.fetch = vi.fn(
+      async () => new Response(JSON.stringify({ external: { google: true } }), { status: 200 }),
+    ) as typeof fetch;
+    await startFleetOAuth('google');
+    expect(sessionStorage.getItem(FLEET_OAUTH_INTENT_KEY)).toBeNull();
+  });
+
+  it('invite-only: Create your fleet and the setup steps say so up front', async () => {
+    inviteOnly();
+    const r1 = render(<FleetOwnerSignupPage />);
+    expect(await screen.findByRole('heading', { name: 'Joining is by invite only' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Continue with Google/ })).toBeNull();
+    r1.unmount();
+    render(<FleetOwnerSignupComplete />);
+    expect(await screen.findByRole('heading', { name: 'Joining is by invite only' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
   });
 });
