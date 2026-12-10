@@ -193,7 +193,15 @@ export const bankCardsService = {
 
   record: (
     id: string,
-    body: { category: string; vendorId?: string | null; vendorName?: string | null; description: string; vehicleIds: string[]; note?: string; remember?: boolean },
+    body: {
+      category: string;
+      vendorId?: string | null;
+      vendorName?: string | null;
+      description: string;
+      vehicleIds: string[];
+      note?: string;
+      remember?: boolean;
+    },
   ) => post<{ success: true; docId: string; billStatus: string; alsoSuggested: number }>(`/lines/${encodeURIComponent(id)}/record`, body),
   link: (id: string, linkType: string, linkId: string) =>
     post<{ success: true }>(`/lines/${encodeURIComponent(id)}/link`, { linkType, linkId }),
