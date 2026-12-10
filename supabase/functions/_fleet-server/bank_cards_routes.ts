@@ -44,6 +44,7 @@ import {
   type SortRule,
   type Suggestion,
 } from "../../../packages/finance-core/src/bankStatementSort.ts";
+import { olderUploadsToShow } from "../../../packages/finance-core/src/bankOlderUploads.ts";
 
 const PREFIX = `${OPS_HTTP_PREFIX}/bank-cards`;
 const VIEW = ["transactions.view", "expenses.view"] as const;
@@ -681,6 +682,7 @@ export function registerBankCardsRoutes(app: Hono) {
       .order("uploaded_at", { ascending: false })
       .limit(200);
     if (error) throw new Error(error.message);
+    const bankIds = new Set((await loadAccounts(orgId)).filter((a) => a.kind === "bank").map((a) => String(a.id)));
     // Older uploads (before Bank & Cards): only the Uber payouts were kept.
     const { data: older } = await fleet()
       .from("fleet_bank_statements")
@@ -706,10 +708,25 @@ export function registerBankCardsRoutes(app: Hono) {
         uploadedBy: u.uploaded_by,
         uploadedAt: u.uploaded_at,
       })),
-      older: (older || []).map((o: Row) => {
-        const p = (o.payload_json || {}) as { lines?: unknown[] };
-        return { id: o.id, fileName: o.file_name, uploadedAt: o.created_at, payouts: Array.isArray(p.lines) ? p.lines.length : 0 };
-      }),
+      // Copies show once; a month already uploaded in Bank & Cards leaves the list (nothing is deleted).
+      older: olderUploadsToShow(
+        (older || []).map((o: Row) => {
+          const p = (o.payload_json || {}) as { lines?: Row[] };
+          return {
+            id: String(o.id),
+            fileName: String(o.file_name || ""),
+            uploadedAt: String(o.created_at || ""),
+            payouts: (Array.isArray(p.lines) ? p.lines : []).map((l) => ({
+              dateYmd: String(l?.dateYmd || "").slice(0, 10),
+              amount: Number(l?.amount) || 0,
+            })),
+          };
+        }),
+        // Old uploads were bank statements (Uber pays into the bank), so only bank statements cover them.
+        (data || [])
+          .filter((u: Row) => bankIds.has(String(u.account_id)))
+          .map((u: Row) => ({ from: String(u.period_from || ""), to: String(u.period_to || "") })),
+      ),
     });
   }));
 
