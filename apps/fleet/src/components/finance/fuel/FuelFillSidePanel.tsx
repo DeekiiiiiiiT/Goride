@@ -1,11 +1,10 @@
 /**
  * One fill-up (Stitch fill_side_panel_driver_paid_cash, fill_side_panel_gas_card_needs_a_look).
- * Replaces the old row that unfolded into a 40-field grid; every field is still here (technical ones under "Record").
+ * Owner trimmed it (10 Dec): no owed-back, fill type, since-last-full-tank, fuel economy, IDs or "More details".
  */
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Copy, Flag } from 'lucide-react';
-import { toast } from 'sonner';
+import { Flag } from 'lucide-react';
 import type { FuelEntry } from '../../../types/fuel';
 import { api } from '../../../services/api';
 import { Dialog, SidePanel } from '../../reports/Overlay';
@@ -13,8 +12,6 @@ import { Chip, Plate, cx, jmd, r } from '../../reports/reportsUi';
 import { Lines, Section, dayLabel, initialsOf, type VehicleOption } from '../ledgerUi';
 import {
   checkChip,
-  economyOf,
-  enteredBy,
   fillWhen,
   km,
   litres,
@@ -27,34 +24,6 @@ import {
   receiptPhoto,
   tankLabel,
 } from './fuelTabModel';
-
-function CopyRow({ label, value }: { label: string; value?: string | null }) {
-  if (!value) return null;
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(String(value));
-      toast.success(`${label} copied`);
-    } catch {
-      toast.error('Could not copy');
-    }
-  }
-  return (
-    <p className={cx(r.small, r.muted, 'flex flex-wrap items-center gap-2')}>
-      {label}{' '}
-      <span className="font-mono text-[13px] text-[#131b2e] dark:text-slate-200" title={String(value)}>
-        {String(value).slice(0, 8)}
-      </span>
-      <button
-        type="button"
-        className="inline-flex items-center gap-1 rounded-lg border border-[#c7c4d8] bg-white px-2.5 min-h-[44px] sm:min-h-[28px] text-[13px] font-medium text-[#131b2e] hover:bg-[#f2f3ff] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200"
-        onClick={() => void copy()}
-        aria-label={`Copy ${label}`}
-      >
-        <Copy className="w-3.5 h-3.5" aria-hidden="true" /> Copy
-      </button>
-    </p>
-  );
-}
 
 const money2 = (n: unknown) => jmd(Math.abs(Number(n) || 0), true);
 
@@ -70,17 +39,14 @@ export function FuelFillSidePanel({
   onClose: () => void;
 }) {
   const [photo, setPhoto] = useState<null | 'odometer' | 'pump'>(null);
-  const [more, setMore] = useState(false);
   const w = fillWhen(entry);
   const paid = paidBy(entry);
   const tank = tankLabel(entry);
   const check = checkChip(entry);
   const look = needsLook(entry);
   const reason = lookReason(entry);
-  const meta = (entry.metadata || {}) as Record<string, unknown>;
   const day = String(entry.date || '').slice(0, 10);
   const plate = car?.plate || (entry as { vehiclePlate?: string }).vehiclePlate;
-  const first = driverName.split(' ')[0] || 'the driver';
 
   const weekQuery = useQuery({
     queryKey: ['ledger', 'pay-week', entry.driverId, day],
@@ -91,31 +57,8 @@ export function FuelFillSidePanel({
   });
   const wk = weekQuery.data;
 
-  const econ = economyOf(entry);
-  const econBad = econ.actual != null && econ.usual != null && Math.abs(econ.actual - econ.usual) / econ.usual > 0.3;
-  const sinceFull = Number(meta.distanceSinceAnchor);
   const odoPhoto = odometerPhoto(entry);
   const pumpPhoto = receiptPhoto(entry);
-
-  const recordRows = [
-    { label: 'Pay week anchor', value: entry.anchorPeriodId },
-    { label: 'Litres counted for economy', value: entry.volumeContributed != null ? litres(entry.volumeContributed) : null },
-    { label: 'Carried over', value: entry.isCarryover != null ? (entry.isCarryover ? `Yes${entry.carryoverVolume != null ? ` · ${litres(entry.carryoverVolume)}` : ''}` : 'No') : null },
-    { label: 'Card statement match', value: entry.reconciliationStatus },
-    { label: 'Expected full-tank day', value: meta.expectedAnchorDate ? String(meta.expectedAnchorDate) : null },
-    { label: 'Being watched since', value: meta.observationStartedAt ? String(meta.observationStartedAt) : null },
-    { label: 'Why it was changed', value: meta.editReason ? String(meta.editReason) : null },
-    { label: 'Last changed', value: meta.lastEditedAt ? String(meta.lastEditedAt) : null },
-    { label: 'Station check note', value: entry.deviationReason },
-    { label: 'Location check', value: entry.locationStatus },
-    {
-      label: 'Phone location',
-      value:
-        entry.locationMetadata?.lat != null && entry.locationMetadata?.lng != null
-          ? `${Number(entry.locationMetadata.lat).toFixed(5)}, ${Number(entry.locationMetadata.lng).toFixed(5)}`
-          : null,
-    },
-  ].filter((x) => x.value != null && x.value !== '');
 
   return (
     <SidePanel
@@ -180,9 +123,6 @@ export function FuelFillSidePanel({
               { label: 'Litres', value: litres(entry.liters) },
               { label: 'Price per litre', value: pricePerL(entry, true) },
               { label: 'Paid by', value: paid?.label || '—' },
-              entry.paymentSource === 'RideShare_Cash' || entry.paymentSource === 'Personal'
-                ? { label: `Owed back to ${first}`, value: money2(entry.amount), className: r.blue }
-                : null,
               entry.paymentSource === 'Gas_Card' && entry.transactionId
                 ? {
                     label: 'Card charge',
@@ -194,7 +134,6 @@ export function FuelFillSidePanel({
                     ),
                   }
                 : null,
-              { label: 'Fill type', value: entry.type === 'Card_Transaction' ? 'Card charge' : entry.type === 'Reimbursement' ? 'Driver paid, pay back' : 'Typed in' },
             ]}
           />
         </Section>
@@ -203,15 +142,6 @@ export function FuelFillSidePanel({
           <Lines
             rows={[
               { label: 'Odometer', value: km(entry.odometer), className: look ? r.amber : undefined },
-              Number.isFinite(sinceFull) && sinceFull > 0 ? { label: 'Since last full tank', value: km(sinceFull) } : null,
-              econ.actual != null
-                ? {
-                    label: 'Fuel economy',
-                    value: `${econ.actual.toFixed(1)} km / L`,
-                    sub: econ.usual != null ? `Usual for this car: ${econ.usual.toFixed(1)} km / L` : undefined,
-                    className: econBad ? r.amber : undefined,
-                  }
-                : null,
             ]}
           />
         </Section>
@@ -249,23 +179,6 @@ export function FuelFillSidePanel({
           />
         </Section>
 
-        <section className="space-y-2">
-          <p className={cx(r.small, r.muted)}>
-            {enteredBy(entry)}
-            {meta.isEdited ? ' · changed since' : ''}
-          </p>
-          <CopyRow label="Fill ID" value={entry.id} />
-          <CopyRow label="Card charge ID" value={entry.transactionId} />
-          <CopyRow label="Matched station ID" value={entry.matchedStationId || (meta.matchedStationId as string | undefined)} />
-          {recordRows.length ? (
-            <>
-              <button type="button" className={cx(r.btn, 'mt-2')} onClick={() => setMore((m) => !m)} aria-expanded={more}>
-                {more ? 'Hide more details' : 'More details'}
-              </button>
-              {more ? <Lines rows={recordRows.map((x) => ({ label: x.label, value: String(x.value) }))} /> : null}
-            </>
-          ) : null}
-        </section>
       </div>
 
       {photo && (photo === 'pump' ? pumpPhoto : odoPhoto) ? (
