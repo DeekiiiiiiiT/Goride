@@ -15,7 +15,9 @@ import { FleetMaintenanceHub } from './components/vehicles/FleetMaintenanceHub';
 import { InventoryPageGate } from './components/inventory/InventoryPageGate';
 import { ReportsPage } from './components/reports/ReportsPage';
 import { UserManagementPage } from './components/users/UserManagementPage';
-import { StaffInviteBanner } from './components/users/StaffInviteBanner';
+import { StaffInvitePage } from './components/auth/fleet-auth/StaffInvitePage';
+import { FleetSigningIn } from './components/auth/fleet-auth/FleetSigningIn';
+import { FleetPasswordRecoveryPage } from './components/auth/fleet-auth/FleetPasswordRecoveryPage';
 import { EarningsPolicyConfiguration } from './components/earnings-policy';
 import { EarningsPage } from './components/earnings/EarningsPage';
 import { WalletPage } from './components/wallet/WalletPage';
@@ -112,7 +114,7 @@ import { WrongProductLineGate } from './components/auth/WrongProductLineGate';
 import { FleetProductAdminPortal } from './admin/FleetProductAdminPortal';
 import { AdminConfirmProvider } from './admin/contexts/AdminConfirmContext';
 import { PRODUCT_LINE, IS_ENTERPRISE_PRODUCT } from './config/productLine';
-import { AuthRecoveryGate } from '@roam/auth-client';
+import { AuthRecoveryGate, isPasswordRecoveryUrl } from '@roam/auth-client';
 // Soft path rules shared with apps/fleet/middleware.js (Vercel Edge cookie gate).
 import { requiresSessionGate } from './middleware/sessionGate';
 import { PwaProvider } from './components/pwa/PwaProvider';
@@ -661,7 +663,7 @@ function AppContent() {
   // ---------------------------------------------------------------------------
 
   if (loading) {
-      return <div className="flex items-center justify-center h-screen bg-slate-50 text-slate-500">Loading application...</div>;
+      return <FleetSigningIn />;
   }
 
   if (user && isPassengerOnlyMetadataRole(user.user_metadata?.role as string | undefined)) {
@@ -698,14 +700,14 @@ function AppContent() {
     if ((teamAccess?.portal || isFleetPortalUser(user)) && !needsProvision) {
       window.location.replace('/');
       return (
-        <div className="flex h-screen items-center justify-center text-slate-500">Loading dashboard…</div>
+        <FleetSigningIn />
       );
     }
   }
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center text-slate-500">Loading…</div>
+      <FleetSigningIn />
     );
   }
 
@@ -715,14 +717,12 @@ function AppContent() {
 
   if (teamAccess?.pendingInvite && !teamAccess.portal) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-        <div className="w-full max-w-lg">
-          <StaffInviteBanner
-            invite={teamAccess.pendingInvite}
-            onAccepted={() => void refreshSession()}
-          />
-        </div>
-      </div>
+      <StaffInvitePage
+        invite={teamAccess.pendingInvite}
+        user={user}
+        onAccepted={() => void refreshSession()}
+        onSignOut={signOut}
+      />
     );
   }
 
@@ -758,6 +758,7 @@ function AppContent() {
     return (
       <WrongProductLineGate
         expectedProductLine={ownerProductLine}
+        email={user.email}
         onSignOut={signOut}
       />
     );
@@ -1166,6 +1167,20 @@ function AppContent() {
 export default function App() {
   const isAdmin =
     typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+
+  // Fleet owners and staff get the Roam Fleet look for "Choose a new password";
+  // Fleet Admin (/admin) keeps the shared page.
+  if (!isAdmin && typeof window !== 'undefined' && isPasswordRecoveryUrl()) {
+    return (
+      <PwaProvider>
+        <TestCopyBar />
+        <FleetPasswordRecoveryPage
+          signInHref="/"
+          productName={IS_ENTERPRISE_PRODUCT ? 'Roam Enterprise' : 'Roam Fleet'}
+        />
+      </PwaProvider>
+    );
+  }
 
   return (
     <PwaProvider>

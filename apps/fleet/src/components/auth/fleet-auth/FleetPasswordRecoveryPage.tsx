@@ -1,0 +1,203 @@
+// Stitch: Roam Fleet sign-in flow — screens 6 (Choose a new password) and 7 (Reset link expired)
+import React, { useEffect, useState } from 'react';
+import { Link2Off, Lock } from 'lucide-react';
+import {
+  consumeRecoverySignInHref,
+  isPasswordRecoveryUrl,
+  supabaseRecovery,
+} from '@roam/auth-client';
+import { supabase } from '../../../utils/supabase/client';
+import { FleetSigningIn } from './FleetSigningIn';
+import {
+  AuthHeading,
+  AuthSplitShell,
+  ErrorBox,
+  FieldLabel,
+  PasswordInput,
+  PrimaryButton,
+  RuleRow,
+  SecondaryButton,
+  StatusIcon,
+} from './AuthKit';
+
+type Phase = 'loading' | 'form' | 'invalid';
+
+const MIN_LENGTH = 8;
+
+function redirectHasError(): boolean {
+  const query = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  return Boolean(
+    query.get('error_description') ||
+      hash.get('error_description') ||
+      (query.get('error_code') ?? hash.get('error_code')) ||
+      query.get('error') === 'access_denied' ||
+      hash.get('error') === 'access_denied',
+  );
+}
+
+export function FleetPasswordRecoveryPage({
+  signInHref = '/',
+  productName = 'Roam Fleet',
+}: {
+  signInHref?: string;
+  productName?: string;
+}) {
+  const [doneHref] = useState(() => consumeRecoverySignInHref(signInHref));
+  const [phase, setPhase] = useState<Phase>('loading');
+  const [accountEmail, setAccountEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (redirectHasError() || !isPasswordRecoveryUrl()) {
+      setPhase('invalid');
+      return;
+    }
+    let cancelled = false;
+    const { data: listener } = supabaseRecovery.auth.onAuthStateChange((event, session) => {
+      if (cancelled || !session) return;
+      if (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN') {
+        setAccountEmail(session.user.email ?? '');
+        setPhase('form');
+      }
+    });
+    void (async () => {
+      const { data: { session }, error: sessionError } = await supabaseRecovery.auth.getSession();
+      if (cancelled) return;
+      if (sessionError) {
+        setPhase('invalid');
+        return;
+      }
+      if (session) {
+        setAccountEmail(session.user.email ?? '');
+        setPhase('form');
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 800));
+      const { data: { session: retry } } = await supabaseRecovery.auth.getSession();
+      if (cancelled) return;
+      if (retry) {
+        setAccountEmail(retry.user.email ?? '');
+        setPhase('form');
+      } else {
+        setPhase('invalid');
+      }
+    })();
+    return () => {
+      cancelled = true;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  const longEnough = password.length >= MIN_LENGTH;
+  const notEmail =
+    password.length > 0 && (!accountEmail || password.trim().toLowerCase() !== accountEmail.trim().toLowerCase());
+  const matches = confirm.length > 0 && confirm === password;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!longEnough) {
+      setError(`Password must be at least ${MIN_LENGTH} characters.`);
+      return;
+    }
+    if (!notEmail) {
+      setError("Your password can't be the same as your email.");
+      return;
+    }
+    if (!matches) {
+      setError('Passwords do not match.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const { error: updateError } = await supabaseRecovery.auth.updateUser({ password });
+      if (updateError) throw updateError;
+      // "Save and sign in": hand the recovery session to the app, then forget it here.
+      const { data: { session } } = await supabaseRecovery.auth.getSession();
+      if (session) {
+        await supabase.auth.setSession({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token,
+        });
+        await supabaseRecovery.auth.signOut({ scope: 'local' });
+      }
+      window.location.replace(doneHref);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Could not save your new password.');
+      setSubmitting(false);
+    }
+  };
+
+  if (phase === 'loading') return <FleetSigningIn label="Checking your link…" />;
+
+  if (phase === 'invalid') {
+    return (
+      <AuthSplitShell productName={productName}>
+        <StatusIcon tone="amber">
+          <Link2Off className="h-6 w-6" aria-hidden />
+        </StatusIcon>
+        <AuthHeading
+          title="This link has expired"
+          subtitle="Reset links work for 1 hour and only once. Ask for a new one below."
+        />
+        <div className="space-y-3">
+          <PrimaryButton type="button" onClick={() => window.location.replace(`${doneHref}?forgot=1`)}>
+            Send a new link
+          </PrimaryButton>
+          <SecondaryButton type="button" onClick={() => window.location.replace(doneHref)}>
+            Back to sign in
+          </SecondaryButton>
+        </div>
+      </AuthSplitShell>
+    );
+  }
+
+  return (
+    <AuthSplitShell productName={productName}>
+      <StatusIcon tone="indigo">
+        <Lock className="h-6 w-6" aria-hidden />
+      </StatusIcon>
+      <AuthHeading
+        title="Choose a new password"
+        subtitle={accountEmail ? `For ${accountEmail}` : undefined}
+      />
+      {error ? <ErrorBox title={error} /> : null}
+      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
+        <div>
+          <FieldLabel htmlFor="new-password">New password</FieldLabel>
+          <PasswordInput
+            id="new-password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            autoFocus
+          />
+          <ul className="mt-3 space-y-1.5">
+            <RuleRow ok={longEnough}>At least {MIN_LENGTH} characters</RuleRow>
+            <RuleRow ok={notEmail}>Not the same as your email</RuleRow>
+          </ul>
+        </div>
+        <div>
+          <FieldLabel htmlFor="confirm-password">Confirm new password</FieldLabel>
+          <PasswordInput
+            id="confirm-password"
+            autoComplete="new-password"
+            value={confirm}
+            matched={matches}
+            invalid={confirm.length > 0 && confirm.length >= password.length && !matches}
+            onChange={(e) => setConfirm(e.target.value)}
+            required
+          />
+        </div>
+        <PrimaryButton type="submit" loading={submitting}>
+          Save and sign in
+        </PrimaryButton>
+      </form>
+    </AuthSplitShell>
+  );
+}

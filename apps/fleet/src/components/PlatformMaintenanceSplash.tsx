@@ -1,6 +1,8 @@
+// Stitch: Roam Fleet sign-in flow — screen 21 (Under maintenance)
 import React, { useState, useEffect, useCallback } from 'react';
-import { Wrench, RefreshCw, ShieldCheck } from 'lucide-react';
+import { RefreshCw, Sparkles, Wrench } from 'lucide-react';
 import { API_ENDPOINTS } from '../services/apiConfig';
+import { PillButton, RoamFleetLogo, SecondaryButton, SUPPORT_EMAIL } from './auth/fleet-auth/AuthKit';
 
 interface PlatformMaintenanceSplashProps {
   message?: string;
@@ -15,7 +17,6 @@ export function PlatformMaintenanceSplash({
   onStatusChange,
 }: PlatformMaintenanceSplashProps) {
   const [checking, setChecking] = useState(false);
-  const [countdown, setCountdown] = useState(30);
 
   const checkStatus = useCallback(async () => {
     setChecking(true);
@@ -27,70 +28,59 @@ export function PlatformMaintenanceSplash({
         window.location.reload();
       }
     } catch {
-      // ignore
+      // ignore — try again on the next check
     } finally {
       setChecking(false);
-      setCountdown(30);
     }
   }, [onStatusChange]);
 
+  // Keep checking quietly every 30 seconds so the page opens by itself when the upgrade ends.
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCountdown(prev => {
-        if (prev <= 1) {
-          checkStatus();
-          return 30;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    const timer = setInterval(() => void checkStatus(), 30_000);
     return () => clearInterval(timer);
   }, [checkStatus]);
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center px-4">
-      <div className="relative mb-8">
-        <div className="w-24 h-24 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
-          <Wrench className="w-12 h-12 text-amber-400 animate-pulse" />
+    <main className="flex min-h-[100dvh] items-center justify-center bg-[#f8f8fe] px-4 py-10 safe-t safe-x safe-b dark:bg-[#0b0b14]">
+      <div className="w-full max-w-[560px] rounded-[20px] border border-[#e2e8f0]/80 bg-[#ffffff] px-8 py-10 text-center shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] sm:px-12 dark:border-[#2a2a35] dark:bg-[#16161f]">
+        <div className="mb-8 flex justify-center">
+          <RoamFleetLogo name={platformName} />
         </div>
-        <div className="absolute -top-1 -right-1 w-4 h-4 bg-amber-500 rounded-full animate-ping" />
-      </div>
-
-      <h1 className="text-3xl font-bold text-white mb-2 text-center">Under Maintenance</h1>
-      <p className="text-slate-400 text-sm mb-6 text-center max-w-md">
-        {message || "We're performing scheduled maintenance. Back soon!"}
-      </p>
-
-      <div className="bg-slate-900 border border-slate-800 rounded-xl px-6 py-4 max-w-sm w-full mb-6">
-        <div className="flex items-center gap-3 mb-3">
-          <div className="w-2 h-2 bg-amber-500 rounded-full animate-pulse" />
-          <span className="text-sm font-medium text-slate-300">Maintenance in progress</span>
+        <div className="relative mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-[#e0e7ff] dark:bg-[#1e1b4b]">
+          <Wrench className="h-8 w-8 text-[#4338ca] dark:text-[#a5b4fc]" aria-hidden />
+          <span className="absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-[#ffffff] shadow-sm dark:bg-[#16161f]">
+            <Sparkles className="h-4 w-4 text-[#4f46e5] dark:text-[#a5b4fc]" aria-hidden />
+          </span>
         </div>
-        <p className="text-xs text-slate-500">
-          The {platformName} platform is temporarily offline for scheduled maintenance. 
-          Your data is safe and the system will be available again shortly.
+        <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-[#0f172a] dark:text-[#f8fafc]">
+          We're making {platformName} better
+        </h1>
+        <p className="mx-auto mt-3 max-w-[400px] text-[15px] leading-relaxed text-[#475569] dark:text-[#a1a1aa]">
+          {message || `${platformName} is down for a short upgrade. Your data is safe.`}
         </p>
+        <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#e0e7ff] px-4 py-1.5 text-sm font-medium text-[#3730a3] dark:bg-[#1e1b4b] dark:text-[#c7d2fe]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#4f46e5]" aria-hidden />
+          Back soon — this page opens by itself
+        </span>
+        <div className="mx-auto mt-8 max-w-[220px]">
+          <SecondaryButton type="button" loading={checking} onClick={() => void checkStatus()}>
+            {!checking ? <RefreshCw className="h-4 w-4" aria-hidden /> : null}
+            {checking ? 'Checking…' : 'Check again'}
+          </SecondaryButton>
+        </div>
+        <div className="mt-8 border-t border-[#e2e8f0] pt-6 text-[13px] text-[#475569] dark:border-[#2a2a35] dark:text-[#a1a1aa]">
+          <p>
+            Questions? Email{' '}
+            <a className="font-medium text-[#4f46e5] dark:text-[#a5b4fc]" href={`mailto:${SUPPORT_EMAIL}`}>
+              {SUPPORT_EMAIL}
+            </a>
+          </p>
+          <div className="mt-4">
+            <PillButton onClick={() => { window.location.href = '/admin'; }}>Roam staff sign-in</PillButton>
+          </div>
+        </div>
       </div>
-
-      <button
-        onClick={checkStatus}
-        disabled={checking}
-        className="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
-      >
-        <RefreshCw className={`w-4 h-4 ${checking ? 'animate-spin' : ''}`} />
-        {checking ? 'Checking...' : `Retry (auto in ${countdown}s)`}
-      </button>
-
-      <div className="mt-10 flex items-center gap-2 text-xs text-slate-600">
-        <ShieldCheck className="w-3.5 h-3.5" />
-        <a
-          href="/admin"
-          className="text-slate-500 hover:text-slate-300 transition-colors underline underline-offset-2"
-        >
-          Admin? Log in here →
-        </a>
-      </div>
-    </div>
+    </main>
   );
 }
 

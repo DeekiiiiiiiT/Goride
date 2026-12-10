@@ -1,13 +1,26 @@
+// Stitch: Roam Fleet sign-in flow — screen 10 (Sign up with email)
 import React, { useState } from 'react';
-import { Loader2, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import { API_ENDPOINTS } from '../../../services/apiConfig';
 import { withProductLineHeaders } from '../../../config/productLine';
 import { supabaseAnonFunctionHeaders } from '@roam/api-client';
 import { supabase } from '../../../utils/supabase/client';
+import {
+  AuthHeading,
+  BackButton,
+  ErrorBox,
+  FieldLabel,
+  PasswordInput,
+  PrimaryButton,
+  RuleRow,
+  SwitchLine,
+  TextField,
+} from '../fleet-auth/AuthKit';
 
 interface FleetEmailSignupFormProps {
   onBack: () => void;
   onSuccess: () => void;
+  onSignIn: () => void;
+  allowedDomains?: string[];
   passwordPolicy: {
     minLength: number;
     requireUppercase: boolean;
@@ -16,15 +29,24 @@ interface FleetEmailSignupFormProps {
   } | null;
 }
 
-export function FleetEmailSignupForm({ onBack, onSuccess, passwordPolicy }: FleetEmailSignupFormProps) {
+export function FleetEmailSignupForm({
+  onBack,
+  onSuccess,
+  onSignIn,
+  allowedDomains = [],
+  passwordPolicy,
+}: FleetEmailSignupFormProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const minLen = passwordPolicy?.minLength ?? 8;
+  const longEnough = password.length >= minLen;
+  const matches = confirm.length > 0 && confirm === password;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,13 +55,12 @@ export function FleetEmailSignupForm({ onBack, onSuccess, passwordPolicy }: Flee
       setError('Please accept the Terms and Privacy Policy.');
       return;
     }
-    if (password !== confirm) {
-      setError('Passwords do not match.');
+    if (!longEnough) {
+      setError(`Password must be at least ${minLen} characters.`);
       return;
     }
-    const minLen = passwordPolicy?.minLength ?? 6;
-    if (password.length < minLen) {
-      setError(`Password must be at least ${minLen} characters.`);
+    if (password !== confirm) {
+      setError('Passwords do not match.');
       return;
     }
     setLoading(true);
@@ -78,75 +99,75 @@ export function FleetEmailSignupForm({ onBack, onSuccess, passwordPolicy }: Flee
   };
 
   return (
-    <form onSubmit={e => void handleSubmit(e)} className="space-y-4">
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
-          {error}
-        </div>
-      )}
-      <div>
-        <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Full name</label>
-        <input
-          value={name}
-          onChange={e => setName(e.target.value)}
-          required
-          className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm dark:border-slate-600 dark:bg-slate-900/70 dark:text-white"
+    <>
+      <BackButton onClick={onBack} />
+      <AuthHeading title="Sign up with email" subtitle="You'll use this to sign in to Roam Fleet." />
+      {error ? <ErrorBox title={error} /> : null}
+      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <TextField
+          id="signup-name"
+          label="Full name"
+          autoComplete="name"
           placeholder="Your name"
-        />
-      </div>
-      <div>
-        <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Email</label>
-        <div className="relative">
-          <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="email"
-            value={email}
-            onChange={e => setEmail(e.target.value)}
-            required
-            className="w-full rounded-lg border border-slate-300 py-2.5 pl-10 pr-3 text-sm dark:border-slate-600 dark:bg-slate-900/70 dark:text-white"
-          />
-        </div>
-      </div>
-      <div>
-        <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Password</label>
-        <div className="relative">
-          <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type={showPassword ? 'text' : 'password'}
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            required
-            className="w-full rounded-lg border border-slate-300 py-2.5 pl-10 pr-10 text-sm dark:border-slate-600 dark:bg-slate-900/70 dark:text-white"
-          />
-          <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2" onClick={() => setShowPassword(!showPassword)}>
-            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </button>
-        </div>
-      </div>
-      <div>
-        <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Confirm password</label>
-        <input
-          type="password"
-          value={confirm}
-          onChange={e => setConfirm(e.target.value)}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
           required
-          className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm dark:border-slate-600 dark:bg-slate-900/70 dark:text-white"
         />
-      </div>
-      <label className="flex items-start gap-2 text-sm text-slate-600">
-        <input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} className="mt-1" />
-        <span>I accept the Terms and Privacy Policy.</span>
-      </label>
-      <button
-        type="submit"
-        disabled={loading}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-      >
-        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Create fleet account'}
-      </button>
-      <button type="button" className="w-full text-sm text-slate-500" onClick={onBack}>
-        Back
-      </button>
-    </form>
+        <div>
+          <TextField
+            id="signup-email"
+            label="Email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@company.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+          {allowedDomains.length > 0 ? (
+            <p className="mt-2 text-[13px] text-[#b45309] dark:text-[#fbbf24]">
+              Only these emails can sign up: {allowedDomains.map((d) => '@' + d).join(', ')}
+            </p>
+          ) : null}
+        </div>
+        <div>
+          <FieldLabel htmlFor="signup-password">Password</FieldLabel>
+          <PasswordInput
+            id="signup-password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          <ul className="mt-2.5">
+            <RuleRow ok={longEnough}>At least {minLen} characters</RuleRow>
+          </ul>
+        </div>
+        <div>
+          <FieldLabel htmlFor="signup-confirm">Confirm password</FieldLabel>
+          <PasswordInput
+            id="signup-confirm"
+            autoComplete="new-password"
+            value={confirm}
+            matched={matches}
+            onChange={(e) => setConfirm(e.target.value)}
+            required
+          />
+        </div>
+        <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-sm text-[#334155] dark:text-[#e2e8f0]">
+          <input
+            type="checkbox"
+            checked={termsAccepted}
+            onChange={(e) => setTermsAccepted(e.target.checked)}
+            className="h-5 w-5 rounded-md border-[#cbd5e1] accent-[#4f46e5]"
+          />
+          <span>I accept the Terms and Privacy Policy.</span>
+        </label>
+        <PrimaryButton type="submit" loading={loading}>
+          Create account
+        </PrimaryButton>
+      </form>
+      <SwitchLine prompt="Already have a fleet?" action="Sign in" onClick={onSignIn} />
+    </>
   );
 }
