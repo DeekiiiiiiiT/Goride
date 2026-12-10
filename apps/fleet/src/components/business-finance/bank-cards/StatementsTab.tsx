@@ -87,13 +87,22 @@ export function StatementsTab({ accounts, canEdit, onUpload }: { accounts: Money
         <section className={`${bf.card} overflow-hidden`}>
           <div className={`px-4 sm:px-6 py-4 border-b ${bf.divider}`}>
             <h2 className={`${bf.h2} ${bf.text}`}>Older uploads — deposits only</h2>
-            <p className={`${bf.small} ${bf.muted} mt-1`}>Uploaded before Bank &amp; Cards. Only the Uber payouts were kept.</p>
+            <p className={`${bf.small} ${bf.muted} mt-1`}>
+              Uploaded before Bank &amp; Cards: only the Uber payouts were kept. Upload these months again to see every payment. Each
+              one leaves this list once it's uploaded.
+            </p>
           </div>
           <ul className="divide-y divide-[#c7c4d8] dark:divide-[#2a2a35]">
             {older.map((o) => (
               <li key={o.id} className={`px-4 sm:px-6 py-3 flex flex-wrap items-center gap-2 ${bf.body} ${bf.text}`}>
                 <FileText className={`w-4 h-4 ${bf.muted}`} aria-hidden />
-                <span className="font-medium">{o.fileName}</span>
+                <span className="font-medium">{o.firstDay ? monthName(o.firstDay) : o.fileName}</span>
+                {o.firstDay ? (
+                  <>
+                    <span className={bf.muted}>·</span>
+                    <span className={bf.muted}>{o.fileName}</span>
+                  </>
+                ) : null}
                 <span className={bf.muted}>·</span>
                 <span className={bf.muted}>{o.payouts} Uber payout{o.payouts === 1 ? '' : 's'}</span>
                 <span className={bf.muted}>·</span>
@@ -107,6 +116,13 @@ export function StatementsTab({ accounts, canEdit, onUpload }: { accounts: Money
       {viewing?.fileUrl && /^https:\/\//i.test(viewing.fileUrl) ? <FileViewer name={viewing.fileName} url={viewing.fileUrl} onClose={() => setViewing(null)} /> : null}
     </div>
   );
+}
+
+/** "December 2025" from a YYYY-MM-DD day. */
+function monthName(ymd: string): string {
+  const [y, m] = ymd.split('-').map(Number);
+  const names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  return names[m - 1] ? `${names[m - 1]} ${y}` : ymd;
 }
 
 /** In-app viewer: PDFs in a frame, CSV files as a table. Never a browser pop-up. */

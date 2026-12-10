@@ -100,7 +100,15 @@ export type StatementUpload = {
   uploadedAt: string;
 };
 
-export type OlderUpload = { id: string; fileName: string; uploadedAt: string; payouts: number };
+export type OlderUpload = {
+  id: string;
+  fileName: string;
+  uploadedAt: string;
+  payouts: number;
+  /** First and last payout day in the old upload (YYYY-MM-DD). */
+  firstDay?: string | null;
+  lastDay?: string | null;
+};
 
 export type StatementRule = {
   id: string;

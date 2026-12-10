@@ -514,3 +514,4 @@ export { buildBusinessFinanceSummary, bankPlatform } from './businessFinanceSumm
 export type { BusinessFinanceSummary, FinanceTotals } from './businessFinanceSummary.ts';
 export * from './bankStatementLines.ts';
 export * from './bankStatementSort.ts';
+export * from './bankOlderUploads.ts';
