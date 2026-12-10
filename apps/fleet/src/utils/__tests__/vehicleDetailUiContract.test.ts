@@ -7,9 +7,10 @@ const detailPath = path.resolve(__dirname, '../../components/vehicles/VehicleDet
 describe('VehicleDetail UI contract after analytics simplification', () => {
   const src = fs.readFileSync(detailPath, 'utf8');
 
-  it('retains the five operational/performance tabs', () => {
+  it('keeps the five vehicle tabs (Vehicle Expenses moved to Expense Hub)', () => {
     expect(src.includes('TabsTrigger value="performance"')).toBe(true);
-    expect(src.includes('TabsTrigger value="expenses"')).toBe(true);
+    expect(src.includes('TabsTrigger value="where-now"')).toBe(true);
+    expect(src.includes('TabsTrigger value="expenses"')).toBe(false);
     expect(src.includes('TabsTrigger value="odometer"')).toBe(true);
     expect(src.includes('TabsTrigger value="km-tracking"')).toBe(true);
     expect(src.includes('TabsTrigger value="profile"')).toBe(true);
