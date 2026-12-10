@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — States</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-fixed-variant": "#314d3e",
+            "tertiary-fixed-dim": "#afceba",
+            "inverse-on-surface": "#eaf1ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-container-low": "#eff4ff",
+            "secondary": "#006591",
+            "on-tertiary": "#ffffff",
+            "error": "#ba1a1a",
+            "tertiary-fixed": "#caead6",
+            "on-secondary-fixed": "#001e2f",
+            "surface": "#f8f9ff",
+            "surface-variant": "#d3e4fe",
+            "on-primary-fixed-variant": "#005049",
+            "tertiary": "#466252",
+            "on-secondary-container": "#004666",
+            "secondary-fixed": "#c9e6ff",
+            "outline": "#6d7a77",
+            "inverse-primary": "#6bd8cb",
+            "primary": "#00685f",
+            "surface-container": "#e5eeff",
+            "error-container": "#ffdad6",
+            "surface-dim": "#cbdbf5",
+            "on-tertiary-container": "#f6fff6",
+            "outline-variant": "#bcc9c6",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#89f5e7",
+            "surface-bright": "#f8f9ff",
+            "on-background": "#0b1c30",
+            "on-error": "#ffffff",
+            "primary-container": "#008378",
+            "on-surface-variant": "#3d4947",
+            "background": "#f8f9ff",
+            "on-primary-fixed": "#00201d",
+            "inverse-surface": "#213145",
+            "on-primary": "#ffffff",
+            "surface-container-highest": "#d3e4fe",
+            "secondary-container": "#39b8fd",
+            "on-primary-container": "#f4fffc",
+            "tertiary-container": "#5e7b6a",
+            "on-error-container": "#93000a",
+            "primary-fixed-dim": "#6bd8cb",
+            "secondary-fixed-dim": "#89ceff",
+            "on-secondary": "#ffffff",
+            "surface-container-high": "#dce9ff",
+            "on-tertiary-fixed": "#042014",
+            "on-surface": "#0b1c30",
+            "surface-tint": "#006a61"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem",
+            "margin": "2rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-md-semibold": ["Inter"],
+            "headline-lg-mobile": ["Manrope"],
+            "body-sm": ["Inter"],
+            "headline-lg": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "stat-lg": ["Manrope"],
+            "headline-sm": ["Manrope"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "stat-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .harbour-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+    }
+    .harbour-gradient-hover:hover {
+      box-shadow: 0 12px 24px -8px rgba(13, 148, 136, 0.38);
+      filter: brightness(1.03);
+    }
+    .card-elevated {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+      border-radius: 20px;
+    }
+    .sky-mint-wash {
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.72) 0%, rgba(209, 250, 229, 0.35) 55%, rgba(248, 249, 255, 0) 100%);
+    }
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .shimmer-bar {
+      background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.8s infinite linear;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md antialiased min-h-screen relative">
+<!-- Top 320px Sky-to-Mint Atmospheric Wash -->
+<div class="sky-mint-wash absolute top-0 left-0 right-0 h-80 pointer-events-none z-0"></div>
+<div class="relative z-10 flex min-h-screen max-w-[1440px] mx-auto">
+<!-- Floating Left SideNavBar -->
+<aside class="bg-surface-container-lowest dark:bg-inverse-surface floating rounded-xl w-64 m-4 border border-outline-variant dark:border-outline shadow-lg dark:shadow-none flex flex-col justify-between p-space-md shrink-0 self-start sticky top-4">
+<div>
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 py-2 mb-4">
+<div aria-label="Roam Fleet R logo" class="w-10 h-10 rounded-xl harbour-gradient flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shadow-sm">
+            R
+          </div>
+<div class="flex flex-col">
+<span class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface leading-tight">Roam Fleet</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Admin</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Main Navigation" class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span class="text-label-md font-label-md">Overview</span>
+</a>
+<div class="pt-3 pb-1 px-3 text-[11px] font-semibold tracking-wider text-outline uppercase">CUSTOMERS</div>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl harbour-gradient text-on-primary font-label-md text-label-md shadow-sm transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">business</span>
+<span>Companies</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">person_add</span>
+<span class="text-label-md font-label-md">Sign-up requests</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span class="text-label-md font-label-md">People</span>
+</a>
+<div class="pt-3 pb-1 px-3 text-[11px] font-semibold tracking-wider text-outline uppercase">FLEET SETUP</div>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">toll</span>
+<span class="text-label-md font-label-md">Toll platforms</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">gps_fixed</span>
+<span class="text-label-md font-label-md">Trackers</span>
+</a>
+<div class="pt-3 pb-1 px-3 text-[11px] font-semibold tracking-wider text-outline uppercase">SYSTEM</div>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">monitor_heart</span>
+<span class="text-label-md font-label-md">Health</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span class="text-label-md font-label-md">Audit log</span>
+</a>
+<div class="pt-3 pb-1 px-3 text-[11px] font-semibold tracking-wider text-outline uppercase">ROAM STAFF</div>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">admin_panel_settings</span>
+<span class="text-label-md font-label-md">Staff &amp; access</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span class="text-label-md font-label-md">Settings</span>
+</a>
+</nav>
+</div>
+<!-- Sidebar Footer -->
+<div class="pt-6 mt-6 border-t border-outline-variant/50 space-y-2">
+<button class="w-full h-11 rounded-xl bg-surface-container-low text-primary font-label-md text-label-md flex items-center justify-center gap-2 hover:bg-surface-container transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[18px]">directions_car</span>
+<span>Driver admin</span>
+</button>
+<div class="pt-2 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">person</span>
+<span class="text-label-sm font-label-sm">Deeki T (Owner)</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">logout</span>
+<span class="text-label-sm font-label-sm">Sign out</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- TopNavBar -->
+<header class="bg-transparent dark:bg-transparent flex justify-between items-center w-full px-gutter py-space-md">
+<div class="flex items-center gap-4">
+<div class="relative w-80">
+<span class="material-symbols-outlined text-outline absolute left-3.5 top-1/2 -translate-y-1/2 text-[20px]">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all" placeholder="Search companies, trackers, people..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-11 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface flex items-center gap-2 transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="text-label-md font-label-md">Alerts</span>
+</button>
+</div>
+</header>
+<!-- Main Board -->
+<main class="px-gutter pb-12 pt-2 space-y-6">
+<!-- Page Title -->
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">System &amp; List States</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Reference board for loading, empty, error, and tracking server unreachable states.</p>
+</div>
+<!-- 4 Stacked White Cards (Each 220px tall with small slate caption above) -->
+<div class="space-y-6">
+<!-- 1. Loading -->
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mb-2">Loading</div>
+<div class="bg-surface-container-lowest border border-outline-variant/60 card-elevated h-[220px] p-space-lg flex flex-col justify-between">
+<div class="flex items-center gap-4">
+<div class="w-8 h-8 rounded-full shimmer-bar shrink-0"></div>
+<div class="h-4 w-48 rounded-full shimmer-bar"></div>
+<div class="h-4 w-28 rounded-full shimmer-bar ml-auto"></div>
+</div>
+<div class="flex items-center gap-4">
+<div class="w-8 h-8 rounded-full shimmer-bar shrink-0"></div>
+<div class="h-4 w-64 rounded-full shimmer-bar"></div>
+<div class="h-4 w-24 rounded-full shimmer-bar ml-auto"></div>
+</div>
+<div class="flex items-center gap-4">
+<div class="w-8 h-8 rounded-full shimmer-bar shrink-0"></div>
+<div class="h-4 w-40 rounded-full shimmer-bar"></div>
+<div class="h-4 w-32 rounded-full shimmer-bar ml-auto"></div>
+</div>
+<div class="flex items-center gap-4">
+<div class="w-8 h-8 rounded-full shimmer-bar shrink-0"></div>
+<div class="h-4 w-56 rounded-full shimmer-bar"></div>
+<div class="h-4 w-20 rounded-full shimmer-bar ml-auto"></div>
+</div>
+<div class="flex items-center gap-4">
+<div class="w-8 h-8 rounded-full shimmer-bar shrink-0"></div>
+<div class="h-4 w-44 rounded-full shimmer-bar"></div>
+<div class="h-4 w-28 rounded-full shimmer-bar ml-auto"></div>
+</div>
+</div>
+</div>
+<!-- 2. Nothing yet -->
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mb-2">Nothing yet</div>
+<div class="bg-surface-container-lowest border border-outline-variant/60 card-elevated h-[220px] p-space-lg flex flex-col items-center justify-center text-center">
+<!-- Clean illustration of an empty building with a small plant -->
+<svg class="mb-2.5" fill="none" height="48" viewbox="0 0 56 48" width="56" xmlns="http://www.w3.org/2000/svg">
+<rect fill="#EFF4FF" height="32" rx="4" stroke="#94A3B8" stroke-width="1.75" width="28" x="10" y="10"></rect>
+<rect fill="#CBD5E1" height="6" rx="1.5" width="6" x="16" y="16"></rect>
+<rect fill="#CBD5E1" height="6" rx="1.5" width="6" x="26" y="16"></rect>
+<rect fill="#CBD5E1" height="6" rx="1.5" width="6" x="16" y="26"></rect>
+<rect fill="#CBD5E1" height="6" rx="1.5" width="6" x="26" y="26"></rect>
+<path d="M21 42V35C21 34.4477 21.4477 34 22 34H26C26.5523 34 27 34.4477 27 35V42" stroke="#94A3B8" stroke-width="1.75"></path>
+<!-- Small plant -->
+<rect fill="#D1FAE5" height="8" rx="2" stroke="#0D9488" stroke-width="1.5" width="8" x="42" y="34"></rect>
+<path d="M46 34V27" stroke="#0D9488" stroke-linecap="round" stroke-width="1.5"></path>
+<path d="M46 30C46 27.5 43.5 26 42 26C42 28.5 44 30 46 30Z" fill="#0D9488"></path>
+<path d="M46 29C46 26.5 48.5 25 50 25C50 27.5 48 29 46 29Z" fill="#0D9488"></path>
+</svg>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">No companies yet</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 mb-3">When a company signs up it shows here.</p>
+<button class="h-11 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+                Open sign-up requests
+              </button>
+</div>
+</div>
+<!-- 3. Could not load -->
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mb-2">Could not load</div>
+<div class="bg-surface-container-lowest border border-outline-variant/60 card-elevated h-[220px] p-space-lg flex flex-col items-center justify-center text-center">
+<div class="w-11 h-11 rounded-full bg-error-container text-on-error-container flex items-center justify-center mb-2.5">
+<span class="material-symbols-outlined text-[22px]">cloud_off</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Could not load companies</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 mb-3">Check your connection and try again.</p>
+<button class="h-11 px-5 rounded-xl harbour-gradient harbour-gradient-hover text-on-primary font-label-md text-label-md transition-all duration-200 active:scale-95" type="button">
+                Try again
+              </button>
+</div>
+</div>
+<!-- 4. Tracking server can't be reached -->
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mb-2">Tracking server can't be reached</div>
+<div class="bg-surface-container-lowest border border-outline-variant/60 card-elevated h-[220px] overflow-hidden flex flex-col">
+<!-- Soft amber banner -->
+<div class="bg-amber-50 border-b border-amber-200/80 px-6 py-2.5 flex items-center gap-2.5 text-amber-900">
+<span class="material-symbols-outlined text-[18px] text-amber-700">warning</span>
+<span class="font-label-sm text-label-sm">Can't reach the tracking server. Add and Move are off until it answers.</span>
+</div>
+<!-- Two tracker rows -->
+<div class="flex-1 divide-y divide-outline-variant/50 px-6 flex flex-col justify-center">
+<!-- Row 1 -->
+<div class="py-3 flex items-center justify-between gap-4">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-9 h-9 rounded-full bg-surface-container-low text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">gps_fixed</span>
+</div>
+<div class="truncate">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">5404LK</span>
+<span class="font-body-md text-body-md text-on-surface-variant ml-2">Test phone</span>
+</div>
+</div>
+<div class="flex items-center gap-6 shrink-0">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+                      Can't reach
+                    </span>
+<span class="font-body-md text-body-md text-on-surface-variant w-16 text-right tabular-nums">—</span>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-sm text-label-sm opacity-40 cursor-not-allowed" disabled="" type="button">
+                      Move to another car
+                    </button>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="py-3 flex items-center justify-between gap-4">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-9 h-9 rounded-full bg-surface-container-low text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">gps_fixed</span>
+</div>
+<div class="truncate">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">5179KZ</span>
+<span class="font-body-md text-body-md text-on-surface-variant ml-2">5179KZ box</span>
+</div>
+</div>
+<div class="flex items-center gap-6 shrink-0">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+                      Can't reach
+                    </span>
+<span class="font-body-md text-body-md text-on-surface-variant w-16 text-right tabular-nums">—</span>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-sm text-label-sm opacity-40 cursor-not-allowed" disabled="" type="button">
+                      Move to another car
+                    </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</div>
+</body></html>

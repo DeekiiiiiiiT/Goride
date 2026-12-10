@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Suspend Kingston Rides Ltd</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-tint": "#006a61",
+            "primary-container": "#008378",
+            "error": "#ba1a1a",
+            "tertiary-fixed-dim": "#afceba",
+            "on-tertiary-container": "#f6fff6",
+            "surface-bright": "#f8f9ff",
+            "surface-container-high": "#dce9ff",
+            "on-tertiary": "#ffffff",
+            "surface-container": "#e5eeff",
+            "inverse-on-surface": "#eaf1ff",
+            "primary-fixed-dim": "#6bd8cb",
+            "on-background": "#0b1c30",
+            "background": "#f8f9ff",
+            "on-error": "#ffffff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary-container": "#f4fffc",
+            "secondary-fixed-dim": "#89ceff",
+            "outline-variant": "#bcc9c6",
+            "inverse-primary": "#6bd8cb",
+            "surface-container-lowest": "#ffffff",
+            "on-surface": "#0b1c30",
+            "primary-fixed": "#89f5e7",
+            "secondary": "#006591",
+            "on-primary-fixed": "#00201d",
+            "tertiary": "#466252",
+            "inverse-surface": "#213145",
+            "surface": "#f8f9ff",
+            "on-surface-variant": "#3d4947",
+            "secondary-container": "#39b8fd",
+            "error-container": "#ffdad6",
+            "on-error-container": "#93000a",
+            "primary": "#00685f",
+            "on-secondary-fixed": "#001e2f",
+            "on-tertiary-fixed-variant": "#314d3e",
+            "on-primary-fixed-variant": "#005049",
+            "surface-dim": "#cbdbf5",
+            "tertiary-container": "#5e7b6a",
+            "on-tertiary-fixed": "#042014",
+            "outline": "#6d7a77",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container-low": "#eff4ff",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#d3e4fe",
+            "surface-variant": "#d3e4fe",
+            "on-primary": "#ffffff",
+            "tertiary-fixed": "#caead6",
+            "on-secondary-container": "#004666"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "2rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "headline-sm": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "headline-lg-mobile": ["Manrope"],
+            "stat-lg": ["Manrope"],
+            "label-md": ["Inter"],
+            "body-md": ["Inter"],
+            "body-md-semibold": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-md": ["Manrope"]
+          },
+          "fontSize": {
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "stat-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .harbour-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+    }
+    .ambient-wash {
+      background: linear-gradient(180deg, rgba(14, 165, 233, 0.14) 0%, rgba(13, 148, 136, 0.08) 55%, rgba(248, 249, 255, 0) 100%);
+    }
+    .indigo-sky-band {
+      background: linear-gradient(135deg, #3730a3 0%, #0284c7 100%);
+    }
+    .card-shadow {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .modal-shadow {
+      box-shadow: 0 24px 60px -12px rgba(11, 28, 48, 0.24), 0 8px 24px -8px rgba(13, 148, 136, 0.14);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md antialiased overflow-hidden h-screen w-screen flex justify-center">
+<!-- 1440px Desktop Frame -->
+<div class="relative w-full max-w-[1440px] h-screen overflow-hidden bg-surface flex">
+<!-- Background Layer: Blurred & Dimmed Company Page -->
+<div class="flex w-full h-full relative filter blur-[3px] opacity-80 pointer-events-none select-none">
+<!-- Top Atmospheric Wash -->
+<div class="absolute inset-x-0 top-0 h-80 ambient-wash pointer-events-none"></div>
+<!-- Floating Left Sidebar (264px) -->
+<aside class="w-[264px] shrink-0 h-[calc(100vh-2rem)] m-4 rounded-xl bg-surface-container-lowest border border-outline-variant shadow-lg flex flex-col justify-between p-space-md z-10">
+<div class="flex flex-col gap-5">
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 pt-1">
+<div class="w-10 h-10 rounded-xl harbour-gradient flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shadow-sm">
+              R
+            </div>
+<div class="flex flex-col">
+<span class="text-headline-sm font-headline-sm text-on-surface leading-tight">Roam Fleet</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Admin</span>
+</div>
+</div>
+<!-- Navigation Links (10 tabs) -->
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Overview</span>
+</a>
+<!-- Active: Companies in Harbour Gradient -->
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl harbour-gradient text-on-primary text-label-md font-label-md shadow-sm" href="#">
+<span class="material-symbols-outlined text-[20px]">business</span>
+<span>Companies</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">person_add</span>
+<span>Sign-up requests</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span>People</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">toll</span>
+<span>Toll platforms</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">gps_fixed</span>
+<span>Trackers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">monitor_heart</span>
+<span>Health</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span>Audit log</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">admin_panel_settings</span>
+<span>Staff &amp; access</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Sidebar Footer -->
+<div class="flex flex-col gap-2 pt-3 border-t border-outline-variant/50">
+<button class="w-full h-11 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-label-md font-label-md flex items-center justify-center gap-2">
+<span>Driver admin</span>
+</button>
+<div class="flex flex-col gap-1 pt-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">person</span>
+<span>Deeki T (Owner)</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">logout</span>
+<span>Sign out</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col h-full overflow-hidden pr-margin">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center w-full py-space-md px-2">
+<div class="flex items-center gap-6">
+<div class="relative w-80">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface" placeholder="Search companies, people, trackers..." type="text" value=""/>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<span class="text-label-md font-label-md text-on-surface-variant">Roam Fleet Admin</span>
+<button class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+</div>
+</header>
+<!-- Indigo-to-Sky Header Band -->
+<div class="indigo-sky-band rounded-2xl p-6 text-on-primary shadow-md mb-6 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="w-14 h-14 rounded-2xl bg-surface-container-lowest/20 backdrop-blur-sm flex items-center justify-center text-headline-md font-headline-md">
+              KR
+            </div>
+<div>
+<div class="flex items-center gap-3">
+<h1 class="text-headline-md font-headline-md">Kingston Rides Ltd</h1>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest/20 text-label-sm font-label-sm">Active</span>
+</div>
+<p class="text-body-sm font-body-sm opacity-90 mt-0.5">Company ID: CMP-88412 • Kingston upon Thames, UK</p>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<div class="px-4 py-2.5 rounded-xl bg-surface-container-lowest/15 text-label-md font-label-md">Overview</div>
+<div class="px-4 py-2.5 rounded-xl text-label-md font-label-md opacity-80">People (9)</div>
+<div class="px-4 py-2.5 rounded-xl text-label-md font-label-md opacity-80">Vehicles (24)</div>
+</div>
+</div>
+<!-- Background Bento Cards -->
+<div class="grid grid-cols-12 gap-gutter flex-1 overflow-hidden">
+<div class="col-span-4 bg-surface-container-lowest rounded-[20px] border border-outline-variant/70 p-6 card-shadow h-48">
+<div class="text-label-sm font-label-sm text-on-surface-variant">Active Drivers</div>
+<div class="text-stat-lg font-stat-lg text-on-surface mt-2 tabular-nums">9</div>
+<div class="text-body-sm font-body-sm text-primary mt-4">All 9 accounts verified</div>
+</div>
+<div class="col-span-4 bg-surface-container-lowest rounded-[20px] border border-outline-variant/70 p-6 card-shadow h-48">
+<div class="text-label-sm font-label-sm text-on-surface-variant">Monthly Toll Volume</div>
+<div class="text-stat-lg font-stat-lg text-on-surface mt-2 tabular-nums">£4,280.50</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant mt-4">Across 3 toll platforms</div>
+</div>
+<div class="col-span-4 bg-surface-container-lowest rounded-[20px] border border-outline-variant/70 p-6 card-shadow h-48">
+<div class="text-label-sm font-label-sm text-on-surface-variant">GPS Trackers</div>
+<div class="text-stat-lg font-stat-lg text-on-surface mt-2 tabular-nums">24 / 24</div>
+<div class="text-body-sm font-body-sm text-primary mt-4">100% online</div>
+</div>
+<div class="col-span-8 bg-surface-container-lowest rounded-[20px] border border-outline-variant/70 p-6 card-shadow h-64">
+<div class="text-headline-sm font-headline-sm text-on-surface">Recent Activity</div>
+<div class="mt-4 space-y-3">
+<div class="h-10 rounded-lg bg-surface-container-low"></div>
+<div class="h-10 rounded-lg bg-surface-container-low"></div>
+<div class="h-10 rounded-lg bg-surface-container-low"></div>
+</div>
+</div>
+<div class="col-span-4 bg-surface-container-lowest rounded-[20px] border border-outline-variant/70 p-6 card-shadow h-64">
+<div class="text-headline-sm font-headline-sm text-on-surface">Account Actions</div>
+<div class="mt-4 space-y-3">
+<div class="h-12 rounded-xl bg-error-container/40"></div>
+<div class="h-12 rounded-xl bg-surface-container-low"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Soft Slate Scrim -->
+<div class="absolute inset-0 bg-on-surface/35 backdrop-blur-[2px] z-20 flex items-center justify-center p-6">
+<!-- Foreground Modal Card: 580px wide, 24px rounded corners, crisp shadow -->
+<div aria-labelledby="modal-title" aria-modal="true" class="w-full max-w-[580px] bg-surface-container-lowest rounded-[24px] p-7 modal-shadow border border-outline-variant/60 flex flex-col gap-5" role="dialog">
+<!-- Top Row: 48px rose-tinted icon circle + Title + Close × button -->
+<div class="flex items-start justify-between gap-4">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-error-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-error text-[24px]">pause</span>
+</div>
+<h2 class="text-headline-md font-headline-md text-on-surface" id="modal-title">Suspend Kingston Rides Ltd?</h2>
+</div>
+<button class="px-3 py-1.5 rounded-lg text-label-sm font-label-sm text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors flex items-center gap-1 shrink-0" type="button">
+<span>Close</span>
+<span aria-hidden="true" class="text-[16px] leading-none">×</span>
+</button>
+</div>
+<!-- Body Text in Slate -->
+<p class="text-body-md font-body-md text-on-surface-variant leading-relaxed">
+          All 9 people in this company are signed out and cannot sign in to Roam Fleet until you reactivate it. Nothing is deleted.
+        </p>
+<!-- Form Field: 14px label + 3-line rounded textarea -->
+<div class="flex flex-col gap-2">
+<label class="text-[14px] leading-[20px] font-semibold text-on-surface" for="suspend-reason">
+            Reason (required)
+          </label>
+<textarea class="w-full rounded-[14px] bg-surface-container-lowest border border-outline-variant px-4 py-3 text-body-md font-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary-container focus:border-secondary-container resize-none transition-shadow" id="suspend-reason" placeholder="Why is this company being suspended?" rows="3"></textarea>
+</div>
+<!-- Bottom Right Action Buttons (48px tall, 14px rounded) -->
+<div class="flex items-center justify-end gap-3 pt-2">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface text-label-md font-label-md hover:bg-surface-container-low transition-colors" type="button">
+            Cancel
+          </button>
+<button class="h-12 px-5 rounded-[14px] bg-error/35 text-on-error/80 text-label-md font-label-md cursor-not-allowed transition-all" disabled="" id="suspend-submit-btn" type="button">
+            Suspend company
+          </button>
+</div>
+</div>
+</div>
+</div>
+<script>
+    const reasonInput = document.getElementById('suspend-reason');
+    const submitBtn = document.getElementById('suspend-submit-btn');
+
+    reasonInput.addEventListener('input', () => {
+      const hasText = reasonInput.value.trim().length > 0;
+      submitBtn.disabled = !hasText;
+      if (hasText) {
+        submitBtn.classList.remove('bg-error/35', 'text-on-error/80', 'cursor-not-allowed');
+        submitBtn.classList.add('bg-error', 'text-on-error', 'hover:bg-on-error-container', 'cursor-pointer', 'shadow-sm');
+      } else {
+        submitBtn.classList.add('bg-error/35', 'text-on-error/80', 'cursor-not-allowed');
+        submitBtn.classList.remove('bg-error', 'text-on-error', 'hover:bg-on-error-container', 'cursor-pointer', 'shadow-sm');
+      }
+    });
+  </script>
+</body></html>

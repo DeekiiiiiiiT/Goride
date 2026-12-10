@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+/**
+ * Roam Fleet Admin → Toll platforms (Stitch docs/stitch/fleet-admin-revamp/toll_platforms).
+ * One list for every fleet; saving updates every fleet. Platform list comes from the server.
+ */
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Button } from '../components/ui/button';
-import { Switch } from '../components/ui/switch';
 import { fetchTollPlatforms, saveTollPlatforms, type TollPlatformRule } from './fleetAdminService';
+import { Button, Chip, companyGradient, cx, ErrorState, Icon, inputCls, LoadingRows, PageHeader, whenLabel, EmptyState } from './revamp/ui';
 
 /** Same wording as the old Fleet Policy table, so staff see what fleets used to see. */
 export const TOLL_PAYBACK_MODES: Array<{ value: string; label: string }> = [
@@ -14,8 +16,8 @@ export const TOLL_PAYBACK_MODES: Array<{ value: string; label: string }> = [
   { value: 'none', label: 'Not paid back' },
 ];
 
-const NAMES: Record<string, string> = { uber: 'Uber', indrive: 'InDrive', roam: 'Roam' };
-const platformName = (p: string) => NAMES[p] ?? p.charAt(0).toUpperCase() + p.slice(1);
+const NAMES: Record<string, string> = { uber: 'Uber', indrive: 'InDrive', roam: 'Roam', bolt: 'Bolt', cash: 'Cash rides' };
+const platformName = (p: string) => NAMES[p] ?? p.charAt(0).toUpperCase() + p.slice(1).replace(/_/g, ' ');
 
 type Row = Pick<TollPlatformRule, 'platform' | 'paysTollsBack' | 'paybackMode' | 'takesDisputes' | 'disputeWindowDays'>;
 const pick = (r: TollPlatformRule): Row => ({
@@ -26,24 +28,49 @@ const pick = (r: TollPlatformRule): Row => ({
   disputeWindowDays: r.disputeWindowDays ?? null,
 });
 
-/** Roam Fleet Admin → Toll platforms. One list for every fleet; saving updates every fleet. */
+function Toggle({ on, disabled, onChange, label }: { on: boolean; disabled?: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!on)}
+      className="flex min-h-[44px] items-center disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      <span className={cx('flex h-7 w-12 items-center rounded-full p-1 transition-colors', on ? 'fa-harbour justify-end' : 'justify-start bg-[#cbd5e1]')}>
+        <span className="h-5 w-5 rounded-full bg-white shadow" />
+      </span>
+    </button>
+  );
+}
+
 export function TollPlatformsPage({ accessToken }: { accessToken: string }) {
   const [saved, setSaved] = useState<Row[] | null>(null);
   const [draft, setDraft] = useState<Row[] | null>(null);
+  const [lastChanged, setLastChanged] = useState<string | null>(null);
   const [canEdit, setCanEdit] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const take = (platforms: TollPlatformRule[]) => {
+    const rows = platforms.map(pick);
+    setSaved(rows);
+    setDraft(rows);
+    const latest = platforms.map((p) => p.updatedAt).filter(Boolean).sort().pop() ?? null;
+    setLastChanged(latest);
+  };
+
   const load = useCallback(async () => {
+    setLoadError(null);
     try {
       const res = await fetchTollPlatforms(accessToken);
-      const rows = res.platforms.map(pick);
-      setSaved(rows);
-      setDraft(rows);
+      take(res.platforms);
       setCanEdit(res.canEdit);
-      setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load the toll platforms.');
+      setLoadError(e instanceof Error ? e.message : 'Could not load the toll platforms.');
     }
   }, [accessToken]);
 
@@ -51,17 +78,21 @@ export function TollPlatformsPage({ accessToken }: { accessToken: string }) {
     void load();
   }, [load]);
 
-  const changed = useMemo(() => {
-    if (!saved || !draft) return [] as Row[];
-    return draft.filter((r, i) => JSON.stringify(r) !== JSON.stringify(saved[i]));
+  const changedSet = useMemo(() => {
+    const s = new Set<string>();
+    if (!saved || !draft) return s;
+    draft.forEach((r, i) => {
+      if (JSON.stringify(r) !== JSON.stringify(saved[i])) s.add(r.platform);
+    });
+    return s;
   }, [saved, draft]);
+  const changed = useMemo(() => (draft ?? []).filter((r) => changedSet.has(r.platform)), [draft, changedSet]);
 
   const badDays = (draft ?? []).some(
     (r) => r.takesDisputes && (r.disputeWindowDays == null || r.disputeWindowDays < 1 || r.disputeWindowDays > 60),
   );
 
-  const setRow = (i: number, patch: Partial<Row>) =>
-    setDraft((d) => (d ? d.map((r, j) => (j === i ? { ...r, ...patch } : r)) : d));
+  const setRow = (i: number, patch: Partial<Row>) => setDraft((d) => (d ? d.map((r, j) => (j === i ? { ...r, ...patch } : r)) : d));
 
   const save = async () => {
     if (changed.length === 0 || badDays) return;
@@ -69,9 +100,7 @@ export function TollPlatformsPage({ accessToken }: { accessToken: string }) {
     setError(null);
     try {
       const res = await saveTollPlatforms(accessToken, changed);
-      const rows = res.platforms.map(pick);
-      setSaved(rows);
-      setDraft(rows);
+      take(res.platforms);
       toast.success(
         res.companiesUpdated != null
           ? `Saved for every fleet (${res.companiesUpdated} ${res.companiesUpdated === 1 ? 'fleet' : 'fleets'})`
@@ -85,72 +114,103 @@ export function TollPlatformsPage({ accessToken }: { accessToken: string }) {
   };
 
   return (
-    <div className="max-w-4xl space-y-6" data-testid="toll-platforms-page">
-      <div>
-        <h2 className="text-xl font-semibold">Toll platforms</h2>
-        <p className="mt-1 text-sm text-slate-400">
-          How each ride app pays tolls back. This is the same for every fleet; saving changes it for all of them.
-        </p>
-      </div>
+    <div data-testid="toll-platforms-page">
+      <PageHeader
+        title="Toll platforms"
+        subtitle="One set of rules for every company. Saving updates all companies."
+        actions={
+          draft && canEdit ? (
+            <>
+              <span data-testid="toll-platforms-change-count">
+                {badDays ? (
+                  <Chip tone="rose">Days to dispute must be 1 to 60</Chip>
+                ) : changed.length === 0 ? (
+                  <Chip tone="neutral" dot={false}>
+                    No changes
+                  </Chip>
+                ) : (
+                  <Chip tone="amber">
+                    {changed.length} {changed.length === 1 ? 'change' : 'changes'}
+                  </Chip>
+                )}
+              </span>
+              <Button disabled={changed.length === 0 || busy} onClick={() => setDraft(saved)}>
+                Discard
+              </Button>
+              <Button kind="primary" icon="save" disabled={changed.length === 0 || badDays || busy} onClick={() => void save()} data-testid="toll-platforms-save">
+                {busy ? 'Saving…' : 'Save changes'}
+              </Button>
+            </>
+          ) : null
+        }
+      />
 
       {error ? (
-        <div className="rounded-xl border border-rose-800/80 bg-rose-950/40 p-4 text-sm text-rose-100">{error}</div>
+        <p role="alert" className="mb-6 rounded-[16px] border border-[#fecdd3] bg-[#fff1f2] px-5 py-4 text-[15px] text-[#be123c]">
+          {error}
+        </p>
       ) : null}
 
-      {!draft ? (
-        <div className="flex items-center gap-2 text-sm text-slate-400">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-        </div>
+      {loadError && !draft ? (
+        <ErrorState title={loadError} onRetry={() => void load()} />
+      ) : !draft ? (
+        <LoadingRows rows={4} />
+      ) : draft.length === 0 ? (
+        <EmptyState icon="toll" title="No toll platforms yet" />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-800">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead className="bg-slate-900 text-left text-xs text-slate-400">
-              <tr>
-                <th className="px-4 py-2 font-medium">Platform</th>
-                <th className="px-3 py-2 font-medium">Pays tolls back</th>
-                <th className="px-3 py-2 font-medium">How</th>
-                <th className="px-3 py-2 font-medium">Takes disputes</th>
-                <th className="px-3 py-2 font-medium">Days to dispute</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800">
-              {draft.map((p, i) => (
-                <tr key={p.platform} data-testid={`toll-platforms-row-${p.platform}`}>
-                  <td className="px-4 py-3 font-semibold">{platformName(p.platform)}</td>
-                  <td className="px-3 py-3">
-                    <Switch
-                      checked={p.paysTollsBack}
+        <section className="grid grid-cols-2 gap-6">
+          {draft.map((p, i) => {
+            const name = platformName(p.platform);
+            const g = companyGradient(`platform:${p.platform}`);
+            const isChanged = changedSet.has(p.platform);
+            return (
+              <article key={p.platform} className="fa-card relative overflow-hidden p-6" data-testid={`toll-platforms-row-${p.platform}`}>
+                <div className="absolute inset-x-0 top-0 h-1" style={{ background: g.css }} />
+                <div className="mb-5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="fa-head flex h-10 w-10 items-center justify-center rounded-[12px] text-[16px] font-bold text-white" style={{ background: g.css }} aria-hidden>
+                      {name.charAt(0)}
+                    </span>
+                    <h2 className="fa-head text-[18px] font-bold text-[#0f172a]">{name}</h2>
+                  </div>
+                  {isChanged ? <Chip tone="amber">changed</Chip> : null}
+                </div>
+
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-[15px] font-semibold text-[#0f172a]">Pays tolls back</span>
+                    <Toggle on={p.paysTollsBack} disabled={!canEdit} onChange={(v) => setRow(i, { paysTollsBack: v })} label={`${name} pays tolls back`} />
+                  </div>
+                  <label className="block">
+                    <span className="mb-2 block text-[14px] font-semibold text-[#475569]">How</span>
+                    <span className="relative block">
+                      <select
+                        className={cx(inputCls, 'h-12 appearance-none py-0 pr-10 disabled:opacity-60')}
+                        value={p.paybackMode}
+                        disabled={!canEdit}
+                        onChange={(e) => setRow(i, { paybackMode: e.target.value })}
+                        aria-label={`How ${name} pays tolls back`}
+                      >
+                        {TOLL_PAYBACK_MODES.map((m) => (
+                          <option key={m.value} value={m.value}>
+                            {m.label}
+                          </option>
+                        ))}
+                      </select>
+                      <Icon name="expand_more" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[20px] text-[#64748b]" />
+                    </span>
+                  </label>
+                  <div className="flex items-center justify-between gap-4 border-t border-[#e2e8f0] pt-4">
+                    <span className="text-[15px] font-semibold text-[#0f172a]">Takes disputes</span>
+                    <Toggle
+                      on={p.takesDisputes}
                       disabled={!canEdit}
-                      onCheckedChange={(v) => setRow(i, { paysTollsBack: v })}
-                      aria-label={`${platformName(p.platform)} pays tolls back`}
+                      onChange={(v) => setRow(i, { takesDisputes: v, disputeWindowDays: v ? p.disputeWindowDays ?? 9 : p.disputeWindowDays })}
+                      label={`${name} takes disputes`}
                     />
-                  </td>
-                  <td className="px-3 py-3">
-                    <select
-                      className="h-9 rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm text-slate-100"
-                      value={p.paybackMode}
-                      disabled={!canEdit}
-                      onChange={(e) => setRow(i, { paybackMode: e.target.value })}
-                      aria-label={`How ${platformName(p.platform)} pays tolls back`}
-                    >
-                      {TOLL_PAYBACK_MODES.map((m) => (
-                        <option key={m.value} value={m.value}>
-                          {m.label}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="px-3 py-3">
-                    <Switch
-                      checked={p.takesDisputes}
-                      disabled={!canEdit}
-                      onCheckedChange={(v) =>
-                        setRow(i, { takesDisputes: v, disputeWindowDays: v ? p.disputeWindowDays ?? 9 : p.disputeWindowDays })
-                      }
-                      aria-label={`${platformName(p.platform)} takes disputes`}
-                    />
-                  </td>
-                  <td className="px-3 py-3">
+                  </div>
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-[14px] font-semibold text-[#475569]">Days to dispute</span>
                     {p.takesDisputes ? (
                       <span className="flex items-center gap-2">
                         <input
@@ -158,45 +218,30 @@ export function TollPlatformsPage({ accessToken }: { accessToken: string }) {
                           min={1}
                           max={60}
                           disabled={!canEdit}
-                          className="h-9 w-20 rounded-lg border border-slate-700 bg-slate-900 px-2 text-sm text-slate-100"
+                          className={cx(inputCls, 'fa-nums h-11 w-24 py-0 text-center')}
                           value={p.disputeWindowDays ?? ''}
                           onChange={(e) => setRow(i, { disputeWindowDays: e.target.value === '' ? null : Number(e.target.value) })}
-                          aria-label={`${platformName(p.platform)} days to dispute`}
+                          aria-label={`${name} days to dispute`}
                         />
-                        <span className="text-slate-400">days</span>
+                        <span className="text-[14px] text-[#64748b]">days</span>
                       </span>
                     ) : (
-                      <span className="text-slate-500">—</span>
+                      <span className="text-[#94a3b8]">—</span>
                     )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </section>
       )}
 
-      {draft && canEdit ? (
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-sm text-slate-400" data-testid="toll-platforms-change-count">
-            {badDays
-              ? 'Days to dispute must be 1 to 60.'
-              : changed.length === 0
-                ? 'No changes'
-                : `${changed.length} ${changed.length === 1 ? 'platform' : 'platforms'} changed`}
-          </span>
-          <div className="flex gap-2">
-            <Button variant="outline" disabled={changed.length === 0 || busy} onClick={() => setDraft(saved)}>
-              Discard
-            </Button>
-            <Button disabled={changed.length === 0 || badDays || busy} onClick={() => void save()} data-testid="toll-platforms-save">
-              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              Save for every fleet
-            </Button>
-          </div>
-        </div>
-      ) : draft ? (
-        <p className="text-sm text-slate-400">Only the fleet owner can change these.</p>
+      {draft ? (
+        <p className="mt-6 flex items-center gap-2 text-[14px] text-[#64748b]">
+          <Icon name="info" className="text-[18px]" />
+          {canEdit ? 'Saving changes it for every company.' : 'Only the owner can change these.'}
+          {lastChanged ? ` Last changed ${whenLabel(lastChanged)}.` : ''}
+        </p>
       ) : null}
     </div>
   );

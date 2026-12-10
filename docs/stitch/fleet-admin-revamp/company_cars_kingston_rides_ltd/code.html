@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Kingston Rides Ltd — Cars | Roam Fleet Admin</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed": "#001e2f",
+            "surface-container-low": "#eff4ff",
+            "on-secondary-container": "#004666",
+            "secondary-fixed": "#c9e6ff",
+            "primary": "#00685f",
+            "on-primary-fixed": "#00201d",
+            "tertiary-container": "#5e7b6a",
+            "tertiary": "#466252",
+            "primary-fixed-dim": "#6bd8cb",
+            "on-tertiary": "#ffffff",
+            "surface": "#f8f9ff",
+            "on-background": "#0b1c30",
+            "surface-variant": "#d3e4fe",
+            "error-container": "#ffdad6",
+            "on-surface-variant": "#3d4947",
+            "background": "#f8f9ff",
+            "inverse-primary": "#6bd8cb",
+            "on-tertiary-fixed": "#042014",
+            "on-tertiary-container": "#f6fff6",
+            "on-surface": "#0b1c30",
+            "surface-container": "#e5eeff",
+            "surface-container-highest": "#d3e4fe",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary-fixed-variant": "#005049",
+            "surface-tint": "#006a61",
+            "secondary-fixed-dim": "#89ceff",
+            "on-error-container": "#93000a",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#89f5e7",
+            "on-tertiary-fixed-variant": "#314d3e",
+            "surface-dim": "#cbdbf5",
+            "outline-variant": "#bcc9c6",
+            "inverse-surface": "#213145",
+            "outline": "#6d7a77",
+            "on-error": "#ffffff",
+            "tertiary-fixed": "#caead6",
+            "on-secondary": "#ffffff",
+            "on-primary-container": "#f4fffc",
+            "secondary-container": "#39b8fd",
+            "primary-container": "#008378",
+            "secondary": "#006591",
+            "inverse-on-surface": "#eaf1ff",
+            "error": "#ba1a1a",
+            "tertiary-fixed-dim": "#afceba",
+            "surface-bright": "#f8f9ff",
+            "surface-container-high": "#dce9ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem",
+            "space-xl": "2rem",
+            "margin": "2rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Manrope"],
+            "body-md": ["Inter"],
+            "body-md-semibold": ["Inter"],
+            "label-md": ["Inter"],
+            "stat-lg": ["Manrope"],
+            "label-sm": ["Inter"],
+            "headline-lg-mobile": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "body-sm": ["Inter"],
+            "headline-sm": ["Manrope"]
+          },
+          "fontSize": {
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "stat-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+      vertical-align: middle;
+    }
+    .bg-harbour-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+    }
+    .bg-indigo-sky-gradient {
+      background: linear-gradient(135deg, #4338ca 0%, #0ea5e9 100%);
+    }
+    .bg-top-wash {
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.85) 0%, rgba(220, 252, 231, 0.45) 55%, rgba(248, 249, 255, 0) 100%);
+    }
+    .shadow-teal-soft {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .rounded-card {
+      border-radius: 20px;
+    }
+    .rounded-btn {
+      border-radius: 14px;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md antialiased min-h-screen relative overflow-x-hidden">
+<!-- Top 320px atmospheric sky-to-mint wash -->
+<div class="pointer-events-none fixed inset-x-0 top-0 h-80 bg-top-wash z-0"></div>
+<div class="relative z-10 flex min-h-screen max-w-[1440px] mx-auto">
+<!-- Floating Left SideNavBar -->
+<aside class="w-64 shrink-0 m-4 bg-surface-container-lowest dark:bg-inverse-surface rounded-3xl border border-outline-variant dark:border-outline shadow-lg dark:shadow-none flex flex-col justify-between p-space-md self-start sticky top-4">
+<div>
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 py-2 mb-5">
+<div class="w-10 h-10 rounded-xl bg-harbour-gradient flex items-center justify-center text-on-primary shadow-sm shrink-0">
+<span class="font-headline-sm text-headline-sm">R</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface dark:text-inverse-on-surface leading-tight">Roam Fleet</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Admin</div>
+</div>
+</div>
+<!-- Navigation Tabs -->
+<nav class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Overview</span>
+</a>
+<!-- Active: Companies -->
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-harbour-gradient text-on-primary shadow-sm transition-all duration-200 active:scale-95 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">business</span>
+<span>Companies</span>
+</a>
+<a class="flex items-center justify-between px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95 font-label-md text-label-md" href="#">
+<span class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]">person_add</span>
+<span>Sign-up requests</span>
+</span>
+<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">1</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span>People</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">toll</span>
+<span>Toll platforms</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">gps_fixed</span>
+<span>Trackers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">monitor_heart</span>
+<span>Health</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span>Audit log</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">admin_panel_settings</span>
+<span>Staff &amp; access</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Bottom CTA & Footer -->
+<div class="pt-6 mt-6 border-t border-outline-variant/60 space-y-3">
+<button class="w-full h-12 rounded-btn bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200 active:scale-95 flex items-center justify-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary">directions_car</span>
+<span>Driver admin</span>
+</button>
+<div class="space-y-1 pt-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">person</span>
+<span class="truncate">Deeki T (Owner)</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">logout</span>
+<span>Sign out</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Main Content Column -->
+<div class="flex-1 flex flex-col min-w-0 pr-margin pb-space-xl">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center w-full px-gutter py-space-md bg-transparent">
+<!-- Search Bar on Left -->
+<div class="relative w-full max-w-md">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-12 pl-11 pr-20 rounded-btn bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-secondary" placeholder="Search companies, people, plates…" type="text"/>
+<span class="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-surface-container-low border border-outline-variant font-label-sm text-label-sm text-on-surface-variant">Ctrl K</span>
+</div>
+<!-- Trailing Icon Actions -->
+<div class="flex items-center gap-3">
+<button aria-label="Notifications" class="relative w-11 h-11 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-error ring-2 ring-surface-container-lowest"></span>
+</button>
+</div>
+</header>
+<!-- Page Body -->
+<main class="px-gutter space-y-6">
+<!-- Back Button -->
+<div>
+<a class="inline-flex items-center gap-2 h-12 px-5 rounded-btn bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200 active:scale-95" href="#">
+<span>← Companies</span>
+</a>
+</div>
+<!-- Company Header Card -->
+<section class="bg-surface-container-lowest rounded-card border border-outline-variant shadow-teal-soft overflow-hidden">
+<!-- Wide indigo-to-sky gradient band across top 96px -->
+<div class="h-24 w-full bg-indigo-sky-gradient"></div>
+<div class="px-6 pb-6">
+<div class="flex flex-wrap items-end justify-between gap-4 -mt-9">
+<!-- Left: Overlapping Avatar + Title + Subtitle -->
+<div class="flex items-end gap-5">
+<div class="w-[72px] h-[72px] rounded-2xl bg-surface-container-lowest ring-4 ring-surface-container-lowest shadow-md flex items-center justify-center bg-harbour-gradient text-on-primary font-headline-md text-headline-md shrink-0">
+                  KR
+                </div>
+<div class="pt-10">
+<div class="flex flex-wrap items-center gap-3">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Kingston Rides Ltd</h1>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Active
+                    </span>
+</div>
+<p class="mt-1 font-body-md text-body-md text-on-surface-variant">
+                    ops@kingstonrides.com · Joined Mon 12 Oct 2026 · Last active Yesterday · 4:12 PM
+                  </p>
+</div>
+</div>
+<!-- Right-aligned action buttons -->
+<div class="flex flex-wrap items-center gap-3 pt-2">
+<button class="h-12 px-5 rounded-btn bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+                  Reset owner password
+                </button>
+<button class="h-12 px-5 rounded-btn bg-surface-container-lowest border border-error text-error font-label-md text-label-md hover:bg-error-container/40 transition-all duration-200 active:scale-95" type="button">
+                  Sign out of all devices
+                </button>
+<button class="h-12 px-5 rounded-btn bg-surface-container-lowest border border-error text-error font-label-md text-label-md hover:bg-error-container/40 transition-all duration-200 active:scale-95" type="button">
+                  Suspend
+                </button>
+</div>
+</div>
+</div>
+</section>
+<!-- Tab Pill Bar -->
+<nav aria-label="Company sections" class="flex items-center gap-2">
+<a class="h-11 px-5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label-md text-label-md inline-flex items-center transition-all duration-200" href="#">
+            Overview
+          </a>
+<a class="h-11 px-5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label-md text-label-md inline-flex items-center gap-2 transition-all duration-200" href="#">
+<span>People</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm">9</span>
+</a>
+<a class="h-11 px-5 rounded-full bg-harbour-gradient text-on-primary shadow-sm font-label-md text-label-md inline-flex items-center gap-2 transition-all duration-200" href="#">
+<span>Cars</span>
+<span class="px-2 py-0.5 rounded-full bg-on-primary/20 text-on-primary font-label-sm text-label-sm">11</span>
+</a>
+<a class="h-11 px-5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label-md text-label-md inline-flex items-center transition-all duration-200" href="#">
+            Activity
+          </a>
+</nav>
+<!-- Cars List Card -->
+<section class="bg-surface-container-lowest rounded-card border border-outline-variant shadow-teal-soft overflow-hidden">
+<!-- Top Bar: Search & Filter Pills -->
+<div class="p-6 border-b border-outline-variant/60 flex flex-wrap items-center justify-between gap-4">
+<div class="relative w-full max-w-xs">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-12 pl-11 pr-4 rounded-btn bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-secondary" placeholder="Search plate or car" type="text"/>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="h-10 px-4 rounded-full bg-harbour-gradient text-on-primary font-label-sm text-label-sm shadow-sm transition-all duration-200 active:scale-95" type="button">
+                All
+              </button>
+<button class="h-10 px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-sm text-label-sm transition-all duration-200 active:scale-95" type="button">
+                Tracker offline
+              </button>
+<button class="h-10 px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-sm text-label-sm transition-all duration-200 active:scale-95" type="button">
+                No tracker
+              </button>
+<button class="h-10 px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-sm text-label-sm transition-all duration-200 active:scale-95" type="button">
+                Service overdue
+              </button>
+</div>
+</div>
+<!-- Table -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant/60 bg-surface-container-low/40">
+<th class="py-3.5 px-6 font-label-sm text-label-sm text-on-surface-variant">Car</th>
+<th class="py-3.5 px-4 font-label-sm text-label-sm text-on-surface-variant">Driver</th>
+<th class="py-3.5 px-4 font-label-sm text-label-sm text-on-surface-variant">Tracker</th>
+<th class="py-3.5 px-4 font-label-sm text-label-sm text-on-surface-variant">Services</th>
+<th class="py-3.5 px-6 font-label-sm text-label-sm text-on-surface-variant text-right"></th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/60">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-error-container/50 flex items-center justify-center text-error shrink-0">
+<span class="material-symbols-outlined text-[24px]">directions_car</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface tabular-nums">7731KX</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Nissan Note 2017</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface">Kevin Lewis</td>
+<td class="py-4 px-4">
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+                        Offline
+                      </span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">since Thu 3 Dec</span>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                      2 overdue
+                    </span>
+</td>
+<td class="py-4 px-6 text-right">
+<button class="h-10 px-4 rounded-btn bg-surface-container-lowest border border-outline-variant text-on-surface font-label-sm text-label-sm hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+                      Open trackers
+                    </button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[24px]">directions_car</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface tabular-nums">2210LM</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Toyota Axio 2016</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface">Shawn Walker</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+                      Not connected
+                    </span>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                      1 overdue
+                    </span>
+</td>
+<td class="py-4 px-6 text-right">
+<button class="h-10 px-4 rounded-btn bg-surface-container-lowest border border-outline-variant text-on-surface font-label-sm text-label-sm hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+                      Open trackers
+                    </button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-secondary-fixed/60 flex items-center justify-center text-secondary shrink-0">
+<span class="material-symbols-outlined text-[24px]">directions_car</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface tabular-nums">4415LB</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Honda Fit 2017</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface">Marlon Reid</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Online
+                    </span>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                      1 overdue
+                    </span>
+</td>
+<td class="py-4 px-6 text-right"></td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-tertiary-fixed/60 flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[24px]">directions_car</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface tabular-nums">6620KP</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Toyota Sienta 2018</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface">Tanya Grant</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Online
+                    </span>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Up to date
+                    </span>
+</td>
+<td class="py-4 px-6 text-right"></td>
+</tr>
+<!-- Row 5 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-tertiary-fixed/60 flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[24px]">directions_car</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface tabular-nums">8834KM</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Toyota Aqua 2018</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface">Andre Campbell</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Online
+                    </span>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Up to date
+                    </span>
+</td>
+<td class="py-4 px-6 text-right"></td>
+</tr>
+<!-- Row 6 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-tertiary-fixed/60 flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[24px]">directions_car</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface tabular-nums">1192LC</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Nissan Tiida 2016</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface">Devon Brown</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Online
+                    </span>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Up to date
+                    </span>
+</td>
+<td class="py-4 px-6 text-right"></td>
+</tr>
+<!-- Row 7 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-tertiary-fixed/60 flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[24px]">directions_car</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface tabular-nums">5501KH</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Honda Vezel 2019</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface">Kemar Williams</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Online
+                    </span>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Up to date
+                    </span>
+</td>
+<td class="py-4 px-6 text-right"></td>
+</tr>
+<!-- Row 8 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-tertiary-fixed/60 flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[24px]">directions_car</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface tabular-nums">3347KL</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Toyota Probox 2017</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface">Dwayne Reid</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Online
+                    </span>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Up to date
+                    </span>
+</td>
+<td class="py-4 px-6 text-right"></td>
+</tr>
+<!-- Row 9 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-tertiary-fixed/60 flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[24px]">directions_car</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface tabular-nums">9023KJ</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Suzuki Swift 2018</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface">Ricardo Miller</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Online
+                    </span>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Up to date
+                    </span>
+</td>
+<td class="py-4 px-6 text-right"></td>
+</tr>
+<!-- Row 10 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-tertiary-fixed/60 flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[24px]">directions_car</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface tabular-nums">7145KN</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Mazda Demio 2017</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface">Kevin Lewis</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Online
+                    </span>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Up to date
+                    </span>
+</td>
+<td class="py-4 px-6 text-right"></td>
+</tr>
+<!-- Row 11 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-tertiary-fixed/60 flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[24px]">directions_car</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface tabular-nums">6088KS</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Toyota Corolla 2019</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface">Tanya Grant</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Online
+                    </span>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Up to date
+                    </span>
+</td>
+<td class="py-4 px-6 text-right"></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+</div>
+</body></html>

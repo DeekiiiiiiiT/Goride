@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Storage</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error-container": "#93000a",
+            "on-primary-container": "#f4fffc",
+            "surface-container-lowest": "#ffffff",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed": "#001e2f",
+            "surface-bright": "#f8f9ff",
+            "on-background": "#0b1c30",
+            "on-tertiary-container": "#f6fff6",
+            "on-tertiary-fixed": "#042014",
+            "error": "#ba1a1a",
+            "on-surface-variant": "#3d4947",
+            "on-tertiary-fixed-variant": "#314d3e",
+            "secondary-fixed-dim": "#89ceff",
+            "primary-container": "#008378",
+            "tertiary-fixed-dim": "#afceba",
+            "surface": "#f8f9ff",
+            "surface-container-low": "#eff4ff",
+            "surface-container-high": "#dce9ff",
+            "on-surface": "#0b1c30",
+            "primary": "#00685f",
+            "outline": "#6d7a77",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary-fixed": "#00201d",
+            "primary-fixed-dim": "#6bd8cb",
+            "surface-container": "#e5eeff",
+            "secondary-container": "#39b8fd",
+            "surface-variant": "#d3e4fe",
+            "on-secondary-container": "#004666",
+            "primary-fixed": "#89f5e7",
+            "on-primary-fixed-variant": "#005049",
+            "secondary": "#006591",
+            "tertiary-fixed": "#caead6",
+            "tertiary-container": "#5e7b6a",
+            "secondary-fixed": "#c9e6ff",
+            "tertiary": "#466252",
+            "inverse-surface": "#213145",
+            "inverse-primary": "#6bd8cb",
+            "surface-container-highest": "#d3e4fe",
+            "background": "#f8f9ff",
+            "inverse-on-surface": "#eaf1ff",
+            "on-tertiary": "#ffffff",
+            "outline-variant": "#bcc9c6",
+            "on-error": "#ffffff",
+            "surface-tint": "#006a61",
+            "surface-dim": "#cbdbf5",
+            "error-container": "#ffdad6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "2rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "headline-sm": ["Manrope"],
+            "headline-lg-mobile": ["Manrope"],
+            "body-md-semibold": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg": ["Manrope"],
+            "label-sm": ["Inter"],
+            "stat-lg": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "stat-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f6f8fb;
+      color: #0b1c30;
+    }
+    .sky-mint-wash {
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.72) 0%, rgba(209, 250, 229, 0.35) 55%, rgba(246, 248, 251, 0) 100%);
+    }
+    .harbour-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+    }
+    .harbour-gradient-hover:hover {
+      box-shadow: 0 12px 24px -8px rgba(13, 148, 136, 0.45);
+      transform: translateY(-1px);
+    }
+    .card-surface {
+      border-radius: 20px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .grad-indigo-sky {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .grad-teal-emerald {
+      background: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
+    }
+    .grad-rose-orange {
+      background: linear-gradient(135deg, #f43f5e 0%, #f97316 100%);
+    }
+    .btn-primary-shape {
+      height: 48px;
+      border-radius: 14px;
+    }
+    .btn-secondary-shape {
+      height: 48px;
+      border-radius: 14px;
+      border: 1.5px solid #cbd5e1;
+    }
+    .btn-secondary-sm {
+      height: 40px;
+      border-radius: 12px;
+      border: 1.5px solid #cbd5e1;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased relative">
+<!-- Atmospheric Sky-to-Mint Wash -->
+<div class="sky-mint-wash absolute top-0 left-0 right-0 h-80 pointer-events-none z-0"></div>
+<div class="relative z-10 flex min-h-screen max-w-[1440px] mx-auto">
+<!-- Floating Left Sidebar -->
+<aside class="hidden md:flex flex-col justify-between bg-surface-container-lowest dark:bg-inverse-surface floating rounded-xl w-64 m-4 border border-outline-variant dark:border-outline shadow-lg dark:shadow-none p-space-md shrink-0">
+<div class="flex flex-col gap-space-md">
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 py-1">
+<div aria-label="Roam Fleet R logo" class="w-10 h-10 rounded-xl harbour-gradient flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shadow-sm">
+            R
+          </div>
+<div class="flex flex-col">
+<span class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface leading-tight">Roam Fleet</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Admin</span>
+</div>
+</div>
+<!-- Navigation Groups -->
+<nav aria-label="Main navigation" class="flex flex-col gap-4 mt-1">
+<!-- Overview -->
+<div class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span class="text-label-md font-label-md">Overview</span>
+</a>
+</div>
+<!-- CUSTOMERS -->
+<div class="flex flex-col gap-1">
+<span class="px-3 text-label-sm font-label-sm text-outline tracking-wider">CUSTOMERS</span>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">business</span>
+<span class="text-label-md font-label-md">Companies</span>
+</a>
+<a class="flex items-center justify-between px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]">person_add</span>
+<span class="text-label-md font-label-md">Sign-up requests</span>
+</div>
+<span class="px-2 py-0.5 rounded-full text-label-sm font-label-sm bg-error-container text-on-error-container tabular-nums" style="background-color: #fef3c7; color: #b45309;">1</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span class="text-label-md font-label-md">People</span>
+</a>
+</div>
+<!-- FLEET SETUP -->
+<div class="flex flex-col gap-1">
+<span class="px-3 text-label-sm font-label-sm text-outline tracking-wider">FLEET SETUP</span>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">toll</span>
+<span class="text-label-md font-label-md">Toll platforms</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">gps_fixed</span>
+<span class="text-label-md font-label-md">Trackers</span>
+</a>
+</div>
+<!-- SYSTEM -->
+<div class="flex flex-col gap-1">
+<span class="px-3 text-label-sm font-label-sm text-outline tracking-wider">SYSTEM</span>
+<a aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded-xl harbour-gradient text-on-primary font-label-md shadow-sm transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">monitor_heart</span>
+<span class="text-label-md font-label-md">Health</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span class="text-label-md font-label-md">Audit log</span>
+</a>
+</div>
+<!-- ROAM STAFF -->
+<div class="flex flex-col gap-1">
+<span class="px-3 text-label-sm font-label-sm text-outline tracking-wider">ROAM STAFF</span>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">admin_panel_settings</span>
+<span class="text-label-md font-label-md">Staff &amp; access</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span class="text-label-md font-label-md">Settings</span>
+</a>
+</div>
+</nav>
+</div>
+<!-- Sidebar Footer -->
+<div class="flex flex-col gap-2 pt-4 mt-4 border-t border-outline-variant">
+<button class="w-full btn-secondary-sm bg-surface-container-lowest text-on-surface text-label-md font-label-md flex items-center justify-center gap-2 hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+<span>Driver admin</span>
+</button>
+<div class="flex flex-col gap-1 mt-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">person</span>
+<span class="text-label-sm font-label-sm">Deeki T (Owner)</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">logout</span>
+<span class="text-label-sm font-label-sm">Sign out</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Main Content Column -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center w-full px-gutter py-space-md bg-transparent dark:bg-transparent">
+<div class="flex items-center gap-4 flex-1 max-w-md">
+<div class="relative w-full">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary-container transition-all" placeholder="Search companies, people, trackers..." type="search"/>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button aria-label="Notifications" class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+</div>
+</header>
+<!-- Main Canvas -->
+<main class="flex-1 px-gutter pb-space-xl flex flex-col gap-space-lg">
+<!-- Back to Health Button + Header Row -->
+<div class="flex flex-col gap-space-md">
+<div>
+<button class="btn-secondary-sm px-4 bg-surface-container-lowest text-on-surface text-label-md font-label-md inline-flex items-center gap-2 hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+<span>← Health</span>
+</button>
+</div>
+<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+<div class="flex flex-col gap-1">
+<h1 class="text-headline-lg font-headline-lg text-on-surface">Storage</h1>
+<p class="text-body-md font-body-md text-on-surface-variant">Receipts and proofs stored in Cloudflare R2.</p>
+</div>
+<div class="flex flex-wrap items-center gap-3">
+<button class="btn-secondary-shape px-5 bg-surface-container-lowest text-on-surface text-label-md font-label-md inline-flex items-center justify-center hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+<span>Check what cleanup would remove</span>
+</button>
+<button class="btn-primary-shape px-5 harbour-gradient harbour-gradient-hover text-on-primary text-label-md font-label-md inline-flex items-center justify-center transition-all duration-200 active:scale-95" type="button">
+<span>Run cleanup</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Three Stat Tiles in a Row -->
+<section aria-label="Storage summary" class="grid grid-cols-1 md:grid-cols-3 gap-gutter">
+<!-- Tile 1: Total (Sky top/left accent edge) -->
+<div class="card-surface bg-surface-container-lowest p-space-lg relative overflow-hidden flex flex-col justify-between gap-2">
+<div class="absolute top-0 left-0 right-0 h-1 bg-secondary-container"></div>
+<div class="absolute top-0 left-0 bottom-0 w-1 bg-secondary-container"></div>
+<span class="text-label-md font-label-md text-on-surface-variant">Total</span>
+<span class="text-stat-lg font-stat-lg text-on-surface tabular-nums">2.4 GB</span>
+</div>
+<!-- Tile 2: Files (Teal accent edge) -->
+<div class="card-surface bg-surface-container-lowest p-space-lg relative overflow-hidden flex flex-col justify-between gap-2">
+<div class="absolute top-0 left-0 right-0 h-1 bg-primary-container"></div>
+<div class="absolute top-0 left-0 bottom-0 w-1 bg-primary-container"></div>
+<span class="text-label-md font-label-md text-on-surface-variant">Files</span>
+<span class="text-stat-lg font-stat-lg text-on-surface tabular-nums">18,420</span>
+</div>
+<!-- Tile 3: Healthy status (Emerald accent edge) -->
+<div class="card-surface bg-surface-container-lowest p-space-lg relative overflow-hidden flex flex-col justify-between gap-3">
+<div class="absolute top-0 left-0 right-0 h-1" style="background-color: #10b981;"></div>
+<div class="absolute top-0 left-0 bottom-0 w-1" style="background-color: #10b981;"></div>
+<div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-label-sm font-label-sm" style="background-color: #d1fae5; color: #047857;">
+<span class="w-1.5 h-1.5 rounded-full" style="background-color: #047857;"></span>
+                Healthy
+              </span>
+</div>
+<p class="text-body-md font-body-md text-on-surface-variant">Old temporary files clear themselves</p>
+</div>
+</section>
+<!-- Card: By company -->
+<section aria-label="Storage by company" class="card-surface bg-surface-container-lowest p-space-lg flex flex-col gap-space-md">
+<h2 class="text-headline-sm font-headline-sm text-on-surface">By company</h2>
+<div class="divide-y divide-outline-variant">
+<!-- Row 1: Kingston Rides Ltd -->
+<div class="py-4 first:pt-1 flex flex-col md:flex-row md:items-center gap-4 hover:bg-surface-container-low/40 rounded-xl px-2 -mx-2 transition-colors">
+<div class="flex items-center gap-3 md:w-64 shrink-0">
+<div class="w-10 h-10 rounded-xl grad-indigo-sky text-on-primary flex items-center justify-center text-label-md font-label-md shrink-0">
+                  KR
+                </div>
+<span class="text-body-md-semibold font-body-md-semibold text-on-surface">Kingston Rides Ltd</span>
+</div>
+<div class="flex-1">
+<div class="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden">
+<div class="h-full rounded-full grad-indigo-sky" style="width: 62.5%;"></div>
+</div>
+</div>
+<div class="flex items-center justify-between md:justify-end gap-6 md:w-72 shrink-0">
+<div class="text-right tabular-nums">
+<span class="text-body-md font-body-md text-on-surface-variant">11,204 files</span>
+<span class="text-outline mx-1.5">·</span>
+<span class="text-body-md-semibold font-body-md-semibold text-on-surface">1.5 GB</span>
+</div>
+<button class="btn-secondary-sm px-4 bg-surface-container-lowest text-on-surface text-label-sm font-label-sm hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+                  Open
+                </button>
+</div>
+</div>
+<!-- Row 2: Deeki T Fleet -->
+<div class="py-4 flex flex-col md:flex-row md:items-center gap-4 hover:bg-surface-container-low/40 rounded-xl px-2 -mx-2 transition-colors">
+<div class="flex items-center gap-3 md:w-64 shrink-0">
+<div class="w-10 h-10 rounded-xl grad-teal-emerald text-on-primary flex items-center justify-center text-label-md font-label-md shrink-0">
+                  DT
+                </div>
+<span class="text-body-md-semibold font-body-md-semibold text-on-surface">Deeki T Fleet</span>
+</div>
+<div class="flex-1">
+<div class="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden">
+<div class="h-full rounded-full grad-teal-emerald" style="width: 33.3%;"></div>
+</div>
+</div>
+<div class="flex items-center justify-between md:justify-end gap-6 md:w-72 shrink-0">
+<div class="text-right tabular-nums">
+<span class="text-body-md font-body-md text-on-surface-variant">6,388 files</span>
+<span class="text-outline mx-1.5">·</span>
+<span class="text-body-md-semibold font-body-md-semibold text-on-surface">0.8 GB</span>
+</div>
+<button class="btn-secondary-sm px-4 bg-surface-container-lowest text-on-surface text-label-sm font-label-sm hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+                  Open
+                </button>
+</div>
+</div>
+<!-- Row 3: Island Movers -->
+<div class="py-4 flex flex-col md:flex-row md:items-center gap-4 hover:bg-surface-container-low/40 rounded-xl px-2 -mx-2 transition-colors">
+<div class="flex items-center gap-3 md:w-64 shrink-0">
+<div class="w-10 h-10 rounded-xl grad-rose-orange text-on-primary flex items-center justify-center text-label-md font-label-md shrink-0">
+                  IM
+                </div>
+<span class="text-body-md-semibold font-body-md-semibold text-on-surface">Island Movers</span>
+</div>
+<div class="flex-1">
+<div class="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden">
+<div class="h-full rounded-full grad-rose-orange" style="width: 4.5%;"></div>
+</div>
+</div>
+<div class="flex items-center justify-between md:justify-end gap-6 md:w-72 shrink-0">
+<div class="text-right tabular-nums">
+<span class="text-body-md font-body-md text-on-surface-variant">612 files</span>
+<span class="text-outline mx-1.5">·</span>
+<span class="text-body-md-semibold font-body-md-semibold text-on-surface">64 MB</span>
+</div>
+<button class="btn-secondary-sm px-4 bg-surface-container-lowest text-on-surface text-label-sm font-label-sm hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+                  Open
+                </button>
+</div>
+</div>
+<!-- Row 4: Not linked to a company -->
+<div class="py-4 last:pb-1 flex flex-col md:flex-row md:items-center gap-4 hover:bg-surface-container-low/40 rounded-xl px-2 -mx-2 transition-colors">
+<div class="flex items-center gap-3 md:w-64 shrink-0">
+<div class="w-10 h-10 rounded-xl bg-surface-container-low text-on-surface-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">link_off</span>
+</div>
+<span class="text-body-md font-body-md text-on-surface-variant">Not linked to a company</span>
+</div>
+<div class="flex-1">
+<div class="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden">
+<div class="h-full rounded-full bg-outline-variant" style="width: 2%;"></div>
+</div>
+</div>
+<div class="flex items-center justify-between md:justify-end gap-6 md:w-72 shrink-0">
+<div class="text-right tabular-nums">
+<span class="text-body-md font-body-md text-on-surface-variant">216 files</span>
+<span class="text-outline mx-1.5">·</span>
+<span class="text-body-md-semibold font-body-md-semibold text-on-surface">21 MB</span>
+</div>
+<div class="w-[68px] hidden md:block"></div>
+</div>
+</div>
+</div>
+</section>
+<!-- Card: By kind -->
+<section aria-label="Storage by kind" class="card-surface bg-surface-container-lowest p-space-lg flex flex-col gap-space-md">
+<h2 class="text-headline-sm font-headline-sm text-on-surface">By kind</h2>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Fuel receipts -->
+<div class="rounded-2xl border border-outline-variant bg-surface-bright p-4 flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style="background-color: #d1fae5; color: #047857;">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">local_gas_station</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-body-md-semibold font-body-md-semibold text-on-surface truncate">Fuel receipts</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant tabular-nums">9,870 · 1.2 GB</span>
+</div>
+</div>
+<!-- Toll proofs -->
+<div class="rounded-2xl border border-outline-variant bg-surface-bright p-4 flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style="background-color: #e0f2fe; color: #0369a1;">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">receipt_long</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-body-md-semibold font-body-md-semibold text-on-surface truncate">Toll proofs</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant tabular-nums">5,112 · 0.6 GB</span>
+</div>
+</div>
+<!-- Service photos -->
+<div class="rounded-2xl border border-outline-variant bg-surface-bright p-4 flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style="background-color: #e0e7ff; color: #4338ca;">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">photo_camera</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-body-md-semibold font-body-md-semibold text-on-surface truncate">Service photos</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant tabular-nums">3,222 · 0.5 GB</span>
+</div>
+</div>
+<!-- Temporary uploads -->
+<div class="rounded-2xl border border-outline-variant bg-surface-bright p-4 flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style="background-color: #fef3c7; color: #b45309;">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">cloud_upload</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-body-md-semibold font-body-md-semibold text-on-surface truncate">Temporary uploads</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant tabular-nums">216 · 21 MB</span>
+</div>
+</div>
+</div>
+</section>
+</main>
+</div>
+</div>
+</body></html>

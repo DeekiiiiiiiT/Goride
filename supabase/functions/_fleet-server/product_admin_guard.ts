@@ -6,13 +6,18 @@ import type { ProductLine } from "./product_line.ts";
 import { PLATFORM_STAFF_RAW_ROLES } from "./rbac_middleware.ts";
 import { publicApiKey } from "../_shared/serviceKey.ts";
 
+/** Look-only Fleet Admin staff: every page opens, every change is refused here. */
+export const VIEW_ONLY_ADMIN_ROLES = new Set(["fleet_admin_viewer"]);
+
+const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
 export type FleetProductKey = "fleet" | "enterprise" | "dash" | "rides" | "driver" | "haul";
 
 /** Platform staff raw roles — SoT from rbac_middleware (includes analyst + legacy superadmin). */
 const PLATFORM_ROLES = PLATFORM_STAFF_RAW_ROLES;
 
 const PRODUCT_ADMIN_ROLES: Record<FleetProductKey, Set<string>> = {
-  fleet: new Set([...PLATFORM_ROLES, "fleet_admin", "fleet_ops"]),
+  fleet: new Set([...PLATFORM_ROLES, "fleet_admin", "fleet_ops", "fleet_admin_viewer"]),
   enterprise: new Set([...PLATFORM_ROLES, "enterprise_admin", "enterprise_ops"]),
   dash: new Set([...PLATFORM_ROLES, "dash_admin", "dash_ops"]),
   rides: new Set([...PLATFORM_ROLES, "rides_admin", "rides_ops"]),
@@ -50,7 +55,7 @@ function getRoles(user: { user_metadata?: Record<string, unknown>; app_metadata?
 
 export async function requireProductAdmin(
   c: {
-    req: { header: (n: string) => string | undefined };
+    req: { header: (n: string) => string | undefined; method?: string };
     json: (b: unknown, s?: number) => Response;
   },
   product: FleetProductKey,
@@ -67,7 +72,8 @@ export async function requireProductAdmin(
 
   const roles = getRoles(user);
   const allowedRoles = PRODUCT_ADMIN_ROLES[product];
-  const matched = roles.find((r) => allowedRoles.has(r));
+  // A full admin role wins over a view-only one on the same login.
+  const matched = roles.find((r) => allowedRoles.has(r) && !VIEW_ONLY_ADMIN_ROLES.has(r)) ?? roles.find((r) => allowedRoles.has(r));
 
   if (!matched) {
     return c.json(
@@ -78,6 +84,10 @@ export async function requireProductAdmin(
       },
       403,
     );
+  }
+
+  if (VIEW_ONLY_ADMIN_ROLES.has(matched) && !READ_METHODS.has(String(c.req.method || "").toUpperCase())) {
+    return c.json({ error: "View only", message: "Your access is look-only. Ask an owner to make this change." }, 403);
   }
 
   return {

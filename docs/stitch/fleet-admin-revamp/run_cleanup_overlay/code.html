@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Storage &amp; Run cleanup</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error-container": "#93000a",
+            "on-primary-container": "#f4fffc",
+            "surface-container-lowest": "#ffffff",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed": "#001e2f",
+            "surface-bright": "#f8f9ff",
+            "on-background": "#0b1c30",
+            "on-tertiary-container": "#f6fff6",
+            "on-tertiary-fixed": "#042014",
+            "error": "#ba1a1a",
+            "on-surface-variant": "#3d4947",
+            "on-tertiary-fixed-variant": "#314d3e",
+            "secondary-fixed-dim": "#89ceff",
+            "primary-container": "#008378",
+            "tertiary-fixed-dim": "#afceba",
+            "surface": "#f8f9ff",
+            "surface-container-low": "#eff4ff",
+            "surface-container-high": "#dce9ff",
+            "on-surface": "#0b1c30",
+            "primary": "#00685f",
+            "outline": "#6d7a77",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary-fixed": "#00201d",
+            "primary-fixed-dim": "#6bd8cb",
+            "surface-container": "#e5eeff",
+            "secondary-container": "#39b8fd",
+            "surface-variant": "#d3e4fe",
+            "on-secondary-container": "#004666",
+            "primary-fixed": "#89f5e7",
+            "on-primary-fixed-variant": "#005049",
+            "secondary": "#006591",
+            "tertiary-fixed": "#caead6",
+            "tertiary-container": "#5e7b6a",
+            "secondary-fixed": "#c9e6ff",
+            "tertiary": "#466252",
+            "inverse-surface": "#213145",
+            "inverse-primary": "#6bd8cb",
+            "surface-container-highest": "#d3e4fe",
+            "background": "#f8f9ff",
+            "inverse-on-surface": "#eaf1ff",
+            "on-tertiary": "#ffffff",
+            "outline-variant": "#bcc9c6",
+            "on-error": "#ffffff",
+            "surface-tint": "#006a61",
+            "surface-dim": "#cbdbf5",
+            "error-container": "#ffdad6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "2rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "headline-sm": ["Manrope"],
+            "headline-lg-mobile": ["Manrope"],
+            "body-md-semibold": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg": ["Manrope"],
+            "label-sm": ["Inter"],
+            "stat-lg": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "stat-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md text-body-md antialiased min-h-screen relative overflow-hidden">
+<!-- Background: Blurred & Dimmed Storage Page -->
+<div aria-hidden="true" class="flex h-screen w-full overflow-hidden blur-[3px] opacity-85 pointer-events-none select-none">
+<!-- Atmospheric top wash -->
+<div class="absolute inset-x-0 top-0 h-80 bg-gradient-to-b from-secondary-fixed/50 via-primary-fixed/20 to-transparent pointer-events-none"></div>
+<!-- SideNavBar -->
+<aside class="bg-surface-container-lowest dark:bg-inverse-surface floating rounded-xl w-64 m-4 border border-outline-variant dark:border-outline shadow-lg dark:shadow-none flex flex-col justify-between h-[calc(100vh-2rem)] p-space-md shrink-0 z-10">
+<div class="flex flex-col gap-space-md">
+<!-- Brand Header -->
+<div class="flex items-center gap-space-sm px-2 py-1">
+<div class="w-10 h-10 rounded-full bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shadow-sm">
+            R
+          </div>
+<div class="flex flex-col">
+<span class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface">Roam Fleet</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Admin</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">business</span>
+<span>Companies</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">person_add</span>
+<span>Sign-up requests</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span>People</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">toll</span>
+<span>Toll platforms</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">gps_fixed</span>
+<span>Trackers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg bg-surface-container-low text-primary dark:text-inverse-primary font-label-md text-label-md transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">monitor_heart</span>
+<span>Health</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span>Audit log</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">admin_panel_settings</span>
+<span>Staff &amp; access</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Footer -->
+<div class="flex flex-col gap-space-sm pt-space-md border-t border-outline-variant/50">
+<button class="w-full h-11 rounded-xl bg-surface-container-low text-primary font-label-md text-label-md flex items-center justify-center gap-2">
+<span>Driver admin</span>
+</button>
+<div class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant font-label-sm text-label-sm" href="#">
+<span class="material-symbols-outlined text-[18px]">person</span>
+<span>Deeki T (Owner)</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant font-label-sm text-label-sm" href="#">
+<span class="material-symbols-outlined text-[18px]">logout</span>
+<span>Sign out</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col min-w-0 z-10">
+<!-- TopNavBar -->
+<header class="bg-transparent flex justify-between items-center w-full px-gutter py-space-md">
+<div class="flex items-center gap-space-md">
+<div class="relative w-80">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface" placeholder="Search companies, vehicles, logs..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-space-md">
+<span class="font-headline-sm text-headline-sm text-on-surface">Roam Fleet Admin</span>
+<button class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+</div>
+</header>
+<!-- Storage Page Content -->
+<main class="flex-1 px-gutter pb-space-xl overflow-y-auto">
+<div class="max-w-[1440px] mx-auto flex flex-col gap-space-lg">
+<!-- Back & Title -->
+<div class="flex items-center justify-between">
+<div class="flex flex-col gap-space-sm">
+<button class="inline-flex items-center gap-2 self-start h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>Health</span>
+</button>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Storage</h1>
+</div>
+<button class="h-12 px-5 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container text-on-primary font-label-md text-label-md inline-flex items-center gap-2 shadow-md">
+<span class="material-symbols-outlined text-[20px]">cleaning_services</span>
+<span>Run cleanup</span>
+</button>
+</div>
+<!-- Three Stat Tiles -->
+<div class="grid grid-cols-3 gap-gutter">
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/60 p-space-lg shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Total used</span>
+<div class="w-10 h-10 rounded-full bg-secondary-fixed/50 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[20px]">hard_drive</span>
+</div>
+</div>
+<span class="font-stat-lg text-stat-lg text-on-surface tabular-nums">14.8 GB</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Across 18,420 objects</span>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/60 p-space-lg shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Receipts &amp; proofs</span>
+<div class="w-10 h-10 rounded-full bg-primary-fixed/50 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+</div>
+</div>
+<span class="font-stat-lg text-stat-lg text-on-surface tabular-nums">14.2 GB</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Protected records</span>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/60 p-space-lg shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Temporary uploads</span>
+<div class="w-10 h-10 rounded-full bg-secondary-fixed/50 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[20px]">folder_delete</span>
+</div>
+</div>
+<span class="font-stat-lg text-stat-lg text-on-surface tabular-nums">20 MB</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">214 files older than 7 days</span>
+</div>
+</div>
+<!-- By Company Card -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/60 p-space-lg shadow-sm flex flex-col gap-space-md">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">By company</h2>
+<div class="divide-y divide-outline-variant/50">
+<div class="py-4 flex items-center justify-between">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Northline Logistics</span>
+<span class="font-body-md text-body-md text-on-surface-variant tabular-nums">4.6 GB</span>
+</div>
+<div class="py-4 flex items-center justify-between">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Harbour Express Pty</span>
+<span class="font-body-md text-body-md text-on-surface-variant tabular-nums">3.1 GB</span>
+</div>
+<div class="py-4 flex items-center justify-between">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Pacific Freight Co</span>
+<span class="font-body-md text-body-md text-on-surface-variant tabular-nums">2.8 GB</span>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</div>
+<!-- Soft Slate Scrim & Centred Modal Overlay -->
+<div aria-labelledby="cleanup-modal-title" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/35 backdrop-blur-sm p-space-md" role="dialog">
+<div class="w-full max-w-[540px] bg-surface-container-lowest rounded-xl border border-outline-variant/60 shadow-2xl p-space-lg flex flex-col gap-space-lg">
+<!-- Top Row: Sky icon circle with broom icon, title, and Close button -->
+<div class="flex items-start justify-between gap-space-md">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed/60 flex items-center justify-center text-secondary shrink-0">
+<span class="material-symbols-outlined text-[22px]">cleaning_services</span>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-surface" id="cleanup-modal-title">Run cleanup?</h2>
+</div>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+          Close
+        </button>
+</div>
+<!-- Body Text -->
+<p class="font-body-md text-body-md text-on-surface-variant">
+        Removes temporary uploads older than 7 days. Receipts and proofs that belong to a record are never removed.
+      </p>
+<!-- Soft Sky-Tinted Card -->
+<div class="bg-surface-container-low rounded-xl p-space-lg border border-secondary-fixed/60 flex flex-col gap-1">
+<span class="font-headline-md text-headline-md text-on-surface tabular-nums">214 files · 20 MB</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">would be removed</span>
+</div>
+<!-- Bottom Right Buttons -->
+<div class="flex items-center justify-end gap-space-sm pt-space-xs">
+<button class="h-12 px-5 rounded-xl bg-surface-container-lowest border border-error font-label-md text-label-md text-error hover:bg-error-container/20 transition-all duration-200 active:scale-95" type="button">
+          Cancel
+        </button>
+<button class="h-12 px-5 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container font-label-md text-label-md text-on-primary shadow-md hover:shadow-lg transition-all duration-200 active:scale-95" type="button">
+          Run cleanup
+        </button>
+</div>
+</div>
+</div>
+</body></html>

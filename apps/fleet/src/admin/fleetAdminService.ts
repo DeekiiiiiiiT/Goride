@@ -21,6 +21,12 @@ export type FleetAdminCustomer = {
   organizationId?: string;
   serviceLines?: Array<'rideshare' | 'rush_delivery'>;
   accountStatus: string | null;
+  /** The company name saved on the organization (screens fall back to the owner name). */
+  companyName?: string | null;
+  phone?: string | null;
+  rejectedReason?: string | null;
+  decidedAt?: string | null;
+  decidedBy?: string | null;
   createdAt: string | null;
   lastSignIn: string | null;
   status: string;
@@ -121,10 +127,12 @@ export async function signOutFleetCustomer(
 export async function deleteFleetCustomer(
   accessToken: string,
   userId: string,
+  reason?: string,
 ): Promise<{ success: boolean; message: string }> {
   const res = await fetch(`${API_ENDPOINTS.admin}/fleet-admin/customers/${userId}`, {
     method: 'DELETE',
-    headers: authHeaders(accessToken),
+    headers: authHeaders(accessToken, reason ? { 'Content-Type': 'application/json' } : undefined),
+    body: reason ? JSON.stringify({ reason }) : undefined,
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || data.message || `HTTP ${res.status}`);
@@ -264,30 +272,6 @@ export async function fetchFleetStorageOrgDetail(
 // Maintenance schedule ledger (ops truth — by customer)
 // ---------------------------------------------------------------------------
 
-export type FleetMaintLedgerOverview = {
-  status: "healthy" | "attention";
-  vehicleCount: number;
-  ledgerEntries: number;
-  outstandingCount: number;
-  overdueCount: number;
-  scheduleRows: number;
-  customerCount: number;
-};
-
-export type FleetMaintLedgerOrgRow = {
-  orgId: string;
-  vehicleCount: number;
-  ledgerEntries: number;
-  outstandingCount: number;
-  overdueCount: number;
-  scheduleRows: number;
-};
-
-export type FleetMaintLedgerByOrg = {
-  orgs: FleetMaintLedgerOrgRow[];
-  totals: Omit<FleetMaintLedgerOrgRow, "orgId">;
-};
-
 export type FleetMaintLedgerOrgDetail = {
   orgId: string;
   vehicleCount: number;
@@ -315,28 +299,6 @@ export type FleetMaintLedgerOrgDetail = {
     createdAt: string;
   }>;
 };
-
-export async function fetchFleetMaintLedgerOverview(
-  accessToken: string,
-): Promise<FleetMaintLedgerOverview> {
-  const res = await fetch(`${API_ENDPOINTS.admin}/fleet-admin/maintenance-ledger/overview`, {
-    headers: authHeaders(accessToken),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || data.message || `HTTP ${res.status}`);
-  return data as FleetMaintLedgerOverview;
-}
-
-export async function fetchFleetMaintLedgerByOrg(
-  accessToken: string,
-): Promise<FleetMaintLedgerByOrg> {
-  const res = await fetch(`${API_ENDPOINTS.admin}/fleet-admin/maintenance-ledger/by-org`, {
-    headers: authHeaders(accessToken),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || data.message || `HTTP ${res.status}`);
-  return data as FleetMaintLedgerByOrg;
-}
 
 export type WeekCalculatorState =
   | 'disconnected'

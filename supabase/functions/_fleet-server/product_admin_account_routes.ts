@@ -7,6 +7,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { logAdminAction } from "./audit_log.ts";
 import { inferProductLineFromUser, type ProductLine } from "./product_line.ts";
 import { requireProductAdmin, type ProductAdminUser } from "./product_admin_guard.ts";
+import { signOutUserEverywhere } from "./sign_out_everywhere.ts";
 
 const TEAM_ROLES = new Set([
   "fleet_manager",
@@ -153,14 +154,14 @@ function registerForProduct(app: Hono, supabase: SupabaseClient, product: Produc
       const redirectTo = typeof body.redirectTo === "string" && body.redirectTo.length > 0
         ? body.redirectTo
         : undefined;
-      const { error } = await supabase.auth.admin.generateLink({
-        type: "recovery",
+      // generateLink only builds the link; resetPasswordForEmail is what actually emails it.
+      const { error } = await supabase.auth.resetPasswordForEmail(
         email,
-        options: redirectTo ? { redirectTo } : undefined,
-      });
+        redirectTo ? { redirectTo } : undefined,
+      );
       if (error) throw error;
       await record(auth, "reset_password", target.id, email, product);
-      return c.json({ success: true, message: `Password reset link generated for ${email}` });
+      return c.json({ success: true, message: `Password reset email sent to ${email}` });
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       return c.json({ error: message }, 500);
@@ -176,8 +177,7 @@ function registerForProduct(app: Hono, supabase: SupabaseClient, product: Produc
       if (!userId) return c.json({ error: "userId is required" }, 400);
       const target = await targetOnProduct(supabase, userId, product);
       if (target instanceof Response) return target;
-      const { error } = await supabase.auth.admin.signOut(userId, "global");
-      if (error) throw error;
+      await signOutUserEverywhere(supabase, userId);
       await record(auth, "force_logout", userId, target.email || "", product);
       return c.json({ success: true, message: `All sessions terminated for user ${userId}` });
     } catch (e) {

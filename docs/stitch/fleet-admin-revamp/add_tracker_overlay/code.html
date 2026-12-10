@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Add tracker</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface-variant": "#3d4947",
+            "on-primary-fixed-variant": "#005049",
+            "background": "#f8f9ff",
+            "on-tertiary-fixed": "#042014",
+            "tertiary-container": "#5e7b6a",
+            "surface-container-highest": "#d3e4fe",
+            "on-secondary-fixed": "#001e2f",
+            "surface-dim": "#cbdbf5",
+            "outline": "#6d7a77",
+            "inverse-primary": "#6bd8cb",
+            "inverse-on-surface": "#eaf1ff",
+            "surface-variant": "#d3e4fe",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-secondary": "#ffffff",
+            "error": "#ba1a1a",
+            "on-tertiary": "#ffffff",
+            "error-container": "#ffdad6",
+            "surface-tint": "#006a61",
+            "on-primary-fixed": "#00201d",
+            "secondary": "#006591",
+            "on-primary-container": "#f4fffc",
+            "surface": "#f8f9ff",
+            "secondary-fixed": "#c9e6ff",
+            "outline-variant": "#bcc9c6",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-container": "#004666",
+            "surface-container": "#e5eeff",
+            "on-background": "#0b1c30",
+            "tertiary-fixed": "#caead6",
+            "primary-fixed": "#89f5e7",
+            "on-tertiary-fixed-variant": "#314d3e",
+            "secondary-container": "#39b8fd",
+            "surface-container-high": "#dce9ff",
+            "surface-container-low": "#eff4ff",
+            "primary-fixed-dim": "#6bd8cb",
+            "primary-container": "#008378",
+            "inverse-surface": "#213145",
+            "on-tertiary-container": "#f6fff6",
+            "tertiary-fixed-dim": "#afceba",
+            "on-surface": "#0b1c30",
+            "primary": "#00685f",
+            "secondary-fixed-dim": "#89ceff",
+            "tertiary": "#466252",
+            "on-error": "#ffffff",
+            "surface-bright": "#f8f9ff",
+            "on-error-container": "#93000a",
+            "on-primary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "margin": "2rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "headline-lg-mobile": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "label-md": ["Inter"],
+            "body-md-semibold": ["Inter"],
+            "headline-sm": ["Manrope"],
+            "body-sm": ["Inter"],
+            "stat-lg": ["Manrope"],
+            "label-sm": ["Inter"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "stat-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .harbour-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+    }
+    .harbour-border-card {
+      background: linear-gradient(#ffffff, #ffffff) padding-box,
+                  linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%) border-box;
+      border: 2px solid transparent;
+    }
+    .card-shadow {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .modal-shadow {
+      box-shadow: 0 24px 60px -12px rgba(11, 28, 48, 0.22);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md text-body-md antialiased min-h-screen overflow-x-hidden">
+<div class="relative min-h-screen w-full max-w-[1440px] mx-auto flex">
+<div class="fixed inset-0 pointer-events-none overflow-hidden">
+<div class="h-80 w-full bg-gradient-to-b from-secondary-fixed/40 via-primary-fixed/20 to-transparent"></div>
+</div>
+<aside class="hidden md:flex flex-col justify-between bg-surface-container-lowest dark:bg-inverse-surface rounded-xl w-64 m-4 border border-outline-variant dark:border-outline shadow-lg dark:shadow-none p-space-md shrink-0 z-10 h-[calc(100vh-2rem)] sticky top-4">
+<div class="flex flex-col gap-space-md">
+<div class="flex items-center gap-space-sm px-2 py-1">
+<div class="w-10 h-10 rounded-full harbour-gradient flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shrink-0">R</div>
+<div class="flex flex-col">
+<span class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface leading-tight">Roam Fleet</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Admin</span>
+</div>
+</div>
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-space-sm px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95 text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-space-sm px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95 text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">business</span>
+<span>Companies</span>
+</a>
+<a class="flex items-center gap-space-sm px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95 text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">person_add</span>
+<span>Sign-up requests</span>
+</a>
+<a class="flex items-center gap-space-sm px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95 text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span>People</span>
+</a>
+<a class="flex items-center gap-space-sm px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95 text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">toll</span>
+<span>Toll platforms</span>
+</a>
+<a class="flex items-center gap-space-sm px-3 py-2 rounded-lg bg-primary-fixed/30 text-primary dark:text-inverse-primary font-label-md text-label-md transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">gps_fixed</span>
+<span>Trackers</span>
+</a>
+<a class="flex items-center gap-space-sm px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95 text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">monitor_heart</span>
+<span>Health</span>
+</a>
+<a class="flex items-center gap-space-sm px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95 text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span>Audit log</span>
+</a>
+<a class="flex items-center gap-space-sm px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95 text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">admin_panel_settings</span>
+<span>Staff &amp; access</span>
+</a>
+<a class="flex items-center gap-space-sm px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-95 text-label-md font-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<div class="flex flex-col gap-2 pt-space-md border-t border-outline-variant/50">
+<button class="w-full h-10 rounded-xl bg-surface-container-low text-primary font-label-md text-label-md flex items-center justify-center gap-2 hover:bg-surface-container transition-all">
+<span>Driver admin</span>
+</button>
+<a class="flex items-center gap-space-sm px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low text-label-sm font-label-sm" href="#">
+<span class="material-symbols-outlined text-[18px]">person</span>
+<span>Deeki T (Owner)</span>
+</a>
+<a class="flex items-center gap-space-sm px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low text-label-sm font-label-sm" href="#">
+<span class="material-symbols-outlined text-[18px]">logout</span>
+<span>Sign out</span>
+</a>
+</div>
+</aside>
+<div class="flex-1 flex flex-col min-w-0 relative z-10">
+<header class="bg-transparent dark:bg-transparent flex justify-between items-center w-full px-gutter py-space-md">
+<div class="flex items-center gap-space-md flex-1 max-w-md">
+<div class="relative w-full">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none" placeholder="Search trackers, plates, or companies..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-space-md">
+<span class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface hidden lg:inline">Roam Fleet Admin</span>
+<button class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-all">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+</div>
+</header>
+<main class="px-gutter pb-space-xl flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Trackers</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Monitor hardware GPS units and mobile app telemetry across all fleet companies.</p>
+</div>
+<button class="h-12 px-5 rounded-[14px] harbour-gradient text-on-primary font-label-md text-label-md flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>Add tracker</span>
+</button>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter">
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-space-lg card-shadow">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Total trackers</span>
+<div class="w-10 h-10 rounded-full bg-secondary-fixed/50 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">gps_fixed</span>
+</div>
+</div>
+<div class="font-stat-lg text-stat-lg text-on-surface tabular-nums">1,284</div>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-space-lg card-shadow">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Online now</span>
+<div class="w-10 h-10 rounded-full bg-primary-fixed/50 text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">sensors</span>
+</div>
+</div>
+<div class="font-stat-lg text-stat-lg text-on-surface tabular-nums">1,192</div>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-space-lg card-shadow">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Hardware units</span>
+<div class="w-10 h-10 rounded-full bg-secondary-fixed/50 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">router</span>
+</div>
+</div>
+<div class="font-stat-lg text-stat-lg text-on-surface tabular-nums">946</div>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-space-lg card-shadow">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Offline &gt; 24h</span>
+<div class="w-10 h-10 rounded-full bg-error-container text-error flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">signal_disconnected</span>
+</div>
+</div>
+<div class="font-stat-lg text-stat-lg text-on-surface tabular-nums">18</div>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-space-lg card-shadow">
+<div class="flex items-center justify-between mb-4">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Active fleet trackers</h2>
+</div>
+<div class="divide-y divide-outline-variant/50">
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary-fixed/40 text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">satellite_alt</span>
+</div>
+<div>
+<div class="font-body-md-semibold text-body-md-semibold text-on-surface tabular-nums">864636060455101</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Kingston Rides Ltd · 4821KW Toyota Prius</div>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed/40 text-primary font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>Online
+              </span>
+</div>
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed/50 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">smartphone</span>
+</div>
+<div>
+<div class="font-body-md-semibold text-body-md-semibold text-on-surface tabular-nums">APP-99201482</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Harbour Cabs · 9012AB Honda Fit</div>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed/40 text-primary font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>Online
+              </span>
+</div>
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary-fixed/40 text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">satellite_alt</span>
+</div>
+<div>
+<div class="font-body-md-semibold text-body-md-semibold text-on-surface tabular-nums">864636060455089</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Kingston Rides Ltd · 3310LM Suzuki Swift</div>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-error font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>Offline
+              </span>
+</div>
+</div>
+</div>
+</main>
+</div>
+</div>
+<!-- Soft slate scrim + Centred white overlay card -->
+<div class="fixed inset-0 z-50 bg-on-surface/35 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+<div class="w-full max-w-[580px] bg-surface-container-lowest rounded-[24px] modal-shadow border border-outline-variant/50 p-space-lg my-auto">
+<!-- Modal Header -->
+<div class="flex items-center justify-between mb-6">
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-full bg-primary-fixed/50 text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">satellite_alt</span>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Add tracker</h2>
+</div>
+<button class="h-10 px-4 rounded-[14px] border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-all" type="button">
+          Close ×
+        </button>
+</div>
+<!-- Form Fields -->
+<form class="flex flex-col gap-4" onsubmit="return false;">
+<!-- Tracker ID -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface" for="tracker-id">Tracker ID</label>
+<input class="w-full h-12 px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface tabular-nums focus:outline-none focus:ring-2 focus:ring-secondary-container focus:border-secondary-container transition-all" id="tracker-id" type="text" value="864636060455102"/>
+<p class="font-body-sm text-body-sm text-on-surface-variant">The 15-digit number printed on the tracker, or the ID shown in the phone app.</p>
+</div>
+<!-- Type -->
+<div class="flex flex-col gap-2">
+<span class="font-label-md text-label-md text-on-surface">Type</span>
+<div class="grid grid-cols-2 gap-3">
+<!-- Hardware tracker (Selected) -->
+<button class="relative harbour-border-card rounded-[16px] p-4 flex items-center gap-3 text-left transition-all" id="type-hardware" onclick="selectType('hardware')" type="button">
+<div class="w-11 h-11 rounded-xl bg-primary-fixed/40 text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">router</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Hardware tracker</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">OBD or wired GPS</span>
+</div>
+<span class="material-symbols-outlined text-primary text-[22px] ml-auto" id="tick-hardware" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</button>
+<!-- Phone app -->
+<button class="relative bg-surface-container-lowest border border-outline-variant rounded-[16px] p-4 flex items-center gap-3 text-left hover:bg-surface-container-low transition-all" id="type-phone" onclick="selectType('phone')" type="button">
+<div class="w-11 h-11 rounded-xl bg-secondary-fixed/50 text-secondary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">smartphone</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Phone app</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Driver mobile GPS</span>
+</div>
+<span class="material-symbols-outlined text-primary text-[22px] ml-auto hidden" id="tick-phone" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</button>
+</div>
+</div>
+<!-- Name (optional) -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface" for="tracker-name">Name (optional)</label>
+<input class="w-full h-12 px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-secondary-container focus:border-secondary-container transition-all" id="tracker-name" placeholder="Uses the plate if left empty" type="text"/>
+</div>
+<!-- Company -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface">Company</label>
+<div class="relative">
+<div class="w-full h-12 px-3 rounded-[14px] bg-surface-container-lowest border border-outline-variant flex items-center justify-between cursor-pointer hover:bg-surface-container-low transition-all">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-gradient-to-br from-secondary to-secondary-container text-on-secondary font-label-sm text-label-sm flex items-center justify-center shrink-0">
+                  KR
+                </div>
+<span class="font-body-md text-body-md text-on-surface">Kingston Rides Ltd</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">expand_more</span>
+</div>
+</div>
+</div>
+<!-- Car -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface">Car</label>
+<div class="relative">
+<div class="w-full h-12 px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant flex items-center justify-between cursor-pointer hover:bg-surface-container-low transition-all">
+<span class="font-body-md text-body-md text-on-surface">7731KX · Nissan Note 2017</span>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">expand_more</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Only cars without a tracker are listed.</p>
+</div>
+<!-- Soft sky-tinted help card -->
+<div class="bg-surface-container-low rounded-[16px] p-4 border border-secondary-fixed flex flex-col gap-2.5 mt-1">
+<div class="flex items-center gap-2 text-secondary">
+<span class="material-symbols-outlined text-[20px]">info</span>
+<span class="font-label-md text-label-md text-on-surface">Set this inside the tracker</span>
+</div>
+<div class="flex flex-col gap-2 pl-7">
+<div class="flex items-center justify-between gap-2">
+<span class="font-body-sm text-body-sm text-on-surface">Server: <strong class="font-body-md-semibold">track.roamfleet.co</strong></span>
+<button class="h-7 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-sm text-label-sm hover:bg-surface-container transition-all shrink-0" onclick="copyText(this, 'track.roamfleet.co')" type="button">
+                Copy
+              </button>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="font-body-sm text-body-sm text-on-surface">Port: <strong class="font-body-md-semibold tabular-nums">5027</strong> (hardware tracker) or <strong class="font-body-md-semibold tabular-nums">5055</strong> (phone app)</span>
+<button class="h-7 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-sm text-label-sm hover:bg-surface-container transition-all shrink-0" onclick="copyText(this, '5027')" type="button">
+                Copy
+              </button>
+</div>
+</div>
+</div>
+<!-- Bottom Right Actions -->
+<div class="flex items-center justify-end gap-3 pt-3">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-error text-error font-label-md text-label-md hover:bg-error-container/30 transition-all" type="button">
+            Cancel
+          </button>
+<button class="h-12 px-6 rounded-[14px] harbour-gradient text-on-primary font-label-md text-label-md shadow-md hover:opacity-95 transition-all" type="submit">
+            Add tracker
+          </button>
+</div>
+</form>
+</div>
+</div>
+<script>
+    function selectType(type) {
+      const hwCard = document.getElementById('type-hardware');
+      const phCard = document.getElementById('type-phone');
+      const hwTick = document.getElementById('tick-hardware');
+      const phTick = document.getElementById('tick-phone');
+
+      if (type === 'hardware') {
+        hwCard.className = 'relative harbour-border-card rounded-[16px] p-4 flex items-center gap-3 text-left transition-all';
+        phCard.className = 'relative bg-surface-container-lowest border border-outline-variant rounded-[16px] p-4 flex items-center gap-3 text-left hover:bg-surface-container-low transition-all';
+        hwTick.classList.remove('hidden');
+        phTick.classList.add('hidden');
+      } else {
+        phCard.className = 'relative harbour-border-card rounded-[16px] p-4 flex items-center gap-3 text-left transition-all';
+        hwCard.className = 'relative bg-surface-container-lowest border border-outline-variant rounded-[16px] p-4 flex items-center gap-3 text-left hover:bg-surface-container-low transition-all';
+        phTick.classList.remove('hidden');
+        hwTick.classList.add('hidden');
+      }
+    }
+
+    function copyText(btn, text) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text);
+      }
+      const original = btn.textContent;
+      btn.textContent = 'Copied';
+      setTimeout(() => {
+        btn.textContent = original;
+      }, 1500);
+    }
+  </script>
+</body></html>

@@ -1,0 +1,489 @@
+ROAM FLEET ADMIN — FULL REVAMP — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- Start a FRESH Stitch project. This is a brand new look for Roam Fleet Admin; do not reuse the old dark Fleet Admin project or any Dominion project.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (Screens 1 and 2).
+- Then paste SCREEN 3, then SCREEN 4, and so on, one at a time.
+- Never paste "NOTES FOR THE OWNER" (just below) or "FOR CLAUDE — DO NOT PASTE" at the bottom.
+
+NOTES FOR THE OWNER (do not paste)
+- Every screen is redrawn in the new look, Trackers included. The old Trackers Stitch screens (docs/stitch/fleet-admin-trackers-prompt.txt) are replaced by Screens 14–17 and 26 here.
+- Sample companies are made up: Kingston Rides Ltd, Montego Bay Cabs, Island Movers, Quick Taxi JA, with invented emails. The repo is public, so your real email is kept out. "Deeki T Fleet" uses an invented email too.
+- Two parts need new server work later: Staff & access (invites, roles, a new "Viewer" role) and the Audit log list. Staff actions are already recorded, but nothing can list them yet.
+- The delete list is in the "FOR CLAUDE" section. It covers the 8 removed sections, plus the dead code and the old menu file. Nothing is deleted until we build from your screens.
+
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet Admin - Full revamp (Desktop Web App, for Roam staff only):
+
+Design a brand new Roam Fleet Admin, the staff portal Roam uses to look after every company that uses Roam Fleet. A company signs up, Roam staff approve it, and from then on staff look after its people, its cars, its trackers and the rules every company shares, keep an eye on the health of the system, and can see every action another staff member took. The person using it is Roam support staff, not an engineer: every word is plain, there are no codes, no database words and no money ledgers. Design it as a bright, modern, premium SaaS console in the spirit of Linear, Stripe and Vercel's newest dashboards, but warmer and more colourful: a fresh airy canvas, crisp white cards with soft colourful depth, each company with its own colour, friendly illustrations, big clear type and big obvious buttons. It must feel effortless and alive, never like an old admin table. This is a completely new look: do not copy any older Roam style. Desktop web, 1440 px wide, light mode. Each screen is one full page, tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY:
+- Canvas: cool white #f6f8fb, with a soft wash from sky #e0f2fe to mint #dcfce7 across the top 320 px of every page (fading to the canvas), and two large blurred glows behind the content (teal #14b8a6 at 10% opacity top right, sky #38bdf8 at 8% bottom left).
+- Main colours:
+  - Primary: a "harbour" gradient from teal #0d9488 to sky #0ea5e9 (main buttons, selected states, active menu pill, progress bars).
+  - Headings: deep ink #0f172a. Body text: slate #475569. Small print: #64748b. Lines: #e2e8f0.
+  - Cards: pure white, 20 px corners, 1 px #e2e8f0 border, soft colourful shadow 0 16px 36px -16px rgba(13,148,136,0.22).
+- Left menu (floating, the same on every screen):
+  - A white floating panel 264 px wide, 24 px rounded, 16 px away from the window's top, left and bottom edges, soft shadow.
+  - Top: a 40 px rounded square logo tile with the harbour gradient and a white "R", then "Roam Fleet" in 16 px extra bold ink and "Admin" in small slate text under it.
+  - Groups with small 11 px uppercase slate headings and 44 px menu pills (rounded 14 px, a two-tone rounded icon + 15 px label):
+    - "Overview" (home icon)
+    - CUSTOMERS: "Companies" (building icon), "Sign-up requests" (inbox icon, with a small amber count bubble "1"), "People" (two-people icon)
+    - FLEET SETUP: "Toll platforms" (road icon), "Trackers" (satellite-signal icon)
+    - SYSTEM: "Health" (heart-pulse icon), "Audit log" (list-check icon)
+    - ROAM STAFF: "Staff & access" (shield icon), "Settings" (gear icon)
+  - Active pill: harbour gradient fill, white text and icon, soft teal glow. Other pills: slate text, light #f1f5f9 on hover.
+  - Menu bottom, above a faint line: a secondary button "Driver admin" with a small "opens outside" arrow; then the signed-in staff member: a round gradient avatar "DT", "Deeki T", a small role chip "Owner", and a secondary button "Sign out".
+- Top bar (to the right of the menu): a wide rounded search box "Search companies, people, plates…" with a "Ctrl K" key hint, and on the right a bell button with a small amber dot.
+- Page layout: content max 1240 px with 40 px padding. Every page starts with a title row: page title on the left, the page's main button on the right, a slate one-line description under the title.
+- Company colours (each company has its own colour, used for its avatar tile, its card's top edge and its glow):
+  - Deeki T Fleet: teal #14b8a6 → cyan #22d3ee
+  - Kingston Rides Ltd: indigo #6366f1 → sky #38bdf8
+  - Montego Bay Cabs: orange #f97316 → yellow #facc15
+  - Island Movers: rose #f43f5e → orange #fb923c
+  - Quick Taxi JA: lime #84cc16 → emerald #10b981
+  - Company avatar tile: a rounded square with the company's gradient and its white initials.
+- Chips (fully rounded pills, 13 px semibold, a small dot before the word):
+  - Active / Online / Working / Healthy / Clean / On: emerald #047857 on #d1fae5
+  - Waiting / Last seen / Needs a look: amber #b45309 on #fef3c7
+  - Suspended / Offline / Stopped / Rejected / Over the limit: rose #be123c on #ffe4e6
+  - Invited / Not on a car: indigo #4338ca on #e0e7ff
+  - Neutral (roles, service lines, Not connected, Can't reach, "Never"): slate #334155 on #f1f5f9
+- Buttons (always look like buttons, 48 px tall, 14 px rounded, never underlined text, never icon-only):
+  - Primary: harbour gradient, white text, soft teal glow.
+  - Secondary: white with a 1.5 px #cbd5e1 border and ink text.
+  - Danger (Cancel, Reject, Suspend, Remove, Take off, Stop, Sign out of all devices): white with a 1.5 px #f43f5e border and #e11d48 text. The final confirm button inside a danger overlay is solid #e11d48 with white text.
+- Type: headings in "Manrope" (page title 36 px extra bold, section titles 22 px bold, card titles 18 px bold); body in "Inter" 15 px; small print 13 px. Big numbers in Manrope 36 px extra bold with tabular figures.
+- Icons: rounded, two-tone (Material Symbols Rounded), often inside 40 px soft-tinted circles (teal, sky, amber, rose, indigo tints).
+- Illustrations: soft, friendly, slightly 3D flat illustrations in the harbour palette (small cars on a road, a tracker box with signal waves, a shield, a cloud with files), used in hero cards and empty states only.
+- Car plates always in a small rounded plate box (white, 1 px #cbd5e1 border, ink 13 px bold text): "5404LK", followed by the car in plain words "Toyota C-HR 2019".
+- Times in plain words: "2 min ago", "Yesterday · 4:12 PM", "Thu 3 Dec · 8:40 AM". Never coordinates, "device", "IMEI", "protocol", "ping" or "telemetry".
+- The pieces used across these screens (draw them the same way every time):
+  - Stat tile: a white card with a 40 px tinted icon circle, a big number, a label under it, and a 4 px coloured top edge matching its meaning.
+  - List card: one white card holding a search box (48 px, rounded, search icon) on the left and filter pills on the right at the top (selected pill = harbour gradient with white text; others = white with a #e2e8f0 border), small slate column labels, 76 px rows with faint #eef2f7 lines and a soft #f8fafc hover, row buttons on the right.
+  - Company name block: the company avatar tile (40 px), the company name 15 px bold ink, the owner's email in 13 px slate under it.
+  - Overlay: a centred white card 580 px wide, 24 px rounded, over a soft blurred slate scrim; a 48 px tinted icon circle top left, title 22 px bold, a "Close" button with "×" top right, fields stacked with 14 px labels above 48 px rounded inputs, buttons at the bottom right.
+- No dark mode, no neon, no glassmorphism walls of blur, no AI badges or sparkles, no money charts.
+- Sample data (use it everywhere):
+  - Today: Thu 10 Dec 2026.
+  - Companies:
+    - "Deeki T Fleet" · owner owner@deekitfleet.com · Rideshare · 3 cars · 4 people · Active · joined Tue 1 Sep 2026 · last active 5 min ago
+    - "Kingston Rides Ltd" · owner Marlon Reid, ops@kingstonrides.com · Rideshare and Delivery · 11 cars · 9 people · Active · joined Mon 12 Oct 2026 · last active Yesterday · 4:12 PM
+    - "Montego Bay Cabs" · owner Kerry-Ann Thompson, hello@mbcabs.com · Rideshare · signed up Wed 9 Dec 2026 · Waiting for approval
+    - "Island Movers" · owner Rohan Campbell, admin@islandmovers.com · Delivery · 2 cars · 2 people · Suspended · suspended Sat 28 Nov 2026
+  - Totals: 3 companies (2 active, 1 suspended), 1 sign-up waiting, 16 cars, 15 people, trackers: 12 online, 1 offline.
+  - Roam staff: "Deeki T" (Owner), "Shanice Brown" (Support), "Andre Clarke" (Support, invited, never signed in).
+
+
+DESIGN PRINCIPLES:
+- Problems first: anything waiting, offline or suspended sits at the top of a page, with the button that fixes it right beside it.
+- Every action is a labelled button; nothing hides in a "…" menu.
+- One place per thing: a company's people, cars, trackers and history all live on that company's page.
+- Colour carries meaning: the company's colour says whose it is; the chip colour says what to do next.
+- Dangerous actions always ask for a reason, and removing a company asks the staff member to type the company's email.
+- Staff never see money ledgers or raw records here. Companies see their own numbers inside Roam Fleet.
+- Plain words, big type, lots of air (8 px grid), touch targets at least 44 px.
+
+
+SCREEN 1 — Overview (home):
+- The Fleet Admin frame with "Overview" active.
+- A wide hero card at the top (white, with a soft sky-to-mint wash on its right half and an illustration of three small cars on a curving road with a tracker signal above them):
+  - "Good morning, Deeki" (36 px extra bold) and slate "2 things need you today. Everything else is running by itself."
+  - Inside the hero, a row of four stat tiles:
+    - "3" Companies (teal edge) with slate "2 active · 1 suspended"
+    - "1" Sign-ups waiting (amber edge)
+    - "16" Cars on Roam Fleet (sky edge)
+    - "1" Tracker offline (rose edge)
+- Card "Needs you" (left, two-thirds wide), each item a 72 px row with a tinted icon circle, a sentence and a button on the right:
+  - Amber inbox icon · the Montego Bay Cabs avatar tile · "Montego Bay Cabs signed up yesterday and is waiting for approval." · primary button "Review"
+  - Rose satellite icon · "Tracker on 7731KX Nissan Note 2017 (Kingston Rides Ltd) has been offline since Thu 3 Dec · 8:40 AM." · secondary button "Open trackers"
+  - Indigo shield icon · "Andre Clarke was invited on Mon 7 Dec and has not signed in yet." · secondary button "Resend invite"
+- Card "System" (right, one-third wide), three rows each with a tinted icon, a label, a chip and a slate line:
+  - "Week calculator" · chip "Working" · "Last 7 nights clean"
+  - "Storage" · chip "Healthy" · "2.4 GB of receipts and proofs"
+  - "Tracking server" · chip "Online" · "Checked 1 min ago"
+  - Secondary button at the bottom "Open health".
+- Card "Recent staff actions" (full width), five rows: round avatar, sentence (company names shown with their small avatar tile), time on the right:
+  - SB "Shanice Brown moved tracker 864636060412875 to 5179KZ Toyota Roomy 2019 (Deeki T Fleet)" · 25 min ago
+  - DT "Deeki T turned on Delivery for Kingston Rides Ltd" · Yesterday · 3:05 PM
+  - DT "Deeki T changed toll platform Uber: days to dispute 30 → 14" · Tue 8 Dec · 11:20 AM
+  - SB "Shanice Brown reset the password for ops@kingstonrides.com" · Mon 7 Dec · 9:47 AM
+  - DT "Deeki T suspended Island Movers — reason: unpaid account" · Sat 28 Nov · 2:10 PM
+  - Secondary button at the bottom "Open audit log".
+
+
+SCREEN 2 — Companies:
+- The Fleet Admin frame with "Companies" active.
+- Title "Companies", slate line "Every company using Roam Fleet." Primary button on the right "+ Add company".
+- A row of three stat tiles: "2" Active (emerald edge) · "1" Waiting for approval (amber edge) · "1" Suspended (rose edge).
+- A grid of company cards, three per row, each card 220 px tall with a 6 px top edge in the company's gradient and a soft glow of that colour behind it:
+  - Top: the 48 px company avatar tile, the company name (18 px bold), the owner's email in slate, and the status chip on the right.
+  - Middle: three small figures in a row: "Cars", "People", "Last active".
+  - Service line chips (neutral): "Rideshare", "Delivery".
+  - Bottom: one button, full width.
+  - Cards, in this order:
+    - Montego Bay Cabs · hello@mbcabs.com · chip "Waiting" · Cars — · People — · "Signed up yesterday" · chip "Rideshare" · primary button "Review sign-up"
+    - Island Movers · admin@islandmovers.com · chip "Suspended" · Cars 2 · People 2 · "Sat 28 Nov" · chip "Delivery" · secondary button "Open company"
+    - Deeki T Fleet · owner@deekitfleet.com · chip "Active" · Cars 3 · People 4 · "5 min ago" · chip "Rideshare" · secondary button "Open company"
+    - Kingston Rides Ltd · ops@kingstonrides.com · chip "Active" · Cars 11 · People 9 · "Yesterday" · chips "Rideshare" "Delivery" · secondary button "Open company"
+- Above the grid: a search box "Search company, owner or email", filter pills "All" (selected), "Active", "Waiting", "Suspended", and a select on the right "Service line: All".
+
+END OF FIRST PASTE
+
+
+
+SCREEN 3 — Company page, Overview tab:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas with the sky-to-mint wash, white floating left menu with harbour-gradient active pill (Overview; CUSTOMERS Companies (active), Sign-up requests (amber bubble "1"), People; FLEET SETUP Toll platforms, Trackers; SYSTEM Health, Audit log; ROAM STAFF Staff & access, Settings), Manrope headings, white cards. Tall enough to show everything, no inner scrolling.
+- A secondary button "← Companies" above the header.
+- Company header card with a wide indigo-to-sky gradient band across its top 96 px (Kingston Rides Ltd's colour), and overlapping it a 72 px company avatar tile "KR" with a white ring:
+  - "Kingston Rides Ltd" (36 px extra bold), chip "Active", slate "ops@kingstonrides.com · Joined Mon 12 Oct 2026 · Last active Yesterday · 4:12 PM".
+  - On the right: secondary "Reset owner password", danger "Sign out of all devices", danger "Suspend".
+- Tabs under the header (pill bar, selected = harbour gradient pill): "Overview" (selected), "People 9", "Cars 11", "Activity".
+- Four stat tiles: "11" Cars (sky edge) · "9" People (teal edge) · "10" Trackers online (emerald edge) · "1" Tracker offline (rose edge).
+- Two cards side by side:
+  - "Service lines": two rows, each with a tinted icon circle, the name and a chip: car icon "Rideshare" chip "On"; box icon "Delivery" chip "On". Secondary button "Change service lines".
+  - "Account": rows "Business type: Rideshare fleet", "Owner: Marlon Reid (ops@kingstonrides.com)", "Approved by: Deeki T on Mon 12 Oct 2026". Secondary button "Edit details".
+- Card "Needs a look" with two rows:
+  - rose satellite icon · "Tracker on 7731KX Nissan Note 2017 offline since Thu 3 Dec · 8:40 AM" · secondary button "Open trackers"
+  - amber wrench icon · "4 services overdue across 3 cars" · secondary button "See cars"
+- At the very bottom, a white card with a soft rose top edge, title "Remove from Roam Fleet", slate line "Removes Roam Fleet access for every person in this company. Their past records are kept." Danger button "Remove company".
+
+
+SCREEN 4 — Company page, People tab:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas with the sky-to-mint wash, white floating left menu with harbour-gradient active pill (Overview; CUSTOMERS Companies (active), Sign-up requests (amber bubble "1"), People; FLEET SETUP Toll platforms, Trackers; SYSTEM Health, Audit log; ROAM STAFF Staff & access, Settings), Manrope headings, white cards. Tall enough to show everything, no inner scrolling.
+- Secondary button "← Companies". Company header card: indigo-to-sky gradient band, 72 px avatar tile "KR", "Kingston Rides Ltd", chip "Active", slate "ops@kingstonrides.com · Joined Mon 12 Oct 2026 · Last active Yesterday · 4:12 PM"; buttons secondary "Reset owner password", danger "Sign out of all devices", danger "Suspend".
+- Tab pill bar: "Overview", "People 9" (selected), "Cars 11", "Activity".
+- List card: search "Search name or email". Filter pills: "All" (selected), "Owners", "Managers", "Drivers".
+- Column labels: Person · Role · Last signed in · Status · (actions). Each person has a round gradient avatar with initials.
+- Rows:
+  - Marlon Reid · ops@kingstonrides.com · chip "Owner" · "Yesterday · 4:12 PM" · chip "Active" · secondary "Reset password" · danger "Sign out of all devices"
+  - Tanya Grant · tanya@kingstonrides.com · chip "Manager" · "Tue 8 Dec · 10:02 AM" · chip "Active" · secondary "Reset password" · danger "Sign out of all devices"
+  - Kevin Lewis · kevin.l@kingstonrides.com · chip "Driver" · "2 h ago" · chip "Active" · secondary "Reset password" · danger "Sign out of all devices"
+  - Shawn Walker · shawn.w@kingstonrides.com · chip "Driver" · chip "Never" · chip "Invited" · secondary "Resend invite"
+  - (five more Active driver rows in the same style with Jamaican names)
+
+
+SCREEN 5 — Company page, Cars tab:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas with the sky-to-mint wash, white floating left menu with harbour-gradient active pill (Overview; CUSTOMERS Companies (active), Sign-up requests (amber bubble "1"), People; FLEET SETUP Toll platforms, Trackers; SYSTEM Health, Audit log; ROAM STAFF Staff & access, Settings), Manrope headings, white cards. Tall enough to show everything, no inner scrolling.
+- Secondary button "← Companies". Company header card: indigo-to-sky gradient band, 72 px avatar tile "KR", "Kingston Rides Ltd", chip "Active", slate "ops@kingstonrides.com · Joined Mon 12 Oct 2026 · Last active Yesterday · 4:12 PM"; buttons secondary "Reset owner password", danger "Sign out of all devices", danger "Suspend".
+- Tab pill bar: "Overview", "People 9", "Cars 11" (selected), "Activity".
+- List card: search "Search plate or car". Filter pills: "All" (selected), "Tracker offline", "No tracker", "Service overdue".
+- Column labels: Car · Driver · Tracker · Services · (actions). Each car row starts with a small soft car illustration in a 48 px tinted square, then the plate box and car name.
+- Rows, problems first:
+  - 7731KX "Nissan Note 2017" · Kevin Lewis · chip "Offline" with slate "since Thu 3 Dec" · chip "2 overdue" (amber) · secondary "Open trackers"
+  - 2210LM "Toyota Axio 2016" · Shawn Walker · chip "Not connected" (neutral) · chip "1 overdue" (amber) · secondary "Open trackers"
+  - 4415LB "Honda Fit 2017" · Marlon Reid · chip "Online" · chip "1 overdue" (amber) · no button
+  - 6620KP "Toyota Sienta 2018" · Tanya Grant · chip "Online" · chip "Up to date" (emerald) · no button
+  - (seven more cars in the same style, all "Online" and "Up to date")
+
+
+SCREEN 6 — Company page, Activity tab:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas with the sky-to-mint wash, white floating left menu with harbour-gradient active pill (Overview; CUSTOMERS Companies (active), Sign-up requests (amber bubble "1"), People; FLEET SETUP Toll platforms, Trackers; SYSTEM Health, Audit log; ROAM STAFF Staff & access, Settings), Manrope headings, white cards. Tall enough to show everything, no inner scrolling.
+- Secondary button "← Companies". Company header card: indigo-to-sky gradient band, 72 px avatar tile "KR", "Kingston Rides Ltd", chip "Active", slate "ops@kingstonrides.com · Joined Mon 12 Oct 2026 · Last active Yesterday · 4:12 PM"; buttons secondary "Reset owner password", danger "Sign out of all devices", danger "Suspend".
+- Tab pill bar: "Overview", "People 9", "Cars 11", "Activity" (selected).
+- Slate line under the tabs: "Everything Roam staff did to this company."
+- A timeline card, newest first. Each entry: a 40 px round gradient avatar, a bold sentence, a slate detail line, the time on the right; a soft teal vertical line joins the avatars, with a small tinted icon on the line for the kind of action.
+  - DT · "Deeki T turned on Delivery" · "Service lines: Rideshare → Rideshare and Delivery" · Yesterday · 3:05 PM
+  - SB · "Shanice Brown reset the password for ops@kingstonrides.com" · "Reset email sent" · Mon 7 Dec · 9:47 AM
+  - SB · "Shanice Brown put tracker 864636060398211 on 7731KX" · "Hardware tracker" · Tue 24 Nov · 1:30 PM
+  - DT · "Deeki T approved Kingston Rides Ltd" · "Business type: Rideshare fleet" · Mon 12 Oct · 10:15 AM
+- Secondary button at the bottom "Show older".
+
+
+SCREEN 7 — "Change service lines" overlay:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas, white floating left menu, harbour-gradient primary buttons, Manrope headings, white rounded overlays over a soft blurred slate scrim. Tall enough to show everything, no inner scrolling.
+- Background: the Kingston Rides Ltd company page (Overview tab), blurred and dimmed.
+- Centred overlay card, teal icon circle with a layers icon, title "Service lines for Kingston Rides Ltd", "Close" button top right.
+- Slate line: "Choose what this company runs. They see the matching menus in Roam Fleet."
+- Two large selectable cards stacked, each 96 px tall with a small illustration on the left, a title, a slate line and a switch on the right:
+  - car illustration · "Rideshare" · "Drivers, trips, earnings and settlements" · switch on (harbour gradient)
+  - parcel illustration · "Delivery" · "Couriers, deliveries and cash handed in" · switch on
+- Buttons bottom right: danger "Cancel", primary "Save".
+
+
+SCREEN 8 — "Suspend company" overlay:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas, white floating left menu, harbour-gradient primary buttons, Manrope headings, white rounded overlays over a soft blurred slate scrim. Tall enough to show everything, no inner scrolling.
+- Background: the Kingston Rides Ltd company page, blurred and dimmed.
+- Centred overlay card, rose icon circle with a pause icon, title "Suspend Kingston Rides Ltd?", "Close" button top right.
+- Line: "All 9 people in this company are signed out and cannot sign in to Roam Fleet until you reactivate it. Nothing is deleted."
+- Field "Reason (required)": a 3-line rounded text box with placeholder "Why is this company being suspended?"
+- Buttons bottom right: secondary "Cancel", solid rose "Suspend company" drawn greyed out (it unlocks once a reason is typed).
+
+
+SCREEN 9 — "Remove company" overlay:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas, white floating left menu, harbour-gradient primary buttons, Manrope headings, white rounded overlays over a soft blurred slate scrim. Tall enough to show everything, no inner scrolling.
+- Background: the Island Movers company page (rose-to-orange header band), blurred and dimmed.
+- Centred overlay card, rose icon circle with a warning icon, title "Remove Island Movers from Roam Fleet?", "Close" button top right.
+- Line: "Removes Roam Fleet access for the 2 people in this company. Their Roam login, other Roam apps and past records are kept."
+- Field "Reason (required)": 3-line text box with "Company closed its fleet." typed in.
+- Field "Type admin@islandmovers.com to confirm": input with "admin@islandmovers.com" typed in and a small emerald tick inside its right edge.
+- Buttons bottom right: secondary "Cancel", solid rose "Remove company".
+
+
+SCREEN 10 — Sign-up requests:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas with the sky-to-mint wash, white floating left menu with harbour-gradient active pill (Overview; CUSTOMERS Companies, Sign-up requests (active, amber bubble "1"), People; FLEET SETUP Toll platforms, Trackers; SYSTEM Health, Audit log; ROAM STAFF Staff & access, Settings), Manrope headings, white cards. Tall enough to show everything, no inner scrolling.
+- Title "Sign-up requests", slate line "New companies waiting for a yes or no."
+- Filter pills: "Waiting 1" (selected), "Approved", "Rejected".
+- One large card for the waiting request, with a 6 px orange-to-yellow top edge (Montego Bay Cabs' colour) and a soft amber glow:
+  - Left: 64 px avatar tile "MB", "Montego Bay Cabs" (22 px bold), chip "Waiting", slate "Signed up Wed 9 Dec 2026 · 6:42 PM".
+  - Middle, a two-column list of what they entered, each with a small tinted icon: "Owner: Kerry-Ann Thompson", "Email: hello@mbcabs.com", "Phone: 876-555-0142", "Business type: Rideshare fleet".
+  - Right, stacked: primary "Approve", danger "Reject".
+- Under it, a heading "Recently decided" with two compact white rows:
+  - Kingston Rides Ltd avatar tile · "Kingston Rides Ltd" · chip "Approved" (emerald) · "by Deeki T · Mon 12 Oct 2026"
+  - Quick Taxi JA avatar tile · "Quick Taxi JA" · chip "Rejected" · "by Shanice Brown · Fri 4 Dec 2026 · Reason: duplicate sign-up"
+
+
+SCREEN 11 — "Reject sign-up" overlay:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas, white floating left menu, harbour-gradient primary buttons, Manrope headings, white rounded overlays over a soft blurred slate scrim. Tall enough to show everything, no inner scrolling.
+- Background: the Sign-up requests page with the Montego Bay Cabs card, blurred and dimmed.
+- Centred overlay card, rose icon circle with a "no entry" icon, title "Reject Montego Bay Cabs?", "Close" button top right.
+- Line: "hello@mbcabs.com gets an email saying the sign-up was not approved."
+- Field "Reason (required, only Roam staff see this)": 3-line text box with placeholder "Why is this sign-up being rejected?"
+- Buttons bottom right: secondary "Cancel", solid rose "Reject sign-up".
+
+
+SCREEN 12 — People (everyone in every company):
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas with the sky-to-mint wash, white floating left menu with harbour-gradient active pill (Overview; CUSTOMERS Companies, Sign-up requests (amber bubble "1"), People (active); FLEET SETUP Toll platforms, Trackers; SYSTEM Health, Audit log; ROAM STAFF Staff & access, Settings), Manrope headings, white cards. Tall enough to show everything, no inner scrolling.
+- Title "People", slate line "Everyone who signs in to Roam Fleet, in every company."
+- Three stat tiles: "15" People (teal edge) · "13" Active (emerald edge) · "2" Invited, never signed in (indigo edge).
+- List card: search "Search name, email or company". Filter pills: "All" (selected), "Owners", "Managers", "Drivers", "Invited". Select on the right "Company: All".
+- Column labels: Person · Company · Role · Last signed in · Status · (actions). The Company column shows the small company avatar tile and name.
+- Rows:
+  - Andre Mills · andre@deekitfleet.com · Deeki T Fleet · chip "Manager" · chip "Never" · chip "Invited" · secondary "Resend invite"
+  - Shawn Walker · shawn.w@kingstonrides.com · Kingston Rides Ltd · chip "Driver" · chip "Never" · chip "Invited" · secondary "Resend invite"
+  - Marlon Reid · ops@kingstonrides.com · Kingston Rides Ltd · chip "Owner" · "Yesterday · 4:12 PM" · chip "Active" · secondary "Reset password" · danger "Sign out of all devices"
+  - Deeki T · owner@deekitfleet.com · Deeki T Fleet · chip "Owner" · "5 min ago" · chip "Active" · secondary "Reset password" · danger "Sign out of all devices"
+  - Rohan Campbell · admin@islandmovers.com · Island Movers · chip "Owner" · "Fri 27 Nov" · chip "Suspended" · secondary "Open company"
+  - (three more Active driver rows)
+
+
+SCREEN 13 — Toll platforms:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas with the sky-to-mint wash, white floating left menu with harbour-gradient active pill (Overview; CUSTOMERS Companies, Sign-up requests (amber bubble "1"), People; FLEET SETUP Toll platforms (active), Trackers; SYSTEM Health, Audit log; ROAM STAFF Staff & access, Settings), Manrope headings, white cards. Tall enough to show everything, no inner scrolling.
+- Title "Toll platforms", slate line "One set of rules for every company. Saving updates all companies." On the right a small amber chip "2 changes" and a primary button "Save changes".
+- A grid of platform cards, two per row, each white with a 48 px round platform badge (a coloured circle with the platform's first letter) and the platform name (18 px bold), then four labelled controls stacked:
+  - "Uber": "Pays tolls back" switch on · "How" select "In weekly adjustments" · "Takes disputes" switch on · "Days to dispute" number box "14" with a small amber dot "changed"
+  - "InDrive": switch on · "On each trip" · switch on · "30"
+  - "Bolt": switch off · "How" greyed "Not paid back" · switch off · "—"
+  - "Roam": switch on · "Roam charges the rider" · switch off · "—" (with a small amber dot "changed" on the How select)
+  - "Cash rides": switch off · "The rider pays the driver" · switch off · "—"
+- Slate line under the grid: "Only the owner can change these. Last changed by Deeki T on Tue 8 Dec · 11:20 AM."
+
+
+SCREEN 14 — Trackers:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas with the sky-to-mint wash, white floating left menu with harbour-gradient active pill (Overview; CUSTOMERS Companies, Sign-up requests (amber bubble "1"), People; FLEET SETUP Toll platforms, Trackers (active); SYSTEM Health, Audit log; ROAM STAFF Staff & access, Settings), Manrope headings, white cards. Tall enough to show everything, no inner scrolling.
+- Title "Trackers", slate line "Every tracker in every company." Primary button "+ Add tracker".
+- A row of four stat tiles that also work as filters: "2" Online (emerald edge) · "1" Last seen (amber edge) · "1" Offline (rose edge) · "1" Not on a car (indigo edge).
+- List card: search "Search tracker ID, plate or company". Filter pills: "All" (selected), "Online", "Last seen", "Offline", "Not on a car".
+- Column labels: Tracker · Type · Company · Car · State · Last report · (actions).
+- Each tracker row starts with a 44 px tinted square holding a small tracker-box illustration (or a phone icon for a phone app), then the tracker ID (15 px bold, tabular) with its name in slate under it.
+- Rows, problems first:
+  - 864636060398211 "7731KX box" · Hardware tracker · Kingston Rides Ltd (avatar tile) · 7731KX Nissan Note 2017 · chip "Offline" · "Thu 3 Dec · 8:40 AM" · secondary "Move to another car" · danger "Take off car"
+  - 352093081234567 "2210LM box" · Hardware tracker · Kingston Rides Ltd · 2210LM Toyota Axio 2016 · chip "Not connected" · "—" · primary "Connect" · danger "Take off car"
+  - 864636060455102 "Spare box 1" · Hardware tracker · — · chip "Not on a car" · chip "Online" · "1 min ago" · primary "Put on a car"
+  - 864636060412875 "5179KZ box" · Hardware tracker · Deeki T Fleet · 5179KZ Toyota Roomy 2019 · chip "Last seen" · "3 h ago" · secondary "Move to another car" · danger "Take off car"
+  - 60918244 "Test phone" · Phone app · Deeki T Fleet · 5404LK Toyota C-HR 2019 · chip "Online" · "2 min ago" · secondary "Move to another car" · danger "Take off car"
+- Slate line under the card: "Trackers send to track.roamfleet.co. A tracker shows Online when it reported in the last 10 minutes."
+
+
+SCREEN 15 — "Add tracker" overlay:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas, white floating left menu, harbour-gradient primary buttons, Manrope headings, white rounded overlays over a soft blurred slate scrim. Tall enough to show everything, no inner scrolling.
+- Background: the Trackers page (title "Trackers", four stat tiles, the tracker list), blurred and dimmed.
+- Centred overlay card, teal icon circle with a satellite icon, title "Add tracker", "Close" button top right.
+- Fields, top to bottom:
+  - "Tracker ID": input with "864636060455102" typed in, small slate help under it "The 15-digit number printed on the tracker, or the ID shown in the phone app."
+  - "Type": two large selectable cards side by side, each with a small illustration: "Hardware tracker" (selected: harbour-gradient 2 px border and a teal tick) and "Phone app".
+  - "Name (optional)": input with placeholder "Uses the plate if left empty".
+  - "Company": a select showing the Kingston Rides Ltd avatar tile and name.
+  - "Car": a select showing "7731KX · Nissan Note 2017", small slate help "Only cars without a tracker are listed."
+- A soft sky-tinted help card (#f0f9ff, 16 px rounded) with an info icon, titled "Set this inside the tracker": "Server: track.roamfleet.co" and "Port: 5027 (hardware tracker) or 5055 (phone app)", each with a small secondary "Copy" button.
+- Buttons bottom right: danger "Cancel", primary "Add tracker".
+
+
+SCREEN 16 — "Move tracker" overlay:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas, white floating left menu, harbour-gradient primary buttons, Manrope headings, white rounded overlays over a soft blurred slate scrim. Tall enough to show everything, no inner scrolling.
+- Background: the Trackers page, blurred and dimmed.
+- Centred overlay card, teal icon circle with a swap icon, title "Move tracker", "Close" button top right.
+- A soft summary card at the top (#f8fafc, 16 px rounded): tracker ID "864636060412875" (bold, tabular), slate "Hardware tracker · 5179KZ box", a line "Now on" with the plate box "5179KZ" and "Toyota Roomy 2019 · Deeki T Fleet", chip "Last seen" and slate "3 h ago".
+- A downward arrow in a teal circle between the summary and the fields.
+- Fields:
+  - "Company": a select showing the Deeki T Fleet avatar tile and name.
+  - "New car": a select showing "1505LM · Honda Fit 2018", small slate help "Only cars without a tracker are listed."
+- Slate note: "5179KZ keeps its past trips. New trips go to 1505LM from now on."
+- Buttons bottom right: danger "Cancel", primary "Move tracker".
+
+
+SCREEN 17 — "Take tracker off this car?" overlay:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas, white floating left menu, harbour-gradient primary buttons, Manrope headings, white rounded overlays over a soft blurred slate scrim. Tall enough to show everything, no inner scrolling.
+- Background: the Trackers page, blurred and dimmed.
+- A smaller centred overlay card 500 px wide, rose icon circle with an unplug icon, title "Take tracker off this car?".
+- Body: "Tracker 60918244 (Test phone) comes off 5404LK Toyota C-HR 2019. The car keeps its past trips. The tracker stays in the list as Not on a car."
+- Buttons bottom right: secondary "Keep it on", solid rose "Take off car".
+
+
+SCREEN 18 — Health:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas with the sky-to-mint wash, white floating left menu with harbour-gradient active pill (Overview; CUSTOMERS Companies, Sign-up requests (amber bubble "1"), People; FLEET SETUP Toll platforms, Trackers; SYSTEM Health (active), Audit log; ROAM STAFF Staff & access, Settings), Manrope headings, white cards. Tall enough to show everything, no inner scrolling.
+- Title "Health", slate line "Is everything running? Checked every few seconds."
+- A hero status strip across the top (white card with a soft mint wash and a small illustration of a heartbeat line over a cloud): big "All systems running" in emerald, slate "Last checked 8 seconds ago".
+- Card "Week calculator" (full width):
+  - Left: teal icon circle, chip "Working", line "Adds up each company's week in the background.", slate "0 weeks waiting".
+  - Middle: heading "Last seven nights" and seven rounded day blocks in a row, each mint with an emerald tick and two lines: "Fri 4 · Clean", "Sat 5 · Clean", "Sun 6 · Clean", "Mon 7 · Clean", "Tue 8 · Clean", "Wed 9 · Clean", "Thu 10 · Clean". Under them an emerald line "Seven clean nights are in. A larger fleet can close."
+  - Right: danger button "Emergency stop", slate 13 px under it "Only the owner can stop or resume this."
+- Three cards side by side:
+  - "Storage": sky icon circle with a cloud, chip "Healthy", big "2.4 GB", slate "Receipts and proofs · 18,420 files", secondary button "Open storage".
+  - "Tracking server": teal icon circle with a satellite, chip "Online", big "13", slate "trackers reported in the last 10 minutes", secondary button "Open trackers".
+  - "Daily disk check": indigo icon circle with a gauge, chip "Under the limit", big "84 MB", slate "Yesterday's reading. The limit is 200 MB."
+
+
+SCREEN 19 — Storage:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas with the sky-to-mint wash, white floating left menu with harbour-gradient active pill (Overview; CUSTOMERS Companies, Sign-up requests (amber bubble "1"), People; FLEET SETUP Toll platforms, Trackers; SYSTEM Health (active), Audit log; ROAM STAFF Staff & access, Settings), Manrope headings, white cards. Tall enough to show everything, no inner scrolling.
+- A secondary button "← Health" above the title.
+- Title "Storage", slate line "Receipts and proofs stored in Cloudflare R2." On the right: secondary "Check what cleanup would remove", primary "Run cleanup".
+- Three stat tiles: "2.4 GB" Total (sky edge) · "18,420" Files (teal edge) · chip "Healthy" with slate "Old temporary files clear themselves" (emerald edge).
+- Card "By company": each row has the company avatar tile and name, a horizontal bar in the company's gradient showing its share, files and size on the right, and a secondary "Open" button:
+  - Kingston Rides Ltd · 11,204 files · 1.5 GB
+  - Deeki T Fleet · 6,388 files · 0.8 GB
+  - Island Movers · 612 files · 64 MB
+  - "Not linked to a company" (slate, grey bar) · 216 files · 21 MB · no button
+- Card "By kind": four small tiles with an illustration-style icon each: "Fuel receipts · 9,870 · 1.2 GB", "Toll proofs · 5,112 · 0.6 GB", "Service photos · 3,222 · 0.5 GB", "Temporary uploads · 216 · 21 MB".
+
+
+SCREEN 20 — "Run cleanup" overlay:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas, white floating left menu, harbour-gradient primary buttons, Manrope headings, white rounded overlays over a soft blurred slate scrim. Tall enough to show everything, no inner scrolling.
+- Background: the Storage page, blurred and dimmed.
+- Centred overlay card, sky icon circle with a broom icon, title "Run cleanup?", "Close" button top right.
+- Line: "Removes temporary uploads older than 7 days. Receipts and proofs that belong to a record are never removed."
+- A soft sky-tinted card inside: big "214 files · 20 MB" with slate "would be removed".
+- Buttons bottom right: danger "Cancel", primary "Run cleanup".
+
+
+SCREEN 21 — Audit log:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas with the sky-to-mint wash, white floating left menu with harbour-gradient active pill (Overview; CUSTOMERS Companies, Sign-up requests (amber bubble "1"), People; FLEET SETUP Toll platforms, Trackers; SYSTEM Health, Audit log (active); ROAM STAFF Staff & access, Settings), Manrope headings, white cards. Tall enough to show everything, no inner scrolling.
+- Title "Audit log", slate line "Every action Roam staff took in this admin. Nothing here can be edited or deleted." Secondary button on the right "Download CSV".
+- Filter row: search "Search staff, company or action"; select "Staff: Everyone"; select "Company: All"; select "Kind: All actions"; date select "Last 30 days".
+- List card grouped by day with small slate day headings ("Today", "Yesterday", "Tuesday 8 December", …). Each row: a tinted icon circle for the kind of action, the staff avatar and name, the action sentence, the company (avatar tile + name) and the time, with a secondary "Details" button on the right:
+  - Today · 9:45 AM · Shanice Brown · "Moved tracker 864636060412875 to 5179KZ Toyota Roomy 2019" · Deeki T Fleet
+  - Yesterday · 3:05 PM · Deeki T · "Turned on Delivery" · Kingston Rides Ltd
+  - Tue 8 Dec · 11:20 AM · Deeki T · "Toll platform Uber: days to dispute 30 → 14" · All companies
+  - Mon 7 Dec · 9:47 AM · Shanice Brown · "Reset password for ops@kingstonrides.com" · Kingston Rides Ltd
+  - Mon 7 Dec · 9:30 AM · Deeki T · "Invited Andre Clarke as Support" · Roam staff
+  - Fri 4 Dec · 2:14 PM · Shanice Brown · "Rejected sign-up — duplicate sign-up" · Quick Taxi JA
+  - Sat 28 Nov · 2:10 PM · Deeki T · "Suspended — unpaid account" · Island Movers
+
+
+SCREEN 22 — Staff & access:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas with the sky-to-mint wash, white floating left menu with harbour-gradient active pill (Overview; CUSTOMERS Companies, Sign-up requests (amber bubble "1"), People; FLEET SETUP Toll platforms, Trackers; SYSTEM Health, Audit log; ROAM STAFF Staff & access (active), Settings), Manrope headings, white cards. Tall enough to show everything, no inner scrolling.
+- Title "Staff & access", slate line "Roam people who can sign in to this admin." Primary button "+ Invite staff".
+- Three role cards side by side, each with a tinted top edge, a role icon in a tinted circle, the role chip and three short lines with small ticks:
+  - "Owner" (teal): "Everything", "Change toll platforms and settings", "Stop or resume the week calculator"
+  - "Support" (sky): "Approve sign-ups", "Help companies and their people", "Manage trackers"
+  - "Viewer" (indigo): "See every page", "Cannot change anything", "Good for new staff"
+- List card: column labels Person · Role · Two-step sign-in · Last signed in · (actions).
+  - Deeki T · owner@deekitfleet.com · chip "Owner" · chip "On" · "5 min ago" · slate "This is you" (no buttons)
+  - Shanice Brown · shanice@roamfleet.co · chip "Support" · chip "On" · "25 min ago" · secondary "Change role" · danger "Remove access"
+  - Andre Clarke · andre@roamfleet.co · chip "Support" · chip "Not set up" (amber) · chip "Invited" · secondary "Resend invite" · danger "Cancel invite"
+
+
+SCREEN 23 — "Invite staff" overlay:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas, white floating left menu, harbour-gradient primary buttons, Manrope headings, white rounded overlays over a soft blurred slate scrim. Tall enough to show everything, no inner scrolling.
+- Background: the Staff & access page, blurred and dimmed.
+- Centred overlay card, teal icon circle with a person-plus icon, title "Invite staff", "Close" button top right.
+- Field "Name": input "Andre Clarke".
+- Field "Email": input "andre@roamfleet.co".
+- Field "Role": three large selectable cards side by side, each with its role icon: "Owner" (slate "Everything"), "Support" (selected: harbour-gradient 2 px border and a teal tick, slate "Day-to-day help"), "Viewer" (slate "Look only").
+- Slate line: "They get an email to set a password and turn on two-step sign-in before they can see anything."
+- Buttons bottom right: danger "Cancel", primary "Send invite".
+
+
+SCREEN 24 — Settings, General tab:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas with the sky-to-mint wash, white floating left menu with harbour-gradient active pill (Overview; CUSTOMERS Companies, Sign-up requests (amber bubble "1"), People; FLEET SETUP Toll platforms, Trackers; SYSTEM Health, Audit log; ROAM STAFF Staff & access, Settings (active)), Manrope headings, white cards. Tall enough to show everything, no inner scrolling.
+- Title "Settings", slate line "How Roam Fleet works for every company." Primary button "Save changes".
+- Tab pill bar: "General" (selected), "Sign-up", "Security", "Announcements".
+- Card "Roam Fleet": fields "Name shown to companies" (input "Roam Fleet"), "Default currency" (select "JMD — Jamaican Dollar"), "Time zone" (select "America/Jamaica — Jamaica"), "Welcome message" (3-line box "Welcome to Roam Fleet. Your fleet, all in one place.").
+- Card "At a glance": three rows with a tinted icon and a chip each: "New companies need approval" chip "On"; "Two-step sign-in for owners" chip "Required" (neutral); "Banner showing to companies" chip "None" (neutral).
+- Card "Maintenance mode": a small illustration of a wrench and a cloud, a switch (off) with "Show a 'We'll be right back' page to every company.", and a 3-line box "Message" greyed out.
+
+
+SCREEN 25 — Settings, Announcements tab:
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas with the sky-to-mint wash, white floating left menu with harbour-gradient active pill (Overview; CUSTOMERS Companies, Sign-up requests (amber bubble "1"), People; FLEET SETUP Toll platforms, Trackers; SYSTEM Health, Audit log; ROAM STAFF Staff & access, Settings (active)), Manrope headings, white cards. Tall enough to show everything, no inner scrolling.
+- Title "Settings", slate line "How Roam Fleet works for every company." Primary button "Save changes".
+- Tab pill bar: "General", "Sign-up", "Security", "Announcements" (selected).
+- Card "Banner for every company":
+  - Field "Message": 3-line box with "Roam Fleet will be updated on Sun 13 Dec from 2 AM to 3 AM."
+  - Field "Kind": three selectable pills: "Info" (selected, sky), "Warning" (amber), "Urgent" (rose).
+  - Two date fields side by side: "Start showing" "Sat 12 Dec 2026 · 6:00 PM" and "Stop showing" "Sun 13 Dec 2026 · 3:00 AM".
+- Card "Live preview": a small mock of the Roam Fleet top bar (white, ink text) with the banner across it in soft sky: info icon + "Roam Fleet will be updated on Sun 13 Dec from 2 AM to 3 AM." and a small secondary "Dismiss" button.
+
+
+SCREEN 26 — Loading, empty, error and "can't reach" states (one board):
+Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas with the sky-to-mint wash, white floating left menu with harbour-gradient active pill (Overview; CUSTOMERS Companies (active), Sign-up requests, People; FLEET SETUP Toll platforms, Trackers; SYSTEM Health, Audit log; ROAM STAFF Staff & access, Settings), Manrope headings, white cards. Tall enough to show everything, no inner scrolling.
+- Draw four white cards stacked, each 220 px tall, each with a small slate caption above it:
+  - "Loading": a list card with five soft shimmering grey placeholder rows.
+  - "Nothing yet": a centred illustration of an empty building with a small plant, "No companies yet", slate "When a company signs up it shows here.", secondary button "Open sign-up requests".
+  - "Could not load": a centred rose icon circle with a cloud-off icon, "Could not load companies", slate "Check your connection and try again.", primary button "Try again".
+  - "Tracking server can't be reached": a soft amber banner across the top of a Trackers list card, "Can't reach the tracking server. Add and Move are off until it answers." Under it two tracker rows (5404LK Test phone, 5179KZ 5179KZ box) with the neutral chip "Can't reach", last report "—", and their "Move to another car" buttons drawn at 40% opacity.
+
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+DELETE LIST (old Fleet Admin, removed outright, no legacy menu, no switch back)
+- Menu items + pages: Station analytics, Fuel cost, Evidence, Gas cards, Customer books, Combined ledger, Parts desk, Ledger → Maintenance schedule. Dashboard, Fleet customers and Team are replaced by Overview, Companies and People.
+- apps/fleet/src/admin: FleetBooks.tsx, FleetAdminPartsDesk.tsx, ledger/MaintenanceScheduleLedgerPage.tsx; dead Suspend modal + unused doSuspend/doReactivate/doSignOut/doDelete in FleetProductAdminPortal.tsx; old dark styling of every remaining admin page (Trackers included: docs/stitch/fleet-admin-trackers-prompt.txt is superseded).
+- apps/fleet/src/components/admin/AdminLayout.tsx (not imported anywhere).
+- "Rider admin" outside link (rides-passenger is outside focus).
+- Shared packages: @roam/platform-ops-ui pages (StationAnalyticsPage, FuelCostAnalyticsPage, EvidenceBridgeAnalytics, GasCardsPage, UnifiedLedgerFeed, DatabaseManagement, BusinessTypeCustomers, CustomerLedgerView, LedgerColumnSettings) — check every importer first; delete only what no focus app still imports. Server routes /fleet-admin/parts/* and /fleet-admin/ledger/maintenance-schedule: remove only after confirming nothing else calls them.
+
+NEW LOOK (scope)
+- New Fleet Admin tokens (harbour gradient #0d9488 → #0ea5e9, canvas #f6f8fb, Manrope + Inter, company gradients) are scoped to the Fleet Admin (/admin) only. The Roam Fleet customer app keeps its own look. The admin was "dark" only; the revamp is light only.
+
+ADDITIONAL UI COMPONENTS
+- AdminShell: floating grouped menu, top bar with search (Ctrl K) and bell. Page state moves into the URL (/admin/companies/:orgId/people etc.) so back/refresh work.
+- StatTile, ListCard, CompanyAvatar (gradient from a fixed palette keyed by org id), CompanyNameBlock, StateChip, PlateBox, in-app overlays via useAdminConfirm / Dialog (never window.confirm).
+- Company page = new; reuses CustomerAccounts actions (reset password, force logout, toggle-suspend, edit, delete) and FleetAdminServiceLinesModal (exists, currently unreachable).
+- Trackers = TrackersPage + TrackerFormDialog + TakeOffDialog restyled to Screens 14–17, 26.
+- Health = WeekCalculatorPage content + storage overview + trackingServerUp + daily disk reading. Storage = StorageCenterPage restyled.
+- Settings = ProductLineSettingsPage restyled; tabs General / Sign-up (registration) / Security / Announcements; old "Features" tab folds into General (features are on for everyone).
+
+INTERACTIONS
+- Companies: GET /fleet-admin/customers. Approve: existing approve route. Reject: NEW route with reason + email. Suspend/reactivate: POST /fleet-admin/toggle-suspend {reason}. Reset: /reset-password. Sign out: /force-logout. Remove: existing delete with typed-email confirm.
+- People: GET /fleet-admin/team-members (all orgs, filter by org).
+- Company Cars tab: per-org vehicle list + tracker state (trackers route) + overdue count (from the maintenance ledger route, ONE number per car; no ledger rows).
+- Trackers: GET /fleet-admin/trackers; POST add / :id/move / :id/take-off / :id/connect (unchanged).
+- Audit log: NEW server work. logAdminAction (_fleet-server/audit_log.ts) already records actions in KV; needs a GET list route with staff/company/kind/date filters and CSV export. Every admin write must call logAdminAction (trackers, toll platforms, service lines, week calculator, cleanup, staff changes, approve/reject).
+- Staff & access: NEW server work. List product-admin users for 'fleet', invite with role (owner/support/viewer), change role, remove, cancel invite, MFA status from auth factors. Viewer role is new; enforce on the server, not only by hiding buttons.
+- Overview "Needs you" = pending sign-ups + offline trackers + invited staff not signed in. Recent staff actions = last 5 audit rows.
+- Disk IO rule: no page reads raw ledger rows; counts come from the database.
+
+Spec screens / Area
+| Screen | Area |
+|---|---|
+| 1 Overview | new home |
+| 2 Companies | CustomerAccounts → card grid |
+| 3 Company — Overview | new company page |
+| 4 Company — People | team members filtered to org |
+| 5 Company — Cars | vehicles + trackers + overdue count |
+| 6 Company — Activity | audit log filtered to org |
+| 7 Change service lines | FleetAdminServiceLinesModal |
+| 8 Suspend company | toggle-suspend with reason |
+| 9 Remove company | delete with typed-email confirm |
+| 10 Sign-up requests | pending_approval accounts |
+| 11 Reject sign-up | new reject route |
+| 12 People | TeamMembers restyle, all companies |
+| 13 Toll platforms | TollPlatformsPage restyle |
+| 14 Trackers | TrackersPage restyle |
+| 15 Add tracker | TrackerFormDialog mode=add |
+| 16 Move tracker | TrackerFormDialog mode=move (also Put on a car) |
+| 17 Take tracker off | TakeOffDialog |
+| 18 Health | WeekCalculatorPage + storage + tracking server + disk check |
+| 19 Storage | StorageCenterPage restyle |
+| 20 Run cleanup | storage cleanup confirm |
+| 21 Audit log | new list over logAdminAction |
+| 22 Staff & access | new |
+| 23 Invite staff | new |
+| 24 Settings — General | ProductLineSettingsPage restyle |
+| 25 Settings — Announcements | ProductLineSettingsPage announcements |
+| 26 States | loading / empty / error / tracking server down |

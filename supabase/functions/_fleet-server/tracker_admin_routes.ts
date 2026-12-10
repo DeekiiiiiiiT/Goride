@@ -8,6 +8,7 @@ import type { Context } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { type ProductAdminUser, requireProductAdmin } from "./product_admin_guard.ts";
 import { normalizeTrackerId } from "../_shared/telematics.ts";
+import { logAdminAction } from "./audit_log.ts";
 import type { ServerPosition } from "./telematics_now.ts";
 import {
   buildTrackerRows,
@@ -201,6 +202,29 @@ function fail(c: Context, e: unknown, what: string) {
   return c.json({ error: `Could not ${what}. Try again.` }, 500);
 }
 
+/** The car a tracker is on, for the audit row. Never throws: logging must not change the result. */
+async function carOf(cars: () => Promise<RoamTrackerCar[]>, trackerId: string): Promise<RoamTrackerCar | undefined> {
+  try {
+    return (await cars()).find((x) => String(x.trackerId ?? "").toUpperCase() === trackerId);
+  } catch (e) {
+    console.warn(`[trackers] audit car lookup failed: ${e instanceof Error ? e.message : e}`);
+    return undefined;
+  }
+}
+
+/** Audit row for a tracker change (never blocks the change). */
+async function recordTracker(auth: ProductAdminUser, action: string, trackerId: string, car: RoamTrackerCar | undefined, details: string) {
+  await logAdminAction({
+    actorId: auth.id,
+    actorName: auth.email,
+    action,
+    targetId: trackerId,
+    targetEmail: "",
+    orgId: car?.orgId ?? null,
+    details,
+  });
+}
+
 const carLabel = (c: RoamTrackerCar) => `${c.plate ?? c.vehicleId}${c.company ? ` (${c.company})` : ""}`;
 
 export function registerTrackerAdminRoutes(
@@ -294,6 +318,8 @@ export function registerTrackerAdminRoutes(
       const plate = alreadyThere ? holder?.plate ?? null : null;
       await server().ensure(trackerId, typedName || plate || vehicleId || trackerId, kind);
       if (vehicleId && !alreadyThere) await db().setTracker(trackerId, vehicleId, auth.email);
+      const placed = vehicleId ? await carOf(() => db().cars(), trackerId) : undefined;
+      await recordTracker(auth, "tracker_add", trackerId, placed, placed ? `Added tracker ${trackerId} on ${carLabel(placed)}` : `Added tracker ${trackerId}`);
       return c.json({ ok: true, trackerId });
     } catch (e) {
       return fail(c, e, "add the tracker");
@@ -309,7 +335,10 @@ export function registerTrackerAdminRoutes(
     const vehicleId = typeof body?.vehicleId === "string" && body.vehicleId.trim() ? body.vehicleId.trim() : null;
     if (!vehicleId) return c.json({ error: "Pick the car to put it on." }, 400);
     try {
-      return c.json({ ok: true, ...(await db().setTracker(trackerId, vehicleId, auth.email)) });
+      const moved = await db().setTracker(trackerId, vehicleId, auth.email);
+      const now = await carOf(() => db().cars(), trackerId);
+      await recordTracker(auth, "tracker_move", trackerId, now, `Moved tracker ${trackerId} to ${now ? carLabel(now) : vehicleId}`);
+      return c.json({ ok: true, ...moved });
     } catch (e) {
       return fail(c, e, "move the tracker");
     }
@@ -321,7 +350,10 @@ export function registerTrackerAdminRoutes(
     const trackerId = normalizeTrackerId(c.req.param("trackerId"));
     if (!trackerId) return c.json({ error: MSG.TRACKER_ID_INVALID[0], code: "TRACKER_ID_INVALID" }, 400);
     try {
-      return c.json({ ok: true, ...(await db().setTracker(trackerId, null, auth.email)) });
+      const was = await carOf(() => db().cars(), trackerId);
+      const off = await db().setTracker(trackerId, null, auth.email);
+      await recordTracker(auth, "tracker_take_off", trackerId, was, `Took tracker ${trackerId} off ${was ? carLabel(was) : "its car"}`);
+      return c.json({ ok: true, ...off });
     } catch (e) {
       return fail(c, e, "take the tracker off");
     }
@@ -337,6 +369,7 @@ export function registerTrackerAdminRoutes(
       const body = await c.req.json().catch(() => null) as Record<string, unknown> | null;
       const kind: TrackerKind = body?.kind === "phone" ? "phone" : body?.kind === "hardware" ? "hardware" : (/^\d{15}$/.test(trackerId) ? "hardware" : "phone");
       await server().ensure(trackerId, car?.plate ?? trackerId, kind);
+      await recordTracker(auth, "tracker_connect", trackerId, car, `Connected tracker ${trackerId} to the tracking server`);
       return c.json({ ok: true });
     } catch (e) {
       return fail(c, e, "connect the tracker");

@@ -13,6 +13,7 @@ import {
 } from "./evidence_storage.ts";
 import type { ProductAdminUser } from "./product_admin_guard.ts";
 import { requireProductAdmin } from "./product_admin_guard.ts";
+import { logAdminAction } from "./audit_log.ts";
 
 
 const PURGE_ROLES = new Set(["fleet_admin", "platform_owner", "superadmin"]);
@@ -317,6 +318,18 @@ export function registerFleetAdminStorageRoutes(
       const orgId =
         typeof body?.orgId === "string" && body.orgId.trim() ? body.orgId.trim() : null;
       const result = await runEvidenceCleanup(supabase, kv, { dryRun, orgId });
+      if (!dryRun) {
+        const purged = Number((result as { purged?: unknown }).purged ?? 0);
+        await logAdminAction({
+          actorId: auth.id,
+          actorName: auth.email,
+          action: "storage_cleanup",
+          targetId: orgId ?? "all",
+          targetEmail: "",
+          orgId,
+          details: `Ran storage clean-up${orgId ? " for one company" : ""}: ${purged} ${purged === 1 ? "file" : "files"} removed`,
+        });
+      }
       return c.json({ success: true, orgId, ...result });
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);

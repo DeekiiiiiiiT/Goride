@@ -13,7 +13,7 @@ export const PLATFORM_ROLES = new Set([
 
 /** Product-specific admin roles */
 export const PRODUCT_ADMIN_ROLES: Record<ProductKey, Set<string>> = {
-  fleet: new Set([...PLATFORM_ROLES, 'fleet_admin', 'fleet_ops']),
+  fleet: new Set([...PLATFORM_ROLES, 'fleet_admin', 'fleet_ops', 'fleet_admin_viewer']),
   enterprise: new Set([...PLATFORM_ROLES, 'enterprise_admin', 'enterprise_ops']),
   dash: new Set([...PLATFORM_ROLES, 'dash_admin', 'dash_ops', 'courier_admin', 'courier_ops']),
   rides: new Set([...PLATFORM_ROLES, 'rides_admin', 'rides_ops']),

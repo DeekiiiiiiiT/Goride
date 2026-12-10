@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Remove Island Movers</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-tint": "#006a61",
+            "primary-container": "#008378",
+            "error": "#ba1a1a",
+            "tertiary-fixed-dim": "#afceba",
+            "on-tertiary-container": "#f6fff6",
+            "surface-bright": "#f8f9ff",
+            "surface-container-high": "#dce9ff",
+            "on-tertiary": "#ffffff",
+            "surface-container": "#e5eeff",
+            "inverse-on-surface": "#eaf1ff",
+            "primary-fixed-dim": "#6bd8cb",
+            "on-background": "#0b1c30",
+            "background": "#f8f9ff",
+            "on-error": "#ffffff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary-container": "#f4fffc",
+            "secondary-fixed-dim": "#89ceff",
+            "outline-variant": "#bcc9c6",
+            "inverse-primary": "#6bd8cb",
+            "surface-container-lowest": "#ffffff",
+            "on-surface": "#0b1c30",
+            "primary-fixed": "#89f5e7",
+            "secondary": "#006591",
+            "on-primary-fixed": "#00201d",
+            "tertiary": "#466252",
+            "inverse-surface": "#213145",
+            "surface": "#f8f9ff",
+            "on-surface-variant": "#3d4947",
+            "secondary-container": "#39b8fd",
+            "error-container": "#ffdad6",
+            "on-error-container": "#93000a",
+            "primary": "#00685f",
+            "on-secondary-fixed": "#001e2f",
+            "on-tertiary-fixed-variant": "#314d3e",
+            "on-primary-fixed-variant": "#005049",
+            "surface-dim": "#cbdbf5",
+            "tertiary-container": "#5e7b6a",
+            "on-tertiary-fixed": "#042014",
+            "outline": "#6d7a77",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container-low": "#eff4ff",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#d3e4fe",
+            "surface-variant": "#d3e4fe",
+            "on-primary": "#ffffff",
+            "tertiary-fixed": "#caead6",
+            "on-secondary-container": "#004666"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "2rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "headline-sm": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "headline-lg-mobile": ["Manrope"],
+            "stat-lg": ["Manrope"],
+            "label-md": ["Inter"],
+            "body-md": ["Inter"],
+            "body-md-semibold": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-md": ["Manrope"]
+          },
+          "fontSize": {
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "stat-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .card-shadow {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .modal-shadow {
+      box-shadow: 0 24px 60px -12px rgba(11, 28, 48, 0.25), 0 0 0 1px rgba(188, 201, 198, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md antialiased h-screen w-screen overflow-hidden select-none">
+<!-- Background App Shell (Softly blurred and dimmed behind scrim) -->
+<div class="relative flex h-full w-full max-w-[1440px] mx-auto filter blur-[3px] opacity-85 pointer-events-none">
+<!-- Floating Left SideNavBar (264px = w-64 + m-4) -->
+<aside class="bg-surface-container-lowest rounded-xl w-64 m-4 border border-outline-variant shadow-lg flex flex-col justify-between h-[calc(100vh-2rem)] p-space-md shrink-0 z-10">
+<div>
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 py-2 mb-4">
+<div aria-label="Roam Fleet R logo" class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary-container flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shadow-sm">
+            R
+          </div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface leading-tight">Roam Fleet</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Admin</div>
+</div>
+</div>
+<!-- CTA -->
+<button class="w-full mb-4 h-10 rounded-xl bg-surface-container-low text-primary font-label-md text-label-md flex items-center justify-center gap-2 border border-outline-variant/60">
+<span class="material-symbols-outlined text-[18px]">directions_car</span>
+<span>Driver admin</span>
+</button>
+<!-- Navigation Links -->
+<nav class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg bg-primary-fixed/40 text-primary font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">business</span>
+<span>Companies</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">person_add</span>
+<span>Sign-up requests</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span>People</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">toll</span>
+<span>Toll platforms</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">gps_fixed</span>
+<span>Trackers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">monitor_heart</span>
+<span>Health</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span>Audit log</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">admin_panel_settings</span>
+<span>Staff &amp; access</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Footer -->
+<div class="pt-3 border-t border-outline-variant/60 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">person</span>
+<span>Deeki T (Owner)</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">logout</span>
+<span>Sign out</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col h-full overflow-hidden pr-margin py-space-md">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center w-full px-gutter py-space-md">
+<div class="flex items-center gap-6">
+<div class="w-80 h-11 rounded-xl bg-surface-container-lowest border border-outline-variant/70 px-3.5 flex items-center gap-2.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">search</span>
+<span class="font-body-md text-body-md">Search companies, people, trackers...</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface">Roam Fleet Admin</span>
+</div>
+<div class="flex items-center gap-3">
+<button class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant/70 flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+</div>
+</header>
+<!-- Island Movers Company Page -->
+<main class="flex-1 flex flex-col gap-6 px-gutter pt-2 overflow-hidden">
+<!-- Rose-to-Orange Gradient Header Band -->
+<div class="rounded-[20px] bg-gradient-to-r from-error/90 via-error/70 to-secondary-container/40 p-6 text-on-error shadow-sm flex items-center justify-between">
+<div class="flex items-center gap-5">
+<div class="w-16 h-16 rounded-2xl bg-surface-container-lowest text-error font-headline-lg text-headline-lg flex items-center justify-center shadow-md">
+              IM
+            </div>
+<div>
+<div class="flex items-center gap-3">
+<h1 class="font-headline-lg text-headline-lg text-on-error">Island Movers</h1>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+                  Suspended
+                </span>
+</div>
+<p class="font-body-md text-body-md text-on-error/90 mt-1">admin@islandmovers.com · 2 people · 14 vehicles</p>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<div class="h-12 px-5 rounded-[14px] bg-surface-container-lowest/20 backdrop-blur-sm border border-on-error/30 flex items-center font-label-md text-label-md text-on-error">
+              Restore access
+            </div>
+</div>
+</div>
+<!-- Bento Grid Cards -->
+<div class="grid grid-cols-12 gap-6">
+<div class="col-span-4 bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-shadow">
+<div class="font-label-sm text-label-sm text-on-surface-variant">Active trackers</div>
+<div class="font-stat-lg text-stat-lg text-on-surface mt-2">0 / 14</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Suspended since 12 Mar 2025</div>
+</div>
+<div class="col-span-4 bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-shadow">
+<div class="font-label-sm text-label-sm text-on-surface-variant">Monthly toll spend</div>
+<div class="font-stat-lg text-stat-lg text-on-surface mt-2">$0.00</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Last invoice paid</div>
+</div>
+<div class="col-span-4 bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-6 card-shadow">
+<div class="font-label-sm text-label-sm text-on-surface-variant">People</div>
+<div class="font-stat-lg text-stat-lg text-on-surface mt-2">2</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">1 Owner · 1 Fleet manager</div>
+</div>
+</div>
+</main>
+</div>
+</div>
+<!-- Soft Slate Scrim -->
+<div class="fixed inset-0 bg-on-surface/35 backdrop-blur-[2px] z-20 flex items-center justify-center p-6">
+<!-- Centred White Overlay Card (580px wide, 24px rounded corners, crisp shadow) -->
+<div aria-labelledby="modal-title" aria-modal="true" class="w-full max-w-[580px] bg-surface-container-lowest rounded-[24px] p-6 modal-shadow z-30" role="dialog">
+<!-- Top Row -->
+<div class="flex items-start justify-between gap-4">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-error-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-error text-[24px]">warning</span>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-surface" id="modal-title">
+            Remove Island Movers from Roam Fleet?
+          </h2>
+</div>
+<button class="h-9 px-3 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-sm text-label-sm flex items-center gap-1 transition-colors shrink-0" type="button">
+<span>Close</span>
+<span class="text-[16px] leading-none">×</span>
+</button>
+</div>
+<!-- Body Text -->
+<p class="mt-4 font-body-md text-body-md text-on-surface-variant">
+        Removes Roam Fleet access for the 2 people in this company. Their Roam login, other Roam apps and past records are kept.
+      </p>
+<!-- Form Field 1 -->
+<div class="mt-5">
+<label class="block text-[14px] leading-[20px] font-semibold text-on-surface mb-2" for="reason-input">
+          Reason (required)
+        </label>
+<textarea class="w-full rounded-[14px] bg-surface-container-lowest border border-outline-variant px-3.5 py-2.5 font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary-container focus:border-secondary-container resize-none" id="reason-input" rows="3">Company closed its fleet.</textarea>
+</div>
+<!-- Form Field 2 -->
+<div class="mt-4">
+<label class="block text-[14px] leading-[20px] font-semibold text-on-surface mb-2" for="confirm-input">
+          Type admin@islandmovers.com to confirm
+        </label>
+<div class="relative">
+<input class="w-full h-12 rounded-[14px] bg-surface-container-lowest border border-outline-variant pl-3.5 pr-11 font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary-container focus:border-secondary-container" id="confirm-input" type="text" value="admin@islandmovers.com"/>
+<span class="material-symbols-outlined text-primary text-[20px] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+</div>
+<!-- Bottom Right Action Buttons -->
+<div class="mt-6 flex items-center justify-end gap-3">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors" type="button">
+          Cancel
+        </button>
+<button class="h-12 px-5 rounded-[14px] bg-error text-on-error font-label-md text-label-md hover:opacity-95 transition-opacity shadow-sm" type="button">
+          Remove company
+        </button>
+</div>
+</div>
+</div>
+</body></html>
