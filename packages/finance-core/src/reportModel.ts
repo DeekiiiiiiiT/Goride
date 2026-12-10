@@ -173,6 +173,9 @@ export function emptyOps(from = '', to = ''): ReportOps {
 export function normaliseOps(raw: unknown): ReportOps {
   const r = (raw || {}) as Partial<ReportOps>;
   const base = emptyOps(String(r.from || ''), String(r.to || ''));
+  const due = dedupeDue(Array.isArray(r.maintenance?.due) ? r.maintenance!.due : []);
+  const rawDue = Array.isArray(r.maintenance?.due) ? r.maintenance!.due.length : 0;
+  const overdue = due.filter((d) => d.status === 'overdue').length;
   return {
     ...base,
     vehicles: Array.isArray(r.vehicles) ? r.vehicles : [],
@@ -185,9 +188,68 @@ export function normaliseOps(raw: unknown): ReportOps {
       ...(r.maintenance || {}),
       byType: Array.isArray(r.maintenance?.byType) ? r.maintenance!.byType : [],
       jobs: Array.isArray(r.maintenance?.jobs) ? r.maintenance!.jobs : [],
-      due: Array.isArray(r.maintenance?.due) ? r.maintenance!.due : [],
+      due,
+      // Repeat rules counted once (the server's count includes them).
+      overdueNow: rawDue && due.length < rawDue ? overdue : n(r.maintenance?.overdueNow),
     },
   };
+}
+
+/** One line per car + job: keep the most urgent (earliest due) when a rule appears twice. */
+function dedupeDue(rows: ReportOps['maintenance']['due']): ReportOps['maintenance']['due'] {
+  const best = new Map<string, ReportOps['maintenance']['due'][number]>();
+  const rank = (x: ReportOps['maintenance']['due'][number]) =>
+    `${x.status === 'overdue' ? 0 : 1}|${x.nextDueDate || '9999-12-31'}`;
+  for (const row of rows) {
+    const key = `${row.vehicleId}|${String(row.name || '').trim().toLowerCase()}`;
+    const cur = best.get(key);
+    if (!cur || rank(row) < rank(cur)) best.set(key, row);
+  }
+  return [...best.values()];
+}
+
+/**
+ * Car costs use the fuel the business actually paid (Business Finance money out),
+ * shared between cars by the fuel each car logged — so car profits add up to the
+ * Business profit. Fills a driver paid himself are not a fleet cost.
+ */
+export function allocateFuel(ops: ReportOps, fleetFuel: number | null | undefined): ReportOps {
+  if (fleetFuel === null || fleetFuel === undefined || !Number.isFinite(Number(fleetFuel))) return ops;
+  const logged = ops.vehicles.reduce((s, v) => s + Math.max(0, n(v.fuelSpend)), 0);
+  if (logged <= 0) return ops;
+  return {
+    ...ops,
+    vehicles: ops.vehicles.map((v) => ({ ...v, fuelSpend: round2((Math.max(0, n(v.fuelSpend)) / logged) * Number(fleetFuel)) })),
+  };
+}
+
+export function allocatePair(pair: ReportOpsPair, fuelNow?: number | null, fuelBefore?: number | null): ReportOpsPair {
+  return { current: allocateFuel(pair.current, fuelNow), compare: allocateFuel(pair.compare, fuelBefore) };
+}
+
+/** Money-out lines for a statement that always add up to the money-out total. */
+export function moneyOutLines(
+  slice: ReportBusinessSlice & { categories?: Array<{ kind: string; category: string; amount: number }> },
+): Array<{ name: string; amount: number }> {
+  const m = slice.moneyOut;
+  const cats = slice.categories || [];
+  const lines: Array<{ name: string; amount: number }> = [
+    { name: 'Fuel', amount: n(m.fuel) },
+    { name: 'Maintenance', amount: n(m.maintenance) },
+    { name: 'Tolls', amount: n(m.tolls) },
+  ];
+  const fixed = cats.filter((c) => c.kind === 'fixed' && Math.abs(n(c.amount)) > 0.005);
+  const fixedSum = fixed.reduce((s, c) => s + n(c.amount), 0);
+  if (fixed.length && Math.abs(fixedSum - n(m.fixed)) < 1) for (const c of fixed) lines.push({ name: c.category, amount: n(c.amount) });
+  else lines.push({ name: 'Fixed costs', amount: n(m.fixed) });
+  const other = cats.filter((c) => c.kind === 'operating' && Math.abs(n(c.amount)) > 0.005);
+  const otherSum = other.reduce((s, c) => s + n(c.amount), 0);
+  if (other.length && otherSum <= n(m.other) + 1) {
+    for (const c of other) lines.push({ name: c.category, amount: n(c.amount) });
+    const rest = round2(n(m.other) - otherSum);
+    if (Math.abs(rest) > 0.005) lines.push({ name: 'Other', amount: rest });
+  } else lines.push({ name: 'Other costs', amount: n(m.other) });
+  return lines.filter((l) => Math.abs(l.amount) > 0.005).map((l) => ({ ...l, amount: round2(l.amount) }));
 }
 
 // ── Cars ────────────────────────────────────────────────────────────────

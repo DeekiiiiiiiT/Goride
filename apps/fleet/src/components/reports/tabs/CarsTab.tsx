@@ -1,7 +1,7 @@
 /** Reports — Cars tab (Stitch Screen 2 + review fixes). */
 import { Car, Gauge, TrendingUp, Wrench } from 'lucide-react';
 import { carRows, carTotals } from '@roam/finance-core';
-import { useBusinessReport, useOpsReport, useOpsTrend } from '../reportsApi';
+import { useBusinessReport, useCarOps, useOpsTrend } from '../reportsApi';
 import type { ReportCtx } from '../reportsContext';
 import {
   Card,
@@ -23,7 +23,7 @@ import {
 } from '../reportsUi';
 
 export function CarsTab({ ctx }: { ctx: ReportCtx }) {
-  const q = useOpsReport(ctx.period, ctx.compare);
+  const q = useCarOps(ctx.period, ctx.compare);
   const trend = useOpsTrend(ctx.period);
   const biz = useBusinessReport(ctx.period, ctx.compare);
   const spark = (pick: (t: NonNullable<typeof trend.data>['points'][number]['totals']) => number) =>
@@ -124,7 +124,7 @@ export function CarsTab({ ctx }: { ctx: ReportCtx }) {
                   }))}
                 />
                 <p className={cx(r.small, r.muted, 'mt-5')}>
-                  Profit here is money in minus the car's own fuel, tolls and maintenance, before driver pay.
+                  Profit here is money in minus the car's own fuel, tolls and maintenance, before driver pay. Fuel is the fuel the business paid, shared by what each car logged.
                   {notTied > 0 ? ` ${jmd(notTied)} of costs are not tied to a car (fixed costs, bank fees and other).` : ''}
                 </p>
               </>

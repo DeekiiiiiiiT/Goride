@@ -4,6 +4,7 @@
  * Keys use only dates + company + scope + compare choice, so a re-render never reloads.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { allocatePair } from '@roam/finance-core';
 import type {
   ReportBusiness,
   ReportBusinessSlice,
@@ -222,4 +223,24 @@ export function useScheduleMutations() {
     onSuccess: done,
   });
   return { save, remove };
+}
+
+/**
+ * Cars view of the period: each car's fuel is its share of the fuel the business paid
+ * (Business Finance money out), so car profits add up to the Business profit.
+ */
+export function useCarOps(p: ReportPeriod, compare: CompareMode) {
+  const ops = useOpsReport(p, compare);
+  const biz = useBusinessReport(p, compare);
+  const data =
+    ops.data && biz.data
+      ? { ...ops.data, ...allocatePair(ops.data, biz.data.current.moneyOut.fuel, biz.data.compare.moneyOut.fuel) }
+      : undefined;
+  return {
+    data,
+    isLoading: ops.isLoading || biz.isLoading,
+    isError: ops.isError || biz.isError,
+    error: ops.error || biz.error,
+    refetch: () => Promise.all([ops.refetch(), biz.refetch()]),
+  };
 }

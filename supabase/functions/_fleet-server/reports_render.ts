@@ -14,6 +14,7 @@ import {
   fuelTotals,
   maintenanceCarRows,
   moneyInParts,
+  moneyOutLines,
   moneyOutParts,
   tollCarRows,
   type ReportBusiness,
@@ -55,6 +56,8 @@ export type ReportBundle = {
   tabs: ReportTab[];
   business: (ReportBusiness & { status: unknown }) | null;
   ops: ReportOpsPair | null;
+  /** ops with each car's fuel set to its share of the business fuel cost (Cars tab). */
+  carOps?: ReportOpsPair | null;
   year: ReportYear | null;
 };
 
@@ -83,17 +86,7 @@ export function yearStatement(y: ReportYear): Array<{ label: string; amount: num
   for (const p of moneyInParts(t)) lines.push({ label: p.name, amount: p.amount });
   lines.push({ label: "Total money in", amount: t.moneyIn.total, bold: true });
   lines.push({ label: "Money out", amount: 0, section: true });
-  lines.push({ label: "Fuel", amount: t.moneyOut.fuel });
-  lines.push({ label: "Maintenance", amount: t.moneyOut.maintenance });
-  lines.push({ label: "Tolls", amount: t.moneyOut.tolls });
-  const fixed = t.categories.filter((c) => c.kind === "fixed" && Math.abs(c.amount) > 0.005);
-  if (fixed.length) for (const c of fixed) lines.push({ label: c.category, amount: c.amount });
-  else if (t.moneyOut.fixed) lines.push({ label: "Fixed costs", amount: t.moneyOut.fixed });
-  const other = t.categories.filter((c) => c.kind === "operating" && Math.abs(c.amount) > 0.005);
-  const otherSum = other.reduce((s, c) => s + c.amount, 0);
-  for (const c of other) lines.push({ label: c.category, amount: c.amount });
-  const rest = Math.round((t.moneyOut.other - otherSum) * 100) / 100;
-  if (Math.abs(rest) > 0.005) lines.push({ label: other.length ? "Other" : "Other costs", amount: rest });
+  for (const l of moneyOutLines(t)) lines.push({ label: l.name, amount: l.amount });
   lines.push({ label: "Total money out", amount: t.moneyOut.total, bold: true });
   lines.push({ label: "Profit (before driver pay)", amount: t.profit.beforeDriverPay, bold: true });
   if (t.profit.driverPay) {
@@ -138,7 +131,8 @@ export function buildReportCsv(b: ReportBundle): string {
       for (const p of moneyOutParts(cur)) add(p.name, p.amount);
       add("Profit trend", "From", "To", "Money in", "Money out", "Profit");
       for (const t of b.business.trend) add(t.label, t.from, t.to, t.moneyIn, t.moneyOut, t.profit);
-    } else if (tab === "cars" && ops) {
+    } else if (tab === "cars" && (b.carOps || ops)) {
+      const ops = b.carOps || b.ops!;
       add("Plate", "Car", "Driver", "Trips", "Money in", "Fuel", "Tolls", "Maintenance", "Costs", "Profit", "Km", "Cost per km", "Days off the road");
       for (const r of carRows(ops)) {
         add(r.plate, r.name, r.driverName || "", r.trips, r.moneyIn, r.fuel, r.tolls, r.maintenance, r.costs, r.profit, r.km, r.costPerKm ?? "", r.offRoadDays);
@@ -443,7 +437,8 @@ export async function buildReportPdf(b: ReportBundle): Promise<Uint8Array> {
         [{ label: "", width: 3 }, { label: "Amount", width: 1.4, align: "right" }],
         [["Fleet", money(cur.profit.fleetProfit)], ["Drivers", money(cur.profit.driverPay)]],
       );
-    } else if (tab === "cars" && ops) {
+    } else if (tab === "cars" && (b.carOps || ops)) {
+      const ops = b.carOps || b.ops!;
       const t = carTotals(ops.current);
       const pt = carTotals(ops.compare);
       d.title("Cars", "Profit here is money in minus the car's own fuel, tolls and maintenance (before driver pay and fixed costs).");

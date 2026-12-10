@@ -69,9 +69,15 @@ Deno.test("CSV: has every asked tab and money as plain numbers", () => {
   assertStringIncludes(csv, "DRAFT - 1 week(s) not closed");
 });
 
-Deno.test("year statement lists fixed categories and ends with profit", () => {
-  const lines = yearStatement(bundle(["year"]).year!);
-  assert(lines.some((l) => l.label === "Insurance" && l.amount === 114000));
+Deno.test("year statement money-out lines add up and end with profit", () => {
+  const y = bundle(["year"]).year!;
+  const lines = yearStatement(y);
+  const start = lines.findIndex((l) => l.label === "Money out");
+  const end = lines.findIndex((l) => l.label === "Total money out");
+  const sum = lines.slice(start + 1, end).reduce((s, l) => s + l.amount, 0);
+  assertEquals(Math.round(sum), Math.round(y.total.moneyOut.total));
+  // Insurance (114,000) does not match the fixed total (17,190), so one "Fixed costs" line is shown.
+  assert(lines.some((l) => l.label === "Fixed costs"));
   assert(lines.some((l) => l.label === "Profit (before driver pay)"));
 });
 

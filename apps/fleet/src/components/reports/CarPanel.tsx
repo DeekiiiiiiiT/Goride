@@ -1,12 +1,12 @@
 /** Reports — car side panel (Stitch Screen 12). */
 import { carRows, dayLabel } from '@roam/finance-core';
-import { useOpsReport, useOpsTrend } from './reportsApi';
+import { useCarOps, useOpsTrend } from './reportsApi';
 import type { ReportCtx } from './reportsContext';
 import { SidePanel } from './Overlay';
 import { CardSkeleton, cx, EmptyLine, jmd, LineChart, num, Plate, r } from './reportsUi';
 
 export function CarPanel({ ctx, vehicleId, onClose }: { ctx: ReportCtx; vehicleId: string; onClose: () => void }) {
-  const q = useOpsReport(ctx.period, ctx.compare);
+  const q = useCarOps(ctx.period, ctx.compare);
   const trend = useOpsTrend(ctx.period);
   const car = q.data ? carRows({ current: q.data.current, compare: q.data.compare }).find((c) => c.id === vehicleId) : undefined;
   const jobs = q.data?.current.maintenance.jobs.filter((j) => j.vehicleId === vehicleId) || [];

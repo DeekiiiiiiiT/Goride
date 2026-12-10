@@ -1,7 +1,7 @@
 /** Reports — Business tab (Stitch Screen 1 + review fixes). */
 import { ArrowDownLeft, ArrowUpRight, CalendarDays, TrendingUp, Wallet } from 'lucide-react';
 import { carRows, moneyInParts, moneyOutParts, sharePct } from '@roam/finance-core';
-import { useBusinessReport, useOpsReport } from '../reportsApi';
+import { useBusinessReport, useCarOps } from '../reportsApi';
 import type { ReportCtx } from '../reportsContext';
 import {
   Card,
@@ -26,7 +26,7 @@ import {
 
 export function BusinessTab({ ctx }: { ctx: ReportCtx }) {
   const q = useBusinessReport(ctx.period, ctx.compare);
-  const ops = useOpsReport(ctx.period, ctx.compare);
+  const ops = useCarOps(ctx.period, ctx.compare);
   const b = q.data;
   const vs = (v: number) => `vs ${jmd(v)} in ${ctx.vsLabel}`;
 

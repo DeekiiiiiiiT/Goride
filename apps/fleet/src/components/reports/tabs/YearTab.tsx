@@ -1,6 +1,6 @@
 /** Reports — Year end tab (Stitch Screen 7 + review fixes). */
 import { ArrowDownLeft, ArrowUpRight, FileText, TrendingUp } from 'lucide-react';
-import { moneyInParts } from '@roam/finance-core';
+import { moneyInParts, moneyOutLines } from '@roam/finance-core';
 import { useYearReport } from '../reportsApi';
 import type { ReportCtx } from '../reportsContext';
 import { Bars, Card, CardError, cx, HeroCard, HeroSkeleton, IconCircle, jmd, QueryBody, r } from '../reportsUi';
@@ -95,10 +95,6 @@ export function YearTab({ ctx, canExport }: { ctx: ReportCtx; canExport: boolean
 
 function Statement({ y }: { y: NonNullable<ReturnType<typeof useYearReport>['data']> }) {
   const t = y.total;
-  const fixed = t.categories.filter((c) => c.kind === 'fixed' && Math.abs(c.amount) > 0.005);
-  const other = t.categories.filter((c) => c.kind === 'operating' && Math.abs(c.amount) > 0.005);
-  const otherSum = other.reduce((s, c) => s + c.amount, 0);
-  const rest = Math.round((t.moneyOut.other - otherSum) * 100) / 100;
   const line = (label: string, amount: number, opts: { bold?: boolean; tone?: string } = {}) => (
     <div key={label} className={cx('flex items-center justify-between gap-4 py-2.5', opts.bold && 'font-semibold')}>
       <span className={cx(r.body, opts.bold && 'font-semibold')}>{label}</span>
@@ -117,12 +113,7 @@ function Statement({ y }: { y: NonNullable<ReturnType<typeof useYearReport>['dat
       <div>
         <h3 className={cx(r.label, r.muted, 'mb-1')}>Money out</h3>
         <div className="divide-y divide-[#c7c4d8]/50 dark:divide-[#2a2a35]">
-          {line('Fuel', t.moneyOut.fuel)}
-          {line('Maintenance', t.moneyOut.maintenance)}
-          {line('Tolls', t.moneyOut.tolls)}
-          {fixed.length ? fixed.map((c) => line(c.category, c.amount)) : t.moneyOut.fixed ? line('Fixed costs', t.moneyOut.fixed) : null}
-          {other.map((c) => line(c.category, c.amount))}
-          {Math.abs(rest) > 0.005 ? line(other.length ? 'Other' : 'Other costs', rest) : null}
+          {moneyOutLines(t).map((l) => line(l.name, l.amount))}
           {line('Total money out', t.moneyOut.total, { bold: true })}
         </div>
       </div>

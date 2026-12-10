@@ -42,11 +42,14 @@ import {
   type ScheduleTiming,
 } from "../../../packages/finance-core/src/reportPeriods.ts";
 import {
+  allocateFuel,
+  allocatePair,
   normaliseOps,
   type ReportAttention,
   type ReportBusiness,
   type ReportBusinessSlice,
   type ReportOps,
+  type ReportOpsPair,
   type ReportTrendPoint,
 } from "../../../packages/finance-core/src/reportModel.ts";
 import { buildReportCsv, buildReportPdf, REPORT_TABS, type ReportTab, type ReportBundle } from "./reports_render.ts";
@@ -180,8 +183,8 @@ type WeekState = { week: string; closed: boolean; finished: boolean };
 export async function weekStates(orgId: string, from: string, to: string, today: string): Promise<WeekState[]> {
   const weeks = weekStartsIn(from, to);
   if (!weeks.length) return [];
+  // public.week_statements is the readable copy of ledger.week_statements (the ledger schema is not exposed).
   const { data, error } = await getServiceClient()
-    .schema("ledger")
     .from("week_statements")
     .select("kind, driver_id, week_key, version, status")
     .eq("organization_id", orgId)
@@ -382,6 +385,17 @@ export async function buildBundle(
     tabs.includes("year") ? buildYear(orgId, p.to.slice(0, 4), serviceLine, today) : Promise.resolve(null),
     orgName(orgId),
   ]);
+  let carOps: ReportOpsPair | null = null;
+  if (ops && tabs.includes("cars")) {
+    const cmp = comparePeriod(p, today);
+    const [now, before] = business
+      ? [business.current.moneyOut.fuel, business.compare.moneyOut.fuel]
+      : await Promise.all([
+        loadBusinessSlice(orgId, p.from, p.to, serviceLine).then((s) => s.moneyOut.fuel),
+        loadBusinessSlice(orgId, cmp.from, cmp.to, serviceLine).then((s) => s.moneyOut.fuel),
+      ]);
+    carOps = allocatePair(ops, now, before);
+  }
   let status = business?.status ?? null;
   if (!status) status = statusFromWeeks(p, await weekStates(orgId, p.from, p.to, today));
   return {
@@ -394,6 +408,7 @@ export async function buildBundle(
     tabs,
     business,
     ops,
+    carOps,
     year,
   };
 }
@@ -647,7 +662,11 @@ export function registerReportsRoutes(app: Hono) {
     if (!p) return c.json({ error: "Pick a start and end day, no more than 400 days apart." }, 400);
     try {
       const periods = trendPeriods(p, 6, today);
-      const rows = await inBatches(periods, 3, (tp) => loadOps(orgId, tp.from, tp.to, scopeFrom(c)));
+      const raw = await inBatches(periods, 3, (tp) => loadOps(orgId, tp.from, tp.to, scopeFrom(c)));
+      // Car costs use the fuel the business paid, shared by each car's logged fuel.
+      const fuel = await inBatches(periods, 3, async (tp) =>
+        (await loadBusinessSlice(orgId, tp.from, tp.to, scopeFrom(c))).moneyOut.fuel);
+      const rows = raw.map((o, i) => allocateFuel(o, fuel[i]));
       const points = periods.map((tp, i) => ({
         label: shortPeriodLabel(tp),
         from: tp.from,
