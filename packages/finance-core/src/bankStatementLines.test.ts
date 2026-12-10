@@ -170,3 +170,9 @@ describe('friendlyDescription keeps the transfer note', () => {
       .toBe('Sent to Clifton Thomas · build');
   });
 });
+
+describe('friendlyDescription interest with a short code first', () => {
+  it('reads Sagicor interest even when the code has few digits', () => {
+    expect(friendlyDescription('AAACT26303X1 P8WRQ1 Interest Gross Int: 864.3 / Tax: 216.08')).toBe('Interest');
+  });
+});

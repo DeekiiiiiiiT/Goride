@@ -24,7 +24,15 @@ import {
   PHOTO_READ_WAITING,
 } from "./fuel_offline_fill.ts";
 import { bytesToDataUrl, runFuelPhotoReader, type PhotoReaderDeps } from "./fuel_photo_reader.ts";
-import { AUTO_APPROVAL_REASON, tryAutoApproveCleanFill, type RecentFill } from "./fuel_auto_approve.ts";
+import {
+  AUTO_APPROVAL_REASON,
+  HISTORY_DAYS,
+  minusDays,
+  odometerCheckMeta,
+  odometerOutOfLine,
+  tryAutoApproveCleanFill,
+  type RecentFill,
+} from "./fuel_auto_approve.ts";
 import { linkApprovedFillStation } from "./fuel_driver_claim_station.ts";
 import { claimPendingTransaction, releaseTransactionClaim, stillHoldsClaim } from "./fuel_review_claim.ts";
 import { ensureFuelEntryForApprovedTx } from "./fuel_posted_guarantee.ts";
@@ -149,28 +157,61 @@ async function approveLikeReviewQueue(tx: Rec, token: string): Promise<"approved
   return "approved";
 }
 
+async function loadRecentFills(
+  orgId: string,
+  vehicleId: string,
+  fromDate: string,
+  toDate: string,
+  excludeTransactionId?: string,
+): Promise<RecentFill[]> {
+  const { data, error } = await getServiceClient()
+    .from("fleet_fuel_entries")
+    .select("date, amount, liters, odometer, transaction_id")
+    .eq("organization_id", orgId)
+    .eq("vehicle_id", vehicleId)
+    .gte("date", fromDate)
+    .lte("date", toDate)
+    .order("date", { ascending: false })
+    .limit(200);
+  if (error) throw new Error(`recent fills: ${error.message}`);
+  // A fill never counts as its own "last fill".
+  const rows = ((data || []) as Rec[]).filter(
+    (r) => !excludeTransactionId || String(r.transaction_id || "") !== excludeTransactionId,
+  );
+  return rows.map((r): RecentFill => ({
+    date: String(r.date || ""),
+    amount: r.amount == null ? null : Math.abs(Number(r.amount)),
+    liters: r.liters == null ? null : Number(r.liters),
+    odometer: r.odometer == null ? null : Number(r.odometer),
+  }));
+}
+
+/**
+ * Metadata that sends a fill to the odometer check when its odometer is out of line with the
+ * car's last fill (lower, or more than MAX_KM_SINCE_LAST past it); null when it is fine or
+ * can't be compared. When the history can't be loaded, it goes to the check too (safe side).
+ */
+export async function odometerOutOfLineFlag(fill: Rec, orgId: string | null | undefined): Promise<Rec | null> {
+  const vehicleId = String(fill.vehicleId || "");
+  if (!orgId || !vehicleId || !(Number(fill.odometer) > 0)) return null;
+  const date = String(fill.date || "").slice(0, 10) || new Date().toISOString().slice(0, 10);
+  let check: ReturnType<typeof odometerOutOfLine>;
+  try {
+    const fills = await loadRecentFills(orgId, vehicleId, minusDays(date, HISTORY_DAYS), date, String(fill.id || ""));
+    check = odometerOutOfLine(fill, fills);
+  } catch (e) {
+    console.warn(`[odometer-check] ${String(fill.id)}:`, e instanceof Error ? e.message : e);
+    return odometerCheckMeta("Couldn't compare the odometer with the last fill — check the photo", null);
+  }
+  return check.reason ? odometerCheckMeta(check.reason, check.last) : null;
+}
+
 function autoApproveDeps() {
   let token = "";
   return {
     getStation,
-    loadRecentFills: async (orgId: string, vehicleId: string, fromDate: string, toDate: string) => {
-      const { data, error } = await getServiceClient()
-        .from("fleet_fuel_entries")
-        .select("date, amount, liters, odometer")
-        .eq("organization_id", orgId)
-        .eq("vehicle_id", vehicleId)
-        .gte("date", fromDate)
-        .lte("date", toDate)
-        .order("date", { ascending: false })
-        .limit(200);
-      if (error) throw new Error(`recent fills: ${error.message}`);
-      return ((data || []) as Rec[]).map((r): RecentFill => ({
-        date: String(r.date || ""),
-        amount: r.amount == null ? null : Math.abs(Number(r.amount)),
-        liters: r.liters == null ? null : Number(r.liters),
-        odometer: r.odometer == null ? null : Number(r.odometer),
-      }));
-    },
+    loadRecentFills: (orgId: string, vehicleId: string, fromDate: string, toDate: string) =>
+      loadRecentFills(orgId, vehicleId, fromDate, toDate),
     tankCapacity: async (vehicleId: string) => {
       const cap = resolveTankCapacity(await kv.get(`vehicle:${vehicleId}`));
       return cap > 0 ? cap : null;
