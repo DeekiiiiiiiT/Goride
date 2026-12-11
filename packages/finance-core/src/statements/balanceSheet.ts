@@ -46,6 +46,16 @@ export type BalanceSheetInput = {
   cashWithDrivers: number;
   tollTagBalances: number | null;
   owedToOwner: number;
+  /** Prepaid fuel left on Roam gas cards; null = no Roam gas cards. */
+  gasCardBalance?: number | null;
+  /** Parts and supplies in store, not fitted yet; null = no stock kept. */
+  partsInStore?: number | null;
+  /** Weeks confirmed as paid out by the platform, money not in the bank on asAt. */
+  payoutsOnTheWay?: number;
+  /** Driver pay worked out and not paid yet. */
+  owedToDrivers?: number;
+  /** Bills entered and not paid yet. */
+  unpaidBills?: number;
   /** Profit before tax from booksStart to asAt (the P&L for that range). */
   profitSinceStart: number;
   /** Bank lines marked Not business between booksStart and asAt. */
@@ -127,8 +137,23 @@ export function buildBalanceSheet(i: BalanceSheetInput): BalanceSheet {
   if (i.tollTagBalances != null) {
     shortTerm.push({ key: 'tags', label: 'Toll tag balances', note: 'Latest balance on each tag', amount: r2(i.tollTagBalances), page: 'toll-tags' });
   }
+  if (i.gasCardBalance != null) {
+    shortTerm.push({ key: 'gas', label: 'Gas card balance', note: 'Prepaid fuel left on your Roam gas cards', amount: r2(i.gasCardBalance), page: 'fuel-cards' });
+  }
+  if (n(i.payoutsOnTheWay) > 0.005) {
+    shortTerm.push({ key: 'payouts', label: 'Payouts on the way', note: 'Weeks paid out by the platform, not in the bank yet', amount: r2(n(i.payoutsOnTheWay)), page: 'fleet-financials' });
+  }
+  if (n(i.partsInStore) > 0.005) {
+    shortTerm.push({ key: 'parts', label: 'Parts in store', note: 'Parts and supplies not fitted yet', amount: r2(n(i.partsInStore)), page: 'inventory' });
+  }
 
   const owesLines: BsLine[] = [];
+  if (n(i.owedToDrivers) > 0.005) {
+    owesLines.push({ key: 'drivers', label: 'Owed to drivers', note: 'Driver pay worked out and not paid yet', amount: r2(n(i.owedToDrivers)), page: 'driver-settlements' });
+  }
+  if (n(i.unpaidBills) > 0.005) {
+    owesLines.push({ key: 'bills', label: 'Bills not paid', note: 'Bills entered and not paid yet', amount: r2(n(i.unpaidBills)), page: 'expenses' });
+  }
   if (i.owedToOwner > 0.005) {
     owesLines.push({ key: 'owner', label: 'Owed to you', note: 'Company fuel you paid yourself', amount: r2(i.owedToOwner), page: 'fuel-management' });
   }
@@ -141,6 +166,9 @@ export function buildBalanceSheet(i: BalanceSheetInput): BalanceSheet {
     { key: 'opening', label: `What the business had on ${i.dayLabel(i.booksStart)}`, note: books ? 'Opening balances, less what it owed' : 'Add opening balances in Set up', amount: openingShare, page: 'fs-setup' },
     { key: 'putIn', label: 'Money you put in', note: i.notBusinessIn > 0.005 ? `Includes ${jmd(i.notBusinessIn)} of bank lines marked Not business` : null, amount: r2(ownerIn + n(i.notBusinessIn)), page: 'fs-setup' },
     { key: 'profit', label: `Profit kept since ${i.dayLabel(i.booksStart)}`, note: 'Profit before tax, from the Profit & Loss', amount: r2(i.profitSinceStart), page: null },
+    ...(n(i.unpaidBills) > 0.005
+      ? [{ key: 'billsCost', label: 'Bills not paid yet', note: 'A cost not in the Profit & Loss until it is paid', amount: r2(-n(i.unpaidBills)), page: 'expenses' }]
+      : []),
     { key: 'tookOut', label: 'Money you took out', note: i.notBusinessOut > 0.005 ? `Includes ${jmd(i.notBusinessOut)} of bank lines marked Not business` : null, amount: r2(-(ownerOut + n(i.notBusinessOut))), page: 'fs-setup' },
   ];
 

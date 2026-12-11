@@ -5,6 +5,7 @@ import { CalendarDays, CheckCircle2, ChevronRight, TrendingUp, Wallet, Banknote 
 import { dayLabel, type PnlLine, type PnlSection } from '@roam/finance-core';
 import { CardError, CardSkeleton, Chip, cx, jmd, r } from '../../reports/reportsUi';
 import type { ProfitLossReport, StatementStatus } from './statementsApi';
+import { DepreciationPanel } from './DepreciationPanel';
 
 function signed(v: number | null): string {
   if (v == null) return '—';
@@ -63,8 +64,10 @@ function StatCard({ label, value, sub, icon, tone, draft, accent }: {
   );
 }
 
-function LineRow({ line, showCompare, onNavigate }: { line: PnlLine; showCompare: boolean; onNavigate?: (page: string) => void }) {
-  const open = line.page ? () => onNavigate?.(line.page as string) : undefined;
+function LineRow({ line, showCompare, onNavigate, onDepreciation }: { line: PnlLine; showCompare: boolean; onNavigate?: (page: string) => void; onDepreciation?: () => void }) {
+  const open = line.key === 'depreciation' && line.amount != null && onDepreciation
+    ? onDepreciation
+    : line.page ? () => onNavigate?.(line.page as string) : undefined;
   return (
     <tr
       className={cx(r.row, open && 'cursor-pointer hover:bg-[#f2f3ff] dark:hover:bg-[#1f1f2a]')}
@@ -88,12 +91,13 @@ function LineRow({ line, showCompare, onNavigate }: { line: PnlLine; showCompare
   );
 }
 
-function SectionRows({ s, showCompare, last, margin, onNavigate }: {
+function SectionRows({ s, showCompare, last, margin, onNavigate, onDepreciation }: {
   s: PnlSection;
   showCompare: boolean;
   last: boolean;
   margin: number | null;
   onNavigate?: (page: string) => void;
+  onDepreciation?: () => void;
 }) {
   return (
     <tbody>
@@ -101,7 +105,7 @@ function SectionRows({ s, showCompare, last, margin, onNavigate }: {
         <td colSpan={4} className={cx('pt-6 pb-2 pl-5 sm:pl-6 uppercase tracking-[0.06em]', r.xs, r.muted)}>{s.title}</td>
       </tr>
       {s.lines.map((l) => (
-        <LineRow key={l.key} line={l} showCompare={showCompare} onNavigate={onNavigate} />
+        <LineRow key={l.key} line={l} showCompare={showCompare} onNavigate={onNavigate} onDepreciation={onDepreciation} />
       ))}
       <tr className={cx(last ? 'border-t-2 border-[#c7c4d8] dark:border-[#2a2a35]' : 'bg-[#f2f3ff] dark:bg-[#1f1f2a]', r.row)} data-testid={`pnl-total-${s.total.key}`}>
         <td className={cx(r.td, 'first:pl-5 sm:first:pl-6 font-semibold', last && 'text-[16px] py-4')}>{s.total.label}</td>
@@ -122,6 +126,7 @@ export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
   onOpenNotes: () => void;
 }) {
   const [mobileCompare, setMobileCompare] = useState(false);
+  const [depOpen, setDepOpen] = useState(false);
   if (query.isLoading) {
     return (
       <section className={cx(r.card, 'p-6')}>
@@ -226,6 +231,7 @@ export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
                 last={i === s.sections.length - 1}
                 margin={i === s.sections.length - 1 && s.carsSetUp ? s.marginPercent : null}
                 onNavigate={onNavigate}
+                onDepreciation={mobileCompare ? undefined : () => setDepOpen(true)}
               />
             ))}
           </table>
@@ -236,6 +242,9 @@ export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
         <p className={cx(r.small, r.muted)}>Tax is not worked out by Roam. Give this statement to your accountant.</p>
         <button type="button" className={r.btn} onClick={onOpenNotes}>Read the notes</button>
       </div>
+      {depOpen ? (
+        <DepreciationPanel period={d.period} title={periodShort} onOpenSetup={() => onNavigate?.('fs-setup')} onClose={() => setDepOpen(false)} />
+      ) : null}
     </section>
   );
 }

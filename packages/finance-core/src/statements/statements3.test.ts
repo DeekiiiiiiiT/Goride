@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bankBalanceOn, buildCashFlow, type BankLineLike, type BankStatementLike } from './cashFlow.ts';
 import { buildBalanceSheet } from './balanceSheet.ts';
 import { normaliseSetup } from './setup.ts';
-import { buildProjection, monthlyFromWeeks } from './projection.ts';
+import { billDueDates, buildProjection, monthlyFromWeeks } from './projection.ts';
 
 const statements: BankStatementLike[] = [
   { accountId: 'a', periodFrom: '2026-10-01', periodTo: '2026-10-31', openingBalance: 380000, closingBalance: 412300 },
@@ -134,5 +134,74 @@ describe('Projection (done-test 7)', () => {
 
   it('12 weeks to a month', () => {
     expect(monthlyFromWeeks(1200, 12)).toBe(Math.round((100 * 52) / 12 * 100) / 100);
+  });
+});
+
+describe('Round 2: database totals, more Balance Sheet lines, renewals', () => {
+  it('Cash Flow counts lines the database already added up', () => {
+    const summed: BankLineLike[] = [
+      { accountId: 'a', postedOn: '2026-10-02', amount: -500, kind: 'spending', status: 'to_review', linkType: null, count: 4 },
+      { accountId: 'a', postedOn: '2026-10-05', amount: 318000, kind: 'payout', status: 'linked', linkType: 'deposit_week', count: 2 },
+    ];
+    const cf = buildCashFlow({ from: '2026-10-01', to: '2026-10-31', statements, lines: summed });
+    expect(cf.unsortedCount).toBe(4);
+    const running = cf.groups.find((g) => g.key === 'running')!;
+    expect(running.lines[0].count).toBe(2);
+  });
+
+  it('gas card, payouts on the way, parts, owed to drivers and unpaid bills each get a line', () => {
+    const setup = normaliseSetup({ books: null, assets: [], loans: [], ownerMoney: [], vehicles: [], accounts: [] });
+    const bs = buildBalanceSheet({
+      asAt: '2026-11-30', booksStart: '2026-11-30', setup, cashAtBank: 1000, bankCoveredTo: '2026-11-30', cashWithDrivers: 0,
+      tollTagBalances: null, owedToOwner: 0, gasCardBalance: 2000, partsInStore: 300, payoutsOnTheWay: 4000,
+      owedToDrivers: 700, unpaidBills: 600, profitSinceStart: 0, notBusinessIn: 0, notBusinessOut: 0, unsortedLines: 0,
+      activeVehicleIds: [], dayLabel: (d: string) => d,
+    });
+    const short = bs.owns.find((s) => s.key === 'short')!;
+    expect(short.lines.map((l) => l.key)).toEqual(['bank', 'drivers', 'gas', 'payouts', 'parts']);
+    expect(short.total).toBe(7300);
+    expect(bs.owes.lines.map((l) => l.key)).toEqual(['drivers', 'bills']);
+    expect(bs.totalOwes).toBe(1300);
+    expect(bs.gap).toBe(6600);
+  });
+
+  it('a yearly bill falls on its anniversary, and keeps renewing', () => {
+    const bill = { label: 'Insurance', amount: 114000, startDate: '2026-10-15', frequency: 'annually' };
+    expect(billDueDates(bill, '2026-12-01', '2028-12-31')).toEqual(['2027-10-15', '2028-10-15']);
+    expect(billDueDates({ ...bill, frequency: 'one_time' }, '2026-12-01', '2027-12-31')).toEqual([]);
+    expect(billDueDates({ ...bill, frequency: 'monthly', startDate: '2026-01-31' }, '2027-02-01', '2027-02-28')).toEqual(['2027-02-28']);
+    expect(billDueDates({ ...bill, frequency: 'weekly', startDate: '2026-12-01' }, '2026-12-01', '2026-12-31')).toHaveLength(5);
+  });
+
+  it('renewals land on their month and the spread part is not counted twice', () => {
+    const base = { startMonth: '2026-12', startCash: 0, moneyInMonth: 300000, moneyOutMonth: 210000, carsNow: 3, loans: [] };
+    const p = buildProjection(
+      { ...base, fixedMonth: 10000, bills: [{ label: 'Insurance', amount: 120000, startDate: '2026-10-15', frequency: 'annually' }] },
+      { cars: 3, tripsPercent: 0, purchase: null },
+    );
+    expect(p.months[0].moneyOut).toBe(200000);
+    const oct = p.months.find((m) => m.month === '2027-10')!;
+    expect(oct.moneyOut).toBe(320000);
+    expect(oct.notes[0]).toBe('Insurance J$120,000');
+    expect(p.totalOut).toBe(12 * 200000 + 120000);
+  });
+
+  it('a bill replaced by its next term is not counted twice', () => {
+    const base = { startMonth: '2026-12', startCash: 0, moneyInMonth: 0, moneyOutMonth: 0, carsNow: 1, loans: [], fixedMonth: 0 };
+    const p = buildProjection({ ...base, bills: [
+      { label: 'GPS', amount: 100, startDate: '2025-10-15', endDate: '2026-10-15', frequency: 'annually', vehicleId: 'v' },
+      { label: 'GPS', amount: 100, startDate: '2026-10-15', endDate: '2027-10-14', frequency: 'annually', vehicleId: 'v' },
+    ] }, { cars: 1, tripsPercent: 0, purchase: null });
+    expect(p.totalOut).toBe(100);
+  });
+
+  it('unpaid bills are owed and taken off your share, so the sheet still balances', () => {
+    const setup = normaliseSetup({ books: null, assets: [], loans: [], ownerMoney: [], vehicles: [], accounts: [] });
+    const bs = buildBalanceSheet({
+      asAt: '2026-11-30', booksStart: '2026-11-30', setup, cashAtBank: 0, bankCoveredTo: '2026-11-30', cashWithDrivers: 0,
+      tollTagBalances: null, owedToOwner: 0, unpaidBills: 500, profitSinceStart: 0, notBusinessIn: 0, notBusinessOut: 0,
+      unsortedLines: 0, activeVehicleIds: [], dayLabel: (x: string) => x,
+    });
+    expect(bs.gap).toBe(0);
   });
 });

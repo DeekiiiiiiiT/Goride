@@ -27,6 +27,7 @@ import {
   cardFeeFromEntry,
   companyCodeOf,
   DEFAULT_CARD_FEE_TO_FLEET,
+  type FleetCardAccount,
   type FleetTopup,
   mergeStatementMonth,
   parseTopupBody,
@@ -63,68 +64,73 @@ function errMsg(e: unknown): string {
 /** A fleet's recent statement fills: one bounded, org + date read. */
 const FLEET_FILL_READ_LIMIT = 1000;
 
+/** A fleet's gas card account (Roam-managed JAA cards): balance, months and top-ups. */
+export async function loadFleetCardAccount(orgId: string): Promise<FleetCardAccount> {
+  const programs = ((await kv.getByPrefix("jaa_program:")) || []) as Rec[];
+  const roam = programs.filter((p) => p.mode === "roam_managed");
+  const roamCodes = new Set(roam.map((p) => companyCodeOf(p.companyCode)).filter(Boolean));
+  const priceRaw = Number(roam[0]?.cardFeeToFleet);
+  const cardPrice = Number.isFinite(priceRaw) && priceRaw >= 0 ? priceRaw : DEFAULT_CARD_FEE_TO_FLEET;
+
+  const allCards = ((await kv.getByPrefix("fuel_card:")) || []) as Rec[];
+  const roamCardCodes = allCards
+    .filter((k) => k.organizationId === orgId && String(k.status || "Active").toLowerCase() !== "inactive")
+    .map((k) => String(k.cardNumber || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase())
+    .filter((code) => code && [...roamCodes].some((rc) => code.startsWith(rc)));
+
+  const months = ((await kv.getByPrefix("jaa_statement_month:")) || []) as StatementMonth[];
+  const topups = ((await kv.getByPrefix("fleet_fuel_topup:")) || []) as FleetTopup[];
+  const today = new Date().toISOString().slice(0, 10);
+  const live = liveMonthAfter(months.filter((m) => roamCodes.has(m.companyCode)), today);
+  const back = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+  const from = `${live}-01` < back ? `${live}-01` : back;
+
+  const fills: LiveFill[] = [];
+  if (roamCardCodes.length) {
+    const { queryFleet } = await import("./repos/baseRepo.ts");
+    const res = await queryFleet("fuel_entries", {
+      legacyPrefix: "fuel_entry:",
+      org: orgId,
+      filters: [{ op: "eq", col: "value->metadata->>jaaRowKind", value: "approved_fuel" }],
+      dateFrom: from,
+      dateTo: today,
+      order: { col: "date", ascending: true },
+      limit: FLEET_FILL_READ_LIMIT,
+    });
+    if (res.error) throw res.error;
+    for (const e of (res.data || []) as Rec[]) {
+      if (e.organizationId !== orgId) continue;
+      const m = (e.metadata || {}) as Rec;
+      if (String(m.importSource || "") !== "jaa_raw") continue;
+      const code = String(m.jaaCardCode || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+      if (!code) continue;
+      fills.push({
+        cardCode: code,
+        date: String(e.date || "").slice(0, 10),
+        amount: Math.abs(Number(e.amount) || 0),
+        litres: Number(e.liters) || 0,
+        station: String(e.location || m.jaaVendorRaw || ""),
+      });
+    }
+  }
+
+  return buildFleetCardAccount({
+    orgId,
+    months: months.filter((m) => roamCodes.has(m.companyCode)),
+    topups,
+    cardPrice,
+    roamCardCodes,
+    fills,
+    todayYmd: today,
+  });
+}
+
 export function registerFuelJaaAccountRoutes(app: Hono, basePath: string): void {
   app.get(`${basePath}/fuel/card-account`, requirePermission("fuel.view"), async (c: Context) => {
     try {
       const orgId = getOrgId(c);
       if (!orgId) return c.json({ error: "No company selected" }, 400);
-      const programs = ((await kv.getByPrefix("jaa_program:")) || []) as Rec[];
-      const roam = programs.filter((p) => p.mode === "roam_managed");
-      const roamCodes = new Set(roam.map((p) => companyCodeOf(p.companyCode)).filter(Boolean));
-      const priceRaw = Number(roam[0]?.cardFeeToFleet);
-      const cardPrice = Number.isFinite(priceRaw) && priceRaw >= 0 ? priceRaw : DEFAULT_CARD_FEE_TO_FLEET;
-
-      const allCards = ((await kv.getByPrefix("fuel_card:")) || []) as Rec[];
-      const roamCardCodes = allCards
-        .filter((k) => k.organizationId === orgId && String(k.status || "Active").toLowerCase() !== "inactive")
-        .map((k) => String(k.cardNumber || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase())
-        .filter((code) => code && [...roamCodes].some((rc) => code.startsWith(rc)));
-
-      const months = ((await kv.getByPrefix("jaa_statement_month:")) || []) as StatementMonth[];
-      const topups = ((await kv.getByPrefix("fleet_fuel_topup:")) || []) as FleetTopup[];
-      const today = new Date().toISOString().slice(0, 10);
-      const live = liveMonthAfter(months.filter((m) => roamCodes.has(m.companyCode)), today);
-      const back = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
-      const from = `${live}-01` < back ? `${live}-01` : back;
-
-      const fills: LiveFill[] = [];
-      if (roamCardCodes.length) {
-        const { queryFleet } = await import("./repos/baseRepo.ts");
-        const res = await queryFleet("fuel_entries", {
-          legacyPrefix: "fuel_entry:",
-          org: orgId,
-          filters: [{ op: "eq", col: "value->metadata->>jaaRowKind", value: "approved_fuel" }],
-          dateFrom: from,
-          dateTo: today,
-          order: { col: "date", ascending: true },
-          limit: FLEET_FILL_READ_LIMIT,
-        });
-        if (res.error) throw res.error;
-        for (const e of (res.data || []) as Rec[]) {
-          if (e.organizationId !== orgId) continue;
-          const m = (e.metadata || {}) as Rec;
-          if (String(m.importSource || "") !== "jaa_raw") continue;
-          const code = String(m.jaaCardCode || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
-          if (!code) continue;
-          fills.push({
-            cardCode: code,
-            date: String(e.date || "").slice(0, 10),
-            amount: Math.abs(Number(e.amount) || 0),
-            litres: Number(e.liters) || 0,
-            station: String(e.location || m.jaaVendorRaw || ""),
-          });
-        }
-      }
-
-      return c.json(buildFleetCardAccount({
-        orgId,
-        months: months.filter((m) => roamCodes.has(m.companyCode)),
-        topups,
-        cardPrice,
-        roamCardCodes,
-        fills,
-        todayYmd: today,
-      }));
+      return c.json(await loadFleetCardAccount(orgId));
     } catch (e) {
       return c.json({ error: errMsg(e) }, 500);
     }

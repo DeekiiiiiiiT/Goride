@@ -4,6 +4,8 @@ import { dayLabel, rangeLabel, type CashFlowGroup } from '@roam/finance-core';
 import { CardError, CardSkeleton, Chip, cx, jmd, r } from '../../reports/reportsUi';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { CashFlowReport } from './statementsApi';
+import { useState } from 'react';
+import { OffByPanel } from './OffByPanel';
 
 function signed(v: number | null, plus = false): string {
   if (v == null) return '—';
@@ -57,6 +59,7 @@ function GroupRows({ g }: { g: CashFlowGroup }) {
 }
 
 export function CashFlowTab({ query, onNavigate }: { query: UseQueryResult<CashFlowReport>; onNavigate: (page: string) => void }) {
+  const [why, setWhy] = useState(false);
   if (query.isLoading) {
     return (
       <section className={cx(r.card, 'p-6')}>
@@ -90,6 +93,9 @@ export function CashFlowTab({ query, onNavigate }: { query: UseQueryResult<CashF
           ) : (
             <Chip tone="amber">Not matched to the bank</Chip>
           )}
+          {!cf.matchesBank && !nothing ? (
+            <button type="button" className={r.btn} onClick={() => setWhy(true)} data-testid="cf-see-why">See why</button>
+          ) : null}
         </div>
         <p className={cx(r.body, r.muted)}>Cash Flow Statement · money that actually came in and went out of the bank</p>
       </div>
@@ -161,10 +167,14 @@ export function CashFlowTab({ query, onNavigate }: { query: UseQueryResult<CashF
             </div>
             {!cf.matchesBank && offBy != null && Math.abs(offBy) >= 0.5 ? (
               <div className="px-5 sm:px-6 py-3 border-t border-[#c7c4d8]/60 bg-[#fffbeb] dark:bg-[#3a2a0a]">
-                <p className={cx(r.small, r.amber)}>Not matched to the bank by {signed(offBy)}: start + every line = {signed(cf.workedOutClosing)}, the statement says {signed(cf.closingCash)}.</p>
+                <p className={cx(r.small, r.amber, 'flex flex-wrap items-center justify-between gap-2')}>
+                  <span>Not matched to the bank by {signed(offBy)}: start + every line = {signed(cf.workedOutClosing)}, the statement says {signed(cf.closingCash)}.</span>
+                  <button type="button" className={r.btn} onClick={() => setWhy(true)}>See why</button>
+                </p>
               </div>
             ) : null}
           </section>
+          {why ? <OffByPanel cf={cf} period={period} onNavigate={onNavigate} onClose={() => setWhy(false)} /> : null}
           <p className={cx(r.small, r.muted)}>
             Lines marked "Not business" in Bank &amp; Cards show as money you put in or took out. Profit is not cash: see the Profit &amp; Loss for what you earned.
           </p>

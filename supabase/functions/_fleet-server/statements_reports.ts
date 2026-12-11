@@ -27,7 +27,8 @@ import {
   type CashFlowStatement,
 } from "../../../packages/finance-core/src/statements/cashFlow.ts";
 import { buildBalanceSheet, type BalanceSheet } from "../../../packages/finance-core/src/statements/balanceSheet.ts";
-import { monthlyFromWeeks } from "../../../packages/finance-core/src/statements/projection.ts";
+import { buildProjection, monthlyFromWeeks, type Projection, type ScheduledBill } from "../../../packages/finance-core/src/statements/projection.ts";
+import { loadFleetCardAccount } from "./fuel_jaa_account_routes.ts";
 
 const PREFIX = `${OPS_HTTP_PREFIX}/business-finance/statements`;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -52,8 +53,59 @@ function addDays(ymd: string, days: number): string {
 
 const longDay = (d: string) => `${dayLabel(d)} ${d.slice(0, 4)}`;
 
-/** Bank statements up to `to`, and every bank line those statements and the window hold. */
-export async function loadBank(orgId: string, from: string, to: string) {
+type BankRead = {
+  statements: BankStatementLike[];
+  lines: BankLineLike[];
+  /** Lines marked Not business between from and to, one by one (owner money matching). */
+  notBusiness: Array<{ postedOn: string; amount: number }>;
+  truncated: boolean;
+};
+
+function toStatement(u: Row): BankStatementLike {
+  return {
+    id: String(u.id),
+    accountId: String(u.account_id || ""),
+    periodFrom: String(u.period_from).slice(0, 10),
+    periodTo: String(u.period_to).slice(0, 10),
+    openingBalance: n(u.opening_balance),
+    closingBalance: n(u.closing_balance),
+  };
+}
+
+/**
+ * Bank statements up to `to`, and the bank lines those statements and the window hold, added
+ * up by the database (svc_fs_bank_summary: one row per statement, sort, kind and before /
+ * inside / after the window). Until that function is on the database, the lines are read one
+ * by one, bounded by company and dates.
+ */
+export async function loadBank(orgId: string, from: string, to: string): Promise<BankRead> {
+  const { data, error } = await getServiceClient().rpc("svc_fs_bank_summary", { p_org: orgId, p_from: from, p_to: to });
+  if (!error && data) {
+    const d = data as { statements?: Row[]; lines?: Row[]; notBusiness?: Row[] };
+    const nb = d.notBusiness || [];
+    return {
+      statements: (d.statements || []).filter((u) => u.period_from && u.period_to).map(toStatement),
+      lines: (d.lines || []).map((l) => ({
+        uploadId: l.upload_id ? String(l.upload_id) : null,
+        accountId: String(l.account_id || ""),
+        postedOn: String(l.posted_on).slice(0, 10),
+        amount: n(l.amount),
+        kind: String(l.kind || ""),
+        status: String(l.status || ""),
+        linkType: l.link_type ? String(l.link_type) : null,
+        count: n(l.n) || 1,
+      })),
+      notBusiness: nb.map((l) => ({ postedOn: String(l.posted_on).slice(0, 10), amount: n(l.amount) })),
+      truncated: nb.length >= 2000,
+    };
+  }
+  if (error && !/svc_fs_bank_summary|PGRST202|does not exist/i.test(`${error.code ?? ""} ${error.message}`)) {
+    throw new Error(`bank summary: ${error.message}`);
+  }
+  return loadBankLines(orgId, from, to);
+}
+
+async function loadBankLines(orgId: string, from: string, to: string): Promise<BankRead> {
   const sb = getServiceClient();
   const { data: ups, error } = await sb
     .from("fleet_statement_uploads")
@@ -63,16 +115,7 @@ export async function loadBank(orgId: string, from: string, to: string) {
     .order("period_from", { ascending: true })
     .limit(500);
   if (error) throw new Error(`bank statements: ${error.message}`);
-  const statements: BankStatementLike[] = (ups || [])
-    .filter((u: Row) => u.period_from && u.period_to)
-    .map((u: Row) => ({
-      id: String(u.id),
-      accountId: String(u.account_id || ""),
-      periodFrom: String(u.period_from).slice(0, 10),
-      periodTo: String(u.period_to).slice(0, 10),
-      openingBalance: n(u.opening_balance),
-      closingBalance: n(u.closing_balance),
-    }));
+  const statements: BankStatementLike[] = (ups || []).filter((u: Row) => u.period_from && u.period_to).map(toStatement);
   const touching = statements.filter((s) => s.periodTo >= from);
   const lo = touching.reduce((m, s) => (s.periodFrom < m ? s.periodFrom : m), from);
   const hi = touching.reduce((m, s) => (s.periodTo > m ? s.periodTo : m), to);
@@ -94,7 +137,10 @@ export async function loadBank(orgId: string, from: string, to: string) {
     status: String(l.status || ""),
     linkType: l.link_type ? String(l.link_type) : null,
   }));
-  return { statements, lines, truncated: (rows || []).length >= LINE_LIMIT };
+  const notBusiness = lines
+    .filter((l) => l.status === "not_business" && l.postedOn >= from && l.postedOn <= to)
+    .map((l) => ({ postedOn: l.postedOn, amount: l.amount }));
+  return { statements, lines, notBusiness, truncated: (rows || []).length >= LINE_LIMIT };
 }
 
 /** Latest balance on each toll tag; null when no tag has one. */
@@ -113,6 +159,41 @@ async function tollTagBalances(orgId: string): Promise<number | null> {
     if (Number.isFinite(b)) total = r2((total ?? 0) + b);
   }
   return total;
+}
+
+type BalanceExtras = { owedToDrivers: number; unpaidBills: number; payoutsOnTheWay: number; parts: number | null };
+
+/** Owed to drivers, bills not paid, payouts on the way and parts in store, added up by the database. */
+async function balanceExtras(orgId: string, asAt: string): Promise<BalanceExtras> {
+  const { data, error } = await getServiceClient().rpc("svc_fs_balance_extras", { p_org: orgId, p_as_at: asAt });
+  if (error) {
+    // Not on the database yet: leave these lines out rather than fail the whole sheet.
+    console.warn(`[statements] balance extras: ${error.message}`);
+    return { owedToDrivers: 0, unpaidBills: 0, payoutsOnTheWay: 0, parts: null };
+  }
+  const d = (data || {}) as Row;
+  return {
+    owedToDrivers: r2(n(d.owedToDrivers)),
+    unpaidBills: r2(n(d.unpaidBills)),
+    payoutsOnTheWay: r2(n(d.payoutsOnTheWay)),
+    parts: d.parts == null ? null : r2(n(d.parts)),
+  };
+}
+
+/** Prepaid fuel left on the company's Roam gas cards on a day; null = no Roam gas cards. */
+async function gasCardBalanceOn(orgId: string, asAt: string, today: string): Promise<number | null> {
+  try {
+    const acct = await loadFleetCardAccount(orgId);
+    if (!acct.hasRoamCards && !acct.statements.length) return null;
+    if (asAt >= today) return r2(acct.balance);
+    const month = asAt.slice(0, 7);
+    const done = acct.statements.filter((s) => s.month <= month).sort((a, b) => a.month.localeCompare(b.month));
+    if (!done.length) return null;
+    return r2(done[done.length - 1].end);
+  } catch (e) {
+    console.warn(`[statements] gas card balance: ${e instanceof Error ? e.message : String(e)}`);
+    return null;
+  }
 }
 
 /** Company fuel the owner paid with their own money and has not been paid back. */
@@ -138,17 +219,20 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
   const start = booksStart <= asAt ? booksStart : asAt;
   // Cash with drivers is what is still held now: the month up to asAt, not every week since the start.
   const monthStart = `${asAt.slice(0, 8)}01` < start ? start : `${asAt.slice(0, 8)}01`;
-  const [slice, recent, bank, tags, owed, fleetName] = await Promise.all([
+  const [slice, recent, bank, tags, owed, fleetName, extras, gas] = await Promise.all([
     loadBusinessSlice(orgId, start, asAt, null),
     loadBusinessSlice(orgId, monthStart, asAt, null),
     loadBank(orgId, start, asAt),
     tollTagBalances(orgId),
     owedToOwner(orgId, start, asAt),
     orgName(orgId),
+    balanceExtras(orgId, asAt),
+    gasCardBalanceOn(orgId, asAt, today),
   ]);
   const pnl = buildProfitLoss(toInput(slice, setup), null);
   const since = bank.lines.filter((l) => l.postedOn >= start && l.postedOn <= asAt);
   const notBusiness = since.filter((l) => l.status === "not_business");
+  const lineCount = (l: BankLineLike) => Math.max(1, Math.round(n(l.count ?? 1)));
   const balance = bankBalanceOn(bank.statements, bank.lines, asAt);
   const sheet = buildBalanceSheet({
     asAt,
@@ -159,12 +243,17 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
     cashWithDrivers: recent.driverCash.stillHeld,
     tollTagBalances: tags,
     owedToOwner: owed,
+    gasCardBalance: gas,
+    partsInStore: extras.parts,
+    payoutsOnTheWay: extras.payoutsOnTheWay,
+    owedToDrivers: extras.owedToDrivers,
+    unpaidBills: extras.unpaidBills,
     profitSinceStart: booksStart <= asAt ? pnl.profitBeforeTax : 0,
     notBusinessIn: r2(notBusiness.filter((l) => l.amount > 0).reduce((s, l) => s + l.amount, 0)),
     notBusinessOut: r2(-notBusiness.filter((l) => l.amount < 0).reduce((s, l) => s + l.amount, 0)),
-    unsortedLines: since.filter((l) => !SORTED_BANK_STATUSES.has(l.status)).length,
+    unsortedLines: since.filter((l) => !SORTED_BANK_STATUSES.has(l.status)).reduce((s, l) => s + lineCount(l), 0),
     activeVehicleIds: setup.vehicles.filter((v) => String(v.status || "").toLowerCase() !== "inactive").map((v) => String(v.id)),
-    notBusinessLines: notBusiness.map((l) => ({ postedOn: l.postedOn, amount: l.amount })),
+    notBusinessLines: bank.notBusiness,
     dayLabel: longDay,
   });
   return { fleetName, asAt, booksStart, sheet, truncated: bank.truncated };
@@ -173,6 +262,33 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
 export async function buildCashFlowReport(orgId: string, p: ReportPeriod, today: string): Promise<{ title: string; period: ReportPeriod; cashFlow: CashFlowStatement; truncated: boolean }> {
   const bank = await loadBank(orgId, p.from, p.to);
   return { title: periodTitle(p), period: p, cashFlow: buildCashFlow({ from: p.from, to: p.to, today, ...bank }), truncated: bank.truncated };
+}
+
+const UNSORTED_LIMIT = 50;
+
+/** Bank lines in a period that are not sorted yet (to review or suggested), oldest first. */
+export async function unsortedBankLines(orgId: string, from: string, to: string) {
+  const { data, error } = await getServiceClient()
+    .from("fleet_statement_lines")
+    .select("id, posted_on, description, display_text, amount, status")
+    .eq("organization_id", orgId)
+    .in("status", ["to_review", "suggested"])
+    .gte("posted_on", from)
+    .lte("posted_on", to)
+    .order("posted_on", { ascending: true })
+    .limit(UNSORTED_LIMIT + 1);
+  if (error) throw new Error(`unsorted bank lines: ${error.message}`);
+  const rows = (data || []) as Row[];
+  return {
+    lines: rows.slice(0, UNSORTED_LIMIT).map((l) => ({
+      id: String(l.id),
+      postedOn: String(l.posted_on).slice(0, 10),
+      text: String(l.display_text || l.description || "Bank line"),
+      amount: n(l.amount),
+      suggested: l.status === "suggested",
+    })),
+    more: rows.length > UNSORTED_LIMIT,
+  };
 }
 
 /** The last 12 whole weeks (Mon–Sun) before today. */
@@ -184,11 +300,15 @@ export function last12Weeks(today: string): { from: string; to: string } {
 
 export async function buildProjectionBase(orgId: string, today: string) {
   const weeks = last12Weeks(today);
-  const [setup, slice, bank] = await Promise.all([
+  const [setup, slice, bank, bills] = await Promise.all([
     loadSetup(orgId),
     loadBusinessSlice(orgId, weeks.from, weeks.to, null),
     loadBank(orgId, today, today),
+    loadBills(orgId),
   ]);
+  const working = new Set(
+    setup.vehicles.filter((v) => String(v.status || "").toLowerCase() !== "inactive").flatMap((v) => [String(v.id), String(v.plate || "")]).filter(Boolean),
+  );
   const cash = bankBalanceOn(bank.statements, bank.lines, today);
   const moneyIn = slice.moneyIn.total;
   const moneyOut = r2(moneyIn - slice.profit.fleetProfit);
@@ -203,15 +323,62 @@ export async function buildProjectionBase(orgId: string, today: string) {
     moneyOutMonth: monthlyFromWeeks(moneyOut, 12),
     carsNow: setup.vehicles.filter((v) => String(v.status || "").toLowerCase() !== "inactive").length,
     loans: setup.loans,
+    fixedMonth: monthlyFromWeeks(n(slice.moneyOut.fixed), 12),
+    bills: bills.filter((b) => !b.vehicleId || working.has(b.vehicleId)),
   };
+}
+
+/** Active recurring bills (insurance, registration, fitness…), to put renewals on their months. */
+async function loadBills(orgId: string): Promise<ScheduledBill[]> {
+  const { data, error } = await getServiceClient()
+    .from("fleet_fixed_expenses")
+    .select("payload_json")
+    .eq("organization_id", orgId)
+    .limit(500);
+  if (error) {
+    console.warn(`[statements] bills: ${error.message}`);
+    return [];
+  }
+  const out: ScheduledBill[] = [];
+  for (const r of data || []) {
+    const p = ((r as Row).payload_json || {}) as Row;
+    if (p.isActive === false) continue;
+    const amount = n(p.amount);
+    const startDate = String(p.startDate || "").slice(0, 10);
+    if (amount <= 0 || !YMD_RE.test(startDate)) continue;
+    out.push({
+      label: String(p.name || p.category || "Bill"),
+      amount,
+      startDate,
+      frequency: String(p.frequency || "monthly"),
+      endDate: YMD_RE.test(String(p.endDate || "").slice(0, 10)) ? String(p.endDate).slice(0, 10) : null,
+      vehicleId: p.vehicleId ? String(p.vehicleId) : null,
+    });
+  }
+  return out;
 }
 
 // ── Export ──────────────────────────────────────────────────────────────
 
+export type ExportPart = "pl" | "bs" | "cf" | "notes" | "proj";
+export const EXPORT_PARTS: ExportPart[] = ["pl", "bs", "cf", "notes", "proj"];
+
+/** "pl,bs" → the parts asked for, in the fixed order; nothing valid → the four statements. */
+export function exportParts(raw: string | undefined): ExportPart[] {
+  const want = new Set(String(raw || "").split(",").map((x) => x.trim()));
+  const parts = EXPORT_PARTS.filter((k) => want.has(k));
+  return parts.length ? parts : ["pl", "bs", "cf", "notes"];
+}
+
 type Bundle = {
+  /** The P&L report is always built: its title, fleet name, status and notes head the file. */
   pl: Awaited<ReturnType<typeof buildProfitLossReport>>;
-  bs: Awaited<ReturnType<typeof buildBalanceSheetReport>>;
-  cf: Awaited<ReturnType<typeof buildCashFlowReport>>;
+  bs: Awaited<ReturnType<typeof buildBalanceSheetReport>> | null;
+  cf: Awaited<ReturnType<typeof buildCashFlowReport>> | null;
+  proj: Projection | null;
+  parts: ExportPart[];
+  /** false = no compare column. */
+  compare: boolean;
   today: string;
 };
 
@@ -222,95 +389,142 @@ function csvCell(v: string | number | null): string {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+const has = (b: Bundle, k: ExportPart) => b.parts.includes(k);
+
 export function buildStatementsCsv(b: Bundle): string {
-  const rows: Array<Array<string | number | null>> = [["Statement", "Section", "Line", b.pl.title, b.pl.compare.title]];
-  for (const s of b.pl.statement.sections) {
-    for (const l of s.lines) rows.push(["Profit & Loss", s.title, l.label, l.amount, l.compare]);
-    rows.push(["Profit & Loss", s.title, s.total.label, s.total.amount, s.total.compare]);
+  const rows: Array<Array<string | number | null>> = [];
+  if (has(b, "pl")) {
+    rows.push(["Statement", "Section", "Line", b.pl.title, b.compare ? b.pl.compare.title : ""]);
+    for (const s of b.pl.statement.sections) {
+      for (const l of s.lines) rows.push(["Profit & Loss", s.title, l.label, l.amount, b.compare ? l.compare : null]);
+      rows.push(["Profit & Loss", s.title, s.total.label, s.total.amount, b.compare ? s.total.compare : null]);
+    }
   }
-  const asAt = `As at ${longDay(b.bs.asAt)}`;
-  rows.push([]);
-  rows.push(["Statement", "Section", "Line", asAt, ""]);
-  for (const s of b.bs.sheet.owns) {
-    for (const l of s.lines) rows.push(["Balance Sheet", `What the business owns · ${s.title}`, l.label, l.amount, null]);
+  if (b.bs && has(b, "bs")) {
+    if (rows.length) rows.push([]);
+    rows.push(["Statement", "Section", "Line", `As at ${longDay(b.bs.asAt)}`, ""]);
+    for (const s of b.bs.sheet.owns) {
+      for (const l of s.lines) rows.push(["Balance Sheet", `What the business owns · ${s.title}`, l.label, l.amount, null]);
+    }
+    rows.push(["Balance Sheet", "", "Total owns", b.bs.sheet.totalOwns, null]);
+    for (const l of b.bs.sheet.owes.lines) rows.push(["Balance Sheet", b.bs.sheet.owes.title, l.label, l.amount, null]);
+    rows.push(["Balance Sheet", "", "Total owed", b.bs.sheet.totalOwes, null]);
+    for (const l of b.bs.sheet.share.lines) rows.push(["Balance Sheet", b.bs.sheet.share.title, l.label, l.amount, null]);
+    rows.push(["Balance Sheet", "", "Your share", b.bs.sheet.totalShare, null]);
+    if (!b.bs.sheet.balanced) rows.push(["Balance Sheet", "", "Not yet explained", b.bs.sheet.gap, null]);
   }
-  rows.push(["Balance Sheet", "", "Total owns", b.bs.sheet.totalOwns, null]);
-  for (const l of b.bs.sheet.owes.lines) rows.push(["Balance Sheet", b.bs.sheet.owes.title, l.label, l.amount, null]);
-  rows.push(["Balance Sheet", "", "Total owed", b.bs.sheet.totalOwes, null]);
-  for (const l of b.bs.sheet.share.lines) rows.push(["Balance Sheet", b.bs.sheet.share.title, l.label, l.amount, null]);
-  rows.push(["Balance Sheet", "", "Your share", b.bs.sheet.totalShare, null]);
-  if (!b.bs.sheet.balanced) rows.push(["Balance Sheet", "", "Not yet explained", b.bs.sheet.gap, null]);
-  rows.push([]);
-  rows.push(["Statement", "Section", "Line", b.cf.title, ""]);
-  const cf = b.cf.cashFlow;
-  rows.push(["Cash Flow", "", "Cash at the start", cf.openingCash, null]);
-  for (const g of cf.groups) {
-    for (const l of g.lines) rows.push(["Cash Flow", g.title, l.label, l.amount, null]);
-    rows.push(["Cash Flow", g.title, `Total ${g.title.toLowerCase()}`, g.total, null]);
+  if (b.cf && has(b, "cf")) {
+    if (rows.length) rows.push([]);
+    rows.push(["Statement", "Section", "Line", b.cf.title, ""]);
+    const cf = b.cf.cashFlow;
+    rows.push(["Cash Flow", "", "Cash at the start", cf.openingCash, null]);
+    for (const g of cf.groups) {
+      for (const l of g.lines) rows.push(["Cash Flow", g.title, l.label, l.amount, null]);
+      rows.push(["Cash Flow", g.title, `Total ${g.title.toLowerCase()}`, g.total, null]);
+    }
+    rows.push(["Cash Flow", "", "Cash at the end (bank statement)", cf.closingCash, null]);
   }
-  rows.push(["Cash Flow", "", "Cash at the end (bank statement)", cf.closingCash, null]);
-  rows.push([]);
-  rows.push(["Notes", "", "", "", ""]);
-  for (const note of b.pl.notes) rows.push(["Notes", String(note.n), note.title, note.text, null]);
+  if (b.proj && has(b, "proj")) {
+    if (rows.length) rows.push([]);
+    rows.push(["Projection", "Month", "Money in", "Money out", "Cash at the end"]);
+    for (const m of b.proj.months) rows.push(["Projection", m.month, m.moneyIn, m.moneyOut, m.endCash]);
+  }
+  if (has(b, "notes")) {
+    if (rows.length) rows.push([]);
+    rows.push(["Notes", "", "", "", ""]);
+    for (const note of b.pl.notes) rows.push(["Notes", String(note.n), note.title, note.text, null]);
+  }
   return rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 
 const amt = (v: number | null) => (v == null ? "-" : money(v));
 
+function monthName(ym: string): string {
+  return new Date(`${ym}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+}
+
 export async function buildStatementsPdf(b: Bundle): Promise<Uint8Array> {
   const d = new Doc({ fleetName: b.pl.fleetName, period: b.pl.period, title: b.pl.title, status: b.pl.status, madeOn: b.today, heading: "Statements" });
   await d.init();
-  const st = b.pl.statement;
-  d.title("Profit & Loss", `${rangeLabel(b.pl.period.from, b.pl.period.to)} · compared with ${b.pl.compare.title}`);
-  d.kpis([
-    { label: "Revenue", value: money(st.revenue) },
-    { label: "Gross profit", value: money(st.grossProfit) },
-    { label: "Profit before depreciation", value: money(st.beforeDepreciation) },
-    { label: "Profit before tax", value: money(st.profitBeforeTax), color: st.profitBeforeTax >= 0 ? C.green : C.red },
-  ]);
-  const pnlRows: string[][] = [];
-  for (const s of st.sections) {
-    pnlRows.push([s.title.toUpperCase(), "", ""]);
-    for (const l of s.lines) pnlRows.push([`   ${l.label}`, amt(l.amount), amt(l.compare)]);
-    pnlRows.push([s.total.label, money(s.total.amount), amt(s.total.compare)]);
-  }
-  d.table(
-    [{ label: "Line", width: 3 }, { label: b.pl.title, width: 1.4, align: "right" }, { label: b.pl.compare.title, width: 1.4, align: "right" }],
-    pnlRows,
-    true,
-  );
-
-  const bs = b.bs.sheet;
-  d.title("Balance Sheet", `As at ${longDay(b.bs.asAt)}`);
-  const bsRows: string[][] = [];
-  bsRows.push(["WHAT THE BUSINESS OWNS", ""]);
-  for (const s of bs.owns) for (const l of s.lines) bsRows.push([`   ${l.label}`, money(l.amount)]);
-  bsRows.push(["Total owns", money(bs.totalOwns)]);
-  bsRows.push(["WHAT THE BUSINESS OWES", ""]);
-  for (const l of bs.owes.lines) bsRows.push([`   ${l.label}`, money(l.amount)]);
-  bsRows.push(["Total owed", money(bs.totalOwes)]);
-  bsRows.push(["YOUR SHARE", ""]);
-  for (const l of bs.share.lines) bsRows.push([`   ${l.label}`, money(l.amount)]);
-  bsRows.push(["Your share", money(bs.totalShare)]);
-  if (!bs.balanced) bsRows.push(["Not yet explained", money(bs.gap)]);
-  d.table([{ label: "Line", width: 3 }, { label: "Amount", width: 1.4, align: "right" }], bsRows, !bs.balanced);
-
-  const cf = b.cf.cashFlow;
-  d.title("Cash Flow", `${rangeLabel(b.cf.period.from, b.cf.period.to)} · from your bank statements`);
-  const cfRows: string[][] = [["Cash at the start", amt(cf.openingCash)]];
-  for (const g of cf.groups) {
-    cfRows.push([g.title.toUpperCase(), ""]);
-    for (const l of g.lines) cfRows.push([`   ${l.label}`, money(l.amount)]);
-    cfRows.push([`Total ${g.title.toLowerCase()}`, money(g.total)]);
-  }
-  cfRows.push(["Cash at the end (bank statement)", amt(cf.closingCash)]);
-  d.table([{ label: "Line", width: 3 }, { label: "Amount", width: 1.4, align: "right" }], cfRows, true);
-  if (cf.missing.length) {
-    d.title("Bank statements missing", cf.missing.map((m) => rangeLabel(m.from, m.to)).join(" · "));
+  if (has(b, "pl")) {
+    const st = b.pl.statement;
+    d.title("Profit & Loss", `${rangeLabel(b.pl.period.from, b.pl.period.to)}${b.compare ? ` · compared with ${b.pl.compare.title}` : ""}`);
+    d.kpis([
+      { label: "Revenue", value: money(st.revenue) },
+      { label: "Gross profit", value: money(st.grossProfit) },
+      { label: "Profit before depreciation", value: money(st.beforeDepreciation) },
+      { label: "Profit before tax", value: money(st.profitBeforeTax), color: st.profitBeforeTax >= 0 ? C.green : C.red },
+    ]);
+    const pnlRows: string[][] = [];
+    for (const s of st.sections) {
+      pnlRows.push(b.compare ? [s.title.toUpperCase(), "", ""] : [s.title.toUpperCase(), ""]);
+      for (const l of s.lines) pnlRows.push(b.compare ? [`   ${l.label}`, amt(l.amount), amt(l.compare)] : [`   ${l.label}`, amt(l.amount)]);
+      pnlRows.push(b.compare ? [s.total.label, money(s.total.amount), amt(s.total.compare)] : [s.total.label, money(s.total.amount)]);
+    }
+    d.table(
+      [
+        { label: "Line", width: 3 },
+        { label: b.pl.title, width: 1.4, align: "right" },
+        ...(b.compare ? [{ label: b.pl.compare.title, width: 1.4, align: "right" as const }] : []),
+      ],
+      pnlRows,
+      true,
+    );
   }
 
-  d.title("Notes");
-  d.table([{ label: "", width: 0.3 }, { label: "Note", width: 4.6 }], b.pl.notes.map((x) => [String(x.n), `${x.title}. ${x.text}`]));
+  if (b.bs && has(b, "bs")) {
+    const bs = b.bs.sheet;
+    d.title("Balance Sheet", `As at ${longDay(b.bs.asAt)}`);
+    const bsRows: string[][] = [];
+    bsRows.push(["WHAT THE BUSINESS OWNS", ""]);
+    for (const s of bs.owns) for (const l of s.lines) bsRows.push([`   ${l.label}`, money(l.amount)]);
+    bsRows.push(["Total owns", money(bs.totalOwns)]);
+    bsRows.push(["WHAT THE BUSINESS OWES", ""]);
+    for (const l of bs.owes.lines) bsRows.push([`   ${l.label}`, money(l.amount)]);
+    bsRows.push(["Total owed", money(bs.totalOwes)]);
+    bsRows.push(["YOUR SHARE", ""]);
+    for (const l of bs.share.lines) bsRows.push([`   ${l.label}`, money(l.amount)]);
+    bsRows.push(["Your share", money(bs.totalShare)]);
+    if (!bs.balanced) bsRows.push(["Not yet explained", money(bs.gap)]);
+    d.table([{ label: "Line", width: 3 }, { label: "Amount", width: 1.4, align: "right" }], bsRows, !bs.balanced);
+  }
+
+  if (b.cf && has(b, "cf")) {
+    const cf = b.cf.cashFlow;
+    d.title("Cash Flow", `${rangeLabel(b.cf.period.from, b.cf.period.to)} · from your bank statements`);
+    const cfRows: string[][] = [["Cash at the start", amt(cf.openingCash)]];
+    for (const g of cf.groups) {
+      cfRows.push([g.title.toUpperCase(), ""]);
+      for (const l of g.lines) cfRows.push([`   ${l.label}`, money(l.amount)]);
+      cfRows.push([`Total ${g.title.toLowerCase()}`, money(g.total)]);
+    }
+    cfRows.push(["Cash at the end (bank statement)", amt(cf.closingCash)]);
+    d.table([{ label: "Line", width: 3 }, { label: "Amount", width: 1.4, align: "right" }], cfRows, true);
+    if (cf.missing.length) {
+      d.title("Bank statements missing", cf.missing.map((m) => rangeLabel(m.from, m.to)).join(" · "));
+    }
+  }
+
+  if (b.proj && has(b, "proj")) {
+    const pr = b.proj;
+    d.title("Projection · next 12 months", "If the next 12 months are like the last 12 weeks");
+    d.table(
+      [
+        { label: "Month", width: 1.4 },
+        { label: "Money in", width: 1.2, align: "right" },
+        { label: "Money out", width: 1.2, align: "right" },
+        { label: "Cash at the end", width: 1.3, align: "right" },
+        { label: "Notes", width: 2 },
+      ],
+      pr.months.map((m) => [monthName(m.month), money(m.moneyIn), money(m.moneyOut), money(m.endCash), m.notes.join("; ")]),
+      true,
+    );
+  }
+
+  if (has(b, "notes")) {
+    d.title("Notes");
+    d.table([{ label: "", width: 0.3 }, { label: "Note", width: 4.6 }], b.pl.notes.map((x) => [String(x.n), `${x.title}. ${x.text}`]));
+  }
   return await d.finish();
 }
 
@@ -349,6 +563,20 @@ export function registerStatementsReportRoutes(app: Hono) {
     }
   });
 
+  // Cash Flow "not matched to the bank" panel: the bank lines in the period not sorted yet (first 50).
+  app.get(`${PREFIX}/cash-flow/unsorted`, ...view, async (c: Context) => {
+    const orgId = getOrgId(c);
+    if (!orgId || !UUID_RE.test(orgId)) return c.json({ error: "ORG_REQUIRED" }, 400);
+    const today = jamaicaDay(new Date().toISOString());
+    const p = periodFromQuery(c, today);
+    if (!p) return c.json({ error: "Pick a start and end day, no more than 400 days apart." }, 400);
+    try {
+      return c.json({ success: true, data: await unsortedBankLines(orgId, p.from, p.to) });
+    } catch (err) {
+      return fail(c, err, "cash-flow-unsorted");
+    }
+  });
+
   app.get(`${PREFIX}/projection`, ...view, async (c: Context) => {
     const orgId = getOrgId(c);
     if (!orgId || !UUID_RE.test(orgId)) return c.json({ error: "ORG_REQUIRED" }, 400);
@@ -367,14 +595,19 @@ export function registerStatementsReportRoutes(app: Hono) {
     const p = periodFromQuery(c, today);
     if (!p) return c.json({ error: "Pick a start and end day, no more than 400 days apart." }, 400);
     const format = c.req.query("format") === "csv" ? "csv" : "pdf";
+    const cmpRaw = c.req.query("compare");
+    const compare = cmpRaw !== "none";
+    const parts = exportParts(c.req.query("parts"));
     try {
       const asAt = p.to > today ? today : p.to;
-      const [pl, bs, cf] = await Promise.all([
-        buildProfitLossReport(orgId, p, today, "before"),
-        buildBalanceSheetReport(orgId, asAt, today),
-        buildCashFlowReport(orgId, p, today),
+      const [pl, bs, cf, base0] = await Promise.all([
+        buildProfitLossReport(orgId, p, today, cmpRaw === "last_year" ? "last_year" : "before"),
+        parts.includes("bs") ? buildBalanceSheetReport(orgId, asAt, today) : Promise.resolve(null),
+        parts.includes("cf") ? buildCashFlowReport(orgId, p, today) : Promise.resolve(null),
+        parts.includes("proj") ? buildProjectionBase(orgId, today) : Promise.resolve(null),
       ]);
-      const bundle: Bundle = { pl, bs, cf, today };
+      const proj = base0 ? buildProjection(base0, { cars: base0.carsNow, tripsPercent: 0, purchase: null }) : null;
+      const bundle: Bundle = { pl, bs, cf, proj, parts, compare, today };
       const base = `Roam Fleet statements ${p.from} to ${p.to}`;
       if (format === "csv") {
         return new Response(buildStatementsCsv(bundle), {
