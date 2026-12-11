@@ -3,6 +3,7 @@
  * Each line becomes one ManualTripInput, so the money maths stays in tripFactory.
  */
 import type { ManualTripInput } from '../../../utils/tripFactory';
+import { calculateMultiLegRouteDistance } from '../../../utils/locationService';
 
 export type TripPlatform = 'InDrive' | 'Roam';
 export type TripKind = 'ride' | 'courier' | 'cancelled';
@@ -41,6 +42,17 @@ export interface LineProblems {
   fare?: string;
   kept?: string;
   cancelledBy?: string;
+}
+
+/**
+ * Km from the picked addresses (pickup → stops → dropoff), same sum as "One trip with route".
+ * Leaves the box alone once the person typed their own km.
+ */
+export function withAutoKm(line: TripLine): TripLine {
+  if (line.kmTyped || !line.pickupCoords || !line.dropoffCoords) return line;
+  const points = [line.pickupCoords, ...line.stops.flatMap((s) => (s.coords ? [s.coords] : [])), line.dropoffCoords];
+  const km = calculateMultiLegRouteDistance(points);
+  return km === null ? line : { ...line, km: km.toFixed(1) };
 }
 
 let seq = 0;

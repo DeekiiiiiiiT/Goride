@@ -29,6 +29,7 @@ import {
   type TripKind,
   type TripLine,
   type TripPlatform,
+  withAutoKm,
 } from './logTripsModel';
 
 export interface DriverOption {
@@ -216,6 +217,11 @@ export function LogTripsDialog({
 
   function patch(key: string, change: Partial<TripLine>) {
     setLines((prev) => prev.map((l) => (l.key === key ? { ...l, ...change } : l)));
+  }
+
+  /** Picking an address also fills Km (until the person types their own). */
+  function patchPlace(key: string, change: Partial<TripLine>) {
+    setLines((prev) => prev.map((l) => (l.key === key ? withAutoKm({ ...l, ...change }) : l)));
   }
 
   function addLine(afterKey?: string) {
@@ -654,7 +660,7 @@ export function LogTripsDialog({
                         aria-label={`Trip ${i + 1} km`}
                         className={cx(fieldClass, 'tabular-nums')}
                         value={line.km}
-                        onChange={(e) => patch(line.key, { km: e.target.value })}
+                        onChange={(e) => patch(line.key, { km: e.target.value, kmTyped: e.target.value.trim() !== '' })}
                       />
                     </div>
 
@@ -744,9 +750,9 @@ export function LogTripsDialog({
                           placeholder="Where the trip started"
                           aria-label={`Trip ${i + 1} pickup`}
                           value={line.pickup}
-                          onChange={(e) => patch(line.key, { pickup: e.target.value, pickupCoords: undefined })}
+                          onChange={(e) => patch(line.key, { pickup: e.target.value, pickupCoords: undefined, ...(line.kmTyped ? {} : { km: '' }) })}
                           onAddressSelect={(addr, lat, lon) =>
-                            patch(line.key, { pickup: addr, pickupCoords: lat != null && lon != null ? { lat, lon } : undefined })
+                            patchPlace(line.key, { pickup: addr, pickupCoords: lat != null && lon != null ? { lat, lon } : undefined })
                           }
                         />
                       </div>
@@ -757,9 +763,9 @@ export function LogTripsDialog({
                           placeholder="Where the trip ended"
                           aria-label={`Trip ${i + 1} dropoff`}
                           value={line.dropoff}
-                          onChange={(e) => patch(line.key, { dropoff: e.target.value, dropoffCoords: undefined })}
+                          onChange={(e) => patch(line.key, { dropoff: e.target.value, dropoffCoords: undefined, ...(line.kmTyped ? {} : { km: '' }) })}
                           onAddressSelect={(addr, lat, lon) =>
-                            patch(line.key, { dropoff: addr, dropoffCoords: lat != null && lon != null ? { lat, lon } : undefined })
+                            patchPlace(line.key, { dropoff: addr, dropoffCoords: lat != null && lon != null ? { lat, lon } : undefined })
                           }
                         />
                       </div>

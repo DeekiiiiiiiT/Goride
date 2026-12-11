@@ -10,6 +10,7 @@ import {
   newLine,
   timeLabel,
   type TripLine,
+  withAutoKm,
 } from './logTripsModel';
 import { createManualTrip } from '../../../utils/tripFactory';
 
@@ -116,5 +117,20 @@ describe('log trips grid', () => {
     expect(timeLabel('07:15')).toBe('7:15 AM');
     expect(timeLabel('18:45')).toBe('6:45 PM');
     expect(timeLabel('00:05')).toBe('12:05 AM');
+  });
+});
+
+describe('withAutoKm', () => {
+  it('fills Km from picked pickup and dropoff', () => {
+    const line = { ...newLine('08:00'), pickupCoords: { lat: 18.0, lon: -76.8 }, dropoffCoords: { lat: 18.1, lon: -76.8 } };
+    expect(withAutoKm(line).km).toBe('14.5'); // same road allowance as "One trip with route"
+  });
+  it('waits until both addresses are picked', () => {
+    const line = { ...newLine('08:00'), pickupCoords: { lat: 18.0, lon: -76.8 } };
+    expect(withAutoKm(line).km).toBe('');
+  });
+  it('never overwrites km the person typed', () => {
+    const line = { ...newLine('08:00'), km: '7', kmTyped: true, pickupCoords: { lat: 18.0, lon: -76.8 }, dropoffCoords: { lat: 18.1, lon: -76.8 } };
+    expect(withAutoKm(line).km).toBe('7');
   });
 });
