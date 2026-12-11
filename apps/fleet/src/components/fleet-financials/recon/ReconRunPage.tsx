@@ -455,6 +455,11 @@ export function ReconRunPage({
       } finally {
         if (waitingToast !== undefined) toast.dismiss(waitingToast);
       }
+      // The helper hands back the week as it is when the step cannot be finished (e.g. it is locked).
+      if (stepStatus(payload, 'fuel') !== 'complete') {
+        await refreshRun(payload);
+        throw new Error('The Fuel step is not open to finish yet');
+      }
       await refreshRun(payload);
       landAfterAdvance(payload, nextStepId ?? 'trips_earnings', 'fuel');
       toast.success('Fuel finalized', { description: 'Moved you to the next open week step.' });

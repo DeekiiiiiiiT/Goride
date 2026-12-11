@@ -35,8 +35,9 @@ Deno.test("owned fuel_entry can be reused", () => {
   assertEquals(canReuseLinkedFuelEntry(owned, NEW_TX), true);
 });
 
-Deno.test("undo records and minus amounts are reversals, real payments are not", () => {
-  assertEquals(isFuelReversalTx({ amount: -3500, metadata: {} }), true);
+Deno.test("undo records are reversals; real payments are not, even as minus amounts", () => {
+  assertEquals(isFuelReversalTx({ amount: -3500, metadata: {} }), false);
+  assertEquals(isFuelReversalTx({ amount: -3500, metadata: { reversesTransactionId: "x" } }), true);
   assertEquals(
     isFuelReversalTx({
       amount: 3500,

@@ -43,16 +43,14 @@ export function canReuseLinkedFuelEntry(
 }
 
 /**
- * An undo record (reversal) of an earlier fuel payment, or any minus amount.
- * It cancels money; it is never a fill, so it must never get its own fuel log line.
- * (25 Nov 2026: the heal step made 16 fake fills for 5179KZ from 8 reversals.)
+ * An undo record (reversal) of an earlier fuel payment: it cancels money and is never a fill, so it must
+ * never get its own fuel log line (25 Nov 2026: the heal step made 16 fake fills for 5179KZ from 8 reversals).
+ * Only the reversal marker counts: ordinary fuel expenses are saved as minus amounts too.
  */
 export function isFuelReversalTx(tx: Record<string, unknown> | null | undefined): boolean {
   if (!tx) return false;
   const meta =
     tx.metadata && typeof tx.metadata === "object" ? (tx.metadata as Record<string, unknown>) : {};
   if (trimId(meta.reversesTransactionId)) return true;
-  if (trimId(meta.reversalReason)) return true;
-  const amount = Number(tx.amount);
-  return Number.isFinite(amount) && amount < 0;
+  return Boolean(trimId(meta.reversalReason));
 }
