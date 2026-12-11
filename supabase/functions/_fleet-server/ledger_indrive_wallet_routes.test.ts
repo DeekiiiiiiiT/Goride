@@ -79,3 +79,63 @@ Deno.test("gross falls back to sum when gross_minor is missing", () => {
   assertEquals(rows[0].netAmount, 2.5);
   assertEquals(rows[0].grossAmount, 2.5);
 });
+
+// ─── Database-backed balances (docs/indrive-wallet-revamp.md) ─────────────────────────
+import {
+  defaultCountingStart,
+  driverAliasMap,
+  fleetTotals,
+  toDriverSummary,
+  type WalletBalanceRow,
+} from "./ledger_indrive_wallet_routes.ts";
+
+function dbRow(overrides: Partial<WalletBalanceRow> = {}): WalletBalanceRow {
+  return {
+    driverId: "d1",
+    check: null,
+    since: { from: "2025-12-22", loads: 59200, bonuses: 1049, feesFromBalance: 61816.46, feesFromBonus: 0 },
+    balance: -2616.46,
+    bonusBalance: 1049,
+    total: -1567.46,
+    period: { loads: 4500, bonuses: 1049, feesFromBalance: 3199.28, feesFromBonus: 293.78 },
+    ...overrides,
+  };
+}
+
+Deno.test("toDriverSummary — total is the estimate; fees add both pots", () => {
+  const s = toDriverSummary(dbRow());
+  assertEquals(s.estimatedBalance, -1567.46);
+  assertEquals(s.balance, -2616.46);
+  assertEquals(s.bonusBalance, 1049);
+  assertEquals(s.periodFees, 3493.06);
+  assertEquals(s.periodFeesFromBonus, 293.78);
+  assertEquals(s.lifetimeLoads, 59200);
+  assertEquals(s.lifetimeInDriveFees, 61816.46);
+  assertEquals(s.sinceFeesFromBalance, 61816.46);
+  assertEquals(s.sinceFeesFromBonus, 0);
+  assertEquals(s.countingFrom, "2025-12-22");
+  assertEquals(s.lastCheck, null);
+});
+
+Deno.test("fleetTotals — counts short drivers by total, sums the period", () => {
+  const t = fleetTotals([
+    toDriverSummary(dbRow()),
+    toDriverSummary(dbRow({ driverId: "d2", total: 500, period: { loads: 100, bonuses: 0, feesFromBalance: 10, feesFromBonus: 0 } })),
+  ]);
+  assertEquals(t.shortDriverCount, 1);
+  assertEquals(t.periodLoads, 4600);
+  assertEquals(t.periodFees, 3503.06);
+  assertEquals(t.periodFeesFromBonus, 293.78);
+});
+
+Deno.test("driverAliasMap — Uber and InDrive ids point at the Roam id", () => {
+  const m = driverAliasMap([{ id: "roam-1", uberDriverId: "uber-1", inDriveDriverId: "ind-1" }, { id: "" }]);
+  assertEquals(m, { "roam-1": "roam-1", "uber-1": "roam-1", "ind-1": "roam-1" });
+});
+
+Deno.test("defaultCountingStart — a Monday 51 weeks before this week's Monday", () => {
+  // Fri 11 Dec 2026 noon Jamaica → this Monday 7 Dec 2026 → minus 51 weeks = 15 Dec 2025.
+  assertEquals(defaultCountingStart(new Date("2026-12-11T17:00:00Z")), "2025-12-15");
+  // Sunday 13 Dec 2026 still belongs to the week of 7 Dec.
+  assertEquals(defaultCountingStart(new Date("2026-12-13T20:00:00Z")), "2025-12-15");
+});
