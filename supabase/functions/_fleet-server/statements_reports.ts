@@ -161,7 +161,7 @@ async function tollTagBalances(orgId: string): Promise<number | null> {
   return total;
 }
 
-type BalanceExtras = { owedToDrivers: number; unpaidBills: number; payoutsOnTheWay: number; parts: number | null };
+type BalanceExtras = { owedToDrivers: number; unpaidBills: number; payoutsOnTheWay: number; billsPaidAhead: number; parts: number | null };
 
 /** Owed to drivers, bills not paid, payouts on the way and parts in store, added up by the database. */
 async function balanceExtras(orgId: string, asAt: string): Promise<BalanceExtras> {
@@ -169,13 +169,14 @@ async function balanceExtras(orgId: string, asAt: string): Promise<BalanceExtras
   if (error) {
     // Not on the database yet: leave these lines out rather than fail the whole sheet.
     console.warn(`[statements] balance extras: ${error.message}`);
-    return { owedToDrivers: 0, unpaidBills: 0, payoutsOnTheWay: 0, parts: null };
+    return { owedToDrivers: 0, unpaidBills: 0, payoutsOnTheWay: 0, billsPaidAhead: 0, parts: null };
   }
   const d = (data || {}) as Row;
   return {
     owedToDrivers: r2(n(d.owedToDrivers)),
     unpaidBills: r2(n(d.unpaidBills)),
     payoutsOnTheWay: r2(n(d.payoutsOnTheWay)),
+    billsPaidAhead: r2(n(d.billsPaidAhead)),
     parts: d.parts == null ? null : r2(n(d.parts)),
   };
 }
@@ -250,7 +251,8 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
   const start = booksStart <= asAt ? booksStart : asAt;
   // Cash with drivers is what is still held now: the month up to asAt, not every week since the start.
   const monthStart = `${asAt.slice(0, 8)}01` < start ? start : `${asAt.slice(0, 8)}01`;
-  const [slice, recent, bank, tags, owed, fleetName, extras, gas] = await Promise.all([
+  const dayBeforeStart = new Date(Date.parse(`${booksStart}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+  const [slice, recent, bank, tags, owed, fleetName, extras, gas, startExtras] = await Promise.all([
     loadBusinessSlice(orgId, start, asAt, null),
     loadBusinessSlice(orgId, monthStart, asAt, null),
     loadBank(orgId, start, asAt),
@@ -259,6 +261,7 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
     orgName(orgId),
     balanceExtras(orgId, asAt),
     gasCardBalanceOn(orgId, asAt, today),
+    setup.books ? balanceExtras(orgId, dayBeforeStart) : Promise.resolve(null),
   ]);
   const pnl = buildProfitLoss(toInput(slice, setup), null);
   const since = bank.lines.filter((l) => l.postedOn >= start && l.postedOn <= asAt);
@@ -279,6 +282,8 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
     payoutsOnTheWay: extras.payoutsOnTheWay,
     owedToDrivers: extras.owedToDrivers,
     unpaidBills: extras.unpaidBills,
+    billsPaidAhead: extras.billsPaidAhead,
+    billsPaidAheadAtStart: startExtras ? startExtras.billsPaidAhead : 0,
     profitSinceStart: booksStart <= asAt ? pnl.profitBeforeTax : 0,
     notBusinessIn: r2(notBusiness.filter((l) => l.amount > 0).reduce((s, l) => s + l.amount, 0)),
     notBusinessOut: r2(-notBusiness.filter((l) => l.amount < 0).reduce((s, l) => s + l.amount, 0)),
@@ -343,6 +348,10 @@ export async function buildProjectionBase(orgId: string, today: string) {
   const cash = bankBalanceOn(bank.statements, bank.lines, today);
   const moneyIn = slice.moneyIn.total;
   const moneyOut = r2(moneyIn - slice.profit.fleetProfit);
+  // What drivers pay toward insurance today, a month (Set up, FS-06): not in the Overview, so added here.
+  const shareMonth = r2((setup.insuranceShares || [])
+    .filter((x) => x.fromOn <= today && (!x.toOn || x.toOn >= today))
+    .reduce((s, x) => s + (x.per === "month" ? n(x.amount) : (n(x.amount) * 52) / 12), 0));
   return {
     today,
     weeks,
@@ -350,7 +359,7 @@ export async function buildProjectionBase(orgId: string, today: string) {
     startCash: cash.amount ?? 0,
     startCashKnown: cash.amount != null,
     cashCoveredTo: cash.coveredTo,
-    moneyInMonth: monthlyFromWeeks(moneyIn, 12),
+    moneyInMonth: r2(monthlyFromWeeks(moneyIn, 12) + shareMonth),
     moneyOutMonth: monthlyFromWeeks(moneyOut, 12),
     carsNow: setup.vehicles.filter((v) => String(v.status || "").toLowerCase() !== "inactive").length,
     loans: setup.loans,
