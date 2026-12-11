@@ -100,6 +100,11 @@ export function tripHasMoneyForLedgerProjection(trip: Record<string, unknown>): 
  * Creates fare_earning, tip (Uber if tips > 0). Uber promotions: see buildCanonicalImportEvents.
  * For Uber: uberFareComponents, uberTips; InDrive: indrive net/fee handling.
  */
+/** InDrive trip whose fee came off the driver's BONUS balance (logged with "Paid by bonus"). */
+export function isIndriveBonusPaidTrip(trip: Record<string, unknown>): boolean {
+  return String(trip.indriveFeePaidFrom || "").toLowerCase() === "bonus";
+}
+
 function isCancelledTripStatus(status: unknown): boolean {
   const s = String(status ?? "").trim().toLowerCase();
   return s.includes("cancel");
@@ -200,7 +205,13 @@ export function buildCanonicalTripFareEventsFromTrip(trip: Record<string, unknow
     }
   } else if (platformLc === "indrive") {
     // InDrive: handle net income / service fee
-    if (trip.indriveNetIncome != null) {
+    if (isIndriveBonusPaidTrip(trip)) {
+      // InDrive took the fee from the driver's BONUS balance (its trip screen shows fee 0.00).
+      // The driver kept the whole fare, so it is not a fleet cost: gross = net = fare.
+      // The fee rides in metadata.bonusFee for the wallet's bonus pot.
+      grossAmount = fareGross;
+      netAmount = fareGross;
+    } else if (trip.indriveNetIncome != null) {
       const netIncome = coerceAmount(trip.indriveNetIncome);
       grossAmount = fareGross;
       netAmount = netIncome;
@@ -222,6 +233,11 @@ export function buildCanonicalTripFareEventsFromTrip(trip: Record<string, unknow
     const metadata: Record<string, unknown> = { tripId: id };
     if (paymentMethod === "Cash") {
       metadata.cashCollected = computeTripFareCashCollected(trip, fareGross, netAmount);
+    }
+    if (platformLc === "indrive" && isIndriveBonusPaidTrip(trip)) {
+      const bonusFee = Math.max(0, coerceAmount(trip.indriveServiceFee));
+      if (bonusFee > 0) metadata.bonusFee = Number(bonusFee.toFixed(2));
+      metadata.feePaidFrom = "bonus";
     }
 
     events.push({

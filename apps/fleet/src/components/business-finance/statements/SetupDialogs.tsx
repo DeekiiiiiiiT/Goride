@@ -10,6 +10,7 @@ import {
   loanBalance,
   loanPaymentIn,
   monthlyDepreciation,
+  type InsuranceShareRow,
   type OwnerMoneyRow,
   type SetupAssetRow,
   type SetupLoanRow,
@@ -343,6 +344,88 @@ export function LoanDialog({ setup, loan, onClose }: { setup: SetupData; loan: S
           </p>
         ) : null}
         <p className={cx(r.small, r.muted)}>Roam splits each monthly payment into interest (a cost on the Profit &amp; Loss) and the part that pays the loan down.</p>
+        <ErrorLine error={save.error} />
+      </div>
+    </Dialog>
+  );
+}
+
+// ── What drivers pay toward insurance (FS-06) ──
+
+export function InsuranceShareDialog({
+  setup,
+  entry,
+  onClose,
+}: {
+  setup: SetupData;
+  entry: InsuranceShareRow | null;
+  onClose: () => void;
+}) {
+  const cars = setup.vehicles.filter((v) => String(v.status || '').toLowerCase() !== 'inactive' || v.id === entry?.vehicleId);
+  const [f, setF] = useState({
+    vehicleId: entry?.vehicleId || '',
+    amount: entry ? String(entry.amount) : '',
+    per: (entry?.per || 'week') as 'week' | 'month',
+    fromOn: entry?.fromOn || setup.today,
+    toOn: entry?.toOn || '',
+    note: entry?.note || '',
+  });
+  const save = useSaveSetup('insurance-share');
+  const amount = toNum(f.amount);
+  const ymd = /^\d{4}-\d{2}-\d{2}$/;
+  const ok = amount > 0 && ymd.test(f.fromOn) && f.fromOn <= setup.today && (!f.toOn || (ymd.test(f.toOn) && f.toOn >= f.fromOn));
+  const aMonth = amount > 0 ? (f.per === 'week' ? (amount * 52) / 12 : amount) : 0;
+  return (
+    <Dialog
+      title="What drivers pay toward insurance"
+      onClose={onClose}
+      width={560}
+      testId="fs-insurance-share-dialog"
+      footer={
+        <Footer
+          onClose={onClose}
+          saving={save.isPending}
+          ok={ok}
+          onSave={() =>
+            save.mutate(
+              { id: entry?.id, vehicleId: f.vehicleId || null, amount, per: f.per, fromOn: f.fromOn, toOn: f.toOn || null, note: f.note },
+              { onSuccess: onClose },
+            )}
+        />
+      }
+    >
+      <div className="space-y-4">
+        <Field label="Car">
+          <select className={fieldClass} value={f.vehicleId} onChange={(e) => setF((s) => ({ ...s, vehicleId: e.target.value }))}>
+            <option value="">All cars</option>
+            {cars.map((v) => (
+              <option key={v.id} value={v.id}>{[v.plate, carName(v)].filter(Boolean).join(' · ')}</option>
+            ))}
+          </select>
+        </Field>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="Amount"><MoneyInput value={f.amount} onChange={(v) => setF((s) => ({ ...s, amount: v }))} /></Field>
+          <Field label="Every">
+            <Segmented
+              value={f.per}
+              options={[{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]}
+              onChange={(v) => setF((s) => ({ ...s, per: v }))}
+            />
+          </Field>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="From">
+            <input type="date" className={fieldClass} value={f.fromOn} max={setup.today} onChange={(e) => setF((s) => ({ ...s, fromOn: e.target.value }))} />
+          </Field>
+          <Field label="Until (optional)" hint="Leave empty while drivers still pay it.">
+            <input type="date" className={fieldClass} value={f.toOn} min={f.fromOn} onChange={(e) => setF((s) => ({ ...s, toOn: e.target.value }))} />
+          </Field>
+        </div>
+        <Field label="Note (optional)">
+          <input className={fieldClass} value={f.note} maxLength={500} onChange={(e) => setF((s) => ({ ...s, note: e.target.value }))} />
+        </Field>
+        {aMonth > 0 ? <p className={cx(r.small, r.muted)}>About <strong>{jmd(aMonth)}</strong> a month.</p> : null}
+        <p className={cx(r.small, r.muted)}>The Profit &amp; Loss shows the full insurance cost, and this as its own line next to it.</p>
         <ErrorLine error={save.error} />
       </div>
     </Dialog>

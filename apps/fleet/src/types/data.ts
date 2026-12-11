@@ -93,6 +93,7 @@ export interface Trip {
   indriveServiceFee?: number;         // Auto-calculated: amount - indriveNetIncome
   indriveServiceFeePercent?: number;  // Auto-calculated: (fee / amount) * 100
   indriveBalanceDeduction?: number;   // Fee deducted from driver's InDrive Balance (cash trips only)
+  indriveFeePaidFrom?: 'balance' | 'bonus'; // 'bonus' = InDrive took the fee from the bonus balance
 
   // Multi-stop trips (e.g. InDrive)
   intermediateStops?: { id: string; address: string; coords?: { lat: number; lon: number } }[];
@@ -859,8 +860,32 @@ export interface IndriveWalletSummary {
    * Phase 7 — `lifetimeLoads + lifetimeBonuses − lifetimeInDriveFees`
    * (same fee rule as `periodFees`, lifetime scope).
    * Fleet estimate only; not InDrive’s official app balance. Do not conflate with Roam cash or other platforms.
+   * Since the balance-check change: main balance + bonus balance, counted from the last check.
    */
   estimatedBalance: number;
+  /** Part of periodFees InDrive took from the bonus balance. */
+  periodFeesFromBonus?: number;
+  /** Main InDrive balance (top-ups minus fees), from the last balance check. */
+  balance?: number;
+  /** Bonus balance (bonuses minus fees the bonus paid), from the last balance check. */
+  bonusBalance?: number;
+  /** First day the numbers count from (day after the last check, or 52 weeks back). */
+  countingFrom?: string;
+  lastCheck?: IndriveWalletCheck | null;
+  /** Since the last check: InDrive fees from the main balance / paid by the bonus. */
+  sinceFeesFromBalance?: number;
+  sinceFeesFromBonus?: number;
+}
+
+/** What a driver's InDrive app showed at the end of a day (balance check). */
+export interface IndriveWalletCheck {
+  id: string;
+  day: string;
+  balance: number;
+  bonusBalance: number;
+  note?: string | null;
+  createdBy?: string | null;
+  createdAt?: string;
 }
 
 export interface IndriveWalletSummaryResponse {

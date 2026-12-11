@@ -8,6 +8,9 @@
  * Fares are shown in full with Platform fees as their own line (FS-05). Depreciation and
  * loan interest come from the Set up step (FS-01, FS-02); until cars and loans are entered
  * they are null and the statement says so instead of showing J$0.
+ *
+ * Insurance is the full cost; what drivers pay toward it (Set up, FS-06) is its own line, so
+ * once that is entered Profit before depreciation is the Overview profit plus that line.
  */
 import type { FinanceTotalsPlatform } from '../businessFinanceSummary.ts';
 
@@ -32,6 +35,8 @@ export type PnlPeriodInput = {
   depreciation?: number | null;
   /** From Set up (loans). null = no loan entered yet. */
   loanInterest?: number | null;
+  /** From Set up: what drivers paid toward insurance. null = nothing entered. */
+  insuranceShare?: number | null;
 };
 
 export type PnlLineKey =
@@ -44,6 +49,7 @@ export type PnlLineKey =
   | 'tolls'
   | 'maintenance'
   | 'insurance'
+  | 'insuranceShare'
   | 'licences'
   | 'otherCosts'
   | 'depreciation'
@@ -128,6 +134,7 @@ type Pieces = {
   tolls: number;
   maintenance: number;
   insurance: number;
+  insuranceShare: number | null;
   licences: number;
   otherCosts: number;
   depreciation: number | null;
@@ -173,6 +180,7 @@ export function pnlPieces(p: PnlPeriodInput): Pieces {
     tolls: r2(n(p.moneyOut.tolls)),
     maintenance: r2(n(p.moneyOut.maintenance)),
     insurance,
+    insuranceShare: p.insuranceShare == null ? null : r2(n(p.insuranceShare)),
     licences,
     otherCosts: r2(otherFixed + n(p.moneyOut.other)),
     depreciation: p.depreciation == null ? null : r2(n(p.depreciation)),
@@ -183,7 +191,7 @@ export function pnlPieces(p: PnlPeriodInput): Pieces {
 function totalsOf(x: Pieces) {
   const revenue = r2(x.fares - x.platformFees + x.tips + x.otherIncome);
   const grossProfit = r2(revenue - x.driverPay - x.fuel - x.tolls);
-  const beforeDepreciation = r2(grossProfit - x.maintenance - x.insurance - x.licences - x.otherCosts);
+  const beforeDepreciation = r2(grossProfit - x.maintenance - x.insurance + (x.insuranceShare ?? 0) - x.licences - x.otherCosts);
   const profitBeforeTax = r2(beforeDepreciation - (x.depreciation ?? 0) - (x.loanInterest ?? 0));
   return { revenue, grossProfit, beforeDepreciation, profitBeforeTax };
 }
@@ -216,7 +224,10 @@ export function buildProfitLoss(current: PnlPeriodInput, compare: PnlPeriodInput
 
   const runningLines: PnlLine[] = [
     line('maintenance', 'Maintenance and repairs', null, neg(c.maintenance), neg(p?.maintenance ?? null), 'expense-hub'),
-    line('insurance', 'Insurance', 'Spread over the months each policy covers', neg(c.insurance), neg(p?.insurance ?? null), 'expense-hub'),
+    line('insurance', 'Insurance', 'Full cost, spread over the months each policy covers', neg(c.insurance), neg(p?.insurance ?? null), 'expense-hub'),
+    ...(c.insuranceShare != null || p?.insuranceShare != null
+      ? [line('insuranceShare', "Drivers' share of insurance", 'What drivers pay toward insurance', c.insuranceShare ?? 0, p ? p.insuranceShare ?? 0 : null, 'fs-setup')]
+      : []),
     line('licences', 'Licences and fitness', null, neg(c.licences), neg(p?.licences ?? null), 'expense-hub'),
     line('otherCosts', 'Other costs', null, neg(c.otherCosts), neg(p?.otherCosts ?? null), 'expense-hub'),
   ];

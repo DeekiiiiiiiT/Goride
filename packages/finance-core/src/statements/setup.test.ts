@@ -34,7 +34,7 @@ describe('Set up view', () => {
     const c = setupCostsBetween(raw, '2026-10-01', '2026-10-31');
     expect(c.depreciation).toBe(48000);
     expect(c.loanInterest).toBeGreaterThan(0);
-    expect(setupCostsBetween(normaliseSetup({}), '2026-10-01', '2026-10-31')).toEqual({ depreciation: null, loanInterest: null });
+    expect(setupCostsBetween(normaliseSetup({}), '2026-10-01', '2026-10-31')).toEqual({ depreciation: null, loanInterest: null, insuranceShare: null });
   });
 });
 
