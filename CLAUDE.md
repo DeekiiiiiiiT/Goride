@@ -17,6 +17,16 @@ Shared code (`packages/`, `supabase/`) is in scope only where one of these 4 app
 - If a problem is found that only affects another app, mention it in one line under "Outside focus" and move on.
 - If a shared change would also affect another app, say so, but don't fix the other app.
 
+## Every session works in its own copy
+
+Several sessions run at once. Your work must never show up in, or break, another session's.
+
+- Before changing any file, make your own worktree on a new branch from the latest main: `git fetch origin && git worktree add -b <job> C:/Roam/goride-<job> origin/main`. Do every edit, test and commit there.
+- Never edit, commit or switch branches in `C:/Roam/Goride`. Read-only work (audits, questions) may use it.
+- If your job touches the same files or area as another session (same screen, table or server function), say so before starting.
+- SQL already run on production: get its migration file onto main first, in its own small PR.
+- When the work is live or dropped: stop your servers, remove your worktree and the merged branch, and say in one line what you removed.
+
 ## GitHub and Vercel
 
 Use the command-line tools from the shell: `gh` for GitHub and `vercel` for Vercel. Both are already signed in. There is no MCP server for either.
