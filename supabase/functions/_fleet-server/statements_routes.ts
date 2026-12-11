@@ -28,6 +28,7 @@ import {
   cleanAsset,
   cleanBooks,
   cleanLoan,
+  cleanInsuranceShare,
   cleanOwnerMoney,
   normaliseSetup,
   setupCostsBetween,
@@ -60,6 +61,7 @@ export function toInput(s: SliceWithCategories, setup: SetupRaw): PnlPeriodInput
     profit: s.profit,
     depreciation: costs.depreciation,
     loanInterest: costs.loanInterest,
+    insuranceShare: costs.insuranceShare,
   };
 }
 
@@ -180,14 +182,15 @@ export function registerStatementsRoutes(app: Hono) {
     }
   });
 
-  type Kind = "books" | "asset" | "loan" | "owner_money";
+  type Kind = "books" | "asset" | "loan" | "owner_money" | "insurance_share";
   const cleaners: Record<Kind, (b: Record<string, unknown>, today: string) => { ok: true; data: unknown } | { ok: false; error: string }> = {
     books: cleanBooks,
     asset: cleanAsset,
     loan: cleanLoan,
     owner_money: cleanOwnerMoney,
+    insurance_share: cleanInsuranceShare,
   };
-  const paths: Record<string, Kind> = { books: "books", car: "asset", loan: "loan", "owner-money": "owner_money" };
+  const paths: Record<string, Kind> = { books: "books", car: "asset", loan: "loan", "owner-money": "owner_money", "insurance-share": "insurance_share" };
 
   const write = async (c: Context, kind: Kind, id: string | null, data: unknown) => {
     const orgId = getOrgId(c);
@@ -205,7 +208,7 @@ export function registerStatementsRoutes(app: Hono) {
     return c.json({ success: true, data: out });
   };
 
-  // Save: POST /setup/books, /setup/car, /setup/loan, /setup/owner-money (body.id = edit).
+  // Save: POST /setup/books, /setup/car, /setup/loan, /setup/owner-money, /setup/insurance-share (body.id = edit).
   app.post(`${PREFIX}/setup/:what`, ...edit, async (c: Context) => {
     const kind = paths[c.req.param("what")];
     if (!kind) return c.json({ error: "Unknown setup item" }, 404);

@@ -195,9 +195,18 @@ Round 2 (11 Dec 2026, branch statements-round2):
 - Export: pick which statements (incl. Projection) and Compare with (period before / same time last year / none).
 - Migration 20261211085013_statements_bank_summary: svc_fs_bank_summary (bank lines added up in the database, plus Not business lines one by one) and svc_fs_balance_extras. The edge uses them when present and falls back to the bounded line read until the SQL is run on production.
 
+Round 3 (11 Dec 2026, PR #78):
+- Migration 20261211085013 is run on production (PR #77).
+- Payouts on the way: platform weeks that ended with no bank receipt by the day. Expected = the company weekly payout_bank statement row in the ledger; received = confirmed in Deposits, or a bank line linked to the week. Migration 20261211120847_statements_payouts_on_the_way (run on production).
+- Gas card balance on a past day: month opening + top-ups to the day - card fuel to the day (spread over the month when day-level fills are missing); card charges from the month end.
+
+Round 4 (11 Dec 2026): FS-06 and FS-07.
+- FS-06: Set up has "What drivers pay toward insurance" (a weekly or monthly amount, one car or all, from/until). The P&L shows Insurance at full cost and "Drivers' share of insurance" as its own line (fleet.insurance_shares).
+- FS-07: every bill paid ahead for a stretch of time (yearly, quarterly, or one-off with an end date) is spread over the days it covers, like insurance already was. fleet.sync_bill_coverage builds the cover periods from the bills and what the ledger posted; the nightly coverage job runs it first. The part not used yet is "Bills paid ahead" on the Balance Sheet; what was paid ahead before the books start is part of the opening share.
+- ledger.business_finance_totals: a bill posted and taken back is no longer taken off twice when it is spread.
+- Migration 20261211125159_statements_insurance_share_bill_cover.
+
 Left for later:
-- Run migration 20261211085013 on production (paste copy with its logbook line). Until then the bank sums run in the edge fallback and the five new Balance Sheet amounts other than the gas card are 0.
-- Payouts on the way only counts weeks already confirmed with a later bank date; weeks expected but not confirmed yet need an expected-payout source.
-- Gas card balance for a past day uses that month's end balance.
-- FS-06 drivers' insurance contribution: no data source yet.
-- FS-07 covers-from/to on bills other than insurance (and "Bills paid ahead" on the Balance Sheet).
+- Roam card trip payouts are not counted in Payouts on the way.
+- One-off Expense Hub bills (not recurring) have no cover dates yet, so they stay on the day they were paid.
+- Projections do not add the drivers' share of insurance.
