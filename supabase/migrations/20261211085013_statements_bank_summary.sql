@@ -70,7 +70,7 @@ as $$
         limit 2000
       ) x), '[]'::jsonb)
   );
-$;
+$$;
 
 create or replace function public.svc_fs_balance_extras(p_org uuid, p_as_at date)
 returns jsonb
