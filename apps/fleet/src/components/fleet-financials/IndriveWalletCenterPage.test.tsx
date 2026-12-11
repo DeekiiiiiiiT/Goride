@@ -65,7 +65,7 @@ vi.mock('sonner', () => ({
 }));
 
 // eslint-disable-next-line import/first
-import { IndriveWalletCenterPage, shiftRange } from './IndriveWalletCenterPage';
+import { IndriveWalletCenterPage, isWholeMonth, periodOptions, shiftRange } from './IndriveWalletCenterPage';
 
 function renderPage() {
   const qc = new QueryClient({
@@ -390,5 +390,31 @@ describe('shiftRange', () => {
   });
   it('moves other ranges by their own length', () => {
     expect(shiftRange('2026-12-01', '2026-12-10', 1)).toEqual({ from: '2026-12-11', to: '2026-12-20' });
+  });
+});
+
+describe('week and month picker', () => {
+  it('lists weeks Mon–Sun and whole months, newest first', () => {
+    const today = new Date(2026, 11, 11, 12);
+    const weeks = periodOptions('week', today);
+    expect(weeks[0]).toEqual({ from: '2026-12-07', to: '2026-12-13', label: 'Mon 7 Dec – Sun 13 Dec 2026' });
+    expect(weeks[1].from).toBe('2026-11-30');
+    const months = periodOptions('month', today);
+    expect(months[0]).toEqual({ from: '2026-12-01', to: '2026-12-31', label: 'December 2026' });
+    expect(months[1]).toEqual({ from: '2026-11-01', to: '2026-11-30', label: 'November 2026' });
+    expect(isWholeMonth('2026-11-01', '2026-11-30')).toBe(true);
+    expect(isWholeMonth('2026-11-23', '2026-11-29')).toBe(false);
+  });
+
+  it('picking Month then a month shows that month and the arrows move by a month', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByTestId('indrive-wallet-week-picker'));
+    const menu = await screen.findByTestId('indrive-wallet-period-menu');
+    fireEvent.click(within(menu).getByRole('button', { name: 'Month' }));
+    const months = periodOptions('month');
+    fireEvent.click(within(menu).getByRole('button', { name: new RegExp(months[1].label) }));
+    await waitFor(() => expect(screen.getByTestId('indrive-wallet-week-picker').textContent).toContain(months[1].label));
+    fireEvent.click(screen.getByRole('button', { name: 'Previous month' }));
+    await waitFor(() => expect(screen.getByTestId('indrive-wallet-week-picker').textContent).toContain(months[2].label));
   });
 });

@@ -95,7 +95,34 @@ export function shiftRange(from: string, to: string, dir: -1 | 1): { from: strin
   return { from: shiftYmd(from, dir * len), to: shiftYmd(to, dir * len) };
 }
 
+/** True when the range is one whole calendar month (1st to last day). */
+export function isWholeMonth(from: string, to: string): boolean {
+  if (!from || !to) return false;
+  const f = parseISO(`${from}T12:00:00`);
+  return f.getDate() === 1 && format(endOfMonth(f), 'yyyy-MM-dd') === to;
+}
+
+export type PeriodOption = { from: string; to: string; label: string };
+
+/** The last `count` weeks (Mon–Sun) or months, newest first, ending with the one holding `today`. */
+export function periodOptions(kind: 'week' | 'month', today: Date = new Date(), count = kind === 'week' ? 12 : 12): PeriodOption[] {
+  const out: PeriodOption[] = [];
+  for (let i = 0; i < count; i++) {
+    if (kind === 'week') {
+      const f = startOfWeek(addDays(today, -7 * i), { weekStartsOn: 1 });
+      const from = format(f, 'yyyy-MM-dd');
+      const to = format(endOfWeek(f, { weekStartsOn: 1 }), 'yyyy-MM-dd');
+      out.push({ from, to, label: `${format(f, 'EEE d MMM')} – ${format(endOfWeek(f, { weekStartsOn: 1 }), 'EEE d MMM yyyy')}` });
+    } else {
+      const m = addMonths(new Date(today.getFullYear(), today.getMonth(), 1, 12), -i);
+      out.push({ from: format(m, 'yyyy-MM-dd'), to: format(endOfMonth(m), 'yyyy-MM-dd'), label: format(m, 'MMMM yyyy') });
+    }
+  }
+  return out;
+}
+
 function rangeLabel(from: string, to: string): string {
+  if (isWholeMonth(from, to)) return format(parseISO(`${from}T12:00:00`), 'MMMM yyyy');
   try {
     const f = parseISO(`${from}T12:00:00`);
     const t = parseISO(`${to}T12:00:00`);
@@ -260,6 +287,10 @@ export function IndriveWalletCenterPage({
   const [dateFrom, setDateFrom] = useState(initialDateFrom || week0.from);
   const [dateTo, setDateTo] = useState(initialDateTo || week0.to);
   const [pickerOpen, setPickerOpen] = useState(false);
+  /** Week or Month list in the date picker. */
+  const [pickKind, setPickKind] = useState<'week' | 'month'>(() =>
+    isWholeMonth(initialDateFrom || week0.from, initialDateTo || week0.to) ? 'month' : 'week',
+  );
 
   useEffect(() => {
     if (!initialDateFrom && !initialDateTo) return;
@@ -299,7 +330,9 @@ export function IndriveWalletCenterPage({
 
   const rangeReady = !!(dateFrom && dateTo && dateFrom <= dateTo);
   const isThisWeek = dateFrom === week0.from && dateTo === week0.to;
-  const periodWord = isThisWeek ? 'this week' : 'in this period';
+  const monthView = isWholeMonth(dateFrom, dateTo);
+  const isThisMonth = monthView && dateFrom === format(new Date(), 'yyyy-MM-01');
+  const periodWord = isThisWeek ? 'this week' : isThisMonth ? 'this month' : monthView ? 'in this month' : 'in this period';
 
   const driversQuery = useQuery({
     queryKey: ['drivers', 'indrive-wallet-center'],
@@ -629,7 +662,7 @@ export function IndriveWalletCenterPage({
       {panelRow?.summary ? (
         <IndriveDriverPanel
           driver={{ driverId: panelRow.driverId, name: panelRow.name, summary: panelRow.summary }}
-          periodLabel={isThisWeek ? 'This week' : 'This period'}
+          periodLabel={isThisWeek ? 'This week' : isThisMonth ? 'This month' : rangeLabel(dateFrom, dateTo)}
           canEdit={canEdit}
           onClose={() => setPanelDriverId(null)}
           onTopUp={() => openCreditDialog(panelRow, 'load')}
@@ -802,7 +835,13 @@ export function IndriveWalletCenterPage({
 
           <div className="flex flex-col items-stretch lg:items-end gap-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
+              <Popover
+                open={pickerOpen}
+                onOpenChange={(o) => {
+                  if (o) setPickKind(monthView ? 'month' : 'week');
+                  setPickerOpen(o);
+                }}
+              >
                 <PopoverTrigger asChild>
                   <button
                     type="button"
@@ -814,39 +853,56 @@ export function IndriveWalletCenterPage({
                     <ChevronDown className="w-4 h-4" />
                   </button>
                 </PopoverTrigger>
-                <PopoverContent align="end" className="w-[320px] rounded-[16px] p-4">
+                <PopoverContent align="end" className="w-[380px] max-w-[calc(100vw-32px)] rounded-[16px] p-4" data-testid="indrive-wallet-period-menu">
                   <div className="space-y-3">
-                    <div>
-                      <label htmlFor="iw-from" className={w.label}>From</label>
-                      <input id="iw-from" type="date" className={w.input} value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+                    <div className="grid grid-cols-2 gap-1 rounded-full p-1 bg-[#f2f3ff] dark:bg-[#1f1f2a]" role="group" aria-label="Week or month">
+                      {(['week', 'month'] as const).map((k) => (
+                        <button
+                          key={k}
+                          type="button"
+                          aria-pressed={pickKind === k}
+                          className={cx(
+                            'min-h-[44px] rounded-full text-[15px] font-semibold',
+                            pickKind === k ? 'bg-[#4f46e5] text-white' : 'text-[#464555] dark:text-[#a1a1aa]',
+                          )}
+                          onClick={() => setPickKind(k)}
+                        >
+                          {k === 'week' ? 'Week' : 'Month'}
+                        </button>
+                      ))}
                     </div>
-                    <div>
-                      <label htmlFor="iw-to" className={w.label}>To</label>
-                      <input id="iw-to" type="date" className={w.input} value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
-                    </div>
-                    <div className="flex gap-2 justify-end pt-1">
-                      <button
-                        type="button"
-                        className={w.btn}
-                        onClick={() => {
-                          setDateFrom(week0.from);
-                          setDateTo(week0.to);
-                          setPickerOpen(false);
-                        }}
-                      >
-                        This week
-                      </button>
-                      <button type="button" className={w.btnPrimary} disabled={!rangeReady} onClick={() => setPickerOpen(false)}>
-                        Done
-                      </button>
-                    </div>
+                    <ul className="max-h-[320px] overflow-y-auto -mx-1 px-1 space-y-1">
+                      {periodOptions(pickKind).map((o, i) => {
+                        const on = o.from === dateFrom && o.to === dateTo;
+                        return (
+                          <li key={o.from}>
+                            <button
+                              type="button"
+                              aria-pressed={on}
+                              className={cx(
+                                'w-full min-h-[44px] rounded-xl px-3 text-left text-[15px] tabular-nums flex items-center justify-between gap-2',
+                                on ? 'bg-[#eef2ff] text-[#3525cd] font-semibold dark:bg-[#1e1b4b] dark:text-[#a5b4fc]' : 'hover:bg-[#f8fafc] dark:hover:bg-[#1f1f2a]',
+                              )}
+                              onClick={() => {
+                                setDateFrom(o.from);
+                                setDateTo(o.to);
+                                setPickerOpen(false);
+                              }}
+                            >
+                              <span>{o.label}</span>
+                              {i === 0 ? <span className={cx(r.small, r.muted)}>{pickKind === 'week' ? 'This week' : 'This month'}</span> : null}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </div>
                 </PopoverContent>
               </Popover>
-              <button type="button" className={r.round} aria-label="Previous week" disabled={!rangeReady} onClick={() => shiftWeek(-1)}>
+              <button type="button" className={r.round} aria-label={monthView ? 'Previous month' : 'Previous week'} disabled={!rangeReady} onClick={() => shiftWeek(-1)}>
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <button type="button" className={r.round} aria-label="Next week" disabled={!rangeReady} onClick={() => shiftWeek(1)}>
+              <button type="button" className={r.round} aria-label={monthView ? 'Next month' : 'Next week'} disabled={!rangeReady} onClick={() => shiftWeek(1)}>
                 <ChevronRight className="w-4 h-4" />
               </button>
               <button
@@ -871,7 +927,7 @@ export function IndriveWalletCenterPage({
               ) : null}
             </div>
             <p className={cx(r.small, r.muted, 'lg:text-right')}>
-              {!rangeReady ? 'Pick a start before the end.' : isThisWeek ? 'This week' : 'Your own dates'}
+              {!rangeReady ? 'Pick a week or a month.' : isThisWeek ? 'This week' : isThisMonth ? 'This month' : monthView ? 'Month' : 'Week'}
             </p>
           </div>
         </div>
