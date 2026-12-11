@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { AlertCircle, Bell, CheckCircle2, Info, Loader2, UploadCloud } from 'lucide-react';
+import { AlertCircle, Bell, Check, CheckCircle2, FileText, Loader2, Minus, ShieldCheck, UploadCloud } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   coverageHasAttestDataConflict,
@@ -32,10 +32,12 @@ import { CloseWeekUberReimportDialog } from '../CloseWeekUberReimportDialog';
 import { FuelCardSelfUploader } from './FuelCardSelfUploader';
 import { IndriveUploadDialog } from './IndriveUploadDialog';
 import { cn } from '../../ui/utils';
+import { SOURCE_HELP, buildSourceParts, dayState, weekStripSummary } from './sourceParts';
+import { ReconSourcesPartsDesk, type SourcesContinue } from './ReconSourcesParts';
 import { api } from '../../../services/api';
 import { useTollV2ImportReports } from './tolls-v2/step1/useTollV2ImportReports';
 import { ReconTollV2SourceEnhancement } from './tolls-v2/step1/ReconTollV2SourceEnhancement';
-import { readProblemRows, tollFilesSummary } from './tolls-v2/step1/tollV2ImportReportFormat';
+import { countProblems, readProblemRows, reportForSource, tollFilesSummary } from './tolls-v2/step1/tollV2ImportReportFormat';
 import type { TollV2ImportReport, TollV2ImportReportRow } from './tolls-v2/step1/tollV2ImportTypes';
 import { TollV2FixDriverDialog } from './tolls-v2/step1/dialogs/TollV2FixDriverDialog';
 import { TollV2WhichCarDialog } from './tolls-v2/step1/dialogs/TollV2WhichCarDialog';
@@ -99,25 +101,6 @@ const FLEET_UPLOAD_SOURCES = new Set([
   'uber_activity_timeline',
 ]);
 
-function statusTone(
-  status: string,
-  opts?: { lastUpload?: boolean; pendingUnits?: number },
-): string {
-  if (
-    opts?.lastUpload
-    && BLOCKING.has(status)
-    && (opts.pendingUnits ?? 0) > 0
-  ) {
-    return 'border-amber-200 bg-amber-50/80';
-  }
-  if (status === 'received' || status === 'not_applicable' || status === 'attested_none') {
-    return 'border-emerald-200 bg-emerald-50/80';
-  }
-  if (status === 'waived') return 'border-amber-200 bg-amber-50/80';
-  if (BLOCKING.has(status)) return 'border-rose-200 bg-rose-50/60';
-  return 'border-slate-200 bg-white';
-}
-
 /** Days still empty (gray) — only these should get attest_none. */
 export function uncoveredDaysForSource(
   weekKey: string,
@@ -151,49 +134,48 @@ export function attestNoneButtonLabel(uncoveredDays: string[]): string {
   return `No activity on ${uncoveredDays.length} empty days`;
 }
 
-function CoverageMini({
+/** Seven day pills, Mon 23 … Sun 29: green check = data, slate dash = marked no activity, dashed = nothing yet. */
+export function WeekStrip({
   weekKey,
   coverage,
+  showSummary = true,
 }: {
   weekKey: string;
   coverage: Record<string, string>;
+  showSummary?: boolean;
 }) {
-  const keys = weekDayKeys(weekKey);
+  const days = weekDayKeys(weekKey).map((d) => {
+    const [y, m, day] = d.split('-').map(Number);
+    const date = y && m && day ? new Date(Date.UTC(y, m - 1, day, 12)) : null;
+    const weekday = date ? date.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }) : d;
+    return { key: d, weekday, label: date ? `${weekday} ${day}` : d, state: dayState(coverage[d]) };
+  });
   return (
-    <div className="space-y-0.5" aria-hidden>
-      <div className="flex gap-0.5">
-        {keys.map((d) => {
-          const [y, m, day] = d.split('-').map(Number);
-          const label =
-            y && m && day
-              ? new Date(Date.UTC(y, m - 1, day, 12)).toLocaleDateString('en-US', {
-                  weekday: 'narrow',
-                  timeZone: 'UTC',
-                })
-              : '·';
-          return (
-            <span key={`l-${d}`} className="w-2.5 text-center text-[9px] leading-none text-slate-400">
-              {label}
-            </span>
-          );
-        })}
-      </div>
-      <div className="flex gap-0.5">
-        {keys.map((d) => {
-          const v = coverage[d] ?? 'missing';
-          const ok = v === 'covered' || v === 'covered_over_attest' || v === 'zero_attested';
-          return (
-            <span
-              key={d}
-              title={`${d}: ${ok ? 'has activity' : 'empty'}`}
-              className={cn(
-                'h-2.5 w-2.5 rounded-sm border',
-                ok ? 'bg-emerald-400 border-emerald-500' : 'bg-slate-100 border-slate-200',
-              )}
-            />
-          );
-        })}
-      </div>
+    <div className="space-y-2">
+      <ol className="grid grid-cols-7 gap-2" aria-label="Days of the week" data-testid="recon-source-week-strip">
+        {days.map((d) => (
+          <li
+            key={d.key}
+            data-state={d.state}
+            title={d.state === 'in' ? 'Has data' : d.state === 'none' ? 'Marked no activity' : 'Nothing yet'}
+            className={cn(
+              'flex min-h-[44px] flex-col items-center justify-center rounded-xl px-1 py-2 text-center text-[12px] font-medium leading-tight',
+              d.state === 'in' && 'bg-[#ecfdf5] text-[#069669]',
+              d.state === 'none' && 'bg-[#f1f5f9] text-[#475569]',
+              d.state === 'empty' && 'border border-dashed border-[#cbd5e1] bg-white text-[#47464c]',
+            )}
+          >
+            <span className="whitespace-nowrap">{d.label}</span>
+            {d.state === 'in' ? <Check className="mt-0.5 h-3.5 w-3.5" aria-hidden /> : null}
+            {d.state === 'none' ? <Minus className="mt-0.5 h-3.5 w-3.5" aria-hidden /> : null}
+          </li>
+        ))}
+      </ol>
+      {showSummary ? (
+        <p className="text-[13px] text-[#47464c]">
+          {weekStripSummary(days.map((d) => ({ label: d.weekday, state: d.state })))}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -217,6 +199,54 @@ function canShowUpload(
   return FLEET_UPLOAD_SOURCES.has(source.id);
 }
 
+/** Title of the big upload box, in plain words. */
+const UPLOAD_BOX_TITLE: Record<string, string> = {
+  uber_bundle: 'Add the Uber weekly reports',
+  uber_activity_timeline: 'Add the Uber activity timeline',
+  indrive_trips: 'Add the InDrive trip export',
+  toll_usage: 'Add the tag account usage statement',
+  toll_topup: 'Add the tag account top-ups',
+  fuel_card_self: 'Add your fuel card statement',
+};
+
+/** These files get Replace file from the toll reader box instead. */
+const TOLL_REPLACE_IDS = new Set(['uber_bundle', 'toll_usage', 'toll_topup']);
+
+type ChipTone = 'green' | 'red' | 'amber' | 'slate' | 'blue';
+
+const CHIP_TONE: Record<ChipTone, string> = {
+  green: 'bg-[#ecfdf5] text-[#069669]',
+  red: 'bg-[#fff1f2] text-[#ba1a1a]',
+  amber: 'bg-[#fffbeb] text-[#b45309]',
+  slate: 'bg-[#f1f5f9] text-[#475569]',
+  blue: 'bg-[#eff4ff] text-[#0051d5]',
+};
+
+const STRIP_TONE: Record<ChipTone, string> = {
+  green: 'border-l-[#069669]',
+  red: 'border-l-[#ba1a1a]',
+  amber: 'border-l-[#b45309]',
+  slate: 'border-l-[#cbd5e1]',
+  blue: 'border-l-[#0051d5]',
+};
+
+function sourceChip(
+  source: ReconRunSource,
+  opts: { checking: boolean; roamWait: boolean },
+): { tone: ChipTone; label: string } {
+  if (opts.checking) return { tone: 'amber', label: 'Reading file…' };
+  if (opts.roamWait) return { tone: 'amber', label: 'Waiting on Roam' };
+  if (source.status === 'waived') return { tone: 'amber', label: 'Skipped by approver' };
+  if (source.status === 'attested_none') return { tone: 'green', label: 'No activity' };
+  if (source.status === 'received') {
+    if (source.kind === 'native' && !source.lastUpload) return { tone: 'blue', label: 'Filled in by Roam' };
+    return { tone: 'green', label: 'Received' };
+  }
+  if (source.requirement !== 'required') return { tone: 'slate', label: 'Nothing yet' };
+  if (source.status === 'partial') return { tone: 'red', label: 'Some days missing' };
+  return { tone: 'red', label: 'Missing' };
+}
+
 export function ReconSourceCard({
   source,
   weekKey,
@@ -229,6 +259,7 @@ export function ReconSourceCard({
   canUploadExternalSources = false,
   canWaive = false,
   pendingUnits = 0,
+  bigUpload = false,
   children,
 }: {
   /** Extra content shown inside the card (toll v2 file results). */
@@ -246,6 +277,8 @@ export function ReconSourceCard({
   canWaive?: boolean;
   /** WRA-70: while the calculator is still publishing after an upload. */
   pendingUnits?: number;
+  /** The only required file of its part: Upload sits in a large dashed box (Stitch part 2). */
+  bigUpload?: boolean;
 }) {
   const needsAction = BLOCKING.has(source.status) || isRoamFuelWaiting(source);
   const checkingAfterUpload =
@@ -281,90 +314,150 @@ export function ReconSourceCard({
     source.id === 'cash_tolls' && source.status === 'received'
       ? formatCashTollsDriverWeekLine(source.rowCount ?? 0, source.amountMinor)
       : null;
-  const displayStatusLine = cashTollsLine ?? statusLine;
+  // The chip already says received / missing; only upload notes and the cash tolls line add to it.
+  const extraLine = cashTollsLine ?? (statusLine && /^Uploaded/.test(statusLine) ? statusLine : null);
   const attestTip =
     uncoveredDays.length === 0
       ? 'Every day already has activity or was marked empty.'
       : `Marks only the empty (gray) days as no activity: ${formatUncoveredDayLabels(uncoveredDays)}. Green days with data are left alone.`;
+  const chip = sourceChip(source, { checking: checkingAfterUpload, roamWait });
+  const help = SOURCE_HELP[source.id];
+  const showAttest =
+    source.requirement !== 'not_applicable'
+    && Boolean(onAttestNone)
+    // RF-06: nobody marks the Roam fuel card "no activity" — Roam's statement covers it.
+    && source.id !== 'fuel_card_roam'
+    && source.id !== 'cash_tolls'
+    && uncoveredDays.length > 0;
+  const uploadTitle = UPLOAD_BOX_TITLE[source.id] ?? `Add the ${source.label} file`;
+
+  const uploadButton = showUpload ? (
+    <ActionTip label={`Upload the ${source.label} file for this Monday–Sunday week so the source can be marked received.`}>
+      <Button
+        type="button"
+        size="sm"
+        variant="default"
+        className="h-11 rounded-xl bg-[#030213] px-5 text-sm font-semibold text-white hover:bg-[#213145]"
+        onClick={() => onUpload!(source.id)}
+      >
+        <UploadCloud className="mr-1.5 h-4 w-4" />
+        {uploadLabel}
+      </Button>
+    </ActionTip>
+  ) : null;
 
   return (
     <article
       className={cn(
-        'rounded-xl border p-4 shadow-sm',
-        statusTone(source.status, {
-          lastUpload: Boolean(source.lastUpload),
-          pendingUnits,
-        }),
+        'rounded-2xl border border-[rgba(0,0,0,0.06)] border-l-4 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]',
+        STRIP_TONE[chip.tone],
       )}
       data-testid={`recon-source-${source.id}`}
+      data-tone={chip.tone}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-900">
-            {source.label}
-            {source.requirement === 'optional' ? (
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                Optional
+      <div className="flex items-start gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f1f5f9] text-[#47464c]" aria-hidden>
+          <FileText className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <h3 className="flex flex-wrap items-center gap-2 text-base font-semibold text-[#0b1c30]">
+              {source.label}
+              <span className="rounded-full bg-[#f1f5f9] px-2 py-0.5 text-[12px] font-medium text-[#475569]">
+                {source.requirement === 'required' ? 'Required' : 'Optional'}
               </span>
-            ) : null}
-          </h3>
+            </h3>
+            <span
+              className={cn('inline-flex shrink-0 items-center gap-2 rounded-full px-2.5 py-1 text-[12px] font-semibold', CHIP_TONE[chip.tone])}
+              data-testid="recon-source-chip"
+            >
+              {chip.tone === 'amber' && checkingAfterUpload ? (
+                <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+              ) : chip.tone === 'green' ? (
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
+              ) : chip.tone === 'red' ? (
+                <AlertCircle className="h-3.5 w-3.5" aria-hidden />
+              ) : (
+                <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
+              )}
+              {chip.label}
+            </span>
+          </div>
+          {help ? (
+            <p
+              className={cn(
+                'text-[13px]',
+                source.id === 'fuel_card_roam' ? 'font-medium text-[#0051d5]' : 'text-[#47464c]',
+              )}
+            >
+              {help}
+            </p>
+          ) : null}
           {roamCopy ? (
-            <p className={cn('text-xs font-medium', roamCopy.isOverdue ? 'text-amber-800' : 'text-slate-700')}>
+            <p className={cn('text-[13px] font-medium', roamCopy.isOverdue ? 'text-[#b45309]' : 'text-[#47464c]')}>
               {roamCopy.statusLine}
             </p>
           ) : source.id === 'fuel_card_roam' && source.status === 'received' ? (
-            <p className="text-xs font-medium text-emerald-800">Received from Roam</p>
+            <p className="text-[13px] font-medium text-[#069669]">Received from Roam</p>
           ) : attestConflict ? (
-            <p className="text-xs font-medium text-emerald-800">{reconAttestDataConflictLine()}</p>
-          ) : displayStatusLine ? (
-            <p
-              className={cn(
-                'text-xs font-medium',
-                cashTollsLine || source.status === 'received'
-                  ? 'text-emerald-800'
-                  : checkingAfterUpload
-                    ? 'text-amber-800'
-                    : 'text-slate-600 capitalize',
-              )}
-            >
-              {displayStatusLine}
-            </p>
+            <p className="text-[13px] font-medium text-[#069669]">{reconAttestDataConflictLine()}</p>
           ) : null}
           {receiptLine ? (
-            <p className="text-xs text-slate-600" data-testid="recon-source-upload-receipt">
+            <p className="break-all text-[13px] text-[#0b1c30]" data-testid="recon-source-upload-receipt">
               {receiptLine}
+            </p>
+          ) : null}
+          {extraLine && !roamCopy ? (
+            <p
+              className={cn(
+                'text-[13px] font-medium',
+                cashTollsLine ? 'text-[#069669]' : checkingAfterUpload ? 'text-[#b45309]' : 'text-[#47464c]',
+              )}
+            >
+              {extraLine}
             </p>
           ) : null}
           {source.id === 'indrive_trips' && source.loggedDays?.length
             ? source.loggedDays.map((day) => (
               <p
                 key={day.day}
-                className="text-xs text-slate-600"
+                className="text-[13px] text-[#47464c]"
                 data-testid="recon-source-indrive-logged-day"
               >
                 {formatIndriveLoggedDayLine(day)}
               </p>
             ))
             : null}
-          <CoverageMini weekKey={weekKey} coverage={source.coverage ?? {}} />
         </div>
-        {needsAction ? (
-          <AlertCircle
-            className={cn('h-5 w-5 shrink-0', checkingAfterUpload ? 'text-amber-600' : 'text-rose-600')}
-            aria-hidden
-          />
-        ) : (
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden />
-        )}
       </div>
+
+      <div className="mt-4">
+        <WeekStrip weekKey={weekKey} coverage={source.coverage ?? {}} />
+      </div>
+
+      {needsAction && bigUpload && uploadButton ? (
+        <div
+          className="mt-4 flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[#cbd5e1] bg-[#f8fafc] px-4 py-8 text-center"
+          data-testid="recon-source-upload-box"
+        >
+          <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#cbd5e1] bg-white text-[#0b1c30]" aria-hidden>
+            <UploadCloud className="h-5 w-5" />
+          </span>
+          <p className="text-base font-semibold text-[#0b1c30]">{uploadTitle}</p>
+          <p className="text-[13px] text-[#47464c]">CSV file · Monday to Sunday</p>
+          <div className="mt-2">{uploadButton}</div>
+        </div>
+      ) : null}
+
       {needsAction ? (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
           {roamWait && onRemindRoam ? (
             <ActionTip label="Sends a reminder that this week’s Roam Fuels / Gas Card statement is still outstanding.">
               <Button
                 type="button"
                 size="sm"
-                variant="default"
+                variant="outline"
+                className="h-11 rounded-xl border-[#cbd5e1] px-4 text-sm font-semibold text-[#0b1c30]"
                 disabled={remindBusy}
                 onClick={() => onRemindRoam(source.id)}
               >
@@ -377,27 +470,16 @@ export function ReconSourceCard({
               </Button>
             </ActionTip>
           ) : null}
-          {showUpload ? (
-            <ActionTip label={`Upload the ${source.label} file for this Monday–Sunday week so the source can be marked received.`}>
-              <Button type="button" size="sm" variant="default" onClick={() => onUpload!(source.id)}>
-                <UploadCloud className="mr-1.5 h-4 w-4" />
-                {uploadLabel}
-              </Button>
-            </ActionTip>
-          ) : null}
-          {source.requirement !== 'not_applicable'
-            && onAttestNone
-            // RF-06: nobody marks the Roam fuel card "no activity" — Roam's statement covers it.
-            && source.id !== 'fuel_card_roam'
-            && source.id !== 'cash_tolls'
-            && uncoveredDays.length > 0 ? (
+          {!bigUpload ? uploadButton : null}
+          {showAttest ? (
             <ActionTip label={attestTip}>
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
+                className="h-11 rounded-xl border-[#cbd5e1] px-4 text-sm font-semibold text-[#0b1c30]"
                 disabled={attestBusy}
-                onClick={() => onAttestNone(source.id, uncoveredDays)}
+                onClick={() => onAttestNone!(source.id, uncoveredDays)}
               >
                 {attestBusy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}
                 {attestLabel}
@@ -406,24 +488,102 @@ export function ReconSourceCard({
           ) : null}
           {showWaive ? (
             <ActionTip label="Approver-only: skip this required source for the week with a written reason. Unlocks later steps without an upload; leave an audit trail as waived.">
-              <Button type="button" size="sm" variant="outline" onClick={() => onWaive!(source.id)}>
-                Waive (approver)
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-11 rounded-xl border-[#cbd5e1] px-4 text-sm font-semibold text-[#0b1c30]"
+                onClick={() => onWaive!(source.id)}
+              >
+                <ShieldCheck className="mr-1.5 h-4 w-4" aria-hidden />
+                Skip this week (approver)
               </Button>
             </ActionTip>
           ) : null}
         </div>
+      ) : null}
+      {!needsAction && onUpload && canShowUpload(source, canUploadExternalSources) && !TOLL_REPLACE_IDS.has(source.id) ? (
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-11 rounded-xl border-[#cbd5e1] px-4 text-sm font-semibold text-[#0b1c30]"
+            onClick={() => onUpload(source.id)}
+          >
+            {source.lastUpload ? 'Replace file' : 'Upload'}
+          </Button>
+        </div>
+      ) : null}
+      {needsAction && bigUpload && showAttest && source.id === 'indrive_trips' ? (
+        <p className="mt-2 text-[13px] text-[#47464c]">No InDrive work this week? Mark the empty days instead of uploading.</p>
       ) : null}
       {children}
     </article>
   );
 }
 
+/** Week overview on the last card: one row per required file, seven day pills. */
+function WeekGrid({ weekKey, sources }: { weekKey: string; sources: ReconRunSource[] }) {
+  const keys = weekDayKeys(weekKey);
+  const heads = keys.map((d) => {
+    const [y, m, day] = d.split('-').map(Number);
+    const wd = new Date(Date.UTC(y, m - 1, day, 12)).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
+    return `${wd} ${day}`;
+  });
+  return (
+    <div className="overflow-x-auto rounded-2xl border border-[rgba(0,0,0,0.06)] bg-white p-4" data-testid="recon-sources-week-grid">
+      <table className="w-full min-w-[560px] border-separate border-spacing-1 text-left">
+        <thead>
+          <tr>
+            <th className="pb-2 text-[13px] font-medium text-[#47464c]">Required file</th>
+            {heads.map((h) => (
+              <th key={h} className="pb-2 text-center text-[12px] font-medium text-[#47464c]">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {sources.map((s) => (
+            <tr key={s.id}>
+              <td className="pr-3 text-[14px] text-[#0b1c30]">{s.label}</td>
+              {keys.map((d) => {
+                const st = dayState(s.coverage?.[d]);
+                return (
+                  <td key={d}>
+                    <span
+                      data-state={st}
+                      className={cn(
+                        'flex h-7 items-center justify-center rounded-full',
+                        st === 'in' && 'bg-[#ecfdf5] text-[#069669]',
+                        st === 'none' && 'bg-[#f1f5f9] text-[#475569]',
+                        st === 'empty' && 'border border-dashed border-[#cbd5e1]',
+                      )}
+                    >
+                      {st === 'in' ? <Check className="h-3.5 w-3.5" aria-label="Has data" /> : null}
+                      {st === 'none' ? <Minus className="h-3.5 w-3.5" aria-label="Marked no activity" /> : null}
+                    </span>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function ReconSourcesStep({
   run,
   onRefresh,
+  continueAction = null,
 }: {
   run: ReconRunPayload;
   onRefresh: RefreshRun;
+  /** "Continue to …" on the last card (the page's own Continue is hidden on this step). */
+  continueAction?: SourcesContinue | null;
 }) {
   const { can } = usePermissions();
   const canUploadExternalSources = can('recon.external_sources');
@@ -487,6 +647,12 @@ export function ReconSourcesStep({
 
   const applicable = run.sources.filter((s) => s.requirement !== 'not_applicable');
   const tollSummary = tollFilesSummary(applicable, importReports, readProblems);
+  const pendingUnits = run.calculator?.pendingUnits ?? 0;
+  const problemsBySource: Record<string, number> = {};
+  for (const id of ['toll_usage', 'toll_topup', 'uber_bundle']) {
+    problemsBySource[id] = countProblems(reportForSource(importReports, id)) + (readProblems[id]?.length ?? 0);
+  }
+  const parts = buildSourceParts(applicable, problemsBySource, pendingUnits);
 
   const runTollV2Import = useCallback(
     async (opts: {
@@ -691,91 +857,90 @@ export function ReconSourcesStep({
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate-600">
-        Upload or confirm each input for week of {weekKey}. Required items must be complete before
-        toll and fuel review unlocks.
-      </p>
-      <div className={'grid gap-3 lg:grid-cols-3'}>
-        <div className="flex flex-col gap-3 lg:col-span-2">
-          {applicable.map((source) => (
-            <div key={source.id} className="min-w-0">
-              <ReconSourceCard
-                source={source}
-                weekKey={weekKey}
-                onUpload={openUpload}
-                onAttestNone={(id, days) => void submitAttestNone(id, days)}
-                onWaive={(id) => setWaiveSourceId(id)}
-                onRemindRoam={(id) => void remindRoam(id)}
-                remindBusy={remindSourceId === source.id}
-                attestBusy={attestBusyIds.has(source.id)}
-                canUploadExternalSources={canUploadExternalSources}
-                canWaive={canWaive}
-                pendingUnits={run.calculator?.pendingUnits ?? 0}
-              >
-              {(
-                <ReconTollV2SourceEnhancement
-                  source={source}
-                  reports={importReports}
-                  uberTollError={source.id === 'uber_bundle' ? uberTollError : null}
-                  fixedKeys={fixedProblemKeys}
-                  readProblems={readProblems[source.id] ?? []}
-                  onReplace={() => {
-                    if (source.id === 'uber_bundle') {
-                      setUberPanelSource('uber_bundle');
-                      setUberOpen(true);
-                      return;
-                    }
-                    triggerTollFilePicker(source.id === 'toll_topup' ? 'toll_topup' : 'toll_usage');
-                  }}
-                  onSeeRead={(r) => setWhatReadReport(r)}
-                  onFixDriver={(row) => setFixDriverRow(row)}
-                  onWhichCar={(row) => setWhichCarRow(row)}
-                  onRetryUberToll={
-                    source.id === 'uber_bundle' && uberTollFiles
-                      ? () => void runUberTollFollowUp(uberTollFiles)
-                      : undefined
-                  }
-                  onUploadAgain={() => {
-                    if (source.id === 'uber_bundle') {
-                      setUberPanelSource('uber_bundle');
-                      setUberOpen(true);
-                      return;
-                    }
-                    triggerTollFilePicker(source.id === 'toll_topup' ? 'toll_topup' : 'toll_usage');
-                  }}
-                />
+      <ReconSourcesPartsDesk
+        parts={parts}
+        weekKey={weekKey}
+        problemsBySource={problemsBySource}
+        onRemindRoam={(id) => void remindRoam(id)}
+        remindBusyId={remindSourceId}
+        continueAction={continueAction}
+        weekGrid={(sources) => <WeekGrid weekKey={weekKey} sources={sources} />}
+        tollStrip={
+          tollSummary.total > 0 ? (
+            <div
+              className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-[#f8fafc] px-4 py-3 text-[14px] text-[#0b1c30]"
+              data-testid="recon-sources-toll-strip"
+            >
+              <span>
+                {tollSummary.received} of {tollSummary.total} toll files received
+              </span>
+              <span className="text-[#cbd5e1]">·</span>
+              {tollSummary.problems > 0 ? (
+                <span className="font-medium text-[#b45309]">
+                  {tollSummary.problems} {tollSummary.problems === 1 ? 'row needs' : 'rows need'} a fix
+                </span>
+              ) : (
+                <span className="text-[#069669]">No problems in the last read</span>
               )}
-              {source.id === uberPanelSource ? uberPanel : null}
-              </ReconSourceCard>
+              {tollUploadBusy ? (
+                <span className="ml-auto flex items-center gap-2 text-[13px] text-[#47464c]">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Reading file…
+                </span>
+              ) : null}
             </div>
-          ))}
-          <p className="flex items-start gap-2 pt-1 text-xs text-[#47464c]">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-            Uploading the same file twice changes nothing.
-          </p>
-        </div>
-        {tollSummary ? (
-          <aside className="self-start rounded-xl border border-[#e5eeff] bg-white p-4 shadow-sm lg:col-span-1">
-            <h3 className="text-sm font-semibold text-[#0b1c30]">This week&apos;s files</h3>
-            <p className="mt-2 text-sm text-[#47464c]">
-              {tollSummary.received} of {tollSummary.total} toll files received
-            </p>
-            {tollSummary.problems > 0 ? (
-              <p className="mt-1 text-sm font-medium text-amber-800">
-                {tollSummary.problems} {tollSummary.problems === 1 ? 'row needs' : 'rows need'} a fix
-              </p>
-            ) : (
-              <p className="mt-1 text-sm text-emerald-800">No problems in the last read</p>
-            )}
-            {tollUploadBusy ? (
-              <p className="mt-3 flex items-center gap-2 text-xs text-[#47464c]">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Reading file…
-              </p>
-            ) : null}
-          </aside>
-        ) : null}
-      </div>
+          ) : null
+        }
+        renderSource={(source, { bigUpload }) => (
+          <ReconSourceCard
+            source={source}
+            weekKey={weekKey}
+            onUpload={openUpload}
+            onAttestNone={(id, days) => void submitAttestNone(id, days)}
+            onWaive={(id) => setWaiveSourceId(id)}
+            onRemindRoam={(id) => void remindRoam(id)}
+            remindBusy={remindSourceId === source.id}
+            attestBusy={attestBusyIds.has(source.id)}
+            canUploadExternalSources={canUploadExternalSources}
+            canWaive={canWaive}
+            pendingUnits={pendingUnits}
+            bigUpload={bigUpload}
+          >
+            <ReconTollV2SourceEnhancement
+              source={source}
+              reports={importReports}
+              uberTollError={source.id === 'uber_bundle' ? uberTollError : null}
+              fixedKeys={fixedProblemKeys}
+              readProblems={readProblems[source.id] ?? []}
+              onReplace={() => {
+                if (source.id === 'uber_bundle') {
+                  setUberPanelSource('uber_bundle');
+                  setUberOpen(true);
+                  return;
+                }
+                triggerTollFilePicker(source.id === 'toll_topup' ? 'toll_topup' : 'toll_usage');
+              }}
+              onSeeRead={(r) => setWhatReadReport(r)}
+              onFixDriver={(row) => setFixDriverRow(row)}
+              onWhichCar={(row) => setWhichCarRow(row)}
+              onRetryUberToll={
+                source.id === 'uber_bundle' && uberTollFiles
+                  ? () => void runUberTollFollowUp(uberTollFiles)
+                  : undefined
+              }
+              onUploadAgain={() => {
+                if (source.id === 'uber_bundle') {
+                  setUberPanelSource('uber_bundle');
+                  setUberOpen(true);
+                  return;
+                }
+                triggerTollFilePicker(source.id === 'toll_topup' ? 'toll_topup' : 'toll_usage');
+              }}
+            />
+            {source.id === uberPanelSource ? uberPanel : null}
+          </ReconSourceCard>
+        )}
+      />
 
       <input
         ref={tollFileInputRef}

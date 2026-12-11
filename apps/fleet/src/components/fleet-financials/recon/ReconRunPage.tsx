@@ -814,7 +814,22 @@ export function ReconRunPage({
                 </div>
               ) : null}
 
-              {activeStep === 'sources' ? <ReconSourcesStep run={run} onRefresh={refreshRun} /> : null}
+              {activeStep === 'sources' ? (
+                <ReconSourcesStep
+                  run={run}
+                  onRefresh={refreshRun}
+                  continueAction={
+                    continueLabelStep
+                      ? {
+                          label: `Continue to ${RECON_STEP_LABELS[continueLabelStep]}`,
+                          enabled: canMarkComplete || canSkipToNext,
+                          busy: advancing,
+                          onContinue: () => void advanceToNext(),
+                        }
+                      : null
+                  }
+                />
+              ) : null}
 
               {activeStep === 'attribution' && (run.attribution?.rowCount ?? 0) > 0 ? (
                 <ReconAttributionStep run={run} onRefresh={refreshRun} />
@@ -863,7 +878,7 @@ export function ReconRunPage({
           )}
 
           {/* Footer: Previous / Continue (Tolls keeps its own Finish until Round 4b). */}
-          {!weekResultView ? (
+          {!weekResultView && !(activeStep === 'sources' && !activeLocked) ? (
           <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#e5eeff] pt-5">
             {previousStepId ? (
               <button
@@ -874,7 +889,7 @@ export function ReconRunPage({
                 Previous: {RECON_STEP_LABELS[previousStepId]}
               </button>
             ) : <span />}
-            {(canMarkComplete || canSkipToNext) && continueLabelStep && (activeStep !== 'tolls' || canSkipToNext) && !activeLocked ? (
+            {(canMarkComplete || canSkipToNext) && continueLabelStep && (activeStep !== 'tolls' || canSkipToNext) && activeStep !== 'sources' && !activeLocked ? (
               <button
                 type="button"
                 onClick={() => void advanceToNext()}

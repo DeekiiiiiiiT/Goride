@@ -1,0 +1,220 @@
+ROAM FLEET — UPLOAD INPUTS STEP, ONE PART AT A TIME — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
+- After that: paste ONE "SCREEN" block at a time (Screen 3, then 4, and so on).
+- Never paste the last section "FOR CLAUDE — DO NOT PASTE".
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet - Upload inputs step in Week Reconciliation (Desktop Web App with a phone layout, for the fleet owner and fleet manager):
+
+Redesign ONE area of step 1 "Upload inputs" inside "Week Reconciliation" in Roam Fleet, the same way the Tolls and Fuel steps were redesigned. Today the Upload inputs step shows every file as a card stacked in one long page (Uber weekly reports, Uber activity timeline, InDrive trip export, Roam app trips, Tag account usage statement, Tag account top-ups, Cash tolls, the fuel card statement, Cash fuel). The person scrolls and scrolls, can't tell which files are still missing, and loses their place. The new design groups the files into FIVE parts and shows ONE part at a time as a large card: "Uber", "InDrive", "Tolls", "Fuel", then "Check and continue". A short progress row at the top shows the five parts and where the person is. When they finish a part they click "Next" and the card slides to the next part; "Back" slides to the previous one. The last card, "Check and continue", lists anything still missing and ends with the "Continue to Assign service lines" button. Everything outside this area stays exactly as it is today: the app frame, the left step rail, the week line, the title "Upload inputs" with "Are all the files for this week in?", and the right-hand column. Only the area below the title changes. The person using this is not an accountant: each card says in plain words which files belong here, where to get them, what is still missing, and the one or two buttons that fix it. The design must feel modern, calm and effortless, like the best business banking apps. Every screen is tall enough to show everything, with no inner scrolling. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY:
+- Keep the existing Roam Fleet app frame exactly as it is today (do not redesign it):
+  - Top: a white nav row with the black "Roam Fleet" app tile, then: Dashboard, Fleet Operations, Driver Operations, Money, Vehicle Operations, Delivery Operations, Analytics, Reports, Business Finance (active, underlined), a clipboard icon, a bell with a red "6", the avatar.
+  - Dark bar below it: a dark navy strip with a search box "Switch vehicle or search hub…" on the left, and on the right "06:44:55 AM EST", "America/Jamaica", "JM (JMD)" and an org chip "DE · Deeki T".
+- Keep the existing Week Reconciliation desk layout: the "All weeks" button and the left step rail card "WEEK STEPS" with "Step 1 of 8" (1 Upload inputs "In progress" highlighted, then 2 Assign service lines, 3 Tolls, 4 Tag account, 5 Fuel, 6 Trips & earnings, 7 Settlement preview, 8 Close week — greyed with a padlock and "Waiting on Upload inputs"), and under it a dashed card "Telematics · Coming soon".
+- Keep the middle white card top as it is: "Week of 23 Nov 2026 · Rideshare · 23–29 Nov 2026", the green dot chip "Numbers updated just now", the title "Upload inputs", the question "Are all the files for this week in?". The new design goes inside the middle card, below the question.
+- Keep the right column as it is: "SOURCES 2 / 5 required received" with a bar 2/5 filled; "SERVICE LINE SPLIT" (Unattributed rows 0, Unattributed $ —, "Assign shared toll and fuel in the attribution step.").
+- Theme: "Calm finance desk" — clear, trustworthy, quiet and modern. Not a spreadsheet, not a developer tool.
+- LIGHT MODE (default):
+  - Primary: near-black #030213 — Next, Upload, Continue, the current part in the progress row
+  - Page wash: #f8fafc; cards: #FFFFFF with a soft shadow (0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(15,23,42,0.06)) and a hairline border rgba(0,0,0,0.06)
+  - Text: #0b1c30; muted text: #47464c
+  - Received / Done: green #069669 on a soft green #ecfdf5
+  - Reading the file / Waiting on Roam / Needs a fix: amber #b45309 on a soft amber #fffbeb
+  - Missing and required (blocks the next step): red #ba1a1a on #fff1f2
+  - Optional / Not needed this week: slate #475569 on #f1f5f9
+  - Filled in by Roam automatically / Info: blue #0051d5 on #eff4ff
+- DARK MODE:
+  - Page #1c1c1e, cards #2a2a2d, border #3a3a3d
+  - Text #fafafa, muted #a1a1aa, primary buttons white #fafafa with near-black text
+  - Green #34d399 on #064e3b; amber #fbbf24 on #451a03; red #f87171 on #450a0a; blue #60a5fa on #172554
+- Shapes: cards 20px corner radius, file tiles 16px, buttons and inputs 12px, chips and the progress pills fully rounded.
+- Typography: Inter. Card title 22px semibold, card subtitle 15px muted, body 15px, helper text 13px. Money uses tabular figures, right-aligned, always "J$" with 2 decimals (J$3,690.00).
+- Dates and times in plain words: "Uploaded today, 6:43 AM", "23–29 Nov". Never "2026-11-23", never codes, ids or internal words.
+- The look of each shared piece:
+  - File tile (one per file, inside a part card): white tile, 16px radius, hairline border, a 4px coloured strip on the left in the status colour. Top line: file icon, file name in 16px semibold, a "Required" or "Optional" chip, and the status chip on the right ("Received" green, "Missing" red, "Reading file…" amber with a small spinner, "Waiting on Roam" amber, "Filled in by Roam" blue, "Optional · nothing yet" slate). Second line, muted 13px: where the file comes from ("From the Uber fleet dashboard"). When received: one line "Uploaded today, 6:43 AM · trip_activity_Sadiki_Thomas.csv · 81 rows · 23–29 Nov". Then a week strip.
+  - Week strip: seven small rounded day pills in a row labelled Mon Tue Wed Thu Fri Sat Sun with their dates (23 … 29). A pill is green with a check when that day has data, slate with a dash when it was marked "No activity", and empty with a dashed outline when the day has nothing yet. Under the strip a muted line like "6 of 7 days in · Mon missing".
+  - "What was read" box inside a received tile: a soft grey box with one bold line ("81 trips read · 10 toll paybacks · J$3,690.00") and two secondary buttons "See what was read" and "Replace file".
+  - Problem row inside a "What was read" box: amber dot, "Row 14 · 25 Nov, 7:15 AM · Portmore · J$390.00", the reason in plain words ("Tag 0123… isn't on any car"), and a secondary button ("Which car?" or "Pick the driver").
+  - Status chips are fully rounded with a small dot.
+- Buttons always look like buttons:
+  - Primary = solid near-black with white text ("Upload", "Next", "Continue to Assign service lines").
+  - Secondary = white with a visible #cbd5e1 border and dark text ("Back", "Replace file", "See what was read", "No activity on empty days", "Remind Roam").
+  - Approver-only "Skip this week (approver)" = secondary with a small shield icon.
+  - Never underlined text links, never grey text-only buttons. Every confirm is an in-app dialog, never a browser pop-up.
+- Sample data (REAL, from Roam's week of 23 Nov 2026, Rideshare, driver Sadiki Abayomi Thomas; Mon 23 Nov to Sun 29 Nov 2026):
+  - Uber weekly reports: received, uploaded today 6:43 AM, "20261123-20261130-trip_activity-SADIKI_ABAYOMI_THOMAS.csv", 81 rows, 23–29 Nov, all 7 days green. Read: 81 trips · 10 toll paybacks · J$3,690.00.
+  - Uber activity timeline (optional): received, uploaded today 6:44 AM, "20261123-20261130-uber_activity_timeline.csv", 485 rows, 24–29 Nov; Mon empty, Tue–Sun green.
+  - InDrive trip export (required): missing, no days in.
+  - Roam app trips (optional): filled in by Roam; only Wed 25 Nov has trips.
+  - Tag account usage statement (required): missing. Tag account top-ups (required): missing. Cash tolls (optional): nothing yet.
+  - "1 of 3 toll files received" (the Uber reports count as one toll file because they carry Uber's toll paybacks).
+
+
+DESIGN PRINCIPLES:
+- One part at a time. Only one card is on screen; the others are reached with Next / Back or by clicking a part in the progress row.
+- The person always knows where they are and what is left: the progress row shows all five parts with their status ("Done", "1 missing", "2 missing", "Waiting on Roam", "Not ready").
+- Moving is never blocked: Next always works, so the person can upload in any order. Only "Continue to Assign service lines" waits until every required file is in, and the last card says exactly what is missing with a button that jumps to that part.
+- Every card answers three things at the top: which files belong here (one sentence), its status chip, and what to do now.
+- Required files come first in each card, optional files after them under a small "Optional" heading.
+- A day with no work is never a missing file: "No activity on empty days" marks only the empty days, never the green ones.
+- Uploading the same file twice changes nothing — say this once, quietly, at the bottom of each card.
+- Calm, not alarming: red only for a required file that is still missing.
+- Slides are short and smooth (250 ms, ease-out, the new card slides in from the right on Next and from the left on Back).
+- One view per screen.
+
+
+SCREEN 1: PART 1 OF 5 — UBER (DONE)
+- The full desk as described in Brand Identity, with the new area inside the middle card.
+- Progress row across the top of the area: five rounded pills joined by a thin line — "1 Uber" (current: near-black pill, white text, small green check "Done"), "2 InDrive" (red dot "1 missing"), "3 Tolls" (red dot "2 missing"), "4 Fuel" (amber dot "Waiting on Roam"), "5 Check" (grey padlock "Not ready"). Under the pills a thin bar 1/5 filled.
+- The card: title "Uber", subtitle "Uber's weekly reports for every Uber driver. They bring in trips, earnings and Uber's toll paybacks.", green chip "Done".
+- File tile "Uber weekly reports" — "Required" chip — green "Received" chip. Muted line "From the Uber fleet dashboard, Monday to Sunday." Line "Uploaded today, 6:43 AM · 20261123-20261130-trip_activity-SADIKI_ABAYOMI_THOMAS.csv · 81 rows · 23–29 Nov". Week strip: Mon 23 to Sun 29 all green; under it "All 7 days in". What was read box: "81 trips read · 10 toll paybacks · J$3,690.00", buttons "See what was read" and "Replace file".
+- Small heading "Optional".
+- File tile "Uber activity timeline" — "Optional" chip — green "Received" chip. Muted line "Helps Roam place tolls on the right trip." Line "Uploaded today, 6:44 AM · 20261123-20261130-uber_activity_timeline.csv · 485 rows · 24–29 Nov". Week strip: Mon 23 empty dashed, Tue 24 to Sun 29 green; under it "6 of 7 days in · Mon has nothing". Secondary button "Replace file".
+- A quiet muted line with an info icon: "Uploading the same file twice changes nothing."
+- Card footer: on the left a disabled-looking secondary "Back" (first part), in the middle small muted text "Part 1 of 5", on the right a primary "Next: InDrive →".
+
+
+SCREEN 2: PART 2 OF 5 — INDRIVE (MISSING)
+- Same desk; progress row with "1 Uber" a green check "Done", "2 InDrive" current (red dot "1 missing"), "3 Tolls" red "2 missing", "4 Fuel" amber "Waiting on Roam", "5 Check" grey padlock "Not ready". Bar 2/5.
+- The card: title "InDrive", subtitle "InDrive trips for every InDrive driver this week.", red chip "1 missing".
+- File tile "InDrive trip export" — "Required" chip — red "Missing" chip, red left strip. Muted line "From the InDrive driver app → Trip history → Export. Or the driver logs each day's trips in the Roam driver app." Week strip: Mon 23 to Sun 29 all empty dashed; under it "0 of 7 days in".
+- A large dashed drop area inside the tile: cloud-upload icon, "Drop the InDrive file here", muted "CSV file · Monday to Sunday", and a primary "Upload" button.
+- A row of buttons under the drop area: secondary "No activity on empty days (all 7)" and secondary "Skip this week (approver)" with a small shield icon.
+- A muted helper under the buttons: "No InDrive work this week? Mark the empty days instead of uploading."
+- Quiet muted line: "Uploading the same file twice changes nothing."
+- Footer: secondary "← Back", "Part 2 of 5", primary "Next: Tolls →".
+
+==================== END OF FIRST PASTE ====================
+
+
+SCREEN 3: PART 3 OF 5 — TOLLS (TWO FILES MISSING)
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The desk: left step rail with "1 Upload inputs · In progress" highlighted and steps 2–8 greyed with a padlock; middle card top "Week of 23 Nov 2026 · Rideshare · 23–29 Nov 2026", green chip "Numbers updated just now", title "Upload inputs", "Are all the files for this week in?"; right column "SOURCES 2 / 5 required received" and "SERVICE LINE SPLIT".
+- Progress row: five rounded pills joined by a thin line — "1 Uber" green check "Done", "2 InDrive" red dot "1 missing", "3 Tolls" current (near-black pill, white text, red dot "2 missing"), "4 Fuel" amber dot "Waiting on Roam", "5 Check" grey padlock "Not ready". Thin bar 3/5 filled.
+- The card: title "Tolls", subtitle "Your toll tag account statements. Roam uses them to find every toll and who pays it.", red chip "2 missing".
+- A slim summary strip at the top of the card: "1 of 3 toll files received · No problems in the last read".
+- File tile "Tag account usage statement" — "Required" — red "Missing" chip, red left strip. Muted line "From your toll tag account website, Monday to Sunday." Week strip Mon 23 to Sun 29 all empty dashed; "0 of 7 days in". Buttons: primary "Upload statement", secondary "No activity on empty days (all 7)", secondary "Skip this week (approver)" with shield icon.
+- File tile "Tag account top-ups" — "Required" — red "Missing" chip, red left strip. Muted line "From the same toll tag account website." Week strip all empty dashed; "0 of 7 days in". Buttons: primary "Upload statement", secondary "No activity on empty days (all 7)", secondary "Skip this week (approver)".
+- Small heading "Optional".
+- File tile "Cash tolls" — "Optional" — slate chip "Nothing yet". Muted line "Tolls drivers paid in cash and logged in the Roam driver app. Nothing to upload — they appear here on their own." Week strip all empty dashed.
+- Quiet muted line: "Uploading the same file twice changes nothing."
+- Footer: secondary "← Back", "Part 3 of 5", primary "Next: Fuel →".
+
+
+SCREEN 4: PART 3 OF 5 — TOLLS (UPLOADED, TWO ROWS NEED A FIX)
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Same desk as before (left step rail with step 1 in progress; middle card top for the week of 23 Nov 2026; right column now "SOURCES 4 / 5 required received" with the bar 4/5).
+- Progress row: "1 Uber" green "Done", "2 InDrive" green "Done", "3 Tolls" current (near-black pill, amber dot "2 to fix"), "4 Fuel" amber "Waiting on Roam", "5 Check" grey padlock "Not ready". Bar 3/5.
+- The card: title "Tolls", subtitle "Your toll tag account statements. Roam uses them to find every toll and who pays it.", amber chip "2 rows to fix".
+- Summary strip: "3 of 3 toll files received · 2 rows need a fix".
+- File tile "Tag account usage statement" — "Required" — green "Received" chip. Line "Uploaded today, 7:02 AM · tag_usage_23-29_Nov.csv · 16 rows · 23–29 Nov". Week strip all seven days green; "All 7 days in". What was read box: "16 tolls read · J$5,690.00 · 2 rows need a fix", then two problem rows:
+  - amber dot, "Row 9 · 25 Nov, 7:15 AM · Portmore · J$390.00", "Tag 0418… isn't on any car yet", secondary "Which car?"
+  - amber dot, "Row 13 · 27 Nov, 5:40 PM · Spanish Town · J$280.00", "No driver was in that car at this time", secondary "Pick the driver"
+  - then secondary "See what was read" and "Replace file".
+- File tile "Tag account top-ups" — "Required" — green "Received". Line "Uploaded today, 7:03 AM · tag_topups_23-29_Nov.csv · 2 rows · 23–29 Nov". Week strip: Mon 23 and Thu 26 green, the other days slate with a dash (marked "No activity"); "2 days with top-ups · 5 marked no activity". What was read box: "2 top-ups · J$6,000.00", buttons "See what was read" and "Replace file".
+- Small heading "Optional". File tile "Cash tolls" — slate "Nothing yet", as before.
+- A small amber note under the tiles: "Fixing these rows now saves time in the Tolls step. They don't stop you moving on."
+- Footer: secondary "← Back", "Part 3 of 5", primary "Next: Fuel →".
+
+
+SCREEN 5: PART 4 OF 5 — FUEL (WAITING ON ROAM)
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Same desk as before (left step rail with step 1 in progress; middle card top for the week of 23 Nov 2026; right column "SOURCES 4 / 5 required received", bar 4/5).
+- Progress row: "1 Uber" green "Done", "2 InDrive" green "Done", "3 Tolls" green "Done", "4 Fuel" current (near-black pill, amber dot "Waiting on Roam"), "5 Check" grey padlock "Not ready". Bar 4/5.
+- The card: title "Fuel", subtitle "Your gas card statement and any cash fuel your drivers logged.", amber chip "Waiting on Roam".
+- File tile "Roam-issued fuel card statement" — "Required" — amber "Waiting on Roam" chip, amber left strip. A blue info line "Roam sends this file for you. You don't upload it." Muted line "Usually ready by Tuesday 1 Dec." Week strip all empty dashed; "0 of 7 days in". One secondary button "Remind Roam" with a bell icon.
+- Small heading "Optional".
+- File tile "Cash fuel and receipts" — "Optional" — green "Received" chip. Muted line "Fills drivers paid in cash and logged with a receipt photo in the Roam driver app." Line "3 fills logged · J$9,450.00". Week strip: Tue 24, Thu 26 and Sat 28 green; the other days empty dashed; "3 days with fills".
+- Quiet muted line: "Uploading the same file twice changes nothing."
+- Footer: secondary "← Back", "Part 4 of 5", primary "Next: Check and continue →".
+
+
+SCREEN 6: PART 5 OF 5 — CHECK AND CONTINUE (STILL MISSING)
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Same desk as before (left step rail with step 1 in progress; middle card top for the week of 23 Nov 2026; right column "SOURCES 2 / 5 required received", bar 2/5).
+- Progress row: "1 Uber" green "Done", "2 InDrive" red "1 missing", "3 Tolls" red "2 missing", "4 Fuel" amber "Waiting on Roam", "5 Check" current (near-black pill, grey padlock "Not ready"). Bar 5/5.
+- The card: title "Check and continue", subtitle "Every required file for the week of 23 Nov 2026 in one place.", grey chip "Not ready".
+- A "Still missing" list, each row with a dot, the file name, the part it belongs to, and a jump button:
+  - red dot "InDrive trip export · InDrive" — secondary "Go to InDrive"
+  - red dot "Tag account usage statement · Tolls" — secondary "Go to Tolls"
+  - red dot "Tag account top-ups · Tolls" — secondary "Go to Tolls"
+  - amber dot "Roam-issued fuel card statement · Fuel · Roam sends this" — secondary "Remind Roam"
+- A "Received" list, smaller and green: green check "Uber weekly reports · 81 rows · 23–29 Nov", green check "Uber activity timeline · 485 rows · 24–29 Nov", blue dot "Roam app trips · filled in by Roam · Wed 25 Nov".
+- A week overview at the bottom: a small grid, one row per required file (Uber weekly reports, InDrive trip export, Tag account usage statement, Tag account top-ups, Roam-issued fuel card statement) and seven day columns Mon 23 to Sun 29, using the same green / slate / dashed pills. Only the Uber row is all green.
+- The continue box: an arrow icon, "Continue to Assign service lines", muted "4 required files still to come", and a disabled primary "Continue to Assign service lines" button.
+- Footer: secondary "← Back", "Part 5 of 5", no Next button.
+
+
+SCREEN 7: PART 5 OF 5 — CHECK AND CONTINUE (READY)
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Same desk as before; right column "SOURCES 5 / 5 required received" with a full green bar.
+- Progress row: all five pills green "Done"; "5 Check" current (near-black pill). Bar full.
+- The card: title "Check and continue", green chip "Ready".
+- A green box: "Every required file for the week of 23 Nov 2026 is in." with a green check "All 7 days covered for every required file".
+- The week overview grid: Uber weekly reports all green; InDrive trip export green Mon–Fri, Sat and Sun slate "No activity"; Tag account usage statement all green; Tag account top-ups Mon 23 and Thu 26 green, the rest slate; Roam-issued fuel card statement all green.
+- A "Received" list: green checks for Uber weekly reports, Uber activity timeline, InDrive trip export (5 days · 2 marked no activity), Tag account usage statement (16 tolls · J$5,690.00), Tag account top-ups (2 top-ups · J$6,000.00), Roam-issued fuel card statement (received from Roam), Cash fuel and receipts (3 fills · J$9,450.00); blue "Roam app trips · filled in by Roam".
+- A small amber note: "2 toll rows still need a fix. You can fix them now in Tolls or later in the Tolls step." with a secondary "Go to Tolls".
+- The continue box: "Continue to Assign service lines", green chip "Ready", and an enabled primary "Continue to Assign service lines →" button.
+- Footer: secondary "← Back", "Part 5 of 5".
+
+
+SCREEN 8: PHONE 390px — UPLOAD INPUTS, PART 2 INDRIVE
+- Same Roam Fleet colours, cards and style as the earlier screens in this project, on a 390px phone. Tall enough to show everything, no inner scrolling.
+- Top: compact header "Week of 23 Nov · Rideshare", step chips that scroll sideways with "1 Upload inputs" active.
+- One line under it: "Sources 2 / 5 required received" with a thin bar; tapping it opens the full right column.
+- The progress row becomes five small numbered circles (1 green check, 2 current near-black, 3 red, 4 amber, 5 grey padlock) with the current label under them: "2 · InDrive · 1 missing".
+- The card fills the width: title "InDrive", red chip "1 missing", subtitle "InDrive trips for every InDrive driver this week."
+- File tile "InDrive trip export" — "Required" — red "Missing"; muted "From the InDrive driver app → Trip history → Export."; the week strip as seven small pills Mon–Sun, all empty dashed; "0 of 7 days in".
+- Full-width buttons stacked: primary "Upload", secondary "No activity on empty days (all 7)", secondary "Skip this week (approver)".
+- A bar stuck to the bottom of the screen with "← Back" and "Next →".
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+ADDITIONAL UI COMPONENTS:
+- Progress row: five fully rounded pills joined by a 2px line; each pill shows number, short name and a status (green check "Done", red dot "N missing", amber "Waiting on Roam" / "N to fix" / "Reading file…", grey padlock "Not ready" on Check). The current pill is near-black with white text. Every pill is a button that slides to that part.
+- Part status rule: red if any required file in the part is missing/partial; amber if a required file is waiting_external, still being read (calculator pendingUnits > 0 after upload), or the toll read has unfixed problem rows; green "Done" otherwise. Optional files never turn a part red.
+- Thin step bar under the pills (4px, rounded, near-black fill).
+- Part card: white, 20px radius, soft shadow, 28px padding; header = title + subtitle left, status chip right; file tiles; quiet "same file twice" line; footer row Back / "Part N of 5" / Next.
+- Next button text always names the next part: "Next: Tolls →".
+- File tile = today's ReconSourceCard restyled (keep every branch: Roam fuel waiting copy + Remind Roam, "Received from Roam", attest/data conflict line, cash tolls driver-week line, receipt line, InDrive logged-day lines, coverage week strip, AlertCircle/check → status chip).
+- "What was read" box = ReconTollV2SourceEnhancement restyled (See what was read, Replace file, Fix driver, Which car, Uber toll retry error line, Upload again).
+- "This week's files" aside (toll summary + Reading file…) moves to the summary strip at the top of the Tolls card.
+- Week overview grid on Check: CoverageMini per required source, larger.
+
+PART → SOURCE MAP (only sources whose requirement ≠ not_applicable are shown; a part with none is hidden from the progress row):
+- Uber: uber_bundle (required), uber_activity_timeline (optional)
+- InDrive: indrive_trips (required)
+- Tolls: toll_usage, toll_topup (required), cash_tolls (optional, driver-submitted, no attest button)
+- Fuel: fuel_card_roam (required external — never uploaded, Remind Roam only) OR fuel_card_self (required upload "Upload statement" → FuelCardSelfUploader), cash_fuel (optional)
+- Check and continue: roam_trips (native, optional) shown in the Received list; all required sources in the grid.
+- Rush delivery line (rush_deliveries, cod_remittance): same pattern — parts "Deliveries" + "Fuel" + "Tolls" as applicable; not drawn in this prompt.
+
+INTERACTIONS:
+- "Next" slides the current card out left and the next in from the right (250 ms); "Back" reverse; pill click jumps. Arrow keys work when no input is focused.
+- Opens on the first part that still has a required file missing; if all are in, opens on Check.
+- Upload: uber_bundle / uber_activity_timeline → CloseWeekUberReimportDialog panel inside that tile (then runUberTollFollowUp); indrive_trips → IndriveUploadDialog; toll_usage / toll_topup → hidden file input + toll v2 import; fuel_card_self → FuelCardSelfUploader. Drop area on a tile = same handler as Upload.
+- "No activity on empty days (…)" → submitAttestNone with only the uncovered days (label from attestNoneButtonLabel).
+- "Skip this week (approver)" = today's Waive (canWaive / recon.approve only, required + blocking only) → existing in-app Waive dialog with Reason (rename the visible words only).
+- "Remind Roam" → remindRoam(sourceId).
+- After any action the tile chip, the part pill, the right column SOURCES count and the step rail update without leaving the card (onRefresh).
+- "Go to …" buttons on Check slide to that part. "Continue to Assign service lines" moves to step 2 using the existing step navigation; disabled until the required count = total. Never leave /week-reconciliation (one-screen rule).
+- Toast after an action: "InDrive file read · 42 trips" / "Marked 2 days as no activity".
+
+Spec screens / Area
+| Screen | Area |
+| 1 | Part 1 Uber — reports + timeline received, What was read, Replace file |
+| 2 | Part 2 InDrive — missing, drop area, Upload, No activity on empty days, Skip (approver) |
+| 3 | Part 3 Tolls — usage + top-ups missing, cash tolls optional |
+| 4 | Part 3 Tolls — uploaded, 2 problem rows (Which car? / Pick the driver) |
+| 5 | Part 4 Fuel — Roam card waiting, Remind Roam; cash fuel received |
+| 6 | Part 5 Check and continue — still missing, jump buttons, week grid, disabled Continue |
+| 7 | Part 5 Check and continue — ready, Continue to Assign service lines |
+| 8 | Phone 390px — Part 2 InDrive |
