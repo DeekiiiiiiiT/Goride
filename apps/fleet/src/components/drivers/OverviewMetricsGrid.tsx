@@ -843,7 +843,7 @@ export function OverviewMetricsGrid({
                                 {platformFilterAllPlatforms &&
                                   Math.abs(walletData.periodFees - inDriveFeesFromLedgerOverlay) > 0.02 && (
                                     <p className="mt-2 text-[10px] text-amber-700 dark:text-amber-500">
-                                      Values differ — check rounding or sync timing.
+                                      Values differ — the wallet card counts cash-trip fees plus fees the bonus paid; this total is gross − net on every InDrive trip.
                                     </p>
                                   )}
                               </>

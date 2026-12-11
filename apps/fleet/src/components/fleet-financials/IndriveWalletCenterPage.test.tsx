@@ -1,10 +1,8 @@
 /**
  * @vitest-environment jsdom
  *
- * InDrive Wallet Center — bonus top-ups.
- * The Fleet top-up / InDrive bonus toggle must drive both the button wording and the
- * category that gets saved, and a row's "Log bonus" must open the in-app overlay
- * with the bonus option already picked.
+ * InDrive Wallet (Stitch redesign). The Top-up / Bonus switch drives the wording and the saved
+ * category; each driver card opens the right dialog; the side panel explains the numbers.
  */
 import React from 'react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
@@ -29,6 +27,9 @@ const mocks = vi.hoisted(() => {
     getDrivers: vi.fn(),
     getIndriveWalletFleet: vi.fn(),
     getLedgerEntries: vi.fn(),
+    getIndriveWalletChecks: vi.fn(),
+    addIndriveWalletCheck: vi.fn(),
+    deleteIndriveWalletCheck: vi.fn(),
   };
 });
 
@@ -39,6 +40,9 @@ vi.mock('../../services/api', () => ({
     getLedgerEntries: mocks.getLedgerEntries,
     saveTransaction: mocks.saveTransaction,
     deleteTransaction: mocks.deleteTransaction,
+    getIndriveWalletChecks: mocks.getIndriveWalletChecks,
+    addIndriveWalletCheck: mocks.addIndriveWalletCheck,
+    deleteIndriveWalletCheck: mocks.deleteIndriveWalletCheck,
   },
 }));
 
@@ -61,9 +65,7 @@ vi.mock('sonner', () => ({
 }));
 
 // eslint-disable-next-line import/first
-import { IndriveWalletCenterPage } from './IndriveWalletCenterPage';
-
-const BONUS_HELP = "Credit InDrive added to the driver's wallet. Not paid by the fleet.";
+import { IndriveWalletCenterPage, shiftRange } from './IndriveWalletCenterPage';
 
 function renderPage() {
   const qc = new QueryClient({
@@ -76,7 +78,7 @@ function renderPage() {
   );
 }
 
-describe('InDrive Wallet Center — fleet top-up vs InDrive bonus', () => {
+describe('InDrive Wallet — redesign', () => {
   beforeEach(() => {
     mocks.saveTransaction.mockReset().mockResolvedValue({ success: true });
     mocks.deleteTransaction.mockReset().mockResolvedValue({ success: true });
@@ -86,6 +88,9 @@ describe('InDrive Wallet Center — fleet top-up vs InDrive bonus', () => {
       totals: { periodLoads: 0, periodBonuses: 0, periodFees: 0, shortDriverCount: 0 },
       drivers: [mocks.fleetRow],
     });
+    mocks.getIndriveWalletChecks.mockReset().mockResolvedValue([]);
+    mocks.addIndriveWalletCheck.mockReset().mockResolvedValue({ success: true, id: 'c1' });
+    mocks.deleteIndriveWalletCheck.mockReset().mockResolvedValue(undefined);
     mocks.getLedgerEntries.mockReset().mockResolvedValue({
       data: [],
       hasMore: false,
@@ -93,39 +98,124 @@ describe('InDrive Wallet Center — fleet top-up vs InDrive bonus', () => {
     });
   });
 
-  it('quick load defaults to Fleet top-up and the toggle switches the button text', async () => {
+  it('quick top-up defaults to Top-up and the switch changes the button', async () => {
     renderPage();
-    expect(await screen.findByRole('button', { name: 'Save load' })).toBeTruthy();
-    expect(screen.queryByText(BONUS_HELP)).toBeNull();
+    const quick = await screen.findByTestId('indrive-wallet-quick');
+    expect(await within(quick).findByRole('button', { name: 'Save top-up' })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'InDrive bonus' }));
+    fireEvent.click(within(quick).getByRole('button', { name: 'Bonus' }));
 
-    expect(screen.getByRole('button', { name: 'Save bonus' })).toBeTruthy();
-    expect(screen.getByText(BONUS_HELP)).toBeTruthy();
+    expect(within(quick).getByRole('button', { name: 'Save bonus' })).toBeTruthy();
   });
 
-  it('shows the Period bonuses tile and column, and the renamed recent card', async () => {
+  it('shows the four cards, the driver card and this week\'s list', async () => {
     renderPage();
-    await screen.findByRole('button', { name: 'Log top-up' });
-    expect(screen.getAllByText('Period bonuses').length).toBe(2);
-    expect(screen.getAllByText('Period top ups').length).toBe(2);
-    expect(screen.getByText(/Recent top-ups & bonuses/i)).toBeTruthy();
-    expect(
-      screen.getByText(/lifetime top-ups plus InDrive bonuses minus lifetime InDrive fees/i),
-    ).toBeTruthy();
+    await screen.findByRole('button', { name: 'Open Kenny' });
+    expect(screen.getByText('Top-ups')).toBeTruthy();
+    expect(screen.getByText('Bonuses')).toBeTruthy();
+    expect(screen.getByText('InDrive fees')).toBeTruthy();
+    expect(screen.getByText('Drivers short')).toBeTruthy();
+    expect(screen.getByText("This week's top-ups and bonuses")).toBeTruthy();
+    expect(screen.getByText(/Check balance to match what each driver's InDrive app shows/i)).toBeTruthy();
+    expect(screen.getByText('Never checked')).toBeTruthy();
+    expect(screen.getByText('Everyone is in credit')).toBeTruthy();
   });
 
-  it('Log bonus opens the overlay with bonus picked and saves the bonus category', async () => {
+  it('shows the main balance, the bonus balance, the total and who is short', async () => {
+    mocks.getIndriveWalletFleet.mockResolvedValue({
+      success: true,
+      totals: { periodLoads: 0, periodBonuses: 0, periodFees: 293.78, periodFeesFromBonus: 293.78, shortDriverCount: 1 },
+      drivers: [{
+        ...mocks.fleetRow,
+        periodFees: 293.78,
+        periodFeesFromBonus: 293.78,
+        balance: -2616.46,
+        bonusBalance: 755.22,
+        estimatedBalance: -1861.24,
+        lastCheck: { id: 'c0', day: '2026-12-01', balance: 0, bonusBalance: 0 },
+      }],
+    });
     renderPage();
-    await screen.findByRole('button', { name: 'Log top-up' });
+    await screen.findByRole('button', { name: 'Open Kenny' });
+    const card = screen.getByTestId('indrive-wallet-driver-card');
+    expect(within(card).getByText('−J$2,616')).toBeTruthy();
+    expect(within(card).getByText('J$755')).toBeTruthy();
+    expect(within(card).getByTestId('indrive-wallet-total').textContent).toBe('−J$1,861');
+    expect(within(card).getByText('Checked Tue 1 Dec')).toBeTruthy();
+    expect(within(card).getByText('Short')).toBeTruthy();
+    expect(screen.getByText('J$294 paid by bonus')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Log bonus' }));
+    const hero = screen.getByTestId('indrive-wallet-hero');
+    expect(within(hero).getByText('J$1,861')).toBeTruthy();
+    expect(within(hero).getByText('1 driver is short · Kenny')).toBeTruthy();
+    expect(within(hero).getByRole('button', { name: 'Top up Kenny' })).toBeTruthy();
+  });
+
+  it('opening a driver shows how Roam got to each pot', async () => {
+    mocks.getIndriveWalletFleet.mockResolvedValue({
+      success: true,
+      totals: { periodLoads: 3000, periodBonuses: 0, periodFees: 1580, periodFeesFromBonus: 0, shortDriverCount: 0 },
+      drivers: [{
+        ...mocks.fleetRow,
+        periodLoads: 3000,
+        periodFees: 1580,
+        lifetimeLoads: 3000,
+        sinceFeesFromBalance: 1580,
+        sinceFeesFromBonus: 0,
+        balance: 3420,
+        bonusBalance: 0,
+        estimatedBalance: 3420,
+        lastCheck: { id: 'c0', day: '2026-12-08', balance: 2000, bonusBalance: 0 },
+      }],
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Kenny' }));
+    const panel = await screen.findByTestId('indrive-wallet-driver-panel');
+    expect(within(panel).getByText('How Roam got here')).toBeTruthy();
+    expect(within(panel).getByText('Your check · Tue 8 Dec 2026')).toBeTruthy();
+    expect(within(panel).getByText('−J$1,580')).toBeTruthy();
+    expect(within(panel).getByTestId('indrive-panel-now-main').textContent).toBe('J$3,420');
+    expect(within(panel).getByTestId('indrive-panel-now-bonus').textContent).toBe('J$0');
+
+    fireEvent.click(within(panel).getByRole('button', { name: 'Check balance' }));
+    expect(await screen.findByTestId('indrive-balance-check-dialog')).toBeTruthy();
+    expect(screen.queryByTestId('indrive-wallet-driver-panel')).toBeNull();
+  });
+
+  it('Check balance saves what the InDrive app shows', async () => {
+    renderPage();
+    await screen.findByRole('button', { name: 'Open Kenny' });
+    fireEvent.click(screen.getByRole('button', { name: 'Check balance' }));
 
     const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('None yet for Kenny.')).toBeTruthy();
+    fireEvent.change(within(dialog).getByLabelText('Balance in InDrive'), { target: { value: '-1,250.50' } });
+    fireEvent.change(within(dialog).getByLabelText('Bonus balance'), { target: { value: '300' } });
+    expect(within(dialog).getByTestId('indrive-balance-check-diff').textContent).toMatch(
+      /InDrive shows J\$1,250\.50 less than Roam on the InDrive balance\. Saving moves Roam to −J\$1,250\.50/,
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save balance check' }));
+
+    await waitFor(() => expect(mocks.addIndriveWalletCheck).toHaveBeenCalledTimes(1));
+    expect(mocks.addIndriveWalletCheck.mock.calls[0][0]).toMatchObject({
+      driverId: 'kenny',
+      balance: -1250.5,
+      bonusBalance: 300,
+    });
+  });
+
+  it('Add bonus opens the dialog with bonus picked and saves the bonus category', async () => {
+    renderPage();
+    await screen.findByRole('button', { name: 'Open Kenny' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add bonus' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Add bonus for Kenny')).toBeTruthy();
     expect(within(dialog).getByRole('button', { name: 'Save bonus' })).toBeTruthy();
-    expect(within(dialog).getByText(/Kenny/)).toBeTruthy();
 
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '1000' } });
+    expect(within(dialog).getByText(/after this bonus/).textContent).toMatch(/J\$1,000/);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save bonus' }));
 
     await waitFor(() => expect(mocks.saveTransaction).toHaveBeenCalledTimes(1));
@@ -139,17 +229,17 @@ describe('InDrive Wallet Center — fleet top-up vs InDrive bonus', () => {
     });
   });
 
-  it('Log top-up saves a fleet load (normal top-ups unchanged)', async () => {
+  it('Top up saves a fleet load (normal top-ups unchanged)', async () => {
     renderPage();
-    await screen.findByRole('button', { name: 'Log top-up' });
+    await screen.findByRole('button', { name: 'Open Kenny' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Log top-up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Top up' }));
 
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('button', { name: 'Save load' })).toBeTruthy();
+    expect(within(dialog).getByText('Top up Kenny')).toBeTruthy();
 
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '500' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Save load' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save top-up' }));
 
     await waitFor(() => expect(mocks.saveTransaction).toHaveBeenCalledTimes(1));
     expect(mocks.saveTransaction.mock.calls[0][0]).toMatchObject({
@@ -160,13 +250,13 @@ describe('InDrive Wallet Center — fleet top-up vs InDrive bonus', () => {
     });
   });
 
-  it('switching the overlay toggle to InDrive bonus saves the bonus category', async () => {
+  it('switching the dialog to Bonus saves the bonus category', async () => {
     renderPage();
-    await screen.findByRole('button', { name: 'Log top-up' });
+    await screen.findByRole('button', { name: 'Open Kenny' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Log top-up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Top up' }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'InDrive bonus' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Bonus' }));
 
     expect(within(dialog).getByRole('button', { name: 'Save bonus' })).toBeTruthy();
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '250' } });
@@ -178,5 +268,71 @@ describe('InDrive Wallet Center — fleet top-up vs InDrive bonus', () => {
       category: 'InDrive Wallet Bonus',
       paymentMethod: 'InDrive Bonus',
     });
+  });
+
+  it('Delete in this week\'s list asks first, then deletes the top-up', async () => {
+    mocks.getLedgerEntries.mockResolvedValue({
+      data: [{
+        id: 'e1',
+        eventType: 'wallet_credit',
+        date: '2026-12-09T12:00:00Z',
+        driverId: 'kenny',
+        netAmount: 3000,
+        grossAmount: 3000,
+        description: 'batch 12',
+        sourceType: 'transaction',
+        sourceId: 'tx1',
+      }],
+      hasMore: false,
+      nextCursor: null,
+    });
+    renderPage();
+    const list = await screen.findByTestId('indrive-wallet-recent');
+    fireEvent.click(await within(list).findByRole('button', { name: 'Delete top-up' }));
+
+    const dialog = await screen.findByTestId('indrive-wallet-delete-dialog');
+    expect(within(dialog).getByText('Wed 9 Dec 2026 · Kenny · Top-up J$3,000 · batch 12')).toBeTruthy();
+    expect(within(dialog).getByText(/Kenny's InDrive balance will go down by J\$3,000/)).toBeTruthy();
+    expect(mocks.deleteTransaction).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete top-up' }));
+    await waitFor(() => expect(mocks.deleteTransaction).toHaveBeenCalledWith('tx1'));
+  });
+
+  it('Check balance starts empty every time it opens', async () => {
+    renderPage();
+    await screen.findByRole('button', { name: 'Open Kenny' });
+    fireEvent.click(screen.getByRole('button', { name: 'Check balance' }));
+    let dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Balance in InDrive'), { target: { value: '-2400' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Check balance' }));
+    dialog = await screen.findByRole('dialog');
+    expect((within(dialog).getByLabelText('Balance in InDrive') as HTMLInputElement).value).toBe('');
+  });
+
+  it('Tab stays inside an open dialog', async () => {
+    renderPage();
+    await screen.findByRole('button', { name: 'Open Kenny' });
+    fireEvent.click(screen.getByRole('button', { name: 'Check balance' }));
+    const dialog = await screen.findByRole('dialog');
+    const close = within(dialog).getByRole('button', { name: /Close/ });
+    close.focus();
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+});
+
+describe('shiftRange', () => {
+  it('moves a week by a week', () => {
+    expect(shiftRange('2026-12-07', '2026-12-13', -1)).toEqual({ from: '2026-11-30', to: '2026-12-06' });
+  });
+  it('moves a whole month by a month', () => {
+    expect(shiftRange('2026-11-01', '2026-11-30', -1)).toEqual({ from: '2026-10-01', to: '2026-10-31' });
+    expect(shiftRange('2026-01-01', '2026-01-31', 1)).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+  });
+  it('moves other ranges by their own length', () => {
+    expect(shiftRange('2026-12-01', '2026-12-10', 1)).toEqual({ from: '2026-12-11', to: '2026-12-20' });
   });
 });

@@ -48,6 +48,9 @@ const TRIP_LIST_KEEP = new Set([
   "indriveNetIncome",
   "indriveServiceFee",
   "indriveServiceFeePercent",
+  "indriveBalanceDeduction",
+  // "bonus" when InDrive took the fee from the driver's bonus balance (Log trips → Paid by bonus).
+  "indriveFeePaidFrom",
   "roamCommission",
   "platformFee",
   "batchId",
