@@ -19,7 +19,7 @@ You often have several AI sessions running at once. If they all change the same 
 - **The main folder is left alone.** No session edits files in `C:/Roam/Goride`, switches its branch or commits from it.
 - **Looking is fine anywhere.** Audits, questions and reading code don't change files, so they can use the main folder.
 - **Sessions only meet when they touch the same thing.** If two jobs change the same files or the same area (the same screen, database table or server function), the AI says so before starting, and one waits for the other. Otherwise they never affect each other.
-- **Seeing it on screen.** To show you the work, the AI starts that copy's own app on a free port itself and gives you the link. You don't run anything.
+- **Start your own app and give the owner the link.** You test every change before it goes live. So the AI runs its copy's app itself on its own address (`localhost:3002`, `3003` or `3004` first; `localhost:3000` stays your main folder) and gives you the link. You sign in once on each new address. You never have to push something live just to try it.
 
 ---
 

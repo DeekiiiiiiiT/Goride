@@ -24,6 +24,7 @@ Several sessions run at once. Your work must never show up in, or break, another
 - Before changing any file, make your own worktree on a new branch from the latest main: `git fetch origin && git worktree add -b <job> C:/Roam/goride-<job> origin/main`. Do every edit, test and commit there.
 - Never edit, commit or switch branches in `C:/Roam/Goride`. Read-only work (audits, questions) may use it.
 - If your job touches the same files or area as another session (same screen, table or server function), say so before starting.
+- **Start your own app and give the owner the link.** The owner tests every change before it goes live, so run your copy's app yourself on a free port (use 3002, 3003 or 3004 first: they are on the sign-in allow list; 3000 stays the main folder) and give the owner the full link to the screen. Say they sign in once on that port. Stop it when the job is done.
 - SQL already run on production: get its migration file onto main first, in its own small PR.
 - When the work is live or dropped: stop your servers, remove your worktree and the merged branch, and say in one line what you removed.
 
