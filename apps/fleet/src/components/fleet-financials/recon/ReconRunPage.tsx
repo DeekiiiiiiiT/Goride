@@ -437,15 +437,31 @@ export function ReconRunPage({
   const handleFuelFinalized = useCallback(async () => {
     setAdvancing(true);
     try {
-      let payload = await fetchRun(line, weekKey);
-      if (stepStatus(payload, 'fuel') !== 'complete') {
-        payload = await completeRunStep(line, weekKey, 'fuel', { expectedVersion: payload.run.version });
+      // Locking queues a recheck of the week; until it runs the server still holds the "fuel not locked"
+      // check saved before the lock and refuses the step. Wait for the recheck, then finish.
+      let waitingToast: string | number | undefined;
+      let payload: ReconRunPayload;
+      try {
+        payload = await completeTollsAfterSeal({
+          stepId: 'fuel',
+          fetchRun: () => fetchRun(line, weekKey),
+          completeTolls: (expectedVersion) => completeRunStep(line, weekKey, 'fuel', { expectedVersion }),
+          onWaiting: () => {
+            waitingToast = toast.loading('Checking the locked week…', {
+              description: 'Roam is rechecking the week with the locked fuel. This takes a moment.',
+            });
+          },
+        });
+      } finally {
+        if (waitingToast !== undefined) toast.dismiss(waitingToast);
       }
       await refreshRun(payload);
       landAfterAdvance(payload, nextStepId ?? 'trips_earnings', 'fuel');
       toast.success('Fuel finalized', { description: 'Moved you to the next open week step.' });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Could not complete the Fuel step';
+      const raw = err instanceof Error ? err.message : 'Could not complete the Fuel step';
+      // After the recheck, a refusal means a real fuel problem is still open on the week.
+      const msg = /actionable/i.test(raw) ? 'A fuel problem is still open on this week' : raw;
       toast.error('Fuel is locked, but the step did not complete', { description: `${msg}. Use Continue below.` });
     } finally {
       setAdvancing(false);

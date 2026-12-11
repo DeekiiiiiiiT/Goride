@@ -26,6 +26,21 @@ describe('completeTollsAfterSeal', () => {
     expect(onWaiting).toHaveBeenCalledTimes(1);
   });
 
+  it('finishes the Fuel step after Finalize once the recheck is done (11 Dec case)', async () => {
+    const fuelRun = (status: string, pendingUnits: number, version = 1) =>
+      ({
+        run: { version },
+        evaluation: { steps: RECON_STEP_ORDER.map((id) => ({ id, status: id === 'fuel' ? status : 'complete' })) },
+        calculator: { paused: false, pausedSince: null, pendingUnits, oldestPendingAgeSeconds: null, lastComputedAt: null },
+      }) as unknown as ReconRunPayload;
+    const runs = [fuelRun('in_progress', 2), fuelRun('in_progress', 0, 5)];
+    const fetchRun = vi.fn(async () => runs.shift() ?? fuelRun('in_progress', 0, 5));
+    const completeTolls = vi.fn(async () => fuelRun('complete', 0, 6));
+    const out = await completeTollsAfterSeal({ stepId: 'fuel', fetchRun, completeTolls, sleep: async () => {} });
+    expect(completeTolls).toHaveBeenCalledTimes(1);
+    expect(completeTolls).toHaveBeenCalledWith(5);
+    expect(out.evaluation.steps.find((s) => s.id === 'fuel')?.status).toBe('complete');
+  });
   it('tries again when the saved checks lag just behind the queue', async () => {
     const fetchRun = vi.fn(async () => run('in_progress', 0));
     const completeTolls = vi

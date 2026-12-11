@@ -5,6 +5,9 @@
  * toll problems saved before the seal and refuses the step ("Cannot complete step while actionable items
  * remain"). So: wait while the recheck is pending, try again after each refusal, and only give up when the
  * recheck has finished and the server still refuses — that is a real toll problem.
+ *
+ * Fuel Finalize works the same way (11 Dec: "Fuel is locked, but the step did not complete" — the saved
+ * "fuel not locked" check was still there until the recheck ran), so `stepId` picks the step.
  */
 import type { RunStepId } from '@roam/finance-core';
 import { ReconApiError, type ReconRunPayload } from '../../../services/reconApi';
@@ -21,10 +24,12 @@ export type CompleteTollsDeps = {
   now?: () => number;
   /** Called once when the step has to wait for the recheck (show "Checking the sealed week…"). */
   onWaiting?: () => void;
+  /** The step to finish once the recheck is done (default: tolls). */
+  stepId?: RunStepId;
 };
 
-function tollsStatus(run: ReconRunPayload): string {
-  return run.evaluation.steps.find((s) => s.id === ('tolls' as RunStepId))?.status ?? 'locked';
+function stepStatusOf(run: ReconRunPayload, stepId: RunStepId): string {
+  return run.evaluation.steps.find((s) => s.id === stepId)?.status ?? 'locked';
 }
 
 /** Recheck work still queued. A paused calculator will not run it, so there is nothing to wait for. */
@@ -48,7 +53,7 @@ export async function completeTollsAfterSeal(deps: CompleteTollsDeps): Promise<R
 
   for (;;) {
     const payload = await deps.fetchRun();
-    const status = tollsStatus(payload);
+    const status = stepStatusOf(payload, deps.stepId ?? ('tolls' as RunStepId));
     if (status === 'complete' || status === 'locked') return payload;
     if (status !== 'in_progress' && status !== 'ready' && status !== 'stale') return payload;
 
