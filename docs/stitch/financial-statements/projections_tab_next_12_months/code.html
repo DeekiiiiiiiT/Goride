@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Statements · Projections</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container": "#eaedff",
+            "on-error": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-variant": "#dae2fd",
+            "surface-container-high": "#e2e7ff",
+            "background": "#faf8ff",
+            "inverse-on-surface": "#eef0ff",
+            "on-error-container": "#93000a",
+            "primary-container": "#4f46e5",
+            "tertiary-fixed": "#ffdcc3",
+            "on-tertiary-fixed": "#2f1500",
+            "tertiary": "#703a00",
+            "surface-dim": "#d2d9f4",
+            "primary-fixed": "#e2dfff",
+            "primary": "#3525cd",
+            "on-primary-container": "#dad7ff",
+            "surface-tint": "#4d44e3",
+            "error": "#ba1a1a",
+            "on-secondary": "#ffffff",
+            "on-surface-variant": "#464555",
+            "on-secondary-fixed": "#002114",
+            "outline-variant": "#c7c4d8",
+            "on-tertiary-container": "#ffd2b1",
+            "on-primary": "#ffffff",
+            "outline": "#777587",
+            "on-secondary-fixed-variant": "#005137",
+            "error-container": "#ffdad6",
+            "secondary-container": "#82f5c1",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container-low": "#f2f3ff",
+            "on-primary-fixed": "#0f0069",
+            "on-surface": "#131b2e",
+            "surface": "#faf8ff",
+            "inverse-surface": "#283044",
+            "surface-container-highest": "#dae2fd",
+            "tertiary-fixed-dim": "#ffb77d",
+            "secondary": "#006c4a",
+            "tertiary-container": "#934e00",
+            "on-tertiary-fixed-variant": "#6e3900",
+            "surface-container-lowest": "#ffffff",
+            "secondary-fixed": "#85f8c4",
+            "surface-bright": "#faf8ff",
+            "on-secondary-container": "#00714e",
+            "inverse-primary": "#c3c0ff",
+            "on-background": "#131b2e",
+            "secondary-fixed-dim": "#68dba9"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "2rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem",
+            "space-xl": "2rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "title-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-lg": ["Inter"],
+            "big-number": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "big-number-mobile": ["Inter"]
+          },
+          "fontSize": {
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-lg": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "big-number": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "big-number-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .card-shadow {
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      user-select: none;
+    }
+    /* Custom range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      background: #dae2fd;
+      height: 6px;
+      border-radius: 9999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -7px;
+      background-color: #4f46e5;
+      height: 20px;
+      width: 20px;
+      border-radius: 9999px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+    }
+    input[type="range"]::-moz-range-track {
+      background: #dae2fd;
+      height: 6px;
+      border-radius: 9999px;
+    }
+    input[type="range"]::-moz-range-thumb {
+      background-color: #4f46e5;
+      height: 20px;
+      width: 20px;
+      border-radius: 9999px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen antialiased">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface docked full-width top-0 border-b border-outline-variant dark:border-outline shadow-sm dark:shadow-none sticky z-40">
+<div class="flex justify-between items-center w-full px-8 max-w-7xl mx-auto h-16">
+<!-- Left: Brand + Nav Links -->
+<div class="flex items-center gap-8">
+<a class="text-title-md font-title-md font-bold text-on-surface dark:text-inverse-on-surface tracking-tight flex items-center gap-2 shrink-0" href="#">
+          Roam Fleet
+        </a>
+<nav aria-label="Primary" class="hidden md:flex items-center gap-6">
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-colors duration-150 px-2 py-1 rounded-lg" href="#">Dashboard</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-colors duration-150 px-2 py-1 rounded-lg" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-colors duration-150 px-2 py-1 rounded-lg" href="#">Driver Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-colors duration-150 px-2 py-1 rounded-lg" href="#">Money</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-colors duration-150 px-2 py-1 rounded-lg" href="#">Analytics</a>
+<a class="text-primary dark:text-inverse-primary border-b-2 border-primary dark:border-inverse-primary pb-1 font-label-lg text-label-lg transition-colors duration-150" href="#">Business Finance</a>
+</nav>
+</div>
+<!-- Right: Trailing Icon Actions + Profile -->
+<div class="flex items-center gap-3">
+<button aria-label="Tasks" class="p-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">assignment</span>
+</button>
+<button aria-label="Notifications" class="relative p-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-1 right-1 bg-primary-container text-on-primary text-[10px] font-semibold leading-none px-1.5 py-0.5 rounded-full">6</span>
+</button>
+<div class="h-8 w-8 rounded-full overflow-hidden border border-outline-variant ml-1 shrink-0">
+<img alt="Fleet owner profile avatar" class="h-full w-full object-cover" data-alt="A clean, professional corporate headshot portrait of a fleet business owner in smart casual attire, soft neutral studio lighting, modern minimalist light-mode aesthetic with subtle slate and indigo tones, calm and confident expression." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDhZu_3poeYMvFjLMIafs8wOOE4Qe4K3K4fA-UdMGB_efegOa1GyR0BImfSqhcYKmZmI-CqQiUFazoWcjBQT5MX1Vz8sgTtVOYO4HE8qEdmac_JisAyOoc1WOo7V9J6Dv7u_ft_p9xOPKLOOYhYlU4eDCWVOiXWsxaLELuiaA15ig1UGwm5kRat0gHz8gWpOz0U1nPtEtDgfIjlUOH0P3rBYL3F6LdJcvdFdYYyJ3ss"/>
+</div>
+</div>
+</div>
+</header>
+<!-- Dark Navy Context Strip -->
+<div class="bg-inverse-surface text-inverse-on-surface border-b border-outline/30">
+<div class="max-w-7xl mx-auto px-8 h-11 flex items-center justify-between gap-4">
+<div class="flex items-center gap-2 bg-on-surface/40 border border-outline/40 rounded-lg px-3 py-1.5 w-72">
+<span class="material-symbols-outlined text-[16px] text-inverse-primary">search</span>
+<input class="bg-transparent border-0 p-0 text-body-sm font-body-sm text-inverse-on-surface placeholder:text-outline-variant focus:ring-0 w-full" placeholder="Switch vehicle or search hub…" type="text"/>
+</div>
+<div class="hidden sm:flex items-center gap-5 text-label-sm font-label-sm text-inverse-on-surface/90 tabular-nums">
+<span>09:50:03 PM EST</span>
+<span class="text-outline">·</span>
+<span>America/Jamaica</span>
+<span class="text-outline">·</span>
+<span>JM (JMD)</span>
+<span class="text-outline">·</span>
+<span class="font-semibold text-inverse-on-surface">DE · Deeki T</span>
+</div>
+</div>
+</div>
+<!-- Main Content -->
+<main class="max-w-[1200px] mx-auto px-8 py-7">
+<!-- Breadcrumb -->
+<nav aria-label="Breadcrumb" class="mb-5">
+<a class="inline-flex items-center gap-1.5 text-body-sm font-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">
+<span>←</span>
+<span>Business Finance</span>
+<span class="text-outline">›</span>
+<span class="text-on-surface font-medium">Statements</span>
+</a>
+</nav>
+<!-- Page Header -->
+<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 mb-6">
+<div class="flex items-start gap-4">
+<div class="w-11 h-11 rounded-xl bg-surface-container flex items-center justify-center shrink-0 text-primary">
+<span class="material-symbols-outlined text-[24px]">analytics</span>
+</div>
+<div>
+<h1 class="text-headline-lg font-headline-lg text-on-surface">Statements</h1>
+<p class="text-body-md font-body-md text-on-surface-variant mt-0.5">Your business in the four reports a bank or accountant asks for.</p>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-3">
+<span class="text-body-sm font-body-sm text-on-surface-variant mr-1">Dec 2026 – Nov 2027 · based on your last 12 closed weeks</span>
+<button class="h-12 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md font-semibold hover:bg-surface-container-low transition-colors inline-flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+<span>Refresh</span>
+</button>
+<button class="h-12 px-5 rounded-xl bg-primary-container text-on-primary text-body-md font-semibold hover:bg-primary transition-colors inline-flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>Export</span>
+</button>
+</div>
+</div>
+<!-- Statement Tabs -->
+<div class="border-b border-outline-variant mb-7">
+<div class="flex items-center gap-7 overflow-x-auto" role="tablist">
+<a class="pb-3 text-body-md font-medium text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors" href="#">Profit &amp; Loss</a>
+<a class="pb-3 text-body-md font-medium text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors" href="#">Balance Sheet</a>
+<a class="pb-3 text-body-md font-medium text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors" href="#">Cash Flow</a>
+<a aria-current="page" class="pb-3 text-body-md font-semibold text-primary border-b-2 border-primary-container whitespace-nowrap" href="#">Projections</a>
+<a class="pb-3 text-body-md font-medium text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors" href="#">Notes</a>
+<a class="pb-3 text-body-md font-medium text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors" href="#">Set up</a>
+</div>
+</div>
+<!-- Tab Heading -->
+<div class="mb-6">
+<div class="flex items-center gap-3">
+<h2 class="text-[22px] leading-[28px] font-semibold tracking-[-0.01em] text-on-surface">Cash Flow Projection</h2>
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container text-primary text-label-lg font-label-lg">Estimate</span>
+</div>
+<p class="text-body-md font-body-md text-on-surface-variant mt-1">What your cash could look like month by month if the next year is like the last 12 weeks.</p>
+</div>
+<!-- Row of 4 Big Number Cards -->
+<section aria-label="Projection summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+<!-- Card 1 -->
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant card-shadow overflow-hidden flex flex-col">
+<div class="h-1 bg-outline-variant w-full"></div>
+<div class="p-6 flex-1 flex flex-col justify-between">
+<div class="flex items-center justify-between mb-4">
+<span class="text-label-lg font-label-lg text-on-surface-variant">Cash today</span>
+<div class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+</div>
+</div>
+<div class="text-big-number font-big-number text-on-surface tabular-nums">J$455,900</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant mt-2">Thu 10 Dec 2026</div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant card-shadow overflow-hidden flex flex-col">
+<div class="h-1 bg-secondary w-full"></div>
+<div class="p-6 flex-1 flex flex-col justify-between">
+<div class="flex items-center justify-between mb-4">
+<span class="text-label-lg font-label-lg text-on-surface-variant">Money in · 12 months</span>
+<div class="w-10 h-10 rounded-full bg-secondary-container/40 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[20px]">arrow_downward</span>
+</div>
+</div>
+<div class="text-big-number font-big-number text-on-surface tabular-nums">J$4,221,000</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant mt-2">About J$352,000 a month</div>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant card-shadow overflow-hidden flex flex-col">
+<div class="h-1 bg-outline-variant w-full"></div>
+<div class="p-6 flex-1 flex flex-col justify-between">
+<div class="flex items-center justify-between mb-4">
+<span class="text-label-lg font-label-lg text-on-surface-variant">Money out · 12 months</span>
+<div class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">arrow_upward</span>
+</div>
+</div>
+<div class="text-big-number font-big-number text-on-surface tabular-nums">J$3,772,500</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant mt-2">Includes 2 insurance renewals and the car loan</div>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant card-shadow overflow-hidden flex flex-col">
+<div class="h-1 bg-primary-container w-full"></div>
+<div class="p-6 flex-1 flex flex-col justify-between">
+<div class="flex items-center justify-between mb-4">
+<span class="text-label-lg font-label-lg text-on-surface-variant">Cash in Nov 2027</span>
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">trending_up</span>
+</div>
+</div>
+<div class="text-big-number font-big-number text-secondary tabular-nums">J$904,400</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant mt-2">Lowest month: Feb 2027 · J$511,900</div>
+</div>
+</div>
+</section>
+<!-- Two-Column Row: Chart (~2/3) + What If (~1/3) -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
+<!-- Left: Chart Card (8 cols) -->
+<div class="lg:col-span-8 bg-surface-container-lowest rounded-[20px] border border-outline-variant card-shadow p-6 flex flex-col justify-between">
+<div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+<div>
+<h3 class="text-headline-md font-headline-md text-on-surface">Cash at the end of each month</h3>
+</div>
+<div class="flex items-center gap-4 text-label-sm font-label-sm text-on-surface-variant">
+<span class="inline-flex items-center gap-1.5">
+<span class="w-3 h-0.5 bg-primary-container inline-block rounded-full"></span>
+              Ending cash
+            </span>
+<span class="inline-flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 bg-secondary/70 inline-block rounded-sm"></span>
+              Money in
+            </span>
+<span class="inline-flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 bg-outline-variant inline-block rounded-sm"></span>
+              Money out
+            </span>
+</div>
+</div>
+<!-- SVG Chart -->
+<div class="w-full">
+<svg aria-label="12-month cash flow projection chart from Dec 2026 to Nov 2027" class="w-full h-auto overflow-visible" role="img" viewbox="0 0 760 280">
+<!-- Horizontal gridlines -->
+<line stroke="#e2e7ff" stroke-width="1" x1="56" x2="740" y1="24" y2="24"></line>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" text-anchor="end" x="48" y="28">J$1.0M</text>
+<line stroke="#e2e7ff" stroke-width="1" x1="56" x2="740" y1="76" y2="76"></line>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" text-anchor="end" x="48" y="80">J$750k</text>
+<line stroke="#e2e7ff" stroke-width="1" x1="56" x2="740" y1="128" y2="128"></line>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" text-anchor="end" x="48" y="132">J$500k</text>
+<line stroke="#e2e7ff" stroke-width="1" x1="56" x2="740" y1="180" y2="180"></line>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" text-anchor="end" x="48" y="184">J$250k</text>
+<!-- Dashed J$0 baseline -->
+<line stroke="#777587" stroke-dasharray="4 4" stroke-width="1.25" x1="56" x2="740" y1="232" y2="232"></line>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" font-weight="600" text-anchor="end" x="48" y="236">J$0</text>
+<!-- Thin Money In (green) & Money Out (grey) bars per month -->
+<!-- Dec 2026 -->
+<rect fill="#006c4a" height="34" opacity="0.65" rx="2" width="8" x="76" y="198"></rect>
+<rect fill="#c7c4d8" height="27" rx="2" width="8" x="86" y="205"></rect>
+<!-- Jan 2027 -->
+<rect fill="#006c4a" height="31" opacity="0.65" rx="2" width="8" x="133" y="201"></rect>
+<rect fill="#c7c4d8" height="27" rx="2" width="8" x="143" y="205"></rect>
+<!-- Feb 2027 -->
+<rect fill="#006c4a" height="30" opacity="0.65" rx="2" width="8" x="190" y="202"></rect>
+<rect fill="#c7c4d8" height="36" rx="2" width="8" x="200" y="196"></rect>
+<!-- Mar 2027 -->
+<rect fill="#006c4a" height="32" opacity="0.65" rx="2" width="8" x="247" y="200"></rect>
+<rect fill="#c7c4d8" height="27" rx="2" width="8" x="257" y="205"></rect>
+<!-- Apr 2027 -->
+<rect fill="#006c4a" height="32" opacity="0.65" rx="2" width="8" x="304" y="200"></rect>
+<rect fill="#c7c4d8" height="29" rx="2" width="8" x="314" y="203"></rect>
+<!-- May 2027 -->
+<rect fill="#006c4a" height="32" opacity="0.65" rx="2" width="8" x="361" y="200"></rect>
+<rect fill="#c7c4d8" height="27" rx="2" width="8" x="371" y="205"></rect>
+<!-- Jun 2027 -->
+<rect fill="#006c4a" height="32" opacity="0.65" rx="2" width="8" x="418" y="200"></rect>
+<rect fill="#c7c4d8" height="27" rx="2" width="8" x="428" y="205"></rect>
+<!-- Jul 2027 -->
+<rect fill="#006c4a" height="33" opacity="0.65" rx="2" width="8" x="475" y="199"></rect>
+<rect fill="#c7c4d8" height="35" rx="2" width="8" x="485" y="197"></rect>
+<!-- Aug 2027 -->
+<rect fill="#006c4a" height="34" opacity="0.65" rx="2" width="8" x="532" y="198"></rect>
+<rect fill="#c7c4d8" height="27" rx="2" width="8" x="542" y="205"></rect>
+<!-- Sep 2027 -->
+<rect fill="#006c4a" height="32" opacity="0.65" rx="2" width="8" x="589" y="200"></rect>
+<rect fill="#c7c4d8" height="27" rx="2" width="8" x="599" y="205"></rect>
+<!-- Oct 2027 -->
+<rect fill="#006c4a" height="32" opacity="0.65" rx="2" width="8" x="646" y="200"></rect>
+<rect fill="#c7c4d8" height="27" rx="2" width="8" x="656" y="205"></rect>
+<!-- Nov 2027 -->
+<rect fill="#006c4a" height="32" opacity="0.65" rx="2" width="8" x="703" y="200"></rect>
+<rect fill="#c7c4d8" height="27" rx="2" width="8" x="713" y="205"></rect>
+<!-- Smooth Indigo Line for Ending Cash -->
+<!-- Points: Dec 530k(122), Jan 574k(113), Feb 512k(126), Mar 566k(114), Apr 597k(108), May 651k(97), Jun 705k(85), Jul 683k(90), Aug 748k(76), Sep 800k(66), Oct 854k(54), Nov 904k(44) -->
+<path d="M 85 122 C 110 118, 122 112, 142 113 C 165 114, 178 126, 199 126 C 222 126, 235 115, 256 114 C 278 113, 292 109, 313 108 C 335 107, 349 99, 370 97 C 392 94, 406 86, 427 85 C 448 84, 463 91, 484 90 C 506 89, 520 79, 541 76 C 562 73, 577 68, 598 66 C 620 63, 634 56, 655 54 C 677 51, 691 46, 712 44" fill="none" stroke="#4f46e5" stroke-linecap="round" stroke-width="3"></path>
+<!-- Data points -->
+<circle cx="85" cy="122" fill="#ffffff" r="4" stroke="#4f46e5" stroke-width="2.5"></circle>
+<circle cx="142" cy="113" fill="#ffffff" r="4" stroke="#4f46e5" stroke-width="2.5"></circle>
+<circle cx="199" cy="126" fill="#ffffff" r="4" stroke="#4f46e5" stroke-width="2.5"></circle>
+<circle cx="256" cy="114" fill="#ffffff" r="4" stroke="#4f46e5" stroke-width="2.5"></circle>
+<circle cx="313" cy="108" fill="#ffffff" r="4" stroke="#4f46e5" stroke-width="2.5"></circle>
+<circle cx="370" cy="97" fill="#ffffff" r="4" stroke="#4f46e5" stroke-width="2.5"></circle>
+<circle cx="427" cy="85" fill="#ffffff" r="4" stroke="#4f46e5" stroke-width="2.5"></circle>
+<circle cx="484" cy="90" fill="#ffffff" r="4" stroke="#4f46e5" stroke-width="2.5"></circle>
+<circle cx="541" cy="76" fill="#ffffff" r="4" stroke="#4f46e5" stroke-width="2.5"></circle>
+<circle cx="598" cy="66" fill="#ffffff" r="4" stroke="#4f46e5" stroke-width="2.5"></circle>
+<circle cx="655" cy="54" fill="#ffffff" r="4" stroke="#4f46e5" stroke-width="2.5"></circle>
+<circle cx="712" cy="44" fill="#4f46e5" r="4.5" stroke="#ffffff" stroke-width="2"></circle>
+<!-- Month Labels -->
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" text-anchor="middle" x="85" y="256">Dec</text>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" text-anchor="middle" x="142" y="256">Jan</text>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" text-anchor="middle" x="199" y="256">Feb</text>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" text-anchor="middle" x="256" y="256">Mar</text>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" text-anchor="middle" x="313" y="256">Apr</text>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" text-anchor="middle" x="370" y="256">May</text>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" text-anchor="middle" x="427" y="256">Jun</text>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" text-anchor="middle" x="484" y="256">Jul</text>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" text-anchor="middle" x="541" y="256">Aug</text>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" text-anchor="middle" x="598" y="256">Sep</text>
+<text fill="#464555" font-family="Inter, sans-serif" font-size="11" text-anchor="middle" x="655" y="256">Oct</text>
+<text fill="#131b2e" font-family="Inter, sans-serif" font-size="11" font-weight="600" text-anchor="middle" x="712" y="256">Nov</text>
+</svg>
+</div>
+</div>
+<!-- Right: What if Card (4 cols) -->
+<div class="lg:col-span-4 bg-surface-container-lowest rounded-[20px] border border-outline-variant card-shadow p-6 flex flex-col justify-between">
+<div>
+<h3 class="text-headline-md font-headline-md text-on-surface mb-5">What if</h3>
+<!-- Cars working stepper -->
+<div class="mb-6">
+<div class="flex items-center justify-between mb-2">
+<span class="text-body-md font-medium text-on-surface">Cars working</span>
+</div>
+<div class="inline-flex items-center border border-outline-variant rounded-xl bg-surface-container-lowest overflow-hidden">
+<button aria-label="Decrease cars working" class="w-11 h-11 flex items-center justify-center text-on-surface hover:bg-surface-container-low transition-colors text-title-md font-semibold" id="cars-dec" type="button">−</button>
+<span class="w-12 text-center text-title-md font-semibold text-on-surface tabular-nums" id="cars-val">3</span>
+<button aria-label="Increase cars working" class="w-11 h-11 flex items-center justify-center text-on-surface hover:bg-surface-container-low transition-colors text-title-md font-semibold" id="cars-inc" type="button">+</button>
+</div>
+</div>
+<!-- Trips compared with now slider -->
+<div class="mb-6">
+<div class="flex items-center justify-between mb-2">
+<label class="text-body-md font-medium text-on-surface" for="trips-slider">Trips compared with now</label>
+<span class="text-label-lg font-label-lg text-primary tabular-nums" id="trips-val">0%</span>
+</div>
+<input class="w-full" id="trips-slider" max="20" min="-20" step="5" type="range" value="0"/>
+<div class="flex items-center justify-between text-label-sm font-label-sm text-on-surface-variant mt-1.5 tabular-nums">
+<span>−20%</span>
+<span>0%</span>
+<span>+20%</span>
+</div>
+</div>
+</div>
+<!-- Secondary Buttons -->
+<div class="flex flex-col gap-3 pt-2">
+<button class="h-12 w-full px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md font-semibold hover:bg-surface-container-low transition-colors" type="button">
+            Add a car purchase
+          </button>
+<button class="h-12 w-full px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md font-semibold hover:bg-surface-container-low transition-colors" id="what-if-reset" type="button">
+            Reset
+          </button>
+</div>
+</div>
+</section>
+<!-- Table Card: Month by month -->
+<section class="bg-surface-container-lowest rounded-[20px] border border-outline-variant card-shadow overflow-hidden">
+<div class="px-6 py-5 border-b border-outline-variant">
+<h3 class="text-headline-md font-headline-md text-on-surface">Month by month</h3>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant text-label-lg font-label-lg text-on-surface-variant bg-surface-container-low/50">
+<th class="py-3.5 px-6 font-semibold">Month</th>
+<th class="py-3.5 px-6 font-semibold text-right">Money in</th>
+<th class="py-3.5 px-6 font-semibold text-right">Money out</th>
+<th class="py-3.5 px-6 font-semibold text-right">Change</th>
+<th class="py-3.5 px-6 font-semibold text-right">Cash at the end</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/60 text-body-lg font-body-lg tabular-nums">
+<tr class="hover:bg-surface-container-low/30 transition-colors">
+<td class="py-3.5 px-6 text-on-surface font-medium">Dec 2026</td>
+<td class="py-3.5 px-6 text-right text-on-surface">J$372,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface-variant">−J$298,000</td>
+<td class="py-3.5 px-6 text-right text-secondary font-medium">+J$74,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface font-semibold">J$529,900</td>
+</tr>
+<tr class="hover:bg-surface-container-low/30 transition-colors">
+<td class="py-3.5 px-6 text-on-surface font-medium">Jan 2027</td>
+<td class="py-3.5 px-6 text-right text-on-surface">J$340,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface-variant">−J$296,000</td>
+<td class="py-3.5 px-6 text-right text-secondary font-medium">+J$44,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface font-semibold">J$573,900</td>
+</tr>
+<tr class="hover:bg-surface-container-low/30 transition-colors">
+<td class="py-3.5 px-6">
+<div class="text-on-surface font-medium">Feb 2027</div>
+<div class="text-label-sm font-label-sm text-tertiary mt-0.5">Insurance 5404LK J$96,000</div>
+</td>
+<td class="py-3.5 px-6 text-right text-on-surface">J$330,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface-variant">−J$392,000</td>
+<td class="py-3.5 px-6 text-right text-error font-medium">−J$62,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface font-semibold">J$511,900</td>
+</tr>
+<tr class="hover:bg-surface-container-low/30 transition-colors">
+<td class="py-3.5 px-6 text-on-surface font-medium">Mar 2027</td>
+<td class="py-3.5 px-6 text-right text-on-surface">J$352,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface-variant">−J$298,000</td>
+<td class="py-3.5 px-6 text-right text-secondary font-medium">+J$54,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface font-semibold">J$565,900</td>
+</tr>
+<tr class="hover:bg-surface-container-low/30 transition-colors">
+<td class="py-3.5 px-6">
+<div class="text-on-surface font-medium">Apr 2027</div>
+<div class="text-label-sm font-label-sm text-tertiary mt-0.5">Licence and fitness PK1234 J$18,500</div>
+</td>
+<td class="py-3.5 px-6 text-right text-on-surface">J$348,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface-variant">−J$316,500</td>
+<td class="py-3.5 px-6 text-right text-secondary font-medium">+J$31,500</td>
+<td class="py-3.5 px-6 text-right text-on-surface font-semibold">J$597,400</td>
+</tr>
+<tr class="hover:bg-surface-container-low/30 transition-colors">
+<td class="py-3.5 px-6 text-on-surface font-medium">May 2027</td>
+<td class="py-3.5 px-6 text-right text-on-surface">J$352,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface-variant">−J$298,000</td>
+<td class="py-3.5 px-6 text-right text-secondary font-medium">+J$54,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface font-semibold">J$651,400</td>
+</tr>
+<tr class="hover:bg-surface-container-low/30 transition-colors">
+<td class="py-3.5 px-6 text-on-surface font-medium">Jun 2027</td>
+<td class="py-3.5 px-6 text-right text-on-surface">J$352,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface-variant">−J$298,000</td>
+<td class="py-3.5 px-6 text-right text-secondary font-medium">+J$54,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface font-semibold">J$705,400</td>
+</tr>
+<tr class="hover:bg-surface-container-low/30 transition-colors">
+<td class="py-3.5 px-6">
+<div class="text-on-surface font-medium">Jul 2027</div>
+<div class="text-label-sm font-label-sm text-tertiary mt-0.5">Insurance 9182HW J$84,000</div>
+</td>
+<td class="py-3.5 px-6 text-right text-on-surface">J$360,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface-variant">−J$382,000</td>
+<td class="py-3.5 px-6 text-right text-error font-medium">−J$22,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface font-semibold">J$683,400</td>
+</tr>
+<tr class="hover:bg-surface-container-low/30 transition-colors">
+<td class="py-3.5 px-6 text-on-surface font-medium">Aug 2027</td>
+<td class="py-3.5 px-6 text-right text-on-surface">J$365,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface-variant">−J$300,000</td>
+<td class="py-3.5 px-6 text-right text-secondary font-medium">+J$65,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface font-semibold">J$748,400</td>
+</tr>
+<tr class="hover:bg-surface-container-low/30 transition-colors">
+<td class="py-3.5 px-6 text-on-surface font-medium">Sep 2027</td>
+<td class="py-3.5 px-6 text-right text-on-surface">J$350,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface-variant">−J$298,000</td>
+<td class="py-3.5 px-6 text-right text-secondary font-medium">+J$52,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface font-semibold">J$800,400</td>
+</tr>
+<tr class="hover:bg-surface-container-low/30 transition-colors">
+<td class="py-3.5 px-6 text-on-surface font-medium">Oct 2027</td>
+<td class="py-3.5 px-6 text-right text-on-surface">J$352,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface-variant">−J$298,000</td>
+<td class="py-3.5 px-6 text-right text-secondary font-medium">+J$54,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface font-semibold">J$854,400</td>
+</tr>
+<tr class="hover:bg-surface-container-low/30 transition-colors">
+<td class="py-3.5 px-6 text-on-surface font-medium">Nov 2027</td>
+<td class="py-3.5 px-6 text-right text-on-surface">J$348,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface-variant">−J$298,000</td>
+<td class="py-3.5 px-6 text-right text-secondary font-medium">+J$50,000</td>
+<td class="py-3.5 px-6 text-right text-on-surface font-semibold">J$904,400</td>
+</tr>
+<!-- Total Row on soft indigo band -->
+<tr class="bg-surface-container text-title-md font-semibold">
+<td class="py-4 px-6 text-on-surface">12 months</td>
+<td class="py-4 px-6 text-right text-on-surface">J$4,221,000</td>
+<td class="py-4 px-6 text-right text-on-surface">−J$3,772,500</td>
+<td class="py-4 px-6 text-right text-secondary">+J$448,500</td>
+<td class="py-4 px-6 text-right text-on-surface">J$904,400</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="px-6 py-4 bg-surface-container-lowest border-t border-outline-variant/60">
+<p class="text-body-sm font-body-sm text-on-surface-variant">
+          Money out includes driver pay, fuel, tolls, repairs, bills on their renewal months and the car loan J$44,000 a month.
+        </p>
+</div>
+</section>
+</main>
+<script>
+    (function () {
+      const carsVal = document.getElementById('cars-val');
+      const carsDec = document.getElementById('cars-dec');
+      const carsInc = document.getElementById('cars-inc');
+      const tripsSlider = document.getElementById('trips-slider');
+      const tripsVal = document.getElementById('trips-val');
+      const resetBtn = document.getElementById('what-if-reset');
+
+      let cars = 3;
+
+      carsDec.addEventListener('click', () => {
+        if (cars > 1) {
+          cars -= 1;
+          carsVal.textContent = cars;
+        }
+      });
+
+      carsInc.addEventListener('click', () => {
+        if (cars < 20) {
+          cars += 1;
+          carsVal.textContent = cars;
+        }
+      });
+
+      tripsSlider.addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        tripsVal.textContent = val > 0 ? `+${val}%` : val < 0 ? `−${Math.abs(val)}%` : '0%';
+      });
+
+      resetBtn.addEventListener('click', () => {
+        cars = 3;
+        carsVal.textContent = '3';
+        tripsSlider.value = '0';
+        tripsVal.textContent = '0%';
+      });
+    })();
+  </script>
+</body></html>

@@ -129,6 +129,7 @@ function platformIncome(rows: FinanceTotalsPlatform[]): Array<{ name: string; am
 }
 
 export type SliceWithCategories = ReportBusinessSlice & {
+  platforms: FinanceTotalsPlatform[];
   categories: Array<{ kind: string; category: string; amount: number }>;
 };
 
@@ -156,6 +157,7 @@ export async function loadBusinessSlice(
     moneyOut: s.moneyOut,
     profit: s.profit,
     driverCash: s.driverCash,
+    platforms: totals.platforms || [],
     categories: (totals.categories || []).map((c) => ({
       kind: String(c.kind || ""),
       category: String(c.category || ""),
@@ -171,7 +173,7 @@ function trendPoint(p: ReportPeriod, s: ReportBusinessSlice): ReportTrendPoint {
     to: p.to,
     moneyIn: s.moneyIn.total,
     moneyOut: s.moneyOut.total,
-    profit: s.profit.beforeDriverPay,
+    profit: s.profit.fleetProfit,
   };
 }
 
@@ -373,7 +375,7 @@ export async function buildYear(orgId: string, year: string, serviceLine: string
   };
 }
 
-async function orgName(orgId: string): Promise<string> {
+export async function orgName(orgId: string): Promise<string> {
   const { data } = await getServiceClient().from("organizations").select("name").eq("id", orgId).maybeSingle();
   return String((data as { name?: string } | null)?.name || "Your fleet");
 }

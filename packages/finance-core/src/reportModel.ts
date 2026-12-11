@@ -16,7 +16,7 @@ export type ReportBusinessSlice = {
   from: string;
   to: string;
   moneyIn: { total: number; fares: number; tips: number; otherIncome: number; byPlatform: ReportPlatformIncome[] };
-  moneyOut: { fuel: number; tolls: number; maintenance: number; fixed: number; other: number; total: number };
+  moneyOut: { fuel: number; tolls: number; maintenance: number; fixed: number; other: number; driverPay?: number; total: number };
   profit: { beforeDriverPay: number; marginPercent: number | null; driverPay: number; fleetProfit: number };
   driverCash: { stillHeld: number; drivers: number };
 };
@@ -234,6 +234,7 @@ export function moneyOutLines(
   const m = slice.moneyOut;
   const cats = slice.categories || [];
   const lines: Array<{ name: string; amount: number }> = [
+    { name: 'Driver pay', amount: n(m.driverPay) },
     { name: 'Fuel', amount: n(m.fuel) },
     { name: 'Maintenance', amount: n(m.maintenance) },
     { name: 'Tolls', amount: n(m.tolls) },
@@ -449,6 +450,7 @@ export function maintenanceCarRows(ops: ReportOps) {
 export function moneyOutParts(slice: ReportBusinessSlice): Array<{ key: string; name: string; amount: number }> {
   const m = slice.moneyOut;
   return [
+    { key: 'driverPay', name: 'Driver pay', amount: n(m.driverPay) },
     { key: 'fuel', name: 'Fuel', amount: n(m.fuel) },
     { key: 'maintenance', name: 'Maintenance', amount: n(m.maintenance) },
     { key: 'fixed', name: 'Fixed costs', amount: n(m.fixed) },

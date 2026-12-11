@@ -665,6 +665,7 @@ export const PAGE_PERMISSION_MAP: Record<string, Permission> = {
   'dashboard':          'nav.dashboard',
   'imports':            'nav.imports',
   'fleet-financials':   'nav.financial_analytics',
+  'fleet-statements':   'nav.financial_analytics',
   'driver-settlements': 'nav.financial_analytics',
   'driver-payouts':     'nav.financial_analytics',
   'indrive-wallet':     'nav.financial_analytics',

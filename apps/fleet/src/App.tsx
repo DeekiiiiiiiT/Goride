@@ -78,6 +78,11 @@ const TollHealthPage = lazy(() =>
     default: m.TollHealthPage,
   })),
 );
+const StatementsPage = lazy(() =>
+  import('./components/business-finance/statements/StatementsPage').then((m) => ({
+    default: m.StatementsPage,
+  })),
+);
 const BankCardsPage = lazy(() =>
   import('./components/business-finance/bank-cards/BankCardsPage').then((m) => ({
     default: m.BankCardsPage,
@@ -1039,6 +1044,13 @@ function AppContent() {
         {currentPage === 'earnings-policy' && (
           <PermissionGate permission="nav.tier_config" onNavigate={setCurrentPage}>
             <EarningsPolicyConfiguration />
+          </PermissionGate>
+        )}
+        {currentPage === 'fleet-statements' && (
+          <PermissionGate permission="nav.financial_analytics" onNavigate={setCurrentPage}>
+            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading statements…</div>}>
+              <StatementsPage onNavigate={(page) => handleNavigate(page)} />
+            </Suspense>
           </PermissionGate>
         )}
         {currentPage === 'fleet-financials' && (

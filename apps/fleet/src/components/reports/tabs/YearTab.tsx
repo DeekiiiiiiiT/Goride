@@ -59,8 +59,8 @@ export function YearTab({ ctx, canExport }: { ctx: ReportCtx; canExport: boolean
               label="Profit"
               tone="indigo"
               icon={<TrendingUp className="w-5 h-5" />}
-              value={jmd(y.total.profit.beforeDriverPay)}
-              valueClass={y.total.profit.beforeDriverPay >= 0 ? r.green : r.red}
+              value={jmd(y.total.profit.fleetProfit)}
+              valueClass={y.total.profit.fleetProfit >= 0 ? r.green : r.red}
               note={y.total.profit.marginPercent !== null ? `${y.total.profit.marginPercent}% margin` : undefined}
               showCompare={false}
               spark={y.months.map((m) => m.profit)}
@@ -118,9 +118,7 @@ function Statement({ y }: { y: NonNullable<ReturnType<typeof useYearReport>['dat
         </div>
       </div>
       <div className="rounded-2xl bg-[#f2f3ff] dark:bg-[#1f1f2a] px-4 divide-y divide-[#c7c4d8]/50 dark:divide-[#2a2a35]">
-        {line('Profit (before driver pay)', t.profit.beforeDriverPay, { bold: true, tone: t.profit.beforeDriverPay >= 0 ? r.green : r.red })}
-        {t.profit.driverPay ? line("Drivers' share", t.profit.driverPay) : null}
-        {t.profit.driverPay ? line('Fleet profit', t.profit.fleetProfit, { bold: true }) : null}
+        {line('Profit', t.profit.fleetProfit, { bold: true, tone: t.profit.fleetProfit >= 0 ? r.green : r.red })}
       </div>
     </div>
   );

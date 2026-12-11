@@ -51,6 +51,7 @@ export type Tone = keyof typeof r.tone;
 /** Chart colours (Stitch palette). */
 export const CHART = ['#4f46e5', '#006e4c', '#006a61', '#c3c0ff', '#777587', '#c7c4d8', '#d2d9f4'];
 export const COST_COLOURS: Record<string, string> = {
+  driverPay: '#2563eb',
   fuel: '#ba1a1a',
   maintenance: '#4f46e5',
   fixed: '#006a61',
