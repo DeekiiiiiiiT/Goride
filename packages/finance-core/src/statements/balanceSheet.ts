@@ -88,6 +88,40 @@ function section(key: string, title: string, totalLabel: string, lines: BsLine[]
   return { key, title, lines, totalLabel, total: r2(lines.reduce((s, l) => s + l.amount, 0)) };
 }
 
+/** One month of a prepaid gas card account (start, money in, fuel, card charges, end). */
+export type CardMonth = { month: string; final: boolean; start: number; topups: number; fuel: number; cardCharges: number; end: number };
+
+/**
+ * Gas card balance on one day: the month's opening balance, plus top-ups dated up to the day,
+ * less fuel bought up to the day. Card charges land on the month's statement, so they count
+ * only from the month's last day. A finished month on its last day is the statement's end.
+ * fuelUpToDay null = no day-by-day fills: the month's fuel is spread evenly over its days.
+ * null = no month at or before the day.
+ */
+export function cardBalanceOnDay(
+  months: CardMonth[],
+  topups: Array<{ date: string; amount: number }>,
+  asAt: string,
+  fuelUpToDay: number | null,
+): number | null {
+  const ym = asAt.slice(0, 7);
+  const sorted = [...months].sort((a, b) => a.month.localeCompare(b.month));
+  const m = sorted.find((x) => x.month === ym);
+  if (!m) {
+    const before = sorted.filter((x) => x.month < ym);
+    return before.length ? r2(before[before.length - 1].end) : null;
+  }
+  const [y, mo] = ym.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10);
+  if (asAt >= lastDay && m.final) return r2(m.end);
+  const topIn = topups.filter((t) => t.date.slice(0, 7) === ym && t.date.slice(0, 10) <= asAt).reduce((s, t) => s + n(t.amount), 0);
+  const charges = asAt >= lastDay ? n(m.cardCharges) : 0;
+  const fuel = fuelUpToDay == null
+    ? (n(m.fuel) * Number(asAt.slice(8, 10))) / Number(lastDay.slice(8, 10))
+    : Math.min(n(fuelUpToDay), n(m.fuel) || n(fuelUpToDay));
+  return r2(n(m.start) + topIn - fuel - charges);
+}
+
 export function buildBalanceSheet(i: BalanceSheetInput): BalanceSheet {
   const owned = i.setup.assets.filter((a) => a.boughtOn <= i.asAt && !(a.disposedOn && a.disposedOn <= i.asAt));
   const paid = r2(owned.reduce((s, a) => s + n(a.price), 0));
