@@ -9,6 +9,7 @@ import { api as ledgerApi } from '@roam/platform-ops-ui';
 import { api } from '../../../services/api';
 import { createManualTrip } from '../../../utils/tripFactory';
 import type { Trip } from '../../../types/data';
+import { LocationInput } from '../../ui/LocationInput';
 import { Dialog, Segmented, fieldClass } from '../../reports/Overlay';
 import { Plate, cx, jmd, plural, r } from '../../reports/reportsUi';
 import {
@@ -234,6 +235,7 @@ export function LogTripsDialog({
   function onGridKey(e: React.KeyboardEvent, key: string) {
     if (e.key !== 'Enter' || e.shiftKey) return;
     if ((e.target as HTMLElement).tagName !== 'INPUT') return;
+    if (e.defaultPrevented) return; // Enter picked an address suggestion
     e.preventDefault();
     const at = lines.findIndex((l) => l.key === key);
     const next = lines[at + 1];
@@ -737,20 +739,28 @@ export function LogTripsDialog({
                       ) : null}
                       <div>
                         <FieldLabel>Pickup</FieldLabel>
-                        <input
+                        <LocationInput
                           className={fieldClass}
                           placeholder="Where the trip started"
+                          aria-label={`Trip ${i + 1} pickup`}
                           value={line.pickup}
-                          onChange={(e) => patch(line.key, { pickup: e.target.value })}
+                          onChange={(e) => patch(line.key, { pickup: e.target.value, pickupCoords: undefined })}
+                          onAddressSelect={(addr, lat, lon) =>
+                            patch(line.key, { pickup: addr, pickupCoords: lat != null && lon != null ? { lat, lon } : undefined })
+                          }
                         />
                       </div>
                       <div>
                         <FieldLabel>Dropoff</FieldLabel>
-                        <input
+                        <LocationInput
                           className={fieldClass}
                           placeholder="Where the trip ended"
+                          aria-label={`Trip ${i + 1} dropoff`}
                           value={line.dropoff}
-                          onChange={(e) => patch(line.key, { dropoff: e.target.value })}
+                          onChange={(e) => patch(line.key, { dropoff: e.target.value, dropoffCoords: undefined })}
+                          onAddressSelect={(addr, lat, lon) =>
+                            patch(line.key, { dropoff: addr, dropoffCoords: lat != null && lon != null ? { lat, lon } : undefined })
+                          }
                         />
                       </div>
                       <div>
