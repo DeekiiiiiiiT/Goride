@@ -504,7 +504,7 @@ export function LogTripsDialog({
 
   function removeLine(key: string) {
     if (lines.length === 1) {
-      const fresh = newLine();
+      const fresh = { ...newLine(), feePct: readFeePct() };
       setLines([fresh]);
       setOpenKey(fresh.key);
       return;
@@ -547,7 +547,7 @@ export function LogTripsDialog({
   }
 
   function switchApp() {
-    const fresh = newLine();
+    const fresh = { ...newLine(), feePct: readFeePct() };
     setLines([fresh]);
     setOpenKey(fresh.key);
     setShowProblems(false);

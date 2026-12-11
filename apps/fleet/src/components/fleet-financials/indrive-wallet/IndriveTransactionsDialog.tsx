@@ -40,7 +40,8 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * The fee each cash InDrive trip took from the wallet, the same way the wallet adds up:
- * bonus part = bonusFee; InDrive balance part = fare − what the driver kept (none when the bonus paid it all).
+ * bonus part = bonusFee; InDrive balance part = fare − what the driver kept (none when the bonus paid it all,
+ * none on Card trips). A reversal (deleted trip) gives back what its trip took.
  */
 export function tripFeeRows(entries: LedgerEntry[]): WalletTxRow[] {
   const out: WalletTxRow[] = [];
@@ -48,21 +49,24 @@ export function tripFeeRows(entries: LedgerEntry[]): WalletTxRow[] {
     if (e.eventType !== 'fare_earning') continue;
     const m = (e.metadata || {}) as Record<string, unknown>;
     const pay = String(e.paymentMethod || m.paymentMethod || '').toLowerCase();
-    const gross = num(e.grossAmount || m.grossAmount);
-    const net = num(e.netAmount);
+    const reversal = m.reversal === true || m.reversal === 'true';
+    const gross = Math.abs(num(e.grossAmount || m.grossAmount));
+    const net = Math.abs(num(e.netAmount));
     const fromBonus = r2(Math.max(0, num(m.bonusFee)));
     const allBonus = m.feePaidFrom === 'bonus';
-    const fromMain = pay === 'cash' && !allBonus ? r2(Math.max(0, gross - net)) : 0;
+    // Same rule as the wallet: every payment except Card takes the fee off the InDrive balance.
+    const fromMain = pay !== 'card' && !allBonus ? r2(Math.max(0, gross - net)) : 0;
     if (fromMain <= 0.005 && fromBonus <= 0.005) continue;
     const fee = r2(fromMain + fromBonus);
+    const sign = reversal ? 1 : -1;
     const pct = gross > 0 ? ` (${r2((fee / gross) * 100)}%)` : '';
     out.push({
       id: e.id,
       dayKey: String(e.date || '').split('T')[0],
       kind: 'fee',
-      detail: `Trip fare ${wj(gross)} · fee ${wj(fee, true)}${pct}`,
-      main: -fromMain,
-      bonus: -fromBonus,
+      detail: `${reversal ? 'Trip removed — fee given back · ' : ''}Trip fare ${wj(gross)} · fee ${wj(fee, true)}${pct}`,
+      main: sign * fromMain,
+      bonus: sign * fromBonus,
     });
   }
   return out;

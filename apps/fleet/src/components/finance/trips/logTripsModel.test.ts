@@ -175,3 +175,11 @@ describe('Fee % and My income fill each other', () => {
     expect(withAutoFee({ ...auto, feePct: '' })).toMatchObject({ kept: '', keptAuto: false });
   });
 });
+
+describe('worked-out fee % on big fares', () => {
+  it('does not call My income too low because the worked-out % was rounded', () => {
+    const l = withAutoFee(line({ fare: '60000', kept: '57575' }));
+    expect(l.feePctAuto).toBe(true);
+    expect(lineProblems(l, 'InDrive').kept).toBeUndefined();
+  });
+});

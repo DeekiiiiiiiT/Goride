@@ -743,6 +743,8 @@ export function ManualTripForm({
                           const feePct = profit > 0 && fee !== undefined && fee > 0 ? (fee / profit) * 100 : undefined;
                           return {
                             ...prev,
+                            // The fee is worked out again from fare − net, so an old bonus part no longer applies.
+                            indriveBonusFee: undefined,
                             amount: profit,
                             indriveServiceFee: fee !== undefined && fee >= 0 ? parseFloat(fee.toFixed(2)) : undefined,
                             indriveServiceFeePercent: feePct !== undefined ? parseFloat(feePct.toFixed(2)) : undefined,
@@ -774,6 +776,8 @@ export function ManualTripForm({
                           const feePct = profit > 0 && fee !== undefined && fee > 0 ? (fee / profit) * 100 : undefined;
                           return {
                             ...prev,
+                            // The fee is worked out again from fare − net, so an old bonus part no longer applies.
+                            indriveBonusFee: undefined,
                             indriveNetIncome: net,
                             indriveServiceFee: fee !== undefined && fee >= 0 ? parseFloat(fee.toFixed(2)) : undefined,
                             indriveServiceFeePercent: feePct !== undefined ? parseFloat(feePct.toFixed(2)) : undefined,

@@ -192,7 +192,8 @@ export function lineProblems(line: TripLine, platform: TripPlatform): LineProble
     if (!line.kept.trim() || !(kept >= 0)) out.kept = 'Type My income from the InDrive app';
     else if (fare > 0 && kept > fare) out.kept = `More than the fare (J$${fare.toLocaleString('en-US')})`;
     else if (fare > 0 && kept >= fare - 0.005 && !Number.isFinite(pct)) out.feePct = 'Type the fee % InDrive shows';
-    else if (fare > 0 && Number.isFinite(pct)) {
+    // A % worked out from My income is rounded, so it cannot prove My income too low.
+    else if (fare > 0 && Number.isFinite(pct) && !line.feePctAuto) {
       const fee = round2((fare * pct) / 100);
       if (fare - kept > fee + SLACK) out.kept = `Too low — InDrive's fee is only J$${fee.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
     }

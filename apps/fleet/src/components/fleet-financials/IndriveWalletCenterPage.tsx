@@ -499,6 +499,7 @@ export function IndriveWalletCenterPage({
   const handleRefresh = () => {
     void summariesQuery.refetch();
     void recentQuery.refetch();
+    void queryClient.invalidateQueries({ queryKey: ['indrive-wallet-center', 'trip-fees'] });
   };
 
   const shiftWeek = (dir: -1 | 1) => {
