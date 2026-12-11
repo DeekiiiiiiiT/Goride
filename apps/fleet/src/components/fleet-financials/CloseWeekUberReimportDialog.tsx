@@ -48,6 +48,125 @@ const MONEY = (n: number) =>
   '$' +
   Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+/** Reads the picked CSVs and keeps only Uber exports (reports + activity timelines). */
+export async function parseUberCsvFiles(acceptedFiles: File[]): Promise<FileData[]> {
+  const next: FileData[] = [];
+  for (const file of acceptedFiles) {
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+      toast.error(`${file.name}: CSV only`);
+      continue;
+    }
+    try {
+      const text = await file.text();
+      const firstLine = text.split(/\r?\n/).find((l) => l.trim()) || '';
+      const results = await new Promise<Papa.ParseResult<Record<string, unknown>> | null>((resolve) => {
+        Papa.parse<Record<string, unknown>>(text, {
+          header: true,
+          skipEmptyLines: true,
+          complete: (r) => resolve(r),
+          error: () => resolve(null),
+        });
+      });
+      if (!results) {
+        toast.error(`Failed to parse ${file.name}`);
+        continue;
+      }
+      const fields = results.meta.fields ?? [];
+      const type = detectFileType(fields, file.name, firstLine);
+      if (!isUberImportFileType(type) && type !== 'uber_activity_timeline') {
+        toast.message(`${file.name}: skipped (not an Uber export)`);
+        continue;
+      }
+      const fileData: FileData & { rawFile?: File; rawText?: string } = {
+        id: Math.random().toString(36).slice(2, 11),
+        name: file.name,
+        rows: results.data as FileData['rows'],
+        headers: fields,
+        type,
+        rawFile: file,
+      };
+      if (type === 'uber_activity_timeline') fileData.rawText = text;
+      fileData.validationErrors = validateFile(fileData);
+      fileData.reportDate = extractReportDate(fileData);
+      next.push(fileData);
+    } catch {
+      toast.error(`Failed to read ${file.name}`);
+    }
+  }
+  if (acceptedFiles.length > 0 && next.length === 0) {
+    toast.error('No Uber CSVs recognized — use payments_driver / payments_transaction / trip_activity.');
+  }
+  return next;
+}
+
+/**
+ * Saves one week's Uber files: cash refresh, then tolls (new toll system), then activity timelines.
+ * Throws when the cash refresh fails; timeline problems come back in timelineLines instead.
+ */
+export async function saveUberFilesForWeek(
+  files: FileData[],
+  weekKey: string,
+  opts: {
+    onUberFilesForToll?: (files: { paymentsTransaction?: File; tripActivity?: File }) => void | Promise<void>;
+    /** Called after the plain toll read (when onUberFilesForToll is not given). */
+    onTollsRead?: () => void;
+  } = {},
+): Promise<{ timelineLines: TimelineWeekImportLine[]; timelineFailed: boolean }> {
+  // Activity timelines go to their own import; the cash / toll steps only see the Uber reports.
+  const timelineFiles = files.filter((f) => f.type === 'uber_activity_timeline') as Array<
+    FileData & { rawText?: string }
+  >;
+  const uberFiles = files.filter((f) => f.type !== 'uber_activity_timeline');
+  const paymentFile = uberFiles.find((f) => f.type === 'uber_payment' && 'rawFile' in f);
+  const tripFile = uberFiles.find((f) => f.type === 'uber_trip' && 'rawFile' in f);
+  const tollFiles = {
+    paymentsTransaction:
+      paymentFile && 'rawFile' in paymentFile ? (paymentFile as { rawFile?: File }).rawFile : undefined,
+    tripActivity: tripFile && 'rawFile' in tripFile ? (tripFile as { rawFile?: File }).rawFile : undefined,
+  };
+  if (uberFiles.length > 0) {
+    try {
+      const result = await commitUberCashRefresh(uberFiles, weekKey, { closeWeekMode: true });
+      toast.success(
+        `Cash refresh saved · ${result.tripCount} trip(s) · statement ${MONEY(result.statementCashTotal)}`,
+      );
+    } catch (e) {
+      // P3-R4: the same files again (e.g. after "Fix driver" / "Which car?"). Cash is not posted twice, but the
+      // toll import still runs: it changes nothing on a repeat and reads the rows that were just fixed.
+      if ((e as { code?: string })?.code !== 'DUPLICATE_FILE_HASH') throw e;
+      toast.info('These Uber files were already imported, so cash was not posted again. Reading their tolls again.');
+    }
+    // Every Uber upload also goes to the new toll system (paybacks and take-backs). Week Reconciliation step 1
+    // passes its own handler (it shows the read on its card); every other place uses the plain toll upload.
+    if (opts.onUberFilesForToll) {
+      await opts.onUberFilesForToll(tollFiles);
+    } else {
+      await readUberTollsIntoNewSystem(tollFiles);
+      // The read tolls change the weeks list (Toll Health, take-backs) on every screen using this dialog.
+      opts.onTollsRead?.();
+    }
+  }
+  let timelineLines: TimelineWeekImportLine[] = [];
+  if (timelineFiles.length > 0) {
+    try {
+      const rosterRes = await api.getDriversRoster();
+      const roster = (rosterRes?.data || []) as Array<{ id: string; name: string; uberDriverId?: string }>;
+      const tz = await fetchFleetTimezone();
+      timelineLines = await importUberTimelinesForWeek(timelineFiles, roster, tz, (driverId, body) =>
+        api.importUberActivityTimeline(driverId, body),
+      );
+    } catch (e) {
+      timelineLines = timelineFiles.map((f) => ({
+        fileName: f.name,
+        ok: false,
+        message: `${f.name}: ${e instanceof Error ? e.message : 'Activity timeline import failed'}`,
+      }));
+    }
+    for (const line of timelineLines) if (line.ok) toast.success(line.message);
+  }
+  return { timelineLines, timelineFailed: timelineLines.some((l) => !l.ok) };
+}
+
 export function CloseWeekUberReimportDialog({
   open,
   onOpenChange,
@@ -102,67 +221,10 @@ export function CloseWeekUberReimportDialog({
     if (acceptedFiles.length === 0) return;
     setParsing(true);
     setPreview(null);
-    const next: FileData[] = [];
-    let done = 0;
-
-    const finishOne = () => {
-      done += 1;
-      if (done >= acceptedFiles.length) {
-        setFiles((prev) => [...prev, ...next]);
-        setParsing(false);
-        if (next.length === 0) {
-          toast.error(
-            'No Uber CSVs recognized — use payments_driver / payments_transaction / trip_activity.',
-          );
-        }
-      }
-    };
-
-    for (const file of acceptedFiles) {
-      if (!file.name.toLowerCase().endsWith('.csv')) {
-        toast.error(`${file.name}: CSV only`);
-        finishOne();
-        continue;
-      }
-      const readAndParse = async () => {
-        const text = await file.text();
-        const firstLine = text.split(/\r?\n/).find((l) => l.trim()) || '';
-        Papa.parse(text, {
-          header: true,
-          skipEmptyLines: true,
-          complete: (results) => {
-            const fields = results.meta.fields ?? [];
-            const type = detectFileType(fields, file.name, firstLine);
-            if (!isUberImportFileType(type) && type !== 'uber_activity_timeline') {
-              toast.message(`${file.name}: skipped (not an Uber export)`);
-              finishOne();
-              return;
-            }
-            const fileData: FileData & { rawFile?: File; rawText?: string } = {
-              id: Math.random().toString(36).slice(2, 11),
-              name: file.name,
-              rows: results.data as FileData['rows'],
-              headers: fields,
-              type,
-              rawFile: file,
-            };
-            if (type === 'uber_activity_timeline') fileData.rawText = text;
-            fileData.validationErrors = validateFile(fileData);
-            fileData.reportDate = extractReportDate(fileData);
-            next.push(fileData);
-            finishOne();
-          },
-          error: () => {
-            toast.error(`Failed to parse ${file.name}`);
-            finishOne();
-          },
-        });
-      };
-      void readAndParse().catch(() => {
-        toast.error(`Failed to read ${file.name}`);
-        finishOne();
-      });
-    }
+    void parseUberCsvFiles(acceptedFiles).then((next) => {
+      setFiles((prev) => [...prev, ...next]);
+      setParsing(false);
+    });
   }, []);
 
   const runPreview = async () => {
@@ -189,68 +251,18 @@ export function CloseWeekUberReimportDialog({
     }
     setBusy(true);
     setTimelineLines([]);
-    // Activity timelines go to their own import; the cash / toll steps only see the Uber reports.
-    const timelineFiles = files.filter((f) => f.type === 'uber_activity_timeline') as Array<
-      FileData & { rawText?: string }
-    >;
-    const uberFiles = files.filter((f) => f.type !== 'uber_activity_timeline');
-    const paymentFile = uberFiles.find((f) => f.type === 'uber_payment' && 'rawFile' in f);
-    const tripFile = uberFiles.find((f) => f.type === 'uber_trip' && 'rawFile' in f);
-    const tollFiles = {
-      paymentsTransaction:
-        paymentFile && 'rawFile' in paymentFile ? (paymentFile as { rawFile?: File }).rawFile : undefined,
-      tripActivity: tripFile && 'rawFile' in tripFile ? (tripFile as { rawFile?: File }).rawFile : undefined,
-    };
     try {
-      if (uberFiles.length > 0) {
-        if (!preview) {
-          const p = await previewUberCashRefresh(uberFiles, weekKey);
-          setPreview(p);
-        }
-        try {
-          const result = await commitUberCashRefresh(uberFiles, weekKey, { closeWeekMode: true });
-          toast.success(
-            `Cash refresh saved · ${result.tripCount} trip(s) · statement ${MONEY(result.statementCashTotal)}`,
-          );
-        } catch (e) {
-          // P3-R4: the same files again (e.g. after "Fix driver" / "Which car?"). Cash is not posted twice, but the
-          // toll import still runs: it changes nothing on a repeat and reads the rows that were just fixed.
-          if ((e as { code?: string })?.code !== 'DUPLICATE_FILE_HASH') throw e;
-          toast.info('These Uber files were already imported, so cash was not posted again. Reading their tolls again.');
-        }
-        // Every Uber upload also goes to the new toll system (paybacks and take-backs). Week Reconciliation step 1
-        // passes its own handler (it shows the read on its card); every other place uses the plain toll upload.
-        if (onUberFilesForToll) {
-          await onUberFilesForToll(tollFiles);
-        } else {
-          await readUberTollsIntoNewSystem(tollFiles);
-          // The read tolls change the weeks list (Toll Health, take-backs) on every screen using this dialog.
-          void queryClient.invalidateQueries({ queryKey: TOLL_V2_WEEKS_KEY });
-        }
+      const uberFiles = files.filter((f) => f.type !== 'uber_activity_timeline');
+      if (uberFiles.length > 0 && !preview) {
+        setPreview(await previewUberCashRefresh(uberFiles, weekKey));
       }
-      // A timeline problem never undoes or blocks the Uber reports above. When one fails, the dialog stays
+      const { timelineLines: lines, timelineFailed } = await saveUberFilesForWeek(files, weekKey, {
+        onUberFilesForToll,
+        onTollsRead: () => void queryClient.invalidateQueries({ queryKey: TOLL_V2_WEEKS_KEY }),
+      });
+      setTimelineLines(lines);
+      // A timeline problem never undoes or blocks the Uber reports. When one fails, the panel stays
       // open so its message (add the ID columns / save the Uber ID on the Profile) can be read.
-      let timelineFailed = false;
-      if (timelineFiles.length > 0) {
-        let lines: TimelineWeekImportLine[];
-        try {
-          const rosterRes = await api.getDriversRoster();
-          const roster = (rosterRes?.data || []) as Array<{ id: string; name: string; uberDriverId?: string }>;
-          const tz = await fetchFleetTimezone();
-          lines = await importUberTimelinesForWeek(timelineFiles, roster, tz, (driverId, body) =>
-            api.importUberActivityTimeline(driverId, body),
-          );
-        } catch (e) {
-          lines = timelineFiles.map((f) => ({
-            fileName: f.name,
-            ok: false,
-            message: `${f.name}: ${e instanceof Error ? e.message : 'Activity timeline import failed'}`,
-          }));
-        }
-        setTimelineLines(lines);
-        timelineFailed = lines.some((l) => !l.ok);
-        for (const line of lines) if (line.ok) toast.success(line.message);
-      }
       if (!timelineFailed) onOpenChange(false);
       await onImported();
     } catch (e) {

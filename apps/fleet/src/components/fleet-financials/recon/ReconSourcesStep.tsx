@@ -28,7 +28,7 @@ import {
 import { Textarea } from '../../ui/textarea';
 import { Label } from '../../ui/label';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip';
-import { CloseWeekUberReimportDialog } from '../CloseWeekUberReimportDialog';
+import { parseUberCsvFiles, saveUberFilesForWeek } from '../CloseWeekUberReimportDialog';
 import { FuelCardSelfUploader } from './FuelCardSelfUploader';
 import { IndriveUploadDialog } from './IndriveUploadDialog';
 import { cn } from '../../ui/utils';
@@ -594,9 +594,11 @@ export function ReconSourcesStep({
   const importReports = importReportsQuery.data ?? [];
   const [fuelModalOpen, setFuelModalOpen] = useState(false);
   const [fuelSourceId, setFuelSourceId] = useState<'fuel_card_self' | 'fuel_card_roam'>('fuel_card_self');
-  const [uberOpen, setUberOpen] = useState(false);
-  /** Which card the Uber upload opens under (the Uber reports card or the activity timeline card). */
-  const [uberPanelSource, setUberPanelSource] = useState<'uber_bundle' | 'uber_activity_timeline'>('uber_bundle');
+  /** Upload on an Uber card opens the device's file window straight away; the picked files save at once. */
+  const uberFileInputRef = useRef<HTMLInputElement>(null);
+  /** Which Uber card the picked files came from (its card shows "Reading files…"). */
+  const [uberBusySource, setUberBusySource] = useState<'uber_bundle' | 'uber_activity_timeline' | null>(null);
+  const pendingUberSourceRef = useRef<'uber_bundle' | 'uber_activity_timeline'>('uber_bundle');
   const [indriveOpen, setIndriveOpen] = useState(false);
   const [attestBusyIds, setAttestBusyIds] = useState<ReadonlySet<string>>(() => new Set());
   const [waiveSourceId, setWaiveSourceId] = useState<string | null>(null);
@@ -712,6 +714,12 @@ export function ReconSourcesStep({
     [importReportsQuery, onRefresh, setReadProblems, weekKey],
   );
 
+  const triggerUberFilePicker = (sourceId: 'uber_bundle' | 'uber_activity_timeline') => {
+    if (uberBusySource) return;
+    pendingUberSourceRef.current = sourceId;
+    uberFileInputRef.current?.click();
+  };
+
   const triggerTollFilePicker = (sourceId: TollV2ReconSourceId) => {
     pendingTollSourceRef.current = sourceId;
     tollFileInputRef.current?.click();
@@ -786,8 +794,7 @@ export function ReconSourcesStep({
       return;
     }
     if (sourceId === 'uber_bundle' || sourceId === 'uber_activity_timeline') {
-      setUberPanelSource(sourceId);
-      setUberOpen(true);
+      triggerUberFilePicker(sourceId);
       return;
     }
     if (sourceId === 'indrive_trips') {
@@ -842,18 +849,25 @@ export function ReconSourcesStep({
     }
   };
 
-  const uberPanel = uberOpen ? (
-    <CloseWeekUberReimportDialog
-      open={uberOpen}
-      onOpenChange={setUberOpen}
-      weekLabel={weekKey}
-      weekKey={weekKey}
-      onImported={async () => {
-        await onRefresh();
-      }}
-      onUberFilesForToll={(files) => runUberTollFollowUp(files)}
-    />
-  ) : null;
+  const onUberFilesPicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const picked = e.target.files ? Array.from(e.target.files) : [];
+    e.target.value = '';
+    if (picked.length === 0 || uberBusySource) return;
+    setUberBusySource(pendingUberSourceRef.current);
+    try {
+      const files = await parseUberCsvFiles(picked);
+      if (files.length === 0) return;
+      const { timelineLines } = await saveUberFilesForWeek(files, weekKey, {
+        onUberFilesForToll: (tollFiles) => runUberTollFollowUp(tollFiles),
+      });
+      for (const line of timelineLines) if (!line.ok) toast.error(line.message, { duration: 15000 });
+      await onRefresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Uber upload failed');
+    } finally {
+      setUberBusySource(null);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -914,8 +928,7 @@ export function ReconSourcesStep({
               readProblems={readProblems[source.id] ?? []}
               onReplace={() => {
                 if (source.id === 'uber_bundle') {
-                  setUberPanelSource('uber_bundle');
-                  setUberOpen(true);
+                  triggerUberFilePicker('uber_bundle');
                   return;
                 }
                 triggerTollFilePicker(source.id === 'toll_topup' ? 'toll_topup' : 'toll_usage');
@@ -930,14 +943,21 @@ export function ReconSourcesStep({
               }
               onUploadAgain={() => {
                 if (source.id === 'uber_bundle') {
-                  setUberPanelSource('uber_bundle');
-                  setUberOpen(true);
+                  triggerUberFilePicker('uber_bundle');
                   return;
                 }
                 triggerTollFilePicker(source.id === 'toll_topup' ? 'toll_topup' : 'toll_usage');
               }}
             />
-            {source.id === uberPanelSource ? uberPanel : null}
+            {source.id === uberBusySource ? (
+              <p
+                className="mt-3 flex items-center gap-2 text-[13px] font-medium text-[#b45309]"
+                data-testid="recon-uber-upload-busy"
+              >
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                Reading Uber files…
+              </p>
+            ) : null}
           </ReconSourceCard>
         )}
       />
@@ -949,8 +969,16 @@ export function ReconSourcesStep({
         className="hidden"
         onChange={(e) => void onTollFilePicked(e)}
       />
+      <input
+        ref={uberFileInputRef}
+        type="file"
+        accept=".csv,text/csv"
+        multiple
+        className="hidden"
+        data-testid="recon-uber-file-input"
+        onChange={(e) => void onUberFilesPicked(e)}
+      />
 
-      {/* The Uber panel opens inside the Uber card, next to its Upload button. */}
       {(
         <>
           <TollV2WhatWasReadDialog
