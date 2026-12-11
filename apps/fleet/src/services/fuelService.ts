@@ -54,6 +54,9 @@ export interface FuelWeekTotals {
   ownMoney: number;
 }
 
+/** The heal run in progress, shared by every caller (see ensurePostedEntries). */
+let ensurePostedInFlight: Promise<{ healed: number; blocked: number }> | null = null;
+
 export const fuelService = {
   // --- Fuel Cards ---
   /** Fuel log photos-first S2: drivers whose phones still hold fills, oldest first. */
@@ -401,19 +404,32 @@ export const fuelService = {
     return { minDate };
   },
 
-  /** Heal Approved fuel expenses missing fuel_entry (Posted guarantee). */
-  async ensurePostedEntries(limit = 40): Promise<{ healed: number; blocked: number }> {
-    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/fuel/ensure-posted-entries`, {
-      method: 'POST',
-      headers: await requireAuthHeaders(),
-      body: JSON.stringify({ limit }),
-    });
-    if (!response.ok) {
-      console.warn('[FuelService] ensurePostedEntries failed', response.status);
-      return { healed: 0, blocked: 0 };
-    }
-    const result = await response.json().catch(() => ({}));
-    return { healed: Number(result.healed) || 0, blocked: Number(result.blocked) || 0 };
+  /**
+   * Heal Approved fuel expenses missing fuel_entry (Posted guarantee).
+   * One run at a time: the page, the awaiting-statement panel and actions all call this, and two
+   * runs at once each created the same missing log line (25 Nov: every 5179KZ row made twice).
+   * Single try (no automatic re-send) for the same reason; the next refresh runs it again.
+   */
+  ensurePostedEntries(limit = 40): Promise<{ healed: number; blocked: number }> {
+    if (ensurePostedInFlight) return ensurePostedInFlight;
+    ensurePostedInFlight = (async () => {
+      try {
+        const response = await fetch(`${API_ENDPOINTS.fuel}/fuel/ensure-posted-entries`, {
+          method: 'POST',
+          headers: await requireAuthHeaders(),
+          body: JSON.stringify({ limit }),
+        });
+        if (!response.ok) {
+          console.warn('[FuelService] ensurePostedEntries failed', response.status);
+          return { healed: 0, blocked: 0 };
+        }
+        const result = await response.json().catch(() => ({}));
+        return { healed: Number(result.healed) || 0, blocked: Number(result.blocked) || 0 };
+      } finally {
+        ensurePostedInFlight = null;
+      }
+    })();
+    return ensurePostedInFlight;
   },
 
   async saveFuelEntry(entry: FuelEntry): Promise<FuelEntry> {

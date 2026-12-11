@@ -1,5 +1,5 @@
 import { Buffer } from "node:buffer";
-import OpenAI from "npm:openai";
+import OpenAI from "npm:openai@7.5.0"; // pinned: deno.lock version (unpinned deploys broke when npm served 7.73.0 without a tarball, 11 Dec)
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { trackedProviderCall, ProviderBlockedError } from "./api_usage_logger.ts";
 import {
