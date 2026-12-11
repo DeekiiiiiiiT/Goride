@@ -206,7 +206,8 @@ Built on branch `bank-and-cards` (not committed yet).
 - Server: `supabase/functions/_fleet-server/bank_cards_routes.ts` on fleet-ops (15 routes). "Record expense" goes through the Expense Hub create route.
 - Screens: `apps/fleet/src/components/business-finance/bank-cards/` (4 tabs, panel, dialogs, upload steps). The old Bank Deposits page files were removed; every action they had is kept (Confirm, Enter amount, Edit, Undo, Show older weeks, Save IDs).
 - Overview: new row "N card and bank payments are not recorded yet"; buttons now say "Open Bank & Cards".
-- Additions beyond Stitch: "It's business income" button (money in), status "Income", and "Where did it go?" on transfers.
+- Additions beyond Stitch: "It's other business income" button (money in), status "Income", and "Where did it go?" on transfers.
+- Money in from drivers (10 Dec): "A driver paid me" links the line to the driver's logged payment (settlement collect, link_type driver_payment) or logs it once as a Bank Transfer then links it — never income, never counted twice. "Cash I lodged" = status transfer, link_type cash_lodged (own money moving; left out of totals).
 - Code review (high): 10 findings, all fixed (https-only file links, stuck "pending" lines, deposits step, empty uploads, link wording, and 5 small ones).
 - Deferred: BC-09 (expected deposit weeks summed in the database instead of the browser). The Deposits tab still uses the old browser sums so Settlements and the Overview keep agreeing.
 - Linking a bill does not pay it: an unpaid bill must still be paid in Expense Hub.

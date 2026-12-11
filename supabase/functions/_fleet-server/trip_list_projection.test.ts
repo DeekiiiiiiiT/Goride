@@ -32,3 +32,26 @@ Deno.test("F-20 keeps normalized Open/Enroute/Unavail distance for Overview km",
   assertEquals((projected as { gpsTrace?: unknown }).gpsTrace, undefined);
   assertEquals((projected as { route?: unknown }).route, undefined);
 });
+
+Deno.test("Trips tab keeps cash, InDrive net and the statement check", () => {
+  const projected = projectTripListValue({
+    id: "t2",
+    platform: "InDrive",
+    amount: 1200,
+    cashCollected: 1200,
+    netPayout: 0,
+    indriveNetIncome: 1080,
+    indriveServiceFee: 120,
+    batchId: "manual_entry",
+    cancelledBy: "rider",
+    paymentLineRollupMatch: false,
+    route: [{ lat: 1, lon: 2 }],
+  });
+  assertEquals(projected.cashCollected, 1200);
+  assertEquals(projected.indriveNetIncome, 1080);
+  assertEquals(projected.indriveServiceFee, 120);
+  assertEquals(projected.batchId, "manual_entry");
+  assertEquals(projected.cancelledBy, "rider");
+  assertEquals(projected.paymentLineRollupMatch, false);
+  assertEquals((projected as { route?: unknown }).route, undefined);
+});

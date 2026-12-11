@@ -168,6 +168,18 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 const post = <T>(path: string, body: unknown) => call<T>(path, { method: 'POST', body: JSON.stringify(body) });
 
+/** A driver payment logged in Roam (the driver's cash wallet), that a bank deposit can link to. */
+export type DriverPaymentMatch = {
+  id: string;
+  driverId: string;
+  driverName: string;
+  weekAnchor: string;
+  amount: number;
+  method: string;
+  reference: string;
+  loggedOn: string;
+};
+
 export const bankCardsService = {
   accounts: () => call<{ items: MoneyAccount[] }>('/accounts'),
   addAccount: (body: Partial<MoneyAccount>) => post<{ success: true; id: string }>('/accounts', body),
@@ -212,6 +224,10 @@ export const bankCardsService = {
   gasTopup: (id: string) =>
     post<{ success: true; created: boolean; topupId: string }>(`/lines/${encodeURIComponent(id)}/gas-topup`, {}),
   income: (id: string) => post<{ success: true }>(`/lines/${encodeURIComponent(id)}/income`, {}),
+  driverPayments: (id: string) => call<{ data: DriverPaymentMatch[] }>(`/lines/${encodeURIComponent(id)}/driver-payments`),
+  driverPayment: (id: string, movementId: string) =>
+    post<{ success: true; label: string }>(`/lines/${encodeURIComponent(id)}/driver-payment`, { movementId }),
+  cashLodged: (id: string) => post<{ success: true }>(`/lines/${encodeURIComponent(id)}/cash-lodged`, {}),
   restore: (id: string) => post<{ success: true }>(`/lines/${encodeURIComponent(id)}/restore`, {}),
   acceptSuggested: (ids: string[]) =>
     post<{ success: boolean; done: string[]; failed: Array<{ id: string; error: string }> }>('/lines/accept-suggested', { ids }),

@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Business Finance › Ledgers</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed-variant": "#005137",
+            "on-secondary": "#ffffff",
+            "outline-variant": "#c7c4d8",
+            "on-error-container": "#93000a",
+            "secondary-container": "#82f5c1",
+            "on-primary": "#ffffff",
+            "inverse-primary": "#c3c0ff",
+            "tertiary-container": "#0555dd",
+            "on-secondary-container": "#00714e",
+            "on-primary-fixed-variant": "#3323cc",
+            "primary": "#3525cd",
+            "surface-container-highest": "#dae2fd",
+            "on-tertiary": "#ffffff",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-primary-fixed": "#0f0069",
+            "surface-dim": "#d2d9f4",
+            "secondary-fixed": "#85f8c4",
+            "on-surface-variant": "#464555",
+            "background": "#faf8ff",
+            "primary-fixed": "#e2dfff",
+            "surface-tint": "#4d44e3",
+            "secondary": "#006c4a",
+            "surface-container-high": "#e2e7ff",
+            "on-tertiary-fixed-variant": "#003ea8",
+            "inverse-surface": "#283044",
+            "on-background": "#131b2e",
+            "inverse-on-surface": "#eef0ff",
+            "surface-container": "#eaedff",
+            "secondary-fixed-dim": "#68dba9",
+            "on-tertiary-fixed": "#00174b",
+            "tertiary-fixed": "#dbe1ff",
+            "on-secondary-fixed": "#002114",
+            "surface": "#faf8ff",
+            "tertiary": "#003fac",
+            "tertiary-fixed-dim": "#b4c5ff",
+            "on-error": "#ffffff",
+            "primary-container": "#4f46e5",
+            "surface-variant": "#dae2fd",
+            "on-tertiary-container": "#d1daff",
+            "on-surface": "#131b2e",
+            "surface-bright": "#faf8ff",
+            "surface-container-low": "#f2f3ff",
+            "surface-container-lowest": "#ffffff",
+            "error-container": "#ffdad6",
+            "error": "#ba1a1a",
+            "on-primary-container": "#dad7ff",
+            "outline": "#777587"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "margin": "2rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "body-lg": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-sm": ["Inter"],
+            "stat-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg-mobile": ["Inter"],
+            "headline-md": ["Inter"]
+          },
+          "fontSize": {
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "fontWeight": "600" }],
+            "stat-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-md": ["15px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen antialiased">
+<!-- TopNavBar -->
+<header class="w-full bg-surface-container-lowest dark:bg-inverse-surface shadow-sm dark:shadow-none">
+<div class="flex justify-between items-center w-full px-8 max-w-[1440px] mx-auto h-16">
+<!-- Brand Logo -->
+<div class="flex items-center gap-3 shrink-0">
+<div class="w-8 h-8 rounded-lg bg-on-surface text-surface-container-lowest flex items-center justify-center font-headline-sm text-headline-sm font-bold">
+          R
+        </div>
+<span class="text-headline-sm font-headline-sm font-semibold text-on-surface dark:text-inverse-on-surface tracking-tight">Roam Fleet</span>
+</div>
+<!-- Navigation Links -->
+<nav class="hidden md:flex items-center gap-6 h-full">
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 py-1" href="#">Dashboard</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 py-1" href="#">Fleet Operations</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 py-1" href="#">Driver Operations</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 py-1" href="#">Money</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 py-1" href="#">Analytics</a>
+<a class="text-label-md font-label-md border-b-2 border-primary dark:border-inverse-primary text-primary dark:text-inverse-primary font-semibold pb-1 flex items-center gap-1" href="#">
+<span>Business Finance</span>
+<span class="material-symbols-outlined text-[18px]" data-icon="expand_more">expand_more</span>
+</a>
+</nav>
+<!-- Trailing Icon Actions & Profile -->
+<div class="flex items-center gap-3 shrink-0">
+<button aria-label="Tasks" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="assignment">assignment</span>
+</button>
+<button aria-label="Notifications" class="relative w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="notifications">notifications</span>
+<span class="absolute top-1 right-1 w-4 h-4 rounded-full bg-error text-on-error text-[10px] font-semibold flex items-center justify-center">6</span>
+</button>
+<img alt="Fleet owner profile avatar" class="w-9 h-9 rounded-full object-cover border border-outline-variant" data-alt="Clean corporate portrait of a Caribbean fleet owner in smart casual attire, soft neutral studio background, natural lighting, modern fintech aesthetic with crisp focus and calm confident expression." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAMhu0dZOb_kwQIL_gNlpf_wJ5omv9sAmzvxIuwKLJDogaQ8U3iQbMMdnBL_4aI4sxr8Jg5btlYG8WWEV0bemzKiNRg0787XFoU78A3GwuqAfHqCdjT3PZ7LTi_0AyoExxYLpvYil1lz24TqpuhXV1GLaRKWX21JSVyiLATtqlbEEQ5isXhKw2EvX2uSUyAwQL8eTtDORfDaGrYT6iPuwQuQRDnr96CUf0Ct7e9zMnV"/>
+</div>
+</div>
+</header>
+<!-- Dark Navy Utility Bar -->
+<div class="w-full bg-inverse-surface text-inverse-on-surface">
+<div class="max-w-[1440px] mx-auto px-8 h-12 flex items-center justify-between gap-4">
+<div class="relative w-80">
+<span class="material-symbols-outlined text-[18px] text-inverse-on-surface/60 absolute left-3 top-1/2 -translate-y-1/2" data-icon="search">search</span>
+<input class="w-full h-8 pl-9 pr-3 rounded-lg bg-surface-container-lowest/10 border border-inverse-on-surface/15 text-body-sm font-body-sm text-inverse-on-surface placeholder:text-inverse-on-surface/60 focus:outline-none focus:ring-1 focus:ring-inverse-primary" placeholder="Switch vehicle or search hub…" type="text"/>
+</div>
+<div class="flex items-center gap-4 text-body-sm font-body-sm text-inverse-on-surface/80 tabular-nums">
+<span>11:02:22 AM EST · America/Jamaica · JM (JMD)</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-lowest/10 border border-inverse-on-surface/15 text-label-sm font-label-sm text-inverse-on-surface">
+<span class="w-2 h-2 rounded-full bg-secondary-fixed-dim"></span>
+          DE · Deeki T
+        </span>
+</div>
+</div>
+</div>
+<!-- Main Content Canvas -->
+<main class="max-w-[1240px] mx-auto px-8 py-8 space-y-6">
+<!-- Ledgers Page Header -->
+<section class="space-y-4">
+<div class="text-body-sm font-body-sm text-on-surface-variant flex items-center gap-1.5">
+<span>Business Finance</span>
+<span>›</span>
+<span class="text-on-surface font-medium">Ledgers</span>
+</div>
+<div class="flex flex-wrap items-center justify-between gap-4">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-xl bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]" data-icon="menu_book">menu_book</span>
+</div>
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Ledgers</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant">Every trip and fuel record, with the money in full.</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant/70 shadow-sm hover:bg-surface-container-low transition-all" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary" data-icon="calendar_today">calendar_today</span>
+<div class="text-left">
+<div class="font-label-md text-label-md text-on-surface leading-tight">Mon 7 Dec – Sun 13 Dec 2026</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant leading-tight">Pay week</div>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant" data-icon="expand_more">expand_more</span>
+</button>
+<button aria-label="Previous week" class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant/70 flex items-center justify-center text-on-surface hover:bg-surface-container-low transition-all font-label-md text-label-md" type="button">‹</button>
+<button aria-label="Next week" class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant/70 flex items-center justify-center text-on-surface hover:bg-surface-container-low transition-all font-label-md text-label-md" type="button">›</button>
+</div>
+</div>
+<!-- Pill Tab Bar -->
+<div class="inline-flex items-center p-1 rounded-full bg-surface-container-low border border-outline-variant/40">
+<button class="px-5 py-2 rounded-full bg-surface-container-lowest text-on-surface font-label-md text-label-md shadow-sm" type="button">Trips</button>
+<button class="px-5 py-2 rounded-full text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all" type="button">Fuel</button>
+<button class="px-5 py-2 rounded-full text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all" type="button">Statement summary</button>
+</div>
+</section>
+<!-- Main White Card -->
+<section class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.06)] p-6 space-y-6">
+<!-- Card Header -->
+<div class="flex flex-wrap items-center justify-between gap-4">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Trips</h2>
+<p class="font-body-lg text-body-lg text-on-surface-variant">Uploaded Uber trips and the InDrive and Roam trips you type in.</p>
+</div>
+<div class="flex items-center gap-2.5">
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant/80 text-on-surface font-label-md text-label-md hover:bg-surface-container-low inline-flex items-center gap-2 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant" data-icon="refresh">refresh</span>
+<span>Refresh</span>
+</button>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant/80 text-on-surface font-label-md text-label-md hover:bg-surface-container-low inline-flex items-center gap-2 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant" data-icon="view_column">view_column</span>
+<span>Columns</span>
+</button>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant/80 text-on-surface font-label-md text-label-md hover:bg-surface-container-low inline-flex items-center gap-2 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant" data-icon="download">download</span>
+<span>Export</span>
+</button>
+<button class="h-10 px-4 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary inline-flex items-center gap-1.5 shadow-sm transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+<span>Log trips</span>
+</button>
+</div>
+</div>
+<!-- Filter Row -->
+<div class="flex flex-wrap items-center justify-between gap-3">
+<div class="flex flex-wrap items-center gap-2.5 flex-1">
+<div class="relative min-w-[240px] flex-1 max-w-xs">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" data-icon="search">search</span>
+<input class="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-container-lowest border border-outline-variant/80 text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed" placeholder="Search by driver or trip" type="text"/>
+</div>
+<select class="h-10 px-3 rounded-xl bg-surface-container-lowest border border-outline-variant/80 text-body-md font-body-md text-on-surface focus:outline-none focus:border-primary-container">
+<option>All platforms</option>
+</select>
+<select class="h-10 px-3 rounded-xl bg-surface-container-lowest border border-outline-variant/80 text-body-md font-body-md text-on-surface focus:outline-none focus:border-primary-container">
+<option>All statuses</option>
+</select>
+<select class="h-10 px-3 rounded-xl bg-surface-container-lowest border border-outline-variant/80 text-body-md font-body-md text-on-surface focus:outline-none focus:border-primary-container">
+<option>All drivers</option>
+</select>
+<select class="h-10 px-3 rounded-xl bg-surface-container-lowest border border-outline-variant/80 text-body-md font-body-md text-on-surface focus:outline-none focus:border-primary-container">
+<option>Uploaded and typed in</option>
+</select>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">10 trips</span>
+</div>
+<!-- 5 Stat Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+<!-- 1. Trips -->
+<div class="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-4 space-y-2">
+<div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm">
+<span class="w-7 h-7 rounded-lg bg-primary-fixed text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]" data-icon="receipt_long">receipt_long</span>
+</span>
+<span>Trips</span>
+</div>
+<div class="font-stat-lg text-stat-lg text-on-surface tabular-nums">10</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">9 completed · 1 cancelled</div>
+</div>
+<!-- 2. Money in -->
+<div class="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-4 space-y-2">
+<div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm">
+<span class="w-7 h-7 rounded-lg bg-secondary-fixed text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]" data-icon="south_west">south_west</span>
+</span>
+<span>Money in</span>
+</div>
+<div class="font-stat-lg text-stat-lg text-on-surface tabular-nums">J$9,950</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Fares this week</div>
+</div>
+<!-- 3. Average trip -->
+<div class="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-4 space-y-2">
+<div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm">
+<span class="w-7 h-7 rounded-lg bg-primary-fixed text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]" data-icon="bar_chart">bar_chart</span>
+</span>
+<span>Average trip</span>
+</div>
+<div class="font-stat-lg text-stat-lg text-on-surface tabular-nums">J$1,106</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Completed trips</div>
+</div>
+<!-- 4. Average distance -->
+<div class="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-4 space-y-2">
+<div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm">
+<span class="w-7 h-7 rounded-lg bg-tertiary-fixed text-tertiary flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]" data-icon="route">route</span>
+</span>
+<span>Average distance</span>
+</div>
+<div class="font-stat-lg text-stat-lg text-on-surface tabular-nums">7.4 km</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Trips with distance</div>
+</div>
+<!-- 5. Cash collected -->
+<div class="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-4 space-y-2">
+<div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm">
+<span class="w-7 h-7 rounded-lg bg-tertiary-fixed text-tertiary flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]" data-icon="account_balance_wallet">account_balance_wallet</span>
+</span>
+<span>Cash collected</span>
+</div>
+<div class="font-stat-lg text-stat-lg text-tertiary tabular-nums">J$9,950</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Held by drivers until settled</div>
+</div>
+</div>
+<!-- Trips Table -->
+<div class="overflow-x-auto -mx-6 px-6">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant/50 text-label-sm font-label-sm text-on-surface-variant">
+<th class="py-3 pr-3 font-medium whitespace-nowrap">When</th>
+<th class="py-3 px-3 font-medium whitespace-nowrap">Driver</th>
+<th class="py-3 px-3 font-medium whitespace-nowrap">Car</th>
+<th class="py-3 px-3 font-medium whitespace-nowrap">Platform</th>
+<th class="py-3 px-3 font-medium whitespace-nowrap">Status</th>
+<th class="py-3 px-3 font-medium text-right whitespace-nowrap">Km</th>
+<th class="py-3 px-3 font-medium text-right whitespace-nowrap">Time</th>
+<th class="py-3 px-3 font-medium text-right whitespace-nowrap">Fare</th>
+<th class="py-3 px-3 font-medium text-right whitespace-nowrap">Net</th>
+<th class="py-3 px-3 font-medium whitespace-nowrap">Payment</th>
+<th class="py-3 px-3 font-medium text-right whitespace-nowrap">Cash collected</th>
+<th class="py-3 px-3 font-medium text-center whitespace-nowrap">Statement check</th>
+<th class="py-3 pl-3 font-medium text-right whitespace-nowrap">⋯</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/40 text-body-lg font-body-lg text-on-surface">
+<!-- Row 1 (Just added) -->
+<tr class="bg-primary-fixed/40">
+<td class="py-3.5 pr-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant">Wed 9 Dec · 6:45 PM</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<div class="flex items-center gap-1.5">
+<span class="font-medium text-on-surface">Marlon Reid</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-lowest border border-outline-variant/60 text-label-sm font-label-sm text-on-surface-variant">Typed in</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-primary text-label-sm font-label-sm">Just added</span>
+</div>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant tabular-nums">9182HW</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/60 text-on-secondary-fixed-variant text-label-sm font-label-sm">InDrive</span>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/60 text-secondary text-label-sm font-label-sm">Completed</span>
+</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">7.4 km</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap text-on-surface-variant">—</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums font-medium">J$1,050</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">J$945</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm">Cash</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums text-tertiary font-medium">J$1,050</td>
+<td class="py-3.5 px-3 text-center whitespace-nowrap text-on-surface-variant">—</td>
+<td class="py-3.5 pl-3 text-right whitespace-nowrap text-on-surface-variant">⋯</td>
+</tr>
+<!-- Row 2 (Just added) -->
+<tr class="bg-primary-fixed/40">
+<td class="py-3.5 pr-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant">Wed 9 Dec · 4:10 PM</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<div class="flex items-center gap-1.5">
+<span class="font-medium text-on-surface">Marlon Reid</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-lowest border border-outline-variant/60 text-label-sm font-label-sm text-on-surface-variant">Typed in</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-primary text-label-sm font-label-sm">Just added</span>
+</div>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant tabular-nums">9182HW</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/60 text-on-secondary-fixed-variant text-label-sm font-label-sm">InDrive</span>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container text-label-sm font-label-sm">Cancelled by rider</span>
+</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">0 km</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap text-on-surface-variant">—</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums font-medium">J$0</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">J$0</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm">Cash</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums text-tertiary font-medium">J$0</td>
+<td class="py-3.5 px-3 text-center whitespace-nowrap text-on-surface-variant">—</td>
+<td class="py-3.5 pl-3 text-right whitespace-nowrap text-on-surface-variant">⋯</td>
+</tr>
+<!-- Row 3 (Just added) -->
+<tr class="bg-primary-fixed/40">
+<td class="py-3.5 pr-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant">Wed 9 Dec · 1:30 PM</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<div class="flex items-center gap-1.5">
+<span class="font-medium text-on-surface">Marlon Reid</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-lowest border border-outline-variant/60 text-label-sm font-label-sm text-on-surface-variant">Typed in</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-primary text-label-sm font-label-sm">Just added</span>
+</div>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant tabular-nums">9182HW</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/60 text-on-secondary-fixed-variant text-label-sm font-label-sm">InDrive</span>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/60 text-secondary text-label-sm font-label-sm">Completed</span>
+</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">11.0 km</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap text-on-surface-variant">—</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums font-medium">J$1,500</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">J$1,350</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm">Cash</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums text-tertiary font-medium">J$1,500</td>
+<td class="py-3.5 px-3 text-center whitespace-nowrap text-on-surface-variant">—</td>
+<td class="py-3.5 pl-3 text-right whitespace-nowrap text-on-surface-variant">⋯</td>
+</tr>
+<!-- Row 4 (Just added) -->
+<tr class="bg-primary-fixed/40">
+<td class="py-3.5 pr-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant">Wed 9 Dec · 11:05 AM</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<div class="flex items-center gap-1.5">
+<span class="font-medium text-on-surface">Marlon Reid</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-lowest border border-outline-variant/60 text-label-sm font-label-sm text-on-surface-variant">Typed in</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-primary text-label-sm font-label-sm">Just added</span>
+</div>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant tabular-nums">9182HW</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/60 text-on-secondary-fixed-variant text-label-sm font-label-sm">InDrive + Courier</span>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/60 text-secondary text-label-sm font-label-sm">Completed</span>
+</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">3.9 km</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap text-on-surface-variant">—</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums font-medium">J$600</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">J$540</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm">Cash</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums text-tertiary font-medium">J$600</td>
+<td class="py-3.5 px-3 text-center whitespace-nowrap text-on-surface-variant">—</td>
+<td class="py-3.5 pl-3 text-right whitespace-nowrap text-on-surface-variant">⋯</td>
+</tr>
+<!-- Row 5 (Just added) -->
+<tr class="bg-primary-fixed/40">
+<td class="py-3.5 pr-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant">Wed 9 Dec · 8:40 AM</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<div class="flex items-center gap-1.5">
+<span class="font-medium text-on-surface">Marlon Reid</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-lowest border border-outline-variant/60 text-label-sm font-label-sm text-on-surface-variant">Typed in</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-primary text-label-sm font-label-sm">Just added</span>
+</div>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant tabular-nums">9182HW</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/60 text-on-secondary-fixed-variant text-label-sm font-label-sm">InDrive</span>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/60 text-secondary text-label-sm font-label-sm">Completed</span>
+</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">5.2 km</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums text-on-surface-variant">22 min</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums font-medium">J$850</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">J$765</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm">Cash</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums text-tertiary font-medium">J$850</td>
+<td class="py-3.5 px-3 text-center whitespace-nowrap text-on-surface-variant">—</td>
+<td class="py-3.5 pl-3 text-right whitespace-nowrap text-on-surface-variant">⋯</td>
+</tr>
+<!-- Row 6 (Just added) -->
+<tr class="bg-primary-fixed/40">
+<td class="py-3.5 pr-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant">Wed 9 Dec · 7:15 AM</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<div class="flex items-center gap-1.5">
+<span class="font-medium text-on-surface">Marlon Reid</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-lowest border border-outline-variant/60 text-label-sm font-label-sm text-on-surface-variant">Typed in</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-primary text-label-sm font-label-sm">Just added</span>
+</div>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant tabular-nums">9182HW</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/60 text-on-secondary-fixed-variant text-label-sm font-label-sm">InDrive</span>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/60 text-secondary text-label-sm font-label-sm">Completed</span>
+</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">8.5 km</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap text-on-surface-variant">—</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums font-medium">J$1,200</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">J$1,080</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm">Cash</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums text-tertiary font-medium">J$1,200</td>
+<td class="py-3.5 px-3 text-center whitespace-nowrap text-on-surface-variant">—</td>
+<td class="py-3.5 pl-3 text-right whitespace-nowrap text-on-surface-variant">⋯</td>
+</tr>
+<!-- Row 7 -->
+<tr>
+<td class="py-3.5 pr-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant">Tue 8 Dec · 2:15 PM</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<div class="flex items-center gap-1.5">
+<span class="font-medium text-on-surface">Shanice Brown</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/60 text-label-sm font-label-sm text-on-surface-variant">Typed in</span>
+</div>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant tabular-nums">PK1234</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/60 text-on-secondary-fixed-variant text-label-sm font-label-sm">InDrive</span>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/60 text-secondary text-label-sm font-label-sm">Completed</span>
+</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">9.1 km</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap text-on-surface-variant">—</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums font-medium">J$1,450</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">J$1,305</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm">Cash</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums text-tertiary font-medium">J$1,450</td>
+<td class="py-3.5 px-3 text-center whitespace-nowrap text-on-surface-variant">—</td>
+<td class="py-3.5 pl-3 text-right whitespace-nowrap text-on-surface-variant">⋯</td>
+</tr>
+<!-- Row 8 -->
+<tr>
+<td class="py-3.5 pr-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant">Tue 8 Dec · 10:30 AM</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<div class="flex items-center gap-1.5">
+<span class="font-medium text-on-surface">Andre Clarke</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/60 text-label-sm font-label-sm text-on-surface-variant">Typed in</span>
+</div>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant tabular-nums">5404LK</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/60 text-on-secondary-fixed-variant text-label-sm font-label-sm">InDrive</span>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/60 text-secondary text-label-sm font-label-sm">Completed</span>
+</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">6.2 km</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap text-on-surface-variant">—</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums font-medium">J$900</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">J$810</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm">Cash</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums text-tertiary font-medium">J$900</td>
+<td class="py-3.5 px-3 text-center whitespace-nowrap text-on-surface-variant">—</td>
+<td class="py-3.5 pl-3 text-right whitespace-nowrap text-on-surface-variant">⋯</td>
+</tr>
+<!-- Row 9 -->
+<tr>
+<td class="py-3.5 pr-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant">Mon 7 Dec · 5:20 PM</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<div class="flex items-center gap-1.5">
+<span class="font-medium text-on-surface">Shanice Brown</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/60 text-label-sm font-label-sm text-on-surface-variant">Typed in</span>
+</div>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant tabular-nums">PK1234</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/60 text-on-secondary-fixed-variant text-label-sm font-label-sm">InDrive</span>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/60 text-secondary text-label-sm font-label-sm">Completed</span>
+</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">8.7 km</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap text-on-surface-variant">—</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums font-medium">J$1,300</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">J$1,170</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm">Cash</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums text-tertiary font-medium">J$1,300</td>
+<td class="py-3.5 px-3 text-center whitespace-nowrap text-on-surface-variant">—</td>
+<td class="py-3.5 pl-3 text-right whitespace-nowrap text-on-surface-variant">⋯</td>
+</tr>
+<!-- Row 10 -->
+<tr>
+<td class="py-3.5 pr-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant">Mon 7 Dec · 9:10 AM</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<div class="flex items-center gap-1.5">
+<span class="font-medium text-on-surface">Andre Clarke</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/60 text-label-sm font-label-sm text-on-surface-variant">Typed in</span>
+</div>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm text-on-surface-variant tabular-nums">5404LK</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/60 text-on-secondary-fixed-variant text-label-sm font-label-sm">InDrive</span>
+</td>
+<td class="py-3.5 px-3 whitespace-nowrap">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/60 text-secondary text-label-sm font-label-sm">Completed</span>
+</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">7.0 km</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap text-on-surface-variant">—</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums font-medium">J$1,100</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">J$990</td>
+<td class="py-3.5 px-3 whitespace-nowrap text-body-sm font-body-sm">Cash</td>
+<td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums text-tertiary font-medium">J$1,100</td>
+<td class="py-3.5 px-3 text-center whitespace-nowrap text-on-surface-variant">—</td>
+<td class="py-3.5 pl-3 text-right whitespace-nowrap text-on-surface-variant">⋯</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Paging Bar -->
+<div class="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-outline-variant/40 text-body-sm font-body-sm text-on-surface-variant">
+<span>Showing 1–10 of 10 trips</span>
+<div class="flex items-center gap-4">
+<span class="px-3 py-1 rounded-lg bg-surface-container-low border border-outline-variant/50 text-on-surface">Rows 50</span>
+<span>Page 1 of 1</span>
+</div>
+</div>
+</section>
+</main>
+<!-- Toast Bottom-Right -->
+<div class="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-2xl bg-inverse-surface text-inverse-on-surface shadow-lg border border-inverse-on-surface/10">
+<span class="material-symbols-outlined text-[20px] text-secondary-fixed-dim" data-icon="check_circle">check_circle</span>
+<span class="font-body-md text-body-md">6 trips saved for Marlon Reid · Wed 9 Dec</span>
+<button class="ml-2 px-3 py-1.5 rounded-lg bg-surface-container-lowest/15 hover:bg-surface-container-lowest/25 text-label-sm font-label-sm text-inverse-on-surface transition-all" type="button">Log more</button>
+</div>
+</body></html>

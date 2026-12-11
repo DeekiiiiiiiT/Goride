@@ -548,6 +548,54 @@ async function linkLine(orgId: string, c: Context, line: Row, linkType: string, 
 }
 
 /** Words for the row: "Fuel fill · 5404LK", "Uber · week of Mon 30 Nov", "Bill: Brake pads". */
+type DriverPayment = {
+  id: string;
+  driverId: string;
+  driverName: string;
+  weekAnchor: string;
+  amount: number;
+  method: string;
+  reference: string;
+  loggedOn: string;
+};
+
+/** Driver payments logged in Roam (settlement "collect"), with the driver's name. Reversed ones are left out. */
+async function loadDriverPayments(orgId: string, opts: { ids?: string[]; amountMinor?: number; from?: string; to?: string }): Promise<DriverPayment[]> {
+  let q = fleet()
+    .from("settlement_movements")
+    .select("id, driver_id, period_anchor, kind, status, amount_minor, method, reference, created_at")
+    .eq("organization_id", orgId)
+    .eq("kind", "collect")
+    .eq("status", "posted");
+  if (opts.ids) q = q.in("id", opts.ids);
+  if (opts.amountMinor != null) q = q.eq("amount_minor", opts.amountMinor);
+  if (opts.from) q = q.gte("created_at", `${opts.from}T00:00:00Z`);
+  if (opts.to) q = q.lte("created_at", `${opts.to}T23:59:59Z`);
+  const { data, error } = await q.limit(200);
+  if (error) throw new Error(`driver payments: ${error.message}`);
+  const rows = (data || []) as Row[];
+  if (!rows.length) return [];
+  const ids = rows.map((r) => String(r.id));
+  const [{ data: rev }, { data: drivers }] = await Promise.all([
+    fleet().from("settlement_movements").select("reverses_movement_id").eq("organization_id", orgId).in("reverses_movement_id", ids),
+    fleet().from("fleet_drivers").select("id, name").eq("organization_id", orgId).in("id", [...new Set(rows.map((r) => String(r.driver_id)))]),
+  ]);
+  const reversed = new Set(((rev || []) as Row[]).map((r) => String(r.reverses_movement_id)));
+  const names = new Map(((drivers || []) as Row[]).map((d) => [String(d.id), String(d.name || "")]));
+  return rows
+    .filter((r) => !reversed.has(String(r.id)))
+    .map((r) => ({
+      id: String(r.id),
+      driverId: String(r.driver_id),
+      driverName: names.get(String(r.driver_id)) || "Driver",
+      weekAnchor: String(r.period_anchor || "").slice(0, 10),
+      amount: round2(Number(r.amount_minor) / 100),
+      method: String(r.method || ""),
+      reference: String(r.reference || ""),
+      loggedOn: String(r.created_at || "").slice(0, 10),
+    }));
+}
+
 async function linkLabels(orgId: string, rows: Row[]): Promise<Map<string, { label: string; billStatus?: string }>> {
   const out = new Map<string, { label: string; billStatus?: string }>();
   const fuelIds = rows.filter((r) => r.link_type === "fuel_entry").map((r) => String(r.link_id));
@@ -557,6 +605,10 @@ async function linkLabels(orgId: string, rows: Row[]): Promise<Map<string, { lab
     for (const f of (data || []) as Row[]) fuel.set(String(f.id), String(f.vehicle_id || ""));
   }
   const accounts = new Map((await loadAccounts(orgId)).map((a) => [String(a.id), a]));
+  const payIds = rows.filter((r) => r.link_type === "driver_payment" && r.link_id).map((r) => String(r.link_id));
+  const pays = new Map(
+    (payIds.length ? await loadDriverPayments(orgId, { ids: payIds }) : []).map((p) => [p.id, p]),
+  );
   for (const r of rows) {
     const id = String(r.id);
     const lt = r.link_type as string | null;
@@ -579,6 +631,15 @@ async function linkLabels(orgId: string, rows: Row[]): Promise<Map<string, { lab
           billStatus: String(doc.status || ""),
         });
       }
+    } else if (lt === "driver_payment") {
+      const pay = pays.get(li);
+      out.set(id, {
+        label: pay
+          ? `Driver payment · ${pay.driverName} · week of ${weekLabel(pay.weekAnchor)}`
+          : "Driver payment (reversed or removed in the cash wallet)",
+      });
+    } else if (lt === "cash_lodged") {
+      out.set(id, { label: "Cash you lodged" });
     } else if (r.status === "transfer") {
       const other = rows.find((o) => String(o.id) === li);
       const acct = other ? accounts.get(String(other.account_id)) : null;
@@ -1122,6 +1183,70 @@ export function registerBankCardsRoutes(app: Hono) {
       String(line.id),
       { status: "income", suggestion: null, decided_by: actor(c), decided_at: new Date().toISOString() },
       { statuses: ["to_review", "suggested"] },
+    );
+    return ok ? c.json({ success: true }) : bad(c, "This payment was already handled.", 409);
+  }));
+
+  /** Driver payments already logged in Roam that this money could be: same amount, logged near the bank date. */
+  app.get(`${PREFIX}/lines/:id/driver-payments`, ...edit, guard(async (c, orgId) => {
+    const line = await getLine(orgId, c.req.param("id"));
+    if (!line) return bad(c, "Not found", 404);
+    if (!(Number(line.amount) > 0)) return c.json({ data: [] });
+    const day = String(line.posted_on);
+    const [pays, used] = await Promise.all([
+      loadDriverPayments(orgId, {
+        amountMinor: Math.round(Number(line.amount) * 100),
+        from: addDays(day, -45),
+        to: addDays(day, 30),
+      }),
+      loadUsedLinks(orgId),
+    ]);
+    return c.json({ data: pays.filter((p) => !used.has(`driver_payment:${p.id}`) || line.link_id === p.id) });
+  }));
+
+  /** Money from a driver: link it to the payment logged in the driver's cash wallet (never counted twice). */
+  app.post(`${PREFIX}/lines/:id/driver-payment`, ...edit, lineAction(async (c, orgId, line, b) => {
+    if (!(Number(line.amount) > 0)) return bad(c, "Only money coming in can be a driver payment.");
+    const movementId = String(b.movementId || "");
+    if (!UUID.test(movementId)) return bad(c, "Pick the driver payment.");
+    const [pay] = await loadDriverPayments(orgId, { ids: [movementId] });
+    if (!pay) return bad(c, "That driver payment was not found, or it was reversed.", 404);
+    if (Math.abs(pay.amount - Number(line.amount)) > 0.005) {
+      return bad(c, `The driver payment is ${pay.amount.toFixed(2)}, but this deposit is ${Number(line.amount).toFixed(2)}.`);
+    }
+    const used = await loadUsedLinks(orgId);
+    if (used.has(`driver_payment:${movementId}`)) return bad(c, "That driver payment is already linked to another bank line.", 409);
+    const ok = await setLine(
+      orgId,
+      String(line.id),
+      { status: "linked", link_type: "driver_payment", link_id: movementId, suggestion: null, decided_by: actor(c), decided_at: new Date().toISOString() },
+      { statuses: ["to_review", "suggested"], noLink: true },
+    );
+    if (!ok) return bad(c, "This payment was already handled.", 409);
+    // Two clicks on two lines at once: the later one lets go.
+    const { data: twins } = await fleet()
+      .from("fleet_statement_lines")
+      .select("id, decided_at")
+      .eq("organization_id", orgId)
+      .eq("link_type", "driver_payment")
+      .eq("link_id", movementId)
+      .order("decided_at", { ascending: true })
+      .order("id", { ascending: true });
+    if ((twins || []).length > 1 && String((twins as Row[])[0].id) !== String(line.id)) {
+      await setLine(orgId, String(line.id), { status: "to_review", link_type: null, link_id: null, decided_by: null, decided_at: null });
+      return bad(c, "That driver payment is already linked to another bank line.", 409);
+    }
+    return c.json({ success: true, label: `${pay.driverName} · week of ${weekLabel(pay.weekAnchor)}` });
+  }));
+
+  /** Cash the owner lodged: already counted when it was logged from the driver, so it is own money moving. */
+  app.post(`${PREFIX}/lines/:id/cash-lodged`, ...edit, lineAction(async (c, orgId, line) => {
+    if (!(Number(line.amount) > 0)) return bad(c, "Only money coming in can be lodged cash.");
+    const ok = await setLine(
+      orgId,
+      String(line.id),
+      { status: "transfer", link_type: "cash_lodged", link_id: null, suggestion: null, decided_by: actor(c), decided_at: new Date().toISOString() },
+      { statuses: ["to_review", "suggested"], noLink: true },
     );
     return ok ? c.json({ success: true }) : bad(c, "This payment was already handled.", 409);
   }));

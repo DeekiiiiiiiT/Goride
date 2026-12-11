@@ -11,6 +11,7 @@ import {
 import { registerExpenseHubRoutes } from "../../_fleet-server/expense_hub_routes.ts";
 import { registerBusinessFinanceRoutes } from "../../_fleet-server/business_finance_week_read.ts";
 import { registerBankCardsRoutes } from "../../_fleet-server/bank_cards_routes.ts";
+import { registerReportsRoutes } from "../../_fleet-server/reports_routes.ts";
 import { requireServiceKey } from "../../_shared/serviceKey.ts";
 
 const supabase = createClient(
@@ -28,6 +29,7 @@ const app = createFleetFunction({
     registerExpenseHubRoutes(parent);
     registerBusinessFinanceRoutes(parent);
     registerBankCardsRoutes(parent);
+    registerReportsRoutes(parent);
   },
 });
 

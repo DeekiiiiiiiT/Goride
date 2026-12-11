@@ -130,3 +130,20 @@ export { EvidenceBridgeAnalytics } from './fleet-customer/EvidenceBridgeAnalytic
 export { GasCardsPage } from './fleet-customer/GasCardsPage';
 export { UnifiedLedgerFeed } from './fleet-customer/UnifiedLedgerFeed';
 export { decodePlusCode, encodePlusCode, isFullPlusCode, isValidPlusCode, recoverShortCode } from './utils/plusCode';
+// Fleet Trips tab (new look) reuses the ledger's columns, CSV export and statement lines.
+export {
+  ALL_COLUMNS as TRIP_LEDGER_COLUMNS,
+  DEFAULT_VISIBLE_KEYS as TRIP_LEDGER_DEFAULT_KEYS,
+  mergeTripLedgerActiveColumns,
+  type RenderColumnDef as TripLedgerColumnDef,
+} from './database/trip-ledger/TripLedgerTable';
+export { isAppLoggedTrip } from './database/trip-ledger/TripLedgerRowActions';
+export { PaymentLinesPanel } from './database/trip-ledger/PaymentLinesPanel';
+export {
+  buildCsv as buildTripCsv,
+  getRawValue as tripCsvValue,
+  downloadBlob as downloadTripBlob,
+  generateFilename as tripCsvFilename,
+} from './database/trip-ledger/TripLedgerExport';
+export { toTripApiSortKey, isTripServerSortKey } from './utils/tripSortKeys';
+export { getTripNetIncome } from './utils/tripNetIncome';

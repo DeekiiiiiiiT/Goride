@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — New Scheduled Email</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary": "#006a61",
+            "tertiary-container": "#006e4c",
+            "secondary-fixed": "#89f5e7",
+            "inverse-on-surface": "#eef0ff",
+            "on-tertiary-container": "#7df1bd",
+            "on-primary-fixed": "#0f0069",
+            "surface": "#faf8ff",
+            "secondary-container": "#86f2e4",
+            "inverse-primary": "#c3c0ff",
+            "tertiary-fixed": "#85f8c4",
+            "on-tertiary-fixed": "#002114",
+            "surface-container-low": "#f2f3ff",
+            "surface-container": "#eaedff",
+            "on-tertiary-fixed-variant": "#005137",
+            "on-primary-container": "#dad7ff",
+            "error-container": "#ffdad6",
+            "surface-bright": "#faf8ff",
+            "background": "#faf8ff",
+            "surface-variant": "#dae2fd",
+            "surface-container-highest": "#dae2fd",
+            "surface-tint": "#4d44e3",
+            "tertiary-fixed-dim": "#68dba9",
+            "secondary-fixed-dim": "#6bd8cb",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-background": "#131b2e",
+            "error": "#ba1a1a",
+            "on-error": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "on-surface-variant": "#464555",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-secondary": "#ffffff",
+            "outline-variant": "#c7c4d8",
+            "on-secondary-fixed-variant": "#005049",
+            "on-secondary-fixed": "#00201d",
+            "surface-dim": "#d2d9f4",
+            "inverse-surface": "#283044",
+            "on-error-container": "#93000a",
+            "outline": "#777587",
+            "primary": "#3525cd",
+            "primary-fixed": "#e2dfff",
+            "on-surface": "#131b2e",
+            "primary-container": "#4f46e5",
+            "tertiary": "#005338",
+            "surface-container-high": "#e2e7ff",
+            "on-primary": "#ffffff",
+            "on-secondary-container": "#006f66",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "label-xs": ["Inter"],
+            "label-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "hero-number-mobile": ["Inter"],
+            "card-number": ["Inter"],
+            "hero-number": ["Inter"],
+            "headline-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "headline-lg": ["Inter"]
+          },
+          "fontSize": {
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-xs": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "hero-number-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "card-number": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "hero-number": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-lg": ["30px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen w-[1440px] mx-auto relative overflow-x-hidden">
+<!-- Background: Roam Fleet Reports Page (Business tab for November 2026) -->
+<div class="w-full min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest w-full h-16 flex items-center">
+<div class="max-w-7xl mx-auto px-8 flex justify-between items-center w-full">
+<div class="flex items-center gap-8">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+</div>
+<span class="text-headline-sm font-headline-sm text-on-surface font-bold tracking-tight">Roam Fleet</span>
+</div>
+<div class="relative w-56">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] absolute left-3 top-1/2 -translate-y-1/2">search</span>
+<input class="w-full h-9 pl-9 pr-3 rounded-lg bg-surface-container-low border border-outline-variant text-body-sm font-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none" placeholder="Search fleet..." type="text"/>
+</div>
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Dashboard</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Driver Operations</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Money</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-low hover:text-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Analytics</a>
+<a class="border-b-2 border-primary text-primary font-label-md text-label-md pb-1" href="#">Reports</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-9 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface text-label-md font-label-md flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px]">schedule_send</span>
+<span>Schedule emails</span>
+</button>
+<button class="h-9 px-3.5 rounded-lg bg-primary-container text-on-primary text-label-md font-label-md flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>Export</span>
+</button>
+<button class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low">
+<span class="material-symbols-outlined text-[20px]">content_paste</span>
+</button>
+<button class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<img alt="Deeki T profile avatar" class="w-9 h-9 rounded-full object-cover border border-outline-variant" data-alt="A clean, modern corporate headshot portrait of a fleet operations manager named Deeki T, wearing smart-casual business attire against a softly lit neutral studio background, matching a crisp light-mode SaaS dashboard aesthetic with cool slate and indigo tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDhFp8rmpQfVCm7rPGnHUqW1AwiPYw-q2SWQaFGTQH1MYR-eJ4kVn3cYpb5EATvHeFxbHZ4V_s7B1TeDs1cZlI_W7t-iydKaCyF_hTrROroQHsngwe_s7k8h0t_pkdH1_bFMjQLYOo1uPsl4U6Qf_uM4ji0njAiAp_zqkGxeaSU1iRn-eMQEtHECSRwn6i9HPJF1sVwDRg8PU5FVE2G29r6rAiFE57XPXaj525U96I"/>
+</div>
+</div>
+</header>
+<!-- Dark Context Bar -->
+<div class="bg-inverse-surface text-inverse-on-surface w-full py-4">
+<div class="max-w-7xl mx-auto px-8 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<h1 class="text-headline-md font-headline-md text-inverse-on-surface">Reports</h1>
+<span class="text-inverse-primary text-body-sm font-body-sm">•</span>
+<span class="text-inverse-on-surface/80 text-body-md font-body-md">November 2026</span>
+</div>
+<div class="flex items-center gap-2 bg-on-surface/20 p-1 rounded-full">
+<span class="px-4 py-1.5 rounded-full bg-primary-container text-on-primary text-label-sm font-label-sm">Business</span>
+<span class="px-4 py-1.5 rounded-full text-inverse-on-surface/75 text-label-sm font-label-sm">Cars</span>
+<span class="px-4 py-1.5 rounded-full text-inverse-on-surface/75 text-label-sm font-label-sm">Drivers</span>
+<span class="px-4 py-1.5 rounded-full text-inverse-on-surface/75 text-label-sm font-label-sm">Fuel</span>
+<span class="px-4 py-1.5 rounded-full text-inverse-on-surface/75 text-label-sm font-label-sm">Tolls</span>
+<span class="px-4 py-1.5 rounded-full text-inverse-on-surface/75 text-label-sm font-label-sm">Maintenance</span>
+</div>
+</div>
+</div>
+<!-- Reports Page Content (Dimmed behind modal) -->
+<main class="max-w-7xl mx-auto px-8 py-8 w-full space-y-6 flex-1">
+<div class="grid grid-cols-4 gap-6">
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.06)]">
+<p class="text-label-lg font-label-lg text-on-surface-variant">Gross Revenue</p>
+<p class="text-card-number font-card-number text-on-surface tabular-nums mt-2">J$4,820,500</p>
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-label-xs font-label-xs bg-tertiary-fixed text-on-tertiary-fixed mt-3">+12.4% vs Oct</span>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.06)]">
+<p class="text-label-lg font-label-lg text-on-surface-variant">Operating Expenses</p>
+<p class="text-card-number font-card-number text-on-surface tabular-nums mt-2">J$1,640,200</p>
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-label-xs font-label-xs bg-error-container text-on-error-container mt-3">+3.1% vs Oct</span>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.06)]">
+<p class="text-label-lg font-label-lg text-on-surface-variant">Net Profit</p>
+<p class="text-card-number font-card-number text-on-surface tabular-nums mt-2">J$3,180,300</p>
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-label-xs font-label-xs bg-tertiary-fixed text-on-tertiary-fixed mt-3">+18.0% vs Oct</span>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.06)]">
+<p class="text-label-lg font-label-lg text-on-surface-variant">Driver Remittances</p>
+<p class="text-card-number font-card-number text-on-surface tabular-nums mt-2">96.4%</p>
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-label-xs font-label-xs bg-primary-fixed text-primary mt-3">On schedule</span>
+</div>
+</div>
+<div class="grid grid-cols-12 gap-6">
+<div class="col-span-8 bg-surface-container-lowest rounded-[20px] border border-outline-variant p-6 h-80 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.06)]">
+<div class="flex items-center justify-between mb-6">
+<h2 class="text-headline-md font-headline-md text-on-surface">Revenue vs. Expenses (Nov 2026)</h2>
+<span class="text-body-sm font-body-sm text-on-surface-variant">JMD</span>
+</div>
+<div class="w-full h-52 rounded-xl bg-surface-container-low/60 border border-outline-variant/40 flex items-end justify-around p-6 gap-4">
+<div class="w-10 bg-primary-container/80 rounded-t-lg h-32"></div>
+<div class="w-10 bg-primary-container/80 rounded-t-lg h-40"></div>
+<div class="w-10 bg-primary-container/80 rounded-t-lg h-28"></div>
+<div class="w-10 bg-primary-container/80 rounded-t-lg h-44"></div>
+<div class="w-10 bg-primary-container/80 rounded-t-lg h-36"></div>
+<div class="w-10 bg-primary-container/80 rounded-t-lg h-48"></div>
+</div>
+</div>
+<div class="col-span-4 bg-surface-container-lowest rounded-[20px] border border-outline-variant p-6 h-80 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.06)]">
+<h2 class="text-headline-md font-headline-md text-on-surface mb-4">Expense Breakdown</h2>
+<div class="space-y-4 mt-6">
+<div class="flex justify-between items-center py-2 border-b border-outline-variant/40">
+<span class="text-body-md font-body-md text-on-surface-variant">Fuel</span>
+<span class="text-label-md font-label-md text-on-surface tabular-nums">J$780,000</span>
+</div>
+<div class="flex justify-between items-center py-2 border-b border-outline-variant/40">
+<span class="text-body-md font-body-md text-on-surface-variant">Maintenance</span>
+<span class="text-label-md font-label-md text-on-surface tabular-nums">J$490,200</span>
+</div>
+<div class="flex justify-between items-center py-2 border-b border-outline-variant/40">
+<span class="text-body-md font-body-md text-on-surface-variant">Tolls</span>
+<span class="text-label-md font-label-md text-on-surface tabular-nums">J$210,000</span>
+</div>
+<div class="flex justify-between items-center py-2">
+<span class="text-body-md font-body-md text-on-surface-variant">Insurance &amp; Licensing</span>
+<span class="text-label-md font-label-md text-on-surface tabular-nums">J$160,000</span>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Dark Backdrop Overlay -->
+<div class="fixed inset-0 bg-on-surface/45 backdrop-blur-[2px] flex items-center justify-center z-50 p-6">
+<!-- Modal Dialog: 600px wide, 20px corner radius, soft layered shadow -->
+<div class="w-[600px] bg-surface-container-lowest rounded-[20px] border border-outline-variant shadow-[0_1px_2px_rgba(15,23,42,0.04),0_20px_48px_rgba(15,23,42,0.18)] p-6 space-y-5">
+<!-- Dialog Header -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[20px]">mail</span>
+</div>
+<h2 class="text-[22px] leading-[28px] font-semibold tracking-[-0.01em] text-on-surface">New scheduled email</h2>
+</div>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-label-md font-label-md hover:bg-surface-container-low transition-colors flex items-center gap-1.5" type="button">
+<span>Close</span>
+<span class="text-on-surface-variant text-body-lg leading-none">×</span>
+</button>
+</div>
+<!-- Form Fields -->
+<div class="space-y-4">
+<!-- Name -->
+<div>
+<label class="block text-label-lg font-label-lg text-on-surface mb-1.5" for="schedule-name">Name</label>
+<input class="w-full h-12 px-4 rounded-xl border border-outline-variant bg-surface-container-lowest text-body-md font-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed" id="schedule-name" type="text" value="Monthly business report"/>
+</div>
+<!-- How often -->
+<div>
+<span class="block text-label-lg font-label-lg text-on-surface mb-1.5">How often</span>
+<div class="grid grid-cols-4 gap-1 p-1 rounded-full bg-surface-container-low border border-outline-variant/60" id="frequency-group">
+<button class="freq-btn h-9 rounded-full text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all" data-freq="Every week" type="button">Every week</button>
+<button class="freq-btn h-9 rounded-full text-label-md font-semibold bg-primary-container text-on-primary shadow-sm transition-all" data-freq="Every month" type="button">Every month</button>
+<button class="freq-btn h-9 rounded-full text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all" data-freq="Every quarter" type="button">Every quarter</button>
+<button class="freq-btn h-9 rounded-full text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all" data-freq="Once" type="button">Once</button>
+</div>
+</div>
+<!-- Send on -->
+<div>
+<span class="block text-label-lg font-label-lg text-on-surface mb-1.5">Send on</span>
+<div class="grid grid-cols-2 gap-3">
+<div class="relative">
+<select class="w-full h-12 pl-4 pr-10 rounded-xl border border-outline-variant bg-surface-container-lowest text-body-md font-body-md text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed">
+<option selected="">1st of the month</option>
+<option>15th of the month</option>
+<option>Last day of the month</option>
+</select>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
+</div>
+<div class="relative">
+<select class="w-full h-12 pl-4 pr-10 rounded-xl border border-outline-variant bg-surface-container-lowest text-body-md font-body-md text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed">
+<option selected="">7:00 AM</option>
+<option>8:00 AM</option>
+<option>9:00 AM</option>
+<option>5:00 PM</option>
+</select>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
+</div>
+</div>
+</div>
+<!-- Report covers -->
+<div>
+<label class="block text-label-lg font-label-lg text-on-surface mb-1.5" for="report-covers">Report covers</label>
+<div class="relative">
+<select class="w-full h-12 pl-4 pr-10 rounded-xl border border-outline-variant bg-surface-container-lowest text-body-md font-body-md text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed" id="report-covers">
+<option selected="">The month before</option>
+<option>Month to date</option>
+<option>Last 30 days</option>
+</select>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
+</div>
+</div>
+<!-- Include -->
+<div>
+<span class="block text-label-lg font-label-lg text-on-surface mb-2">Include</span>
+<div class="flex flex-wrap gap-2" id="include-chips">
+<button class="chip-toggle h-9 px-3.5 rounded-full bg-primary-container text-on-primary text-label-md font-label-md flex items-center gap-1.5 transition-all" data-checked="true" type="button">
+<span class="material-symbols-outlined text-[16px]">check</span>
+<span>Business</span>
+</button>
+<button class="chip-toggle h-9 px-3.5 rounded-full bg-primary-container text-on-primary text-label-md font-label-md flex items-center gap-1.5 transition-all" data-checked="true" type="button">
+<span class="material-symbols-outlined text-[16px]">check</span>
+<span>Cars</span>
+</button>
+<button class="chip-toggle h-9 px-3.5 rounded-full bg-primary-container text-on-primary text-label-md font-label-md flex items-center gap-1.5 transition-all" data-checked="true" type="button">
+<span class="material-symbols-outlined text-[16px]">check</span>
+<span>Drivers</span>
+</button>
+<button class="chip-toggle h-9 px-3.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant text-label-md font-label-md flex items-center gap-1.5 hover:bg-surface-container-low transition-all" data-checked="false" type="button">
+<span class="w-4 h-4 rounded-[5px] border border-outline-variant inline-block"></span>
+<span>Fuel</span>
+</button>
+<button class="chip-toggle h-9 px-3.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant text-label-md font-label-md flex items-center gap-1.5 hover:bg-surface-container-low transition-all" data-checked="false" type="button">
+<span class="w-4 h-4 rounded-[5px] border border-outline-variant inline-block"></span>
+<span>Tolls</span>
+</button>
+<button class="chip-toggle h-9 px-3.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant text-label-md font-label-md flex items-center gap-1.5 hover:bg-surface-container-low transition-all" data-checked="false" type="button">
+<span class="w-4 h-4 rounded-[5px] border border-outline-variant inline-block"></span>
+<span>Maintenance</span>
+</button>
+<button class="chip-toggle h-9 px-3.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant text-label-md font-label-md flex items-center gap-1.5 hover:bg-surface-container-low transition-all" data-checked="false" type="button">
+<span class="w-4 h-4 rounded-[5px] border border-outline-variant inline-block"></span>
+<span>Year end</span>
+</button>
+</div>
+</div>
+<!-- Send to -->
+<div>
+<label class="block text-label-lg font-label-lg text-on-surface mb-1.5" for="email-input">Send to</label>
+<div class="flex flex-wrap gap-2 mb-2" id="email-chips">
+<span class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-surface-container-low border border-outline-variant text-on-surface text-label-sm font-label-sm">
+<span>owner@example.com</span>
+<button class="remove-email text-on-surface-variant hover:text-on-surface leading-none" type="button">×</button>
+</span>
+</div>
+<input class="w-full h-12 px-4 rounded-xl border border-outline-variant bg-surface-container-lowest text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed" id="email-input" placeholder="Add another email" type="email"/>
+</div>
+<!-- Preview Box -->
+<div class="rounded-xl bg-surface-container-low px-4 py-3 flex items-center gap-2.5">
+<span class="material-symbols-outlined text-primary-container text-[18px]">event</span>
+<p class="text-body-sm font-label-md text-primary-container">First email: Fri 1 Jan 2027 at 7:00 AM, covering December 2026.</p>
+</div>
+</div>
+<!-- Dialog Footer -->
+<div class="flex items-center justify-end gap-3 pt-2">
+<button class="h-11 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-label-lg font-label-lg hover:bg-surface-container-low transition-colors" type="button">Cancel</button>
+<button class="h-11 px-6 rounded-xl bg-primary-container text-on-primary text-label-lg font-label-lg hover:bg-primary transition-colors" type="button">Save schedule</button>
+</div>
+</div>
+</div>
+<script>
+    // Segmented control interaction
+    const freqButtons = document.querySelectorAll('.freq-btn');
+    freqButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        freqButtons.forEach(b => {
+          b.className = 'freq-btn h-9 rounded-full text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all';
+        });
+        btn.className = 'freq-btn h-9 rounded-full text-label-md font-semibold bg-primary-container text-on-primary shadow-sm transition-all';
+      });
+    });
+
+    // Checkbox chips interaction
+    const chipButtons = document.querySelectorAll('.chip-toggle');
+    chipButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const isChecked = btn.getAttribute('data-checked') === 'true';
+        const label = btn.querySelector('span:last-child').textContent;
+        if (isChecked) {
+          btn.setAttribute('data-checked', 'false');
+          btn.className = 'chip-toggle h-9 px-3.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant text-label-md font-label-md flex items-center gap-1.5 hover:bg-surface-container-low transition-all';
+          btn.innerHTML = `<span class="w-4 h-4 rounded-[5px] border border-outline-variant inline-block"></span><span>${label}</span>`;
+        } else {
+          btn.setAttribute('data-checked', 'true');
+          btn.className = 'chip-toggle h-9 px-3.5 rounded-full bg-primary-container text-on-primary text-label-md font-label-md flex items-center gap-1.5 transition-all';
+          btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">check</span><span>${label}</span>`;
+        }
+      });
+    });
+
+    // Email chip add/remove
+    const emailInput = document.getElementById('email-input');
+    const emailChips = document.getElementById('email-chips');
+
+    emailChips.addEventListener('click', (e) => {
+      if (e.target.classList.contains('remove-email')) {
+        e.target.parentElement.remove();
+      }
+    });
+
+    emailInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && emailInput.value.trim() !== '') {
+        e.preventDefault();
+        const chip = document.createElement('span');
+        chip.className = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-surface-container-low border border-outline-variant text-on-surface text-label-sm font-label-sm';
+        chip.innerHTML = `<span>${emailInput.value.trim()}</span><button type="button" class="remove-email text-on-surface-variant hover:text-on-surface leading-none">&times;</button>`;
+        emailChips.appendChild(chip);
+        emailInput.value = '';
+      }
+    });
+  </script>
+</body></html>

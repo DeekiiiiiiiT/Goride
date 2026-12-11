@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Ledgers: Fuel Fill-ups</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-variant": "#dae2fd",
+            "surface-tint": "#4d44e3",
+            "inverse-surface": "#283044",
+            "secondary-fixed-dim": "#68dba9",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary-fixed-variant": "#005137",
+            "on-primary": "#ffffff",
+            "tertiary": "#703a00",
+            "on-tertiary-fixed-variant": "#6e3900",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface": "#faf8ff",
+            "primary-container": "#4f46e5",
+            "on-tertiary": "#ffffff",
+            "on-primary-container": "#dad7ff",
+            "secondary-fixed": "#85f8c4",
+            "on-surface-variant": "#464555",
+            "error-container": "#ffdad6",
+            "outline-variant": "#c7c4d8",
+            "primary": "#3525cd",
+            "tertiary-container": "#934e00",
+            "tertiary-fixed": "#ffdcc3",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container-lowest": "#ffffff",
+            "on-background": "#131b2e",
+            "surface-container-highest": "#dae2fd",
+            "surface-container": "#eaedff",
+            "surface-container-low": "#f2f3ff",
+            "secondary": "#006c4a",
+            "error": "#ba1a1a",
+            "on-error-container": "#93000a",
+            "primary-fixed": "#e2dfff",
+            "surface-container-high": "#e2e7ff",
+            "on-surface": "#131b2e",
+            "inverse-primary": "#c3c0ff",
+            "background": "#faf8ff",
+            "on-secondary-container": "#00714e",
+            "on-tertiary-fixed": "#2f1500",
+            "tertiary-fixed-dim": "#ffb77d",
+            "on-error": "#ffffff",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed": "#002114",
+            "outline": "#777587",
+            "on-tertiary-container": "#ffd2b1",
+            "surface-dim": "#d2d9f4",
+            "surface-bright": "#faf8ff",
+            "inverse-on-surface": "#eef0ff",
+            "secondary-container": "#82f5c1"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "margin": "1.5rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-lg": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-lg-mobile": ["Inter"],
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-lg": ["Inter"],
+            "title-lg": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-sm": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-lg": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-md": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background antialiased min-h-screen overflow-x-hidden">
+<div class="min-h-screen flex flex-col" id="app-background">
+<header class="w-full sticky top-0 z-10 bg-surface-container-lowest shadow-sm">
+<div class="border-b border-outline-variant/50 bg-surface-container-lowest">
+<div class="flex justify-between items-center w-full max-w-[1440px] mx-auto px-6 h-16">
+<div class="flex items-center gap-8">
+<a class="flex items-center gap-2.5" href="#">
+<div class="w-8 h-8 rounded-lg bg-on-surface flex items-center justify-center text-surface-container-lowest">
+<span class="material-symbols-outlined text-[18px]" data-icon="directions_car">directions_car</span>
+</div>
+<span class="font-title-lg text-title-lg text-on-surface font-bold tracking-tight">Roam Fleet</span>
+</a>
+<nav class="hidden md:flex items-center gap-6 h-16">
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors h-full flex items-center" href="#">Dashboard</a>
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors h-full flex items-center" href="#">Fleet Operations</a>
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors h-full flex items-center" href="#">Driver Operations</a>
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors h-full flex items-center" href="#">Money</a>
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors h-full flex items-center" href="#">Analytics</a>
+<a class="font-label-md text-label-md border-b-2 border-primary-container text-primary-container font-semibold h-full flex items-center" href="#">Business Finance</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<button class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="assignment">assignment</span>
+</button>
+<button class="relative w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="notifications">notifications</span>
+<span class="absolute top-1 right-1 w-4 h-4 rounded-full bg-error text-on-error font-label-sm text-[10px] flex items-center justify-center">6</span>
+</button>
+<img alt="Deeki T user avatar" class="w-8 h-8 rounded-full object-cover border border-outline-variant" data-alt="A clean, professional headshot portrait of a Jamaican fleet operations executive in modern business casual attire, set against a soft neutral light-mode studio background with subtle cool-toned lighting that complements an indigo and slate corporate fintech interface." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAjJj0vZ9xzxqzFbJNWQY2hFxtssHdfHF_G43m9_zaf0Ux3wC8otnkQ_EWDuO3o7gyD9nDYKBrTsXf42XRewQm2FIx9Pyly9OoUwi0-SqE4ajXJPq4ffSYNTt7ZGBf2DKPAq0Cn8DH8iZSUKRbD71od7MSrF-ZOgtdE2tmro9vRcER9XU8VUHuZzCXVqKXTS97iYA7WUm-HJ3DfbbO2M1208r4hqpb6pVMzVaafdF_l"/>
+</div>
+</div>
+</div>
+<div class="bg-inverse-surface text-inverse-on-surface">
+<div class="flex justify-between items-center w-full max-w-[1440px] mx-auto px-6 h-12">
+<div class="relative w-80">
+<span class="material-symbols-outlined text-[18px] text-outline-variant absolute left-3 top-1/2 -translate-y-1/2" data-icon="search">search</span>
+<input class="w-full h-8 pl-9 pr-3 rounded-lg bg-on-surface/40 border border-outline/30 font-body-sm text-body-sm text-inverse-on-surface placeholder:text-outline-variant focus:outline-none" placeholder="Search drivers, plates, or fill IDs..." type="text"/>
+</div>
+<div class="flex items-center gap-3">
+<span class="px-2.5 py-1 rounded-full bg-on-surface/40 border border-outline/30 font-label-sm text-label-sm text-inverse-on-surface">JM (JMD)</span>
+<div class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-on-surface/40 border border-outline/30">
+<span class="w-5 h-5 rounded-full bg-primary-container text-on-primary font-label-sm text-[10px] flex items-center justify-center">DE</span>
+<span class="font-label-sm text-label-sm text-inverse-on-surface">Deeki T</span>
+</div>
+</div>
+</div>
+</div>
+</header>
+<main class="flex-1 w-full max-w-[1440px] mx-auto px-6 py-6 space-y-6">
+<div class="flex items-center justify-between">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Ledgers</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">Track fuel fill-ups, fleet expenses, and weekly cash reconciliation.</p>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="download">download</span>
+            Export CSV
+          </button>
+<button class="h-10 px-4 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+            Log Fill-up
+          </button>
+</div>
+</div>
+<div class="flex items-center justify-between border-b border-outline-variant/60 pb-3">
+<div class="flex items-center gap-2">
+<span class="px-4 py-1.5 rounded-full bg-primary-container text-on-primary font-label-md text-label-md">Fuel</span>
+<span class="px-4 py-1.5 rounded-full text-on-surface-variant font-label-md text-label-md">Maintenance</span>
+<span class="px-4 py-1.5 rounded-full text-on-surface-variant font-label-md text-label-md">Tolls &amp; Fees</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">Fill-ups View</span>
+<button class="h-9 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface flex items-center gap-1.5" id="reopen-columns-btn" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="view_column">view_column</span>
+            Columns
+          </button>
+</div>
+</div>
+<div class="grid grid-cols-12 gap-6">
+<div class="col-span-3 bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-5">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Total Fuel Spend (7d)</p>
+<p class="font-headline-sm text-headline-sm text-on-surface tabular-nums mt-1">JMD 418,920</p>
+</div>
+<div class="col-span-3 bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-5">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Total Litres</p>
+<p class="font-headline-sm text-headline-sm text-on-surface tabular-nums mt-1">1,985.4 L</p>
+</div>
+<div class="col-span-3 bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-5">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Avg Price / L</p>
+<p class="font-headline-sm text-headline-sm text-on-surface tabular-nums mt-1">JMD 211.00</p>
+</div>
+<div class="col-span-3 bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-5">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Flagged Checks</p>
+<p class="font-headline-sm text-headline-sm text-tertiary tabular-nums mt-1">3</p>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/70 overflow-hidden">
+<table class="w-full text-left border-collapse">
+<thead class="bg-surface-container-low border-b border-outline-variant/70">
+<tr>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant">When</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant">Driver</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant">Car</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant">Station</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant text-right">Litres</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant text-right">Price / L</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant text-right">Cost</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant">Paid by</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant text-right">Odometer</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant">Check</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/40">
+<tr>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface">Today, 08:42</td>
+<td class="py-3.5 px-4 font-label-md text-label-md text-on-surface">Marcus Campbell</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface-variant">9482 JK</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface-variant">Texaco Half Way Tree</td>
+<td class="py-3.5 px-4 font-body-lg text-body-lg text-on-surface tabular-nums text-right">42.5 L</td>
+<td class="py-3.5 px-4 font-body-lg text-body-lg text-on-surface tabular-nums text-right">210.50</td>
+<td class="py-3.5 px-4 font-label-lg text-label-lg text-on-surface tabular-nums text-right">8,946.25</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface-variant">Fleet Card</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface-variant tabular-nums text-right">114,290 km</td>
+<td class="py-3.5 px-4"><span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">Approved</span></td>
+</tr>
+<tr>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface">Today, 07:15</td>
+<td class="py-3.5 px-4 font-label-md text-label-md text-on-surface">Devon Brown</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface-variant">3104 GL</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface-variant">Rubis New Kingston</td>
+<td class="py-3.5 px-4 font-body-lg text-body-lg text-on-surface tabular-nums text-right">38.0 L</td>
+<td class="py-3.5 px-4 font-body-lg text-body-lg text-on-surface tabular-nums text-right">212.00</td>
+<td class="py-3.5 px-4 font-label-lg text-label-lg text-on-surface tabular-nums text-right">8,056.00</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface-variant">Fleet Card</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface-variant tabular-nums text-right">88,410 km</td>
+<td class="py-3.5 px-4"><span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">Approved</span></td>
+</tr>
+<tr>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface">Yesterday, 19:08</td>
+<td class="py-3.5 px-4 font-label-md text-label-md text-on-surface">Andre Reid</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface-variant">7721 MN</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface-variant">TotalEnergies Manor Park</td>
+<td class="py-3.5 px-4 font-body-lg text-body-lg text-on-surface tabular-nums text-right">46.2 L</td>
+<td class="py-3.5 px-4 font-body-lg text-body-lg text-on-surface tabular-nums text-right">211.80</td>
+<td class="py-3.5 px-4 font-label-lg text-label-lg text-on-surface tabular-nums text-right">9,785.16</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface-variant">Driver Cash</td>
+<td class="py-3.5 px-4 font-body-md text-body-md text-on-surface-variant tabular-nums text-right">142,005 km</td>
+<td class="py-3.5 px-4"><span class="px-2.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-sm text-label-sm">Review</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</main>
+</div>
+<div class="fixed inset-0 z-40 bg-on-background/45 backdrop-blur-[1px] transition-opacity duration-200 flex justify-end" id="columns-backdrop">
+<aside aria-labelledby="columns-title" aria-modal="true" class="w-[560px] max-w-full h-screen bg-surface-container-lowest shadow-2xl border-l border-outline-variant/70 flex flex-col justify-between" id="columns-drawer" role="dialog">
+<div class="px-6 pt-5 pb-4 border-b border-outline-variant/60 flex items-start justify-between gap-4 shrink-0">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface" id="columns-title">Columns</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">Pick what the fill-ups table shows. Saved on this computer.</p>
+</div>
+<button class="h-9 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container-low transition-colors shrink-0" id="close-drawer-btn" type="button">
+          Close ×
+        </button>
+</div>
+<div class="px-6 py-3 flex-1 flex flex-col justify-between overflow-hidden">
+<section>
+<h3 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Basics</h3>
+<div class="divide-y divide-outline-variant/40">
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">When</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-primary-container transition-colors duration-200 focus:outline-none" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-4"></span>
+</button>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Driver</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-primary-container transition-colors duration-200 focus:outline-none" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-4"></span>
+</button>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Car</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-primary-container transition-colors duration-200 focus:outline-none" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-4"></span>
+</button>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Station</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-primary-container transition-colors duration-200 focus:outline-none" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-4"></span>
+</button>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Fill ID</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-surface-dim transition-colors duration-200 focus:outline-none" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-0"></span>
+</button>
+</div>
+</div>
+</section>
+<section>
+<h3 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Money</h3>
+<div class="divide-y divide-outline-variant/40">
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Litres</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-primary-container transition-colors duration-200 focus:outline-none" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-4"></span>
+</button>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Price / L</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-primary-container transition-colors duration-200 focus:outline-none" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-4"></span>
+</button>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Cost</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-primary-container transition-colors duration-200 focus:outline-none" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-4"></span>
+</button>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Paid by</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-primary-container transition-colors duration-200 focus:outline-none" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-4"></span>
+</button>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Fill type</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-surface-dim transition-colors duration-200 focus:outline-none" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-0"></span>
+</button>
+</div>
+</div>
+</section>
+<section>
+<h3 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Car</h3>
+<div class="divide-y divide-outline-variant/40">
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Odometer</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-primary-container transition-colors duration-200 focus:outline-none" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-4"></span>
+</button>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Tank</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-primary-container transition-colors duration-200 focus:outline-none" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-4"></span>
+</button>
+</div>
+</div>
+</section>
+<section>
+<h3 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Checks</h3>
+<div class="divide-y divide-outline-variant/40">
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Check</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-primary-container transition-colors duration-200 focus:outline-none" data-default="true" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-4"></span>
+</button>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Needs a look?</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-surface-dim transition-colors duration-200 focus:outline-none" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-0"></span>
+</button>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Card statement match</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-surface-dim transition-colors duration-200 focus:outline-none" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-0"></span>
+</button>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Matched station</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-surface-dim transition-colors duration-200 focus:outline-none" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-0"></span>
+</button>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Where the phone was</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-surface-dim transition-colors duration-200 focus:outline-none" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-0"></span>
+</button>
+</div>
+</div>
+</section>
+<section>
+<h3 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">More</h3>
+<div class="divide-y divide-outline-variant/40">
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Entered by</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-surface-dim transition-colors duration-200 focus:outline-none" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-0"></span>
+</button>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Card charge ID</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-surface-dim transition-colors duration-200 focus:outline-none" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-0"></span>
+</button>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Pay week</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-surface-dim transition-colors duration-200 focus:outline-none" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-0"></span>
+</button>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface">Litres counted for economy</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-surface-dim transition-colors duration-200 focus:outline-none" data-default="false" role="switch" type="button">
+<span class="toggle-knob pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow transition duration-200 translate-x-0"></span>
+</button>
+</div>
+</div>
+</section>
+</div>
+<div class="px-6 py-4 border-t border-outline-variant/70 bg-surface-container-lowest flex items-center justify-between shrink-0">
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container-low transition-colors" id="reset-default-btn" type="button">
+          Reset to default
+        </button>
+<button class="h-10 px-5 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary transition-colors" id="done-btn" type="button">
+          Done
+        </button>
+</div>
+</aside>
+</div>
+<script>
+    const setSwitchState = (btn, isOn) => {
+      btn.setAttribute('aria-checked', String(isOn));
+      const knob = btn.querySelector('.toggle-knob');
+      if (isOn) {
+        btn.classList.remove('bg-surface-dim');
+        btn.classList.add('bg-primary-container');
+        knob.classList.remove('translate-x-0');
+        knob.classList.add('translate-x-4');
+      } else {
+        btn.classList.remove('bg-primary-container');
+        btn.classList.add('bg-surface-dim');
+        knob.classList.remove('translate-x-4');
+        knob.classList.add('translate-x-0');
+      }
+    };
+
+    document.querySelectorAll('.toggle-switch').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const current = btn.getAttribute('aria-checked') === 'true';
+        setSwitchState(btn, !current);
+      });
+    });
+
+    document.getElementById('reset-default-btn').addEventListener('click', () => {
+      document.querySelectorAll('.toggle-switch').forEach((btn) => {
+        const def = btn.getAttribute('data-default') === 'true';
+        setSwitchState(btn, def);
+      });
+    });
+
+    const backdrop = document.getElementById('columns-backdrop');
+    const closeDrawer = () => {
+      backdrop.classList.add('hidden');
+    };
+    const openDrawer = () => {
+      backdrop.classList.remove('hidden');
+    };
+
+    document.getElementById('close-drawer-btn').addEventListener('click', closeDrawer);
+    document.getElementById('done-btn').addEventListener('click', closeDrawer);
+    document.getElementById('reopen-columns-btn').addEventListener('click', openDrawer);
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeDrawer();
+    });
+  </script>
+</body></html>

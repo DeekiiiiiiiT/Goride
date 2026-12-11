@@ -40,6 +40,8 @@ export type CashCollectInput = {
   note?: string;
   /** Required by server when amount exceeds owed (or fat-finger floor). */
   reason?: string;
+  /** Fixed key makes a retry a no-op on the server (e.g. one bank line = one payment). */
+  idempotencyKey?: string;
 };
 
 export type CashCollectResult = {
@@ -47,6 +49,8 @@ export type CashCollectResult = {
   afterOwed: number | null;
   cashReturned?: number | null;
   cashStillHeld?: number | null;
+  /** The logged payment (settlement movement) id, when the server returns it. */
+  movementId?: string | null;
 };
 
 export class CashGateError extends Error {
@@ -207,10 +211,11 @@ export async function collectCashPayment(
       reference: input.reference,
       note: input.note,
       reason: input.reason,
-      idempotencyKey: newIdempotencyKey(),
+      idempotencyKey: input.idempotencyKey || newIdempotencyKey(),
       ...(Number.isFinite(expected as number) ? { expectedOutstanding: expected } : {}),
     });
     const period = (res as { period?: Record<string, unknown> })?.period;
+    const movement = (res as { movement?: { id?: unknown } })?.movement;
     invalidateSettlementQueries(qc);
     await qc.refetchQueries({ queryKey: ['settlements', 'queue'] });
     const cashReturned = period != null ? Number(period.cashReturned) : null;
@@ -220,6 +225,7 @@ export async function collectCashPayment(
       afterOwed: afterOwedFromPeriod(period),
       cashReturned: Number.isFinite(cashReturned as number) ? cashReturned : null,
       cashStillHeld: Number.isFinite(cashStillHeld as number) ? cashStillHeld : null,
+      movementId: movement?.id != null ? String(movement.id) : null,
     };
   } catch (err) {
     if (isPeriodFrozenError(err)) throw new CashGateError('PERIOD_FROZEN', input.weekAnchor);

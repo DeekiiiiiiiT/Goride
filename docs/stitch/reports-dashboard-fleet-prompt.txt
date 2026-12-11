@@ -1,0 +1,394 @@
+ROAM FLEET — REPORTS (REPORT DASHBOARDS + EXPORT + SCHEDULED EMAILS) — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- First paste: copy everything from "FIRST PASTE" down to "END OF FIRST PASTE". That is the intro, brand, principles, Screen 1 and Screen 2.
+- After that, paste ONE "SCREEN" block at a time, in order (Screen 3, then Screen 4, and so on).
+- Never paste "NOTES FOR THE OWNER" (just below) or the last section, "FOR CLAUDE — DO NOT PASTE". Those are notes and build notes.
+- Start a FRESH Stitch project for this. The old Roam Fleet project has a plain, "utilitarian" saved design system, and every new screen copies it. These pages should feel like a premium, modern analytics product (Stripe Dashboard, Linear Insights, Mercury), not like an old admin tool.
+
+NOTES FOR THE OWNER (do not paste)
+- This replaces the current Reports page completely. Today that page is mostly for show: Export makes no file, the email switches save nothing, and the "Generated" dates are typed into the code.
+- New idea: Reports = finished business reports for a period you pick (week, month, quarter, year). You READ them on screen like a dashboard; PDF/CSV export and scheduled emails are extra buttons on top.
+- Reports is different from Analytics: Analytics is the live working view; Reports only uses checked numbers (closed weeks, settlements, statements) and always compares to the period before.
+- 7 report tabs: Business, Cars, Drivers, Fuel, Tolls, Maintenance, Year end.
+- Sample amounts, names and plates are made up (the repo is public). They are sized like a 3-car fleet and the totals add up across screens.
+
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet - Reports: Report Dashboards (Desktop Web App with a phone layout, for the fleet owner):
+
+Design the "Reports" section of Roam Fleet, the web app a fleet owner in Jamaica uses to run their rideshare cars. Reports is a beautiful, readable business report for any period the owner picks (a week, a month, a quarter or a year). It answers: "How did my fleet do in this period, compared with the one before, and which cars and drivers made or cost me money?" It has seven report tabs: Business, Cars, Drivers, Fuel, Tolls, Maintenance and Year end. Every report can be downloaded as a PDF or CSV and emailed on a schedule, but those are secondary buttons; reading the report on screen is the main job.
+
+The person using this is a busy business owner, not an accountant: big clear numbers, short plain words, a "vs last period" arrow on every headline number, clean charts with direct labels, no codes and no tables of raw records. The design must feel modern, premium and effortless, like the best analytics products (Stripe Dashboard, Linear Insights, Mercury): generous white space, 20px rounded cards, soft layered shadows, large confident numbers, smooth rounded charts with soft gradient fills, clear visual hierarchy, and calm colour used only where it means something. Every screen is tall enough to show everything, with no inner scrolling. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY:
+- Keep the existing Roam Fleet app frame exactly as it is today (do not redesign it):
+  - Top: a white nav row with the black "Roam Fleet" app tile, then: Dashboard, Fleet Operations, Driver Operations, Money, Vehicle Operations, Delivery Operations, Analytics, Reports (active, underlined), Business Finance, a clipboard button, a bell with a red count "6", the round avatar.
+  - Dark bar below it: a dark navy strip with a search box "Switch vehicle or search hub…" on the left, and on the right "11:02:22 AM EST", "America/Jamaica", "JM (JMD)" and an org chip "DE · Deeki T".
+  - Everything below the dark bar is the design. Desktop 1440px wide, content max 1240px, centred, 32px side padding, 32px between sections.
+- Report header (the same on every report tab):
+  - Left: a 48px soft indigo rounded-square tile with a chart icon, the title "Reports" (30px semibold) and one muted line "Your business, checked and summed up."
+  - Right, in a row: the period picker, a secondary "Schedule emails" button with an envelope icon, and the main indigo "Export" button with a download icon.
+  - Period picker: a white pill button 48px tall with a calendar icon, the period name in semibold ("November 2026") and a small muted line under it with the exact dates ("Sun 1 Nov – Mon 30 Nov 2026"), and a chevron. Next to it, two small round secondary buttons with "‹" and "›" to step to the previous or next period.
+  - Under the header, a thin row with the compare line "Compared with October 2026" in muted text and a status chip: green "All weeks checked" or amber "Draft · 1 week not closed yet".
+- Report tabs: a modern pill tab bar under the header, inside a soft #f1f5f9 rounded track: Business, Cars, Drivers, Fuel, Tolls, Maintenance, Year end. The active tab is a white pill with a soft shadow and dark semibold text; the others are muted text.
+- LIGHT MODE (default):
+  - Primary: indigo #4f46e5 (hover #4338ca): main buttons, active states, the main chart line.
+  - Soft indigo #eef2ff: icon tiles, selected cards, info boxes.
+  - Page wash #f8fafc. Cards are white (#FFFFFF) with a hairline border #e2e8f0 and a soft layered shadow (0 1px 2px rgba(15,23,42,0.04), 0 12px 32px rgba(15,23,42,0.06)).
+  - Text #0f172a; muted text #64748b; faint grid lines #eef2f6.
+  - Money in / profit / better: green #059669 on #ecfdf5.
+  - Money out / loss / worse / overdue: red #dc2626 on #fef2f2.
+  - Waiting / draft / needs a look: amber #d97706 on #fffbeb.
+  - Driver money: blue #2563eb on #eff6ff.
+  - Chart series colours (in this order): indigo #4f46e5, teal #0d9488, sky #0ea5e9, violet #8b5cf6, amber #f59e0b, slate #94a3b8.
+- DARK MODE:
+  - Page #0b0b14, cards #16161f, border #2a2a35, grid lines #23232e.
+  - Text #f8fafc, muted #a1a1aa.
+  - Primary #818cf8, soft indigo #1e1b4b, green #34d399, red #f87171, amber #fbbf24, blue #60a5fa.
+- Shapes: cards 20px corner radius; buttons and inputs 12px radius, 48px tall (small buttons 40px); chips and tabs fully rounded.
+- Typography: Inter.
+  - Page title 30px semibold.
+  - Section titles 18px semibold, with an optional muted 13px line under them.
+  - Hero numbers 40px semibold with tabular figures; card numbers 32px semibold.
+  - Labels 15px medium; helper text 13px muted.
+- Money always shows "J$" with no decimals on cards and charts (J$402,600). Hovering a number shows the exact amount with 2 decimals (J$402,600.00). Statement rows show 2 decimals.
+- Change vs last period: a small rounded chip after the number, e.g. "▲ 13%" green when better, "▼ 4%" red when worse. For costs, going DOWN is better, so it is green. Under it, muted text "vs J$204,800 in Oct".
+- Dates are in plain words: "Mon 23 Nov", "Sun 1 Nov – Mon 30 Nov 2026". Never "2026-11-23", never ids or codes.
+- Car plates sit in a small rounded plate box (white, 1px #cbd5e1 border, 13px bold text), e.g. "5404LK", followed by the car in plain words "Toyota C-HR 2019".
+- Drivers show a 36px round avatar with initials on a soft tint, then the name.
+- Buttons always look like buttons, never underlined text links and never icon-only:
+  - Main button: indigo with white text, e.g. "Export".
+  - Secondary button: white with a grey #e2e8f0 border and dark text, e.g. "Schedule emails", "Open Week Reconciliation".
+  - Danger button: white with a red border and red text, e.g. "Delete schedule". The final confirm inside a danger dialog is solid red with white text.
+- Chips (fully rounded, 13px semibold, a small dot before the word): Checked / Sent / On: green. Draft / Not closed / Coming up: amber. Overdue / Failed / Off the road: red. Paused: slate #334155 on #f1f5f9.
+- Pieces used on several screens (draw them the same way every time):
+  - Hero number card: a 40px soft-tinted icon circle, the label, the 40px number, the change chip, the "vs" line, and a small sparkline of the last 6 periods at the bottom with a soft gradient fill under the line.
+  - Chart card: a white card with a section title top left, a small legend top right (coloured dots with names), the chart with rounded bars or a smooth line with a soft gradient fill, faint horizontal grid lines only, values written directly on bars or line ends, and a hover tooltip as a small dark rounded card.
+  - Donut card: a thick rounded donut with the total in its centre, and a list beside it: colour dot, name, amount, share in %.
+  - Ranking row: rank number in a soft circle, the car plate box or driver avatar, the name, a thin rounded bar showing its value, the amount on the right, and a change chip.
+  - Attention row: a tinted icon circle, one sentence, and one small secondary button that names the place it opens.
+  - Side panel: a white panel 560px wide sliding in from the right over a dimmed page, with a "Close" button with "×" at the top right.
+  - Dialog: a centred white card 560px wide, 20px radius, over a dimmed page. A tinted icon circle top left, title 22px semibold, a "Close" button with "×" top right, fields stacked with labels above 48px inputs, buttons bottom right. Always an in-app dialog, never a browser pop-up.
+- Sample data (use exactly):
+  - Today is Thu 10 Dec 2026. The fleet: "Deeki T Fleet", 3 cars, 3 drivers.
+  - Cars: 5404LK Toyota C-HR 2019 (driver Andre Clarke) · PK1234 Toyota Axio 2016 (driver Shanice Brown) · 9182HW Nissan Note 2017 (driver Marlon Reid).
+  - Period: November 2026 (Sun 1 Nov – Mon 30 Nov 2026), compared with October 2026. Status: Draft · 1 week not closed yet (week of Mon 23 Nov).
+  - Money in J$402,600 (▲ 8%, vs J$371,200): Uber J$288,400 · InDrive J$96,700 · Deliveries J$15,500 · Tips J$2,000.
+  - Money out J$171,900 (▲ 3%, vs J$166,400): Fuel J$110,400 · Maintenance J$31,200 · Fixed costs J$15,000 · Tolls J$9,100 · Other J$4,500 · Bank fees J$1,700.
+  - Profit J$230,700 (▲ 13%, vs J$204,800), margin 57%. Fleet share J$126,000, drivers' share J$104,700.
+  - Cash still with drivers J$12,300 (Shanice Brown J$5,100, Marlon Reid J$7,200).
+  - Profit by month: Jun J$168,300 · Jul J$181,000 · Aug J$176,500 · Sep J$192,900 · Oct J$204,800 · Nov J$230,700.
+
+
+DESIGN PRINCIPLES:
+- Read first, export second. The page is a report to look at; Export and Schedule emails are buttons in the header, never the main content.
+- Headline numbers first, each with its "vs last period" chip, so the owner knows how the period went without scrolling.
+- Charts are simple and labelled directly: rounded bars, smooth lines, one donut at most per tab. No 3D, no gauges, no busy legends.
+- Checked numbers only. If a week in the period is not closed, the whole report shows the amber "Draft" chip and the attention row that fixes it.
+- Reports only link to the pages where work is done (Week Reconciliation, Driver Settlements, Fuel, Tolls, Maintenance). They never copy those pages' forms.
+- Plain words: "Money in", "Money out", "Profit", "Cash still with drivers", "Cost per km", "Days off the road". Never "ledger", "accrual", "variance", "KPI", "utilization", "canonical" or "telemetry".
+- Colour means something: green is better or money in, red is worse or money out, amber is waiting, blue is driver money. Charts use the series colours in order.
+- Each card loads on its own. One slow or broken card never blanks the whole report.
+- One view per screen.
+
+
+SCREEN 1: REPORTS — BUSINESS TAB (NOVEMBER 2026)
+- Report header as described: "Reports", muted line "Your business, checked and summed up." Period picker showing "November 2026" with "Sun 1 Nov – Mon 30 Nov 2026" under it, the "‹" "›" step buttons, a secondary "Schedule emails" button and the main indigo "Export" button.
+- Compare row: "Compared with October 2026" and an amber chip "Draft · 1 week not closed yet".
+- Pill tab bar with "Business" active.
+- An amber-tinted attention strip card (soft #fffbeb background, amber left edge 4px), title "Before this report is final", with two attention rows:
+  - Calendar icon: "Week of Mon 23 Nov is not closed yet" — button "Open Week Reconciliation"
+  - Wallet icon: "J$12,300 cash is still with 2 drivers" — button "Open Driver Settlements"
+- Row of four hero number cards:
+  - "Money in" — "J$402,600" — green chip "▲ 8%" — "vs J$371,200 in Oct" — green sparkline.
+  - "Money out" — "J$171,900" — red chip "▲ 3%" — "vs J$166,400 in Oct" — red sparkline.
+  - "Profit" — "J$230,700" in green — green chip "▲ 13%" — "57% margin · vs J$204,800 in Oct" — indigo sparkline.
+  - "Cash still with drivers" — "J$12,300" in blue — muted line "2 drivers" — blue sparkline.
+- A wide chart card "Profit over the last 6 months": smooth indigo line with a soft indigo gradient fill, points labelled Jun J$168,300, Jul J$181,000, Aug J$176,500, Sep J$192,900, Oct J$204,800, Nov J$230,700 (the Nov point larger, with a small label "This report").
+- Two cards side by side:
+  - Left, donut card "Where the money came from": total "J$402,600" in the centre; list: Uber J$288,400 (72%) · InDrive J$96,700 (24%) · Deliveries J$15,500 (4%) · Tips J$2,000 (0.5%).
+  - Right, donut card "Where the money went": total "J$171,900" in the centre; list: Fuel J$110,400 (64%) · Maintenance J$31,200 (18%) · Fixed costs J$15,000 (9%) · Tolls J$9,100 (5%) · Other J$4,500 (3%) · Bank fees J$1,700 (1%).
+- A card "Who earned the profit": one wide rounded split bar, indigo part "Fleet J$126,000 (55%)" and blue part "Drivers J$104,700 (45%)", labels written on the bar.
+- A card "Best and worst car this month", two mini cards side by side:
+  - Green-tinted: "Most profit" — plate 5404LK "Toyota C-HR 2019" — "J$105,600" — chip "▲ 11%".
+  - Red-tinted: "Least profit" — plate 9182HW "Nissan Note 2017" — "J$45,100" — chip "▼ 18%" — muted line "4 days off the road".
+  - Bottom right, a secondary button "Open Cars report".
+
+
+SCREEN 2: REPORTS — CARS TAB (NOVEMBER 2026)
+- Same report header, period "November 2026", compare row with the amber "Draft · 1 week not closed yet" chip. Pill tab bar with "Cars" active.
+- Row of four hero number cards:
+  - "Profit per car (average)" — "J$76,900" — green chip "▲ 13%".
+  - "Cost per km" — "J$13.82" — green chip "▼ 2%" — "vs J$14.10 in Oct".
+  - "Km driven" — "11,990 km" — green chip "▲ 6%".
+  - "Days off the road" — "5 days" — red chip "▲ 3 days".
+- A chart card "Profit by car": horizontal rounded bars, each split into "Money in" (indigo) and "Costs" (soft red) with profit written at the end:
+  - 5404LK Toyota C-HR 2019 — in J$158,900, costs J$53,300 — profit J$105,600
+  - PK1234 Toyota Axio 2016 — in J$139,400, costs J$53,200 — profit J$86,200
+  - 9182HW Nissan Note 2017 — in J$104,300, costs J$59,200 — profit J$45,100
+  - A muted line under the chart: "J$6,200 of costs are not tied to a car (bank fees and other)."
+- A card "Every car", a clean list with soft 80px rows and small muted column labels: Car · Driver · Money in · Costs · Profit · Km · Cost per km · Days off the road · and a small secondary "View" button on each row:
+  - 5404LK Toyota C-HR 2019 · Andre Clarke · J$158,900 · J$53,300 · J$105,600 (green chip ▲ 11%) · 4,820 km · J$11.06 · 0
+  - PK1234 Toyota Axio 2016 · Shanice Brown · J$139,400 · J$53,200 · J$86,200 (green chip ▲ 9%) · 4,150 km · J$12.82 · 1
+  - 9182HW Nissan Note 2017 · Marlon Reid · J$104,300 · J$59,200 · J$45,100 (red chip ▼ 18%) · 3,020 km · J$19.60 · 4 (red chip "Off the road Tue 17 – Fri 20 Nov")
+- A chart card "Cost per km by car, last 6 months": three smooth lines (indigo C-HR, teal Axio, sky Note), months Jun to Nov, end labels J$11.06, J$12.82, J$19.60.
+
+
+==================== END OF FIRST PASTE ====================
+
+
+
+SCREEN 3: REPORTS — DRIVERS TAB (NOVEMBER 2026)
+Same Roam Fleet app frame, colours, cards, chips and modern style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Report header: "Reports", muted line "Your business, checked and summed up.", period picker "November 2026" with "Sun 1 Nov – Mon 30 Nov 2026", "‹" "›" buttons, secondary "Schedule emails", main indigo "Export". Compare row "Compared with October 2026" with amber chip "Draft · 1 week not closed yet". Pill tabs Business, Cars, Drivers (active), Fuel, Tolls, Maintenance, Year end.
+- Row of four hero number cards:
+  - "Trips" — "1,077" — green chip "▲ 7%".
+  - "Money brought in" — "J$402,600" — green chip "▲ 8%".
+  - "Drivers' share" — "J$104,700" in blue — muted line "45% of profit".
+  - "Cash still with drivers" — "J$12,300" in blue — muted line "2 of 3 drivers".
+- A card "Driver ranking" with three ranking rows (avatar with initials, name, car plate box, a thin bar for money brought in, amount, change chip):
+  - 1 · AC Andre Clarke · 5404LK · J$158,900 · ▲ 11% · muted "412 trips"
+  - 2 · SB Shanice Brown · PK1234 · J$139,400 · ▲ 9% · muted "376 trips"
+  - 3 · MR Marlon Reid · 9182HW · J$104,300 · ▼ 6% · muted "289 trips · 4 days without a car"
+- A card "Pay and cash", a clean list with small muted column labels: Driver · Drivers' share · Fuel used · Tolls · Cash handed in · Still owed · Status, and a small secondary "Open settlement" button on each row:
+  - Andre Clarke · J$41,500 · J$39,000 · J$3,200 · J$62,400 · J$0 · green chip "Settled"
+  - Shanice Brown · J$36,400 · J$36,400 · J$3,100 · J$51,300 · J$5,100 · amber chip "Owes cash"
+  - Marlon Reid · J$26,800 · J$35,000 · J$2,800 · J$38,600 · J$7,200 · amber chip "Owes cash"
+- A chart card "Money brought in by week": grouped rounded bars for the weeks of Mon 2 Nov, Mon 9 Nov, Mon 16 Nov and Mon 23 Nov, one colour per driver (indigo Andre, teal Shanice, sky Marlon). The week of Mon 23 Nov has a small amber chip "Not closed" above it.
+
+
+SCREEN 4: REPORTS — FUEL TAB (NOVEMBER 2026)
+Same Roam Fleet app frame, colours, cards, chips and modern style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Report header: "Reports", period picker "November 2026" with "Sun 1 Nov – Mon 30 Nov 2026", "‹" "›" buttons, secondary "Schedule emails", main indigo "Export". Compare row "Compared with October 2026" with amber chip "Draft · 1 week not closed yet". Pill tabs with "Fuel" active.
+- Row of four hero number cards:
+  - "Fuel spend" — "J$110,400" — red chip "▲ 4%".
+  - "Litres" — "1,812 L" — muted line "Average J$60.93 per litre".
+  - "Km per litre" — "6.6 km/L" — green chip "▲ 0.2".
+  - "Share of money out" — "64%".
+- Two cards side by side:
+  - Left, chart card "Km per litre by car": rounded vertical bars with values on top: 5404LK 7.5 · PK1234 6.9 · 9182HW 5.3 (this bar amber, with a small amber chip "Uses more than usual").
+  - Right, donut card "How fuel was paid": total "J$110,400" in the centre; Gas card J$84,200 (76%) · Cash J$26,200 (24%).
+- A card "Fuel by car", list with small muted column labels: Car · Litres · Spend · Km · Km per litre · Fuel cost per km:
+  - 5404LK Toyota C-HR 2019 · 640 L · J$39,000 · 4,820 km · 7.5 · J$8.09
+  - PK1234 Toyota Axio 2016 · 598 L · J$36,400 · 4,150 km · 6.9 · J$8.77
+  - 9182HW Nissan Note 2017 · 574 L · J$35,000 · 3,020 km · 5.3 · J$11.59
+- An amber-tinted attention card "Fuel to look at" with two attention rows:
+  - "2 fills were flagged for a second look" — button "Open Review Queue"
+  - "9182HW uses 22% more fuel per km than last month" — button "Open Fuel Analytics"
+
+
+SCREEN 5: REPORTS — TOLLS TAB (NOVEMBER 2026)
+Same Roam Fleet app frame, colours, cards, chips and modern style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Report header: "Reports", period picker "November 2026" with "Sun 1 Nov – Mon 30 Nov 2026", "‹" "›" buttons, secondary "Schedule emails", main indigo "Export". Compare row "Compared with October 2026" with amber chip "Draft · 1 week not closed yet". Pill tabs with "Tolls" active.
+- Row of four hero number cards:
+  - "Tolls paid" — "J$15,500" — muted line "182 toll passes".
+  - "Paid back by passengers" — "J$6,400" in green.
+  - "Still to recover" — "J$9,100" in amber.
+  - "Open disputes" — "2" in amber — muted line "J$1,150".
+- A chart card "Tolls by week": stacked rounded bars for the weeks of Mon 2 Nov, Mon 9 Nov, Mon 16 Nov and Mon 23 Nov, green part "Paid back", amber part "Still to recover".
+- A card "Tolls by car", list with small muted column labels: Car · Passes · Paid · Paid back · Still to recover:
+  - 5404LK Toyota C-HR 2019 · 71 · J$6,100 · J$2,900 · J$3,200
+  - PK1234 Toyota Axio 2016 · 64 · J$5,300 · J$2,200 · J$3,100
+  - 9182HW Nissan Note 2017 · 47 · J$4,100 · J$1,300 · J$2,800
+- An attention card with one row: "2 toll disputes are still open (J$1,150)" — button "Open Toll Management".
+
+
+SCREEN 6: REPORTS — MAINTENANCE TAB (NOVEMBER 2026)
+Same Roam Fleet app frame, colours, cards, chips and modern style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Report header: "Reports", period picker "November 2026" with "Sun 1 Nov – Mon 30 Nov 2026", "‹" "›" buttons, secondary "Schedule emails", main indigo "Export". Compare row "Compared with October 2026" with amber chip "Draft · 1 week not closed yet". Pill tabs with "Maintenance" active.
+- Row of four hero number cards:
+  - "Maintenance spend" — "J$31,200" — red chip "▲ 21%".
+  - "Jobs done" — "6".
+  - "Days off the road" — "5 days" — red chip "▲ 3 days".
+  - "Overdue now" — "1" in red.
+- Two cards side by side:
+  - Left, chart card "Spend by car": rounded horizontal bars: 9182HW J$16,400 · PK1234 J$8,700 · 5404LK J$6,100.
+  - Right, donut card "Spend by type": total "J$31,200"; Gearbox J$12,500 (40%) · Oil and filters J$7,800 (25%) · Tyres J$6,400 (21%) · Brakes J$4,500 (14%).
+- A card "Work done in November", a clean timeline list (date on the left, a small coloured dot, the job, the car plate box, the amount on the right):
+  - Tue 3 Nov · Oil and filter change · 5404LK · J$3,900
+  - Thu 12 Nov · Front tyres (2) · PK1234 · J$6,400
+  - Tue 17 Nov · Gearbox service (4 days off the road, red chip) · 9182HW · J$12,500
+  - Sat 21 Nov · Oil and filter change · 9182HW · J$3,900
+  - Wed 25 Nov · Front brake pads · 5404LK · J$2,200
+  - Fri 27 Nov · Rear brake pads · PK1234 · J$2,300
+- A card "Coming up", rows with a chip and a secondary button "Open Maintenance":
+  - 5404LK · Oil and filter change · red chip "Overdue since Wed 2 Dec"
+  - PK1234 · Fitness renewal · amber chip "Due Sat 19 Dec"
+  - 9182HW · Tyre rotation · amber chip "Due in 600 km"
+
+
+SCREEN 7: REPORTS — YEAR END TAB (2026 SO FAR)
+Same Roam Fleet app frame, colours, cards, chips and modern style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Report header: "Reports", period picker showing "2026 so far" with "Thu 1 Jan – Thu 10 Dec 2026", "‹" "›" buttons, secondary "Schedule emails", main indigo "Export". Compare row "Compared with 2025" with amber chip "Draft · year not finished". Pill tabs with "Year end" active.
+- A soft indigo info card: "Made for your accountant. Download it as a PDF or CSV with the Export button." with a secondary button "Export for accountant".
+- Row of three hero number cards:
+  - "Money in" — "J$4,412,300".
+  - "Money out" — "J$2,411,500".
+  - "Profit" — "J$2,000,800" in green — muted line "45% margin".
+- A wide chart card "Profit by month": 12 rounded indigo bars with values on top: Jan J$151,200 · Feb J$143,800 · Mar J$162,500 · Apr J$158,900 · May J$170,400 · Jun J$168,300 · Jul J$181,000 · Aug J$176,500 · Sep J$192,900 · Oct J$204,800 · Nov J$230,700 · Dec J$59,800 (the Dec bar striped, with a small amber chip "So far").
+- A card "Income and costs for the year", a clean statement with section titles, right-aligned amounts with 2 decimals, and bold totals:
+  - Money in: Fares and tips J$4,412,300.00
+  - Money out: Fuel J$1,368,900.00 · Maintenance J$402,600.00 · Tolls J$118,300.00 · Insurance J$114,000.00 · Licence and fitness J$96,500.00 · Tracker J$18,000.00 · Bank fees J$20,400.00 · Other J$272,800.00
+  - Total money out J$2,411,500.00
+  - Profit J$2,000,800.00 (bold, green)
+
+
+SCREEN 8: PERIOD PICKER OPEN
+Same Roam Fleet app frame, colours, cards, chips and modern style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind it: the Reports page on the Business tab for November 2026, softly dimmed.
+- A white floating card 640px wide, 20px radius, with a soft large shadow, opening under the period picker button.
+- At the top, a pill segmented control: "Week", "Month" (selected, indigo with white text), "Quarter", "Year", "Custom".
+- A list of months as soft rounded rows, each with the month name, the dates in muted text and a chip on the right:
+  - December 2026 · Tue 1 Dec – Thu 10 Dec · amber chip "In progress"
+  - November 2026 · Sun 1 Nov – Mon 30 Nov · amber chip "1 week not closed" (this row selected: soft indigo background, indigo check mark)
+  - October 2026 · Thu 1 Oct – Sat 31 Oct · green chip "Checked"
+  - September 2026 · Tue 1 Sep – Wed 30 Sep · green chip "Checked"
+  - August 2026 · Sat 1 Aug – Mon 31 Aug · green chip "Checked"
+- A row "Compare with" with a small select showing "The period before".
+- Bottom right: a secondary "Cancel" button and the main indigo "Show report" button.
+
+
+SCREEN 9: EXPORT DIALOG
+Same Roam Fleet app frame, colours, cards, chips and modern style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind it: the Reports page on the Business tab for November 2026, dimmed.
+- A centred dialog 600px wide, soft indigo icon circle with a download icon, title "Export report", muted line "November 2026 · Sun 1 Nov – Mon 30 Nov 2026", a "Close" button with "×" top right.
+- "File type": two large selectable cards side by side:
+  - "PDF report" (selected, indigo border and soft indigo fill, check mark): muted line "Looks like the screen. Good for printing and sharing."
+  - "CSV spreadsheet": muted line "Every number, ready for Excel."
+- "What to include": a grid of seven checkbox chips: Business (checked), Cars (checked), Drivers (checked), Fuel (checked), Tolls (checked), Maintenance (checked), Year end (unchecked).
+- An amber info box: "This period has 1 week that is not closed yet. The file will be marked DRAFT."
+- Bottom right: a secondary "Cancel" button and the main indigo "Download PDF" button.
+
+
+SCREEN 10: SCHEDULED EMAILS PANEL
+Same Roam Fleet app frame, colours, cards, chips and modern style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind it: the Reports page, dimmed.
+- A side panel 560px wide from the right. Soft indigo icon circle with an envelope icon, title "Scheduled emails", muted line "Reports sent to you automatically as a PDF.", a "Close" button with "×" top right.
+- Main indigo button "New schedule" with a plus icon at the top.
+- Three schedule cards, each with a title, a muted line, a chip, an on/off switch on the right, and two small buttons ("Edit" secondary, "Delete" danger):
+  - "Monthly business report" — "Business, Cars, Drivers · 1st of each month at 7:00 AM · to owner@example.com" — green chip "Last sent Tue 1 Dec" — switch on — muted line "Next: Fri 1 Jan 2027".
+  - "Weekly check-in" — "Business, Drivers · every Monday at 8:00 AM · to owner@example.com" — green chip "Last sent Mon 7 Dec" — switch on — muted line "Next: Mon 14 Dec".
+  - "Year end for accountant" — "Year end · once, Fri 8 Jan 2027 at 9:00 AM · to accountant@example.com" — slate chip "Paused" — switch off.
+- A muted note at the bottom: "If a week is not closed when a report is sent, the PDF is marked DRAFT."
+
+
+SCREEN 11: NEW SCHEDULE DIALOG
+Same Roam Fleet app frame, colours, cards, chips and modern style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind it: the Reports page, dimmed.
+- A centred dialog 600px wide, soft indigo icon circle with an envelope icon, title "New scheduled email", a "Close" button with "×" top right.
+- Fields, stacked, labels above 48px inputs:
+  - "Name": "Monthly business report"
+  - "How often": a pill segmented control: "Every week", "Every month" (selected), "Every quarter", "Once"
+  - "Send on": a select "1st of the month" and a time select "7:00 AM"
+  - "Report covers": a select "The month before"
+  - "Include": checkbox chips Business (checked), Cars (checked), Drivers (checked), Fuel, Tolls, Maintenance, Year end
+  - "Send to": email chips "owner@example.com ×" and an input "Add another email"
+- A soft indigo preview box: "First email: Fri 1 Jan 2027 at 7:00 AM, covering December 2026."
+- Bottom right: a secondary "Cancel" button and the main indigo "Save schedule" button.
+
+
+SCREEN 12: CAR REPORT SIDE PANEL
+Same Roam Fleet app frame, colours, cards, chips and modern style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind it: the Reports page on the Cars tab for November 2026, dimmed.
+- A side panel 560px wide from the right. Top: plate box "9182HW", "Nissan Note 2017", muted line "Driver: Marlon Reid · November 2026", a "Close" button with "×" top right.
+- Three small number cards: "Profit J$45,100" with red chip "▼ 18%" · "Cost per km J$19.60" · "Days off the road 4" with red chip.
+- A small chart "Profit, last 6 months": smooth indigo line, Jun J$52,400 · Jul J$54,100 · Aug J$51,800 · Sep J$56,300 · Oct J$55,000 · Nov J$45,100.
+- A list "Where this car's money went", amounts on the right:
+  - Fuel J$35,000
+  - Maintenance J$16,400
+  - Insurance and fixed J$5,000
+  - Tolls J$2,800
+  - Total J$59,200 (bold)
+- A muted line: "Off the road Tue 17 – Fri 20 Nov for a gearbox service."
+- Bottom: secondary buttons "Open vehicle" and "Open Maintenance".
+
+
+SCREEN 13: LOADING AND ONE FAILED CARD
+Same Roam Fleet app frame, colours, cards, chips and modern style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Reports page on the Business tab for November 2026, header and tabs as usual.
+- The four hero number cards are loaded (Money in J$402,600, Money out J$171,900, Profit J$230,700, Cash still with drivers J$12,300).
+- The "Profit over the last 6 months" card shows a soft animated shimmer placeholder in the shape of a line chart.
+- The "Where the money came from" donut card shows a shimmer placeholder circle and three shimmer lines.
+- The "Where the money went" card has failed: a soft red icon circle with an alert icon, the line "This part of the report didn't load.", and a secondary button "Try again". The rest of the page is unaffected.
+
+
+SCREEN 14: EMPTY STATE (NEW FLEET)
+Same Roam Fleet app frame, colours, cards, chips and modern style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Reports page header as usual with period picker "December 2026" and "Tue 1 Dec – Thu 10 Dec 2026". Pill tabs with "Business" active. The "Export" button is visible but disabled (faded).
+- One large centred white card with a soft indigo illustration of a bar chart with a sparkle, the title "Your first report is on its way", the line "Reports fill in once your first week is closed. Close a week and your numbers will appear here.", and two buttons: main indigo "Open Week Reconciliation" and secondary "Add a car".
+
+
+SCREEN 15: PDF REPORT (WHAT THE DOWNLOAD LOOKS LIKE)
+This is a printed document, not the app. Draw one A4 page (portrait, 794 × 1123 px) on a soft grey background, white page with a soft shadow, the same modern Inter typography and colours as the app.
+- Top: a small black "Roam Fleet" tile, then "Deeki T Fleet" and on the right "Business report · November 2026" and "Sun 1 Nov – Mon 30 Nov 2026". A thin amber band across the page: "DRAFT · 1 week not closed yet (week of Mon 23 Nov)".
+- Four number boxes in a row: Money in J$402,600 ▲ 8% · Money out J$171,900 ▲ 3% · Profit J$230,700 ▲ 13% · Cash still with drivers J$12,300.
+- The "Profit over the last 6 months" line chart (Jun J$168,300 to Nov J$230,700).
+- Two small tables side by side: "Where the money came from" (Uber J$288,400 · InDrive J$96,700 · Deliveries J$15,500 · Tips J$2,000) and "Where the money went" (Fuel J$110,400 · Maintenance J$31,200 · Fixed costs J$15,000 · Tolls J$9,100 · Other J$4,500 · Bank fees J$1,700).
+- A table "Cars": 5404LK J$105,600 · PK1234 J$86,200 · 9182HW J$45,100.
+- Footer: "Made by Roam Fleet on Thu 10 Dec 2026 · Page 1 of 3".
+
+
+SCREEN 16: PHONE 390px — REPORTS BUSINESS TAB
+Same Roam Fleet colours, cards, chips and modern style as the earlier screens in this project, drawn as a phone screen 390px wide. Tall enough to show everything, no inner scrolling.
+- Top: the Roam Fleet phone header (black app tile, menu button, bell with "6", avatar).
+- Title "Reports". Under it, the period picker as a full-width pill "November 2026 · Sun 1 Nov – Mon 30 Nov" with "‹" "›" buttons on each side. An amber chip "Draft · 1 week not closed yet".
+- A horizontally scrollable pill tab bar: Business (active), Cars, Drivers, Fuel, Tolls, Maintenance, Year end.
+- The attention strip with one row "Week of Mon 23 Nov is not closed yet" and the button "Open Week Reconciliation".
+- Hero number cards in a 2 × 2 grid: Money in J$402,600 ▲ 8% · Money out J$171,900 ▲ 3% · Profit J$230,700 ▲ 13% · Cash with drivers J$12,300.
+- The "Profit over the last 6 months" line chart card, full width.
+- The "Where the money went" donut card, full width.
+- A sticky bottom bar with two buttons side by side: secondary "Schedule" and main indigo "Export".
+
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+ADDITIONAL UI COMPONENTS
+- ReportHeader: title, period picker, prev/next, Schedule emails, Export. Shared by all 7 tabs.
+- PeriodPicker: Week / Month / Quarter / Year / Custom; each row shows its check status (In progress / N weeks not closed / Checked). Period + tab live in the URL (?tab=&period=&from=&to=) so a report link can be shared.
+- ReportStatusChip: "All weeks checked" or "Draft · N weeks not closed yet", from the closed-week state for the range.
+- HeroNumberCard: icon, label, number, change chip (direction-aware: costs going down = green), "vs" line, 6-period sparkline.
+- ChartCard (line / bar / grouped / stacked / horizontal), DonutCard, RankingRow, AttentionRow, StatementTable, ReportSidePanel (car; later driver).
+- ExportDialog (PDF / CSV, tab checkboxes, DRAFT warning). ScheduledEmailsPanel + ScheduleDialog (create / edit, delete through the in-app confirm dialog).
+- Every card has its own loading shimmer and its own error + Try again (Screen 13). Empty state per tab (Screen 14).
+- Phone layout: 2-col hero grid, scrollable tab pills, sticky Export bar.
+
+INTERACTIONS (build notes)
+- Data rule (CLAUDE.md ledger guardrails): every number is added up in the database with org + date range. No raw ledger rows in the browser, no select *, no OFFSET. One server route per tab in fleet-ops, e.g. `GET /reports/:tab?from&to&compareFrom&compareTo&serviceLine`, each returning the totals + the compare-period totals + the 6-period series in one answer.
+- Reuse existing summaries before writing new SQL: business-finance week read `/summary`, `/ledger/fleet-summary`, `/ledger/drivers-summary`, `/ledger/statement-summary`, expense-hub `/summary`, bank-cards `/summary`, `/fuel/log-summary`, `/maintenance-fleet-summary`, driver settlements periods, toll week data. Money tabs must agree with Business Finance Overview for the same dates (one source).
+- "Checked numbers only": the report reads closed weeks; open weeks in range turn the status chip amber and add the Week Reconciliation attention row. Week labels come from data, never hard-coded.
+- Attention rows link to: Week Reconciliation, Driver Settlements, Review Queue, Fuel Analytics, Toll Management, Maintenance.
+- Export: PDF made on the server from the same report data (one template per tab, DRAFT band when not closed), CSV = the same numbers as rows. Real file download. Replaces today's fake Export (console.log + "exported successfully" toast).
+- Scheduled emails: new table (org, name, frequency, send day/time in America/Jamaica, period rule, tabs, recipients, paused, last_sent_at, next_run_at) + a cron that renders the PDF and emails it. Replaces the two switches that save nothing. Permission: `reports.export` for Export, owner/admin for schedules.
+- Service line filter (useServiceLineScopeParam) is kept and passed to every route.
+- Keep the `nav.reports` gate and `reports.export` permission.
+- No browser pop-ups; Delete schedule uses the in-app confirm dialog.
+
+BEHAVIOUR REMOVED (so nothing disappears silently)
+- ReportsPage.tsx today: 5 static report cards with hard-coded "Generated" dates, Export that makes no file, "Daily Morning Report"/"Weekly Performance" switches with no saving and no server job, the hard-coded "System healthy. Next report in 14 hours." line. All replaced by the screens above.
+- utils/ReportGenerator.ts (browser-side summaries from getTrips / getDriverMetrics / getVehicleMetrics / 500 fuel entries): retired; the server adds up.
+- components/reports/ReportGeneratorModal.tsx: not used anywhere today; delete.
+- The trips ReportGenerator (components/trips/ReportGenerator.tsx) is a separate feature on the trips page; untouched.
+
+Spec screens / Area
+| Screen | Area |
+| 1 | Business tab — November, attention strip, 4 numbers, 6-month profit, in/out donuts, fleet vs drivers, best/worst car |
+| 2 | Cars tab — per-car profit, cost per km, days off the road |
+| 3 | Drivers tab — ranking, pay and cash, by-week chart |
+| 4 | Fuel tab — spend, km per litre, gas card vs cash, flags |
+| 5 | Tolls tab — paid, paid back, still to recover, disputes |
+| 6 | Maintenance tab — spend, jobs done, coming up |
+| 7 | Year end tab — 12 months, statement for the accountant |
+| 8 | Period picker open |
+| 9 | Export dialog |
+| 10 | Scheduled emails panel |
+| 11 | New schedule dialog |
+| 12 | Car report side panel |
+| 13 | Loading + one failed card |
+| 14 | Empty state |
+| 15 | PDF report page |
+| 16 | Phone 390px — Business tab |

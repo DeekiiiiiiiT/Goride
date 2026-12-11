@@ -936,7 +936,7 @@ function AppContent() {
         )}
         {currentPage === 'reports' && (
           <PermissionGate permission="nav.reports" onNavigate={setCurrentPage}>
-            <ReportsPage />
+            <ReportsPage onNavigate={setCurrentPage} />
           </PermissionGate>
         )}
         {currentPage === 'business-finance' && (
@@ -982,6 +982,7 @@ function AppContent() {
                 onOpenTollRecon={({ startYmd, endYmd }) =>
                   handleNavigate('toll-tags', { startYmd, endYmd })
                 }
+                onOpenWeekRecon={(weekKey) => handleNavigate('week-reconciliation', { weekKey, line: 'rideshare' })}
               />
             </Suspense>
           </PermissionGate>

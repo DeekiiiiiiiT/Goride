@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Reports: Cars (November 2026)</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface-variant": "#464555",
+            "tertiary-container": "#006e4c",
+            "inverse-surface": "#283044",
+            "on-secondary": "#ffffff",
+            "surface": "#faf8ff",
+            "tertiary-fixed": "#85f8c4",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-primary-fixed": "#0f0069",
+            "on-tertiary-fixed-variant": "#005137",
+            "surface-variant": "#dae2fd",
+            "on-error": "#ffffff",
+            "secondary-fixed": "#89f5e7",
+            "on-secondary-fixed": "#00201d",
+            "on-primary": "#ffffff",
+            "on-tertiary-fixed": "#002114",
+            "tertiary-fixed-dim": "#68dba9",
+            "error": "#ba1a1a",
+            "on-tertiary-container": "#7df1bd",
+            "surface-container-low": "#f2f3ff",
+            "primary-container": "#4f46e5",
+            "on-tertiary": "#ffffff",
+            "surface-tint": "#4d44e3",
+            "surface-bright": "#faf8ff",
+            "surface-container-high": "#e2e7ff",
+            "surface-container-lowest": "#ffffff",
+            "inverse-on-surface": "#eef0ff",
+            "on-primary-fixed-variant": "#3323cc",
+            "background": "#faf8ff",
+            "on-surface": "#131b2e",
+            "on-error-container": "#93000a",
+            "tertiary": "#005338",
+            "secondary-fixed-dim": "#6bd8cb",
+            "on-secondary-fixed-variant": "#005049",
+            "inverse-primary": "#c3c0ff",
+            "outline-variant": "#c7c4d8",
+            "surface-container-highest": "#dae2fd",
+            "outline": "#777587",
+            "error-container": "#ffdad6",
+            "primary-fixed": "#e2dfff",
+            "primary": "#3525cd",
+            "surface-container": "#eaedff",
+            "surface-dim": "#d2d9f4",
+            "on-secondary-container": "#006f66",
+            "on-primary-container": "#dad7ff",
+            "secondary": "#006a61",
+            "on-background": "#131b2e",
+            "secondary-container": "#86f2e4"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "margin": "1.5rem",
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "label-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "hero-number-mobile": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-sm": ["Inter"],
+            "headline-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "card-number": ["Inter"],
+            "label-xs": ["Inter"],
+            "hero-number": ["Inter"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "hero-number-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-lg": ["30px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "card-number": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-xs": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "hero-number": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .card-surface {
+      border-radius: 20px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+    .tab-active-shadow {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen">
+<!-- 1. TOP APP FRAME -->
+<header class="w-full bg-surface-container-lowest">
+<div class="max-w-7xl mx-auto px-8 flex justify-between items-center w-full h-16">
+<!-- Left: Brand + Nav Links -->
+<div class="flex items-center gap-8">
+<a class="flex items-center gap-2.5 shrink-0" href="#">
+<span class="w-8 h-8 rounded-lg bg-on-surface text-surface-container-lowest flex items-center justify-center font-headline-sm text-headline-sm tracking-tight">RF</span>
+<span class="text-headline-sm font-headline-sm text-on-surface tracking-tight">Roam Fleet</span>
+</a>
+<nav class="hidden lg:flex items-center gap-5">
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors py-1" href="#">Dashboard</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors py-1" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors py-1" href="#">Driver Operations</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors py-1" href="#">Money</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors py-1" href="#">Analytics</a>
+<a class="border-b-2 border-primary text-primary font-label-md text-label-md pb-1" href="#">Reports</a>
+</nav>
+</div>
+<!-- Right: Actions & Avatar -->
+<div class="flex items-center gap-3">
+<button aria-label="Clipboard" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-xl">content_paste</span>
+</button>
+<button aria-label="Notifications" class="relative w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-xl">notifications</span>
+<span class="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-error text-on-error font-label-xs text-label-xs flex items-center justify-center leading-none">6</span>
+</button>
+<div class="w-9 h-9 rounded-full overflow-hidden border border-outline-variant ml-1">
+<img alt="Deeki T profile avatar" class="w-full h-full object-cover" data-alt="Portrait headshot of Deeki T, a fleet operations manager in Jamaica, wearing smart-casual business attire against a clean, softly lit neutral studio background. Modern corporate SaaS avatar style with natural lighting and crisp focus." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDvMPyTvgEw-IAKUcZhwkoJ1AJajAXdoxfPYVujjdXbLFuwCEvrRLH_f4vC3_JogX9uEFL0v0_8pVHutGFzZR3SQwdyvvERlYyzQLcHSPVZ9mI75au2hwX3xhYSwPakfojGlJnCn25Y3OeIf8F6RY6nLMxRbOub0ePrl7vLxS1FN2paSIaGSWyD3HiLnJzFPeLJ27v2qBp8-EOgBdeS3A4Vc5QgYdSz3X3tNuD9D0E"/>
+</div>
+</div>
+</div>
+<!-- Dark Navy Strip Below -->
+<div class="w-full bg-inverse-surface text-inverse-on-surface">
+<div class="max-w-7xl mx-auto px-8 h-12 flex items-center justify-between gap-4">
+<!-- Search Input on Left -->
+<div class="relative w-80">
+<span class="material-symbols-outlined text-base text-outline-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-8 pl-9 pr-3 rounded-lg bg-on-surface/40 border border-outline/40 text-inverse-on-surface placeholder:text-outline-variant font-body-sm text-body-sm focus:outline-none focus:ring-2 focus:ring-primary-container" placeholder="Switch vehicle or search hub..." type="text"/>
+</div>
+<!-- Right: Time, Location, Currency, Org Chip -->
+<div class="flex items-center gap-4 font-label-sm text-label-sm text-outline-variant tabular-nums">
+<span>11:02:22 AM EST</span>
+<span class="text-outline">•</span>
+<span>America/Jamaica</span>
+<span class="text-outline">•</span>
+<span>JM (JMD)</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-on-surface/50 text-inverse-on-surface font-label-xs text-label-xs border border-outline/30">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-fixed-dim"></span>
+            DE · Deeki T
+          </span>
+</div>
+</div>
+</div>
+</header>
+<!-- MAIN CONTENT -->
+<main class="max-w-7xl mx-auto px-8 py-8 space-y-8">
+<!-- 2. REPORT HEADER & TABS -->
+<section class="space-y-4">
+<div class="flex flex-wrap items-center justify-between gap-4">
+<!-- Left: Icon + Title + Subtitle -->
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-xl bg-primary-fixed flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-2xl">bar_chart</span>
+</div>
+<div>
+<h1 class="text-headline-lg font-headline-lg text-on-surface">Reports</h1>
+<p class="text-body-md font-body-md text-on-surface-variant">Your business, checked and summed up.</p>
+</div>
+</div>
+<!-- Right: Period Picker + Arrows + Schedule + Export -->
+<div class="flex flex-wrap items-center gap-2.5">
+<!-- Period Picker Pill -->
+<button class="h-12 px-4 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center gap-3 hover:bg-surface-container-low transition-colors text-left" type="button">
+<span class="material-symbols-outlined text-on-surface-variant text-xl">calendar_today</span>
+<div class="leading-tight">
+<div class="font-label-md text-label-md text-on-surface">November 2026</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Sun 1 Nov – Mon 30 Nov 2026</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-lg ml-1">expand_more</span>
+</button>
+<!-- Prev / Next Round Buttons -->
+<button aria-label="Previous period" class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-lg">chevron_left</span>
+</button>
+<button aria-label="Next period" class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-lg">chevron_right</span>
+</button>
+<!-- Secondary: Schedule emails -->
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md flex items-center gap-2 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-lg">mail</span>
+<span>Schedule emails</span>
+</button>
+<!-- Primary: Export -->
+<button class="h-10 px-4 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md flex items-center gap-2 hover:bg-primary transition-colors" type="button">
+<span class="material-symbols-outlined text-lg">download</span>
+<span>Export</span>
+</button>
+</div>
+</div>
+<!-- Compare Row -->
+<div class="flex flex-wrap items-center gap-3">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Compared with October 2026</span>
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-error-container/50 text-on-error-container font-label-xs text-label-xs">
+          • Draft · 1 week not closed yet
+        </span>
+</div>
+<!-- Pill Tab Bar -->
+<div class="inline-flex items-center p-1 rounded-full bg-surface-container-low border border-outline-variant">
+<a class="px-4 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#">Business</a>
+<a class="px-4 py-1.5 rounded-full font-label-md text-label-md bg-surface-container-lowest text-on-surface tab-active-shadow" href="#">Cars</a>
+<a class="px-4 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#">Drivers</a>
+<a class="px-4 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#">Fuel</a>
+<a class="px-4 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#">Tolls</a>
+<a class="px-4 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#">Maintenance</a>
+<a class="px-4 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#">Year end</a>
+</div>
+</section>
+<!-- 3. ROW OF 4 HERO NUMBER CARDS -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+<!-- Card 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant p-6 card-surface flex flex-col justify-between gap-3">
+<div class="font-label-lg text-label-lg text-on-surface-variant">Profit per car (average)</div>
+<div class="flex items-baseline justify-between gap-2">
+<span class="font-card-number text-card-number text-on-surface tabular-nums">J$76,900</span>
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-tertiary-fixed/50 text-on-tertiary-fixed-variant font-label-xs text-label-xs">▲ 13%</span>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant p-6 card-surface flex flex-col justify-between gap-3">
+<div class="font-label-lg text-label-lg text-on-surface-variant">Cost per km</div>
+<div class="space-y-1">
+<div class="flex items-baseline justify-between gap-2">
+<span class="font-card-number text-card-number text-on-surface tabular-nums">J$13.82</span>
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-tertiary-fixed/50 text-on-tertiary-fixed-variant font-label-xs text-label-xs">▼ 2%</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">vs J$14.10 in Oct</div>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant p-6 card-surface flex flex-col justify-between gap-3">
+<div class="font-label-lg text-label-lg text-on-surface-variant">Km driven</div>
+<div class="flex items-baseline justify-between gap-2">
+<span class="font-card-number text-card-number text-on-surface tabular-nums">11,990 km</span>
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-tertiary-fixed/50 text-on-tertiary-fixed-variant font-label-xs text-label-xs">▲ 6%</span>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="bg-surface-container-lowest border border-outline-variant p-6 card-surface flex flex-col justify-between gap-3">
+<div class="font-label-lg text-label-lg text-on-surface-variant">Days off the road</div>
+<div class="flex items-baseline justify-between gap-2">
+<span class="font-card-number text-card-number text-on-surface tabular-nums">5 days</span>
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label-xs text-label-xs">▲ 3 days</span>
+</div>
+</div>
+</section>
+<!-- 4. CHART CARD "Profit by car" -->
+<section class="bg-surface-container-lowest border border-outline-variant p-6 card-surface space-y-6">
+<div class="flex flex-wrap items-center justify-between gap-4">
+<h2 class="font-headline-md text-headline-md text-on-surface">Profit by car</h2>
+<div class="flex items-center gap-5 font-label-sm text-label-sm text-on-surface-variant">
+<span class="inline-flex items-center gap-2">
+<span class="w-3 h-3 rounded-sm bg-primary-container"></span>
+            Money in
+          </span>
+<span class="inline-flex items-center gap-2">
+<span class="w-3 h-3 rounded-sm bg-error-container"></span>
+            Costs
+          </span>
+</div>
+</div>
+<div class="space-y-5">
+<!-- Bar 1: 5404LK -->
+<div class="grid grid-cols-12 items-center gap-4">
+<div class="col-span-12 md:col-span-3 flex items-center gap-2.5">
+<span class="px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant font-label-xs text-label-xs text-on-surface tabular-nums">5404LK</span>
+<span class="font-label-md text-label-md text-on-surface">Toyota C-HR 2019</span>
+</div>
+<div class="col-span-12 md:col-span-7">
+<div class="w-full h-9 rounded-xl bg-surface-container-low overflow-hidden flex">
+<div class="h-full bg-primary-container flex items-center px-3 text-on-primary font-label-xs text-label-xs tabular-nums" style="width: 72%;">J$158,900</div>
+<div class="h-full bg-error-container flex items-center px-3 text-on-error-container font-label-xs text-label-xs tabular-nums" style="width: 24%;">J$53,300</div>
+</div>
+</div>
+<div class="col-span-12 md:col-span-2 text-right font-label-md text-label-md text-on-surface tabular-nums">
+            profit J$105,600
+          </div>
+</div>
+<!-- Bar 2: PK1234 -->
+<div class="grid grid-cols-12 items-center gap-4">
+<div class="col-span-12 md:col-span-3 flex items-center gap-2.5">
+<span class="px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant font-label-xs text-label-xs text-on-surface tabular-nums">PK1234</span>
+<span class="font-label-md text-label-md text-on-surface">Toyota Axio 2016</span>
+</div>
+<div class="col-span-12 md:col-span-7">
+<div class="w-full h-9 rounded-xl bg-surface-container-low overflow-hidden flex">
+<div class="h-full bg-primary-container flex items-center px-3 text-on-primary font-label-xs text-label-xs tabular-nums" style="width: 63%;">J$139,400</div>
+<div class="h-full bg-error-container flex items-center px-3 text-on-error-container font-label-xs text-label-xs tabular-nums" style="width: 24%;">J$53,200</div>
+</div>
+</div>
+<div class="col-span-12 md:col-span-2 text-right font-label-md text-label-md text-on-surface tabular-nums">
+            profit J$86,200
+          </div>
+</div>
+<!-- Bar 3: 9182HW -->
+<div class="grid grid-cols-12 items-center gap-4">
+<div class="col-span-12 md:col-span-3 flex items-center gap-2.5">
+<span class="px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant font-label-xs text-label-xs text-on-surface tabular-nums">9182HW</span>
+<span class="font-label-md text-label-md text-on-surface">Nissan Note 2017</span>
+</div>
+<div class="col-span-12 md:col-span-7">
+<div class="w-full h-9 rounded-xl bg-surface-container-low overflow-hidden flex">
+<div class="h-full bg-primary-container flex items-center px-3 text-on-primary font-label-xs text-label-xs tabular-nums" style="width: 47%;">J$104,300</div>
+<div class="h-full bg-error-container flex items-center px-3 text-on-error-container font-label-xs text-label-xs tabular-nums" style="width: 27%;">J$59,200</div>
+</div>
+</div>
+<div class="col-span-12 md:col-span-2 text-right font-label-md text-label-md text-on-surface tabular-nums">
+            profit J$45,100
+          </div>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant pt-2 border-t border-outline-variant/50">
+        J$6,200 of costs are not tied to a car (bank fees and other).
+      </p>
+</section>
+<!-- 5. "Every car" CARD -->
+<section class="bg-surface-container-lowest border border-outline-variant p-6 card-surface space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-on-surface">Every car</h2>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant/60 font-label-xs text-label-xs text-on-surface-variant">
+<th class="pb-3 pr-4 font-medium">Car</th>
+<th class="pb-3 px-4 font-medium">Driver</th>
+<th class="pb-3 px-4 font-medium text-right">Money in</th>
+<th class="pb-3 px-4 font-medium text-right">Costs</th>
+<th class="pb-3 px-4 font-medium text-right">Profit</th>
+<th class="pb-3 px-4 font-medium text-right">Km</th>
+<th class="pb-3 px-4 font-medium text-right">Cost per km</th>
+<th class="pb-3 px-4 font-medium">Days off the road</th>
+<th class="pb-3 pl-4 font-medium text-right"></th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/40">
+<!-- Row 1 -->
+<tr class="h-20 hover:bg-surface-container-low/50 transition-colors">
+<td class="pr-4">
+<div class="flex items-center gap-2.5">
+<span class="px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant font-label-xs text-label-xs text-on-surface tabular-nums">5404LK</span>
+<span class="font-label-md text-label-md text-on-surface">Toyota C-HR 2019</span>
+</div>
+</td>
+<td class="px-4">
+<div class="flex items-center gap-2.5">
+<span class="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-xs text-label-xs flex items-center justify-center shrink-0">AC</span>
+<span class="font-body-md text-body-md text-on-surface">Andre Clarke</span>
+</div>
+</td>
+<td class="px-4 text-right font-body-md text-body-md text-on-surface tabular-nums">J$158,900</td>
+<td class="px-4 text-right font-body-md text-body-md text-on-surface-variant tabular-nums">J$53,300</td>
+<td class="px-4 text-right">
+<div class="inline-flex items-center gap-2 justify-end">
+<span class="font-label-md text-label-md text-on-surface tabular-nums">J$105,600</span>
+<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed/50 text-on-tertiary-fixed-variant font-label-xs text-label-xs">▲ 11%</span>
+</div>
+</td>
+<td class="px-4 text-right font-body-md text-body-md text-on-surface tabular-nums">4,820 km</td>
+<td class="px-4 text-right font-body-md text-body-md text-on-surface tabular-nums">J$11.06</td>
+<td class="px-4 font-body-md text-body-md text-on-surface tabular-nums">0</td>
+<td class="pl-4 text-right">
+<button class="h-8 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-colors" type="button">View</button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="h-20 hover:bg-surface-container-low/50 transition-colors">
+<td class="pr-4">
+<div class="flex items-center gap-2.5">
+<span class="px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant font-label-xs text-label-xs text-on-surface tabular-nums">PK1234</span>
+<span class="font-label-md text-label-md text-on-surface">Toyota Axio 2016</span>
+</div>
+</td>
+<td class="px-4">
+<div class="flex items-center gap-2.5">
+<span class="w-8 h-8 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-xs text-label-xs flex items-center justify-center shrink-0">SB</span>
+<span class="font-body-md text-body-md text-on-surface">Shanice Brown</span>
+</div>
+</td>
+<td class="px-4 text-right font-body-md text-body-md text-on-surface tabular-nums">J$139,400</td>
+<td class="px-4 text-right font-body-md text-body-md text-on-surface-variant tabular-nums">J$53,200</td>
+<td class="px-4 text-right">
+<div class="inline-flex items-center gap-2 justify-end">
+<span class="font-label-md text-label-md text-on-surface tabular-nums">J$86,200</span>
+<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed/50 text-on-tertiary-fixed-variant font-label-xs text-label-xs">▲ 9%</span>
+</div>
+</td>
+<td class="px-4 text-right font-body-md text-body-md text-on-surface tabular-nums">4,150 km</td>
+<td class="px-4 text-right font-body-md text-body-md text-on-surface tabular-nums">J$12.82</td>
+<td class="px-4 font-body-md text-body-md text-on-surface tabular-nums">1</td>
+<td class="pl-4 text-right">
+<button class="h-8 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-colors" type="button">View</button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="h-20 hover:bg-surface-container-low/50 transition-colors">
+<td class="pr-4">
+<div class="flex items-center gap-2.5">
+<span class="px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant font-label-xs text-label-xs text-on-surface tabular-nums">9182HW</span>
+<span class="font-label-md text-label-md text-on-surface">Nissan Note 2017</span>
+</div>
+</td>
+<td class="px-4">
+<div class="flex items-center gap-2.5">
+<span class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface font-label-xs text-label-xs flex items-center justify-center shrink-0">MR</span>
+<span class="font-body-md text-body-md text-on-surface">Marlon Reid</span>
+</div>
+</td>
+<td class="px-4 text-right font-body-md text-body-md text-on-surface tabular-nums">J$104,300</td>
+<td class="px-4 text-right font-body-md text-body-md text-on-surface-variant tabular-nums">J$59,200</td>
+<td class="px-4 text-right">
+<div class="inline-flex items-center gap-2 justify-end">
+<span class="font-label-md text-label-md text-on-surface tabular-nums">J$45,100</span>
+<span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-xs text-label-xs">▼ 18%</span>
+</div>
+</td>
+<td class="px-4 text-right font-body-md text-body-md text-on-surface tabular-nums">3,020 km</td>
+<td class="px-4 text-right font-body-md text-body-md text-on-surface tabular-nums">J$19.60</td>
+<td class="px-4">
+<div class="flex items-center gap-2">
+<span class="font-body-md text-body-md text-on-surface tabular-nums">4</span>
+<span class="px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label-xs text-label-xs whitespace-nowrap">Off the road Tue 17 – Fri 20 Nov</span>
+</div>
+</td>
+<td class="pl-4 text-right">
+<button class="h-8 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-colors" type="button">View</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- 6. CHART CARD "Cost per km by car, last 6 months" -->
+<section class="bg-surface-container-lowest border border-outline-variant p-6 card-surface space-y-6">
+<div class="flex flex-wrap items-center justify-between gap-4">
+<h2 class="font-headline-md text-headline-md text-on-surface">Cost per km by car, last 6 months</h2>
+<div class="flex items-center gap-5 font-label-sm text-label-sm text-on-surface-variant">
+<span class="inline-flex items-center gap-2">
+<span class="w-3 h-0.5 bg-primary-container"></span>
+            Toyota C-HR 2019
+          </span>
+<span class="inline-flex items-center gap-2">
+<span class="w-3 h-0.5 bg-secondary"></span>
+            Toyota Axio 2016
+          </span>
+<span class="inline-flex items-center gap-2">
+<span class="w-3 h-0.5 bg-surface-tint"></span>
+            Nissan Note 2017
+          </span>
+</div>
+</div>
+<!-- Smooth Line Chart SVG -->
+<div class="w-full overflow-hidden">
+<svg aria-label="Cost per km by car, last 6 months" class="w-full h-64 overflow-visible" viewbox="0 0 1100 260">
+<!-- Horizontal Gridlines -->
+<g stroke="#e2e8f0" stroke-width="1">
+<line x1="50" x2="1000" y1="30" y2="30"></line>
+<line x1="50" x2="1000" y1="85" y2="85"></line>
+<line x1="50" x2="1000" y1="140" y2="140"></line>
+<line x1="50" x2="1000" y1="195" y2="195"></line>
+</g>
+<!-- Y-Axis Labels -->
+<g fill="#464555" font-family="Inter, sans-serif" font-size="12">
+<text x="10" y="34">J$22</text>
+<text x="10" y="89">J$18</text>
+<text x="10" y="144">J$14</text>
+<text x="10" y="199">J$10</text>
+</g>
+<!-- X-Axis Month Labels -->
+<g fill="#464555" font-family="Inter, sans-serif" font-size="12" text-anchor="middle">
+<text x="80" y="230">Jun</text>
+<text x="264" y="230">Jul</text>
+<text x="448" y="230">Aug</text>
+<text x="632" y="230">Sep</text>
+<text x="816" y="230">Oct</text>
+<text x="1000" y="230">Nov</text>
+</g>
+<!-- Nissan Note 2017 (Sky #0ea5e9) -> J$19.60 -->
+<path d="M 80 120 C 170 115, 200 108, 264 102 C 350 95, 390 110, 448 100 C 530 88, 570 96, 632 84 C 720 72, 760 78, 816 70 C 900 62, 950 65, 1000 63" fill="none" stroke="#0ea5e9" stroke-linecap="round" stroke-width="2.5"></path>
+<circle cx="1000" cy="63" fill="#0ea5e9" r="4"></circle>
+<text fill="#0ea5e9" font-family="Inter, sans-serif" font-size="13" font-weight="600" x="1012" y="67">J$19.60</text>
+<!-- Toyota Axio 2016 (Teal #0d9488) -> J$12.82 -->
+<path d="M 80 158 C 170 154, 200 162, 264 156 C 350 150, 390 144, 448 148 C 530 152, 570 158, 632 152 C 720 146, 760 154, 816 150 C 900 148, 950 155, 1000 156" fill="none" stroke="#0d9488" stroke-linecap="round" stroke-width="2.5"></path>
+<circle cx="1000" cy="156" fill="#0d9488" r="4"></circle>
+<text fill="#0d9488" font-family="Inter, sans-serif" font-size="13" font-weight="600" x="1012" y="160">J$12.82</text>
+<!-- Toyota C-HR 2019 (Indigo #4f46e5) -> J$11.06 -->
+<path d="M 80 172 C 170 176, 200 170, 264 174 C 350 178, 390 182, 448 176 C 530 170, 570 175, 632 178 C 720 180, 760 176, 816 179 C 900 181, 950 180, 1000 180" fill="none" stroke="#4f46e5" stroke-linecap="round" stroke-width="2.5"></path>
+<circle cx="1000" cy="180" fill="#4f46e5" r="4"></circle>
+<text fill="#4f46e5" font-family="Inter, sans-serif" font-size="13" font-weight="600" x="1012" y="184">J$11.06</text>
+</svg>
+</div>
+</section>
+</main>
+</body></html>

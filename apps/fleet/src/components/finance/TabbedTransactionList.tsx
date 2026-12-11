@@ -1,16 +1,30 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Car, Fuel, FileText } from 'lucide-react';
+import { BookOpen, CalendarDays, Car, ChevronDown, ChevronLeft, ChevronRight, Fuel, FileText } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { TripLedgerWithManualAdd } from './TripLedgerWithManualAdd';
-import { FuelLedgerPage, mergeTripLedgerColumnConfig } from '@roam/platform-ops-ui';
-import { FuelExpenseLedgerPage } from '../database/FuelExpenseLedgerPage';
-import { PlatformStatementSummary } from './PlatformStatementSummary';
+import { mergeTripLedgerColumnConfig } from '@roam/platform-ops-ui';
+import { FuelTab } from './fuel/FuelTab';
+import { StatementSummaryView } from './statement/StatementSummaryView';
 import { LedgerPeriodProvider, useLedgerPeriod } from '../../contexts/LedgerPeriodContext';
 import { PeriodWeekDropdown } from '../ui/PeriodWeekDropdown';
 import { useAuth } from '../auth/AuthContext';
 import { useBusinessConfig } from '../auth/BusinessConfigContext';
 import { API_ENDPOINTS } from '../../services/apiConfig';
 import { BusinessType } from '../../types/data';
+import { cx, r } from '../reports/reportsUi';
+import { dayLabel } from './ledgerUi';
+
+/** Stitch week button: "Mon 7 Dec – Sun 13 Dec 2026" over "Pay week". */
+function weekButtonLabel(start?: string | null, end?: string | null): string {
+  if (!start || !end) return 'Pick a week';
+  return `${dayLabel(start)} – ${dayLabel(end)} ${String(end).slice(0, 4)}`;
+}
+
+function shiftYmd(ymd: string, days: number): string {
+  const d = new Date(`${ymd}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
 
 type TransactionTab = 'trips' | 'fuel' | 'statement';
 type FuelView = 'fills' | 'accounting';
@@ -31,9 +45,9 @@ interface LedgerConfig {
 }
 
 const TRANSACTION_TABS: { id: TransactionTab; label: string; icon: React.ElementType; description: string }[] = [
-  { id: 'trips', label: 'Trip Ledger', icon: Car, description: 'Individual trip records with earnings breakdown' },
+  { id: 'trips', label: 'Trips', icon: Car, description: 'Individual trip records with earnings breakdown' },
   { id: 'fuel', label: 'Fuel', icon: Fuel, description: 'Fill-ups and approved fuel expenses' },
-  { id: 'statement', label: 'Statement Summary', icon: FileText, description: 'Period payouts, bank transfers, and statement totals' },
+  { id: 'statement', label: 'Statement summary', icon: FileText, description: 'Period payouts, bank transfers, and statement totals' },
 ];
 
 function readTabFromUrl(): TransactionTab {
@@ -57,8 +71,10 @@ function writeTabToUrl(tab: TransactionTab) {
 
 function LedgersInner({
   onOpenTollRecon,
+  onOpenWeekRecon,
 }: {
   onOpenTollRecon?: (opts: { startYmd: string; endYmd: string }) => void;
+  onOpenWeekRecon?: (weekKey: string) => void;
 }) {
   const [activeTab, setActiveTab] = useState<TransactionTab>(readTabFromUrl);
   const [fuelView, setFuelView] = useState<FuelView>(() => {
@@ -146,63 +162,99 @@ function LedgersInner({
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="hidden md:block">
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Ledgers
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400">
-            Trip and fuel records with full financial detail.
-          </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-start gap-4">
+          <span className="hidden sm:inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#e2dfff] text-[#4f46e5] dark:bg-[#1e1b4b] dark:text-[#a5b4fc]">
+            <BookOpen className="w-6 h-6" aria-hidden="true" />
+          </span>
+          <div>
+            <h1 className={cx(r.h1, r.text)}>Ledgers</h1>
+            <p className={cx(r.body, r.muted, 'mt-1')}>Every trip and fuel record, with the money in full.</p>
+          </div>
         </div>
-        <div className="flex min-w-[220px] items-end gap-2">
-          <PeriodWeekDropdown
-            selectedStart={period.startDate || undefined}
-            selectedEnd={period.endDate || undefined}
-            onSelect={(opt) => {
-              if (opt.startDate && opt.endDate) {
-                setPeriod({ startDate: opt.startDate, endDate: opt.endDate });
-              }
-            }}
-            placeholder="Shared ledger period"
-          />
-        </div>
-      </div>
-
-      <div className="border-b border-slate-200 dark:border-slate-700" role="tablist" aria-label="Ledger tabs">
-        <div className="flex items-center gap-1 -mb-px overflow-x-auto">
-          {tabs.map((tab, index) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            const panelId = `ledger-panel-${tab.id}`;
-            return (
-              <button
-                key={tab.id}
-                id={`ledger-tab-${tab.id}`}
-                role="tab"
-                aria-selected={isActive}
-                aria-controls={panelId}
-                tabIndex={isActive ? 0 : -1}
-                onClick={() => selectTab(tab.id)}
-                onKeyDown={(e) => onTabKeyDown(e, index)}
-                className={`
-                  flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors
-                  ${isActive
-                    ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400'
-                    : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 dark:text-slate-400 dark:hover:text-slate-300 dark:hover:border-slate-600'
-                  }
-                `}
-                title={tab.description}
-              >
-                <Icon className="w-4 h-4" />
-                {tab.label}
-              </button>
-            );
-          })}
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-[300px] sm:min-w-[320px]">
+            <PeriodWeekDropdown
+              menuAlign="end"
+              buttonClassName="w-full min-h-[52px] rounded-full !bg-white !border-[#c7c4d8] hover:!bg-[#f2f3ff] [&>*]:invisible dark:!bg-[#16161f] dark:!border-[#2a2a35]"
+              selectedStart={period.startDate || undefined}
+              selectedEnd={period.endDate || undefined}
+              onSelect={(opt) => {
+                if (opt.startDate && opt.endDate) {
+                  setPeriod({ startDate: opt.startDate, endDate: opt.endDate });
+                }
+              }}
+              placeholder="Pay week"
+            />
+            <div className="pointer-events-none absolute inset-0 flex items-center gap-3 px-5" aria-hidden="true">
+              <CalendarDays className="w-5 h-5 shrink-0 text-[#4f46e5] dark:text-[#a5b4fc]" />
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className={cx('block truncate text-[15px] font-semibold', r.text)}>{weekButtonLabel(period.startDate, period.endDate)}</span>
+                <span className={cx('block text-[13px]', r.muted)}>Pay week</span>
+              </span>
+              <ChevronDown className={cx('w-4 h-4 shrink-0', r.muted)} />
+            </div>
+          </div>
+          <button
+            type="button"
+            className={r.round}
+            aria-label="Previous week"
+            disabled={!period.startDate || !period.endDate}
+            onClick={() => setPeriod({ startDate: shiftYmd(period.startDate, -7), endDate: shiftYmd(period.endDate, -7) })}
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            className={r.round}
+            aria-label="Next week"
+            disabled={!period.startDate || !period.endDate}
+            onClick={() => setPeriod({ startDate: shiftYmd(period.startDate, 7), endDate: shiftYmd(period.endDate, 7) })}
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+      <div
+        className="inline-flex max-w-full overflow-x-auto p-1 rounded-full bg-[#eaedff] border border-[#c7c4d8]/60 gap-1 dark:bg-[#1f1f2a] dark:border-[#2a2a35]"
+        role="tablist"
+        aria-label="Ledger tabs"
+      >
+        {tabs.map((tab, index) => {
+          const isActive = activeTab === tab.id;
+          const panelId = `ledger-panel-${tab.id}`;
+          return (
+            <button
+              key={tab.id}
+              id={`ledger-tab-${tab.id}`}
+              role="tab"
+              aria-selected={isActive}
+              aria-controls={panelId}
+              tabIndex={isActive ? 0 : -1}
+              onClick={() => selectTab(tab.id)}
+              onKeyDown={(e) => onTabKeyDown(e, index)}
+              className={cx(
+                'min-h-[44px] px-5 rounded-full text-[15px] font-medium whitespace-nowrap transition-colors',
+                isActive
+                  ? 'bg-[#ffffff] text-[#131b2e] shadow-[0_1px_3px_rgba(19,27,46,0.12)] dark:bg-[#16161f] dark:text-[#f8fafc]'
+                  : 'text-[#464555] hover:text-[#131b2e] dark:text-[#a1a1aa]',
+              )}
+              title={tab.description}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        className={
+          activeTab === 'trips'
+            ? undefined
+            : 'bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden'
+        }
+      >
         {/* Mount on first visit (R-03); keep mounted behind hidden after that (F-14) */}
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -214,23 +266,14 @@ function LedgersInner({
               role="tabpanel"
               aria-labelledby={`ledger-tab-${tab.id}`}
               hidden={!isActive}
-              className={isActive ? 'p-4 md:p-6' : undefined}
             >
               {visited.has(tab.id) && (
                 <>
-                  {tab.id === 'trips' && <TripLedgerWithManualAdd columnConfig={tripColumnConfig} />}
+                  {tab.id === 'trips' && <TripLedgerWithManualAdd columnConfig={tripColumnConfig} onOpenWeekRecon={onOpenWeekRecon} />}
                   {tab.id === 'fuel' && (
-                    <div className="space-y-3">
-                      <div className="flex gap-2" role="group" aria-label="Fuel view">
-                        <button type="button" aria-pressed={fuelView === 'fills'} className={`rounded-md px-3 py-1 text-sm ${fuelView === 'fills' ? 'bg-slate-900 text-white' : 'text-slate-600'}`} onClick={() => setFuelView('fills')}>Fill-ups</button>
-                        <button type="button" aria-pressed={fuelView === 'accounting'} className={`rounded-md px-3 py-1 text-sm ${fuelView === 'accounting' ? 'bg-slate-900 text-white' : 'text-slate-600'}`} onClick={() => setFuelView('accounting')}>Accounting</button>
-                      </div>
-                      {fuelView === 'fills' ? <FuelLedgerPage columnConfig={fuelColumnConfig} /> : <FuelExpenseLedgerPage />}
-                    </div>
+                    <FuelTab view={fuelView} onView={setFuelView} columnConfig={fuelColumnConfig as never} />
                   )}
-                  {tab.id === 'statement' && (
-                    <PlatformStatementSummary onOpenTollRecon={onOpenTollRecon} />
-                  )}
+                  {tab.id === 'statement' && <StatementSummaryView onOpenTollRecon={onOpenTollRecon} />}
                 </>
               )}
             </div>
@@ -243,12 +286,14 @@ function LedgersInner({
 
 export function TabbedTransactionList({
   onOpenTollRecon,
+  onOpenWeekRecon,
 }: {
   onOpenTollRecon?: (opts: { startYmd: string; endYmd: string }) => void;
+  onOpenWeekRecon?: (weekKey: string) => void;
 } = {}) {
   return (
     <LedgerPeriodProvider>
-      <LedgersInner onOpenTollRecon={onOpenTollRecon} />
+      <LedgersInner onOpenTollRecon={onOpenTollRecon} onOpenWeekRecon={onOpenWeekRecon} />
     </LedgerPeriodProvider>
   );
 }

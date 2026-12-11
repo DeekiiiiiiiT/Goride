@@ -40,6 +40,20 @@ async function fetchWithRetryInner(url: string, options: RequestInit = {}, retri
   }
 }
 
+
+export interface FuelWeekTotals {
+  fills: number;
+  amount: number;
+  liters: number;
+  fullTanks: number;
+  topUps: number;
+  needsLook: number;
+  gasCard: number;
+  driverCash: number;
+  companyPaid: number;
+  ownMoney: number;
+}
+
 export const fuelService = {
   // --- Fuel Cards ---
   /** Fuel log photos-first S2: drivers whose phones still hold fills, oldest first. */
@@ -144,6 +158,36 @@ export const fuelService = {
     return Number(body?.sum) || 0;
   },
 
+  /** Ledgers › Fuel: week totals for the current filters, added up by the database. */
+  async getFuelWeekTotals(options: {
+    startDate: string;
+    endDate: string;
+    search?: string;
+    paymentSource?: string;
+    entryMode?: string;
+    type?: string;
+    auditStatus?: string;
+    driverId?: string;
+    vehicleId?: string;
+  }): Promise<FuelWeekTotals> {
+    const query = new URLSearchParams();
+    query.set('totalsOnly', '1');
+    query.set('startDate', options.startDate);
+    query.set('endDate', options.endDate);
+    for (const k of ['search', 'paymentSource', 'entryMode', 'type', 'auditStatus', 'driverId', 'vehicleId'] as const) {
+      const v = options[k];
+      if (v) query.set(k, v);
+    }
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/fuel-entries?${query.toString()}`, {
+      headers: await requireAuthHeaders(null),
+    });
+    if (!response.ok) throw new Error('Could not add up the fill-ups');
+    const body = await response.json();
+    // An older server ignores totalsOnly and sends the list back: never show that as totals.
+    if (!body || Array.isArray(body) || typeof body.fills !== 'number') throw new Error('Could not add up the fill-ups');
+    return body as FuelWeekTotals;
+  },
+
   async getFuelEntries(options?: {
     limit?: number;
     offset?: number;
@@ -159,6 +203,9 @@ export const fuelService = {
     organizationId?: string;
     sortKey?: string;
     sortDir?: 'asc' | 'desc';
+    /** Keyset paging (newest first, sortKey date desc): rows after this fill. */
+    cursorDate?: string;
+    cursorId?: string;
     /** Server-stamped service line filter. */
     serviceLine?: 'all' | 'rideshare' | 'rush_delivery' | 'unattributed';
   }): Promise<FuelEntry[]> {
@@ -180,6 +227,10 @@ export const fuelService = {
     if (options?.organizationId) query.append("organizationId", options.organizationId);
     if (options?.sortKey) query.append("sortKey", options.sortKey);
     if (options?.sortDir) query.append("sortDir", options.sortDir);
+    if (options?.cursorDate && options?.cursorId) {
+      query.append("cursorDate", options.cursorDate);
+      query.append("cursorId", options.cursorId);
+    }
     if (options?.serviceLine && options.serviceLine !== 'all') {
       query.append("serviceLine", options.serviceLine);
     }

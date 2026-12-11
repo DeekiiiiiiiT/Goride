@@ -8,7 +8,7 @@ import { csvEscape, csvDocument } from '../../utils/ledgerCsvEscape';
 import { api, TripFilterParams } from '../../services/ledgerApi';
 
 /** Map a column key to a raw (non-JSX) string value for CSV */
-function getRawValue(trip: Trip, key: string): string {
+export function getRawValue(trip: Trip, key: string): string {
   switch (key) {
     case 'id': return trip.id || '';
     case 'date': return trip.date || '';
@@ -71,7 +71,7 @@ function getRawValue(trip: Trip, key: string): string {
   }
 }
 
-function buildCsv(trips: Trip[], columns: RenderColumnDef[]): string {
+export function buildCsv(trips: Trip[], columns: RenderColumnDef[]): string {
   const header = columns.map(c => csvEscape(c.label)).join(',');
   const rows = trips.map(trip =>
     columns.map(c => csvEscape(getRawValue(trip, c.key))).join(',')
@@ -79,7 +79,7 @@ function buildCsv(trips: Trip[], columns: RenderColumnDef[]): string {
   return csvDocument([header, ...rows]);
 }
 
-function downloadBlob(blob: Blob, filename: string) {
+export function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -94,7 +94,7 @@ function downloadCsv(csv: string, filename: string) {
   downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), filename);
 }
 
-function generateFilename(kind: 'page' | 'filtered'): string {
+export function generateFilename(kind: 'page' | 'filtered'): string {
   const ts = new Date().toISOString().slice(0, 10);
   return kind === 'filtered'
     ? `trip_ledger_filtered_export_${ts}.csv`

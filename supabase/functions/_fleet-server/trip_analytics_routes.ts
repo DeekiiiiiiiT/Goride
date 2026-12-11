@@ -7,7 +7,14 @@ import { requireAuth, requirePermission, type RbacUser } from "./rbac_middleware
 import { FEATURE_FLAGS, isFeatureEnabled } from "./feature_flags.ts";
 import * as cache from "./cache.ts";
 import { buildTripAnalyticsFilter } from "./trip_analytics_definitions.ts";
-import { loadStoredTripForOrg, loadTripForOrg, orgFromTripRequest, tripCrossFleetMfaResponse } from "./trip_facts_read.ts";
+import {
+  lastDayWithTrips,
+  loadStoredTripForOrg,
+  loadTripForOrg,
+  orgFromTripRequest,
+  payWeekStatusForDay,
+  tripCrossFleetMfaResponse,
+} from "./trip_facts_read.ts";
 
 const SECTIONS = [
   "kpis",
@@ -211,6 +218,41 @@ export function registerTripAnalyticsRoutes(app: Hono) {
       }
     },
   );
+
+  // Log trips: is this driver's pay week open for the day being typed in?
+  app.post(
+    "/make-server-37f42386/trips/pay-week-status",
+    requireAuth({ requireOrg: true }),
+    requirePermission("transactions.edit"),
+    async (c) => {
+      try {
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const crossFleet = tripCrossFleetMfaResponse(c, body.organizationId);
+        if (crossFleet) return crossFleet;
+        const orgId = orgFromTripRequest(c, body);
+        if (!orgId) return c.json({ error: "Missing organization" }, 403);
+        const result = await payWeekStatusForDay(orgId, String(body.driverId || "").trim(), String(body.day || ""));
+        if (!result) return c.json({ error: "Pick a driver and a day" }, 400);
+        return c.json(result);
+      } catch (err) {
+        return c.json({ error: err instanceof Error ? err.message : "Week lookup failed" }, 500);
+      }
+    },
+  );
+
+  // Empty week: the latest day before it that has trips.
+  app.post("/make-server-37f42386/trips/last-day-with-trips", requireAuth({ requireOrg: true }), async (c) => {
+    try {
+      const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+      const crossFleet = tripCrossFleetMfaResponse(c, body.organizationId);
+      if (crossFleet) return crossFleet;
+      const orgId = orgFromTripRequest(c, body);
+      if (!orgId) return c.json({ error: "Missing organization" }, 403);
+      return c.json({ day: await lastDayWithTrips(orgId, String(body.before || "")) });
+    } catch (err) {
+      return c.json({ error: err instanceof Error ? err.message : "Trip lookup failed" }, 500);
+    }
+  });
 
   app.post("/make-server-37f42386/trips/analytics/trip", requireAuth({ requireOrg: true }), async (c) => {
     try {

@@ -7,9 +7,11 @@ import { Skeleton } from '../ui/skeleton';
 export function TransactionsPage({
   onBackToBusinessFinance,
   onOpenTollRecon,
+  onOpenWeekRecon,
 }: {
   onBackToBusinessFinance?: () => void;
   onOpenTollRecon?: (opts: { startYmd: string; endYmd: string }) => void;
+  onOpenWeekRecon?: (weekKey: string) => void;
 }) {
   return (
     <div className="space-y-4">
@@ -32,7 +34,7 @@ export function TransactionsPage({
           </div>
         }
       >
-        <TabbedTransactionList onOpenTollRecon={onOpenTollRecon} />
+        <TabbedTransactionList onOpenTollRecon={onOpenTollRecon} onOpenWeekRecon={onOpenWeekRecon} />
       </React.Suspense>
     </div>
   );

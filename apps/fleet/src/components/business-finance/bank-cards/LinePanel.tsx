@@ -16,6 +16,7 @@ import { useHubCars } from '../simple/hub/hubData';
 import { VendorPicker, VendorRequestDialog } from '../simple/hub/NewExpenseWizard';
 import { useLine } from './bankCardsData';
 import { LinePill, SidePanel, SignedMoney, Tick, accountLong, errText } from './bcParts';
+import { DriverPaidDialog } from './DriverPaidDialog';
 
 const select = `${hub.input} appearance-none pr-10`;
 
@@ -44,7 +45,7 @@ export function LinePanel({
   const line = q.data;
   const account = accounts.find((a) => a.id === line?.accountId);
   const [busy, setBusy] = React.useState(false);
-  const [ask, setAsk] = React.useState<null | 'ignore' | 'transfer'>(null);
+  const [ask, setAsk] = React.useState<null | 'ignore' | 'transfer' | 'driver'>(null);
 
   const run = async (what: () => Promise<unknown>, ok: string, close = true) => {
     setBusy(true);
@@ -134,6 +135,8 @@ export function LinePanel({
                 onTransfer={() => setAsk('transfer')}
                 onIgnore={() => setAsk('ignore')}
                 onIncome={() => run(() => bankCardsService.income(line.id), 'Marked as business income')}
+                onDriverPaid={() => setAsk('driver')}
+                onCashLodged={() => run(() => bankCardsService.cashLodged(line.id), 'Saved as cash you lodged')}
                 onGasTopup={() =>
                   run(async () => {
                     const r = await bankCardsService.gasTopup(line.id);
@@ -159,6 +162,18 @@ export function LinePanel({
             }, 'Marked as not business')
           }
           busy={busy}
+        />
+      ) : null}
+      {ask === 'driver' && line ? (
+        <DriverPaidDialog
+          line={line}
+          onClose={() => setAsk(null)}
+          onDone={(message) => {
+            setAsk(null);
+            toast.success(message);
+            onChanged();
+            onClose();
+          }}
         />
       ) : null}
       {ask === 'transfer' && line ? (
@@ -192,6 +207,8 @@ function RecordForm({
   onTransfer,
   onIgnore,
   onIncome,
+  onDriverPaid,
+  onCashLodged,
   onGasTopup,
 }: {
   line: StatementLine;
@@ -202,6 +219,8 @@ function RecordForm({
   onTransfer: () => void;
   onIgnore: () => void;
   onIncome: () => void;
+  onDriverPaid: () => void;
+  onCashLodged: () => void;
   onGasTopup: () => void;
 }) {
   const { can } = usePermissions();
@@ -252,8 +271,17 @@ function RecordForm({
         </p>
         {canEdit ? (
           <div className="flex flex-col gap-3">
-            <button type="button" className={bf.btnPrimary} disabled={busy} onClick={onIncome}>
-              It's business income
+            <button type="button" className={bf.btn} disabled={busy} onClick={onDriverPaid}>
+              A driver paid me
+            </button>
+            <button type="button" className={bf.btn} disabled={busy} onClick={onCashLodged}>
+              Cash I lodged
+            </button>
+            <p className={`${bf.small} ${bf.muted} -mt-1`}>
+              Cash you lodged was already counted when you logged it from the driver, so it is not counted again.
+            </p>
+            <button type="button" className={bf.btn} disabled={busy} onClick={onIncome}>
+              It's other business income
             </button>
             {otherAccounts.length ? (
               <button type="button" className={bf.btn} disabled={busy} onClick={onTransfer}>
@@ -506,7 +534,11 @@ function Settled({
     return null;
   })();
   const heading =
-    line.status === 'not_business'
+    line.linkType === 'cash_lodged'
+      ? 'Cash you lodged'
+      : line.linkType === 'driver_payment'
+        ? 'Driver payment'
+        : line.status === 'not_business'
       ? 'Not business'
       : line.status === 'transfer'
         ? 'Transfer between your accounts'
@@ -518,7 +550,9 @@ function Settled({
   const restoreLabel = line.status === 'linked' ? 'Unlink' : 'Put back to review';
   const restoreHint = recorded
     ? 'To undo this, void the bill in Expense Hub first.'
-    : line.status === 'linked'
+    : line.linkType === 'driver_payment'
+      ? "The payment goes back to To review. The driver's logged payment stays; reverse it in the driver's cash wallet if it was wrong."
+      : line.status === 'linked'
       ? 'The payment goes back to To review. The linked item is not changed.'
       : 'The payment goes back to To review.';
   return (

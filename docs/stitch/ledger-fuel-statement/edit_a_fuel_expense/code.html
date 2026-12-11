@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Ledgers: Edit a Fuel Expense</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-high": "#e2e7ff",
+            "surface-variant": "#dae2fd",
+            "on-error-container": "#93000a",
+            "on-secondary-fixed-variant": "#005137",
+            "inverse-on-surface": "#eef0ff",
+            "on-primary": "#ffffff",
+            "outline-variant": "#c7c4d8",
+            "surface-container-highest": "#dae2fd",
+            "outline": "#777587",
+            "secondary-container": "#82f5c1",
+            "secondary-fixed-dim": "#68dba9",
+            "background": "#faf8ff",
+            "on-tertiary-fixed-variant": "#6e3900",
+            "on-secondary-container": "#00714e",
+            "on-error": "#ffffff",
+            "primary": "#3525cd",
+            "error": "#ba1a1a",
+            "surface-dim": "#d2d9f4",
+            "surface-bright": "#faf8ff",
+            "inverse-surface": "#283044",
+            "on-secondary": "#ffffff",
+            "surface-container": "#eaedff",
+            "on-primary-container": "#dad7ff",
+            "tertiary-container": "#934e00",
+            "surface-container-low": "#f2f3ff",
+            "surface": "#faf8ff",
+            "secondary": "#006c4a",
+            "on-surface-variant": "#464555",
+            "on-tertiary-container": "#ffd2b1",
+            "on-primary-fixed": "#0f0069",
+            "inverse-primary": "#c3c0ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "primary-fixed": "#e2dfff",
+            "error-container": "#ffdad6",
+            "tertiary-fixed": "#ffdcc3",
+            "primary-container": "#4f46e5",
+            "on-secondary-fixed": "#002114",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-fixed-variant": "#3323cc",
+            "tertiary-fixed-dim": "#ffb77d",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-fixed": "#2f1500",
+            "secondary-fixed": "#85f8c4",
+            "on-surface": "#131b2e",
+            "surface-tint": "#4d44e3",
+            "on-background": "#131b2e",
+            "tertiary": "#703a00"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "margin": "1.5rem",
+            "space-xl": "2rem",
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Inter"],
+            "title-lg": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-lg": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-lg-mobile": ["Inter"],
+            "label-md": ["Inter"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-sm": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-md": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-lg": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .ambient-card-shadow {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+    .dialog-shadow {
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08), 0 24px 48px rgba(15, 23, 42, 0.16);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen antialiased">
+<!-- BACKGROUND: Ledgers — Fuel Tab, Fuel Expenses View -->
+<div aria-hidden="true" class="min-h-screen flex flex-col">
+<!-- TopNavBar (Two-tier) -->
+<header class="w-full docked full-width top bg-surface-container-lowest dark:bg-inverse-surface shadow-sm dark:shadow-none">
+<!-- Upper Tier -->
+<div class="border-b border-outline-variant dark:border-outline bg-surface-container-lowest dark:bg-inverse-surface">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-6 h-16">
+<div class="flex items-center gap-8">
+<!-- Brand Logo -->
+<div class="flex items-center gap-2.5">
+<div class="w-9 h-9 rounded-lg bg-on-surface text-surface-container-lowest flex items-center justify-center font-bold text-label-md">
+                RF
+              </div>
+<span class="text-title-lg font-title-lg text-on-surface dark:text-inverse-on-surface font-bold tracking-tight">Roam Fleet</span>
+</div>
+<!-- Primary Navigation Links -->
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Dashboard</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Fleet Operations</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Driver Operations</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Money</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-200" href="#">Analytics</a>
+<a class="text-label-md font-label-md border-b-2 border-primary-container text-primary-container dark:border-inverse-primary dark:text-inverse-primary pb-1 font-semibold" href="#">Business Finance</a>
+</nav>
+</div>
+<!-- Trailing Icon Actions -->
+<div class="flex items-center gap-3">
+<button class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-all">
+<span class="material-symbols-outlined text-[20px]">assignment</span>
+</button>
+<button class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-all">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-1 right-1 w-4 h-4 rounded-full bg-error text-on-error text-[10px] font-semibold flex items-center justify-center">6</span>
+</button>
+<img alt="Deeki T user avatar" class="w-9 h-9 rounded-full object-cover border border-outline-variant" data-alt="A clean, professional corporate headshot of a Jamaican fleet operations executive in his thirties, wearing a crisp navy collared shirt against a soft neutral studio background, illuminated by bright, even light-mode lighting that matches a modern fintech web application." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBHLC8iO3tw1j31ymo1KG77Re8TqXqG6s755w6m8ip_HUb06EjY9HOqD8TKmVcKHLmDy2DNkZkIRiqOcSQwgn_GfJgTLp7ZvNCW0wfRtzXBVCLB0reZMCQNTdC4FDw81vgjEEEU3qyovmwwdLG_WPmpGK0xKLrmRuVWqR22P4O6wpBpWOAJ6zMZ8pnkQsFtd-JoYXqw_a5AIXY4htPEOrsf7CGgg8aOHx7XIj23FVrm"/>
+</div>
+</div>
+</div>
+<!-- Lower Tier Utility Strip -->
+<div class="bg-inverse-surface text-inverse-on-surface">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-6 h-12">
+<div class="flex items-center gap-2 bg-on-surface/40 border border-outline/30 rounded-lg px-3 py-1.5 w-80">
+<span class="material-symbols-outlined text-[18px] text-inverse-on-surface/70">search</span>
+<span class="text-body-sm font-body-sm text-inverse-on-surface/70">Search drivers, plates, or ledgers...</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="text-label-sm font-label-sm text-inverse-on-surface/80 bg-on-surface/40 px-2.5 py-1 rounded-full">JM (JMD)</span>
+<div class="flex items-center gap-2 bg-on-surface/40 px-3 py-1 rounded-full">
+<span class="w-5 h-5 rounded-full bg-primary-container text-on-primary text-[11px] font-semibold flex items-center justify-center">DE</span>
+<span class="text-label-sm font-label-sm text-inverse-on-surface">Deeki T</span>
+</div>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Content: Ledgers — Fuel Tab, Fuel Expenses View -->
+<main class="flex-1 w-full max-w-[1440px] mx-auto px-6 py-8">
+<!-- Page Header -->
+<div class="flex items-center justify-between mb-6">
+<div>
+<h1 class="text-headline-md font-headline-md text-on-surface">Ledgers</h1>
+<p class="text-body-md font-body-md text-on-surface-variant mt-1">Track fuel expenses, cash reconciliation, and fleet operating costs across Jamaica.</p>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-label-md font-label-md flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">download</span>
+            Export CSV
+          </button>
+<button class="h-10 px-4 rounded-xl bg-primary-container text-on-primary text-label-md font-label-md flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">add</span>
+            Add fuel expense
+          </button>
+</div>
+</div>
+<!-- Ledger Tabs -->
+<div class="flex items-center gap-2 mb-6">
+<span class="px-4 py-2 rounded-full bg-primary-container text-on-primary text-label-md font-label-md">Fuel</span>
+<span class="px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant text-label-md font-label-md">Maintenance</span>
+<span class="px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant text-label-md font-label-md">Tolls &amp; Fines</span>
+<span class="px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant text-label-md font-label-md">Driver Payouts</span>
+</div>
+<!-- KPI Summary Row -->
+<div class="grid grid-cols-12 gap-6 mb-6">
+<div class="col-span-3 bg-surface-container-lowest rounded-[20px] border border-outline-variant p-6 ambient-card-shadow">
+<p class="text-label-md font-label-md text-on-surface-variant">Total Fuel Spend (Dec)</p>
+<p class="text-headline-md font-headline-md text-on-surface tabular-nums mt-2">J$ 184,920</p>
+</div>
+<div class="col-span-3 bg-surface-container-lowest rounded-[20px] border border-outline-variant p-6 ambient-card-shadow">
+<p class="text-label-md font-label-md text-on-surface-variant">Total Litres</p>
+<p class="text-headline-md font-headline-md text-on-surface tabular-nums mt-2">872.3 L</p>
+</div>
+<div class="col-span-3 bg-surface-container-lowest rounded-[20px] border border-outline-variant p-6 ambient-card-shadow">
+<p class="text-label-md font-label-md text-on-surface-variant">Avg. Price / Litre</p>
+<p class="text-headline-md font-headline-md text-on-surface tabular-nums mt-2">J$ 212</p>
+</div>
+<div class="col-span-3 bg-surface-container-lowest rounded-[20px] border border-outline-variant p-6 ambient-card-shadow">
+<p class="text-label-md font-label-md text-on-surface-variant">Driver Cash Pending</p>
+<p class="text-headline-md font-headline-md text-primary-container tabular-nums mt-2">J$ 18,450</p>
+</div>
+</div>
+<!-- Fuel Expenses Table Card -->
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant ambient-card-shadow overflow-hidden">
+<div class="px-6 py-4 border-b border-outline-variant flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="text-title-md font-title-md text-on-surface">Fuel Expenses</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-label-sm font-label-sm">42 entries</span>
+</div>
+</div>
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant text-label-sm font-label-sm border-b border-outline-variant">
+<th class="py-3 px-6">Date &amp; Time</th>
+<th class="py-3 px-6">Driver</th>
+<th class="py-3 px-6">Vehicle</th>
+<th class="py-3 px-6">Station</th>
+<th class="py-3 px-6">Paid By</th>
+<th class="py-3 px-6 text-right">Litres</th>
+<th class="py-3 px-6 text-right">Amount</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/50 text-body-md font-body-md">
+<tr class="bg-surface-container-low/60">
+<td class="py-4 px-6">Sat 5 Dec 2026 · 10:05 AM</td>
+<td class="py-4 px-6 font-medium">Marlon Reid</td>
+<td class="py-4 px-6">9182HW · Nissan Note 2017</td>
+<td class="py-4 px-6">Rubis, Constant Spring Road</td>
+<td class="py-4 px-6">Driver's cash</td>
+<td class="py-4 px-6 text-right tabular-nums">14.0 L</td>
+<td class="py-4 px-6 text-right tabular-nums font-medium">J$ 2,968</td>
+</tr>
+<tr>
+<td class="py-4 px-6">Fri 4 Dec 2026 · 04:40 PM</td>
+<td class="py-4 px-6 font-medium">Kemar Campbell</td>
+<td class="py-4 px-6">4410JK · Toyota Axio 2018</td>
+<td class="py-4 px-6">Texaco, Half Way Tree</td>
+<td class="py-4 px-6">Gas card</td>
+<td class="py-4 px-6 text-right tabular-nums">22.5 L</td>
+<td class="py-4 px-6 text-right tabular-nums font-medium">J$ 4,770</td>
+</tr>
+<tr>
+<td class="py-4 px-6">Fri 4 Dec 2026 · 09:15 AM</td>
+<td class="py-4 px-6 font-medium">Andre Brown</td>
+<td class="py-4 px-6">7731LM · Honda Fit 2019</td>
+<td class="py-4 px-6">TotalEnergies, Hagley Park</td>
+<td class="py-4 px-6">Company paid</td>
+<td class="py-4 px-6 text-right tabular-nums">18.0 L</td>
+<td class="py-4 px-6 text-right tabular-nums font-medium">J$ 3,816</td>
+</tr>
+</tbody>
+</table>
+</div>
+</main>
+</div>
+<!-- DARK TRANSLUCENT BACKDROP + CENTERED DIALOG -->
+<div class="fixed inset-0 z-50 bg-on-surface/55 backdrop-blur-[2px] flex items-center justify-center p-6 overflow-y-auto">
+<div aria-labelledby="dialog-title" aria-modal="true" class="w-full max-w-[720px] bg-surface-container-lowest rounded-[20px] border border-outline-variant dialog-shadow overflow-hidden my-auto" role="dialog">
+<!-- Dialog Header -->
+<div class="px-6 pt-6 pb-5 flex items-start justify-between gap-4 border-b border-outline-variant/60">
+<div class="flex items-start gap-4">
+<div class="w-11 h-11 rounded-xl bg-tertiary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-tertiary-container text-[22px]">edit</span>
+</div>
+<div>
+<h2 class="text-headline-sm font-headline-sm text-on-surface" id="dialog-title">Edit fuel expense</h2>
+<p class="text-body-md font-body-md text-on-surface-variant mt-0.5">
+              Marlon Reid · Sat 5 Dec. Saving also updates the linked fill-up.
+            </p>
+</div>
+</div>
+<button class="h-10 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-label-md font-label-md hover:bg-surface-container-low transition-colors flex items-center gap-1 shrink-0" type="button">
+<span>Close</span>
+<span class="text-[16px] leading-none">×</span>
+</button>
+</div>
+<!-- Dialog Form Body -->
+<form class="p-6 space-y-5" onsubmit="event.preventDefault();">
+<!-- Paid by (Full Width Segmented Control) -->
+<div>
+<label class="block text-label-lg font-label-lg text-on-surface mb-2">Paid by</label>
+<div class="bg-surface-container-low p-1 rounded-xl grid grid-cols-3 gap-1" id="paid-by-control">
+<button class="paid-by-btn h-10 rounded-lg text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all" data-paid-by="Gas card" type="button">
+              Gas card
+            </button>
+<button class="paid-by-btn h-10 rounded-lg text-label-md font-label-md bg-surface-container-lowest text-on-surface font-semibold shadow-sm transition-all" data-paid-by="Driver's cash" type="button">
+              Driver's cash
+            </button>
+<button class="paid-by-btn h-10 rounded-lg text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all" data-paid-by="Company paid" type="button">
+              Company paid
+            </button>
+</div>
+</div>
+<!-- Two Columns: Date & Time -->
+<div class="grid grid-cols-2 gap-4">
+<div>
+<label class="block text-label-lg font-label-lg text-on-surface mb-2" for="expense-date">Date</label>
+<div class="relative">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">calendar_today</span>
+<input class="w-full h-12 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-lg font-body-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container" id="expense-date" type="text" value="Sat 5 Dec 2026"/>
+</div>
+</div>
+<div>
+<label class="block text-label-lg font-label-lg text-on-surface mb-2" for="expense-time">Time</label>
+<div class="relative">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">schedule</span>
+<input class="w-full h-12 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-lg font-body-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container" id="expense-time" type="text" value="10:05 AM"/>
+</div>
+</div>
+</div>
+<!-- Two Columns: Driver & Car -->
+<div class="grid grid-cols-2 gap-4">
+<div>
+<label class="block text-label-lg font-label-lg text-on-surface mb-2">Driver</label>
+<div class="w-full h-12 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="w-7 h-7 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-sm font-label-sm flex items-center justify-center">MR</span>
+<span class="text-body-lg font-body-lg text-on-surface">Marlon Reid</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</div>
+</div>
+<div>
+<label class="block text-label-lg font-label-lg text-on-surface mb-2">Car</label>
+<div class="w-full h-12 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface text-label-sm font-label-sm tracking-wide border border-outline-variant/70">9182HW</span>
+<span class="text-body-lg font-body-lg text-on-surface">Nissan Note 2017</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</div>
+</div>
+</div>
+<!-- Three Columns: Cash amount, Litres, Price per litre -->
+<div class="grid grid-cols-3 gap-4 items-start">
+<div>
+<label class="block text-label-lg font-label-lg text-on-surface mb-2" for="cash-amount">Cash amount</label>
+<input class="w-full h-12 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-lg font-body-lg text-on-surface tabular-nums focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container" id="cash-amount" type="text" value="J$ 2,968"/>
+</div>
+<div>
+<label class="block text-label-lg font-label-lg text-on-surface mb-2" for="litres-input">Litres</label>
+<input class="w-full h-12 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-lg font-body-lg text-on-surface tabular-nums focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container" id="litres-input" type="text" value="14.0"/>
+</div>
+<div>
+<label class="block text-label-lg font-label-lg text-on-surface mb-2" for="price-per-litre">Price per litre</label>
+<input class="w-full h-12 px-4 rounded-xl bg-surface-container-low border border-outline-variant text-body-lg font-body-lg text-on-surface tabular-nums focus:outline-none" id="price-per-litre" readonly="" type="text" value="J$ 212"/>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-1.5">Works itself out from amount and litres</p>
+</div>
+</div>
+<!-- Odometer -->
+<div>
+<label class="block text-label-lg font-label-lg text-on-surface mb-2" for="odometer-input">Odometer</label>
+<input class="w-full h-12 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-lg font-body-lg text-on-surface tabular-nums focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container" id="odometer-input" type="text" value="96,210 km"/>
+</div>
+<!-- Station (Full Width) -->
+<div>
+<label class="block text-label-lg font-label-lg text-on-surface mb-2">Station</label>
+<div class="w-full h-12 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant flex items-center justify-between gap-3">
+<span class="text-body-lg font-body-lg text-on-surface truncate">Rubis, Constant Spring Road</span>
+<div class="flex items-center gap-2 shrink-0">
+<span class="px-2.5 py-1 rounded-full bg-secondary-container/40 text-on-secondary-container text-label-sm font-label-sm">Checked station</span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">expand_more</span>
+</div>
+</div>
+<button class="mt-2.5 h-8 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface text-label-sm font-label-sm hover:bg-surface-container-low transition-colors" type="button">
+            Type the address instead
+          </button>
+</div>
+<!-- Note (Full Width Textarea) -->
+<div>
+<label class="block text-label-lg font-label-lg text-on-surface mb-2" for="expense-note">Note</label>
+<textarea class="w-full p-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-lg font-body-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container resize-none" id="expense-note" rows="3">Top-up before the airport run.</textarea>
+</div>
+</form>
+<!-- Dialog Footer -->
+<div class="border-t border-outline-variant/60 px-6 py-4 flex justify-end gap-3 bg-surface-container-lowest">
+<button class="h-12 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-label-lg font-label-lg hover:bg-surface-container-low transition-colors" type="button">
+          Cancel
+        </button>
+<button class="h-12 px-6 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-label-lg font-label-lg transition-colors" type="button">
+          Save changes
+        </button>
+</div>
+</div>
+</div>
+<script>
+    // Segmented control interaction for "Paid by"
+    const paidByButtons = document.querySelectorAll('.paid-by-btn');
+    paidByButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        paidByButtons.forEach((b) => {
+          b.classList.remove('bg-surface-container-lowest', 'text-on-surface', 'font-semibold', 'shadow-sm');
+          b.classList.add('text-on-surface-variant');
+        });
+        btn.classList.add('bg-surface-container-lowest', 'text-on-surface', 'font-semibold', 'shadow-sm');
+        btn.classList.remove('text-on-surface-variant');
+      });
+    });
+
+    // Live calculation for Price per litre
+    const amountInput = document.getElementById('cash-amount');
+    const litresInput = document.getElementById('litres-input');
+    const pplInput = document.getElementById('price-per-litre');
+
+    function updatePricePerLitre() {
+      const rawAmount = parseFloat(amountInput.value.replace(/[^0-9.]/g, ''));
+      const rawLitres = parseFloat(litresInput.value.replace(/[^0-9.]/g, ''));
+      if (!isNaN(rawAmount) && !isNaN(rawLitres) && rawLitres > 0) {
+        const ppl = Math.round(rawAmount / rawLitres);
+        pplInput.value = `J$ ${ppl.toLocaleString()}`;
+      }
+    }
+
+    amountInput.addEventListener('input', updatePricePerLitre);
+    litresInput.addEventListener('input', updatePricePerLitre);
+  </script>
+</body></html>

@@ -1,0 +1,246 @@
+/**
+ * Log trips — the "several trips" grid, as plain data.
+ * Each line becomes one ManualTripInput, so the money maths stays in tripFactory.
+ */
+import type { ManualTripInput } from '../../../utils/tripFactory';
+
+export type TripPlatform = 'InDrive' | 'Roam';
+export type TripKind = 'ride' | 'courier' | 'cancelled';
+export type PayMethod = 'Cash' | 'Card';
+
+export interface TripLine {
+  key: string;
+  time: string; // HH:mm
+  kind: TripKind;
+  fare: string; // what the passenger paid (completed) — typed text
+  kept: string; // InDrive: what the driver kept after InDrive's fee
+  km: string;
+  cancelledBy: '' | 'rider' | 'driver';
+  cancelFee: string;
+  // Details (optional)
+  open: boolean;
+  endTime: string;
+  pickup: string;
+  pickupCoords?: { lat: number; lon: number };
+  stops: Array<{ id: string; address: string; coords?: { lat: number; lon: number } }>;
+  dropoff: string;
+  dropoffCoords?: { lat: number; lon: number };
+  kmTyped: boolean;
+  payment: PayMethod | '';
+  note: string;
+}
+
+export interface LineProblems {
+  time?: string;
+  fare?: string;
+  kept?: string;
+  cancelledBy?: string;
+}
+
+let seq = 0;
+export function newLine(time = '', kind: TripKind = 'ride'): TripLine {
+  seq += 1;
+  return {
+    key: `line_${Date.now().toString(36)}_${seq}`,
+    time,
+    kind,
+    fare: '',
+    kept: '',
+    km: '',
+    cancelledBy: '',
+    cancelFee: '',
+    open: false,
+    endTime: '',
+    pickup: '',
+    stops: [],
+    dropoff: '',
+    kmTyped: false,
+    payment: '',
+    note: '',
+  };
+}
+
+/** Money typed as "1,200" / "J$1200" / "1200.50" → number (NaN when empty or not a number). */
+export function money(text: string): number {
+  const clean = String(text ?? '').replace(/[^0-9.]/g, '');
+  if (!clean) return NaN;
+  const v = Number(clean);
+  return Number.isFinite(v) ? v : NaN;
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+/** InDrive fee and its share of the fare, or null when it cannot be worked out yet. */
+export function indriveFee(line: Pick<TripLine, 'fare' | 'kept'>): { fee: number; pct: number } | null {
+  const fare = money(line.fare);
+  const kept = money(line.kept);
+  if (!(fare > 0) || !(kept >= 0) || kept > fare) return null;
+  const fee = round2(fare - kept);
+  return { fee, pct: fare > 0 ? round2((fee / fare) * 100) : 0 };
+}
+
+/** A line nobody has typed into yet is skipped, not an error. */
+export function isBlank(line: TripLine): boolean {
+  return !line.fare.trim() && !line.kept.trim() && !line.km.trim() && line.kind !== 'cancelled' && !line.note.trim()
+    && !line.pickup.trim() && !line.dropoff.trim();
+}
+
+export function lineProblems(line: TripLine, platform: TripPlatform): LineProblems {
+  const out: LineProblems = {};
+  if (!/^\d{2}:\d{2}$/.test(line.time)) out.time = 'Type the pickup time';
+  if (line.kind === 'cancelled') {
+    if (!line.cancelledBy) out.cancelledBy = 'Pick who cancelled';
+    return out;
+  }
+  const fare = money(line.fare);
+  if (!(fare > 0)) out.fare = 'Type the fare';
+  if (platform === 'InDrive') {
+    const kept = money(line.kept);
+    if (!line.kept.trim() || !(kept >= 0)) out.kept = 'Type what InDrive kept';
+    else if (fare > 0 && kept > fare) out.kept = `More than the fare (J$${fare.toLocaleString('en-US')})`;
+  }
+  return out;
+}
+
+export function hasProblems(p: LineProblems): boolean {
+  return Object.keys(p).length > 0;
+}
+
+function minutesBetween(start: string, end: string): number | undefined {
+  if (!/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end)) return undefined;
+  const [sh, sm] = start.split(':').map(Number);
+  const [eh, em] = end.split(':').map(Number);
+  let diff = eh * 60 + em - (sh * 60 + sm);
+  if (diff < 0) diff += 24 * 60;
+  return diff;
+}
+
+export function durationLabel(start: string, end: string): string | null {
+  const m = minutesBetween(start, end);
+  if (m === undefined) return null;
+  const h = Math.floor(m / 60);
+  return h > 0 ? `${h} h ${m % 60} min` : `${m} min`;
+}
+
+/** One grid line → the same input the old form produced, so tripFactory does the money. */
+export function lineToInput(
+  line: TripLine,
+  ctx: { day: string; platform: TripPlatform; payment: PayMethod; vehicleId: string },
+): ManualTripInput {
+  const payment = (line.payment || ctx.payment) as PayMethod;
+  const km = money(line.km);
+  const base: ManualTripInput = {
+    date: ctx.day,
+    time: line.time,
+    endTime: line.endTime || undefined,
+    duration: line.endTime ? minutesBetween(line.time, line.endTime) : undefined,
+    amount: 0,
+    platform: ctx.platform as ManualTripInput['platform'],
+    paymentMethod: payment,
+    pickupLocation: line.pickup.trim(),
+    dropoffLocation: line.dropoff.trim(),
+    pickupCoords: line.pickupCoords,
+    dropoffCoords: line.dropoffCoords,
+    notes: line.note.trim(),
+    distance: Number.isFinite(km) ? km : 0,
+    vehicleId: ctx.vehicleId,
+    route: [],
+    stops: [],
+    totalWaitTime: 0,
+    resolutionMethod: 'manual',
+    tripStatus: 'Completed',
+    intermediateStops: line.stops.filter((s) => s.address.trim()),
+  };
+  if (line.kind === 'cancelled') {
+    const fee = money(line.cancelFee);
+    return {
+      ...base,
+      tripStatus: 'Cancelled',
+      cancelledBy: line.cancelledBy || undefined,
+      cancellationFee: Number.isFinite(fee) ? fee : 0,
+      // What the trip would have paid, when typed (kept as the lost fare).
+      amount: money(line.fare) > 0 ? money(line.fare) : 0,
+    };
+  }
+  const fare = money(line.fare);
+  const input: ManualTripInput = { ...base, amount: fare };
+  if (ctx.platform === 'InDrive') {
+    const f = indriveFee(line);
+    input.indriveNetIncome = money(line.kept);
+    input.indriveServiceFee = f?.fee;
+    input.indriveServiceFeePercent = f?.pct;
+    input.serviceCategory = line.kind === 'courier' ? 'courier' : 'ride';
+  }
+  return input;
+}
+
+export interface DayTotals {
+  trips: number;
+  cancelled: number;
+  fares: number;
+  fees: number;
+  kept: number;
+  cash: number;
+}
+
+export function dayTotals(lines: TripLine[], platform: TripPlatform, payment: PayMethod): DayTotals {
+  const t: DayTotals = { trips: 0, cancelled: 0, fares: 0, fees: 0, kept: 0, cash: 0 };
+  for (const line of lines) {
+    if (isBlank(line)) continue;
+    const pay = line.payment || payment;
+    if (line.kind === 'cancelled') {
+      t.cancelled += 1;
+      const fee = money(line.cancelFee);
+      if (pay === 'Cash' && fee > 0) t.cash += fee;
+      continue;
+    }
+    t.trips += 1;
+    const fare = money(line.fare);
+    if (fare > 0) {
+      t.fares += fare;
+      if (pay === 'Cash') t.cash += fare;
+    }
+    if (platform === 'InDrive') {
+      const f = indriveFee(line);
+      if (f) {
+        t.fees += f.fee;
+        t.kept += money(line.kept);
+      }
+    } else if (fare > 0) {
+      t.kept += fare;
+    }
+  }
+  for (const k of Object.keys(t) as Array<keyof DayTotals>) t[k] = round2(t[k]);
+  return t;
+}
+
+/** Existing trip for this driver on the day: time (HH:mm) and fare. */
+export interface ExistingTrip {
+  time: string;
+  amount: number;
+}
+
+/** Same driver, same day, same time and same fare — looks like it is already logged. */
+export function looksLogged(line: TripLine, existing: ExistingTrip[]): boolean {
+  if (line.kind === 'cancelled') return false;
+  const fare = money(line.fare);
+  if (!(fare > 0) || !line.time) return false;
+  return existing.some((e) => e.time === line.time && Math.abs(e.amount - fare) < 0.005);
+}
+
+/** Next line starts at the previous line's time, so typing is quicker. */
+export function nextLineTime(lines: TripLine[]): string {
+  for (let i = lines.length - 1; i >= 0; i -= 1) if (lines[i].time) return lines[i].time;
+  return '';
+}
+
+/** "7:15 AM" for an HH:mm value. */
+export function timeLabel(hhmm: string): string {
+  if (!/^\d{2}:\d{2}$/.test(hhmm)) return '';
+  const [h, m] = hhmm.split(':').map(Number);
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
+}

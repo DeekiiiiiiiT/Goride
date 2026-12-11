@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Reports (November 2026)</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-high": "#e2e7ff",
+            "secondary-fixed-dim": "#6bd8cb",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#00201d",
+            "on-tertiary": "#ffffff",
+            "outline": "#777587",
+            "outline-variant": "#c7c4d8",
+            "primary-container": "#4f46e5",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-container": "#7df1bd",
+            "on-primary": "#ffffff",
+            "on-secondary-container": "#006f66",
+            "secondary": "#006a61",
+            "on-primary-container": "#dad7ff",
+            "secondary-fixed": "#89f5e7",
+            "on-primary-fixed": "#0f0069",
+            "tertiary": "#005338",
+            "error": "#ba1a1a",
+            "surface-bright": "#faf8ff",
+            "secondary-container": "#86f2e4",
+            "on-background": "#131b2e",
+            "surface-tint": "#4d44e3",
+            "error-container": "#ffdad6",
+            "surface-variant": "#dae2fd",
+            "on-tertiary-fixed": "#002114",
+            "primary-fixed-dim": "#c3c0ff",
+            "tertiary-fixed-dim": "#68dba9",
+            "on-secondary-fixed-variant": "#005049",
+            "inverse-on-surface": "#eef0ff",
+            "on-tertiary-fixed-variant": "#005137",
+            "surface-container-low": "#f2f3ff",
+            "surface-dim": "#d2d9f4",
+            "background": "#faf8ff",
+            "tertiary-fixed": "#85f8c4",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface": "#faf8ff",
+            "on-secondary": "#ffffff",
+            "on-surface": "#131b2e",
+            "primary": "#3525cd",
+            "on-error-container": "#93000a",
+            "surface-container-highest": "#dae2fd",
+            "on-surface-variant": "#464555",
+            "tertiary-container": "#006e4c",
+            "inverse-primary": "#c3c0ff",
+            "primary-fixed": "#e2dfff",
+            "surface-container": "#eaedff",
+            "inverse-surface": "#283044"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem",
+            "margin": "1.5rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "card-number": ["Inter"],
+            "headline-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-xs": ["Inter"],
+            "headline-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "hero-number-mobile": ["Inter"],
+            "body-sm": ["Inter"],
+            "hero-number": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "card-number": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-xs": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "headline-lg": ["30px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "hero-number-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "hero-number": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    @keyframes shimmerSweep {
+      0% {
+        background-position: -200% 0;
+      }
+      100% {
+        background-position: 200% 0;
+      }
+    }
+    .shimmer-bar {
+      background: linear-gradient(90deg, #eaedff 25%, #f2f3ff 50%, #eaedff 75%);
+      background-size: 200% 100%;
+      animation: shimmerSweep 1.8s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest w-full shadow-sm sticky top-0 z-30">
+<div class="max-w-7xl mx-auto px-8 flex justify-between items-center w-full h-16">
+<!-- Left: Brand + Search -->
+<div class="flex items-center gap-6">
+<a class="flex items-center gap-2.5 shrink-0" href="#">
+<span class="w-8 h-8 rounded-lg bg-primary-container text-on-primary flex items-center justify-center font-headline-sm text-headline-sm font-bold">R</span>
+<span class="text-headline-sm font-headline-sm text-on-surface font-bold tracking-tight">Roam Fleet</span>
+</a>
+<div class="hidden lg:flex items-center relative">
+<span class="material-symbols-outlined text-on-surface-variant text-lg absolute left-3 pointer-events-none">search</span>
+<input class="h-9 pl-9 pr-4 rounded-xl border border-outline-variant bg-surface-container-low text-body-sm font-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary-container w-56" placeholder="Search vehicles, drivers..." type="text"/>
+</div>
+</div>
+<!-- Center: Navigation Links -->
+<nav class="hidden md:flex items-center gap-6 h-full">
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors py-1" href="#">Dashboard</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors py-1" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors py-1" href="#">Driver Operations</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors py-1" href="#">Money</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors py-1" href="#">Analytics</a>
+<a class="border-b-2 border-primary text-primary font-label-md text-label-md pb-1" href="#">Reports</a>
+</nav>
+<!-- Right: Trailing Actions -->
+<div class="flex items-center gap-3">
+<button class="hidden xl:inline-flex items-center h-9 px-3.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-all active:scale-95" type="button">
+          Schedule emails
+        </button>
+<button class="hidden xl:inline-flex items-center h-9 px-3.5 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary transition-all active:scale-95" type="button">
+          Export
+        </button>
+<button aria-label="Clipboard" class="w-9 h-9 rounded-xl flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-xl">content_paste</span>
+</button>
+<button aria-label="Notifications" class="w-9 h-9 rounded-xl flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors relative" type="button">
+<span class="material-symbols-outlined text-xl">notifications</span>
+<span class="w-2 h-2 rounded-full bg-error absolute top-2 right-2"></span>
+</button>
+<img alt="Deeki T profile avatar" class="w-8 h-8 rounded-full object-cover border border-outline-variant" data-alt="A clean, modern portrait headshot of a smiling fleet operations manager in smart casual attire against a soft neutral light-mode studio background, crisp lighting, corporate SaaS profile avatar aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCywqIRw5nrhOiZXV212rczCzIzxROW_yd74iMOGdXCrUt0QqCXUZymzry5VmMYl1YJ5kwM_DR-DCmqBaYKOIPuFVIdq6kWRkxtJYVapDxyYCQhurUDyI9eSJ2oRAmVXbDZWYgiVXeNRTRg3vWwSavzXia07ZIIpeQR7-gIbkD93TsLXBxdJLe-gMrHkUnbNUsNpvaNbRPGCrd5Y7gxgvno__lJDy9Z8V0AWRrKvlc"/>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="max-w-7xl mx-auto px-6 md:px-8 py-8 space-y-6">
+<!-- Report Header -->
+<section class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+<div>
+<h1 class="text-headline-lg font-headline-lg text-on-surface">Reports</h1>
+<p class="text-body-md font-body-md text-on-surface-variant mt-1">Your business, checked and summed up.</p>
+</div>
+<!-- Period Picker & Action Buttons -->
+<div class="flex flex-wrap items-center gap-3">
+<div class="flex items-center bg-surface-container-lowest border border-outline-variant rounded-xl px-2 py-1.5 shadow-sm">
+<button aria-label="Previous month" class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-label-lg text-label-lg" type="button">
+            ‹
+          </button>
+<div class="px-3 text-center">
+<div class="text-label-md font-label-md text-on-surface font-semibold">November 2026</div>
+<div class="text-label-xs font-label-xs text-on-surface-variant">Sun 1 Nov – Mon 30 Nov 2026</div>
+</div>
+<button aria-label="Next month" class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-label-lg text-label-lg" type="button">
+            ›
+          </button>
+</div>
+<button class="h-11 px-4 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all active:scale-95" type="button">
+          Schedule emails
+        </button>
+<button class="h-11 px-5 rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-all active:scale-95 shadow-sm" type="button">
+          Export
+        </button>
+</div>
+</section>
+<!-- Compare Row & Pill Tabs -->
+<section class="space-y-4">
+<div class="flex flex-wrap items-center gap-3">
+<span class="text-body-sm font-body-sm text-on-surface-variant">Compared with October 2026</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high text-on-surface font-label-xs text-label-xs">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+          Draft · 1 week not closed yet
+        </span>
+</div>
+<!-- Segmented Pill Tabs -->
+<div class="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-full bg-surface-container-low border border-outline-variant">
+<button class="px-4 py-1.5 rounded-full bg-surface-container-lowest text-on-surface font-label-md text-label-md shadow-sm" type="button">Business</button>
+<button class="px-4 py-1.5 rounded-full text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors" type="button">Cars</button>
+<button class="px-4 py-1.5 rounded-full text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors" type="button">Drivers</button>
+<button class="px-4 py-1.5 rounded-full text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors" type="button">Fuel</button>
+<button class="px-4 py-1.5 rounded-full text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors" type="button">Tolls</button>
+<button class="px-4 py-1.5 rounded-full text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors" type="button">Maintenance</button>
+<button class="px-4 py-1.5 rounded-full text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors" type="button">Year end</button>
+</div>
+</section>
+<!-- Row of Four Loaded Hero Number Cards -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+<!-- Money in -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm">
+<div class="text-label-lg font-label-lg text-on-surface-variant">Money in</div>
+<div class="text-card-number font-card-number text-on-surface tabular-nums mt-2">J$402,600</div>
+</div>
+<!-- Money out -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm">
+<div class="text-label-lg font-label-lg text-on-surface-variant">Money out</div>
+<div class="text-card-number font-card-number text-on-surface tabular-nums mt-2">J$171,900</div>
+</div>
+<!-- Profit -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm">
+<div class="text-label-lg font-label-lg text-on-surface-variant">Profit</div>
+<div class="text-card-number font-card-number text-on-surface tabular-nums mt-2">J$230,700</div>
+</div>
+<!-- Cash still with drivers -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm">
+<div class="text-label-lg font-label-lg text-on-surface-variant">Cash still with drivers</div>
+<div class="text-card-number font-card-number text-on-surface tabular-nums mt-2">J$12,300</div>
+</div>
+</section>
+<!-- Profit Over the Last 6 Months (Shimmer Loading State) -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm">
+<div class="flex items-center justify-between mb-6">
+<h2 class="text-headline-md font-headline-md text-on-surface">Profit over the last 6 months</h2>
+<div class="h-5 w-28 rounded-full shimmer-bar"></div>
+</div>
+<!-- Line Chart Shimmer Placeholder -->
+<div class="relative h-56 w-full flex flex-col justify-between pt-2 pb-6">
+<!-- Horizontal Gridlines -->
+<div class="w-full h-px bg-surface-container"></div>
+<div class="w-full h-px bg-surface-container"></div>
+<div class="w-full h-px bg-surface-container"></div>
+<div class="w-full h-px bg-surface-container"></div>
+<div class="w-full h-px bg-surface-container"></div>
+<!-- Shimmering Line-Chart Wave Silhouette -->
+<div class="absolute inset-x-0 top-8 bottom-10 rounded-xl shimmer-bar opacity-75"></div>
+<!-- X-Axis Shimmer Labels -->
+<div class="flex justify-between items-center pt-4">
+<div class="h-3.5 w-12 rounded-full shimmer-bar"></div>
+<div class="h-3.5 w-12 rounded-full shimmer-bar"></div>
+<div class="h-3.5 w-12 rounded-full shimmer-bar"></div>
+<div class="h-3.5 w-12 rounded-full shimmer-bar"></div>
+<div class="h-3.5 w-12 rounded-full shimmer-bar"></div>
+<div class="h-3.5 w-12 rounded-full shimmer-bar"></div>
+</div>
+</div>
+</section>
+<!-- Two Cards Side by Side -->
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+<!-- Left: Where the money came from (Donut Shimmer State) -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm flex flex-col justify-between">
+<h2 class="text-headline-md font-headline-md text-on-surface mb-6">Where the money came from</h2>
+<div class="flex flex-col sm:flex-row items-center gap-8 my-auto py-4">
+<!-- Donut Shimmer Circle -->
+<div class="relative w-40 h-40 rounded-full shimmer-bar shrink-0 flex items-center justify-center">
+<div class="w-24 h-24 rounded-full bg-surface-container-lowest"></div>
+</div>
+<!-- Three Shimmer Lines -->
+<div class="flex-1 w-full space-y-4">
+<div class="flex items-center justify-between gap-4">
+<div class="h-4 w-32 rounded-full shimmer-bar"></div>
+<div class="h-4 w-16 rounded-full shimmer-bar"></div>
+</div>
+<div class="flex items-center justify-between gap-4">
+<div class="h-4 w-40 rounded-full shimmer-bar"></div>
+<div class="h-4 w-14 rounded-full shimmer-bar"></div>
+</div>
+<div class="flex items-center justify-between gap-4">
+<div class="h-4 w-28 rounded-full shimmer-bar"></div>
+<div class="h-4 w-16 rounded-full shimmer-bar"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right: Where the money went (Failed State) -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm flex flex-col">
+<h2 class="text-headline-md font-headline-md text-on-surface mb-6">Where the money went</h2>
+<div class="flex-1 flex flex-col items-center justify-center text-center py-8 px-4">
+<div class="w-12 h-12 rounded-full bg-error-container text-error flex items-center justify-center mb-4">
+<span class="material-symbols-outlined text-2xl">error</span>
+</div>
+<p class="text-body-md font-body-md text-on-surface-variant mb-5">This part of the report didn't load.</p>
+<button class="h-10 px-4 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-all active:scale-95" type="button">
+            Try again
+          </button>
+</div>
+</div>
+</section>
+</main>
+</body></html>
