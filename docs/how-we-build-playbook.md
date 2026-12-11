@@ -99,7 +99,7 @@ The app you open in your browser shows the **real** database, so a feature prove
 - Update the plan file: what's live and what's left.
 - Have the planner save what it learned, so the next session starts smarter.
 - Save your work to version control (commit) only when **you** decide. Don't let any AI switch the main folder's branch; its own copy's branch is made for the job (see "Before you start").
-- **Clean up, without being asked.** Once the work is live (or dropped), the AI stops any app or test servers it started, removes its own copy, deletes the job's branch once it is merged, and checks the main folder still works. Then it tells you in one line what it removed.
+- **Clean up, but ask first.** Once the work is live (or dropped), the AI stops any app or test servers it started. Then it asks you before deleting anything, just as it asks before putting work live: "Delete the copy `C:/Roam/goride-<job>` and the branch `<job>`?" Only after your yes does it remove them, check the main folder still works, and tell you in one line what it removed.
 
 ---
 
@@ -114,7 +114,7 @@ The app you open in your browser shows the **real** database, so a feature prove
 8. **Use the switch.** New features stay off until they're proven on real data.
 9. **A red test is never "just an old test".** Read why it fails before changing it. Either the app is broken (fix the app) or the screen changed on purpose (update the test in the same round).
 10. **"Not given" and "given as empty" must mean different things.** When a function or screen takes optional settings (overrides, filters, sort), don't let "left out" and "set to nothing / any" share one value (e.g. a parameter that defaults to NULL when NULL also means "any"). Use an options object where a missing key means "leave it" and a present key, even an empty one, means "use this"; or store "all" as its own value. Write a test where the two cases give different answers.
-11. **One job, one copy, cleaned up after.** A session that changes files works in its own copy of the project, never in the main folder, and removes that copy when the job is live or dropped. Your work in one session should never show up in, or break, another.
+11. **One job, one copy, cleaned up after.** A session that changes files works in its own copy of the project, never in the main folder, and asks you before removing that copy once the job is live or dropped. Your work in one session should never show up in, or break, another.
 
 ## Copy-paste prompts
 - **Start a feature:** *"New feature: [one sentence]. Read the code and live data first, then write a plan file with Data / Server / Screens / Tests, every screen and button, numbered problems with one fix each, and done-tests. Don't build yet."*
