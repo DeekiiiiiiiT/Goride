@@ -16,6 +16,8 @@ export type BankLineLike = {
   kind: string;
   status: string;
   linkType: string | null;
+  /** How many bank lines this row adds up (rows from the database are already summed). */
+  count?: number;
 };
 
 export type BankStatementLike = {
@@ -115,25 +117,26 @@ export function buildCashFlow(input: {
   const inPeriod = input.lines.filter((l) => l.postedOn >= from && l.postedOn <= to);
 
   const buckets = new Map<string, { group: CashFlowGroupKey; label: string; note: string | null; amount: number; count: number }>();
-  const add = (group: CashFlowGroupKey, label: string, note: string | null, amount: number) => {
+  const add = (group: CashFlowGroupKey, label: string, note: string | null, amount: number, count: number) => {
     const key = `${group}:${label}`;
     const b = buckets.get(key) || { group, label, note, amount: 0, count: 0 };
     b.amount += amount;
-    b.count += 1;
+    b.count += count;
     buckets.set(key, b);
   };
   let unsortedCount = 0;
   for (const l of inPeriod) {
     const amount = n(l.amount);
+    const count = Math.max(1, Math.round(n(l.count ?? 1)));
     if (!SORTED.has(l.status)) {
-      unsortedCount += 1;
-      add('unsorted', 'Bank lines not sorted yet', 'Sort them in Bank & Cards', amount);
+      unsortedCount += count;
+      add('unsorted', 'Bank lines not sorted yet', 'Sort them in Bank & Cards', amount, count);
     } else if (l.status === 'not_business') {
-      add('loanYou', amount >= 0 ? 'Money you put in' : 'Money you took out', 'Bank lines marked Not business', amount);
+      add('loanYou', amount >= 0 ? 'Money you put in' : 'Money you took out', 'Bank lines marked Not business', amount, count);
     } else if (l.status === 'transfer') {
-      add('loanYou', 'Transfers between your accounts', null, amount);
+      add('loanYou', 'Transfers between your accounts', null, amount, count);
     } else {
-      add('running', runningLabel(l), null, amount);
+      add('running', runningLabel(l), null, amount, count);
     }
   }
 

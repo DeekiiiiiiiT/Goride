@@ -152,6 +152,21 @@ export function useCashFlow(p: ReportPeriod, enabled = true) {
   });
 }
 
+export type UnsortedBankLines = { lines: Array<{ id: string; postedOn: string; text: string; amount: number; suggested: boolean }>; more: boolean };
+
+export function useCashFlowUnsorted(p: ReportPeriod, enabled = true) {
+  const { organizationId } = useAuth();
+  return useQuery({
+    queryKey: ['fs-cash-flow-unsorted', organizationId || null, p.from, p.to],
+    queryFn: async () => {
+      const qs = new URLSearchParams({ period: p.kind, from: p.from, to: p.to });
+      return (await call<{ data: UnsortedBankLines }>(`/cash-flow/unsorted?${qs}`)).data;
+    },
+    enabled: Boolean(organizationId) && enabled,
+    staleTime: 60_000,
+  });
+}
+
 export function useProjectionBase(enabled = true) {
   const { organizationId } = useAuth();
   return useQuery({
@@ -163,8 +178,15 @@ export function useProjectionBase(enabled = true) {
 }
 
 /** Ask the server for the statements file and save it with the name the server gives. */
-export async function downloadStatements(p: ReportPeriod, format: 'pdf' | 'csv'): Promise<void> {
-  const qs = new URLSearchParams({ period: p.kind, from: p.from, to: p.to, format });
+export type ExportCompare = 'before' | 'last_year' | 'none';
+
+export async function downloadStatements(
+  p: ReportPeriod,
+  format: 'pdf' | 'csv',
+  compare: ExportCompare = 'before',
+  parts: string[] = ['pl', 'bs', 'cf', 'notes'],
+): Promise<void> {
+  const qs = new URLSearchParams({ period: p.kind, from: p.from, to: p.to, format, compare, parts: parts.join(',') });
   const res = await fetch(`${API_ENDPOINTS.fleetOps}/business-finance/statements/export?${qs}`, { headers: await requireAuthHeaders(null) });
   if (!res.ok) {
     const json = await res.json().catch(() => ({}));

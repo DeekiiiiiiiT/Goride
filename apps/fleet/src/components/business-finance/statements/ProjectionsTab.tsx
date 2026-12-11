@@ -321,7 +321,7 @@ export function ProjectionsTab() {
                 <tr key={m.month} className={r.row} data-testid={`proj-month-${m.month}`}>
                   <td className={cx(r.td, 'first:pl-5 sm:first:pl-6')}>
                     <span className="block">{monthName(m.month)}</span>
-                    {m.notes.map((n) => <span key={n} className={cx(r.small, r.amber, 'block')}>{n}</span>)}
+                    {m.notes.map((n, i) => <span key={`${i}-${n}`} className={cx(r.small, r.amber, 'block')}>{n}</span>)}
                   </td>
                   <td className={cx(r.td, 'text-right')}>{jmd(m.moneyIn)}</td>
                   <td className={cx(r.td, 'text-right')}>{signed(-m.moneyOut)}</td>
@@ -340,8 +340,8 @@ export function ProjectionsTab() {
           </table>
         </div>
         <p className={cx(r.small, r.muted, 'px-5 sm:px-6 py-3 border-t border-[#c7c4d8]/60')}>
-          Money out includes driver pay, fuel, tolls and bills at the average of the last 12 weeks
-          {loansNote.length ? `, and loan payments: ${loansNote.join('; ')}` : ''}. Insurance and licence renewals are not placed on their own months yet.
+          Money out includes driver pay, fuel, tolls and running costs at the average of the last 12 weeks
+          {loansNote.length ? `, and loan payments: ${loansNote.join('; ')}` : ''}. {base.bills?.length ? 'Insurance, registration, fitness and other bills from Business Finance land on the month they are due.' : 'Add your bills in Business Finance to see renewals on the month they are due.'}
         </p>
       </section>
 

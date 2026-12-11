@@ -188,10 +188,16 @@ All six steps are built: Profit & Loss, Notes, Set up, Balance Sheet, Cash Flow,
 
 Done-tests covered by finance-core tests (`statements/*.test.ts`, 35 tests): 2 (Balance Sheet balances on made-up data; a missing statement shows as Not yet explained), 3 (Cash Flow closing = bank statement closing; checked live for Nov 2026: J$638,433 → J$517,370), 5 (depreciation), 7 (projection repeats the last 12 weeks; months before a planned purchase equal the plan without it).
 
+Round 2 (11 Dec 2026, branch statements-round2):
+- Balance Sheet: gas card balance (Roam gas card account), payouts on the way, parts in store, owed to drivers, bills not paid (owed, and taken off Your share as a cost not in the P&L until paid).
+- Projections: bills from Business Finance (insurance, registration, fitness, GPS…) land on the month they are due; their spread part is taken out of the 12-week average. A bill replaced by its next term stops at its end date.
+- Profit & Loss: Depreciation opens the car-by-car side panel (Screen 2). Cash Flow: See why opens the not-matched-to-the-bank panel (Screen 6) with missing statements and the first 50 unsorted lines.
+- Export: pick which statements (incl. Projection) and Compare with (period before / same time last year / none).
+- Migration 20261211085013_statements_bank_summary: svc_fs_bank_summary (bank lines added up in the database, plus Not business lines one by one) and svc_fs_balance_extras. The edge uses them when present and falls back to the bounded line read until the SQL is run on production.
+
 Left for later:
+- Run migration 20261211085013 on production (paste copy with its logbook line). Until then the bank sums run in the edge fallback and the five new Balance Sheet amounts other than the gas card are 0.
+- Payouts on the way only counts weeks already confirmed with a later bank date; weeks expected but not confirmed yet need an expected-payout source.
+- Gas card balance for a past day uses that month's end balance.
 - FS-06 drivers' insurance contribution: no data source yet.
 - FS-07 covers-from/to on bills other than insurance (and "Bills paid ahead" on the Balance Sheet).
-- Balance Sheet lines not filled yet: gas card balance, parts in store, payouts on the way, owed to drivers, bills not paid. They show inside "Not yet explained".
-- Projections: insurance and licence renewals on their own months.
-- Side panels for depreciation (Screen 2) and the Cash Flow off-by list (Screen 6); Export "Compare with" choice.
-- Cash Flow / Balance Sheet bank sums run in the edge function (bounded by company and dates); move them into an svc_* SQL function per the Disk IO rule.
