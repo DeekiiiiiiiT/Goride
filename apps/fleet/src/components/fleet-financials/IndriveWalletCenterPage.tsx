@@ -15,10 +15,10 @@ import {
   ArrowLeft,
   ArrowUp,
   CalendarDays,
-  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Eye,
   Gift,
   Loader2,
   ReceiptText,
@@ -42,6 +42,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { CardError, CardSkeleton } from '../reports/reportsUi';
 import { IndriveBalanceCheckDialog, type BalanceCheckTarget } from './IndriveBalanceCheckDialog';
 import { IndriveDriverPanel } from './indrive-wallet/IndriveDriverPanel';
+import { IndriveTransactionsDialog } from './indrive-wallet/IndriveTransactionsDialog';
 import {
   Avatar,
   CheckChip,
@@ -60,6 +61,7 @@ import {
   wDay,
   wj,
 } from './indrive-wallet/walletUi';
+import { personMatchesServiceLine } from '../../utils/vehicleServiceLines';
 
 function driverIdOf(d: any): string {
   return String(d?.id || d?.roamId || '').trim();
@@ -93,7 +95,34 @@ export function shiftRange(from: string, to: string, dir: -1 | 1): { from: strin
   return { from: shiftYmd(from, dir * len), to: shiftYmd(to, dir * len) };
 }
 
+/** True when the range is one whole calendar month (1st to last day). */
+export function isWholeMonth(from: string, to: string): boolean {
+  if (!from || !to) return false;
+  const f = parseISO(`${from}T12:00:00`);
+  return f.getDate() === 1 && format(endOfMonth(f), 'yyyy-MM-dd') === to;
+}
+
+export type PeriodOption = { from: string; to: string; label: string };
+
+/** The last `count` weeks (Mon–Sun) or months, newest first, ending with the one holding `today`. */
+export function periodOptions(kind: 'week' | 'month', today: Date = new Date(), count = kind === 'week' ? 12 : 12): PeriodOption[] {
+  const out: PeriodOption[] = [];
+  for (let i = 0; i < count; i++) {
+    if (kind === 'week') {
+      const f = startOfWeek(addDays(today, -7 * i), { weekStartsOn: 1 });
+      const from = format(f, 'yyyy-MM-dd');
+      const to = format(endOfWeek(f, { weekStartsOn: 1 }), 'yyyy-MM-dd');
+      out.push({ from, to, label: `${format(f, 'EEE d MMM')} – ${format(endOfWeek(f, { weekStartsOn: 1 }), 'EEE d MMM yyyy')}` });
+    } else {
+      const m = addMonths(new Date(today.getFullYear(), today.getMonth(), 1, 12), -i);
+      out.push({ from: format(m, 'yyyy-MM-dd'), to: format(endOfMonth(m), 'yyyy-MM-dd'), label: format(m, 'MMMM yyyy') });
+    }
+  }
+  return out;
+}
+
 function rangeLabel(from: string, to: string): string {
+  if (isWholeMonth(from, to)) return format(parseISO(`${from}T12:00:00`), 'MMMM yyyy');
   try {
     const f = parseISO(`${from}T12:00:00`);
     const t = parseISO(`${to}T12:00:00`);
@@ -258,6 +287,10 @@ export function IndriveWalletCenterPage({
   const [dateFrom, setDateFrom] = useState(initialDateFrom || week0.from);
   const [dateTo, setDateTo] = useState(initialDateTo || week0.to);
   const [pickerOpen, setPickerOpen] = useState(false);
+  /** Week or Month list in the date picker. */
+  const [pickKind, setPickKind] = useState<'week' | 'month'>(() =>
+    isWholeMonth(initialDateFrom || week0.from, initialDateTo || week0.to) ? 'month' : 'week',
+  );
 
   useEffect(() => {
     if (!initialDateFrom && !initialDateTo) return;
@@ -292,10 +325,14 @@ export function IndriveWalletCenterPage({
   const [deleting, setDeleting] = useState(false);
   const [checkTarget, setCheckTarget] = useState<BalanceCheckTarget | null>(null);
   const [panelDriverId, setPanelDriverId] = useState<string | null>(null);
+  /** Driver whose "View transactions" window is open. */
+  const [txDriver, setTxDriver] = useState<{ id: string; name: string } | null>(null);
 
   const rangeReady = !!(dateFrom && dateTo && dateFrom <= dateTo);
   const isThisWeek = dateFrom === week0.from && dateTo === week0.to;
-  const periodWord = isThisWeek ? 'this week' : 'in this period';
+  const monthView = isWholeMonth(dateFrom, dateTo);
+  const isThisMonth = monthView && dateFrom === format(new Date(), 'yyyy-MM-01');
+  const periodWord = isThisWeek ? 'this week' : isThisMonth ? 'this month' : monthView ? 'in this month' : 'in this period';
 
   const driversQuery = useQuery({
     queryKey: ['drivers', 'indrive-wallet-center'],
@@ -305,8 +342,18 @@ export function IndriveWalletCenterPage({
   const driverList = useMemo(() => {
     const raw = driversQuery.data;
     const list = Array.isArray(raw) ? raw : (raw as any)?.data || [];
-    return [...list].sort((a: any, b: any) =>
+    // InDrive is rideshare only: Roam Rush couriers never appear here.
+    return [...list].filter((d: any) => personMatchesServiceLine(d, 'rideshare')).sort((a: any, b: any) =>
       driverNameOf(a).localeCompare(driverNameOf(b), undefined, { sensitivity: 'base' }),
+    );
+  }, [driversQuery.data]);
+
+  // Roam Rush couriers: the server's wallet list may still name them; never show them here.
+  const courierIds = useMemo(() => {
+    const raw = driversQuery.data;
+    const list = Array.isArray(raw) ? raw : (raw as any)?.data || [];
+    return new Set<string>(
+      list.filter((d: any) => !personMatchesServiceLine(d, 'rideshare')).map(driverIdOf).filter(Boolean),
     );
   }, [driversQuery.data]);
 
@@ -345,7 +392,7 @@ export function IndriveWalletCenterPage({
         rows.push({ driverId: id, name: driverNameById[id] || id, summary: s ? toSummary(s) : { ...EMPTY_SUMMARY } });
       }
       for (const s of fleet.drivers) {
-        if (seen.has(s.driverId)) continue;
+        if (seen.has(s.driverId) || courierIds.has(s.driverId)) continue;
         rows.push({ driverId: s.driverId, name: driverNameById[s.driverId] || s.driverId, summary: toSummary(s) });
       }
       return { rows, totals: fleet.totals };
@@ -400,10 +447,6 @@ export function IndriveWalletCenterPage({
   }, [summariesQuery.data]);
 
   const shortRows = useMemo(() => sortedRows.filter((row) => isShort(row.summary?.estimatedBalance)), [sortedRows]);
-  const needed = useMemo(
-    () => shortRows.reduce((sum, row) => sum - (row.summary?.estimatedBalance ?? 0), 0),
-    [shortRows],
-  );
 
   const fleetTotals = useMemo(() => {
     const server = summariesQuery.data?.totals;
@@ -456,6 +499,7 @@ export function IndriveWalletCenterPage({
   const handleRefresh = () => {
     void summariesQuery.refetch();
     void recentQuery.refetch();
+    void queryClient.invalidateQueries({ queryKey: ['indrive-wallet-center', 'trip-fees'] });
   };
 
   const shiftWeek = (dir: -1 | 1) => {
@@ -497,6 +541,7 @@ export function IndriveWalletCenterPage({
       toast.success(quickMode === 'bonus' ? 'InDrive bonus recorded' : 'InDrive top-up recorded');
       setLoadAmount('');
       setLoadNote('');
+      setQuickOpen(false);
       await invalidateAll();
       await Promise.all([summariesQuery.refetch(), recentQuery.refetch()]);
     } catch (err) {
@@ -618,7 +663,7 @@ export function IndriveWalletCenterPage({
       {panelRow?.summary ? (
         <IndriveDriverPanel
           driver={{ driverId: panelRow.driverId, name: panelRow.name, summary: panelRow.summary }}
-          periodLabel={isThisWeek ? 'This week' : 'This period'}
+          periodLabel={isThisWeek ? 'This week' : isThisMonth ? 'This month' : rangeLabel(dateFrom, dateTo)}
           canEdit={canEdit}
           onClose={() => setPanelDriverId(null)}
           onTopUp={() => openCreditDialog(panelRow, 'load')}
@@ -791,7 +836,13 @@ export function IndriveWalletCenterPage({
 
           <div className="flex flex-col items-stretch lg:items-end gap-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
+              <Popover
+                open={pickerOpen}
+                onOpenChange={(o) => {
+                  if (o) setPickKind(monthView ? 'month' : 'week');
+                  setPickerOpen(o);
+                }}
+              >
                 <PopoverTrigger asChild>
                   <button
                     type="button"
@@ -803,39 +854,56 @@ export function IndriveWalletCenterPage({
                     <ChevronDown className="w-4 h-4" />
                   </button>
                 </PopoverTrigger>
-                <PopoverContent align="end" className="w-[320px] rounded-[16px] p-4">
+                <PopoverContent align="end" className="w-[380px] max-w-[calc(100vw-32px)] rounded-[16px] p-4" data-testid="indrive-wallet-period-menu">
                   <div className="space-y-3">
-                    <div>
-                      <label htmlFor="iw-from" className={w.label}>From</label>
-                      <input id="iw-from" type="date" className={w.input} value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+                    <div className="grid grid-cols-2 gap-1 rounded-full p-1 bg-[#f2f3ff] dark:bg-[#1f1f2a]" role="group" aria-label="Week or month">
+                      {(['week', 'month'] as const).map((k) => (
+                        <button
+                          key={k}
+                          type="button"
+                          aria-pressed={pickKind === k}
+                          className={cx(
+                            'min-h-[44px] rounded-full text-[15px] font-semibold',
+                            pickKind === k ? 'bg-[#4f46e5] text-white' : 'text-[#464555] dark:text-[#a1a1aa]',
+                          )}
+                          onClick={() => setPickKind(k)}
+                        >
+                          {k === 'week' ? 'Week' : 'Month'}
+                        </button>
+                      ))}
                     </div>
-                    <div>
-                      <label htmlFor="iw-to" className={w.label}>To</label>
-                      <input id="iw-to" type="date" className={w.input} value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
-                    </div>
-                    <div className="flex gap-2 justify-end pt-1">
-                      <button
-                        type="button"
-                        className={w.btn}
-                        onClick={() => {
-                          setDateFrom(week0.from);
-                          setDateTo(week0.to);
-                          setPickerOpen(false);
-                        }}
-                      >
-                        This week
-                      </button>
-                      <button type="button" className={w.btnPrimary} disabled={!rangeReady} onClick={() => setPickerOpen(false)}>
-                        Done
-                      </button>
-                    </div>
+                    <ul className="max-h-[320px] overflow-y-auto -mx-1 px-1 space-y-1">
+                      {periodOptions(pickKind).map((o, i) => {
+                        const on = o.from === dateFrom && o.to === dateTo;
+                        return (
+                          <li key={o.from}>
+                            <button
+                              type="button"
+                              aria-pressed={on}
+                              className={cx(
+                                'w-full min-h-[44px] rounded-xl px-3 text-left text-[15px] tabular-nums flex items-center justify-between gap-2',
+                                on ? 'bg-[#eef2ff] text-[#3525cd] font-semibold dark:bg-[#1e1b4b] dark:text-[#a5b4fc]' : 'hover:bg-[#f8fafc] dark:hover:bg-[#1f1f2a]',
+                              )}
+                              onClick={() => {
+                                setDateFrom(o.from);
+                                setDateTo(o.to);
+                                setPickerOpen(false);
+                              }}
+                            >
+                              <span>{o.label}</span>
+                              {i === 0 ? <span className={cx(r.small, r.muted)}>{pickKind === 'week' ? 'This week' : 'This month'}</span> : null}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </div>
                 </PopoverContent>
               </Popover>
-              <button type="button" className={r.round} aria-label="Previous week" disabled={!rangeReady} onClick={() => shiftWeek(-1)}>
+              <button type="button" className={r.round} aria-label={monthView ? 'Previous month' : 'Previous week'} disabled={!rangeReady} onClick={() => shiftWeek(-1)}>
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <button type="button" className={r.round} aria-label="Next week" disabled={!rangeReady} onClick={() => shiftWeek(1)}>
+              <button type="button" className={r.round} aria-label={monthView ? 'Next month' : 'Next week'} disabled={!rangeReady} onClick={() => shiftWeek(1)}>
                 <ChevronRight className="w-4 h-4" />
               </button>
               <button
@@ -847,75 +915,30 @@ export function IndriveWalletCenterPage({
                 {loadingSummaries || loadingRecent ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
                 Refresh
               </button>
+              {canEdit ? (
+                <button
+                  type="button"
+                  className={cx(w.btnPrimary, 'min-h-[48px] px-5')}
+                  onClick={() => setQuickOpen(true)}
+                  data-testid="indrive-wallet-quick-open"
+                >
+                  <WalletCards className="h-4 w-4" />
+                  Quick top-up
+                </button>
+              ) : null}
             </div>
             <p className={cx(r.small, r.muted, 'lg:text-right')}>
-              {!rangeReady ? 'Pick a start before the end.' : isThisWeek ? 'This week' : 'Your own dates'}
+              {!rangeReady ? 'Pick a week or a month.' : isThisWeek ? 'This week' : isThisMonth ? 'This month' : monthView ? 'Month' : 'Week'}
             </p>
           </div>
         </div>
       </section>
 
-      {/* Hero: who needs a top-up */}
-      {!rangeReady ? null : summariesFirstLoad ? (
-        <div className={cx(r.card, 'p-6')}>
-          <CardSkeleton lines={2} />
-        </div>
-      ) : summariesQuery.isError ? (
+      {rangeReady && summariesQuery.isError ? (
         <div className={cx(r.card, 'p-6')}>
           <CardError title="Driver balances" error={summariesQuery.error} onRetry={() => void summariesQuery.refetch()} />
         </div>
-      ) : sortedRows.length === 0 ? null : shortRows.length > 0 ? (
-        <section
-          className={cx(r.card, 'p-5 sm:p-6 bg-gradient-to-r from-[#fef2f2] via-[#ffffff] to-[#ffffff] dark:from-[#3b1414]/60 dark:via-[#16161f] dark:to-[#16161f]')}
-          data-testid="indrive-wallet-hero"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
-            <span className="inline-flex items-center justify-center w-12 h-12 rounded-full shrink-0 bg-[#fee2e2] text-[#b91c1c] dark:bg-[#3b1414] dark:text-[#fca5a5]">
-              <AlertTriangle className="w-6 h-6" />
-            </span>
-            <div className="flex-1 min-w-0">
-              <p className={r.body}>Needs a top-up</p>
-              <p className={cx('text-[36px] leading-[44px] font-semibold tabular-nums tracking-[-0.02em]', r.red)}>{wj(needed)}</p>
-              <p className={cx(r.body, r.muted)}>
-                {`${shortRows.length === 1 ? '1 driver is short' : `${shortRows.length} drivers are short`} · ${nameList(shortRows.map((x) => x.name))}`}
-              </p>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                type="button"
-                className={cx(w.btnPrimary, 'min-h-[48px] px-6 text-[15px]')}
-                disabled={!canEdit}
-                onClick={() => openCreditDialog(shortRows[0], 'load')}
-              >
-                {`Top up ${firstName(shortRows[0].name)}`}
-              </button>
-              <button
-                type="button"
-                className={cx(w.btn, 'min-h-[48px] px-6 text-[15px] hidden sm:inline-flex')}
-                disabled={!canEdit}
-                onClick={() => openCheck(shortRows[0])}
-              >
-                Check balance
-              </button>
-            </div>
-          </div>
-        </section>
-      ) : (
-        <section
-          className={cx(r.card, 'p-5 sm:p-6 bg-gradient-to-r from-[#ecfdf5] via-[#ffffff] to-[#ffffff] dark:from-[#003d29]/60 dark:via-[#16161f] dark:to-[#16161f]')}
-          data-testid="indrive-wallet-hero"
-        >
-          <div className="flex items-center gap-4">
-            <span className="inline-flex items-center justify-center w-12 h-12 rounded-full shrink-0 bg-[#d1fae5] text-[#047857] dark:bg-[#003d29] dark:text-[#6ee7b7]">
-              <CheckCircle2 className="w-6 h-6" />
-            </span>
-            <div>
-              <p className={r.h2}>Everyone is in credit</p>
-              <p className={cx(r.body, r.muted)}>{`All ${plural(sortedRows.length, 'driver')} have money on InDrive.`}</p>
-            </div>
-          </div>
-        </section>
-      )}
+      ) : null}
 
       {/* Four number cards */}
       {rangeReady && !summariesQuery.isError && !driversQuery.isError ? (
@@ -1031,6 +1054,16 @@ export function IndriveWalletCenterPage({
                   </div>
                   <PotTiles balance={s.balance ?? total} bonus={s.bonusBalance ?? 0} />
                   <PotBar balance={s.balance ?? total} bonus={s.bonusBalance ?? 0} />
+                  <button
+                    type="button"
+                    className={cx(w.btn, 'w-full')}
+                    data-testid="indrive-wallet-view-transactions"
+                    aria-label={`View transactions for ${row.name}`}
+                    onClick={() => setTxDriver({ id: row.driverId, name: row.name })}
+                  >
+                    <Eye className="h-4 w-4" />
+                    View transactions
+                  </button>
                   {(s.periodFeesFromBonus ?? 0) > 0.005 ? (
                     <p className={cx(r.small, w.teal)}>{`${wj(s.periodFeesFromBonus)} of InDrive's fees paid by bonus ${periodWord}`}</p>
                   ) : null}
@@ -1058,27 +1091,49 @@ export function IndriveWalletCenterPage({
         )}
       </section>
 
-      {/* Quick top-up (a button on a phone until opened) */}
-      {canEdit && !quickOpen ? (
-        <button type="button" className={cx(w.btn, 'w-full min-h-[48px] text-[15px] font-semibold sm:hidden')} onClick={() => setQuickOpen(true)}>
-          Quick top-up
-        </button>
-      ) : null}
-      <section className={cx(r.card, 'p-5 sm:p-6', canEdit && !quickOpen && 'hidden sm:block')} data-testid="indrive-wallet-quick">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-5">
-          <div>
-            <h2 className={r.h2}>Quick top-up</h2>
-            <p className={cx(r.body, r.muted)}>Record money you put on a driver's InDrive app, or a bonus InDrive gave them.</p>
-          </div>
-          {canEdit ? <KindToggle value={quickMode} onChange={setQuickMode} disabled={loadSubmitting} /> : null}
-        </div>
-        {!canEdit ? (
-          <p className={cx(r.body, r.muted)}>You do not have permission to record wallet credits.</p>
-        ) : (
-          <form
-            onSubmit={(e) => void handleQuickLoad(e)}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1.3fr_auto] gap-4 items-end"
-          >
+      {/* Quick top-up: an overlay opened from the button at the top */}
+      {canEdit && quickOpen ? (
+        <WalletDialog
+          title="Quick top-up"
+          subtitle="Record money you put on a driver's InDrive app, or a bonus InDrive gave them."
+          icon={quickMode === 'bonus' ? <Gift className="w-5 h-5" /> : <WalletCards className="w-5 h-5" />}
+          iconClass={quickMode === 'bonus' ? w.tealTile : w.indigoTile}
+          onClose={() => {
+            if (!loadSubmitting) setQuickOpen(false);
+          }}
+          testId="indrive-wallet-quick"
+          footer={
+            <>
+              <button
+                type="button"
+                className={cx(w.btn, 'min-h-[48px] px-6')}
+                disabled={loadSubmitting}
+                onClick={() => setQuickOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="iw-quick-form"
+                className={cx(quickMode === 'bonus' ? w.btnTealSolid : w.btnPrimary, 'min-h-[48px] px-6 text-[15px]')}
+                disabled={loadSubmitting || loadingDrivers}
+              >
+                {loadSubmitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Saving…
+                  </>
+                ) : quickMode === 'bonus' ? (
+                  'Save bonus'
+                ) : (
+                  'Save top-up'
+                )}
+              </button>
+            </>
+          }
+        >
+          <form id="iw-quick-form" onSubmit={(e) => void handleQuickLoad(e)} className="space-y-4">
+            <KindToggle value={quickMode} onChange={setQuickMode} disabled={loadSubmitting} />
             <div>
               <label className={w.label}>Driver</label>
               <Select value={loadDriverId || undefined} onValueChange={setLoadDriverId}>
@@ -1098,23 +1153,25 @@ export function IndriveWalletCenterPage({
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <label htmlFor="iw-amt" className={w.label}>Amount</label>
-              <MoneyInput
-                id="iw-amt"
-                type="number"
-                inputMode="decimal"
-                min={0}
-                step="0.01"
-                placeholder="0.00"
-                value={loadAmount}
-                onChange={(e) => setLoadAmount(e.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <label htmlFor="iw-date" className={w.label}>Date</label>
-              <input id="iw-date" type="date" className={w.input} value={loadDate} onChange={(e) => setLoadDate(e.target.value)} required />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="iw-amt" className={w.label}>Amount</label>
+                <MoneyInput
+                  id="iw-amt"
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step="0.01"
+                  placeholder="0.00"
+                  value={loadAmount}
+                  onChange={(e) => setLoadAmount(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="iw-date" className={w.label}>Date</label>
+                <input id="iw-date" type="date" className={w.input} value={loadDate} onChange={(e) => setLoadDate(e.target.value)} required />
+              </div>
             </div>
             <div>
               <label htmlFor="iw-note" className={w.label}>Note (optional)</label>
@@ -1126,69 +1183,27 @@ export function IndriveWalletCenterPage({
                 placeholder={quickMode === 'bonus' ? 'e.g. weekly bonus' : 'e.g. batch ref'}
               />
             </div>
-            <button
-              type="submit"
-              className={cx(quickMode === 'bonus' ? w.btnTealSolid : w.btnPrimary, 'min-h-[48px] px-6 text-[15px]')}
-              disabled={loadSubmitting || loadingDrivers}
-            >
-              {loadSubmitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Saving…
-                </>
-              ) : quickMode === 'bonus' ? (
-                'Save bonus'
-              ) : (
-                'Save top-up'
-              )}
-            </button>
           </form>
-        )}
-      </section>
+        </WalletDialog>
+      ) : null}
 
-      {/* This week's top-ups and bonuses */}
-      <section className={cx(r.card, 'p-5 sm:p-6')} data-testid="indrive-wallet-recent">
-        <h2 className={cx(r.h2, 'mb-3')}>{isThisWeek ? "This week's top-ups and bonuses" : 'Top-ups and bonuses in this period'}</h2>
-        {!rangeReady ? (
-          <p className={cx(r.body, r.muted)}>Pick a valid date range.</p>
-        ) : driversQuery.isError ? (
-          <CardError title="Top-ups and bonuses" error={driversQuery.error} onRetry={() => void driversQuery.refetch()} />
-        ) : recentQuery.isLoading && driverIds.length > 0 ? (
-          <CardSkeleton lines={3} />
-        ) : recentQuery.isError ? (
-          <CardError title="Top-ups and bonuses" error={recentQuery.error} onRetry={() => void recentQuery.refetch()} />
-        ) : !recentQuery.data?.length ? (
-          <p className={cx(r.body, r.muted, 'py-4')}>{`No top-ups or bonuses ${periodWord}.`}</p>
-        ) : (
-          <ul>
-            {recentQuery.data.map((item, i) => (
-              <li
-                key={item.id}
-                className={cx('flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-1 py-3 min-h-[56px]', i > 0 && r.row)}
-              >
-                <span className={cx(r.body, r.muted, 'w-[88px] shrink-0 tabular-nums')}>{wDay(item.dayKey)}</span>
-                <span className="flex items-center gap-2 min-w-0 sm:w-[200px]">
-                  <Avatar name={item.driverName} size={28} />
-                  <span className={cx(r.body, 'font-medium truncate')}>{item.driverName}</span>
-                </span>
-                <WChip tone={item.kind === 'bonus' ? 'teal' : 'indigo'}>{item.kind === 'bonus' ? 'Bonus' : 'Top-up'}</WChip>
-                <span className={cx(r.body, r.muted, 'flex-1 min-w-0 truncate')}>{item.note}</span>
-                <span className="text-[16px] font-semibold tabular-nums ml-auto">{wj(item.amount)}</span>
-                {canEdit && item.transactionId ? (
-                  <button
-                    type="button"
-                    className={cx(w.btnDanger, 'px-3')}
-                    aria-label={item.kind === 'bonus' ? 'Delete bonus' : 'Delete top-up'}
-                    onClick={() => setDeletePending(item)}
-                  >
-                    Delete
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {txDriver ? (
+        <IndriveTransactionsDialog
+          driverId={txDriver.id}
+          driverName={txDriver.name}
+          from={dateFrom}
+          to={dateTo}
+          periodWord={periodWord}
+          credits={(recentQuery.data || []).filter((c) => c.driverId === txDriver.id)}
+          creditsLoading={recentQuery.isLoading}
+          canEdit={canEdit}
+          onDelete={(c) => {
+            const full = (recentQuery.data || []).find((x) => x.id === c.id);
+            if (full) setDeletePending(full);
+          }}
+          onClose={() => setTxDriver(null)}
+        />
+      ) : null}
     </div>
   );
 }

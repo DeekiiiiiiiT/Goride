@@ -238,6 +238,13 @@ export function buildCanonicalTripFareEventsFromTrip(trip: Record<string, unknow
       const bonusFee = Math.max(0, coerceAmount(trip.indriveServiceFee));
       if (bonusFee > 0) metadata.bonusFee = Number(bonusFee.toFixed(2));
       metadata.feePaidFrom = "bonus";
+    } else if (platformLc === "indrive") {
+      // Split fee: the bonus paid part, the InDrive balance the rest (gross − net).
+      const bonusPart = Math.max(0, coerceAmount(trip.indriveBonusFee));
+      if (bonusPart > 0.005) {
+        metadata.bonusFee = Number(bonusPart.toFixed(2));
+        metadata.feePaidFrom = "split";
+      }
     }
 
     events.push({

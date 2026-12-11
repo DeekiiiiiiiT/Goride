@@ -166,6 +166,7 @@ export function ManualTripForm({
           indriveServiceFeePercent: editingTrip?.indriveServiceFeePercent,
           // Keep "the bonus paid InDrive's fee" when a trip logged that way is edited.
           indriveFeePaidFrom: editingTrip?.indriveFeePaidFrom,
+          indriveBonusFee: editingTrip?.indriveBonusFee,
           serviceCategory: editingTrip?.serviceCategory,
         });
         if (initialData.pickupCoords) {
@@ -317,6 +318,7 @@ export function ManualTripForm({
         newData.indriveServiceFee = undefined;
         newData.indriveServiceFeePercent = undefined;
         newData.indriveFeePaidFrom = undefined;
+        newData.indriveBonusFee = undefined;
         newData.serviceCategory = undefined; // Clear courier/ride when leaving InDrive
       }
       
@@ -741,6 +743,8 @@ export function ManualTripForm({
                           const feePct = profit > 0 && fee !== undefined && fee > 0 ? (fee / profit) * 100 : undefined;
                           return {
                             ...prev,
+                            // The fee is worked out again from fare − net, so an old bonus part no longer applies.
+                            indriveBonusFee: undefined,
                             amount: profit,
                             indriveServiceFee: fee !== undefined && fee >= 0 ? parseFloat(fee.toFixed(2)) : undefined,
                             indriveServiceFeePercent: feePct !== undefined ? parseFloat(feePct.toFixed(2)) : undefined,
@@ -772,6 +776,8 @@ export function ManualTripForm({
                           const feePct = profit > 0 && fee !== undefined && fee > 0 ? (fee / profit) * 100 : undefined;
                           return {
                             ...prev,
+                            // The fee is worked out again from fare − net, so an old bonus part no longer applies.
+                            indriveBonusFee: undefined,
                             indriveNetIncome: net,
                             indriveServiceFee: fee !== undefined && fee >= 0 ? parseFloat(fee.toFixed(2)) : undefined,
                             indriveServiceFeePercent: feePct !== undefined ? parseFloat(feePct.toFixed(2)) : undefined,

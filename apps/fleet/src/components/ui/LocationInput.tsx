@@ -192,6 +192,8 @@ const LocationInput = React.forwardRef<HTMLInputElement, LocationInputProps>(
                 e.preventDefault();
                 handleSelectSuggestion(suggestions[activeIndex]);
               } else if (e.key === "Escape") {
+                // Close only the list, not the dialog around it.
+                e.stopPropagation();
                 closeSuggestions();
               }
             }}

@@ -1,0 +1,269 @@
+ROAM FLEET — LOG TRIPS — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- First paste: copy everything from "FIRST PASTE" down to "END OF FIRST PASTE" (the intro, brand, principles, Screen 1 and Screen 2).
+- After that, paste ONE "SCREEN" block at a time, in order (Screen 3, then Screen 4, and so on).
+- Never paste "NOTES FOR THE OWNER" (just below) or the last section, "FOR CLAUDE — DO NOT PASTE".
+- Use the same Stitch project as the new InDrive Wallet screens (the modern banking-app look). If Stitch turns plain or "utilitarian", start a fresh project and paste the first block again.
+
+NOTES FOR THE OWNER (do not paste)
+- Where: Business Finance › Ledgers › Trips › "Log trips" button.
+- What changes:
+  1. Log trips first asks "InDrive or Roam?" (Screen 1). InDrive and Roam trips are never mixed in one form.
+  2. Every trip shows all its boxes at once: no "Details" drop-down. Pickup time sits beside dropoff time, and Pickup sits beside Dropoff.
+  3. Each trip is one tidy card in four rows: When, Trip, Money, Route. Trips you've finished fold into a one-line summary you can open again.
+  4. The InDrive fee choice ("InDrive balance" or "Bonus balance") sits right with the money, so the fee box changes in place.
+  5. Stops can be added inside the same card, so "One trip with route" is no longer a separate tab for most trips.
+- Nothing the window does today is removed: driver + car + change car, day + pay week open/closed, cash/card for the day and per trip, Ride/Courier/Cancelled, fare, after InDrive's fee, fee % paid by bonus, km (fills itself from the addresses), pickup/dropoff with address suggestions, stops, note, who cancelled, cancel fee, fare it would have been, "looks already logged" warning, the day's totals, closed-week box, leave-without-saving check, offline message, Enter to go to the next trip.
+- Names and amounts are made up (the repo is public).
+
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet - Log Trips (Desktop Web App with a phone layout, for the fleet owner):
+
+Design the "Log trips" window inside Roam Fleet, the web app a fleet owner in Jamaica uses to run their rideshare cars. The owner types a driver's trips for one day by hand, reading them off the driver's InDrive app or Roam app. A busy day can have 10 to 15 trips, so the window must be fast to fill with the keyboard and easy to scan: each trip is one tidy card, every box is visible without opening anything, times sit side by side, places sit side by side, and the money for the day adds up live at the bottom. The person using this is a busy business owner, not an accountant: short plain words, big clear boxes, one clear main button. The design must feel modern, calm and effortless, like the best banking and booking apps (Revolut, Wise, Airbnb): generous spacing, 16-20px rounded cards, soft shadows, larger type, clear hierarchy. Every screen is tall enough to show everything, with no inner scrolling. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY:
+- Keep the existing Roam Fleet app frame exactly as it is today (do not redesign it):
+  - Top: a white nav row with the black "Roam Fleet" app tile, then: Dashboard, Fleet Operations, Driver Operations, Money, Vehicle Operations, Delivery Operations, Analytics, Reports, Business Finance (active, underlined), a clipboard button, a bell with a red count "6", the round avatar.
+  - Dark bar below it: a dark navy strip with a search box "Switch vehicle or search hub…" on the left, and on the right "10:15:20 AM EST", "America/Jamaica", "JM (JMD)" and an org chip "DE · Deeki T".
+  - Behind the window: the "Ledgers" page, Trips tab, dimmed under a dark see-through layer. Only the window is the design. Desktop 1440px wide.
+- The window: a large centred white card 1040px wide, 24px corner radius, soft deep shadow, over the dimmed page. Top: title 24px semibold, one muted line under it, and a secondary "Close" button with "×" top right. Bottom: a footer bar fixed to the bottom of the window with the day's totals on the left and the buttons on the right. Always an in-app window, never a browser pop-up.
+- LIGHT MODE (default):
+  - Primary: indigo #4f46e5 (hover #4338ca): main buttons, selected toggles, the Roam colour.
+  - Soft indigo #eef2ff: selected cards, info boxes, totals bar.
+  - InDrive colour: teal #0d9488 on soft teal #f0fdfa. The InDrive choice, the InDrive badge and everything "paid by bonus" use this teal.
+  - Page wash #f8fafc. Cards are white (#FFFFFF) with a hairline border #e2e8f0 and a soft shadow (0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(15,23,42,0.06)).
+  - Text #0f172a; muted text #64748b.
+  - Good / saved / open week: green #059669 on #ecfdf5.
+  - Needs a look (closed week, looks already logged): amber #d97706 on #fffbeb.
+  - Missing or wrong box: red #dc2626 border and a short red line under the box.
+- DARK MODE:
+  - Window #16161f, inner cards #1f1f2a, border #2a2a35, dimmed page behind #0b0b14.
+  - Text #f8fafc, muted #a1a1aa.
+  - Primary #818cf8, soft indigo #1e1b4b, teal #2dd4bf on #042f2e, green #34d399, red #f87171, amber #fbbf24.
+- Shapes: inner cards 16px radius; buttons and inputs 12px radius, 48px tall; chips fully rounded; toggle groups are a soft grey pill with the chosen part filled.
+- Typography: Inter.
+  - Window title 24px semibold.
+  - Trip card title 16px semibold.
+  - Box labels 13px medium, muted, above each box.
+  - Body and box text 15px; helper text 13px muted.
+  - Money and times use tabular figures.
+- Money always shows "J$". Totals show no decimals (J$4,520). A fee worked out from a % shows whole dollars (J$123).
+- Times show as "9:22 am". Dates in plain words: "Thu 10 Dec 2026", "Mon 7 Dec – Sun 13 Dec". Never "2026-12-10", never ids.
+- Buttons always look like buttons, never underlined text links and never icon-only:
+  - Main button: indigo with white text, e.g. "Save 4 trips".
+  - Secondary button: white with a grey border and dark text, e.g. "Cancel", "Add a stop".
+  - Danger button: white with a red border and red text, e.g. "Remove trip".
+- Chips (fully rounded, 13px semibold): "InDrive" teal, "Roam" indigo, "Ride" grey, "Courier" grey, "Cancelled" amber, "Paid by bonus" teal, "Pay week open" green, "Pay week closed" amber, "Looks already logged" amber.
+- Pieces used on several screens (draw them the same way every time):
+  - Day header card: a soft grey card 16px radius across the top of the window with three blocks side by side. Block 1 "Driver": a 40px round avatar with initials, the name 16px semibold, under it a number-plate badge (white, dark border, bold "5179KZ") and the car "Toyota Roomy 2019", and a small secondary button "Change car". Block 2 "Day": a date box "Thu 10 Dec 2026" with a calendar icon, and under it the green chip "Pay week open" with muted text "Mon 7 Dec – Sun 13 Dec". Block 3 "Paid in": a toggle "Cash | Card" with Cash chosen and muted text "for every trip unless you change one".
+  - Trip card (open): a white card 16px radius with a 4px coloured left edge (teal for InDrive, indigo for Roam). Header row: a 28px numbered circle "1", the title "Trip 1", a short muted summary on the right ("9:22 am · Half Way Tree → Spanish Town"), and a danger button "Remove trip" at the far right. Then four labelled rows, each row a light divider apart, each row starting with a small muted row label on the left (80px wide):
+      Row "When": "Pickup time" box and "Dropoff time" box side by side with a small arrow between them, and muted text after them "24 min".
+      Row "Trip": a toggle "Ride | Courier | Cancelled".
+      Row "Money": the boxes for money side by side (see each screen), then the result in one line on the right, e.g. "Driver kept J$2,116".
+      Row "Route": "Pickup" box and "Dropoff" box side by side with a small arrow between them, each with a map-pin icon inside; a small secondary button "Add a stop"; then a "Km" box (filled by itself, muted text under it "Worked out from the addresses"). Under the row, a "Paid in" toggle "Cash | Card" showing "Same as the day" and a "Note" box one line tall.
+  - Trip card (done): the same card folded to one 64px row: the numbered circle, "9:22 am → 9:46 am", the chip "Ride", "Half Way Tree → Spanish Town", "12 km", and on the right the money "J$2,410" and "Driver kept J$2,116", then a secondary button "Edit". The open card is always the one being typed; finished cards fold up above it.
+  - Footer bar: on the left in one line: "4 trips · Fares J$5,620 · Cancel fees J$300 · InDrive's fees J$685 (bonus paid J$123) · Driver kept J$5,358 · Cash collected J$5,920", in a soft indigo rounded strip. On the right: muted text "Enter goes to the next box", a secondary button "Cancel" and the main button "Save 4 trips".
+- Sample data (use exactly):
+  - Today is Fri 11 Dec 2026. The day being logged is Thu 10 Dec 2026, pay week Mon 7 Dec – Sun 13 Dec 2026 (open).
+  - Driver "Marcus Bennett" (MB), car 5179KZ Toyota Roomy 2019. Fleet: "Deeki T Fleet".
+  - InDrive trips that day:
+    1. 7:05 am → 7:31 am, Ride, Portmore Mall → Half Way Tree, 18 km, fare J$2,200, driver kept J$1,932 (InDrive's fee J$268, from the InDrive balance).
+    2. 8:02 am → 9:00 am, Ride, Half Way Tree → Spanish Town, 23 km, fare J$2,410, driver kept J$2,116 (fee J$294, from the InDrive balance).
+    3. 9:22 am → 9:46 am, Ride, Spanish Town → Old Harbour Road, 12 km, fare J$1,010, InDrive's fee 12.19% = J$123 paid by bonus, driver kept J$1,010.
+    4. 11:40 am, Cancelled by the rider, cancel fee J$300, the fare would have been J$1,500.
+  - Roam trips that day (for the Roam screens): 2:10 pm → 2:38 pm, Ride, Liguanea → New Kingston, 7 km, fare J$1,200; 3:15 pm → 3:52 pm, Ride, New Kingston → Constant Spring, 9 km, fare J$1,450.
+
+
+DESIGN PRINCIPLES:
+- Pick the app first. InDrive and Roam are logged separately; the window says which one in its title and colour the whole time.
+- Everything visible. No "Details" drop-down: every box for a trip is on the card.
+- Things that belong together sit together: pickup time beside dropoff time, pickup place beside dropoff place, the fee choice beside the fee.
+- One trip open at a time. Finished trips fold to one line with an "Edit" button, so a 15-trip day stays easy to scan.
+- Keyboard first: Enter moves to the next box and, from the last box, starts the next trip.
+- The money adds up live in the footer, so the owner can match the driver's app before saving.
+- Plain words: "Fare", "Driver kept", "InDrive's fee", "Paid by bonus", "Cancel fee". Never "net", "gross", "ledger", "entry" or "UUID".
+- One view per screen.
+
+
+SCREEN 1: CHOOSE THE APP (desktop, light)
+The Ledgers page is dimmed behind. A smaller centred window, 640px wide, 24px radius.
+- Title "Log trips", muted line "Which app were these trips on?", "Close ×" button top right.
+- Two big choice cards side by side, each 280px wide and 200px tall, 20px radius, white with a hairline border, a soft shadow, and a hover lift:
+  - Left card "InDrive": a 56px teal rounded-square tile with a car icon, the title "InDrive" 20px semibold, two muted lines "Fare, InDrive's fee, and whether the fee came off the InDrive balance or the bonus balance." and a teal chip at the bottom "Updates the InDrive Wallet".
+  - Right card "Roam": a 56px indigo rounded-square tile with a car icon, the title "Roam" 20px semibold, muted lines "Fare and km for trips taken on the Roam app." and an indigo chip "No platform fee".
+- Under the cards, one muted line with a small info icon: "Uber trips come in from the Uber upload, not from here."
+- No footer buttons; clicking a card opens that app's form.
+
+
+SCREEN 2: INDRIVE — FIRST TRIP BEING TYPED (desktop, light)
+The Ledgers page is dimmed behind. The big 1040px window.
+- Title row: a teal chip "InDrive" before the title "Log InDrive trips", muted line "Type a driver's trips for one day, the way the InDrive app shows them.", a small secondary button "Switch to Roam" and the "Close ×" button on the right.
+- The Day header card with Marcus Bennett, 5179KZ Toyota Roomy 2019, "Thu 10 Dec 2026", green chip "Pay week open", "Mon 7 Dec – Sun 13 Dec", Paid in: Cash.
+- One open trip card with a 4px teal left edge, header "1  Trip 1", summary "7:05 am · Portmore Mall → Half Way Tree", danger button "Remove trip":
+  - When: Pickup time "7:05 am" → Dropoff time "7:31 am", muted "26 min".
+  - Trip: toggle "Ride | Courier | Cancelled" with Ride chosen.
+  - Money: "Fare" box "J$ 2,200"; next to it a small toggle labelled "InDrive took its fee from" with two parts "InDrive balance" (chosen, indigo-tinted) and "Bonus balance" (teal outline); next to that the box "Driver kept" "J$ 1,932" with a muted line under it "InDrive's fee J$268 (12.2%)". Result on the right: "Driver kept J$1,932".
+  - Route: Pickup "Portmore Mall, Portmore" → Dropoff "Half Way Tree, Kingston", secondary button "Add a stop", Km box "18.4" with muted "Worked out from the addresses". Paid in toggle showing "Cash · same as the day". Note box empty with placeholder "Anything to remember about this trip".
+- Under the card, a wide dashed-border secondary button "+ Add another trip" with muted text "or press Enter in the last box".
+- Footer: soft indigo strip "1 trip · Fare J$2,200 · InDrive's fee J$268 · Driver kept J$1,932 · Cash collected J$2,200", muted "Enter goes to the next box", "Cancel", main "Save 1 trip".
+
+END OF FIRST PASTE
+
+
+
+==================== SCREEN 3 ====================
+
+SCREEN 3: INDRIVE — FEE PAID BY THE BONUS (desktop, light)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Ledgers page is dimmed behind. Tall enough to show everything, no inner scrolling.
+- The big 1040px "Log InDrive trips" window with the teal "InDrive" chip, the "Switch to Roam" and "Close ×" buttons.
+- Day header card: Marcus Bennett (MB), 5179KZ Toyota Roomy 2019, "Change car"; "Thu 10 Dec 2026", green chip "Pay week open", "Mon 7 Dec – Sun 13 Dec"; Paid in: Cash.
+- Two folded trip cards (one row each, teal left edge):
+  - "1  7:05 am → 7:31 am  Ride  Portmore Mall → Half Way Tree  18 km  J$2,200  Driver kept J$1,932  [Edit]"
+  - "2  8:02 am → 9:00 am  Ride  Half Way Tree → Spanish Town  23 km  J$2,410  Driver kept J$2,116  [Edit]"
+- Open trip card "3  Trip 3", summary "9:22 am · Spanish Town → Old Harbour Road", "Remove trip":
+  - When: "9:22 am" → "9:46 am", muted "24 min".
+  - Trip: Ride chosen.
+  - Money: "Fare" "J$ 1,010"; toggle "InDrive took its fee from" with "Bonus balance" chosen (solid soft teal with teal text and a tick); the next box is now "Fee %" "12.19 %" with a teal line under it "InDrive shows the fee as J$0.00 — the bonus paid J$123". Result on the right in teal: chip "Paid by bonus" and "Driver kept all J$1,010".
+  - Route: Pickup "Spanish Town, St Catherine" → Dropoff "Old Harbour Road, Spanish Town", "Add a stop", Km "12.1" "Worked out from the addresses". Paid in "Cash · same as the day". Note empty.
+- "+ Add another trip" button.
+- Footer: "3 trips · Fares J$5,620 · InDrive's fees J$685 (bonus paid J$123) · Driver kept J$5,058 · Cash collected J$5,620", "Cancel", main "Save 3 trips".
+
+
+
+==================== SCREEN 4 ====================
+
+SCREEN 4: INDRIVE — CANCELLED TRIP AND A STOP (desktop, light)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Ledgers page is dimmed behind. Tall enough to show everything, no inner scrolling.
+- The "Log InDrive trips" window, Day header card as before (Marcus Bennett, 5179KZ Toyota Roomy 2019, Thu 10 Dec 2026, "Pay week open", Paid in Cash).
+- Three folded trip cards: trip 1 (7:05 am, J$2,200, Driver kept J$1,932), trip 2 (8:02 am, J$2,410, Driver kept J$2,116), trip 3 (9:22 am, J$1,010, teal chip "Paid by bonus", Driver kept J$1,010), each with "Edit".
+- Open trip card "4  Trip 4", summary "11:40 am · Cancelled", "Remove trip", with an amber "Cancelled" chip beside the title:
+  - When: Pickup time "11:40 am"; the dropoff time box is greyed out with the words "Not needed for a cancelled trip".
+  - Trip: toggle with "Cancelled" chosen. Next to it a second toggle "Who cancelled" with "Rider" chosen and "Driver" not chosen.
+  - Money: "Cancel fee" "J$ 300", "Fare it would have been" "J$ 1,500". Result on the right: "Driver kept J$300".
+  - Route: Pickup "Liguanea Plaza, Kingston" → a stop box "Stop 1" "Sovereign Centre" with a small "Remove stop" secondary button → Dropoff "Papine Square, Kingston"; secondary button "Add a stop"; Km "6.8".
+  - Note: "Rider cancelled at pickup".
+- "+ Add another trip".
+- Footer: "4 trips · Fares J$5,620 · Cancel fees J$300 · InDrive's fees J$685 (bonus paid J$123) · Driver kept J$5,358 · Cash collected J$5,920", "Cancel", main "Save 4 trips".
+
+
+
+==================== SCREEN 5 ====================
+
+SCREEN 5: INDRIVE — A MISTAKE TO FIX BEFORE SAVING (desktop, light)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Ledgers page is dimmed behind. Tall enough to show everything, no inner scrolling.
+- The "Log InDrive trips" window, Day header card as before (Marcus Bennett, 5179KZ Toyota Roomy 2019, Thu 10 Dec 2026, "Pay week open", Paid in Cash).
+- Folded trip 1 (7:05 am → 7:31 am, Portmore Mall → Half Way Tree, J$2,200, Driver kept J$1,932, "Edit") with an amber chip "Looks already logged" and, under the folded row, an amber line "Marcus already has a J$2,200 trip at 7:05 am that day. Check it is not the same trip."
+- Open trip card "2  Trip 2":
+  - When: Pickup "8:02 am" → Dropoff "7:58 am" with the dropoff box in red and a red line under it "Dropoff is before pickup".
+  - Trip: Ride.
+  - Money: "Fare" empty with a red border and the red line "Type the fare"; fee toggle on "InDrive balance"; "Driver kept" empty.
+  - Route: Pickup "Half Way Tree, Kingston" → Dropoff empty with placeholder "Where the trip ended", Km empty.
+- Footer: on the left a red line with an icon "Trip 2 needs a fare and a dropoff time after pickup", then "Cancel" and the main "Save 2 trips" shown disabled (grey).
+
+
+
+==================== SCREEN 6 ====================
+
+SCREEN 6: ROAM — TRIPS FOR THE DAY (desktop, light)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Ledgers page is dimmed behind. Tall enough to show everything, no inner scrolling.
+- The big 1040px window. Title row: an indigo chip "Roam" before the title "Log Roam trips", muted line "Type a driver's Roam trips for one day.", a small secondary button "Switch to InDrive" and "Close ×".
+- Day header card: Marcus Bennett (MB), 5179KZ Toyota Roomy 2019, "Change car"; "Thu 10 Dec 2026", green chip "Pay week open", "Mon 7 Dec – Sun 13 Dec"; Paid in: Cash.
+- Folded trip card with a 4px indigo left edge: "1  2:10 pm → 2:38 pm  Ride  Liguanea → New Kingston  7 km  J$1,200  [Edit]".
+- Open trip card with a 4px indigo left edge, "2  Trip 2", summary "3:15 pm · New Kingston → Constant Spring", "Remove trip":
+  - When: "3:15 pm" → "3:52 pm", muted "37 min".
+  - Trip: toggle "Ride | Cancelled" with Ride chosen (no Courier on Roam).
+  - Money: only a "Fare" box "J$ 1,450". Result on the right: "Driver kept J$1,450" and muted "No platform fee".
+  - Route: Pickup "New Kingston" → Dropoff "Constant Spring, Kingston", "Add a stop", Km "9.2" "Worked out from the addresses". Paid in "Cash · same as the day". Note empty.
+- "+ Add another trip".
+- Footer: "2 trips · Fares J$2,650 · Cash collected J$2,650", "Cancel", main "Save 2 trips".
+
+
+
+==================== SCREEN 7 ====================
+
+SCREEN 7: THE PAY WEEK IS CLOSED (desktop, light)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Ledgers page is dimmed behind. Tall enough to show everything, no inner scrolling.
+- The "Log InDrive trips" window with the teal "InDrive" chip.
+- Day header card: Marcus Bennett, 5179KZ Toyota Roomy 2019; Day "Sun 29 Nov 2026" with an amber chip "Pay week closed" and muted "Mon 23 Nov – Sun 29 Nov"; Paid in Cash.
+- Directly under it, an amber box 16px radius with a warning icon: bold "Marcus Bennett's pay week Mon 23 Nov – Sun 29 Nov is closed", the line "Trips can't be added to a closed week. Pick a day in an open week, or open the week in Week Reconciliation first.", and two secondary buttons "Pick another day" and "Open Week Reconciliation".
+- One open trip card below, all its boxes greyed out and not typeable (When, Trip, Money, Route rows visible but faded).
+- Footer: amber text "This week is closed", "Cancel", main "Save trips" disabled.
+
+
+
+==================== SCREEN 8 ====================
+
+SCREEN 8: LEAVING WITH TRIPS NOT SAVED (desktop, light)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the "Log InDrive trips" window with three folded trip cards (7:05 am J$2,200; 8:02 am J$2,410; 9:22 am J$1,010 "Paid by bonus"), dimmed a second time.
+- On top: a small centred dialog 440px wide, 20px radius, an amber icon circle with a warning icon, title "Leave without saving?", text "You typed 3 trips for Marcus Bennett on Thu 10 Dec. They are not saved yet.", buttons: secondary "Keep typing" and a danger button "Leave without saving".
+
+
+
+==================== SCREEN 9 ====================
+
+SCREEN 9: SAVED (desktop, light)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Ledgers page, Trips tab, no longer dimmed: page title "Ledgers", tabs "Trips | Fuel | Statement summary" with Trips chosen, the date range "Mon 7 Dec – Sun 13 Dec 2026", a primary "Log trips" button.
+- The trips list shows four new rows at the top for Thu 10 Dec, each lightly highlighted in soft green for a moment: "7:05 am Marcus Bennett InDrive Ride J$2,200", "8:02 am Marcus Bennett InDrive Ride J$2,410", "9:22 am Marcus Bennett InDrive Ride J$1,010 (teal chip "Paid by bonus")", "11:40 am Marcus Bennett InDrive Cancelled J$300".
+- A toast in the bottom right: green tick, "4 trips saved for Marcus Bennett", second line muted "Thu 10 Dec · InDrive Wallet updated", with a secondary button "Log more".
+
+
+
+==================== SCREEN 10 ====================
+
+SCREEN 10: INDRIVE ON A PHONE (phone, light)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project, drawn on a phone 390px wide. Tall enough to show everything, no inner scrolling.
+- The window fills the screen as a sheet sliding up from the bottom, 24px radius on the top corners, a grab handle, the teal chip "InDrive", title "Log InDrive trips", "Close ×".
+- Day header stacked: Marcus Bennett with 5179KZ Toyota Roomy 2019 and "Change car"; Day "Thu 10 Dec 2026" with "Pay week open"; Paid in toggle "Cash | Card".
+- One folded trip: "1  7:05 am  J$2,200  Driver kept J$1,932  [Edit]".
+- Open trip card "2  Trip 2", every box full width and stacked, in the same four rows:
+  - When: Pickup "8:02 am" and Dropoff "9:00 am" side by side (two half-width boxes), "58 min".
+  - Trip: "Ride | Courier | Cancelled".
+  - Money: "Fare" "J$ 2,410"; toggle "InDrive balance | Bonus balance"; "Driver kept" "J$ 2,116"; "InDrive's fee J$294".
+  - Route: Pickup "Half Way Tree, Kingston", Dropoff "Spanish Town, St Catherine", "Add a stop", Km "23.3".
+  - Paid in, Note.
+- "+ Add another trip".
+- A footer stuck to the bottom: "2 trips · Driver kept J$4,048" and the main button "Save 2 trips" full width, 52px tall.
+
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+ADDITIONAL UI COMPONENTS
+- App picker (Screen 1) replaces the Platform toggle inside the form. "Switch to Roam/InDrive" keeps the driver, car, day and payment, and asks before dropping typed lines (reuse the leave() confirm, now as Screen 8).
+- Trip card: open/folded. Folding happens when the person moves to another card (Enter from the last box, "Add another trip", or clicking a folded card's Edit). Only one open card; validation errors open the card that has them.
+- Stops: TripLine.stops already exists (address + coords); "Add a stop" adds one between Pickup and Dropoff with LocationInput; withAutoKm already sums pickup → stops → dropoff.
+- "One trip with route" tab: dropped from the top; keep a small secondary button "Draw the route on a map" in the Route row that opens the existing ManualTripForm for that one trip (live route/map stays reachable).
+
+INTERACTIONS (keep all of these)
+- Driver select, car plate + label, Change car / Pick a car (vehicle select, "No car").
+- Day (max today), pay week read (weekQuery): open/closed/loading/error text; closed → Screen 7 box with "Pick another day" (focus day) and "Open Week Reconciliation" (onOpenWeekRecon); server "pay week is closed" on save also shows it.
+- Day payment Cash/Card + per-trip "Paid by" override ('' = same as the day).
+- Kinds: InDrive ride/courier/cancelled; Roam ride/cancelled.
+- InDrive money: fare + kept (balance) or fare + bonusPct (bonus, feeFrom='bonus'); indriveFee(); dayTotals() for the footer; cancelled: cancelledBy rider/driver, cancelFee, fare it would have been.
+- Times: time + endTime, duration label; validate end after start (new red message on Screen 5).
+- Pickup/Dropoff LocationInput with coords; km auto (withAutoKm) unless kmTyped.
+- looksLogged() → amber "Looks already logged" line.
+- lineProblems()/blocker → red box messages + footer line; Save disabled while saving or week closed; "Save N trips"/"Save trips".
+- Enter → next box / next trip (onGridKey; defaultPrevented guard for address suggestions).
+- Offline message on save failure; saveError text; onSaved({ids, saved, alreadyLogged}) → Screen 9 toast ("N saved", "1 was already logged").
+- Leave/close with typed lines → Screen 8 confirm.
+
+Spec screens / Area
+| Screen | Area |
+| 1 | App picker (new) |
+| 2 | InDrive form, first trip open |
+| 3 | InDrive fee paid by bonus |
+| 4 | Cancelled trip + a stop |
+| 5 | Errors + looks already logged |
+| 6 | Roam form |
+| 7 | Closed pay week |
+| 8 | Leave without saving |
+| 9 | Saved toast on Ledgers |
+| 10 | Phone layout |
