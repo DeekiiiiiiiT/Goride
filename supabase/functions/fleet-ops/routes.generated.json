@@ -1,7 +1,7 @@
 {
   "slug": "fleet-ops",
-  "generatedAt": "2026-12-10T17:42:54.713Z",
-  "routeCount": 248,
+  "generatedAt": "2026-12-11T00:51:34.705Z",
+  "routeCount": 251,
   "routes": [
     "DELETE ${ADMIN_CAT}/:id",
     "DELETE ${ADMIN}/:id",
@@ -23,6 +23,7 @@
     "GET ${PREFIX}/flag",
     "GET ${PREFIX}/lines",
     "GET ${PREFIX}/lines/:id",
+    "GET ${PREFIX}/lines/:id/driver-payments",
     "GET ${PREFIX}/ops",
     "GET ${PREFIX}/ops-trend",
     "GET ${PREFIX}/periods",
@@ -142,6 +143,8 @@
     "POST ${PREFIX}/documents/:id/reject",
     "POST ${PREFIX}/documents/:id/submit",
     "POST ${PREFIX}/documents/:id/void",
+    "POST ${PREFIX}/lines/:id/cash-lodged",
+    "POST ${PREFIX}/lines/:id/driver-payment",
     "POST ${PREFIX}/lines/:id/gas-topup",
     "POST ${PREFIX}/lines/:id/ignore",
     "POST ${PREFIX}/lines/:id/income",
