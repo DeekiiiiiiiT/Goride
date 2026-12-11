@@ -7,8 +7,8 @@ import { assert } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { dirname, fromFileUrl, join } from "https://deno.land/std@0.224.0/path/mod.ts";
 
 const here = dirname(fromFileUrl(import.meta.url));
-const routes = await Deno.readTextFile(join(here, "recon_routes.ts"));
-const controller = await Deno.readTextFile(join(here, "week_close_controller.tsx"));
+const routes = (await Deno.readTextFile(join(here, "recon_routes.ts"))).replace(/\r\n/g, "\n");
+const controller = (await Deno.readTextFile(join(here, "week_close_controller.tsx"))).replace(/\r\n/g, "\n");
 
 function reconRoute(method: string, path: string): string {
   const marker = `app.${method}(\n    \`\${BASE}${path}\`,`;

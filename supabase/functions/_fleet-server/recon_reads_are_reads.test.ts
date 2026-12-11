@@ -7,7 +7,7 @@ import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.t
 import { dirname, fromFileUrl, join } from "https://deno.land/std@0.224.0/path/mod.ts";
 
 const here = dirname(fromFileUrl(import.meta.url));
-const source = await Deno.readTextFile(join(here, "recon_routes.ts"));
+const source = (await Deno.readTextFile(join(here, "recon_routes.ts"))).replace(/\r\n/g, "\n");
 
 /** The text of one route registration, up to the next registration. */
 function handlerBlock(method: "get" | "post", path: string): string {
@@ -104,7 +104,7 @@ Deno.test("Round 2b-2: approval routes exist and the reopen route refuses legacy
     "Approve checks the request before claiming it");
   assert(approve.indexOf('"approved", actor, "approval_approved"') < approve.indexOf("runApprovedAction("),
     "Approve claims the request before running the action (two approvers cannot both run it)");
-  const controller = await Deno.readTextFile(join(here, "week_close_controller.tsx"));
+  const controller = (await Deno.readTextFile(join(here, "week_close_controller.tsx"))).replace(/\r\n/g, "\n");
   const reopenStart = controller.indexOf("app.post(`${BASE}/reopen`");
   const reopen = controller.slice(reopenStart, controller.indexOf("app.post(", reopenStart + 10));
   assert(reopen.includes("isLegacyCleanupWeek(") && reopen.includes("LEGACY_CLOSED"), "reopen refuses legacy weeks");
