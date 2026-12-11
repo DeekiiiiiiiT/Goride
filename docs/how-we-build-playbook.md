@@ -16,10 +16,11 @@ The planner and the builder are kept separate on purpose. One builds; the other 
 You often have several AI sessions running at once. If they all change the same folder (`C:/Roam/Goride`), one session's half-finished work ends up in another session's tests, commits or live release, and a branch switch in one session changes the files under all the others.
 
 - **Its own copy, from the start.** Before an AI session changes any file, it makes its own copy of the project (a git worktree) next to the main folder, named after the job, e.g. `C:/Roam/goride-upload-inputs`, on a new branch made from the latest `main`. Every edit, test and commit for that job happens there. You never have to ask for this.
+- **One session, one copy, one link.** Everything you ask for in the same session (the first fix and every fix after it) goes into that same copy and branch, and shows on that same link. The AI never makes a second copy or a second link inside one session. Only a separate session gets its own copy.
 - **The main folder is left alone.** No session edits files in `C:/Roam/Goride`, switches its branch or commits from it.
 - **Looking is fine anywhere.** Audits, questions and reading code don't change files, so they can use the main folder.
 - **Sessions only meet when they touch the same thing.** If two jobs change the same files or the same area (the same screen, database table or server function), the AI says so before starting, and one waits for the other. Otherwise they never affect each other.
-- **Start your own app and give the owner the link.** You test every change before it goes live. So the AI runs its copy's app itself on its own address (`localhost:3002`, `3003` or `3004` first; `localhost:3000` stays your main folder) and gives you the link. You sign in once on each new address. You never have to push something live just to try it.
+- **Start your own app and give the owner the link.** You test every change before it goes live. So the AI runs its copy's app itself on its own address (`localhost:3002`, `3003` or `3004` first; `localhost:3000` stays your main folder) and gives you the link: one link for the whole session, rebuilt after each change. You sign in once. You never have to push something live just to try it.
 
 ---
 
@@ -115,7 +116,7 @@ The app you open in your browser shows the **real** database, so a feature prove
 8. **Use the switch.** New features stay off until they're proven on real data.
 9. **A red test is never "just an old test".** Read why it fails before changing it. Either the app is broken (fix the app) or the screen changed on purpose (update the test in the same round).
 10. **"Not given" and "given as empty" must mean different things.** When a function or screen takes optional settings (overrides, filters, sort), don't let "left out" and "set to nothing / any" share one value (e.g. a parameter that defaults to NULL when NULL also means "any"). Use an options object where a missing key means "leave it" and a present key, even an empty one, means "use this"; or store "all" as its own value. Write a test where the two cases give different answers.
-11. **One job, one copy, cleaned up after.** A session that changes files works in its own copy of the project, never in the main folder, and asks you before removing that copy once the job is live or dropped. Your work in one session should never show up in, or break, another.
+11. **One session, one copy, one link, cleaned up after.** A session that changes files works in its own copy of the project (all its fixes in that one copy, shown on one link), never in the main folder, and asks you before removing that copy once the job is live or dropped. Your work in one session should never show up in, or break, another.
 
 ## Copy-paste prompts
 - **Start a feature:** *"New feature: [one sentence]. Read the code and live data first, then write a plan file with Data / Server / Screens / Tests, every screen and button, numbered problems with one fix each, and done-tests. Don't build yet."*

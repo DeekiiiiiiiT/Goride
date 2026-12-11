@@ -3,6 +3,7 @@ import {
   canReuseLinkedFuelEntry,
   fuelEntryBelongsToTransaction,
   fuelEntryOwnerTxIds,
+  isFuelReversalTx,
 } from "./fuel_entry_link.ts";
 
 const FEB_ENTRY = {
@@ -32,6 +33,20 @@ Deno.test("owned fuel_entry can be reused", () => {
   };
   assertEquals(fuelEntryBelongsToTransaction(owned, NEW_TX), true);
   assertEquals(canReuseLinkedFuelEntry(owned, NEW_TX), true);
+});
+
+Deno.test("undo records are reversals; real payments are not, even as minus amounts", () => {
+  assertEquals(isFuelReversalTx({ amount: -3500, metadata: {} }), false);
+  assertEquals(isFuelReversalTx({ amount: -3500, metadata: { reversesTransactionId: "x" } }), true);
+  assertEquals(
+    isFuelReversalTx({
+      amount: 3500,
+      metadata: { reversesTransactionId: "a31217cb", reversalReason: "enterprise_fuel_snapshot_reset" },
+    }),
+    true,
+  );
+  assertEquals(isFuelReversalTx({ amount: 3500, metadata: { isFuelCredit: true } }), false);
+  assertEquals(isFuelReversalTx(null), false);
 });
 
 Deno.test("unlinked row is never reused (prevents first-row false match)", () => {

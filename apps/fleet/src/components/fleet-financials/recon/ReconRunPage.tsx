@@ -13,6 +13,7 @@ import {
   type ReconRunPayload,
 } from '../../../services/reconApi';
 import { ReconSourcesStep } from './ReconSourcesStep';
+import { completeTollsAfterSeal } from './completeTollsAfterSeal';
 import { ReconAttributionStep } from './ReconAttributionStep';
 import { ReconCodRemittanceBanner } from './ReconCodRemittanceBanner';
 import { ReconTagAccountStep } from './ReconTagAccountStep';
@@ -436,15 +437,36 @@ export function ReconRunPage({
   const handleFuelFinalized = useCallback(async () => {
     setAdvancing(true);
     try {
-      let payload = await fetchRun(line, weekKey);
+      // Locking queues a recheck of the week; until it runs the server still holds the "fuel not locked"
+      // check saved before the lock and refuses the step. Wait for the recheck, then finish.
+      let waitingToast: string | number | undefined;
+      let payload: ReconRunPayload;
+      try {
+        payload = await completeTollsAfterSeal({
+          stepId: 'fuel',
+          fetchRun: () => fetchRun(line, weekKey),
+          completeTolls: (expectedVersion) => completeRunStep(line, weekKey, 'fuel', { expectedVersion }),
+          onWaiting: () => {
+            waitingToast = toast.loading('Checking the locked week…', {
+              description: 'Roam is rechecking the week with the locked fuel. This takes a moment.',
+            });
+          },
+        });
+      } finally {
+        if (waitingToast !== undefined) toast.dismiss(waitingToast);
+      }
+      // The helper hands back the week as it is when the step cannot be finished (e.g. it is locked).
       if (stepStatus(payload, 'fuel') !== 'complete') {
-        payload = await completeRunStep(line, weekKey, 'fuel', { expectedVersion: payload.run.version });
+        await refreshRun(payload);
+        throw new Error('The Fuel step is not open to finish yet');
       }
       await refreshRun(payload);
       landAfterAdvance(payload, nextStepId ?? 'trips_earnings', 'fuel');
       toast.success('Fuel finalized', { description: 'Moved you to the next open week step.' });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Could not complete the Fuel step';
+      const raw = err instanceof Error ? err.message : 'Could not complete the Fuel step';
+      // After the recheck, a refusal means a real fuel problem is still open on the week.
+      const msg = /actionable/i.test(raw) ? 'A fuel problem is still open on this week' : raw;
       toast.error('Fuel is locked, but the step did not complete', { description: `${msg}. Use Continue below.` });
     } finally {
       setAdvancing(false);
@@ -455,25 +477,22 @@ export function ReconRunPage({
   const handleTollsPeriodFinished = useCallback(async () => {
     setAdvancing(true);
     try {
-      // P3-R4: always read the week fresh. Sealing changes the week's version a moment before this
-      // runs, so the cached copy was refused with 409; one more fresh read covers a change in between.
-      let payload = await fetchRun(line, weekKey);
-      const status = stepStatus(payload, 'tolls');
-      // completeThroughSkips only auto-completes ready/stale — force in_progress too.
-      if (status === 'in_progress') {
-        try {
-          payload = await completeRunStep(line, weekKey, 'tolls', {
-            expectedVersion: payload.run.version,
-          });
-        } catch (err) {
-          if (!(err instanceof ReconApiError && err.status === 409)) throw err;
-          payload = await fetchRun(line, weekKey);
-          if (stepStatus(payload, 'tolls') === 'in_progress') {
-            payload = await completeRunStep(line, weekKey, 'tolls', {
-              expectedVersion: payload.run.version,
+      // Sealing queues a recheck of every driver week; until it runs the server still sees the toll problems
+      // saved before the seal and refuses the step. Wait for the recheck, then finish (fresh read each try).
+      let waitingToast: string | number | undefined;
+      let payload: ReconRunPayload;
+      try {
+        payload = await completeTollsAfterSeal({
+          fetchRun: () => fetchRun(line, weekKey),
+          completeTolls: (expectedVersion) => completeRunStep(line, weekKey, 'tolls', { expectedVersion }),
+          onWaiting: () => {
+            waitingToast = toast.loading('Checking the sealed week…', {
+              description: 'Roam is rechecking every driver with the sealed tolls. This takes a moment.',
             });
-          }
-        }
+          },
+        });
+      } finally {
+        if (waitingToast !== undefined) toast.dismiss(waitingToast);
       }
       if (stepStatus(payload, 'tolls') !== 'complete' && stepStatus(payload, 'tolls') !== 'locked') {
         payload = await completeThroughSkips('tolls', payload);
@@ -486,12 +505,16 @@ export function ReconRunPage({
         description: 'Moved you to the next open week step.',
       });
     } catch (err) {
-      const msg =
+      const raw =
         err instanceof ReconApiError
           ? err.message
           : err instanceof Error
             ? err.message
             : 'Could not open the next week step';
+      // After the recheck, a refusal means a real toll problem is still open on the week.
+      const msg = /actionable/i.test(raw)
+        ? 'Tolls are sealed, but a toll problem is still open on this week. Check the Tolls step for rows that need a fix.'
+        : raw;
       toast.error(msg);
       throw err instanceof Error ? err : new Error(msg);
     } finally {

@@ -6,7 +6,7 @@
  * POST /fuel/fill/:transactionId/numbers             Fleet "Save numbers" in the Review Queue (fuel.edit_entry)
  */
 import type { Context, Hono } from "npm:hono@4.3.11";
-import OpenAI from "npm:openai";
+import OpenAI from "npm:openai@7.5.0"; // pinned: deno.lock version (unpinned deploys broke when npm served 7.73.0 without a tarball, 11 Dec)
 import * as kv from "./kv_store.tsx";
 import * as gemini from "./gemini_service.ts";
 import { trackedProviderCall } from "./api_usage_logger.ts";

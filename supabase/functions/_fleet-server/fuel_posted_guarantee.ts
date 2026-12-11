@@ -14,7 +14,7 @@ import * as fuelLogic from "./fuel_logic.ts";
 import { stampEntryCycleMetadata } from "./fuel_cycle_stamp.ts";
 import { auditLogic } from "./audit_logic.ts";
 import { projectFromFuelEntry } from "./odometer_ledger.ts";
-import { canReuseLinkedFuelEntry, fuelEntryBelongsToTransaction } from "./fuel_entry_link.ts";
+import { canReuseLinkedFuelEntry, fuelEntryBelongsToTransaction, isFuelReversalTx } from "./fuel_entry_link.ts";
 import { queryFleet } from "./repos/baseRepo.ts";
 import { orgOf } from "./fleet_domains.ts";
 
@@ -227,6 +227,10 @@ export async function ensureFuelEntryForApprovedTx(
 ): Promise<{ fuelEntry: any | null; created: boolean; blockedNoVehicle: boolean }> {
   const cat = tx?.category;
   if (cat !== "Fuel" && cat !== "Fuel Reimbursement") {
+    return { fuelEntry: null, created: false, blockedNoVehicle: false };
+  }
+  // An undo record cancels a payment; it is never a fill (25 Nov: 16 fake 5179KZ fills).
+  if (isFuelReversalTx(tx)) {
     return { fuelEntry: null, created: false, blockedNoVehicle: false };
   }
 
@@ -526,6 +530,8 @@ export async function healApprovedFuelEntriesMissingLog(
   for (const row of data || []) {
     const tx = row.value;
     if (!tx?.id) continue;
+    // Undo records cancel money; they never get a fuel log line of their own.
+    if (isFuelReversalTx(tx)) continue;
     if (tx.metadata?.fuelEntryId) {
       const exists = await kv.get(`fuel_entry:${tx.metadata.fuelEntryId}`);
       if (canReuseLinkedFuelEntry(exists, tx.id)) continue;
