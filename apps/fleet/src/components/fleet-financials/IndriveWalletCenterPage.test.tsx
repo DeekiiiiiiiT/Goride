@@ -118,7 +118,7 @@ describe('InDrive Wallet — redesign', () => {
     expect(screen.getByText("This week's top-ups and bonuses")).toBeTruthy();
     expect(screen.getByText(/Check balance to match what each driver's InDrive app shows/i)).toBeTruthy();
     expect(screen.getByText('Never checked')).toBeTruthy();
-    expect(screen.getByText('Everyone is in credit')).toBeTruthy();
+    expect(screen.queryByTestId('indrive-wallet-hero')).toBeNull();
   });
 
   it('shows the main balance, the bonus balance, the total and who is short', async () => {
@@ -144,11 +144,25 @@ describe('InDrive Wallet — redesign', () => {
     expect(within(card).getByText('Checked Tue 1 Dec')).toBeTruthy();
     expect(within(card).getByText('Short')).toBeTruthy();
     expect(screen.getByText('J$294 paid by bonus')).toBeTruthy();
+    expect(screen.queryByTestId('indrive-wallet-hero')).toBeNull();
+  });
 
-    const hero = screen.getByTestId('indrive-wallet-hero');
-    expect(within(hero).getByText('J$1,861')).toBeTruthy();
-    expect(within(hero).getByText('1 driver is short · Kenny')).toBeTruthy();
-    expect(within(hero).getByRole('button', { name: 'Top up Kenny' })).toBeTruthy();
+  it('leaves Roam Rush couriers out (InDrive is rideshare only)', async () => {
+    mocks.getDrivers.mockResolvedValue([
+      { id: 'kenny', name: 'Kenny', serviceLines: ['rideshare'] },
+      { id: 'courier1', name: 'Rush Courier', serviceLines: ['rush_delivery'] },
+    ]);
+    // The server's wallet list still names the courier; the page must leave it out.
+    mocks.getIndriveWalletFleet.mockResolvedValue({
+      success: true,
+      totals: { periodLoads: 0, periodBonuses: 0, periodFees: 0, periodFeesFromBonus: 0, shortDriverCount: 0 },
+      drivers: [mocks.fleetRow, { ...mocks.fleetRow, driverId: 'courier1' }],
+    });
+    renderPage();
+    await screen.findByRole('button', { name: 'Open Kenny' });
+    expect(screen.queryByText('Rush Courier')).toBeNull();
+    expect(screen.queryByText('courier1')).toBeNull();
+    expect(screen.getAllByTestId('indrive-wallet-driver-card')).toHaveLength(1);
   });
 
   it('opening a driver shows how Roam got to each pot', async () => {

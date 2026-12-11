@@ -15,7 +15,6 @@ import {
   ArrowLeft,
   ArrowUp,
   CalendarDays,
-  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -60,6 +59,7 @@ import {
   wDay,
   wj,
 } from './indrive-wallet/walletUi';
+import { personMatchesServiceLine } from '../../utils/vehicleServiceLines';
 
 function driverIdOf(d: any): string {
   return String(d?.id || d?.roamId || '').trim();
@@ -305,8 +305,18 @@ export function IndriveWalletCenterPage({
   const driverList = useMemo(() => {
     const raw = driversQuery.data;
     const list = Array.isArray(raw) ? raw : (raw as any)?.data || [];
-    return [...list].sort((a: any, b: any) =>
+    // InDrive is rideshare only: Roam Rush couriers never appear here.
+    return [...list].filter((d: any) => personMatchesServiceLine(d, 'rideshare')).sort((a: any, b: any) =>
       driverNameOf(a).localeCompare(driverNameOf(b), undefined, { sensitivity: 'base' }),
+    );
+  }, [driversQuery.data]);
+
+  // Roam Rush couriers: the server's wallet list may still name them; never show them here.
+  const courierIds = useMemo(() => {
+    const raw = driversQuery.data;
+    const list = Array.isArray(raw) ? raw : (raw as any)?.data || [];
+    return new Set<string>(
+      list.filter((d: any) => !personMatchesServiceLine(d, 'rideshare')).map(driverIdOf).filter(Boolean),
     );
   }, [driversQuery.data]);
 
@@ -345,7 +355,7 @@ export function IndriveWalletCenterPage({
         rows.push({ driverId: id, name: driverNameById[id] || id, summary: s ? toSummary(s) : { ...EMPTY_SUMMARY } });
       }
       for (const s of fleet.drivers) {
-        if (seen.has(s.driverId)) continue;
+        if (seen.has(s.driverId) || courierIds.has(s.driverId)) continue;
         rows.push({ driverId: s.driverId, name: driverNameById[s.driverId] || s.driverId, summary: toSummary(s) });
       }
       return { rows, totals: fleet.totals };
@@ -400,10 +410,6 @@ export function IndriveWalletCenterPage({
   }, [summariesQuery.data]);
 
   const shortRows = useMemo(() => sortedRows.filter((row) => isShort(row.summary?.estimatedBalance)), [sortedRows]);
-  const needed = useMemo(
-    () => shortRows.reduce((sum, row) => sum - (row.summary?.estimatedBalance ?? 0), 0),
-    [shortRows],
-  );
 
   const fleetTotals = useMemo(() => {
     const server = summariesQuery.data?.totals;
@@ -855,67 +861,11 @@ export function IndriveWalletCenterPage({
         </div>
       </section>
 
-      {/* Hero: who needs a top-up */}
-      {!rangeReady ? null : summariesFirstLoad ? (
-        <div className={cx(r.card, 'p-6')}>
-          <CardSkeleton lines={2} />
-        </div>
-      ) : summariesQuery.isError ? (
+      {rangeReady && summariesQuery.isError ? (
         <div className={cx(r.card, 'p-6')}>
           <CardError title="Driver balances" error={summariesQuery.error} onRetry={() => void summariesQuery.refetch()} />
         </div>
-      ) : sortedRows.length === 0 ? null : shortRows.length > 0 ? (
-        <section
-          className={cx(r.card, 'p-5 sm:p-6 bg-gradient-to-r from-[#fef2f2] via-[#ffffff] to-[#ffffff] dark:from-[#3b1414]/60 dark:via-[#16161f] dark:to-[#16161f]')}
-          data-testid="indrive-wallet-hero"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
-            <span className="inline-flex items-center justify-center w-12 h-12 rounded-full shrink-0 bg-[#fee2e2] text-[#b91c1c] dark:bg-[#3b1414] dark:text-[#fca5a5]">
-              <AlertTriangle className="w-6 h-6" />
-            </span>
-            <div className="flex-1 min-w-0">
-              <p className={r.body}>Needs a top-up</p>
-              <p className={cx('text-[36px] leading-[44px] font-semibold tabular-nums tracking-[-0.02em]', r.red)}>{wj(needed)}</p>
-              <p className={cx(r.body, r.muted)}>
-                {`${shortRows.length === 1 ? '1 driver is short' : `${shortRows.length} drivers are short`} · ${nameList(shortRows.map((x) => x.name))}`}
-              </p>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                type="button"
-                className={cx(w.btnPrimary, 'min-h-[48px] px-6 text-[15px]')}
-                disabled={!canEdit}
-                onClick={() => openCreditDialog(shortRows[0], 'load')}
-              >
-                {`Top up ${firstName(shortRows[0].name)}`}
-              </button>
-              <button
-                type="button"
-                className={cx(w.btn, 'min-h-[48px] px-6 text-[15px] hidden sm:inline-flex')}
-                disabled={!canEdit}
-                onClick={() => openCheck(shortRows[0])}
-              >
-                Check balance
-              </button>
-            </div>
-          </div>
-        </section>
-      ) : (
-        <section
-          className={cx(r.card, 'p-5 sm:p-6 bg-gradient-to-r from-[#ecfdf5] via-[#ffffff] to-[#ffffff] dark:from-[#003d29]/60 dark:via-[#16161f] dark:to-[#16161f]')}
-          data-testid="indrive-wallet-hero"
-        >
-          <div className="flex items-center gap-4">
-            <span className="inline-flex items-center justify-center w-12 h-12 rounded-full shrink-0 bg-[#d1fae5] text-[#047857] dark:bg-[#003d29] dark:text-[#6ee7b7]">
-              <CheckCircle2 className="w-6 h-6" />
-            </span>
-            <div>
-              <p className={r.h2}>Everyone is in credit</p>
-              <p className={cx(r.body, r.muted)}>{`All ${plural(sortedRows.length, 'driver')} have money on InDrive.`}</p>
-            </div>
-          </div>
-        </section>
-      )}
+      ) : null}
 
       {/* Four number cards */}
       {rangeReady && !summariesQuery.isError && !driversQuery.isError ? (
