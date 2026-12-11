@@ -18,6 +18,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Eye,
   Gift,
   Loader2,
   ReceiptText,
@@ -41,6 +42,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { CardError, CardSkeleton } from '../reports/reportsUi';
 import { IndriveBalanceCheckDialog, type BalanceCheckTarget } from './IndriveBalanceCheckDialog';
 import { IndriveDriverPanel } from './indrive-wallet/IndriveDriverPanel';
+import { IndriveTransactionsDialog } from './indrive-wallet/IndriveTransactionsDialog';
 import {
   Avatar,
   CheckChip,
@@ -292,6 +294,8 @@ export function IndriveWalletCenterPage({
   const [deleting, setDeleting] = useState(false);
   const [checkTarget, setCheckTarget] = useState<BalanceCheckTarget | null>(null);
   const [panelDriverId, setPanelDriverId] = useState<string | null>(null);
+  /** Driver whose "View transactions" window is open. */
+  const [txDriver, setTxDriver] = useState<{ id: string; name: string } | null>(null);
 
   const rangeReady = !!(dateFrom && dateTo && dateFrom <= dateTo);
   const isThisWeek = dateFrom === week0.from && dateTo === week0.to;
@@ -993,6 +997,16 @@ export function IndriveWalletCenterPage({
                   </div>
                   <PotTiles balance={s.balance ?? total} bonus={s.bonusBalance ?? 0} />
                   <PotBar balance={s.balance ?? total} bonus={s.bonusBalance ?? 0} />
+                  <button
+                    type="button"
+                    className={cx(w.btn, 'w-full')}
+                    data-testid="indrive-wallet-view-transactions"
+                    aria-label={`View transactions for ${row.name}`}
+                    onClick={() => setTxDriver({ id: row.driverId, name: row.name })}
+                  >
+                    <Eye className="h-4 w-4" />
+                    View transactions
+                  </button>
                   {(s.periodFeesFromBonus ?? 0) > 0.005 ? (
                     <p className={cx(r.small, w.teal)}>{`${wj(s.periodFeesFromBonus)} of InDrive's fees paid by bonus ${periodWord}`}</p>
                   ) : null}
@@ -1116,49 +1130,23 @@ export function IndriveWalletCenterPage({
         </WalletDialog>
       ) : null}
 
-      {/* This week's top-ups and bonuses */}
-      <section className={cx(r.card, 'p-5 sm:p-6')} data-testid="indrive-wallet-recent">
-        <h2 className={cx(r.h2, 'mb-3')}>{isThisWeek ? "This week's top-ups and bonuses" : 'Top-ups and bonuses in this period'}</h2>
-        {!rangeReady ? (
-          <p className={cx(r.body, r.muted)}>Pick a valid date range.</p>
-        ) : driversQuery.isError ? (
-          <CardError title="Top-ups and bonuses" error={driversQuery.error} onRetry={() => void driversQuery.refetch()} />
-        ) : recentQuery.isLoading && driverIds.length > 0 ? (
-          <CardSkeleton lines={3} />
-        ) : recentQuery.isError ? (
-          <CardError title="Top-ups and bonuses" error={recentQuery.error} onRetry={() => void recentQuery.refetch()} />
-        ) : !recentQuery.data?.length ? (
-          <p className={cx(r.body, r.muted, 'py-4')}>{`No top-ups or bonuses ${periodWord}.`}</p>
-        ) : (
-          <ul>
-            {recentQuery.data.map((item, i) => (
-              <li
-                key={item.id}
-                className={cx('flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-1 py-3 min-h-[56px]', i > 0 && r.row)}
-              >
-                <span className={cx(r.body, r.muted, 'w-[88px] shrink-0 tabular-nums')}>{wDay(item.dayKey)}</span>
-                <span className="flex items-center gap-2 min-w-0 sm:w-[200px]">
-                  <Avatar name={item.driverName} size={28} />
-                  <span className={cx(r.body, 'font-medium truncate')}>{item.driverName}</span>
-                </span>
-                <WChip tone={item.kind === 'bonus' ? 'teal' : 'indigo'}>{item.kind === 'bonus' ? 'Bonus' : 'Top-up'}</WChip>
-                <span className={cx(r.body, r.muted, 'flex-1 min-w-0 truncate')}>{item.note}</span>
-                <span className="text-[16px] font-semibold tabular-nums ml-auto">{wj(item.amount)}</span>
-                {canEdit && item.transactionId ? (
-                  <button
-                    type="button"
-                    className={cx(w.btnDanger, 'px-3')}
-                    aria-label={item.kind === 'bonus' ? 'Delete bonus' : 'Delete top-up'}
-                    onClick={() => setDeletePending(item)}
-                  >
-                    Delete
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {txDriver ? (
+        <IndriveTransactionsDialog
+          driverId={txDriver.id}
+          driverName={txDriver.name}
+          from={dateFrom}
+          to={dateTo}
+          periodWord={periodWord}
+          credits={(recentQuery.data || []).filter((c) => c.driverId === txDriver.id)}
+          creditsLoading={recentQuery.isLoading}
+          canEdit={canEdit}
+          onDelete={(c) => {
+            const full = (recentQuery.data || []).find((x) => x.id === c.id);
+            if (full) setDeletePending(full);
+          }}
+          onClose={() => setTxDriver(null)}
+        />
+      ) : null}
     </div>
   );
 }

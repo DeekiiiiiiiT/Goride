@@ -111,14 +111,15 @@ describe('InDrive Wallet — redesign', () => {
     expect(within(quick).getByRole('button', { name: 'Save bonus' })).toBeTruthy();
   });
 
-  it('shows the four cards, the driver card and this week\'s list', async () => {
+  it('shows the four cards and the driver card with View transactions', async () => {
     renderPage();
     await screen.findByRole('button', { name: 'Open Kenny' });
     expect(screen.getByText('Top-ups')).toBeTruthy();
     expect(screen.getByText('Bonuses')).toBeTruthy();
     expect(screen.getByText('InDrive fees')).toBeTruthy();
     expect(screen.getByText('Drivers short')).toBeTruthy();
-    expect(screen.getByText("This week's top-ups and bonuses")).toBeTruthy();
+    expect(screen.queryByText("This week's top-ups and bonuses")).toBeNull();
+    expect(screen.getByRole('button', { name: 'View transactions for Kenny' })).toBeTruthy();
     expect(screen.getByText(/Check balance to match what each driver's InDrive app shows/i)).toBeTruthy();
     expect(screen.getByText('Never checked')).toBeTruthy();
     expect(screen.queryByTestId('indrive-wallet-hero')).toBeNull();
@@ -287,7 +288,7 @@ describe('InDrive Wallet — redesign', () => {
     });
   });
 
-  it('Delete in this week\'s list asks first, then deletes the top-up', async () => {
+  it('Delete in View transactions asks first, then deletes the top-up', async () => {
     mocks.getLedgerEntries.mockResolvedValue({
       data: [{
         id: 'e1',
@@ -304,7 +305,8 @@ describe('InDrive Wallet — redesign', () => {
       nextCursor: null,
     });
     renderPage();
-    const list = await screen.findByTestId('indrive-wallet-recent');
+    fireEvent.click(await screen.findByRole('button', { name: 'View transactions for Kenny' }));
+    const list = await screen.findByTestId('indrive-wallet-transactions');
     fireEvent.click(await within(list).findByRole('button', { name: 'Delete top-up' }));
 
     const dialog = await screen.findByTestId('indrive-wallet-delete-dialog');
@@ -313,6 +315,43 @@ describe('InDrive Wallet — redesign', () => {
     expect(mocks.deleteTransaction).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete top-up' }));
     await waitFor(() => expect(mocks.deleteTransaction).toHaveBeenCalledWith('tx1'));
+  });
+
+  it('View transactions shows each trip fee split between the InDrive balance and the bonus', async () => {
+    mocks.getLedgerEntries.mockImplementation(async (p: { eventTypes?: string[] }) => ({
+      data: p.eventTypes?.includes('fare_earning')
+        ? [{
+            id: 'f1',
+            eventType: 'fare_earning',
+            date: '2026-12-09T12:00:00Z',
+            driverId: 'kenny',
+            grossAmount: 2500,
+            netAmount: 2399.01,
+            paymentMethod: 'Cash',
+            metadata: { bonusFee: 203.76, feePaidFrom: 'split' },
+          }, {
+            id: 'f2',
+            eventType: 'fare_earning',
+            date: '2026-12-08T12:00:00Z',
+            driverId: 'kenny',
+            grossAmount: 1000,
+            netAmount: 1000,
+            paymentMethod: 'Card',
+          }]
+        : [{
+            id: 'e1', eventType: 'wallet_credit', date: '2026-12-10T12:00:00Z', driverId: 'kenny',
+            netAmount: 3000, grossAmount: 3000, description: 'batch 12', sourceType: 'transaction', sourceId: 'tx1',
+          }],
+      hasMore: false,
+      nextCursor: null,
+    }));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'View transactions for Kenny' }));
+    const box = await screen.findByTestId('indrive-wallet-transactions');
+    await within(box).findByText('Trip fare J$2,500 · fee J$304.75 (12.19%)');
+    expect(within(box).getAllByTestId('indrive-wallet-tx-row')).toHaveLength(2);
+    expect(within(box).getByTestId('indrive-wallet-tx-main').textContent).toBe('+J$2,899.01');
+    expect(within(box).getByTestId('indrive-wallet-tx-bonus').textContent).toBe('−J$203.76');
   });
 
   it('Check balance starts empty every time it opens', async () => {
