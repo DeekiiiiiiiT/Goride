@@ -26,6 +26,7 @@ Several sessions run at once. Your work must never show up in, or break, another
 - If your job touches the same files or area as another session (same screen, table or server function), say so before starting.
 - **Start your own app and give the owner the link.** The owner tests every change before it goes live, so run your copy's app yourself on a free port (use 3002, 3003 or 3004 first: they are on the sign-in allow list; 3000 stays the main folder) and give the owner the full link to the screen. Say they sign in once on that port. Stop it when the job is done.
 - SQL already run on production: get its migration file onto main first, in its own small PR.
+- **After you merge to main, update the main folder** so the owner's localhost:3000 shows what's live: `git -C C:/Roam/Goride pull --ff-only`. This is the one change allowed in that folder. If it refuses (the folder is on another branch, or files would clash), change nothing and tell the owner why.
 - When the work is live or dropped: stop your servers, then **ask the owner** before deleting anything, the same way you ask before putting work live. Name the folder and branch you want to remove. Only after a clear yes, remove the worktree and the merged branch, and say in one line what you removed.
 
 ## GitHub and Vercel

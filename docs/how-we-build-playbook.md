@@ -99,6 +99,7 @@ The app you open in your browser shows the **real** database, so a feature prove
 - Update the plan file: what's live and what's left.
 - Have the planner save what it learned, so the next session starts smarter.
 - Save your work to version control (commit) only when **you** decide. Don't let any AI switch the main folder's branch; its own copy's branch is made for the job (see "Before you start").
+- **Keep your localhost showing what's live.** Your `localhost:3000` shows the main folder on your computer, not GitHub. So right after the AI merges anything to main, it updates the main folder (a "pull"). If anything there would clash, the update stops, changes nothing, and the AI tells you why.
 - **Clean up, but ask first.** Once the work is live (or dropped), the AI stops any app or test servers it started. Then it asks you before deleting anything, just as it asks before putting work live: "Delete the copy `C:/Roam/goride-<job>` and the branch `<job>`?" Only after your yes does it remove them, check the main folder still works, and tell you in one line what it removed.
 
 ---
