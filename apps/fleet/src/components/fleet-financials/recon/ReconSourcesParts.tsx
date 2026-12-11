@@ -3,7 +3,7 @@
  * a progress row of parts, one card on screen, Back / Next slide between them. Next always works;
  * only "Continue to …" on the last card waits for every required file.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Bell, Check, CheckCircle2, Info, Loader2, Lock } from 'lucide-react';
 import type { ReconRunSource } from '../../../services/reconApi';
 import { cn } from '../../ui/utils';
@@ -14,6 +14,7 @@ import {
   isWaitingOnRoam,
   partIdForSource,
   type SourcePart,
+  type SourcePartId,
   type SourcePartStatus,
 } from './sourceParts';
 
@@ -68,7 +69,7 @@ function CardChip({ status }: { status: SourcePartStatus }) {
           ? 'bg-[#fffbeb] text-[#b45309]'
           : 'bg-[#f1f5f9] text-[#475569]';
   return (
-    <span className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-semibold', tone)} data-testid="recon-sources-part-chip">
+    <span className={cn('inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-1 text-[13px] font-semibold', tone)} data-testid="recon-sources-part-chip">
       {status.tone === 'done' ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> : null}
       {status.tone === 'locked' ? <Lock className="h-3 w-3" aria-hidden /> : null}
       {status.label}
@@ -143,7 +144,7 @@ export function ReconSourcesPartsDesk({
   weekKey,
   renderSource,
   tollStrip,
-  tollProblems,
+  problemsBySource,
   onRemindRoam,
   remindBusyId,
   weekGrid,
@@ -156,25 +157,28 @@ export function ReconSourcesPartsDesk({
   /** The "1 of 3 toll files received" line at the top of the Tolls card. */
   tollStrip?: React.ReactNode;
   /** Toll rows still to fix (they never block moving on). */
-  tollProblems: number;
+  problemsBySource: Record<string, number>;
   onRemindRoam: (sourceId: string) => void;
   remindBusyId: string | null;
   /** The week overview grid on the last card. */
   weekGrid: (sources: ReconRunSource[]) => React.ReactNode;
   continueAction?: SourcesContinue | null;
 }) {
-  const startAt = useMemo(() => firstOpenSourcePart(parts), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [index, setIndex] = useState(startAt);
+  // Kept by id, so a part appearing or dropping out after a refresh never moves the person.
+  const [currentId, setCurrentId] = useState<SourcePartId>(() => parts[firstOpenSourcePart(parts)].id);
   const [direction, setDirection] = useState<'next' | 'back'>('next');
-  const safeIndex = Math.min(index, parts.length - 1);
+  const foundIndex = parts.findIndex((p) => p.id === currentId);
+  const safeIndex = foundIndex >= 0 ? foundIndex : firstOpenSourcePart(parts);
   const current = parts[safeIndex];
   const last = safeIndex >= parts.length - 1;
+  const problemsIn = (p: SourcePart) => p.sources.reduce((n, s) => n + (problemsBySource[s.id] ?? 0), 0);
 
   const go = (to: number) => {
     if (to < 0 || to >= parts.length || to === safeIndex) return;
     setDirection(to > safeIndex ? 'next' : 'back');
-    setIndex(to);
+    setCurrentId(parts[to].id);
   };
+  const slide = cn('animate-in fade-in duration-300', direction === 'next' ? 'slide-in-from-right-8' : 'slide-in-from-left-8');
   const goToPart = (id: string) => go(parts.findIndex((p) => p.id === id));
 
   // Left / right arrow keys move Back / Next when no text box has focus.
@@ -194,12 +198,11 @@ export function ReconSourcesPartsDesk({
     <div className="space-y-5" data-testid="recon-sources-parts">
       {/* Progress row: every part is a button. */}
       <div>
-        <ol className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-1" aria-label="Upload parts">
+        <ol className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1" aria-label="Upload parts">
           {parts.map((p, i) => {
             const active = i === safeIndex;
             return (
-              <li key={p.id} className="flex shrink-0 items-center gap-1.5">
-                {i > 0 ? <span className="hidden h-0.5 w-2 bg-[#e2e8f0] sm:block" aria-hidden /> : null}
+              <li key={p.id} className="flex shrink-0">
                 <button
                   type="button"
                   onClick={() => go(i)}
@@ -208,7 +211,7 @@ export function ReconSourcesPartsDesk({
                   data-testid={`recon-sources-pill-${p.id}`}
                   data-status={p.status.tone}
                   className={cn(
-                    'flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-2 text-[13px] font-medium transition-colors',
+                    'flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full border px-3 py-2 text-[13px] font-medium transition-colors',
                     active
                       ? 'border-[#030213] bg-[#030213] text-white shadow-sm'
                       : 'border-[#e2e8f0] bg-white text-[#0b1c30] hover:bg-[#f8fafc]',
@@ -231,17 +234,12 @@ export function ReconSourcesPartsDesk({
         </div>
       </div>
 
-      {/* One part at a time. */}
+      {/* One part at a time. The other parts stay mounted (hidden), so an open upload keeps its files. */}
       <section
-        key={current.id}
-        className={cn(
-          'animate-in fade-in duration-300',
-          direction === 'next' ? 'slide-in-from-right-8' : 'slide-in-from-left-8',
-        )}
         data-testid={`recon-sources-part-${current.id}`}
         aria-labelledby={`recon-sources-part-title-${current.id}`}
       >
-        <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <header key={current.id} className={cn('mb-5 flex flex-wrap items-start justify-between gap-3', slide)}>
           <div className="min-w-0 flex-1">
             <h3 id={`recon-sources-part-title-${current.id}`} className="text-[22px] font-semibold tracking-tight text-[#0b1c30]">
               {current.title}
@@ -256,49 +254,55 @@ export function ReconSourcesPartsDesk({
         </header>
 
         {current.id === 'check' ? (
-          <CheckCard
-            part={current}
-            parts={parts}
-            weekKey={weekKey}
-            goToPart={goToPart}
-            onRemindRoam={onRemindRoam}
-            remindBusyId={remindBusyId}
-            tollProblems={tollProblems}
-            weekGrid={weekGrid}
-            continueAction={continueAction}
-          />
-        ) : (
-          <div className="space-y-4">
-            {current.id === 'tolls' && tollStrip ? tollStrip : null}
-            {(() => {
-              const required = current.sources.filter((s) => s.requirement === 'required');
-              const optional = current.sources.filter((s) => s.requirement !== 'required');
-              return (
-                <>
-                  {required.map((s) => (
-                    <div key={s.id}>{renderSource(s, { bigUpload: required.length === 1 })}</div>
-                  ))}
-                  {optional.length > 0 ? (
-                    <p className="pt-2 text-[12px] font-semibold uppercase tracking-wider text-[#47464c]">Optional</p>
-                  ) : null}
-                  {optional.map((s) => (
-                    <div key={s.id}>{renderSource(s, { bigUpload: false })}</div>
-                  ))}
-                </>
-              );
-            })()}
-            {current.id === 'tolls' && tollProblems > 0 ? (
-              <p className="flex items-start gap-2 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-[13px] text-[#b45309]">
-                <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                Fixing these rows now saves time in the Tolls step. They don&apos;t stop you moving on.
-              </p>
-            ) : null}
-            <p className="flex items-start gap-2 pt-1 text-[13px] text-[#47464c]">
-              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-              Uploading the same file twice changes nothing.
-            </p>
+          <div className={slide}>
+            <CheckCard
+              part={current}
+              parts={parts}
+              weekKey={weekKey}
+              goToPart={goToPart}
+              onRemindRoam={onRemindRoam}
+              remindBusyId={remindBusyId}
+              problemsIn={problemsIn}
+              weekGrid={weekGrid}
+              continueAction={continueAction}
+            />
           </div>
-        )}
+        ) : null}
+        {parts
+          .filter((p) => p.id !== 'check')
+          .map((p) => {
+            const required = p.sources.filter((s) => s.requirement === 'required');
+            const optional = p.sources.filter((s) => s.requirement !== 'required');
+            return (
+              <div
+                key={p.id}
+                hidden={p.id !== current.id}
+                className={cn('space-y-4', slide)}
+                data-testid={`recon-sources-body-${p.id}`}
+              >
+                {p.id === 'tolls' && tollStrip ? tollStrip : null}
+                {required.map((s) => (
+                  <div key={s.id}>{renderSource(s, { bigUpload: required.length === 1 })}</div>
+                ))}
+                {optional.length > 0 ? (
+                  <p className="pt-2 text-[12px] font-semibold uppercase tracking-wider text-[#47464c]">Optional</p>
+                ) : null}
+                {optional.map((s) => (
+                  <div key={s.id}>{renderSource(s, { bigUpload: false })}</div>
+                ))}
+                {problemsIn(p) > 0 ? (
+                  <p className="flex items-start gap-2 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-[13px] text-[#b45309]">
+                    <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                    Fixing these rows now saves time in the Tolls step. They don&apos;t stop you moving on.
+                  </p>
+                ) : null}
+                <p className="flex items-start gap-2 pt-1 text-[13px] text-[#47464c]">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                  Uploading the same file twice changes nothing.
+                </p>
+              </div>
+            );
+          })}
 
         <footer className="mt-6 flex items-center justify-between gap-3 border-t border-[#eff4ff] pt-5">
           <button
@@ -336,7 +340,7 @@ function CheckCard({
   goToPart,
   onRemindRoam,
   remindBusyId,
-  tollProblems,
+  problemsIn,
   weekGrid,
   continueAction,
 }: {
@@ -346,7 +350,7 @@ function CheckCard({
   goToPart: (id: string) => void;
   onRemindRoam: (sourceId: string) => void;
   remindBusyId: string | null;
-  tollProblems: number;
+  problemsIn: (p: SourcePart) => number;
   weekGrid: (sources: ReconRunSource[]) => React.ReactNode;
   continueAction?: SourcesContinue | null;
 }) {
@@ -362,7 +366,7 @@ function CheckCard({
       {ready ? (
         <div className="rounded-2xl border border-[#a7f3d0] bg-[#ecfdf5] px-5 py-4">
           <p className="text-[15px] font-semibold text-[#065f46]">Every required file for the week of {weekOfLabel(weekKey)} is in.</p>
-          <p className="mt-1 flex items-center gap-1.5 text-[13px] text-[#069669]">
+          <p className="mt-1 flex items-center gap-2 text-[13px] text-[#069669]">
             <Check className="h-4 w-4" aria-hidden />
             Nothing required is missing
           </p>
@@ -435,17 +439,26 @@ function CheckCard({
         </div>
       ) : null}
 
-      {tollProblems > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3">
-          <p className="text-[13px] text-[#b45309]">
-            {tollProblems} toll {tollProblems === 1 ? 'row still needs' : 'rows still need'} a fix. You can fix them now in Tolls or
-            later in the Tolls step.
-          </p>
-          <button type="button" className={SECONDARY} onClick={() => goToPart('tolls')}>
-            Go to Tolls
-          </button>
-        </div>
-      ) : null}
+      {parts
+        .filter((p) => p.id !== 'check' && problemsIn(p) > 0)
+        .map((p) => {
+          const n = problemsIn(p);
+          return (
+            <div
+              key={p.id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3"
+              data-testid={`recon-sources-fix-${p.id}`}
+            >
+              <p className="text-[13px] text-[#b45309]">
+                {n} toll {n === 1 ? 'row' : 'rows'} in the {p.title} {n === 1 ? 'file still needs' : 'files still need'} a fix.
+                You can fix {n === 1 ? 'it' : 'them'} now in {p.title} or later in the Tolls step.
+              </p>
+              <button type="button" className={SECONDARY} onClick={() => goToPart(p.id)}>
+                Go to {p.title}
+              </button>
+            </div>
+          );
+        })}
 
       {continueAction ? (
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[rgba(0,0,0,0.06)] bg-[#f8fafc] px-5 py-4">
@@ -456,9 +469,11 @@ function CheckCard({
             <div>
               <p className="text-[15px] font-semibold text-[#0b1c30]">{continueAction.label}</p>
               <p className="text-[13px] text-[#47464c]">
-                {ready
-                  ? 'Ready'
-                  : `${still.length} required ${still.length === 1 ? 'file' : 'files'} still to come`}
+                {!ready
+                  ? `${still.length} required ${still.length === 1 ? 'file' : 'files'} still to come`
+                  : continueAction.enabled
+                    ? 'Ready'
+                    : 'Roam is still working out this week’s numbers. This unlocks on its own.'}
               </p>
             </div>
           </div>

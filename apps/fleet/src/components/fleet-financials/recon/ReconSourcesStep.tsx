@@ -152,14 +152,14 @@ export function WeekStrip({
   });
   return (
     <div className="space-y-2">
-      <ol className="grid grid-cols-7 gap-1.5" aria-label="Days of the week" data-testid="recon-source-week-strip">
+      <ol className="grid grid-cols-7 gap-2" aria-label="Days of the week" data-testid="recon-source-week-strip">
         {days.map((d) => (
           <li
             key={d.key}
             data-state={d.state}
             title={d.state === 'in' ? 'Has data' : d.state === 'none' ? 'Marked no activity' : 'Nothing yet'}
             className={cn(
-              'flex min-h-[44px] flex-col items-center justify-center rounded-xl px-1 py-1.5 text-center text-[12px] font-medium leading-tight',
+              'flex min-h-[44px] flex-col items-center justify-center rounded-xl px-1 py-2 text-center text-[12px] font-medium leading-tight',
               d.state === 'in' && 'bg-[#ecfdf5] text-[#069669]',
               d.state === 'none' && 'bg-[#f1f5f9] text-[#475569]',
               d.state === 'empty' && 'border border-dashed border-[#cbd5e1] bg-white text-[#47464c]',
@@ -198,6 +198,16 @@ function canShowUpload(
   // (Gas cards → Statement import) marks it received for every Roam-card fleet.
   return FLEET_UPLOAD_SOURCES.has(source.id);
 }
+
+/** Title of the big upload box, in plain words. */
+const UPLOAD_BOX_TITLE: Record<string, string> = {
+  uber_bundle: 'Add the Uber weekly reports',
+  uber_activity_timeline: 'Add the Uber activity timeline',
+  indrive_trips: 'Add the InDrive trip export',
+  toll_usage: 'Add the tag account usage statement',
+  toll_topup: 'Add the tag account top-ups',
+  fuel_card_self: 'Add your fuel card statement',
+};
 
 /** These files get Replace file from the toll reader box instead. */
 const TOLL_REPLACE_IDS = new Set(['uber_bundle', 'toll_usage', 'toll_topup']);
@@ -319,7 +329,7 @@ export function ReconSourceCard({
     && source.id !== 'fuel_card_roam'
     && source.id !== 'cash_tolls'
     && uncoveredDays.length > 0;
-  const fileWord = source.label.replace(/ (export|statement|reports)$/i, '').replace(/^Own /, '');
+  const uploadTitle = UPLOAD_BOX_TITLE[source.id] ?? `Add the ${source.label} file`;
 
   const uploadButton = showUpload ? (
     <ActionTip label={`Upload the ${source.label} file for this Monday–Sunday week so the source can be marked received.`}>
@@ -358,7 +368,7 @@ export function ReconSourceCard({
               </span>
             </h3>
             <span
-              className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold', CHIP_TONE[chip.tone])}
+              className={cn('inline-flex shrink-0 items-center gap-2 rounded-full px-2.5 py-1 text-[12px] font-semibold', CHIP_TONE[chip.tone])}
               data-testid="recon-source-chip"
             >
               {chip.tone === 'amber' && checkingAfterUpload ? (
@@ -433,7 +443,7 @@ export function ReconSourceCard({
           <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#cbd5e1] bg-white text-[#0b1c30]" aria-hidden>
             <UploadCloud className="h-5 w-5" />
           </span>
-          <p className="text-base font-semibold text-[#0b1c30]">Add the {fileWord} file</p>
+          <p className="text-base font-semibold text-[#0b1c30]">{uploadTitle}</p>
           <p className="text-[13px] text-[#47464c]">CSV file · Monday to Sunday</p>
           <div className="mt-2">{uploadButton}</div>
         </div>
@@ -501,7 +511,7 @@ export function ReconSourceCard({
             className="h-11 rounded-xl border-[#cbd5e1] px-4 text-sm font-semibold text-[#0b1c30]"
             onClick={() => onUpload(source.id)}
           >
-            Replace file
+            {source.lastUpload ? 'Replace file' : 'Upload'}
           </Button>
         </div>
       ) : null}
@@ -850,7 +860,7 @@ export function ReconSourcesStep({
       <ReconSourcesPartsDesk
         parts={parts}
         weekKey={weekKey}
-        tollProblems={tollSummary.problems}
+        problemsBySource={problemsBySource}
         onRemindRoam={(id) => void remindRoam(id)}
         remindBusyId={remindSourceId}
         continueAction={continueAction}

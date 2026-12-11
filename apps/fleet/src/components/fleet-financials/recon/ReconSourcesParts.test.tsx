@@ -38,7 +38,7 @@ function renderDesk(sources: ReconRunSource[], extra: Partial<React.ComponentPro
     <ReconSourcesPartsDesk
       parts={parts}
       weekKey={WEEK}
-      tollProblems={0}
+      problemsBySource={{}}
       onRemindRoam={() => {}}
       remindBusyId={null}
       weekGrid={() => <div data-testid="grid" />}
@@ -103,13 +103,15 @@ describe('ReconSourcesPartsDesk', () => {
     // Opens on InDrive (first part with a missing file); its only required file gets the big upload box.
     expect(screen.getByTestId('recon-sources-part-indrive')).toBeTruthy();
     expect(screen.getByTestId('tile-indrive_trips').dataset.big).toBe('true');
-    expect(screen.queryByTestId('tile-uber_bundle')).toBeNull();
+    // Other parts stay mounted but hidden, so an open upload keeps its chosen files.
+    expect(screen.getByTestId('tile-uber_bundle').closest('[hidden]')).not.toBeNull();
+    expect(screen.getByTestId('tile-indrive_trips').closest('[hidden]')).toBeNull();
     expect(screen.getByText('Part 2 of 5')).toBeTruthy();
 
     await user.click(screen.getByTestId('recon-sources-next'));
     expect(screen.getByTestId('recon-sources-part-tolls')).toBeTruthy();
     expect(screen.getByTestId('tile-toll_usage').dataset.big).toBe('false');
-    expect(screen.getByText('Optional')).toBeTruthy();
+    expect(within(screen.getByTestId('recon-sources-body-tolls')).getByText('Optional')).toBeTruthy();
 
     await user.click(screen.getByTestId('recon-sources-back'));
     await user.click(screen.getByTestId('recon-sources-back'));
@@ -155,5 +157,30 @@ describe('ReconSourcesPartsDesk', () => {
     expect(screen.getByText(/is in\.$/)).toBeTruthy();
     await user.click(screen.getByTestId('recon-sources-continue'));
     expect(onContinue).toHaveBeenCalled();
+  });
+});
+
+describe('ReconSourcesPartsDesk — review fixes', () => {
+  it('toll rows to fix in the Uber file point to Uber, not Tolls', async () => {
+    const user = userEvent.setup();
+    renderDesk(week, { problemsBySource: { uber_bundle: 2 } });
+    await user.click(screen.getByTestId('recon-sources-pill-check'));
+    expect(screen.queryByTestId('recon-sources-fix-tolls')).toBeNull();
+    const fix = screen.getByTestId('recon-sources-fix-uber');
+    expect(fix.textContent).toMatch(/2 toll rows in the Uber files still need a fix/);
+    await user.click(within(fix).getByRole('button', { name: 'Go to Uber' }));
+    expect(screen.getByTestId('recon-sources-part-uber')).toBeTruthy();
+    // The note shows on the Uber card only.
+    expect(within(screen.getByTestId('recon-sources-body-uber')).getByText(/Fixing these rows now/)).toBeTruthy();
+    expect(within(screen.getByTestId('recon-sources-body-tolls')).queryByText(/Fixing these rows now/)).toBeNull();
+  });
+
+  it('all files in but Continue still waiting says why', () => {
+    const done = week.map((s) => (s.requirement === 'required' ? { ...s, status: 'received' } : s));
+    renderDesk(done, {
+      continueAction: { label: 'Continue to Tolls', enabled: false, busy: false, onContinue: () => {} },
+    });
+    expect(screen.getByText(/still working out this week’s numbers/)).toBeTruthy();
+    expect(screen.queryByText('Ready', { selector: 'p' })).toBeNull();
   });
 });

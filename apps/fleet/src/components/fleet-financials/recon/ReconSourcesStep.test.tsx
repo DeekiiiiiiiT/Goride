@@ -443,7 +443,7 @@ describe('ReconSourceCard — Stitch tile', () => {
     const card = screen.getByTestId('recon-source-indrive_trips');
     expect(card.dataset.tone).toBe('red');
     expect(screen.getByTestId('recon-source-chip').textContent).toBe('Missing');
-    expect(screen.getByTestId('recon-source-upload-box').textContent).toMatch(/Add the InDrive trip file/);
+    expect(screen.getByTestId('recon-source-upload-box').textContent).toMatch(/Add the InDrive trip export/);
     expect(card.textContent).toMatch(/Mon 23/);
     expect(card.textContent).toMatch(/0 of 7 days in/);
     await user.click(screen.getByRole('button', { name: /^Upload$/ }));
@@ -465,6 +465,7 @@ describe('ReconSourceCard — Stitch tile', () => {
           requirement: 'optional',
           status: 'received',
           coverage: { '2026-11-24': 'covered', '2026-11-25': 'zero_attested' },
+          lastUpload: { uploadedAt: '2026-11-30T11:44:00Z', fileName: 'timeline.csv', rowCount: 485, coverageStart: '2026-11-24', coverageEnd: '2026-11-29' },
         }}
         onUpload={onUpload}
       />,
@@ -474,5 +475,19 @@ describe('ReconSourceCard — Stitch tile', () => {
     expect(screen.getByTestId('recon-source-uber_activity_timeline').textContent).toMatch(/1 day in · 1 marked no activity/);
     await user.click(screen.getByRole('button', { name: 'Replace file' }));
     expect(onUpload).toHaveBeenCalledWith('uber_activity_timeline');
+  });
+});
+
+describe('ReconSourceCard — marked no activity', () => {
+  it('offers Upload, not Replace file, when nothing was uploaded', () => {
+    render(
+      <ReconSourceCard
+        weekKey="2026-11-23"
+        source={{ id: 'indrive_trips', label: 'InDrive trip export', requirement: 'required', status: 'attested_none', coverage: {} }}
+        onUpload={() => {}}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Upload' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Replace file' })).toBeNull();
   });
 });
