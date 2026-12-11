@@ -1,0 +1,477 @@
+ROAM FLEET — FINANCIAL STATEMENTS — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- First paste: copy everything from "FIRST PASTE" down to "END OF FIRST PASTE" (the intro, brand, principles, Screen 1 and Screen 2).
+- After that, paste ONE "SCREEN" block at a time, in order (Screen 3, then Screen 4, and so on).
+- Never paste "NOTES FOR THE OWNER" (just below) or the last section, "FOR CLAUDE — DO NOT PASTE".
+- Use the same Stitch project as the new Business Finance and Bank & Cards screens (the modern banking-app look). If Stitch turns plain or "utilitarian", start a fresh project and paste the first block again.
+
+NOTES FOR THE OWNER (do not paste)
+- New page: Business Finance › Statements. Plan: docs/financial-statements-plan.md.
+- All amounts, car prices, the loan and bank balances are made up (the repo is public). They add up across screens so the drawings look real.
+- Nothing on the Overview is removed. It only gains an "Open full statements" button (Screen 19).
+
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet - Financial Statements (Desktop Web App with a phone layout, for the fleet owner):
+
+Design the "Statements" page inside Roam Fleet, the web app a fleet owner in Jamaica uses to run their rideshare and delivery cars. The page turns the money Roam already records (fares, driver pay, fuel, tolls, repairs, bills, bank statements) into the four statements a bank or accountant asks for: Profit & Loss, Balance Sheet, Cash Flow with notes, and a 12-month Cash Flow Projection. It has six tabs: Profit & Loss, Balance Sheet, Cash Flow, Projections, Notes and Set up. The person using this is a busy business owner, not an accountant: big clear numbers, short plain words, every total explained in one line. The design must feel modern, calm and effortless, like the best business banking apps (Revolut Business, Mercury, Stripe): generous spacing, 16-20px rounded cards, soft shadows, larger type, clear hierarchy, and statements that read like a clean bank statement, not a spreadsheet. Every screen is tall enough to show everything, with no inner scrolling. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY:
+- Keep the existing Roam Fleet app frame exactly as it is today (do not redesign it):
+  - Top: a white nav row with the black "Roam Fleet" app tile, then: Dashboard, Fleet Operations, Driver Operations, Money, Vehicle Operations, Delivery Operations, Analytics, Reports, Business Finance (active, underlined), a clipboard button, a bell with a red count "6", the round avatar.
+  - Dark bar below it: a dark navy strip with a search box "Switch vehicle or search hub…" on the left, and on the right "09:50:03 PM EST", "America/Jamaica", "JM (JMD)" and an org chip "DE · Deeki T".
+  - Everything below the dark bar is the design. Desktop 1440px wide, content max 1200px, centred, 32px side padding.
+- Above the page title, a small breadcrumb "Business Finance › Statements" where "Business Finance" is a small secondary button with a left arrow.
+- Page header: a 44px soft indigo rounded-square tile with a document-with-chart icon, the title "Statements", and one muted line under it "Your business in the four reports a bank or accountant asks for." On the right of the title row: the period picker, a secondary "Refresh" button with a circular-arrow icon, and the main indigo button "Export" with a download icon.
+- Period picker: a segmented control with four parts "Month", "Quarter", "Year", "Custom", then a select showing the period, e.g. "October 2026", with small left and right arrow buttons beside it. The selected part is indigo with white text. Under it, small muted text with the exact dates, e.g. "Thu 1 Oct – Sat 31 Oct 2026 · compared with September".
+- Tabs under the header (indigo underline on the active one): "Profit & Loss", "Balance Sheet", "Cash Flow", "Projections", "Notes", "Set up".
+- LIGHT MODE (default):
+  - Primary: indigo #4f46e5 (hover #4338ca): main buttons, the selected period part, the active tab.
+  - Soft indigo #eef2ff: selected cards, info boxes, icon tiles, total rows.
+  - Page wash #f8fafc. Cards are white (#FFFFFF) with a hairline border #e2e8f0 and a soft shadow (0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(15,23,42,0.06)).
+  - Text #0f172a; muted text #64748b.
+  - Profit / good / balanced: green #059669 on #ecfdf5.
+  - Costs are dark text #0f172a with a minus sign (not red). Red #dc2626 on #fef2f2 is only for problems (a loss, cash below zero, a gap that is not explained).
+  - Draft / needs a look: amber #d97706 on #fffbeb.
+  - Information: blue #2563eb on #eff6ff.
+- DARK MODE:
+  - Page #0b0b14, cards #16161f, border #2a2a35.
+  - Text #f8fafc, muted #a1a1aa.
+  - Primary #818cf8, soft indigo #1e1b4b, green #34d399, red #f87171, amber #fbbf24, blue #60a5fa.
+- Shapes: cards 20px corner radius; buttons and inputs 12px radius, 48px tall; chips fully rounded.
+- Typography: Inter.
+  - Page title 28px semibold.
+  - Section titles 18px semibold.
+  - Big numbers 36px semibold with tabular figures.
+  - Statement lines 15px; total lines 16px semibold; helper text 13px muted.
+- Money always shows "J$". Big number cards show no decimals (J$353,000). Statement lines show no decimals and line up on the right in tabular figures. Costs show a minus sign: "−J$98,000".
+- Dates are in plain words: "Sat 31 Oct 2026", "Thu 1 Oct – Sat 31 Oct 2026". Never "2026-10-31", never ids.
+- Car plates sit in a small rounded plate box (white, 1px #cbd5e1 border, 13px bold text), e.g. "5404LK".
+- Buttons always look like buttons, never underlined text links and never icon-only:
+  - Main button: indigo with white text, e.g. "Export".
+  - Secondary button: white with a grey border and dark text, e.g. "Open Fuel".
+  - Danger button: white with a red border and red text, e.g. "Delete loan". The final confirm inside a danger dialog is solid red with white text.
+- Chips (fully rounded, 13px semibold, a small dot before the word): "Final" green, "Draft" amber, "Balanced" green with a tick instead of the dot, "Not yet explained" red, "Matches your bank" green with a tick, "Estimate" blue.
+- Pieces used on several screens (draw them the same way every time):
+  - Big number card: a 40px soft-tinted icon circle, the label, the big number, one helper line, and a 4px coloured top edge.
+  - Statement card: one big white card. A section heading in small grey capitals ("REVENUE", "COSTS OF RUNNING THE CARS"). Under it, lines 52px tall: the line name on the left with a small muted explanation under it when useful, then two right-aligned columns headed "October" and "September". Each line can be clicked: it shows a small chevron on the far right. Subtotal rows sit on a soft indigo #eef2ff band, 16px semibold. The final total row is taller (64px), 20px semibold, green if positive, red if negative, with a margin chip.
+  - Side panel: a white panel 520px wide sliding in from the right over a dimmed page, 20px radius on the left corners, with a "Close" button with "×" at the top right.
+  - Dialog: a centred white card 560px wide, 20px radius, over a dimmed page. A tinted icon circle top left, title 22px semibold, a "Close" button with "×" top right, fields stacked with labels above 48px inputs, buttons bottom right. Always an in-app dialog, never a browser pop-up.
+- Sample data (use exactly):
+  - Today is Thu 10 Dec 2026. The fleet: "Deeki T Fleet", 3 cars: 5404LK Toyota C-HR 2019 · PK1234 Toyota Axio 2016 · 9182HW Nissan Note 2017.
+  - Bank account: "Sagicor current account ••4821".
+  - Car loan: "Car loan · First Island Credit" on 5404LK.
+
+
+DESIGN PRINCIPLES:
+- One answer first. Each tab opens with the one number that matters (profit, what the business is worth, cash at the end, lowest cash month), then the full statement under it.
+- Every total explains itself. A muted line under each total says what it is in plain words ("What the cars earned after the apps took their fee").
+- Honest gaps. If something does not add up, the page says so in a red line with the amount and one button to look. Nothing is hidden or forced to balance.
+- Draft until checked. If any week in the period is not closed, an amber "Draft" chip and banner show on every tab and on the export.
+- Plain words: "Money in", "Costs", "Profit", "What the business owns", "What the business owes", "Your share". Never "debit", "credit", "accrual", "ledger", "journal", "EBITDA" or "UUID". The accountant's name of each statement is shown once, small and muted, under the tab title ("Income Statement", "Statement of Financial Position").
+- Each card and statement loads on its own. One slow part never blanks the page.
+- One view per screen.
+
+
+SCREEN 1: PROFIT & LOSS TAB — OCTOBER 2026
+- Page title "Statements" with its muted line. Period picker with "Month" selected and "October 2026"; under it "Thu 1 Oct – Sat 31 Oct 2026 · compared with September". Secondary "Refresh", main "Export".
+- Tabs: "Profit & Loss" (active), "Balance Sheet", "Cash Flow", "Projections", "Notes", "Set up".
+- Under the tabs: the heading "Profit & Loss" 22px semibold, beside it a green "Final" chip, and under it the small muted line "Income Statement · every week in October is closed".
+- Row of four big number cards:
+  - "Revenue" — "J$353,000" — helper "+6% vs September" in green — indigo top edge.
+  - "Gross profit" — "J$159,000" — helper "45% of revenue · after drivers, fuel and tolls" — blue top edge.
+  - "Profit before depreciation" — "J$141,000" — helper "What the Overview shows as profit" — slate top edge.
+  - "Profit before tax" — "J$32,000" in green — helper "9% margin · after depreciation and interest" — green top edge.
+- One statement card with columns "October" and "September":
+  - REVENUE
+    - "Fares" (muted: "Uber J$330,000 · InDrive J$60,000 · Roam J$30,000") — J$420,000 — J$398,000
+    - "Platform fees" (muted: "What Uber and InDrive kept") — −J$72,000 — −J$68,000
+    - "Tips" — J$5,000 — J$4,200
+    - Subtotal band "Revenue" — J$353,000 — J$334,200
+  - COSTS OF RUNNING THE CARS
+    - "Driver pay" (muted: "Drivers' share of fares, plus tips they kept") — −J$98,000 — −J$93,000
+    - "Fuel" (muted: "Company share") — −J$90,000 — −J$86,500
+    - "Tolls" (muted: "After refunds and paybacks") — −J$6,000 — −J$5,200
+    - Subtotal band "Gross profit" — J$159,000 — J$149,500
+  - RUNNING THE BUSINESS
+    - "Maintenance and repairs" — −J$8,000 — −J$12,000
+    - "Insurance" (muted: "Full cost J$12,000, drivers paid J$6,000 of it") — −J$6,000 — −J$6,000
+    - "Licences and fitness" — −J$2,500 — J$0
+    - "Other costs" — −J$1,500 — −J$1,000
+    - Subtotal band "Profit before depreciation" — J$141,000 — J$130,500
+  - CARS AND LOANS
+    - "Depreciation" (muted: "Cars losing value · 3 cars") — −J$100,000 — −J$100,000
+    - "Loan interest" (muted: "Car loan · First Island Credit") — −J$9,000 — −J$9,200
+  - Final total row "Profit before tax" — J$32,000 in green with a green chip "9% margin" — J$21,300.
+  - Under the card, a muted line: "Tax is not worked out by Roam. Give this statement to your accountant." and a secondary button "Read the notes".
+
+
+SCREEN 2: PROFIT & LOSS — ONE LINE OPENED — SIDE PANEL
+- The Profit & Loss tab from Screen 1, dimmed, with a white side panel 520px wide on the right. "Close" button with "×" at the top right.
+- Panel top: a 48px indigo round icon with a car, the title "Depreciation · October", and "−J$100,000" in 28px semibold. Muted line: "Each car loses value a little every month. Roam spreads the price you paid over the years you expect to keep it."
+- A small list of three car rows (white rows, 64px, thin dividers):
+  - plate box 5404LK · "Toyota C-HR 2019" · muted "J$3,600,000 · 5 years · sale value 20%" · right "−J$48,000"
+  - plate box PK1234 · "Toyota Axio 2016" · muted "J$1,800,000 · 5 years · sale value 20%" · right "−J$24,000"
+  - plate box 9182HW · "Nissan Note 2017" · muted "J$2,100,000 · 5 years · sale value 20%" · right "−J$28,000"
+- Total row on a soft indigo band: "Total" — "−J$100,000".
+- A soft blue info box: "Depreciation is not money leaving the bank. It shows the cost of your cars wearing out, so your profit is the real profit."
+- Buttons at the bottom: secondary "Change car prices" and main "Done".
+
+==================== END OF FIRST PASTE ====================
+
+
+SCREEN 3: BALANCE SHEET TAB — AS AT SAT 31 OCT 2026
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Header as before: title "Statements", period picker with "Month" selected and "October 2026", muted "As at Sat 31 Oct 2026", secondary "Refresh", main "Export". Tabs with "Balance Sheet" active.
+- Heading "Balance Sheet" 22px semibold, a green "Final" chip and a green "Balanced" chip with a tick, small muted line "Statement of Financial Position · as at Sat 31 Oct 2026".
+- Row of three big number cards:
+  - "What the business owns" — "J$7,075,000" — helper "Cars, cash and money due to you" — indigo top edge.
+  - "What the business owes" — "J$1,652,000" — helper "Car loan, drivers, bills" — slate top edge.
+  - "Your share" — "J$5,423,000" in green — helper "Owns minus owes" — green top edge.
+- Two statement cards side by side (each with one right-aligned column "Sat 31 Oct"):
+  - Left card "WHAT THE BUSINESS OWNS":
+    - "Cars" (muted: "Paid J$7,500,000, less J$1,140,000 depreciation so far") — J$6,360,000
+    - "Parts and equipment" (muted: "In store and on cars") — J$85,000
+    - Subtotal band "Long-term" — J$6,445,000
+    - "Cash at bank" (muted: "Sagicor ••4821") — J$412,300
+    - "Cash with drivers" — J$48,000
+    - "Payouts on the way" (muted: "Uber and InDrive, not in the bank yet") — J$74,500
+    - "Gas card balance" — J$22,000
+    - "Toll tag balances" — J$9,800
+    - "Toll money due to you" — J$3,400
+    - "Bills paid ahead" (muted: "Insurance not used yet") — J$60,000
+    - Subtotal band "Short-term" — J$630,000
+    - Total row "Total owned" — J$7,075,000
+  - Right card "WHAT THE BUSINESS OWES":
+    - "Owed to drivers" (muted: "Settlements not paid yet") — J$31,000
+    - "Owed to you" (muted: "Company fuel you paid yourself") — J$14,500
+    - "Bills not paid yet" — J$6,500
+    - "Car loan · next 12 months" — J$420,000
+    - "Car loan · after that" — J$1,180,000
+    - Subtotal band "Total owed" — J$1,652,000
+    - Then a heading "YOUR SHARE":
+    - "Money you put in" — J$5,000,000
+    - "Profit kept since Thu 1 Jan 2026" — J$673,000
+    - "Money you took out" — −J$250,000
+    - Subtotal band "Your share" — J$5,423,000
+    - Total row "Total owed + your share" — J$7,075,000
+- Under both cards, a full-width soft green bar with a tick: "Balanced · what you own equals what you owe plus your share."
+
+
+SCREEN 4: BALANCE SHEET — NOT YET EXPLAINED — SIDE PANEL
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Balance Sheet tab, dimmed, where the bottom bar is red: "Not yet explained J$18,400" with a red chip "Not yet explained".
+- A white side panel 520px wide on the right with a "Close" button with "×".
+- Panel top: a 48px red round icon with a question mark, the title "J$18,400 not yet explained", muted line "What you own should equal what you owe plus your share. These are the usual reasons it doesn't."
+- Three check rows, each a white card with an icon, a title, one muted line and one button:
+  - Amber icon: "Bank statement missing for November" · muted "Your last Sagicor statement ends Fri 30 Oct. Lines after it are guessed from your records." · secondary button "Upload statement"
+  - Amber icon: "1 car has no price" · muted "plate box 9182HW Nissan Note 2017 is not counted as something you own." · secondary button "Add car price"
+  - Green tick icon: "Opening balances entered" · muted "Start date Thu 1 Jan 2026" · secondary button "Open Set up"
+- Muted line at the bottom: "Fix these and the gap closes by itself. Roam never hides a gap."
+- Button at the bottom: main "Done".
+
+
+SCREEN 5: CASH FLOW TAB — OCTOBER 2026
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Header as before with "Month" and "October 2026". Tabs with "Cash Flow" active.
+- Heading "Cash Flow" 22px semibold, a green "Final" chip, a green "Matches your bank" chip with a tick, small muted line "Cash Flow Statement · money that actually came in and went out".
+- Row of four big number cards:
+  - "Cash on Thu 1 Oct" — "J$380,000" — helper "From your Sagicor statement" — slate top edge.
+  - "From running the cars" — "+J$149,300" in green — helper "Payouts and driver cash, less costs paid" — green top edge.
+  - "Cars, equipment, loan, you" — "−J$117,000" — helper "Dash cameras, loan payment, money you took" — slate top edge.
+  - "Cash on Sat 31 Oct" — "J$412,300" — helper "Same as your Sagicor statement ✓" — indigo top edge.
+- One statement card with one right-aligned column "October":
+  - RUNNING THE CARS
+    - "Uber and InDrive payouts received" — J$318,000
+    - "Cash handed in by drivers" — J$46,000
+    - "Fuel paid" (muted: "Gas card top-ups") — −J$88,000
+    - "Toll tag top-ups" — −J$8,000
+    - "Repairs paid" — −J$8,000
+    - "Insurance paid" — −J$12,000
+    - "Driver pay paid out" — −J$95,000
+    - "Bank fees" — −J$1,200
+    - "Other costs paid" — −J$2,500
+    - Subtotal band "From running the cars" — J$149,300
+  - CARS AND EQUIPMENT
+    - "Equipment bought" (muted: "3 dash cameras") — −J$12,600
+    - Subtotal band "Cars and equipment" — −J$12,600
+  - LOAN AND YOU
+    - "Car loan payment" (muted: "Includes J$9,000 interest") — −J$44,000
+    - "Money you took out" — −J$60,400
+    - Subtotal band "Loan and you" — −J$104,400
+  - "Change in cash" — J$32,300
+  - Final total row "Cash on Sat 31 Oct" — J$412,300, with a green chip "Matches your bank".
+- Under the card, a small secondary button "Show by month" (shows the last 6 months side by side).
+
+
+SCREEN 6: CASH FLOW — NOT MATCHED TO THE BANK — SIDE PANEL
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Cash Flow tab for November 2026, dimmed, where the final row shows "Cash on Mon 30 Nov J$455,900" with a red chip "Off by J$3,500".
+- A white side panel 520px wide on the right with a "Close" button with "×".
+- Panel top: a 48px red round icon with a bank building, the title "Off by J$3,500 from your bank", muted line "Your Sagicor statement says J$452,400 on Mon 30 Nov. Roam's records say J$455,900."
+- Section "Bank lines not in your records" with two payment rows (icon, description, date, amount, one button):
+  - Digicel top up, Kingston · Thu 26 Nov · −J$3,500.00 · main button "Review"
+  - Service charge · Mon 30 Nov · −J$450.00 · secondary button "Record"
+- Section "Records not in the bank" with one row:
+  - Bank fee recorded twice · Mon 30 Nov · +J$450.00 · secondary button "Open"
+- Muted line: "Sort these in Bank & Cards and the gap closes."
+- Buttons at the bottom: secondary "Open Bank & Cards", main "Done".
+
+
+SCREEN 7: PROJECTIONS TAB — NEXT 12 MONTHS
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Header as before, but the period picker is replaced by muted text "Dec 2026 – Nov 2027 · based on your last 12 closed weeks". Tabs with "Projections" active.
+- Heading "Cash Flow Projection" 22px semibold, a blue "Estimate" chip, muted line "What your cash could look like month by month if the next year is like the last 12 weeks."
+- Row of four big number cards:
+  - "Cash today" — "J$455,900" — helper "Thu 10 Dec 2026" — slate top edge.
+  - "Money in · 12 months" — "J$4,221,000" — helper "About J$352,000 a month" — green top edge.
+  - "Money out · 12 months" — "J$3,772,500" — helper "Includes 2 insurance renewals and the car loan" — slate top edge.
+  - "Cash in Nov 2027" — "J$904,400" in green — helper "Lowest month: Feb 2027 · J$511,900" — indigo top edge.
+- A wide chart card "Cash at the end of each month": a smooth indigo line over 12 months (Dec to Nov) rising from about J$530k to J$904k, with small dips in Feb and Jul. Under the line, thin bars for each month's money in (green) and money out (grey). A dashed grey line at J$0 labelled "J$0".
+- A "What if" card to the right of the chart (or under it on smaller screens):
+  - "Cars working" with a stepper "− 3 +".
+  - "Trips compared with now" slider at "0%" from "−20%" to "+20%".
+  - A secondary button "Add a car purchase".
+  - A secondary button "Reset".
+- A table card "Month by month" with columns: Month · Money in · Money out · Change · Cash at the end. Rows:
+  - Dec 2026 · J$372,000 · −J$298,000 · +J$74,000 · J$529,900
+  - Jan 2027 · J$340,000 · −J$296,000 · +J$44,000 · J$573,900
+  - Feb 2027 · J$330,000 · −J$392,000 · −J$62,000 · J$511,900 — a small amber note under the month "Insurance 5404LK J$96,000"
+  - Mar 2027 · J$352,000 · −J$298,000 · +J$54,000 · J$565,900
+  - Apr 2027 · J$348,000 · −J$316,500 · +J$31,500 · J$597,400 — note "Licence and fitness PK1234 J$18,500"
+  - May 2027 · J$352,000 · −J$298,000 · +J$54,000 · J$651,400
+  - Jun 2027 · J$352,000 · −J$298,000 · +J$54,000 · J$705,400
+  - Jul 2027 · J$360,000 · −J$382,000 · −J$22,000 · J$683,400 — note "Insurance 9182HW J$84,000"
+  - Aug 2027 · J$365,000 · −J$300,000 · +J$65,000 · J$748,400
+  - Sep 2027 · J$350,000 · −J$298,000 · +J$52,000 · J$800,400
+  - Oct 2027 · J$352,000 · −J$298,000 · +J$54,000 · J$854,400
+  - Nov 2027 · J$348,000 · −J$298,000 · +J$50,000 · J$904,400
+  - Total row on a soft indigo band: "12 months" · J$4,221,000 · −J$3,772,500 · +J$448,500 · J$904,400
+- Muted line at the bottom: "Money out includes driver pay, fuel, tolls, repairs, bills on their renewal months and the car loan J$44,000 a month."
+
+
+SCREEN 8: PROJECTIONS — WHAT IF I BUY A FOURTH CAR
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The Projections tab, with the "What if" card changed:
+  - "Cars working" stepper shows "4" with a small muted line "from Apr 2027".
+  - Under it a small soft indigo card "Planned purchase": "Toyota Axio · J$2,400,000 · deposit J$800,000 in Mar 2027 · loan for the rest, J$35,000 a month" with secondary buttons "Edit" and "Remove".
+  - Secondary button "Reset".
+- A red banner across the top of the tab with a warning icon: "Cash goes below zero from Mar to Jul 2027. Lowest: −J$234,100 in Mar 2027." and a secondary button "Try a smaller deposit".
+- Big number cards change to:
+  - "Cash today" — "J$455,900".
+  - "Lowest month" — "−J$234,100" in red — helper "Mar 2027" — red top edge.
+  - "Back above zero" — "Aug 2027" — helper "J$65,900 at the end of August" — amber top edge.
+  - "Cash in Nov 2027" — "J$292,400" — helper "J$612,000 less than without the car" — indigo top edge.
+- The chart: the indigo line drops sharply in Mar 2027 below the dashed J$0 line, the part under zero shaded light red, climbing back above zero in Aug 2027. A faint grey dashed line shows the plan without the car for comparison, with a small legend "With the 4th car" (indigo) and "Without" (grey dashed).
+- Table rows Mar to Jul 2027 show "Cash at the end" in red: Mar −J$234,100 · Apr −J$179,100 · May −J$101,600 · Jun −J$24,100 · Jul −J$22,600. Aug J$65,900 · Sep J$141,400 · Oct J$218,900 · Nov J$292,400 in normal text.
+
+
+SCREEN 9: ADD A CAR PURCHASE — DIALOG
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Projections tab, dimmed.
+- Dialog 560px: indigo icon circle with a car and a plus, title "Add a car purchase", "Close" button with "×".
+- Fields:
+  - "Car" input: "Toyota Axio".
+  - "Price" input: "J$2,400,000".
+  - "Month you buy it" select: "Mar 2027".
+  - "Deposit you pay" input: "J$800,000".
+  - "How you pay the rest" — two selectable cards side by side: "Loan" (selected, indigo outline and tick) and "Cash".
+  - "Loan payment a month" input: "J$35,000", muted helper "For about 5 years".
+  - "Starts earning from" select: "Apr 2027", muted helper "Roam uses the average your other cars earn."
+- Buttons bottom right: secondary "Cancel", main "Add to projection".
+
+
+SCREEN 10: NOTES TAB
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Header as before with "October 2026". Tabs with "Notes" active.
+- Heading "Notes to the statements" 22px semibold, muted line "Roam writes these from how your fleet is set up. You can add your own at the bottom."
+- One white card with numbered notes, each a bold 16px title and 2–3 lines of normal text, thin dividers between:
+  1. "How the books are kept" — "Deeki T Fleet keeps its books in Jamaican dollars, from Thu 1 Jan 2026. Money is counted when it is earned or owed, not only when it reaches the bank."
+  2. "Fares" — "Fares are counted in full. What Uber and InDrive keep is shown as Platform fees. Tips are counted as money in."
+  3. "Driver pay" — "Drivers earn a share of fares set by their tier for the month. Drivers keep their tips only in weeks they reach the weekly target; otherwise the tips stay with the fleet."
+  4. "Fuel and tolls" — "Only the company's share of fuel is a cost. Fuel a driver pays for himself is not. Tolls are shown after refunds and platform paybacks."
+  5. "Cars" — "Cars are shown at the price paid less depreciation. Each car is spread over 5 years with 20% sale value at the end." Under it a small table: 5404LK J$3,600,000 bought Mon 3 Feb 2025 · PK1234 J$1,800,000 bought Tue 1 Sep 2026 · 9182HW J$2,100,000 bought Sat 1 Aug 2026.
+  6. "Car loan" — "First Island Credit, 6.75% a year, J$44,000 a month. J$1,600,000 owed on Sat 31 Oct 2026, J$420,000 of it due in the next 12 months."
+  7. "Cash with drivers" — "Cash collected by drivers and not yet handed in. J$48,000 on Sat 31 Oct 2026, held by 1 driver."
+  8. "Money between you and the business" — "You put in J$5,000,000 and took out J$250,000 since Thu 1 Jan 2026. The business owes you J$14,500 for company fuel you paid yourself."
+  9. "Weeks not closed" — "Every week in October is closed. These statements are final."
+- Under the numbered notes, a card "Your own notes" with a multi-line text box showing placeholder "Add anything your accountant should know, e.g. a car sold after the period ended." and a main button "Save note".
+
+
+SCREEN 11: SET UP TAB — EVERYTHING ENTERED
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Header as before. Tabs with "Set up" active.
+- Heading "Set up your books" 22px semibold, muted line "Four things only you know. Roam works out everything else."
+- A checklist card with four rows, each with a green tick circle, a title, a muted line and a secondary button:
+  - "Start date and opening balances" · "From Thu 1 Jan 2026 · bank J$310,000" · "Edit"
+  - "Cars" · "3 of 3 cars have a price" · "Edit"
+  - "Loans" · "1 loan · J$1,600,000 owed" · "Edit"
+  - "Money between you and the business" · "2 entries this year" · "Edit"
+- Card "Cars" with a table: plate box · Car · Price paid · Bought · Keep for · Sale value · Worth today · Depreciation a month · button.
+  - 5404LK · Toyota C-HR 2019 · J$3,600,000 · Mon 3 Feb 2025 · 5 years · 20% · J$2,592,000 · J$48,000 · secondary "Edit"
+  - PK1234 · Toyota Axio 2016 · J$1,800,000 · Tue 1 Sep 2026 · 5 years · 20% · J$1,752,000 · J$24,000 · secondary "Edit"
+  - 9182HW · Nissan Note 2017 · J$2,100,000 · Sat 1 Aug 2026 · 5 years · 20% · J$2,016,000 · J$28,000 · secondary "Edit"
+  - Under the table a secondary button "Car sold or written off".
+- Card "Loans" with one row: "Car loan · First Island Credit" · plate box 5404LK · "Borrowed J$1,900,000 on Mon 3 Feb 2025" · "6.75% · J$44,000 a month" · "J$1,600,000 owed" · secondary "Edit". Under it a secondary button "Add a loan".
+- Card "Money between you and the business" with two rows and two buttons:
+  - "Thu 1 Jan 2026 · You put in · J$5,000,000 · muted: Cars and starting cash" · secondary "Edit"
+  - "This year · You took out · −J$250,000 · muted: 6 bank lines marked Not business" · secondary "Open Bank & Cards"
+  - Buttons: secondary "I put money in" and secondary "I took money out".
+
+
+SCREEN 12: FIRST VISIT — NOTHING SET UP YET
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Header as before with "October 2026". Tabs with "Balance Sheet" active.
+- A big friendly empty-state card in the middle: a 64px soft indigo circle with a scale icon, title "Add a few things to see your Balance Sheet", muted line "Roam already has your fares, costs and bank statements. It needs four things only you know."
+- Under it the same four-row checklist as on the Set up tab, but every row has an empty grey circle and a main button:
+  - "Start date and opening balances" · "Your bank balance on the day you start" · main "Add"
+  - "Cars" · "What you paid for each car and when" · main "Add"
+  - "Loans" · "Any car loan or hire purchase" · secondary "I have no loans"
+  - "Money between you and the business" · "Money you put in or took out" · main "Add"
+- A muted line: "Profit & Loss and Cash Flow already work. Depreciation shows once your cars have a price."
+
+
+SCREEN 13: OPENING BALANCES — FORM
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Set up tab, dimmed. A white side panel 520px wide on the right with a "Close" button with "×".
+- Panel top: a 48px indigo round icon with a flag, the title "Start date and opening balances", muted line "What the business had and owed on the day your books start."
+- Fields:
+  - "Books start on" date picker: "Thu 1 Jan 2026".
+  - "Cash at bank" input: "J$310,000", muted helper "Sagicor ••4821 · from your statement for that day" with a small secondary button "Use statement".
+  - "Cash with drivers" input: "J$12,000".
+  - "Gas card balance" input: "J$15,000".
+  - "Toll tag balances" input: "J$6,000".
+  - "Bills you owed" input: "J$0".
+- A soft blue info box: "Cars and loans are entered on their own, with their dates. Roam works out what they were worth on this day."
+- Buttons at the bottom of the panel: secondary "Cancel", main "Save".
+
+
+SCREEN 14: CAR PRICE — DIALOG
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Set up tab, dimmed.
+- Dialog 560px: indigo icon circle with a car, title "Car price · 9182HW", muted line under the title "Nissan Note 2017", "Close" button with "×".
+- Fields:
+  - "Price you paid" input: "J$2,100,000", muted helper "Include import duty and registration, not insurance."
+  - "Date you bought it" date picker: "Sat 1 Aug 2026".
+  - "How long you expect to keep it" select: "5 years".
+  - "What you expect to sell it for" — input "20%" with a muted helper "About J$420,000".
+  - "Paid with" — two selectable cards side by side: "Cash" (selected, indigo outline and tick) and "Loan".
+- A soft indigo result box: "Depreciation J$28,000 a month · worth J$2,016,000 on Sat 31 Oct 2026".
+- Buttons bottom right: secondary "Cancel", main "Save".
+
+
+SCREEN 15: ADD A LOAN — DIALOG
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Set up tab, dimmed.
+- Dialog 560px: indigo icon circle with a bank and a key, title "Add a loan", "Close" button with "×".
+- Fields:
+  - "Lender" input: "First Island Credit".
+  - "For which car" select with plate box "5404LK Toyota C-HR 2019" (and an option "Not for a car").
+  - "Amount borrowed" input: "J$1,900,000".
+  - "Date you got it" date picker: "Mon 3 Feb 2025".
+  - "Interest rate a year" input: "6.75%".
+  - "Payment a month" input: "J$44,000".
+  - "Paid from" select: "Sagicor current account ••4821".
+- A soft indigo result box: "J$1,600,000 still owed on Sat 31 Oct 2026 · this month: J$9,000 interest, J$35,000 off the loan".
+- Muted line: "Roam finds the payments in your bank statements and splits each one into interest and loan."
+- Buttons bottom right: secondary "Cancel", main "Save loan".
+
+
+SCREEN 16: MONEY YOU PUT IN OR TOOK OUT — DIALOG
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Set up tab, dimmed.
+- Dialog 560px: green icon circle with two arrows, title "Money between you and the business", "Close" button with "×".
+- Two big selectable cards side by side: "I put money in" (selected, indigo outline and tick, small arrow-into-building icon) and "I took money out" (arrow-out icon).
+- Fields:
+  - "Amount" input: "J$500,000".
+  - "Date" date picker: "Thu 10 Dec 2026".
+  - "How" select: "Bank transfer to Sagicor ••4821".
+  - "Note (optional)" input: "Money for the 4th car deposit".
+- Muted line: "This is not income. It is your own money in the business, shown under Your share."
+- Buttons bottom right: secondary "Cancel", main "Save".
+
+
+SCREEN 17: EXPORT — DIALOG
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Background: the Profit & Loss tab, dimmed.
+- Dialog 560px: indigo icon circle with a download arrow, title "Export statements", "Close" button with "×".
+- "Which statements" — five tick boxes, all ticked: "Profit & Loss", "Balance Sheet", "Cash Flow", "Notes", and one not ticked: "Projection (next 12 months)".
+- "Period" — read-only line "October 2026 · Thu 1 Oct – Sat 31 Oct 2026" with a green "Final" chip.
+- "Compare with" select: "September 2026".
+- "File" — two selectable cards side by side: "PDF · to send" (selected, indigo outline and tick) and "CSV · for a spreadsheet".
+- A small preview strip: a thumbnail of a white A4 page with "Deeki T Fleet · Statements · October 2026" at the top.
+- Buttons bottom right: secondary "Cancel", main "Download PDF".
+
+
+SCREEN 18: PROFIT & LOSS — NOVEMBER, STILL DRAFT
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Header with "Month" and "November 2026", muted "Sun 1 Nov – Mon 30 Nov 2026 · compared with October". Tabs with "Profit & Loss" active.
+- Heading "Profit & Loss" with an amber "Draft" chip.
+- An amber banner under the heading with a calendar icon: "Draft · 2 weeks are not closed yet (from Mon 23 Nov). Numbers can still change." and a secondary button "Open Week Reconciliation".
+- Row of four big number cards with the same labels as October: "Revenue J$331,500", "Gross profit J$148,200", "Profit before depreciation J$128,900", "Profit before tax J$19,900". Each card has a small amber "Draft" chip in its top right corner.
+- Under them, the top of the statement card with the REVENUE section (Fares J$396,000 / J$420,000 · Platform fees −J$68,500 / −J$72,000 · Tips J$4,000 / J$5,000 · Revenue J$331,500 / J$353,000), fading out at the bottom.
+
+
+SCREEN 19: OVERVIEW — PROFIT & LOSS BLOCK WITH "OPEN FULL STATEMENTS"
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The existing Business Finance Overview page, unchanged: title "Business Finance", date filter "This week · Last week · This month · Custom" with "Custom" selected and "Thu 1 Oct – Sat 31 Oct 2026", four cards (Money in J$353,000 · Money out J$212,000 "Driver pay, fuel, tolls, repairs and bills" · Profit J$141,000 with green chip "40% margin" and "After paying drivers J$98,000" · Cash still with drivers J$48,000 with "Open Driver Settlements").
+- Only the bottom "Profit & Loss" card changes: on the right of its title row, next to the secondary "Show statement" button, a new main indigo button "Open full statements" with a document icon. Under the title, a muted line "Balance Sheet, Cash Flow and a 12-month projection are in Statements."
+
+
+SCREEN 20: PHONE 390px — PROFIT & LOSS
+- Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project, drawn on a 390px wide phone. Tall enough to show everything, no inner scrolling.
+- The top nav becomes the Roam Fleet tile, the title "Statements" and a menu button with three lines.
+- The period picker becomes one select "October 2026" with left and right arrow buttons, and under it a muted line "Thu 1 Oct – Sat 31 Oct 2026".
+- The tabs become a row of chips that scrolls sideways: "Profit & Loss" (selected), "Balance Sheet", "Cash Flow", "Projections", "Notes", "Set up".
+- Big number cards in a 2 by 2 grid: "Revenue J$353,000", "Gross profit J$159,000", "Before depreciation J$141,000", "Profit before tax J$32,000" (green).
+- The statement card shows one column only ("October"), with a small secondary button "Compare" at the top right. Lines: Fares J$420,000 · Platform fees −J$72,000 · Tips J$5,000 · Revenue J$353,000 (band) · Driver pay −J$98,000 · Fuel −J$90,000 · Tolls −J$6,000 · Gross profit J$159,000 (band) · Maintenance −J$8,000 · Insurance −J$6,000 · Licences −J$2,500 · Other −J$1,500 · Before depreciation J$141,000 (band) · Depreciation −J$100,000 · Loan interest −J$9,000 · Profit before tax J$32,000 (green total row, chip "9%").
+- A full-width main button at the bottom: "Export".
+
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+Spec screens / Area
+| Screen | Area |
+|---|---|
+| 1 | Profit & Loss tab (4 cards, statement with compare column) |
+| 2 | P&L line panel (depreciation per car) |
+| 3 | Balance Sheet tab (owns / owes / your share, balanced bar) |
+| 4 | Balance Sheet "Not yet explained" panel (FS-03/04 checks) |
+| 5 | Cash Flow tab (direct method, matches bank) |
+| 6 | Cash Flow "Off by" panel (bank lines vs records) |
+| 7 | Projections tab (chart, what-if, month table) |
+| 8 | Projections what-if: 4th car, cash below zero |
+| 9 | Add a car purchase dialog (projection only) |
+| 10 | Notes tab (generated notes + own note) |
+| 11 | Set up tab, complete (cars, loans, owner money) |
+| 12 | First visit empty state (Balance Sheet locked) |
+| 13 | Opening balances panel |
+| 14 | Car price dialog (FS-01) |
+| 15 | Add a loan dialog (FS-02) |
+| 16 | Owner money dialog (FS-03) |
+| 17 | Export dialog (PDF / CSV) |
+| 18 | P&L Draft (open weeks) |
+| 19 | Overview P&L block + "Open full statements" |
+| 20 | Phone — P&L |
+
+Sample numbers add up: P&L Oct revenue 420,000 − 72,000 + 5,000 = 353,000; gross 159,000; before depreciation 141,000; PBT 32,000. Depreciation 48,000 + 24,000 + 28,000 = 100,000 (price × 80% ÷ 60). Balance Sheet owns 6,445,000 + 630,000 = 7,075,000 = owes 1,652,000 + share 5,423,000. Cash Flow 380,000 + 149,300 − 12,600 − 104,400 = 412,300. Projection nets sum to 448,500; 455,900 + 448,500 = 904,400. Loan 1,600,000 × 6.75% ÷ 12 = 9,000 interest, 35,000 principal.
+
+ADDITIONAL UI COMPONENTS
+- Reuse simple/DateFilter look for the period picker (new month/quarter/year mode); Business Finance header pieces; Reports `HeroCard`, `LineChart`, `Bars`; Bank & Cards payment row for Screen 6.
+- New: StatementCard (sections, subtotal bands, compare column, clickable lines), StatementLinePanel, BalanceGapPanel, CashMismatchPanel, ProjectionChart (zero line, red under zero, comparison line), WhatIfCard, SetUpChecklist, OpeningBalancesPanel, CarPriceDialog, LoanDialog, OwnerMoneyDialog, CarPurchaseDialog, ExportStatementsDialog, NotesList.
+- Not drawn but needed: "Car sold or written off" dialog (date, sale price → gain/loss line on the P&L), "Show by month" Cash Flow view (6 columns), Quarter/Year column headings, Expense Hub bill form gains "This bill covers" from/to (FS-07) with a muted "J$7,000 a month" result, loading skeleton per card, error card with "Try again", dark mode of every screen.
+- Business Finance menu: add "Statements" after "Overview" (page id `fleet-statements`).
+
+INTERACTIONS (build notes)
+- Reads: fleet-ops `/business-finance/statements/{pl,balance,cashflow,projection,notes}?from&to` → svc_fs_* database functions (org + dates, the database adds up). Maths in packages/finance-core/src/statements/.
+- Clicking a P&L line opens its panel; panels link to the source page (Fuel, Tolls, Maintenance, Driver Settlements, Expense Hub, Bank & Cards) with the same dates.
+- Writes (Set up, loans, owner money, car prices, own note) need `transactions.edit`; hide buttons without it and show "View only".
+- "Profit before depreciation" must equal the Overview Profit for the same dates (done-test 1).
+- Draft = any week in the period not closed (same rule as Reports `statusFromWeeks`).
+- Projection what-if values are not saved to the books; "Add a car purchase" lives only in the projection until the car is really bought.
+- Export → server PDF (pdf-lib, like reports_render.ts) and CSV; downloads in the same tab, never a browser pop-up.

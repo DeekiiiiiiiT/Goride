@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Balance Sheet: Not Yet Explained</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed": "#ffdcc3",
+            "on-background": "#131b2e",
+            "secondary-fixed-dim": "#68dba9",
+            "on-surface": "#131b2e",
+            "inverse-primary": "#c3c0ff",
+            "surface-container-high": "#e2e7ff",
+            "surface-container-highest": "#dae2fd",
+            "on-error": "#ffffff",
+            "on-surface-variant": "#464555",
+            "outline-variant": "#c7c4d8",
+            "secondary-fixed": "#85f8c4",
+            "on-secondary-container": "#00714e",
+            "surface": "#faf8ff",
+            "on-primary": "#ffffff",
+            "secondary": "#006c4a",
+            "on-tertiary-fixed-variant": "#6e3900",
+            "inverse-on-surface": "#eef0ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "tertiary": "#703a00",
+            "on-secondary-fixed": "#002114",
+            "on-primary-container": "#dad7ff",
+            "surface-bright": "#faf8ff",
+            "surface-container": "#eaedff",
+            "on-secondary": "#ffffff",
+            "surface-container-low": "#f2f3ff",
+            "surface-dim": "#d2d9f4",
+            "error": "#ba1a1a",
+            "tertiary-container": "#934e00",
+            "on-tertiary-container": "#ffd2b1",
+            "background": "#faf8ff",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-tint": "#4d44e3",
+            "on-primary-fixed": "#0f0069",
+            "outline": "#777587",
+            "secondary-container": "#82f5c1",
+            "inverse-surface": "#283044",
+            "primary-fixed": "#e2dfff",
+            "error-container": "#ffdad6",
+            "primary": "#3525cd",
+            "on-error-container": "#93000a",
+            "on-secondary-fixed-variant": "#005137",
+            "on-tertiary": "#ffffff",
+            "surface-variant": "#dae2fd",
+            "tertiary-fixed-dim": "#ffb77d",
+            "on-tertiary-fixed": "#2f1500",
+            "primary-container": "#4f46e5"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "margin": "2rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "big-number": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-lg": ["Inter"],
+            "big-number-mobile": ["Inter"],
+            "body-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "label-lg": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "big-number": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "big-number-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-lg": ["13px", { "lineHeight": "18px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      font-feature-settings: "tnum" on, "lnum" on;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen relative overflow-x-hidden">
+<!-- Background App Frame (Dimmed under overlay) -->
+<div class="w-full min-w-[1440px] mx-auto">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline shadow-sm dark:shadow-none w-full top-0 z-10">
+<div class="flex justify-between items-center w-full px-8 max-w-7xl mx-auto h-16">
+<div class="flex items-center gap-8">
+<a class="text-title-md font-title-md font-bold text-on-surface dark:text-inverse-on-surface tracking-tight" href="#">Roam Fleet</a>
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">Dashboard</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">Driver Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">Money</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">Analytics</a>
+<a class="text-primary dark:text-inverse-primary border-b-2 border-primary dark:border-inverse-primary pb-1 font-label-lg text-label-lg transition-colors duration-150" href="#">Business Finance</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<button class="p-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">assignment</span>
+</button>
+<button class="p-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<img alt="Fleet owner profile avatar" class="w-8 h-8 rounded-full object-cover border border-outline-variant ml-1" data-alt="A clean, modern corporate portrait of a fleet business owner in smart-casual attire, soft neutral studio background, natural daylight, crisp focus, matching a minimalist fintech aesthetic with cool slate and indigo tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBGHKw3_aipYcYM-olm37bjnPnCthezuauKzDnbtlQsf4vZHTyKWcAYc0UgA6jAGNOZwTpVVmpaU-TKH1eYVlRhrB8B-S9BnqTZtf2c6cZq53vAy937Wb6or6GLW9-YnKToX3cXpMgpv1E6dubSYhvks4GepmYXEC_kIbfisc0hSv4BtVRLcMLSI5if98aSku24P5qlpGwBHrB0EoqRrVLKNNCLlUyLG7IN-m8VONr3"/>
+</div>
+</div>
+</header>
+<!-- Dark Navy Utility Strip -->
+<div class="bg-inverse-surface text-inverse-on-surface w-full py-2.5">
+<div class="max-w-7xl mx-auto px-8 flex justify-between items-center">
+<div class="relative w-72">
+<span class="material-symbols-outlined text-[18px] text-outline-variant absolute left-3 top-1/2 -translate-y-1/2">search</span>
+<input class="w-full h-9 pl-9 pr-3 rounded-lg bg-on-surface/40 border border-outline/40 text-body-sm font-body-sm text-inverse-on-surface placeholder:text-outline-variant focus:outline-none" placeholder="Search vehicles, drivers, statements..." type="text"/>
+</div>
+<div class="text-label-sm font-label-sm text-inverse-on-surface/80 tabular-nums">
+          09:50:03 PM EST · America/Jamaica · JM (JMD) · DE · Deeki T
+        </div>
+</div>
+</div>
+<!-- Main Content Canvas -->
+<main class="max-w-7xl mx-auto px-8 py-6 space-y-6">
+<!-- Breadcrumb -->
+<div class="flex items-center gap-1.5 text-body-sm font-body-sm text-on-surface-variant">
+<span>Business Finance</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span class="text-on-surface font-medium">Statements</span>
+</div>
+<!-- Statements Header & Period Picker -->
+<div class="flex justify-between items-center">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Statements</h1>
+<div class="flex items-center gap-3">
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-label-lg font-label-lg text-on-surface flex items-center gap-2 shadow-sm" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">calendar_today</span>
+<span>As at Sat 31 Oct 2026</span>
+</button>
+</div>
+</div>
+<!-- Tabs -->
+<div class="border-b border-outline-variant flex items-center gap-6">
+<button class="pb-3 text-label-lg font-label-lg text-on-surface-variant" type="button">Profit &amp; Loss</button>
+<button class="pb-3 text-label-lg font-label-lg text-primary border-b-2 border-primary" type="button">Balance Sheet</button>
+<button class="pb-3 text-label-lg font-label-lg text-on-surface-variant" type="button">Cash Flow</button>
+</div>
+<!-- Three Big Number Cards -->
+<div class="grid grid-cols-3 gap-6">
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm">
+<p class="text-label-lg font-label-lg text-on-surface-variant mb-2">What the business owns</p>
+<p class="font-big-number text-big-number text-on-surface tabular-nums">J$4,280,000</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-1">Cash, vehicles &amp; receivables</p>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm">
+<p class="text-label-lg font-label-lg text-on-surface-variant mb-2">What the business owes</p>
+<p class="font-big-number text-big-number text-on-surface tabular-nums">J$1,640,000</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-1">Vehicle loans &amp; payables</p>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm">
+<p class="text-label-lg font-label-lg text-on-surface-variant mb-2">Your share</p>
+<p class="font-big-number text-big-number text-on-surface tabular-nums">J$2,621,600</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-1">Owner's capital &amp; retained earnings</p>
+</div>
+</div>
+<!-- Two Side-by-Side Statement Cards -->
+<div class="grid grid-cols-2 gap-6">
+<!-- Left: WHAT THE BUSINESS OWNS -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm flex flex-col justify-between">
+<div>
+<h2 class="text-label-lg font-label-lg text-on-surface-variant tracking-wider mb-4">WHAT THE BUSINESS OWNS</h2>
+<div class="divide-y divide-outline-variant/50">
+<div class="py-3 flex justify-between items-center text-body-lg font-body-lg">
+<span class="text-on-surface">Cash at bank (Sagicor)</span>
+<span class="tabular-nums text-on-surface">J$680,000</span>
+</div>
+<div class="py-3 flex justify-between items-center text-body-lg font-body-lg">
+<span class="text-on-surface">Fleet vehicles (at cost)</span>
+<span class="tabular-nums text-on-surface">J$3,420,000</span>
+</div>
+<div class="py-3 flex justify-between items-center text-body-lg font-body-lg">
+<span class="text-on-surface">Driver receivables</span>
+<span class="tabular-nums text-on-surface">J$180,000</span>
+</div>
+</div>
+</div>
+<div class="mt-4 bg-surface-container-low rounded-lg px-4 py-3 flex justify-between items-center">
+<span class="text-title-md font-title-md text-on-surface">Total owned</span>
+<span class="text-title-md font-title-md text-on-surface tabular-nums">J$4,280,000</span>
+</div>
+</div>
+<!-- Right: WHAT THE BUSINESS OWES + YOUR SHARE -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm flex flex-col justify-between space-y-6">
+<div>
+<h2 class="text-label-lg font-label-lg text-on-surface-variant tracking-wider mb-4">WHAT THE BUSINESS OWES</h2>
+<div class="divide-y divide-outline-variant/50">
+<div class="py-3 flex justify-between items-center text-body-lg font-body-lg">
+<span class="text-on-surface">Vehicle financing loans</span>
+<span class="tabular-nums text-on-surface">J$1,520,000</span>
+</div>
+<div class="py-3 flex justify-between items-center text-body-lg font-body-lg">
+<span class="text-on-surface">Accounts payable</span>
+<span class="tabular-nums text-on-surface">J$120,000</span>
+</div>
+</div>
+</div>
+<div>
+<h2 class="text-label-lg font-label-lg text-on-surface-variant tracking-wider mb-4">YOUR SHARE</h2>
+<div class="divide-y divide-outline-variant/50">
+<div class="py-3 flex justify-between items-center text-body-lg font-body-lg">
+<span class="text-on-surface">Opening capital</span>
+<span class="tabular-nums text-on-surface">J$2,100,000</span>
+</div>
+<div class="py-3 flex justify-between items-center text-body-lg font-body-lg">
+<span class="text-on-surface">Retained earnings</span>
+<span class="tabular-nums text-on-surface">J$521,600</span>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-lg px-4 py-3 flex justify-between items-center">
+<span class="text-title-md font-title-md text-on-surface">Total owed + your share</span>
+<span class="text-title-md font-title-md text-on-surface tabular-nums">J$4,261,600</span>
+</div>
+</div>
+</div>
+<!-- Bottom Full-Width Soft Red Bar -->
+<div class="w-full rounded-xl bg-error-container/50 border border-error/30 px-6 py-4 flex justify-between items-center">
+<div class="flex items-center gap-3">
+<span class="text-title-md font-title-md text-error tabular-nums">Not yet explained J$18,400</span>
+</div>
+<span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-error-container text-error text-label-lg font-label-lg">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+          Not yet explained
+        </span>
+</div>
+</main>
+</div>
+<!-- Dark Translucent Overlay -->
+<div class="fixed inset-0 bg-on-surface/40 backdrop-blur-[1px] z-40"></div>
+<!-- Foreground Right Side Panel (520px wide) -->
+<aside class="fixed top-0 right-0 h-full w-[520px] bg-surface-container-lowest rounded-l-[20px] shadow-2xl z-50 flex flex-col justify-between p-8">
+<!-- Top & Middle Content -->
+<div class="space-y-6">
+<!-- Top Right Close Button -->
+<div class="flex justify-end">
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-label-lg font-label-lg text-on-surface hover:bg-surface-container-low transition-colors duration-150 flex items-center gap-1.5" type="button">
+<span>Close</span>
+<span class="text-on-surface-variant text-[16px] leading-none">×</span>
+</button>
+</div>
+<!-- Panel Header -->
+<div class="space-y-3">
+<div class="w-12 h-12 rounded-full bg-error-container/60 text-error flex items-center justify-center">
+<span class="material-symbols-outlined text-[24px]">help</span>
+</div>
+<h2 class="font-headline-md text-headline-md text-[22px] leading-[28px] text-on-surface tabular-nums">J$18,400 not yet explained</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">
+          What you own should equal what you owe plus your share. These are the usual reasons it doesn't.
+        </p>
+</div>
+<!-- Three Stacked Check Rows -->
+<div class="space-y-4">
+<!-- Row 1: Amber -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-5 flex items-start gap-4">
+<div class="w-10 h-10 rounded-full bg-tertiary-fixed/60 text-tertiary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">warning</span>
+</div>
+<div class="flex-1 space-y-3">
+<div>
+<h3 class="font-title-md text-title-md text-on-surface">Bank statement missing for November</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">
+                Your last Sagicor statement ends Fri 30 Oct. Lines after it are guessed from your records.
+              </p>
+</div>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-label-lg font-label-lg text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">
+              Upload statement
+            </button>
+</div>
+</div>
+<!-- Row 2: Amber -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-5 flex items-start gap-4">
+<div class="w-10 h-10 rounded-full bg-tertiary-fixed/60 text-tertiary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">warning</span>
+</div>
+<div class="flex-1 space-y-3">
+<div>
+<h3 class="font-title-md text-title-md text-on-surface">1 car has no price</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1 leading-relaxed">
+<span class="inline-block bg-surface-container-lowest border border-outline-variant rounded px-2 py-0.5 font-label-lg text-label-lg text-on-surface mr-1.5 align-middle">9182HW</span>
+                Nissan Note 2017 is not counted as something you own.
+              </p>
+</div>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-label-lg font-label-lg text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">
+              Add car price
+            </button>
+</div>
+</div>
+<!-- Row 3: Green -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-5 flex items-start gap-4">
+<div class="w-10 h-10 rounded-full bg-secondary-container/50 text-secondary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">check</span>
+</div>
+<div class="flex-1 space-y-3">
+<div>
+<h3 class="font-title-md text-title-md text-on-surface">Opening balances entered</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">
+                Start date Thu 1 Jan 2026
+              </p>
+</div>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-label-lg font-label-lg text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">
+              Open Set up
+            </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom Footer -->
+<div class="space-y-4 pt-4">
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+        Fix these and the gap closes by itself. Roam never hides a gap.
+      </p>
+<div class="flex justify-end">
+<button class="h-12 px-8 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg transition-colors duration-150 shadow-sm" type="button">
+          Done
+        </button>
+</div>
+</div>
+</aside>
+</body></html>

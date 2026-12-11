@@ -88,11 +88,7 @@ export function yearStatement(y: ReportYear): Array<{ label: string; amount: num
   lines.push({ label: "Money out", amount: 0, section: true });
   for (const l of moneyOutLines(t)) lines.push({ label: l.name, amount: l.amount });
   lines.push({ label: "Total money out", amount: t.moneyOut.total, bold: true });
-  lines.push({ label: "Profit (before driver pay)", amount: t.profit.beforeDriverPay, bold: true });
-  if (t.profit.driverPay) {
-    lines.push({ label: "Drivers' share", amount: t.profit.driverPay });
-    lines.push({ label: "Fleet profit", amount: t.profit.fleetProfit, bold: true });
-  }
+  lines.push({ label: "Profit", amount: t.profit.fleetProfit, bold: true });
   return lines;
 }
 
@@ -120,9 +116,8 @@ export function buildReportCsv(b: ReportBundle): string {
       add("Item", "This period", "Period before", "Change");
       add("Money in", cur.moneyIn.total, prev.moneyIn.total, change(cur.moneyIn.total, prev.moneyIn.total));
       add("Money out", cur.moneyOut.total, prev.moneyOut.total, change(cur.moneyOut.total, prev.moneyOut.total));
-      add("Profit", cur.profit.beforeDriverPay, prev.profit.beforeDriverPay, change(cur.profit.beforeDriverPay, prev.profit.beforeDriverPay));
-      add("Fleet share", cur.profit.fleetProfit, prev.profit.fleetProfit);
-      add("Drivers' share", cur.profit.driverPay, prev.profit.driverPay);
+      add("Profit", cur.profit.fleetProfit, prev.profit.fleetProfit, change(cur.profit.fleetProfit, prev.profit.fleetProfit));
+      add("Driver pay", cur.moneyOut.driverPay ?? cur.profit.driverPay, prev.moneyOut.driverPay ?? prev.profit.driverPay);
       add("Cash still with drivers", cur.driverCash.stillHeld, prev.driverCash.stillHeld);
       add();
       add("Money in by source", "Amount");
@@ -184,7 +179,7 @@ const W = 595.28;
 const H = 841.89;
 const M = 40;
 
-const C = {
+export const C = {
   text: rgb(0.06, 0.09, 0.16),
   muted: rgb(0.39, 0.45, 0.55),
   line: rgb(0.89, 0.91, 0.94),
@@ -208,13 +203,13 @@ function safe(s: string): string {
     .replace(/[^\x20-\x7E -ÿ–—‘’“”•…]/g, "");
 }
 
-class Doc {
+export class Doc {
   doc!: PDFDocument;
   font!: PDFFont;
   bold!: PDFFont;
   page!: PDFPage;
   y = 0;
-  constructor(private b: ReportBundle) {}
+  constructor(private b: Pick<ReportBundle, "fleetName" | "period" | "title" | "status" | "madeOn"> & { heading?: string }) {}
 
   async init() {
     this.doc = await PDFDocument.create();
@@ -231,7 +226,7 @@ class Doc {
     p.drawText("RF", { x: M + 7, y: this.y - 20, size: 11, font: this.bold, color: C.white });
     p.drawText("Roam Fleet", { x: M + 40, y: this.y - 10, size: 8, font: this.font, color: C.muted });
     p.drawText(safe(this.b.fleetName), { x: M + 40, y: this.y - 26, size: 13, font: this.bold, color: C.text });
-    const right = safe(`Report · ${this.b.title}`);
+    const right = safe(`${this.b.heading ?? "Report"} · ${this.b.title}`);
     const range = safe(rangeLabel(this.b.period.from, this.b.period.to));
     p.drawText(right, { x: W - M - this.bold.widthOfTextAtSize(right, 12), y: this.y - 12, size: 12, font: this.bold, color: C.text });
     p.drawText(range, { x: W - M - this.font.widthOfTextAtSize(range, 9), y: this.y - 26, size: 9, font: this.font, color: C.muted });
@@ -406,9 +401,9 @@ export async function buildReportPdf(b: ReportBundle): Promise<Uint8Array> {
         { label: "Money out", value: money(cur.moneyOut.total), sub: `${change(cur.moneyOut.total, prev.moneyOut.total)} ${cmp}`.trim() },
         {
           label: "Profit",
-          value: money(cur.profit.beforeDriverPay),
-          sub: `${cur.profit.marginPercent ?? 0}% margin ${change(cur.profit.beforeDriverPay, prev.profit.beforeDriverPay)}`.trim(),
-          color: cur.profit.beforeDriverPay >= 0 ? C.green : C.red,
+          value: money(cur.profit.fleetProfit),
+          sub: `${cur.profit.marginPercent ?? 0}% margin ${change(cur.profit.fleetProfit, prev.profit.fleetProfit)}`.trim(),
+          color: cur.profit.fleetProfit >= 0 ? C.green : C.red,
         },
         {
           label: "Cash still with drivers",
@@ -593,8 +588,8 @@ export async function buildReportPdf(b: ReportBundle): Promise<Uint8Array> {
         { label: "Money out", value: money(y.total.moneyOut.total) },
         {
           label: "Profit",
-          value: money(y.total.profit.beforeDriverPay),
-          color: C.green,
+          value: money(y.total.profit.fleetProfit),
+          color: y.total.profit.fleetProfit >= 0 ? C.green : C.red,
           sub: `${y.total.profit.marginPercent ?? 0}% margin`,
         },
       ]);

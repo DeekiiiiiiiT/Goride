@@ -94,12 +94,12 @@ export function BusinessTab({ ctx }: { ctx: ReportCtx }) {
               label="Profit"
               tone="indigo"
               icon={<TrendingUp className="w-5 h-5" />}
-              value={jmd(b.current.profit.beforeDriverPay)}
-              valueClass={b.current.profit.beforeDriverPay >= 0 ? r.green : r.red}
-              current={b.current.profit.beforeDriverPay}
-              previous={b.compare.profit.beforeDriverPay}
+              value={jmd(b.current.profit.fleetProfit)}
+              valueClass={b.current.profit.fleetProfit >= 0 ? r.green : r.red}
+              current={b.current.profit.fleetProfit}
+              previous={b.compare.profit.fleetProfit}
               note={b.current.profit.marginPercent !== null ? `${b.current.profit.marginPercent}% margin` : undefined}
-              vsText={vs(b.compare.profit.beforeDriverPay)}
+              vsText={vs(b.compare.profit.fleetProfit)}
               showCompare={ctx.showCompare}
               spark={b.trend.map((t) => t.profit)}
             />

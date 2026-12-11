@@ -242,6 +242,10 @@ export function buildFleetNavModel(input: BuildFleetNavModelInput): FleetNavMode
       id: 'business-finance',
       label: 'Overview',
     }),
+    leaf(canSeeBusinessFinanceHome && canView('fleet-statements'), {
+      id: 'fleet-statements',
+      label: 'Statements',
+    }),
     leaf(isModuleEnabled('businessFinance') && canView('expense-hub'), {
       id: 'expense-hub',
       label: 'Expense Hub',

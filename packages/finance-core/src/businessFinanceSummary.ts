@@ -6,7 +6,9 @@
  * type, and the Profit & Loss lines. Same maths the old browser bundle used
  * (businessFinancePnL + profitAfterCompanyFuel), but on totals, never raw rows.
  *
- * Profit here is BEFORE driver pay. Fleet profit = profit − driver pay.
+ * Driver pay (each driver's fare share + the tips passed on to them) is a cost like
+ * fuel: it is in money out, and fleet profit = money in − money out (after driver pay).
+ * `beforeDriverPay` is kept for the Fleet vs Drivers split.
  */
 
 export type FinanceTotalsPlatform = {
@@ -45,6 +47,8 @@ export type FinanceTotalsBankWeek = {
 
 export type FinanceTotalsDrivers = {
   driverShare: number;
+  /** Tips the drivers kept (quota met). Missing from an older database read = 0. */
+  tipsPaidToDriver?: number;
   cashWrittenOff: number;
   cashStillHeld: number;
   driversHoldingCash: number;
@@ -78,8 +82,12 @@ export type BusinessFinanceSummary = {
     maintenance: number;
     fixed: number;
     other: number;
+    /** Drivers' fare share + tips passed on to them. */
+    driverPay: number;
+    /** Every cost, driver pay included. */
     total: number;
   };
+  /** fleetProfit = money in − money out (after driver pay); marginPercent is on fleetProfit. */
   profit: { beforeDriverPay: number; marginPercent: number | null; driverPay: number; fleetProfit: number };
   driverCash: { stillHeld: number; drivers: number };
   bankWeeks: Array<{ weekStartYmd: string; expected: number; platform: 'uber' | 'indrive' | 'roam' }>;
@@ -173,22 +181,24 @@ export function buildBusinessFinanceSummary(input: {
   const maintenance = round2(n(money.maintenance));
   const writtenOff = round2(n(totals.drivers?.cashWrittenOff));
   const other = round2(n(money.operating) + writtenOff);
-  const moneyOutTotal = round2(fuel + tollNet.net + maintenance + fixed + other);
+  const runningCosts = round2(fuel + tollNet.net + maintenance + fixed + other);
+  const driverPay = round2(Math.max(0, n(totals.drivers?.driverShare) + n(totals.drivers?.tipsPaidToDriver)));
+  const moneyOutTotal = round2(runningCosts + driverPay);
 
-  const beforeDriverPay = round2(moneyInTotal - moneyOutTotal);
-  const driverPay = round2(Math.max(0, n(totals.drivers?.driverShare)));
+  const beforeDriverPay = round2(moneyInTotal - runningCosts);
+  const fleetProfit = round2(moneyInTotal - moneyOutTotal);
 
   return {
     from: input.from,
     to: input.to,
     weekStatus: weekRead?.weekStatus ?? 'Open',
     moneyIn: { fares, tips, otherIncome, total: moneyInTotal },
-    moneyOut: { fuel, tolls: tollNet.net, maintenance, fixed, other, total: moneyOutTotal },
+    moneyOut: { fuel, tolls: tollNet.net, maintenance, fixed, other, driverPay, total: moneyOutTotal },
     profit: {
       beforeDriverPay,
-      marginPercent: moneyInTotal > 0.005 ? Math.round((beforeDriverPay / moneyInTotal) * 100) : null,
+      marginPercent: moneyInTotal > 0.005 ? Math.round((fleetProfit / moneyInTotal) * 100) : null,
       driverPay,
-      fleetProfit: round2(beforeDriverPay - driverPay),
+      fleetProfit,
     },
     driverCash: {
       stillHeld: round2(n(totals.drivers?.cashStillHeld)),

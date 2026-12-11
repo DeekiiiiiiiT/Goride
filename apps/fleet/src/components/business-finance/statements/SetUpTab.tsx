@@ -1,0 +1,328 @@
+/** Statements → Set up (Stitch Screens 11 and 12): four things only the owner knows. */
+import { useState } from 'react';
+import { Check, Landmark, Plus, Scale, Trash2 } from 'lucide-react';
+import { carName, dayLabel, type OwnerMoneyRow, type SetupAssetRow, type SetupLoanRow, type SetupVehicle } from '@roam/finance-core';
+import { usePermissions } from '../../../hooks/usePermissions';
+import { CardError, CardSkeleton, Chip, cx, jmd, r } from '../../reports/reportsUi';
+import { Dialog } from '../../reports/Overlay';
+import { useDeleteSetup, useSetup, type SetupData } from './statementsApi';
+import { CarPriceDialog, LoanDialog, OpeningBalancesDialog, OwnerMoneyDialog } from './SetupDialogs';
+
+type Open =
+  | { kind: 'books' }
+  | { kind: 'car'; vehicle: SetupVehicle | null; asset: SetupAssetRow | null }
+  | { kind: 'loan'; loan: SetupLoanRow | null }
+  | { kind: 'owner'; entry: OwnerMoneyRow | null; direction: 'in' | 'out' }
+  | { kind: 'remove'; what: 'car' | 'loan' | 'owner-money'; id: string; text: string };
+
+function day(ymd: string): string {
+  return `${dayLabel(ymd)} ${ymd.slice(0, 4)}`;
+}
+
+function CheckRow({ done, title, sub, children }: { done: boolean; title: string; sub: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center gap-3 py-4 border-t border-[#c7c4d8]/60 first:border-t-0 dark:border-[#2a2a35]">
+      <span
+        className={cx(
+          'w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0',
+          done ? r.tone.green : 'border-2 border-dashed border-[#c7c4d8] dark:border-[#2a2a35]',
+        )}
+      >
+        {done ? <Check className="w-4 h-4" /> : null}
+      </span>
+      <div className="flex-1 min-w-0">
+        <p className={r.label}>{title}</p>
+        <p className={cx(r.small, r.muted)}>{sub}</p>
+      </div>
+      <div className="flex gap-2">{children}</div>
+    </div>
+  );
+}
+
+function RemoveDialog({ what, id, text, onClose }: { what: 'car' | 'loan' | 'owner-money'; id: string; text: string; onClose: () => void }) {
+  const del = useDeleteSetup(what);
+  return (
+    <Dialog
+      title="Remove this?"
+      subtitle={text}
+      onClose={onClose}
+      width={460}
+      footer={
+        <>
+          <button type="button" className={r.btn} onClick={onClose}>Keep it</button>
+          <button type="button" className={r.btnDanger} disabled={del.isPending} onClick={() => del.mutate(id, { onSuccess: onClose })}>
+            {del.isPending ? 'Removing…' : 'Remove'}
+          </button>
+        </>
+      }
+    >
+      <p className={cx(r.body, r.muted)}>Your statements will be worked out again without it.</p>
+      {del.error ? <p className={cx(r.small, r.red, 'mt-2')}>{del.error instanceof Error ? del.error.message : 'Could not remove it.'}</p> : null}
+    </Dialog>
+  );
+}
+
+function Dialogs({ open, setup, close }: { open: Open | null; setup: SetupData; close: () => void }) {
+  if (!open) return null;
+  if (open.kind === 'books') return <OpeningBalancesDialog setup={setup} onClose={close} />;
+  if (open.kind === 'car') return <CarPriceDialog setup={setup} vehicle={open.vehicle} asset={open.asset} onClose={close} />;
+  if (open.kind === 'loan') return <LoanDialog setup={setup} loan={open.loan} onClose={close} />;
+  if (open.kind === 'owner') return <OwnerMoneyDialog setup={setup} entry={open.entry} direction={open.direction} onClose={close} />;
+  return <RemoveDialog what={open.what} id={open.id} text={open.text} onClose={close} />;
+}
+
+/** First visit (Screen 12): nothing entered yet. */
+function FirstVisit({ setOpen, canEdit, firstCar }: { setOpen: (o: Open) => void; canEdit: boolean; firstCar: SetupVehicle | null }) {
+  return (
+    <section className={cx(r.card, 'p-6 sm:p-10')} data-testid="fs-setup-first-visit">
+      <div className="flex flex-col items-center text-center max-w-xl mx-auto">
+        <span className={cx('w-14 h-14 rounded-2xl inline-flex items-center justify-center', r.tone.indigo)}>
+          <Scale className="w-7 h-7" />
+        </span>
+        <h2 className={cx(r.h2, 'mt-4')}>Add a few things to finish your statements</h2>
+        <p className={cx(r.body, r.muted, 'mt-1')}>Roam already has your fares, costs and bank statements. It needs four things only you know.</p>
+      </div>
+      <div className="max-w-2xl mx-auto mt-6">
+        <CheckRow done={false} title="Start date and opening balances" sub="Your bank balance on the day you start">
+          {canEdit ? <button type="button" className={r.btnPrimary} onClick={() => setOpen({ kind: 'books' })}>Add</button> : null}
+        </CheckRow>
+        <CheckRow done={false} title="Cars" sub="What you paid for each car and when">
+          {canEdit ? <button type="button" className={r.btn} onClick={() => setOpen({ kind: 'car', vehicle: firstCar, asset: null })}>Add</button> : null}
+        </CheckRow>
+        <CheckRow done={false} title="Loans" sub="Any car loan or hire purchase · skip if you have none">
+          {canEdit ? <button type="button" className={r.btn} onClick={() => setOpen({ kind: 'loan', loan: null })}>Add</button> : null}
+        </CheckRow>
+        <CheckRow done={false} title="Money between you and the business" sub="Money you put in or took out">
+          {canEdit ? <button type="button" className={r.btn} onClick={() => setOpen({ kind: 'owner', entry: null, direction: 'in' })}>Add</button> : null}
+        </CheckRow>
+      </div>
+      <p className={cx(r.small, r.muted, 'text-center mt-6')}>Profit &amp; Loss already works. Depreciation shows once your cars have a price.</p>
+    </section>
+  );
+}
+
+export function SetUpTab() {
+  const q = useSetup();
+  const { can } = usePermissions();
+  const canEdit = can('transactions.edit');
+  const [open, setOpen] = useState<Open | null>(null);
+
+  if (q.isLoading) {
+    return (
+      <section className={cx(r.card, 'p-6')}>
+        <CardSkeleton lines={6} />
+      </section>
+    );
+  }
+  if (q.isError || !q.data) {
+    return (
+      <section className={cx(r.card, 'p-6')}>
+        <CardError title="Set up" error={q.error} onRetry={() => void q.refetch()} />
+      </section>
+    );
+  }
+  const s = q.data;
+  const c = s.checklist;
+  const nothing = !c.books && !s.assets.length && !s.loans.length && !s.ownerMoney.length;
+  const assetByVehicle = new Map(s.assetRows.filter((a) => a.vehicleId).map((a) => [a.vehicleId as string, a]));
+  const carRows: Array<{ vehicle: SetupVehicle | null; asset: (typeof s.assetRows)[number] | null }> = [
+    ...s.vehicles
+      .filter((v) => String(v.status || '').toLowerCase() !== 'inactive' || assetByVehicle.has(v.id))
+      .map((v) => ({ vehicle: v, asset: assetByVehicle.get(v.id) ?? null })),
+    ...s.assetRows.filter((a) => !a.vehicleId || !s.vehicles.some((v) => v.id === a.vehicleId)).map((a) => ({ vehicle: null, asset: a })),
+  ];
+
+  return (
+    <section className="space-y-5" data-testid="statements-setup">
+      <div>
+        <h2 className={r.h2}>Set up your books</h2>
+        <p className={cx(r.body, r.muted)}>Four things only you know. Roam works out everything else.</p>
+      </div>
+
+      {!canEdit ? <p className={cx(r.small, r.muted)}>Only people who can edit money records can change these.</p> : null}
+
+      {nothing ? (
+        <FirstVisit setOpen={setOpen} canEdit={canEdit} firstCar={s.vehicles.find((v) => String(v.status || '').toLowerCase() !== 'inactive') ?? s.vehicles[0] ?? null} />
+      ) : (
+        <>
+          <section className={cx(r.card, 'px-5 sm:px-6 py-2')} data-testid="fs-setup-checklist">
+            <CheckRow
+              done={c.books}
+              title="Start date and opening balances"
+              sub={c.books && s.books ? `From ${day(s.books.booksStart)} · bank ${jmd(s.books.cashAtBank)}` : 'Your bank balance on the day you start'}
+            >
+              {canEdit ? <button type="button" className={c.books ? r.btn : r.btnPrimary} onClick={() => setOpen({ kind: 'books' })}>{c.books ? 'Edit' : 'Add'}</button> : null}
+            </CheckRow>
+            <CheckRow done={c.carsTotal > 0 && c.carsPriced >= c.carsTotal} title="Cars" sub={`${c.carsPriced} of ${c.carsTotal} cars have a price`}>
+              {null}
+            </CheckRow>
+            <CheckRow done title="Loans" sub={c.loans ? `${c.loans === 1 ? '1 loan' : `${c.loans} loans`} · ${jmd(c.loansOwed)} owed` : 'No loans entered · add one if you have one'}>
+              {canEdit ? <button type="button" className={r.btn} onClick={() => setOpen({ kind: 'loan', loan: null })}>Add a loan</button> : null}
+            </CheckRow>
+            <CheckRow
+              done={c.ownerEntries > 0}
+              title="Money between you and the business"
+              sub={c.ownerEntries ? `${c.ownerEntries === 1 ? '1 entry' : `${c.ownerEntries} entries`} · put in ${jmd(s.ownerTotals.putIn)}, took out ${jmd(s.ownerTotals.tookOut)}` : 'Money you put in or took out'}
+            >
+              {null}
+            </CheckRow>
+          </section>
+
+          <section className={cx(r.card, 'overflow-hidden')} data-testid="fs-setup-cars">
+            <div className="flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-3">
+              <h3 className={r.h3}>Cars</h3>
+              {canEdit ? (
+                <button type="button" className={r.btn} onClick={() => setOpen({ kind: 'car', vehicle: null, asset: null })}>
+                  <Plus className="w-4 h-4" /> Other asset
+                </button>
+              ) : null}
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px]">
+                <thead>
+                  <tr className="border-y border-[#c7c4d8] dark:border-[#2a2a35]">
+                    {['Plate', 'Car', 'Price paid', 'Bought', 'Keep for', 'Sale value', 'Worth today', 'A month', ''].map((h, i) => (
+                      <th key={h || i} className={cx(r.th, i === 0 && 'first:pl-5 sm:first:pl-6', i >= 2 && i !== 3 && i !== 4 && 'text-right', i === 8 && 'last:pr-5')}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {carRows.map(({ vehicle, asset }) => (
+                    <tr key={asset?.id || vehicle?.id} className={r.row}>
+                      <td className={cx(r.td, 'first:pl-5 sm:first:pl-6 font-medium')}>{vehicle?.plate || asset?.label}</td>
+                      <td className={r.td}>{vehicle ? carName(vehicle) : 'Other asset'}</td>
+                      {asset ? (
+                        <>
+                          <td className={cx(r.td, 'text-right')}>{jmd(asset.price)}</td>
+                          <td className={r.td}>{day(asset.boughtOn)}</td>
+                          <td className={r.td}>{asset.lifeYears} years</td>
+                          <td className={cx(r.td, 'text-right')}>{asset.salvagePercent}%</td>
+                          <td className={cx(r.td, 'text-right')}>
+                            {asset.disposedOn ? <Chip tone="grey">Sold {day(asset.disposedOn)}</Chip> : jmd(asset.worthToday)}
+                          </td>
+                          <td className={cx(r.td, 'text-right')}>{jmd(asset.monthly)}</td>
+                        </>
+                      ) : (
+                        <td colSpan={6} className={cx(r.td, r.amber)}>No price yet, so it is not counted as something you own.</td>
+                      )}
+                      <td className={cx(r.td, 'last:pr-5 text-right whitespace-nowrap')}>
+                        {canEdit ? (
+                          <span className="inline-flex gap-2">
+                            <button type="button" className={asset ? r.btn : r.btnPrimary} onClick={() => setOpen({ kind: 'car', vehicle, asset })}>
+                              {asset ? 'Edit' : 'Add price'}
+                            </button>
+                            {asset ? (
+                              <button
+                                type="button"
+                                className={r.btn}
+                                aria-label={`Remove the price for ${asset.label}`}
+                                onClick={() => setOpen({ kind: 'remove', what: 'car', id: asset.id, text: `The price for ${asset.label}` })}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            ) : null}
+                          </span>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ))}
+                  {!carRows.length ? (
+                    <tr className={r.row}><td colSpan={9} className={cx(r.td, r.muted, 'first:pl-5')}>No cars in your fleet yet.</td></tr>
+                  ) : null}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className={cx(r.card, 'p-5 sm:p-6')} data-testid="fs-setup-loans">
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <h3 className={r.h3}>Loans</h3>
+              {canEdit ? (
+                <button type="button" className={r.btn} onClick={() => setOpen({ kind: 'loan', loan: null })}>
+                  <Plus className="w-4 h-4" /> Add a loan
+                </button>
+              ) : null}
+            </div>
+            {s.loanRows.length ? (
+              <ul className="space-y-3">
+                {s.loanRows.map((l) => (
+                  <li key={l.id} className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-[#c7c4d8]/70 p-4 dark:border-[#2a2a35]">
+                    <span className={cx('w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0', r.tone.indigo)}>
+                      <Landmark className="w-5 h-5" />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className={r.label}>{l.lender}{l.car ? ` · ${l.car}` : ''}</p>
+                      <p className={cx(r.small, r.muted)}>
+                        Borrowed {jmd(l.amount)} on {day(l.startOn)} · {l.annualRate}% · {jmd(l.monthlyPayment)} a month
+                      </p>
+                    </div>
+                    <p className={cx(r.label, 'tabular-nums')}>{jmd(l.owedToday)} owed</p>
+                    {canEdit ? (
+                      <span className="inline-flex gap-2">
+                        <button type="button" className={r.btn} onClick={() => setOpen({ kind: 'loan', loan: l })}>Edit</button>
+                        <button
+                          type="button"
+                          className={r.btn}
+                          aria-label={`Remove the loan from ${l.lender}`}
+                          onClick={() => setOpen({ kind: 'remove', what: 'loan', id: l.id, text: `The loan from ${l.lender}` })}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={cx(r.body, r.muted)}>No loans entered. If a car is on a loan or hire purchase, add it so interest shows on the Profit &amp; Loss.</p>
+            )}
+          </section>
+
+          <section className={cx(r.card, 'p-5 sm:p-6')} data-testid="fs-setup-owner">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+              <h3 className={r.h3}>Money between you and the business</h3>
+              {canEdit ? (
+                <span className="flex gap-2">
+                  <button type="button" className={r.btn} onClick={() => setOpen({ kind: 'owner', entry: null, direction: 'in' })}>I put money in</button>
+                  <button type="button" className={r.btn} onClick={() => setOpen({ kind: 'owner', entry: null, direction: 'out' })}>I took money out</button>
+                </span>
+              ) : null}
+            </div>
+            {s.ownerMoney.length ? (
+              <ul className="divide-y divide-[#c7c4d8]/60 dark:divide-[#2a2a35]">
+                {s.ownerMoney.map((o) => (
+                  <li key={o.id} className="flex flex-col sm:flex-row sm:items-center gap-2 py-3">
+                    <div className="flex-1 min-w-0">
+                      <p className={r.label}>{day(o.onDate)} · {o.direction === 'in' ? 'You put in' : 'You took out'}</p>
+                      {o.note ? <p className={cx(r.small, r.muted)}>{o.note}</p> : null}
+                    </div>
+                    <p className={cx(r.label, 'tabular-nums', o.direction === 'out' && r.red)}>
+                      {o.direction === 'out' ? `−${jmd(o.amount)}` : jmd(o.amount)}
+                    </p>
+                    {canEdit ? (
+                      <span className="inline-flex gap-2">
+                        <button type="button" className={r.btn} onClick={() => setOpen({ kind: 'owner', entry: o, direction: o.direction })}>Edit</button>
+                        <button
+                          type="button"
+                          className={r.btn}
+                          aria-label="Remove this entry"
+                          onClick={() => setOpen({ kind: 'remove', what: 'owner-money', id: o.id, text: `${o.direction === 'in' ? 'Money in' : 'Money out'} of ${jmd(o.amount)} on ${day(o.onDate)}` })}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={cx(r.body, r.muted)}>Nothing entered. Add the money you used to start the business, and anything you took out for yourself.</p>
+            )}
+          </section>
+        </>
+      )}
+
+      <Dialogs open={open} setup={s} close={() => setOpen(null)} />
+    </section>
+  );
+}

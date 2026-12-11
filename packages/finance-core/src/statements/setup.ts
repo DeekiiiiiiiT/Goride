@@ -1,0 +1,283 @@
+/**
+ * Financial statements — Set up (docs/financial-statements-plan.md FS-01..FS-04, Stitch Screens 11–16).
+ * Raw rows from svc_fs_setup_get → what the Set up tab shows, and the checks every save goes through.
+ */
+import {
+  bookValue,
+  depreciationBetween,
+  loanBalance,
+  loanInterestBetween,
+  loanPaymentIn,
+  monthlyDepreciation,
+  type FixedAsset,
+  type Loan,
+} from './assets.ts';
+
+export type SetupBooks = {
+  booksStart: string;
+  cashAtBank: number;
+  cashWithDrivers: number;
+  gasCard: number;
+  tollTags: number;
+  billsOwed: number;
+  updatedAt?: string | null;
+};
+
+export type SetupAssetRow = FixedAsset & { vehicleId: string | null; paidWith: 'cash' | 'loan' };
+export type SetupLoanRow = Loan & { vehicleId: string | null; paidFromAccountId: string | null };
+export type OwnerMoneyRow = {
+  id: string;
+  direction: 'in' | 'out';
+  amount: number;
+  onDate: string;
+  how: 'bank' | 'cash';
+  accountId: string | null;
+  note: string | null;
+};
+export type SetupVehicle = { id: string; plate: string; make: string | null; model: string | null; year: number | null; status: string | null };
+export type SetupAccount = { id: string; bankName: string | null; nickname: string | null; last4: string | null };
+
+export type SetupRaw = {
+  books: SetupBooks | null;
+  assets: SetupAssetRow[];
+  loans: SetupLoanRow[];
+  ownerMoney: OwnerMoneyRow[];
+  vehicles: SetupVehicle[];
+  accounts: SetupAccount[];
+};
+
+export const DEFAULT_BOOKS_START = '2026-01-01';
+
+function n(v: unknown): number {
+  const x = Number(v);
+  return Number.isFinite(x) ? x : 0;
+}
+
+function r2(v: number): number {
+  return Math.round((v + Number.EPSILON) * 100) / 100;
+}
+
+const YMD = /^\d{4}-\d{2}-\d{2}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Tidy the database answer (numbers come back as strings from numeric columns). */
+export function normaliseSetup(raw: unknown): SetupRaw {
+  const r = (raw || {}) as Record<string, unknown>;
+  const arr = (k: string) => (Array.isArray(r[k]) ? (r[k] as Array<Record<string, unknown>>) : []);
+  const s = (v: unknown) => (v == null ? null : String(v));
+  const d = (v: unknown) => String(v || '').slice(0, 10);
+  const b = r.books as Record<string, unknown> | null | undefined;
+  return {
+    books: b
+      ? {
+        booksStart: d(b.booksStart) || DEFAULT_BOOKS_START,
+        cashAtBank: n(b.cashAtBank),
+        cashWithDrivers: n(b.cashWithDrivers),
+        gasCard: n(b.gasCard),
+        tollTags: n(b.tollTags),
+        billsOwed: n(b.billsOwed),
+        updatedAt: s(b.updatedAt),
+      }
+      : null,
+    assets: arr('assets').map((a) => ({
+      id: String(a.id),
+      vehicleId: s(a.vehicleId),
+      label: String(a.label || ''),
+      price: n(a.price),
+      boughtOn: d(a.boughtOn),
+      lifeYears: n(a.lifeYears) || 5,
+      salvagePercent: n(a.salvagePercent),
+      paidWith: a.paidWith === 'loan' ? 'loan' : 'cash',
+      disposedOn: a.disposedOn ? d(a.disposedOn) : null,
+    })),
+    loans: arr('loans').map((l) => ({
+      id: String(l.id),
+      lender: String(l.lender || ''),
+      vehicleId: s(l.vehicleId),
+      amount: n(l.amount),
+      startOn: d(l.startOn),
+      annualRate: n(l.annualRate),
+      monthlyPayment: n(l.monthlyPayment),
+      paidFromAccountId: s(l.paidFromAccountId),
+    })),
+    ownerMoney: arr('ownerMoney').map((o) => ({
+      id: String(o.id),
+      direction: o.direction === 'out' ? 'out' : 'in',
+      amount: n(o.amount),
+      onDate: d(o.onDate),
+      how: o.how === 'cash' ? 'cash' : 'bank',
+      accountId: s(o.accountId),
+      note: s(o.note),
+    })),
+    vehicles: arr('vehicles').map((v) => ({
+      id: String(v.id),
+      plate: String(v.plate || ''),
+      make: s(v.make),
+      model: s(v.model),
+      year: v.year == null ? null : n(v.year),
+      status: s(v.status),
+    })),
+    accounts: arr('accounts').map((a) => ({
+      id: String(a.id),
+      bankName: s(a.bankName),
+      nickname: s(a.nickname),
+      last4: s(a.last4),
+    })),
+  };
+}
+
+export type SetupView = SetupRaw & {
+  booksStart: string;
+  checklist: {
+    books: boolean;
+    carsPriced: number;
+    carsTotal: number;
+    loans: number;
+    loansOwed: number;
+    ownerEntries: number;
+    noLoans: boolean;
+  };
+  assetRows: Array<SetupAssetRow & { worthToday: number; monthly: number; car: string }>;
+  loanRows: Array<SetupLoanRow & { owedToday: number; car: string | null; thisMonth: { interest: number; principal: number } }>;
+  ownerTotals: { putIn: number; tookOut: number };
+};
+
+export function carName(v: SetupVehicle | undefined): string {
+  if (!v) return '';
+  return [v.make, v.model, v.year].filter((x) => x != null && String(x).trim() !== '').join(' ');
+}
+
+export function buildSetupView(raw: SetupRaw, today: string): SetupView {
+  const byId = new Map(raw.vehicles.map((v) => [v.id, v]));
+  const monthStart = `${today.slice(0, 8)}01`;
+  const activeVehicles = raw.vehicles.filter((v) => String(v.status || '').toLowerCase() !== 'inactive');
+  const pricedVehicleIds = new Set(raw.assets.filter((a) => a.vehicleId && !a.disposedOn).map((a) => a.vehicleId as string));
+  const assetRows = raw.assets.map((a) => ({
+    ...a,
+    worthToday: bookValue(a, today),
+    monthly: monthlyDepreciation(a),
+    car: carName(a.vehicleId ? byId.get(a.vehicleId) : undefined),
+  }));
+  const loanRows = raw.loans.map((l) => ({
+    ...l,
+    owedToday: loanBalance(l, today),
+    car: l.vehicleId ? byId.get(l.vehicleId)?.plate ?? null : null,
+    thisMonth: loanPaymentIn(l, monthStart, today.slice(0, 8) + '31'),
+  }));
+  return {
+    ...raw,
+    booksStart: raw.books?.booksStart || DEFAULT_BOOKS_START,
+    checklist: {
+      books: Boolean(raw.books),
+      carsPriced: activeVehicles.filter((v) => pricedVehicleIds.has(v.id)).length,
+      carsTotal: activeVehicles.length,
+      loans: raw.loans.length,
+      loansOwed: r2(loanRows.reduce((s, l) => s + l.owedToday, 0)),
+      ownerEntries: raw.ownerMoney.length,
+      noLoans: raw.loans.length === 0,
+    },
+    assetRows,
+    loanRows,
+    ownerTotals: {
+      putIn: r2(raw.ownerMoney.filter((o) => o.direction === 'in').reduce((s, o) => s + o.amount, 0)),
+      tookOut: r2(raw.ownerMoney.filter((o) => o.direction === 'out').reduce((s, o) => s + o.amount, 0)),
+    },
+  };
+}
+
+/** Depreciation and loan interest for the P&L; null when nothing is set up (shows "Add in Set up"). */
+export function setupCostsBetween(raw: SetupRaw, from: string, to: string): { depreciation: number | null; loanInterest: number | null } {
+  return {
+    depreciation: raw.assets.length ? r2(raw.assets.reduce((s, a) => s + depreciationBetween(a, from, to), 0)) : null,
+    loanInterest: raw.loans.length ? r2(raw.loans.reduce((s, l) => s + loanInterestBetween(l, from, to), 0)) : null,
+  };
+}
+
+// ── Checks every save goes through ─────────────────────────────────────
+
+type Clean<T> = { ok: true; data: T } | { ok: false; error: string };
+
+function money(v: unknown): number | null {
+  const x = Number(String(v ?? '').replace(/[J$,\s]/g, ''));
+  return Number.isFinite(x) ? r2(x) : null;
+}
+
+export function cleanBooks(body: Record<string, unknown>, today: string): Clean<Omit<SetupBooks, 'updatedAt'>> {
+  const booksStart = String(body.booksStart || '').slice(0, 10);
+  if (!YMD.test(booksStart) || booksStart > today) return { ok: false, error: 'Pick the day your books start (not in the future).' };
+  const out: Omit<SetupBooks, 'updatedAt'> = { booksStart, cashAtBank: 0, cashWithDrivers: 0, gasCard: 0, tollTags: 0, billsOwed: 0 };
+  for (const k of ['cashAtBank', 'cashWithDrivers', 'gasCard', 'tollTags', 'billsOwed'] as const) {
+    const v = money(body[k] ?? 0);
+    if (v == null || Math.abs(v) > 1e11) return { ok: false, error: 'Amounts must be numbers.' };
+    if (k !== 'cashAtBank' && v < 0) return { ok: false, error: 'Only the bank balance can be below zero.' };
+    out[k] = v;
+  }
+  return { ok: true, data: out };
+}
+
+export function cleanAsset(
+  body: Record<string, unknown>,
+  today: string,
+): Clean<Omit<SetupAssetRow, 'id'>> {
+  const price = money(body.price);
+  const boughtOn = String(body.boughtOn || '').slice(0, 10);
+  const lifeYears = Math.round(Number(body.lifeYears ?? 5));
+  const salvagePercent = Number(body.salvagePercent ?? 20);
+  const vehicleId = body.vehicleId ? String(body.vehicleId) : null;
+  const label = String(body.label || '').trim().slice(0, 80);
+  const disposedOn = body.disposedOn ? String(body.disposedOn).slice(0, 10) : null;
+  if (!label) return { ok: false, error: 'Say which car this is.' };
+  if (price == null || price <= 0) return { ok: false, error: 'Enter the price you paid.' };
+  if (!YMD.test(boughtOn) || boughtOn > today) return { ok: false, error: 'Pick the day you bought it (not in the future).' };
+  if (!(lifeYears >= 1 && lifeYears <= 20)) return { ok: false, error: 'Keep it between 1 and 20 years.' };
+  if (!(salvagePercent >= 0 && salvagePercent <= 90)) return { ok: false, error: 'Sale value must be between 0% and 90%.' };
+  if (disposedOn && (!YMD.test(disposedOn) || disposedOn < boughtOn || disposedOn > today)) {
+    return { ok: false, error: 'The day it was sold must be after the day you bought it, and not in the future.' };
+  }
+  return {
+    ok: true,
+    data: {
+      vehicleId,
+      label,
+      price,
+      boughtOn,
+      lifeYears,
+      salvagePercent,
+      paidWith: body.paidWith === 'loan' ? 'loan' : 'cash',
+      disposedOn,
+    },
+  };
+}
+
+export function cleanLoan(body: Record<string, unknown>, today: string): Clean<Omit<SetupLoanRow, 'id'>> {
+  const lender = String(body.lender || '').trim().slice(0, 80);
+  const amount = money(body.amount);
+  const startOn = String(body.startOn || '').slice(0, 10);
+  const annualRate = Number(String(body.annualRate ?? '').replace('%', ''));
+  const monthlyPayment = money(body.monthlyPayment);
+  const paidFromAccountId = body.paidFromAccountId && UUID.test(String(body.paidFromAccountId)) ? String(body.paidFromAccountId) : null;
+  if (!lender) return { ok: false, error: 'Enter who lent you the money.' };
+  if (amount == null || amount <= 0) return { ok: false, error: 'Enter the amount borrowed.' };
+  if (!YMD.test(startOn) || startOn > today) return { ok: false, error: 'Pick the day you got the loan (not in the future).' };
+  if (!(annualRate >= 0 && annualRate <= 100)) return { ok: false, error: 'Enter the interest rate a year, like 6.75.' };
+  if (monthlyPayment == null || monthlyPayment <= 0) return { ok: false, error: 'Enter the payment a month.' };
+  if (r2((amount * annualRate) / 1200) >= monthlyPayment) {
+    return { ok: false, error: 'That payment is not more than the interest, so the loan would never be paid off. Check the numbers.' };
+  }
+  return {
+    ok: true,
+    data: { lender, vehicleId: body.vehicleId ? String(body.vehicleId) : null, amount, startOn, annualRate, monthlyPayment, paidFromAccountId },
+  };
+}
+
+export function cleanOwnerMoney(body: Record<string, unknown>, today: string): Clean<Omit<OwnerMoneyRow, 'id'>> {
+  const amount = money(body.amount);
+  const onDate = String(body.onDate || '').slice(0, 10);
+  if (body.direction !== 'in' && body.direction !== 'out') return { ok: false, error: 'Pick "I put money in" or "I took money out".' };
+  if (amount == null || amount <= 0) return { ok: false, error: 'Enter the amount.' };
+  if (!YMD.test(onDate) || onDate > today) return { ok: false, error: 'Pick the day (not in the future).' };
+  const note = String(body.note || '').trim().slice(0, 500) || null;
+  const how = body.how === 'cash' ? 'cash' : 'bank';
+  const accountId = how === 'bank' && body.accountId && UUID.test(String(body.accountId)) ? String(body.accountId) : null;
+  return { ok: true, data: { direction: body.direction, amount, onDate, how, accountId, note } };
+}

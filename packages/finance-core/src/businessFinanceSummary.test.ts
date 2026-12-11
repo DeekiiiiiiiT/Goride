@@ -80,7 +80,24 @@ describe('netting on totals', () => {
 });
 
 describe('buildBusinessFinanceSummary', () => {
-  it('adds up the screen numbers and keeps profit before driver pay', () => {
+  it('counts tips passed on to drivers as driver pay', () => {
+    const s = buildBusinessFinanceSummary({
+      from: '2026-11-30',
+      to: '2026-12-06',
+      totals: totals({
+        platforms: [{ platform: 'Uber', explicitFees: 0, impliedFees: 0, fareGross: 10000, tips: 400 }],
+        money: { fuelGross: 1000 },
+        drivers: { driverShare: 3000, tipsPaidToDriver: 400, cashWrittenOff: 0, cashStillHeld: 0, driversHoldingCash: 0, weekCount: 1 },
+      }),
+      weekRead: null,
+    });
+    expect(s.moneyIn.total).toBe(10400);
+    expect(s.moneyOut.driverPay).toBe(3400);
+    expect(s.moneyOut.total).toBe(4400);
+    expect(s.profit).toEqual({ beforeDriverPay: 9400, marginPercent: 58, driverPay: 3400, fleetProfit: 6000 });
+  });
+
+  it('puts driver pay in money out and profit after it', () => {
     const s = buildBusinessFinanceSummary({
       from: '2026-11-30',
       to: '2026-12-06',
@@ -93,8 +110,9 @@ describe('buildBusinessFinanceSummary', () => {
       weekRead: null,
     });
     expect(s.moneyIn).toEqual({ fares: 95900, tips: 500, otherIncome: 0, total: 96400 });
-    expect(s.moneyOut).toEqual({ fuel: 26800, tolls: 2150, maintenance: 8500, fixed: 3000, other: 800, total: 41250 });
-    expect(s.profit).toEqual({ beforeDriverPay: 55150, marginPercent: 57, driverPay: 25050, fleetProfit: 30100 });
+    expect(s.moneyOut).toEqual({ fuel: 26800, tolls: 2150, maintenance: 8500, fixed: 3000, other: 800, driverPay: 25050, total: 66300 });
+    expect(s.profit).toEqual({ beforeDriverPay: 55150, marginPercent: 31, driverPay: 25050, fleetProfit: 30100 });
+    expect(s.moneyIn.total - s.moneyOut.total).toBe(s.profit.fleetProfit);
     expect(s.driverCash).toEqual({ stillHeld: 12300, drivers: 2 });
     expect(s.bankWeeks).toEqual([{ weekStartYmd: '2026-11-23', expected: 900, platform: 'uber' }]);
   });

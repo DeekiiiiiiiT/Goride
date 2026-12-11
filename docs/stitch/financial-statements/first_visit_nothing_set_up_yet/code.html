@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Financial Statements</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error-container": "#93000a",
+            "secondary-fixed": "#85f8c4",
+            "primary-fixed": "#e2dfff",
+            "on-secondary-container": "#00714e",
+            "on-tertiary": "#ffffff",
+            "secondary-container": "#82f5c1",
+            "error-container": "#ffdad6",
+            "outline": "#777587",
+            "outline-variant": "#c7c4d8",
+            "on-tertiary-fixed": "#2f1500",
+            "secondary-fixed-dim": "#68dba9",
+            "inverse-primary": "#c3c0ff",
+            "on-background": "#131b2e",
+            "on-tertiary-fixed-variant": "#6e3900",
+            "secondary": "#006c4a",
+            "surface-dim": "#d2d9f4",
+            "primary": "#3525cd",
+            "primary-container": "#4f46e5",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-secondary": "#ffffff",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-bright": "#faf8ff",
+            "surface-variant": "#dae2fd",
+            "on-primary-container": "#dad7ff",
+            "tertiary-container": "#934e00",
+            "tertiary": "#703a00",
+            "on-surface-variant": "#464555",
+            "tertiary-fixed": "#ffdcc3",
+            "surface": "#faf8ff",
+            "background": "#faf8ff",
+            "inverse-surface": "#283044",
+            "surface-container-high": "#e2e7ff",
+            "on-secondary-fixed": "#002114",
+            "surface-container-highest": "#dae2fd",
+            "surface-container-low": "#f2f3ff",
+            "tertiary-fixed-dim": "#ffb77d",
+            "error": "#ba1a1a",
+            "surface-container": "#eaedff",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed-variant": "#005137",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-container": "#ffd2b1",
+            "inverse-on-surface": "#eef0ff",
+            "on-surface": "#131b2e",
+            "surface-tint": "#4d44e3"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "big-number-mobile": ["Inter"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "big-number": ["Inter"]
+          },
+          "fontSize": {
+            "label-lg": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "big-number-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "big-number": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .ambient-card {
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface min-h-screen antialiased">
+<!-- Top Navigation Bar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface docked full-width top-0 shadow-sm dark:shadow-none sticky z-30">
+<div class="flex justify-between items-center w-full px-8 max-w-7xl mx-auto h-16">
+<div class="flex items-center gap-8">
+<a class="text-title-md font-title-md font-bold text-on-surface dark:text-inverse-on-surface tracking-tight flex items-center gap-2" href="#">
+<span class="w-7 h-7 rounded-lg bg-primary-container text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-body-md" data-icon="directions_car">directions_car</span>
+</span>
+          Roam Fleet
+        </a>
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-colors duration-150" href="#">Dashboard</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-colors duration-150" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-colors duration-150" href="#">Driver Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-colors duration-150" href="#">Money</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-colors duration-150" href="#">Analytics</a>
+<a class="text-primary dark:text-inverse-primary border-b-2 border-primary dark:border-inverse-primary pb-1 font-label-lg text-label-lg transition-colors duration-150" href="#">Business Finance</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<button aria-label="Tasks" class="p-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="assignment">assignment</span>
+</button>
+<button aria-label="Notifications" class="p-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-outline-variant ml-1">
+<img alt="Fleet owner profile avatar" class="w-full h-full object-cover" data-alt="Professional portrait of a fleet operations manager in a bright modern office, wearing smart casual business attire, soft natural lighting, clean minimal corporate aesthetic with subtle indigo and slate tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCUqYlPj71cIK--2IRyTZroY8RSq3WNV96Q6u5xoQxpJ5ONUDnBxCtLCMFYEPHO1fWsWVGrR-ufZFjnaQU6yAJApbDthrOl8sLPLWV0_4GsUtIZHgjPBncCMzkeLmof9Fycw5Axmq2O0YK2cdTaOtF8Ki3nro856WVOWvHPP1fNCVL9swgDXocJBsARCgQyMKZxEum0nnkLVvm8ighp5guRemGYbIugWo_FEWnqW-50"/>
+</div>
+</div>
+</div>
+</header>
+<!-- Dark Navy Context Strip -->
+<div class="bg-inverse-surface text-inverse-on-surface">
+<div class="max-w-7xl mx-auto px-8 py-2.5 flex flex-wrap items-center justify-between gap-4">
+<div class="flex items-center gap-2.5 bg-on-background/40 border border-outline/40 rounded-lg px-3 py-1.5 w-full sm:w-80">
+<span class="material-symbols-outlined text-inverse-primary text-body-md" data-icon="search">search</span>
+<input class="bg-transparent border-0 p-0 text-body-sm font-body-sm text-inverse-on-surface placeholder-outline-variant focus:ring-0 w-full" placeholder="Switch vehicle or search hub..." type="text"/>
+</div>
+<div class="flex items-center gap-2 text-label-sm font-label-sm text-inverse-on-surface/90">
+<span>09:50:03 PM EST</span>
+<span class="text-outline-variant">·</span>
+<span>America/Jamaica</span>
+<span class="text-outline-variant">·</span>
+<span>JM (JMD)</span>
+<span class="text-outline-variant">·</span>
+<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary-container text-on-primary text-label-sm font-label-sm">DE</span>
+<span>Deeki T</span>
+</div>
+</div>
+</div>
+<!-- Main Content Container -->
+<main class="max-w-7xl mx-auto px-8 py-8">
+<!-- Breadcrumb -->
+<nav aria-label="Breadcrumb" class="flex items-center gap-2 text-body-sm font-body-sm text-on-surface-variant mb-4">
+<a class="hover:text-on-surface transition-colors duration-150" href="#">Business Finance</a>
+<span class="material-symbols-outlined text-body-sm text-outline" data-icon="chevron_right">chevron_right</span>
+<span class="text-on-surface font-medium">Statements</span>
+</nav>
+<!-- Statements Header -->
+<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
+<h1 class="text-headline-lg font-headline-lg text-on-surface">Statements</h1>
+<div class="flex flex-wrap items-center gap-3">
+<!-- Period Granularity Segmented Control -->
+<div aria-label="Period granularity" class="inline-flex items-center bg-surface-container-lowest border border-outline-variant rounded-xl p-1" role="group">
+<button class="px-3.5 py-1.5 rounded-lg text-label-lg font-label-lg bg-surface-container-low text-primary transition-colors duration-150" data-period-btn="" type="button">Month</button>
+<button class="px-3.5 py-1.5 rounded-lg text-label-lg font-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150" data-period-btn="" type="button">Quarter</button>
+<button class="px-3.5 py-1.5 rounded-lg text-label-lg font-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150" data-period-btn="" type="button">Year</button>
+<button class="px-3.5 py-1.5 rounded-lg text-label-lg font-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150" data-period-btn="" type="button">Custom</button>
+</div>
+<!-- Period Picker -->
+<button class="inline-flex items-center gap-2 h-11 px-4 bg-surface-container-lowest border border-outline-variant rounded-xl text-label-lg font-label-lg text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-on-surface-variant text-headline-md" data-icon="calendar_today">calendar_today</span>
+<span>October 2026</span>
+<span class="material-symbols-outlined text-on-surface-variant text-headline-md" data-icon="expand_more">expand_more</span>
+</button>
+<!-- Refresh Button -->
+<button class="inline-flex items-center gap-2 h-11 px-4 bg-surface-container-lowest border border-outline-variant rounded-xl text-label-lg font-label-lg text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-on-surface-variant text-headline-md" data-icon="refresh">refresh</span>
+<span>Refresh</span>
+</button>
+<!-- Export Button -->
+<button class="inline-flex items-center gap-2 h-11 px-4 bg-surface-container-lowest border border-outline-variant rounded-xl text-label-lg font-label-lg text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-on-surface-variant text-headline-md" data-icon="download">download</span>
+<span>Export</span>
+</button>
+</div>
+</div>
+<!-- Statement Tabs -->
+<div class="border-b border-outline-variant mb-10">
+<nav aria-label="Statement sections" class="flex items-center gap-8 overflow-x-auto">
+<a class="pb-3 text-label-lg font-label-lg text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors duration-150" href="#">Profit &amp; Loss</a>
+<a aria-current="page" class="pb-3 text-label-lg font-label-lg text-primary border-b-2 border-primary whitespace-nowrap transition-colors duration-150" href="#">Balance Sheet</a>
+<a class="pb-3 text-label-lg font-label-lg text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors duration-150" href="#">Cash Flow</a>
+<a class="pb-3 text-label-lg font-label-lg text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors duration-150" href="#">Projections</a>
+<a class="pb-3 text-label-lg font-label-lg text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors duration-150" href="#">Notes</a>
+<a class="pb-3 text-label-lg font-label-lg text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors duration-150" href="#">Set up</a>
+</nav>
+</div>
+<!-- Centered Empty-State & Checklist Area -->
+<section class="max-w-3xl mx-auto pb-12">
+<!-- Empty-State Header -->
+<div class="text-center mb-8">
+<div class="w-16 h-16 rounded-full bg-surface-container-low text-primary flex items-center justify-center mx-auto mb-5">
+<span class="material-symbols-outlined text-headline-lg" data-icon="balance">balance</span>
+</div>
+<h2 class="text-headline-md font-headline-md text-on-surface mb-2">Add a few things to see your Balance Sheet</h2>
+<p class="text-body-md font-body-md text-on-surface-variant max-w-xl mx-auto">
+          Roam already has your fares, costs and bank statements. It needs four things only you know.
+        </p>
+</div>
+<!-- Four-Row Checklist Card -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl ambient-card divide-y divide-outline-variant/60">
+<!-- Row 1 -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6">
+<div class="flex items-start sm:items-center gap-4">
+<span aria-hidden="true" class="w-6 h-6 rounded-full border-2 border-outline-variant flex-shrink-0 mt-0.5 sm:mt-0"></span>
+<div>
+<h3 class="text-title-md font-title-md text-on-surface">Start date and opening balances</h3>
+<p class="text-body-md font-body-md text-on-surface-variant">Your bank balance on the day you start</p>
+</div>
+</div>
+<button class="h-12 px-6 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-label-lg font-label-lg transition-colors duration-150 flex-shrink-0 self-start sm:self-center" type="button">
+            Add
+          </button>
+</div>
+<!-- Row 2 -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6">
+<div class="flex items-start sm:items-center gap-4">
+<span aria-hidden="true" class="w-6 h-6 rounded-full border-2 border-outline-variant flex-shrink-0 mt-0.5 sm:mt-0"></span>
+<div>
+<h3 class="text-title-md font-title-md text-on-surface">Cars</h3>
+<p class="text-body-md font-body-md text-on-surface-variant">What you paid for each car and when</p>
+</div>
+</div>
+<button class="h-12 px-6 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-label-lg font-label-lg transition-colors duration-150 flex-shrink-0 self-start sm:self-center" type="button">
+            Add
+          </button>
+</div>
+<!-- Row 3 -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6">
+<div class="flex items-start sm:items-center gap-4">
+<span aria-hidden="true" class="w-6 h-6 rounded-full border-2 border-outline-variant flex-shrink-0 mt-0.5 sm:mt-0"></span>
+<div>
+<h3 class="text-title-md font-title-md text-on-surface">Loans</h3>
+<p class="text-body-md font-body-md text-on-surface-variant">Any car loan or hire purchase</p>
+</div>
+</div>
+<button class="h-12 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant hover:bg-surface-container-low text-on-surface text-label-lg font-label-lg transition-colors duration-150 flex-shrink-0 self-start sm:self-center" type="button">
+            I have no loans
+          </button>
+</div>
+<!-- Row 4 -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6">
+<div class="flex items-start sm:items-center gap-4">
+<span aria-hidden="true" class="w-6 h-6 rounded-full border-2 border-outline-variant flex-shrink-0 mt-0.5 sm:mt-0"></span>
+<div>
+<h3 class="text-title-md font-title-md text-on-surface">Money between you and the business</h3>
+<p class="text-body-md font-body-md text-on-surface-variant">Money you put in or took out</p>
+</div>
+</div>
+<button class="h-12 px-6 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-label-lg font-label-lg transition-colors duration-150 flex-shrink-0 self-start sm:self-center" type="button">
+            Add
+          </button>
+</div>
+</div>
+<!-- Footer Muted Note -->
+<p class="text-center text-body-sm font-body-sm text-on-surface-variant mt-6">
+        Profit &amp; Loss and Cash Flow already work. Depreciation shows once your cars have a price.
+      </p>
+</section>
+</main>
+<script>
+    // Subtle interactive toggle for period segmented control
+    document.querySelectorAll('[data-period-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-period-btn]').forEach((b) => {
+          b.classList.remove('bg-surface-container-low', 'text-primary');
+          b.classList.add('text-on-surface-variant');
+        });
+        btn.classList.add('bg-surface-container-low', 'text-primary');
+        btn.classList.remove('text-on-surface-variant');
+      });
+    });
+  </script>
+</body></html>

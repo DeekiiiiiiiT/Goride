@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ChevronRight,
   Download,
+  FileText,
   Fuel,
   Landmark,
   ListChecks,
@@ -18,6 +19,7 @@ import {
   RefreshCw,
   Route,
   Upload,
+  Users,
   Wallet,
   Wrench,
   Banknote,
@@ -132,7 +134,7 @@ function Kpis({
           </div>
         </div>
         {loading ? <KpiSkeleton /> : failed ? <CardError message="Couldn't load money out." onRetry={retry} /> : (
-          <p className={`${bf.small} ${bf.muted} mt-4 hidden sm:block`}>Fuel, tolls, repairs and bills</p>
+          <p className={`${bf.small} ${bf.muted} mt-4 hidden sm:block`}>Driver pay, fuel, tolls, repairs and bills</p>
         )}
       </article>
 
@@ -147,14 +149,14 @@ function Kpis({
             ) : null}
           </div>
           {s ? (
-            <p className={`${bf.kpi} mt-2 ${s.profit.beforeDriverPay >= 0 ? bf.green : bf.red}`}>
-              {jmd(s.profit.beforeDriverPay)}
+            <p className={`${bf.kpi} mt-2 ${s.profit.fleetProfit >= 0 ? bf.green : bf.red}`}>
+              {jmd(s.profit.fleetProfit)}
             </p>
           ) : null}
         </div>
         {loading ? <KpiSkeleton chip /> : failed ? <CardError message="Couldn't load profit." onRetry={retry} /> : s ? (
           <p className={`${bf.small} ${bf.muted} mt-4 hidden sm:block`}>
-            Fleet {jmd(s.profit.fleetProfit)} · Drivers {jmd(s.profit.driverPay)}
+            After paying drivers {jmd(s.profit.driverPay)}
           </p>
         ) : null}
       </article>
@@ -198,6 +200,7 @@ const CATEGORY_ROWS: Array<{
   tone: string;
   open?: { label: string; page: string };
 }> = [
+  { id: 'driverPay', label: 'Driver pay', icon: Users, tone: bf.tone.blue, open: { label: 'Open Driver Settlements', page: 'driver-settlements' } },
   { id: 'fuel', label: 'Fuel', icon: Fuel, tone: bf.tone.red, open: { label: 'Open Fuel', page: 'fuel-analytics' } },
   { id: 'tolls', label: 'Tolls', icon: Route, tone: bf.tone.blue, open: { label: 'Open Tolls', page: 'toll-tags' } },
   { id: 'maintenance', label: 'Maintenance', icon: Wrench, tone: bf.tone.indigo, open: { label: 'Open Maintenance', page: 'maintenance-hub' } },
@@ -488,7 +491,7 @@ function StatementLine({ label, amount, strong, tone }: { label: string; amount:
   );
 }
 
-function ProfitAndLoss({ q }: { q: ReturnType<typeof useFinanceSummary> }) {
+function ProfitAndLoss({ q, onNavigate }: { q: ReturnType<typeof useFinanceSummary>; onNavigate?: Nav }) {
   const [open, setOpen] = React.useState(false);
   const s = q.data;
   const head = 'text-[12px] font-semibold tracking-[0.08em] uppercase';
@@ -507,9 +510,10 @@ function ProfitAndLoss({ q }: { q: ReturnType<typeof useFinanceSummary> }) {
           </button>
           <div>
             <h2 className={`${bf.h2} ${bf.text}`}>Profit &amp; Loss</h2>
+            <p className={`hidden sm:block ${bf.small} ${bf.muted}`}>The full Profit &amp; Loss and its notes are in Statements.</p>
             {s && s.profit.marginPercent != null ? (
               <p className={`sm:hidden ${bf.small} ${bf.muted}`}>
-                Net margin {s.profit.marginPercent}% · {jmd(s.profit.beforeDriverPay)}
+                Net margin {s.profit.marginPercent}% · {jmd(s.profit.fleetProfit)}
               </p>
             ) : null}
           </div>
@@ -517,13 +521,25 @@ function ProfitAndLoss({ q }: { q: ReturnType<typeof useFinanceSummary> }) {
             <button type="button" className={bf.btn} onClick={() => setOpen(false)}>Hide statement</button>
           ) : null}
         </div>
-        {open ? (
-          <button type="button" className={bf.btn} disabled={!s} onClick={() => s && downloadCsv(s)}>
-            <Download className="w-4 h-4" aria-hidden /> Download CSV
-          </button>
-        ) : (
-          <button type="button" className={`${bf.btn} px-4 w-full sm:w-auto`} onClick={() => setOpen(true)}>Show statement</button>
-        )}
+        <div className="flex flex-col sm:flex-row gap-2.5 w-full sm:w-auto">
+          {open ? (
+            <button type="button" className={bf.btn} disabled={!s} onClick={() => s && downloadCsv(s)}>
+              <Download className="w-4 h-4" aria-hidden /> Download CSV
+            </button>
+          ) : (
+            <button type="button" className={`${bf.btn} px-4 w-full sm:w-auto`} onClick={() => setOpen(true)}>Show statement</button>
+          )}
+          {onNavigate ? (
+            <button
+              type="button"
+              className={`${bf.btnPrimary} w-full sm:w-auto`}
+              onClick={() => onNavigate('fleet-statements')}
+              data-testid="bf-open-statements"
+            >
+              <FileText className="w-4 h-4" aria-hidden /> Open full statements
+            </button>
+          ) : null}
+        </div>
       </div>
       {open ? (
         <div className={`mt-4 border-t ${bf.divider} pt-4`}>
@@ -541,6 +557,7 @@ function ProfitAndLoss({ q }: { q: ReturnType<typeof useFinanceSummary> }) {
                 <StatementLine label="Total money in" amount={s.moneyIn.total} strong tone={bf.green} />
               </div>
               <p className={`${head} ${bf.muted} mt-6 mb-2`}>Money out</p>
+              <StatementLine label="Driver pay" amount={s.moneyOut.driverPay} />
               <StatementLine label="Fuel" amount={s.moneyOut.fuel} />
               <StatementLine label="Tolls" amount={s.moneyOut.tolls} />
               <StatementLine label="Maintenance" amount={s.moneyOut.maintenance} />
@@ -558,14 +575,9 @@ function ProfitAndLoss({ q }: { q: ReturnType<typeof useFinanceSummary> }) {
                     </span>
                   ) : null}
                 </span>
-                <span className={`text-[20px] font-semibold tabular-nums ${s.profit.beforeDriverPay >= 0 ? bf.green : bf.red}`}>
-                  {jmd(s.profit.beforeDriverPay, true)}
+                <span className={`text-[20px] font-semibold tabular-nums ${s.profit.fleetProfit >= 0 ? bf.green : bf.red}`}>
+                  {jmd(s.profit.fleetProfit, true)}
                 </span>
-              </div>
-              <p className={`${head} ${bf.muted} mt-6 mb-2`}>Shared</p>
-              <StatementLine label="Driver pay" amount={s.profit.driverPay} tone={bf.indigo} />
-              <div className={`border-t ${bf.divider} mt-1`}>
-                <StatementLine label="Fleet profit" amount={s.profit.fleetProfit} strong />
               </div>
               <p className={`border-t ${bf.divider} mt-4 pt-4 ${bf.small} ${bf.muted}`}>
                 {s.weekStatus === 'Closed'
@@ -636,7 +648,7 @@ export function BusinessFinanceOverview({ onNavigate }: { onNavigate?: Nav }) {
           <NeedsAttention period={period} summary={summary} onNavigate={onNavigate} />
         </section>
 
-        <ProfitAndLoss q={summary} />
+        <ProfitAndLoss q={summary} onNavigate={onNavigate} />
       </main>
     </div>
   );

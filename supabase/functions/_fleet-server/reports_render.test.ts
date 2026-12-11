@@ -78,7 +78,8 @@ Deno.test("year statement money-out lines add up and end with profit", () => {
   assertEquals(Math.round(sum), Math.round(y.total.moneyOut.total));
   // Insurance (114,000) does not match the fixed total (17,190), so one "Fixed costs" line is shown.
   assert(lines.some((l) => l.label === "Fixed costs"));
-  assert(lines.some((l) => l.label === "Profit (before driver pay)"));
+  assertEquals(lines[lines.length - 1].label, "Profit");
+  assertEquals(lines[lines.length - 1].amount, y.total.profit.fleetProfit);
 });
 
 Deno.test("report status: a finished open week makes it a draft", () => {
