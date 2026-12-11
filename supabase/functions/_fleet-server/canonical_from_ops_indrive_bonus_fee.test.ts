@@ -61,3 +61,20 @@ Deno.test("isIndriveBonusPaidTrip — only 'bonus' counts", () => {
   assertEquals(isIndriveBonusPaidTrip({ indriveFeePaidFrom: "balance" }), false);
   assertEquals(isIndriveBonusPaidTrip({}), false);
 });
+
+Deno.test("split fee — balance part is gross − net, bonus part rides as metadata.bonusFee", () => {
+  // InDrive app: fare 2,500, fee 12.19% = 304.75; "I paid" 100.99 from the balance, bonus paid 203.76.
+  const ev = fare(buildCanonicalTripFareEventsFromTrip(trip({
+    amount: 2500,
+    cashCollected: 2500,
+    indriveNetIncome: 2399.01,
+    indriveServiceFee: 304.75,
+    indriveServiceFeePercent: 12.19,
+    indriveBonusFee: 203.76,
+  })));
+  assertEquals(ev.grossAmount, 2500);
+  assertEquals(ev.netAmount, 2399.01);
+  const meta = ev.metadata as Record<string, unknown>;
+  assertEquals(meta.bonusFee, 203.76);
+  assertEquals(meta.feePaidFrom, "split");
+});

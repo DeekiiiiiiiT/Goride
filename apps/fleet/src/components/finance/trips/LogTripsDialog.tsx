@@ -17,7 +17,7 @@ import {
   dayTotals,
   durationLabel,
   hasProblems,
-  indriveFee,
+  indriveSplit,
   isBlank,
   lineProblems,
   lineToInput,
@@ -26,7 +26,6 @@ import {
   newLine,
   nextLineTime,
   timeLabel,
-  type FeeFrom,
   type LineProblems,
   type PayMethod,
   type TripKind,
@@ -77,7 +76,7 @@ export function shortDay(ymd: string): string {
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-function readMemory(): { driverId?: string; platform?: TripPlatform } {
+function readMemory(): { driverId?: string; platform?: TripPlatform; feePct?: string } {
   try {
     return JSON.parse(sessionStorage.getItem(MEMORY_KEY) || '{}');
   } catch {
@@ -114,7 +113,7 @@ function stopId(): string {
 function keptOn(line: TripLine, platform: TripPlatform): number {
   if (line.kind === 'cancelled') return money(line.cancelFee) > 0 ? money(line.cancelFee) : 0;
   const fare = money(line.fare) > 0 ? money(line.fare) : 0;
-  if (platform === 'InDrive' && line.feeFrom === 'balance') return money(line.kept) >= 0 ? money(line.kept) : 0;
+  if (platform === 'InDrive') return money(line.kept) >= 0 ? money(line.kept) : 0;
   return fare;
 }
 
@@ -376,7 +375,8 @@ export function LogTripsDialog({
   const [changingCar, setChangingCar] = useState(false);
   const [day, setDay] = useState(today);
   const [payment, setPayment] = useState<PayMethod>('Cash');
-  const [lines, setLines] = useState<TripLine[]>(() => [newLine()]);
+  /** InDrive's fee % rarely changes, so each new trip starts with the last one typed. */
+  const [lines, setLines] = useState<TripLine[]>(() => [{ ...newLine(), feePct: memory.feePct ?? '' }]);
   const [openKey, setOpenKey] = useState<string>(() => lines[0].key);
   const [showProblems, setShowProblems] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -471,18 +471,6 @@ export function LogTripsDialog({
     return l.kmTyped ? {} : { km: '' };
   }
 
-  /** Switch where InDrive took the fee. Bonus starts from the % used on another bonus line. */
-  function pickFeeFrom(key: string, feeFrom: FeeFrom) {
-    const line = lines.find((l) => l.key === key);
-    if (!line) return;
-    if (feeFrom === 'bonus' && !line.bonusPct.trim()) {
-      const prev = lines.find((l) => l.key !== key && l.feeFrom === 'bonus' && l.bonusPct.trim());
-      patch(key, { feeFrom, bonusPct: prev?.bonusPct ?? '' });
-      return;
-    }
-    patch(key, { feeFrom });
-  }
-
   function pickKind(key: string, kind: TripKind) {
     // A cancelled trip has no dropoff time.
     patch(key, kind === 'cancelled' ? { kind, endTime: '' } : { kind });
@@ -494,7 +482,8 @@ export function LogTripsDialog({
   }
 
   function addLine() {
-    const line = newLine(nextLineTime(lines));
+    const lastPct = [...lines].reverse().find((l) => l.feePct.trim())?.feePct ?? memory.feePct ?? '';
+    const line = { ...newLine(nextLineTime(lines)), feePct: lastPct };
     focusKey.current = line.key;
     setLines((prev) => [...prev, line]);
     setOpenKey(line.key);
@@ -584,7 +573,8 @@ export function LogTripsDialog({
       const result = await api.saveTrips(trips);
       const alreadyLogged = Number(result?.duplicatesKept) || 0;
       try {
-        sessionStorage.setItem(MEMORY_KEY, JSON.stringify({ driverId: driver.id, platform }));
+        const lastPct = [...filled].reverse().find((l) => l.feePct.trim())?.feePct;
+        sessionStorage.setItem(MEMORY_KEY, JSON.stringify({ driverId: driver.id, platform, feePct: lastPct ?? memory.feePct }));
       } catch {
         /* ignore */
       }
@@ -877,8 +867,9 @@ export function LogTripsDialog({
             const dupe = looksLogged(line, existing);
             const blank = isBlank(line);
             const cancelled = line.kind === 'cancelled';
-            const fee = isInDrive && !cancelled ? indriveFee(line) : null;
-            const byBonus = isInDrive && !cancelled && line.feeFrom === 'bonus';
+            const split = isInDrive && !cancelled ? indriveSplit(line) : null;
+            const byBonus = !!split && split.fromBonus > 0.005;
+            const bonusChip = byBonus ? (split!.fromBalance > 0.005 ? 'Part paid by bonus' : 'Paid by bonus') : null;
             const kept = keptOn(line, plat);
             const dur = line.endTime && !cancelled ? durationLabel(line.time, line.endTime) : null;
             const route = [line.pickup, line.dropoff].filter((t) => t.trim()).map(placeName).join(' → ');
@@ -921,7 +912,7 @@ export function LogTripsDialog({
                         ) : (
                           <span className={cx(r.body, 'font-semibold tabular-nums')}>{jmd(money(line.fare) > 0 ? money(line.fare) : 0)}</span>
                         )}
-                        {byBonus ? <span className={cx('inline-flex px-2.5 py-0.5 rounded-full', r.xs, TEAL_ON)}>Paid by bonus</span> : null}
+                        {bonusChip ? <span className={cx('inline-flex px-2.5 py-0.5 rounded-full', r.xs, TEAL_ON)}>{bonusChip}</span> : null}
                         {!cancelled ? <span className={cx(r.body, r.green, 'tabular-nums')}>Driver kept {jmd(kept)}</span> : null}
                       </>
                     )}
@@ -1079,74 +1070,55 @@ export function LogTripsDialog({
                           <Problem text={p.fare} />
                         </Field>
                         {isInDrive ? (
-                          <div className="min-w-0">
-                            <p className={cx(r.small, r.muted, 'mb-1.5 font-medium')}>InDrive took its fee from</p>
-                            <Toggle<FeeFrom>
-                              label={`Trip ${n} fee taken from`}
-                              value={line.feeFrom}
-                              testPrefix="log-trips-fee-from"
-                              options={[
-                                { value: 'balance', label: 'InDrive balance' },
-                                { value: 'bonus', label: 'Bonus balance' },
-                              ]}
-                              onClass={(v) => (v === 'bonus' ? TEAL_ON : INDIGO_ON)}
-                              onChange={(v) => pickFeeFrom(line.key, v)}
-                            />
-                          </div>
-                        ) : null}
-                        {isInDrive && byBonus ? (
-                          <Field label="Fee %" className="sm:w-[220px]">
-                            <div className="relative sm:w-[140px]">
+                          <>
+                            <Field label="Fee %" className="sm:w-[130px]">
+                              <div className="relative">
+                                <input
+                                  inputMode="decimal"
+                                  aria-label={`Trip ${n} fee percent`}
+                                  placeholder="12.19"
+                                  className={cx(fieldClass, 'tabular-nums pr-8', errorBox(p.feePct))}
+                                  value={line.feePct}
+                                  onChange={(e) => patch(line.key, { feePct: e.target.value })}
+                                />
+                                <span className={cx(r.small, r.muted, 'absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none')}>%</span>
+                              </div>
+                              <Problem text={p.feePct} />
+                            </Field>
+                            <Field label="My income" className="sm:w-[200px]">
                               <input
                                 inputMode="decimal"
-                                aria-label={`Trip ${n} fee percent paid by bonus`}
-                                placeholder="e.g. 12.19"
-                                className={cx(fieldClass, 'tabular-nums pr-8', errorBox(p.kept))}
-                                value={line.bonusPct}
-                                onChange={(e) => patch(line.key, { bonusPct: e.target.value })}
+                                aria-label={`Trip ${n} my income`}
+                                placeholder="J$ as the app shows"
+                                className={cx(fieldClass, 'tabular-nums', errorBox(p.kept))}
+                                value={line.kept}
+                                onChange={(e) => patch(line.key, { kept: e.target.value })}
                               />
-                              <span className={cx(r.small, r.muted, 'absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none')}>%</span>
-                            </div>
-                            {p.kept ? (
-                              <Problem text={p.kept} />
-                            ) : fee ? (
-                              <p className={cx(r.xs, 'mt-1 tabular-nums', TEAL_TEXT)} data-testid="log-trips-bonus-fee">
-                                InDrive shows the fee as J$0.00 — the bonus paid {jmd(fee.fee)}
-                              </p>
-                            ) : (
-                              <p className={cx(r.xs, r.muted, 'mt-1')}>Use this when InDrive's trip screen shows the fee as J$0.00.</p>
-                            )}
-                          </Field>
-                        ) : isInDrive ? (
-                          <Field label="Driver kept" className="sm:w-[190px]">
-                            <input
-                              inputMode="decimal"
-                              aria-label={`Trip ${n} after InDrive's fee`}
-                              placeholder="J$ after InDrive's fee"
-                              className={cx(fieldClass, 'tabular-nums', errorBox(p.kept))}
-                              value={line.kept}
-                              onChange={(e) => patch(line.key, { kept: e.target.value })}
-                            />
-                            {p.kept ? (
-                              <Problem text={p.kept} />
-                            ) : fee ? (
-                              <p className={cx(r.xs, r.muted, 'mt-1 tabular-nums')}>
-                                InDrive's fee {jmd(fee.fee)} ({fee.pct}%)
-                              </p>
-                            ) : null}
-                          </Field>
+                              {p.kept ? <Problem text={p.kept} /> : <p className={cx(r.xs, r.muted, 'mt-1')}>"My income" on InDrive's trip screen</p>}
+                            </Field>
+                          </>
+                        ) : null}
+                        {split ? (
+                          <p className={cx(r.small, 'w-full tabular-nums', byBonus ? TEAL_TEXT : r.muted)} data-testid="log-trips-split">
+                            InDrive's fee {jmd(split.fee, true)} ({split.pct}%) —{' '}
+                            {split.fromBonus > 0.005 && split.fromBalance > 0.005
+                              ? `bonus paid ${jmd(split.fromBonus, true)} · InDrive balance paid ${jmd(split.fromBalance, true)}`
+                              : split.fromBonus > 0.005
+                                ? 'the bonus balance paid all of it'
+                                : 'taken from the InDrive balance'}
+                          </p>
                         ) : null}
                       </>
                     )}
                   </div>
                     <div className="shrink-0 md:text-right md:pt-6" data-testid="log-trips-line-kept">
-                      {byBonus ? (
-                        <span className={cx('inline-flex px-2.5 py-0.5 rounded-full mb-1', r.xs, TEAL_ON)}>Paid by bonus</span>
+                      {bonusChip ? (
+                        <span className={cx('inline-flex px-2.5 py-0.5 rounded-full mb-1', r.xs, TEAL_ON)}>{bonusChip}</span>
                       ) : (
                         <p className={cx(r.small, r.muted)}>{cancelled ? 'Cancel fee' : 'Driver kept'}</p>
                       )}
                       <p className={cx('text-[18px] leading-[26px] font-semibold tabular-nums', byBonus ? TEAL_TEXT : r.green)}>
-                        {byBonus ? `Driver kept all ${jmd(kept)}` : jmd(kept)}
+                        {byBonus ? `Driver kept ${jmd(kept, true)}` : jmd(kept)}
                       </p>
                       {!isInDrive && !cancelled ? <p className={cx(r.xs, r.muted)}>No platform fee</p> : null}
                     </div>

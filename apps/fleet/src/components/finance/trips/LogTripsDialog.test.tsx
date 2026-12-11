@@ -75,8 +75,8 @@ describe('Log trips window', () => {
     open();
     fireEvent.click(screen.getByTestId('log-trips-pick-Roam'));
     expect(screen.getByText('Log Roam trips')).toBeTruthy();
-    expect(screen.queryByTestId('log-trips-fee-from-bonus')).toBeNull();
-    expect(screen.queryByLabelText("Trip 1 after InDrive's fee")).toBeNull();
+    expect(screen.queryByLabelText('Trip 1 fee percent')).toBeNull();
+    expect(screen.queryByLabelText("Trip 1 my income")).toBeNull();
     expect(screen.queryByRole('button', { name: 'Courier' })).toBeNull();
   });
 
@@ -85,7 +85,7 @@ describe('Log trips window', () => {
     fireEvent.click(screen.getByTestId('log-trips-pick-InDrive'));
     fireEvent.change(screen.getByLabelText('Trip 1 pickup time'), { target: { value: '07:05' } });
     fireEvent.change(screen.getByLabelText('Trip 1 fare'), { target: { value: '2200' } });
-    fireEvent.change(screen.getByLabelText("Trip 1 after InDrive's fee"), { target: { value: '1932' } });
+    fireEvent.change(screen.getByLabelText("Trip 1 my income"), { target: { value: '1932' } });
     fireEvent.click(screen.getByTestId('log-trips-add'));
     expect(screen.getByRole('button', { name: 'Edit trip 1' })).toBeTruthy();
     expect(screen.getByLabelText('Trip 2 pickup time')).toBeTruthy();
@@ -101,7 +101,7 @@ describe('Log trips window', () => {
     fireEvent.change(screen.getByLabelText('Trip 1 pickup time'), { target: { value: '08:02' } });
     fireEvent.change(screen.getByLabelText('Trip 1 dropoff time'), { target: { value: '07:58' } });
     fireEvent.change(screen.getByLabelText('Trip 1 fare'), { target: { value: '2410' } });
-    fireEvent.change(screen.getByLabelText("Trip 1 after InDrive's fee"), { target: { value: '2116' } });
+    fireEvent.change(screen.getByLabelText("Trip 1 my income"), { target: { value: '2116' } });
     await waitFor(() => expect(screen.getByTestId('log-trips-week').textContent).toMatch(/open/));
     fireEvent.click(screen.getByTestId('log-trips-save'));
     expect(screen.getAllByText('Dropoff is before pickup').length).toBeGreaterThan(0);
@@ -119,18 +119,30 @@ describe('Log trips window', () => {
     expect((screen.getByLabelText('Trip 1 fare') as HTMLInputElement).value).toBe('');
   });
 
-  it('saves an InDrive trip paid by the bonus', async () => {
+  it('works out a split fee and saves it', async () => {
     const props = open();
     fireEvent.click(screen.getByTestId('log-trips-pick-InDrive'));
     fireEvent.change(screen.getByLabelText('Driver'), { target: { value: 'd1' } });
-    fireEvent.change(screen.getByLabelText('Trip 1 pickup time'), { target: { value: '09:22' } });
-    fireEvent.change(screen.getByLabelText('Trip 1 fare'), { target: { value: '1010' } });
-    fireEvent.click(screen.getByTestId('log-trips-fee-from-bonus'));
-    fireEvent.change(screen.getByLabelText('Trip 1 fee percent paid by bonus'), { target: { value: '12.19' } });
-    expect(screen.getByTestId('log-trips-bonus-fee').textContent).toMatch(/bonus paid J\$123/);
+    fireEvent.change(screen.getByLabelText('Trip 1 pickup time'), { target: { value: '11:30' } });
+    fireEvent.change(screen.getByLabelText('Trip 1 fare'), { target: { value: '2500' } });
+    fireEvent.change(screen.getByLabelText('Trip 1 fee percent'), { target: { value: '12.19' } });
+    fireEvent.change(screen.getByLabelText('Trip 1 my income'), { target: { value: '2399.01' } });
+    expect(screen.getByTestId('log-trips-split').textContent).toMatch(/bonus paid J\$203\.76 · InDrive balance paid J\$100\.99/);
+    expect(screen.getByText('Part paid by bonus')).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId('log-trips-week').textContent).toMatch(/open/));
     fireEvent.click(screen.getByTestId('log-trips-save'));
     await waitFor(() => expect(saveTrips).toHaveBeenCalledTimes(1));
+    const saved = (saveTrips.mock.calls[0][0] as Array<Record<string, unknown>>)[0];
+    expect(saved).toMatchObject({ indriveBonusFee: 203.76, indriveBalanceDeduction: 100.99 });
     await waitFor(() => expect(props.onSaved).toHaveBeenCalledWith(expect.objectContaining({ platform: 'InDrive', saved: 1 })));
+  });
+
+  it('starts each new trip with the last fee %', () => {
+    open();
+    fireEvent.click(screen.getByTestId('log-trips-pick-InDrive'));
+    fireEvent.change(screen.getByLabelText('Trip 1 fare'), { target: { value: '2500' } });
+    fireEvent.change(screen.getByLabelText('Trip 1 fee percent'), { target: { value: '12.19' } });
+    fireEvent.click(screen.getByTestId('log-trips-add'));
+    expect((screen.getByLabelText('Trip 2 fee percent') as HTMLInputElement).value).toBe('12.19');
   });
 });

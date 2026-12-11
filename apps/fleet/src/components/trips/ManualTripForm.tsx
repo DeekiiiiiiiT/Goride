@@ -166,6 +166,7 @@ export function ManualTripForm({
           indriveServiceFeePercent: editingTrip?.indriveServiceFeePercent,
           // Keep "the bonus paid InDrive's fee" when a trip logged that way is edited.
           indriveFeePaidFrom: editingTrip?.indriveFeePaidFrom,
+          indriveBonusFee: editingTrip?.indriveBonusFee,
           serviceCategory: editingTrip?.serviceCategory,
         });
         if (initialData.pickupCoords) {
@@ -317,6 +318,7 @@ export function ManualTripForm({
         newData.indriveServiceFee = undefined;
         newData.indriveServiceFeePercent = undefined;
         newData.indriveFeePaidFrom = undefined;
+        newData.indriveBonusFee = undefined;
         newData.serviceCategory = undefined; // Clear courier/ride when leaving InDrive
       }
       

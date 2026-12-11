@@ -94,6 +94,7 @@ export interface Trip {
   indriveServiceFeePercent?: number;  // Auto-calculated: (fee / amount) * 100
   indriveBalanceDeduction?: number;   // Fee deducted from driver's InDrive Balance (cash trips only)
   indriveFeePaidFrom?: 'balance' | 'bonus'; // 'bonus' = InDrive took the fee from the bonus balance
+  indriveBonusFee?: number; // part of the fee the bonus balance paid when the rest came off the InDrive balance
 
   // Multi-stop trips (e.g. InDrive)
   intermediateStops?: { id: string; address: string; coords?: { lat: number; lon: number } }[];

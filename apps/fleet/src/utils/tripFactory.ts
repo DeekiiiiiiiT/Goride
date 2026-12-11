@@ -30,6 +30,8 @@ export interface ManualTripInput {
   indriveBalanceDeduction?: number;  // Auto-calculated: fee from InDrive Balance (cash trips only)
   /** 'bonus' when InDrive took its fee from the driver's bonus balance (trip screen shows fee 0.00). */
   indriveFeePaidFrom?: 'balance' | 'bonus';
+  /** Part of InDrive's fee the bonus balance paid; the rest came off the InDrive balance. */
+  indriveBonusFee?: number;
   // Service category (InDrive only: ride vs courier/delivery)
   serviceCategory?: 'ride' | 'courier';
   // Cancellation tracking
@@ -131,7 +133,8 @@ export function createManualTrip(data: ManualTripInput, driverId: string, driver
       // InDrive deducts their service fee from the driver's pre-loaded InDrive Balance.
       cashCollected = amount;
       netPayout = 0; // No platform payout — driver already has the cash
-      balanceDeduction = data.indriveServiceFee ?? 0; // Fee taken from InDrive Balance
+      // Fee taken from InDrive Balance (less any part the bonus balance paid).
+      balanceDeduction = Math.max(0, Math.round(((data.indriveServiceFee ?? 0) - (data.indriveBonusFee ?? 0)) * 100) / 100);
     } else {
       // InDrive + Card: InDrive collects the full fare from the passenger,
       // deducts their service fee, and pays the driver the net amount.
@@ -221,6 +224,7 @@ export function createManualTrip(data: ManualTripInput, driverId: string, driver
       indriveServiceFeePercent: data.indriveServiceFeePercent,
       indriveBalanceDeduction: balanceDeduction, // Calculated based on payment method
       ...(feeFromBonus && { indriveFeePaidFrom: 'bonus' as const }),
+      ...(!feeFromBonus && (data.indriveBonusFee ?? 0) > 0 && { indriveBonusFee: data.indriveBonusFee }),
     }),
     
     // Cancellation details
