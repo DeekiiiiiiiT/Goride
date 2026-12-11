@@ -2445,10 +2445,28 @@ app.get(`${BASE_PATH}/fuel-entries`, async (c) => {
     if (vehicleId) filters.push({ op: "eq", col: "vehicle_id", value: vehicleId });
     if (driverId) filters.push({ op: "eq", col: "driver_id", value: driverId });
     if (paymentSource) filters.push({ op: "eq", col: "payment_source", value: paymentSource });
-    if (entryMode) filters.push({ op: "eq", col: "entry_mode", value: entryMode });
+    // Same rule as the cards: phone fills keep full tank / top-up in metadata.isFullTank.
+    if (entryMode === "Anchor" || entryMode === "Floating") {
+      const full = entryMode === "Anchor" ? "true" : "false";
+      filters.push({
+        op: "or",
+        value: `entry_mode.eq.${entryMode},and(entry_mode.is.null,payload_json->metadata->>isFullTank.eq.${full})`,
+      });
+    } else if (entryMode) {
+      filters.push({ op: "eq", col: "entry_mode", value: entryMode });
+    }
     if (type) filters.push({ op: "eq", col: "type", value: type });
     // There is no audit_status column: the check status lives in the fill's payload.
-    if (auditStatus) filters.push({ op: "eq", col: "payload_json->>auditStatus", value: auditStatus });
+    // Same rule as the cards: top-level status, else the phone fill's metadata status; isFlagged = needs a look.
+    if (auditStatus && /^[A-Za-z ]+$/.test(auditStatus)) {
+      const v = auditStatus.includes(" ") ? `"${auditStatus}"` : auditStatus;
+      filters.push({
+        op: "or",
+        value:
+          `payload_json->>auditStatus.eq.${v},and(payload_json->>auditStatus.is.null,payload_json->metadata->>auditStatus.eq.${v})` +
+          (auditStatus === "Flagged" ? ",payload_json->>isFlagged.eq.true" : ""),
+      });
+    }
     // R3: same line-vs-unattributed rule as client fuelEntryMatchesLineFilter (S2)
     filters.push(...buildFuelEntryServiceLineFilters(serviceLineRaw));
     if (search) {

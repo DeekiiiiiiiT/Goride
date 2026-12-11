@@ -1188,7 +1188,7 @@ export function registerBankCardsRoutes(app: Hono) {
   }));
 
   /** Driver payments already logged in Roam that this money could be: same amount, logged near the bank date. */
-  app.get(`${PREFIX}/lines/:id/driver-payments`, ...view, guard(async (c, orgId) => {
+  app.get(`${PREFIX}/lines/:id/driver-payments`, ...edit, guard(async (c, orgId) => {
     const line = await getLine(orgId, c.req.param("id"));
     if (!line) return bad(c, "Not found", 404);
     if (!(Number(line.amount) > 0)) return c.json({ data: [] });
@@ -1230,7 +1230,8 @@ export function registerBankCardsRoutes(app: Hono) {
       .eq("organization_id", orgId)
       .eq("link_type", "driver_payment")
       .eq("link_id", movementId)
-      .order("decided_at", { ascending: true });
+      .order("decided_at", { ascending: true })
+      .order("id", { ascending: true });
     if ((twins || []).length > 1 && String((twins as Row[])[0].id) !== String(line.id)) {
       await setLine(orgId, String(line.id), { status: "to_review", link_type: null, link_id: null, decided_by: null, decided_at: null });
       return bad(c, "That driver payment is already linked to another bank line.", 409);

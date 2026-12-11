@@ -43,17 +43,17 @@ describe('report model', () => {
     expect(changeIsGood(8, true)).toBe(true);
   });
 
-  it('car profit = money in minus the car own costs, best first', () => {
+  it('car profit = money in minus the car own costs (tolls net of refunds), best first', () => {
     const rows = carRows({ current: ops(), compare: ops() });
-    expect(rows[0]).toMatchObject({ plate: '5404LK', costs: 53300, profit: 105600, costPerKm: 11.06, driverName: 'Andre Clarke', profitChange: 0 });
-    expect(rows[1]).toMatchObject({ plate: '9182HW', costs: 55500, profit: 48800 });
+    expect(rows[0]).toMatchObject({ plate: '5404LK', costs: 50400, profit: 108500, costPerKm: 10.46, driverName: 'Andre Clarke', profitChange: 0 });
+    expect(rows[1]).toMatchObject({ plate: '9182HW', costs: 54200, profit: 50100 });
     expect(rows[2]).toMatchObject({ plate: '1505LM', costPerKm: null });
   });
 
   it('averages only the cars that worked', () => {
     const t = carTotals(ops());
     expect(t.activeCars).toBe(2);
-    expect(t.profitPerCar).toBe(77200);
+    expect(t.profitPerCar).toBe(79300);
     expect(t.km).toBe(7840);
     expect(t.offRoadDays).toBe(4);
   });

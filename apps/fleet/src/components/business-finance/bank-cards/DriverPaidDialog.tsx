@@ -52,7 +52,9 @@ export function DriverPaidDialog({
   const tooMuch = week ? amount > week.owedMajor + EPS : false;
 
   React.useEffect(() => {
-    setWeekAnchor(weeks[weeks.length - 1]?.periodAnchor || '');
+    // Newest owing week on or before the bank date; else the newest owing week.
+    const near = weeks.find((w) => w.periodAnchor <= line.postedOn) ?? weeks[0];
+    setWeekAnchor(near?.periodAnchor || '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [driverId]);
 
@@ -74,9 +76,10 @@ export function DriverPaidDialog({
     const reference = bankLineReference(line);
     try {
       // A payment logged from this line before (a lost answer) is linked, never logged again.
-      let found = (await bankCardsService.driverPayments(line.id)).data.find((p) => p.reference === reference);
-      if (!found) {
-        await collectCashPayment(qc, {
+      let movementId = (await bankCardsService.driverPayments(line.id)).data.find((p) => p.reference === reference)?.id ?? null;
+      if (!movementId) {
+        // Fixed key per bank line: a retry returns the same payment instead of logging it twice.
+        const res = await collectCashPayment(qc, {
           driverId: driver.driverId,
           weekAnchor: week.periodAnchor,
           amount,
@@ -84,15 +87,19 @@ export function DriverPaidDialog({
           method: 'Bank Transfer',
           reference,
           note: `From bank statement: ${line.description}`,
+          idempotencyKey: `bank-line:${line.id}`,
         });
-        found = (await bankCardsService.driverPayments(line.id)).data.find((p) => p.reference === reference);
+        movementId =
+          res.movementId ??
+          (await bankCardsService.driverPayments(line.id)).data.find((p) => p.reference === reference)?.id ??
+          null;
       }
-      if (!found) {
+      if (!movementId) {
         toast.error('The payment was logged, but Roam could not link it yet. Open this payment again in a minute.');
         void matches.refetch();
         return;
       }
-      await bankCardsService.driverPayment(line.id, found.id);
+      await bankCardsService.driverPayment(line.id, movementId);
       onDone(`Logged and linked: ${driver.driverName}, ${weekOf(week.periodAnchor)}`);
     } catch (e) {
       if (e instanceof CashGateError && e.code === 'PERIOD_FROZEN') {

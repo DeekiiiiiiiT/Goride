@@ -166,7 +166,8 @@ export function weekStartsIn(from: string, to: string): string[] {
   const out: string[] = [];
   let cursor = weekStart(from);
   if (cursor < from) cursor = addDays(cursor, 7);
-  for (let i = 0; i < 60 && cursor <= to; i++) {
+  // 3 years of weeks (the Periods list for years) is about 157.
+  for (let i = 0; i < 200 && cursor <= to; i++) {
     out.push(cursor);
     cursor = addDays(cursor, 7);
   }

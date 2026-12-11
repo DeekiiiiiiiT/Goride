@@ -184,14 +184,21 @@ export async function weekStates(orgId: string, from: string, to: string, today:
   const weeks = weekStartsIn(from, to);
   if (!weeks.length) return [];
   // public.week_statements is the readable copy of ledger.week_statements (the ledger schema is not exposed).
-  const { data, error } = await getServiceClient()
-    .from("week_statements")
-    .select("kind, driver_id, week_key, version, status")
-    .eq("organization_id", orgId)
-    .gte("week_key", weeks[0])
-    .lte("week_key", weeks[weeks.length - 1])
-    .limit(5000);
-  if (error) throw new Error(`week statements failed: ${error.message}`);
+  // The server returns at most 1,000 rows a call, so read 4 weeks at a time (org + week range, no OFFSET).
+  const data: Array<Record<string, unknown>> = [];
+  for (let i = 0; i < weeks.length; i += 4) {
+    const chunk = weeks.slice(i, i + 4);
+    const { data: rows, error } = await getServiceClient()
+      .from("week_statements")
+      .select("kind, driver_id, week_key, version, status")
+      .eq("organization_id", orgId)
+      .gte("week_key", chunk[0])
+      .lte("week_key", chunk[chunk.length - 1])
+      .limit(1000);
+    if (error) throw new Error(`week statements failed: ${error.message}`);
+    if ((rows || []).length >= 1000) throw new Error("week statements: too many rows to read safely");
+    data.push(...((rows || []) as Array<Record<string, unknown>>));
+  }
   const facts: StatementFact[] = (data || []).map((row) => ({
     kind: String((row as { kind?: string }).kind || ""),
     driverId: String((row as { driver_id?: string }).driver_id || ""),
@@ -260,7 +267,7 @@ function businessAttention(status: ReportStatus, slice: ReportBusinessSlice): Re
 export function opsTotals(o: ReportOps) {
   const sum = <T>(xs: T[], f: (x: T) => number) => round2(xs.reduce((s, x) => s + n(f(x)), 0));
   const km = sum(o.vehicles, (v) => v.km);
-  const costs = sum(o.vehicles, (v) => n(v.fuelSpend) + n(v.tollPaid) + n(v.maintenance));
+  const costs = sum(o.vehicles, (v) => n(v.fuelSpend) + n(v.tollPaid) - n(v.tollRefunded) + n(v.maintenance));
   const moneyIn = sum(o.vehicles, (v) => v.moneyIn);
   const active = o.vehicles.filter((v) => n(v.trips) > 0 || n(v.moneyIn) > 0).length;
   const litres = n(o.fuel.litres);
@@ -673,7 +680,7 @@ export function registerReportsRoutes(app: Hono) {
         to: tp.to,
         totals: opsTotals(rows[i]),
         cars: rows[i].vehicles.map((v) => {
-          const costs = n(v.fuelSpend) + n(v.tollPaid) + n(v.maintenance);
+          const costs = n(v.fuelSpend) + n(v.tollPaid) - n(v.tollRefunded) + n(v.maintenance);
           return {
             id: v.id,
             plate: v.plate,
@@ -851,7 +858,8 @@ export function registerReportsRoutes(app: Hono) {
       .not("next_run_at", "is", null)
       .lte("next_run_at", nowIso)
       .order("next_run_at", { ascending: true })
-      .limit(10);
+      // Few per run: a run cut off by the time limit must not lose emails (cron runs every 15 min).
+      .limit(2);
     if (error) return fail(c, error.message, "schedules run");
     const results: Array<{ id: string; sent: boolean; reason?: string }> = [];
     for (const raw of data || []) {

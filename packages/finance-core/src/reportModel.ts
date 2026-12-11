@@ -274,8 +274,13 @@ export type CarRow = {
   profitChange: number | null;
 };
 
+/** Tolls net of refunds, the same way Business money out counts them. */
+export function carTollCost(v: Pick<ReportOpsVehicle, 'tollPaid' | 'tollRefunded'>): number {
+  return round2(n(v.tollPaid) - n(v.tollRefunded));
+}
+
 function carCosts(v: ReportOpsVehicle): number {
-  return round2(n(v.fuelSpend) + n(v.tollPaid) + n(v.maintenance));
+  return round2(n(v.fuelSpend) + carTollCost(v) + n(v.maintenance));
 }
 
 export function carRows(pair: ReportOpsPair): CarRow[] {
@@ -297,7 +302,7 @@ export function carRows(pair: ReportOpsPair): CarRow[] {
         moneyIn: round2(n(v.moneyIn)),
         costs,
         fuel: round2(n(v.fuelSpend)),
-        tolls: round2(n(v.tollPaid)),
+        tolls: carTollCost(v),
         maintenance: round2(n(v.maintenance)),
         profit,
         km,

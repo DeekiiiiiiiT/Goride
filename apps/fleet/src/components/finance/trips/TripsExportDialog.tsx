@@ -98,7 +98,8 @@ export function TripsExportDialog({
           const res = await ledgerApi.getTripsFiltered({
             ...filters,
             limit: Math.min(CHUNK, want - rows.length),
-            offset: 0,
+            // The trip facts path pages by offset; the old path prefers the cursor.
+            offset: rows.length,
             sortKey: 'date',
             sortDir: 'desc',
             ...(cursor || {}),

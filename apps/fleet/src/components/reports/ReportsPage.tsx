@@ -18,7 +18,7 @@ import {
 } from '@roam/finance-core';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useServiceLineScopeParam } from '../../hooks/useServiceLineScopeParam';
-import { useBusinessReport, type CompareMode } from './reportsApi';
+import { useBusinessReport, useYearReport, type CompareMode } from './reportsApi';
 import { TABS, type ReportCtx, type ReportTabKey } from './reportsContext';
 import { Chip, cx, r } from './reportsUi';
 import { PeriodPicker } from './PeriodPicker';
@@ -75,8 +75,10 @@ export function ReportsPage({ onNavigate }: { onNavigate?: (page: string) => voi
   const { tab, compare } = state;
   // Year end always shows the whole year of the chosen period.
   const period = tab === 'year' ? periodContaining('year', state.period.to, today) : state.period;
-  const biz = useBusinessReport(period, compare === 'none' ? 'before' : compare);
-  const status = biz.data?.status;
+  // The Year end tab already gets its status from /year; don't load a second full-year report.
+  const biz = useBusinessReport(period, compare === 'none' ? 'before' : compare, tab !== 'year');
+  const yearQ = useYearReport(period.to.slice(0, 4), tab === 'year');
+  const status = tab === 'year' ? yearQ.data?.status : biz.data?.status;
 
   const cmpPeriod = useMemo(() => {
     if (compare === 'last_year') {
@@ -181,7 +183,7 @@ export function ReportsPage({ onNavigate }: { onNavigate?: (page: string) => voi
                   aria-selected={tab === t.key}
                   onClick={() => setState((s) => ({ ...s, tab: t.key }))}
                   className={cx(
-                    'min-h-[44px] sm:min-h-[40px] px-4 rounded-full text-[14px] font-medium whitespace-nowrap transition-colors',
+                    'min-h-[44px] px-4 rounded-full text-[14px] font-medium whitespace-nowrap transition-colors',
                     tab === t.key
                       ? 'bg-[#ffffff] text-[#131b2e] shadow-[0_1px_3px_rgba(19,27,46,0.12)] dark:bg-[#16161f] dark:text-[#f8fafc]'
                       : 'text-[#464555] hover:text-[#131b2e] dark:text-[#a1a1aa] dark:hover:text-[#f8fafc]',

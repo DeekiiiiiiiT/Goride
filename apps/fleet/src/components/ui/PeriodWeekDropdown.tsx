@@ -433,7 +433,7 @@ function MonthGrid({
                   : shown
                     ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-500/60 dark:bg-indigo-500/15 dark:text-indigo-200'
                     : 'border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700',
-                isNow && !picked && 'underline underline-offset-4',
+                isNow && !picked && 'ring-2 ring-inset ring-indigo-300 dark:ring-indigo-500/60',
               )}
             >
               {name}

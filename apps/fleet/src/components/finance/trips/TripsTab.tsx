@@ -358,7 +358,7 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
     return {
       ...baseFilters,
       limit: pageSize,
-      ...(useKeyset ? { cursorDate: cursor!.date, cursorId: cursor!.id, offset: 0 } : { offset: page * pageSize }),
+      ...(useKeyset ? { cursorDate: cursor!.date, cursorId: cursor!.id, offset: page * pageSize } : { offset: page * pageSize }),
       ...(sort.key && sort.dir ? { sortKey: toTripApiSortKey(sort.key), sortDir: sort.dir } : {}),
     };
   }, [baseFilters, page, pageSize, sort, cursor, dateDesc]);

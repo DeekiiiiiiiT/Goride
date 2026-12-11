@@ -88,7 +88,7 @@ function SeeTrips({ onClick, label = 'See trips' }: { onClick: () => void; label
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[32px] px-3 rounded-lg border border-[#c7c4d8] bg-[#ffffff] text-[13px] font-medium text-[#131b2e] hover:bg-[#f2f3ff] dark:bg-[#16161f] dark:border-[#2a2a35] dark:text-[#f8fafc] print:hidden"
+      className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-lg border border-[#c7c4d8] bg-[#ffffff] text-[13px] font-medium text-[#131b2e] hover:bg-[#f2f3ff] dark:bg-[#16161f] dark:border-[#2a2a35] dark:text-[#f8fafc] print:hidden"
     >
       {label} <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
     </button>
@@ -205,7 +205,7 @@ function PlatformCard({
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <Chip tone={PLATFORM_TONE[p] || 'grey'}>{p}</Chip>
-          <button type="button" className={cx(r.small, r.muted, 'min-h-[32px] hover:underline-offset-2 print:pointer-events-none')} onClick={() => openTrips(p)}>
+          <button type="button" className="inline-flex items-center min-h-[44px] px-3 rounded-lg border border-[#c7c4d8] bg-[#ffffff] text-[13px] font-medium text-[#131b2e] hover:bg-[#f2f3ff] dark:bg-[#16161f] dark:border-[#2a2a35] dark:text-[#f8fafc] print:pointer-events-none" onClick={() => openTrips(p)}>
             {num(s.tripCount ?? 0)} {s.tripCount === 1 ? 'trip' : 'trips'}
             {s.distanceKm ? ` · ${num(s.distanceKm, 1)} km` : ''}
           </button>

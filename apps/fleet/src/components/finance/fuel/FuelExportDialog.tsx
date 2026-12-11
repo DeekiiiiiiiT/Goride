@@ -10,7 +10,8 @@ import { Choice } from '../ledgerUi';
 import type { FuelColumn } from './fuelTabModel';
 
 const CAP = 10_000;
-const CHUNK = 1500;
+// The server returns at most 1,000 rows per call (max_rows), so ask for that.
+const CHUNK = 1000;
 
 function csvCell(v: string | number): string {
   const s = String(v ?? '');
