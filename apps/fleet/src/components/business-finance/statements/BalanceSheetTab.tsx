@@ -190,9 +190,6 @@ export function BalanceSheetTab({ asAt, onNavigate }: { asAt: string; onNavigate
       )}
 
       {q.data.truncated ? <p className={cx(r.small, r.amber)}>Too many bank lines since your start date to read them all; some money in and out may be missing.</p> : null}
-      <p className={cx(r.small, r.muted)}>
-        Not on this sheet yet: the gas card balance, parts in store, payouts on the way and bills paid ahead. They are part of what is not yet explained.
-      </p>
 
       {why ? <ReasonsPanel reasons={sheet.reasons} gap={sheet.gap} onOpen={onNavigate} onClose={() => setWhy(false)} /> : null}
     </section>
