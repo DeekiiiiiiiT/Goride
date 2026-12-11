@@ -31,6 +31,7 @@ import {
   type TripKind,
   type TripLine,
   type TripPlatform,
+  withAutoFee,
   withAutoKm,
 } from './logTripsModel';
 
@@ -58,6 +59,16 @@ export interface SavedTrips {
 
 const TZ = 'America/Jamaica';
 const MEMORY_KEY = 'roam_log_trips_last';
+/** InDrive's fee % is kept on this computer so the next visit starts with it. */
+const FEE_PCT_KEY = 'roam_indrive_fee_pct';
+
+function readFeePct(): string {
+  try {
+    return localStorage.getItem(FEE_PCT_KEY) || '';
+  } catch {
+    return '';
+  }
+}
 
 export function todayInJamaica(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -76,7 +87,7 @@ export function shortDay(ymd: string): string {
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-function readMemory(): { driverId?: string; platform?: TripPlatform; feePct?: string } {
+function readMemory(): { driverId?: string; platform?: TripPlatform } {
   try {
     return JSON.parse(sessionStorage.getItem(MEMORY_KEY) || '{}');
   } catch {
@@ -123,6 +134,8 @@ function errorBox(bad?: string) {
 
 const TEAL_ON = 'bg-[#ccfbf1] border-[#5eead4] text-[#0f766e] dark:bg-[#042f2e] dark:border-[#115e59] dark:text-[#5eead4]';
 const INDIGO_ON = 'bg-[#e2dfff] border-[#c3c0ff] text-[#3525cd] dark:bg-[#1e1b4b] dark:border-[#3730a3] dark:text-[#a5b4fc]';
+/** A box Roam filled in itself (the person can still type over it). */
+const AUTO_BOX = '!bg-[#f6f6ff] dark:!bg-[#1f1f2a]';
 const TEAL_TEXT = 'text-[#0f766e] dark:text-[#5eead4]';
 
 function Problem({ text }: { text?: string }) {
@@ -325,7 +338,7 @@ function AppPicker({ onPick, onClose }: { onPick: (p: TripPlatform) => void; onC
             <span className="text-[20px] font-semibold">InDrive</span>
           </span>
           <span className={cx(r.body, r.muted, 'flex-1')}>
-            Fare, InDrive's fee, and whether the fee came off the InDrive balance or the bonus balance.
+            Fare, fee % and My income. Roam works out what the bonus and the InDrive balance paid.
           </span>
           <span className={cx('self-start inline-flex px-3 py-1 rounded-full', r.xs, TEAL_ON)}>Updates the InDrive Wallet</span>
         </button>
@@ -376,7 +389,7 @@ export function LogTripsDialog({
   const [day, setDay] = useState(today);
   const [payment, setPayment] = useState<PayMethod>('Cash');
   /** InDrive's fee % rarely changes, so each new trip starts with the last one typed. */
-  const [lines, setLines] = useState<TripLine[]>(() => [{ ...newLine(), feePct: memory.feePct ?? '' }]);
+  const [lines, setLines] = useState<TripLine[]>(() => [{ ...newLine(), feePct: readFeePct() }]);
   const [openKey, setOpenKey] = useState<string>(() => lines[0].key);
   const [showProblems, setShowProblems] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -482,7 +495,7 @@ export function LogTripsDialog({
   }
 
   function addLine() {
-    const lastPct = [...lines].reverse().find((l) => l.feePct.trim())?.feePct ?? memory.feePct ?? '';
+    const lastPct = [...lines].reverse().find((l) => l.feePct.trim() && !l.feePctAuto)?.feePct ?? readFeePct();
     const line = { ...newLine(nextLineTime(lines)), feePct: lastPct };
     focusKey.current = line.key;
     setLines((prev) => [...prev, line]);
@@ -573,8 +586,9 @@ export function LogTripsDialog({
       const result = await api.saveTrips(trips);
       const alreadyLogged = Number(result?.duplicatesKept) || 0;
       try {
-        const lastPct = [...filled].reverse().find((l) => l.feePct.trim())?.feePct;
-        sessionStorage.setItem(MEMORY_KEY, JSON.stringify({ driverId: driver.id, platform, feePct: lastPct ?? memory.feePct }));
+        sessionStorage.setItem(MEMORY_KEY, JSON.stringify({ driverId: driver.id, platform }));
+        const lastPct = [...filled].reverse().find((l) => l.feePct.trim() && !l.feePctAuto)?.feePct;
+        if (platform === 'InDrive' && lastPct) localStorage.setItem(FEE_PCT_KEY, lastPct);
       } catch {
         /* ignore */
       }
@@ -1065,7 +1079,10 @@ export function LogTripsDialog({
                             placeholder="J$"
                             className={cx(fieldClass, 'tabular-nums', errorBox(p.fare))}
                             value={line.fare}
-                            onChange={(e) => patch(line.key, { fare: e.target.value })}
+                            onChange={(e) => {
+                              const fare = e.target.value;
+                              updateLine(line.key, (l) => (isInDrive ? withAutoFee({ ...l, fare }) : { ...l, fare }));
+                            }}
                           />
                           <Problem text={p.fare} />
                         </Field>
@@ -1076,25 +1093,41 @@ export function LogTripsDialog({
                                 <input
                                   inputMode="decimal"
                                   aria-label={`Trip ${n} fee percent`}
-                                  placeholder="12.19"
-                                  className={cx(fieldClass, 'tabular-nums pr-8', errorBox(p.feePct))}
+                                  placeholder="Type %"
+                                  className={cx(fieldClass, 'tabular-nums pr-8', errorBox(p.feePct), line.feePctAuto && AUTO_BOX)}
                                   value={line.feePct}
-                                  onChange={(e) => patch(line.key, { feePct: e.target.value })}
+                                  onChange={(e) => {
+                                    const feePct = e.target.value;
+                                    updateLine(line.key, (l) => withAutoFee({ ...l, feePct, feePctAuto: false }));
+                                  }}
                                 />
                                 <span className={cx(r.small, r.muted, 'absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none')}>%</span>
                               </div>
-                              <Problem text={p.feePct} />
+                              {p.feePct ? (
+                                <Problem text={p.feePct} />
+                              ) : line.feePctAuto ? (
+                                <p className={cx(r.xs, r.muted, 'mt-1')}>Worked out from My income</p>
+                              ) : null}
                             </Field>
                             <Field label="My income" className="sm:w-[200px]">
                               <input
                                 inputMode="decimal"
                                 aria-label={`Trip ${n} my income`}
                                 placeholder="J$ as the app shows"
-                                className={cx(fieldClass, 'tabular-nums', errorBox(p.kept))}
+                                className={cx(fieldClass, 'tabular-nums', errorBox(p.kept), line.keptAuto && AUTO_BOX)}
                                 value={line.kept}
-                                onChange={(e) => patch(line.key, { kept: e.target.value })}
+                                onChange={(e) => {
+                                  const kept = e.target.value;
+                                  updateLine(line.key, (l) => withAutoFee({ ...l, kept, keptAuto: false }));
+                                }}
                               />
-                              {p.kept ? <Problem text={p.kept} /> : <p className={cx(r.xs, r.muted, 'mt-1')}>"My income" on InDrive's trip screen</p>}
+                              {p.kept ? (
+                                <Problem text={p.kept} />
+                              ) : (
+                                <p className={cx(r.xs, r.muted, 'mt-1')}>
+                                  {line.keptAuto ? 'Worked out from Fee % — change it if the bonus paid part' : '"My income" on InDrive\'s trip screen'}
+                                </p>
+                              )}
                             </Field>
                           </>
                         ) : null}

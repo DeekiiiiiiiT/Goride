@@ -18,6 +18,10 @@ export interface TripLine {
   kept: string;
   /** InDrive: the fee % InDrive prints on the trip (e.g. "12.19"). */
   feePct: string;
+  /** True while Fee % was worked out from My income (not typed). */
+  feePctAuto: boolean;
+  /** True while My income was worked out from Fee % (not typed). */
+  keptAuto: boolean;
   km: string;
   cancelledBy: '' | 'rider' | 'driver';
   cancelFee: string;
@@ -64,6 +68,8 @@ export function newLine(time = '', kind: TripKind = 'ride'): TripLine {
     fare: '',
     kept: '',
     feePct: '',
+    feePctAuto: false,
+    keptAuto: false,
     km: '',
     cancelledBy: '',
     cancelFee: '',
@@ -96,6 +102,35 @@ export function feePct(line: Pick<TripLine, 'feePct'>): number {
   return pct > 0 && pct < 100 ? pct : NaN;
 }
 
+/**
+ * Fee % and My income fill each other (InDrive only), never over a box the person typed:
+ * - Fee % known, My income empty (or worked out) → My income = fare − fee (all off the InDrive balance).
+ * - My income typed, Fee % empty (or worked out) → Fee % = (fare − income) ÷ fare.
+ * When both were typed, neither changes: the gap is what the bonus paid.
+ */
+export function withAutoFee(line: TripLine): TripLine {
+  const fare = money(line.fare);
+  const pct = feePct(line);
+  const kept = money(line.kept);
+  if (!(fare > 0)) {
+    return {
+      ...line,
+      ...(line.keptAuto ? { kept: '', keptAuto: false } : {}),
+      ...(line.feePctAuto ? { feePct: '', feePctAuto: false } : {}),
+    };
+  }
+  // A worked-out box empties again when the box it came from is emptied.
+  if (line.keptAuto && (line.feePctAuto || !Number.isFinite(pct))) return withAutoFee({ ...line, kept: '', keptAuto: false });
+  if (line.feePctAuto && !(kept >= 0 && kept < fare)) return withAutoFee({ ...line, feePct: '', feePctAuto: false });
+  if (!line.feePctAuto && Number.isFinite(pct) && (line.keptAuto || !line.kept.trim())) {
+    return { ...line, kept: round2(fare - (fare * pct) / 100).toFixed(2), keptAuto: true };
+  }
+  if (!line.keptAuto && kept >= 0 && kept < fare && (line.feePctAuto || !line.feePct.trim())) {
+    return { ...line, feePct: String(round2(((fare - kept) / fare) * 100)), feePctAuto: true };
+  }
+  return line;
+}
+
 /** InDrive and the phone round to the cent differently; this much either way is still a match. */
 const SLACK = 1;
 
@@ -114,12 +149,13 @@ export interface IndriveSplit {
  * From Fare, Fee % and My income: InDrive balance paid fare − income, the bonus paid the rest of the fee.
  * Null while it cannot be worked out yet (or the numbers cannot be right).
  */
-export function indriveSplit(line: Pick<TripLine, 'fare' | 'kept' | 'feePct'>): IndriveSplit | null {
+export function indriveSplit(line: Pick<TripLine, 'fare' | 'kept' | 'feePct'> & { feePctAuto?: boolean }): IndriveSplit | null {
   const fare = money(line.fare);
   const kept = money(line.kept);
   if (!(fare > 0) || !(kept >= 0) || kept > fare) return null;
   const fromBalance = round2(fare - kept);
-  const pct = feePct(line);
+  // A % worked out from My income is rounded, so it says nothing about the bonus.
+  const pct = line.feePctAuto ? NaN : feePct(line);
   if (!Number.isFinite(pct)) {
     // No % typed: the whole fee came off the InDrive balance (needs the % if the driver kept it all).
     if (fromBalance <= 0.005) return null;

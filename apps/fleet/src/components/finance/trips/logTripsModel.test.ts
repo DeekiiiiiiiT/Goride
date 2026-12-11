@@ -10,6 +10,7 @@ import {
   newLine,
   timeLabel,
   type TripLine,
+  withAutoFee,
   withAutoKm,
 } from './logTripsModel';
 import { createManualTrip } from '../../../utils/tripFactory';
@@ -146,5 +147,31 @@ describe('dropoff time and cancel fees', () => {
     expect(t.cancelFees).toBe(300);
     expect(t.fares).toBe(1000);
     expect(t.cash).toBe(1300);
+  });
+});
+
+describe('Fee % and My income fill each other', () => {
+  it('fills My income from Fee %', () => {
+    const l = withAutoFee(line({ fare: '2500', feePct: '12.19' }));
+    expect(l).toMatchObject({ kept: '2195.25', keptAuto: true });
+  });
+  it('fills Fee % from My income when no % is there', () => {
+    const l = withAutoFee(line({ fare: '2500', kept: '2399.01' }));
+    expect(l).toMatchObject({ feePct: '4.04', feePctAuto: true });
+  });
+  it('keeps both when both were typed, so the bonus part shows', () => {
+    const l = withAutoFee(line({ fare: '2500', feePct: '12.19', kept: '2399.01' }));
+    expect(l).toMatchObject({ feePct: '12.19', kept: '2399.01', feePctAuto: false, keptAuto: false });
+  });
+  it('typing over a worked-out income keeps the % and gives the split', () => {
+    const auto = withAutoFee(line({ fare: '2500', feePct: '12.19' }));
+    const typed = withAutoFee({ ...auto, kept: '2399.01', keptAuto: false });
+    expect(typed.feePct).toBe('12.19');
+    expect(indriveSplit(typed)).toMatchObject({ fromBalance: 100.99, fromBonus: 203.76 });
+  });
+  it('updates a worked-out box when the fare changes, and empties it when its source is emptied', () => {
+    const auto = withAutoFee(line({ fare: '2500', feePct: '10' }));
+    expect(withAutoFee({ ...auto, fare: '1000' }).kept).toBe('900.00');
+    expect(withAutoFee({ ...auto, feePct: '' })).toMatchObject({ kept: '', keptAuto: false });
   });
 });
