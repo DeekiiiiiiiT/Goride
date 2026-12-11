@@ -192,7 +192,9 @@ async function gasCardBalanceOn(orgId: string, asAt: string, today: string): Pro
       ...acct.cards.map((c) => c.cardCode),
       ...acct.statements.flatMap((s) => s.cards.map((c) => c.cardCode)),
     ].map((c) => String(c || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase()).filter(Boolean));
-    const fuel = row && codes.size ? await cardFuelBetween(orgId, `${month}-01`, asAt, codes) : 0;
+    const fills = row && codes.size ? await cardFuelBetween(orgId, `${month}-01`, asAt, codes) : 0;
+    // A finished month whose day-by-day fills were never imported: spread its fuel over the days.
+    const fuel = row && row.final && fills < 0.005 && row.fuel > 0.005 ? null : fills;
     return cardBalanceOnDay(acct.statements, acct.topups, asAt, fuel);
   } catch (e) {
     console.warn(`[statements] gas card balance: ${e instanceof Error ? e.message : String(e)}`);

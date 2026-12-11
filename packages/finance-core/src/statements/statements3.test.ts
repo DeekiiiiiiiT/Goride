@@ -223,4 +223,8 @@ describe('Gas card balance on one day', () => {
     expect(cardBalanceOnDay(months, topups, '2026-12-05', 0)).toBe(58500);
     expect(cardBalanceOnDay(months, topups, '2026-09-05', 0)).toBeNull();
   });
+
+  it('no day-by-day fills: the month\'s fuel is spread over its days', () => {
+    expect(cardBalanceOnDay(months, topups, '2026-11-15', null)).toBe(39000 - 15000);
+  });
 });

@@ -1,7 +1,8 @@
 -- Financial statements: Balance Sheet "Payouts on the way" counts every platform week that has
 -- ended and whose money had not reached the bank on the day (docs/financial-statements-plan.md §9).
 -- Expected = the company's weekly statement payout in the ledger (payout_bank, recipient org).
--- Received = a confirmed bank receipt for that week dated on or before the day.
+-- Received = a confirmed bank receipt for that week dated on or before the day, or a bank
+-- statement line linked to that week (deposit_week) posted on or before the day.
 -- Reads one company and about 10 weeks of the ledger.
 
 create or replace function public.svc_fs_balance_extras(p_org uuid, p_as_at date)
@@ -58,6 +59,14 @@ as $$
               coalesce(b.payload_json ->> 'bankDateYmd', '') !~ '^\d{4}-\d{2}-\d{2}$'
               or (b.payload_json ->> 'bankDateYmd')::date <= p_as_at
             )
+        )
+        and not exists (
+          select 1
+          from fleet.statement_lines l
+          where l.organization_id = p_org
+            and l.link_type = 'deposit_week'
+            and l.link_id like x.week_start::text || '%'
+            and l.posted_on between x.week_start and p_as_at
         )
     ), 0),
     'parts', (

@@ -95,13 +95,14 @@ export type CardMonth = { month: string; final: boolean; start: number; topups: 
  * Gas card balance on one day: the month's opening balance, plus top-ups dated up to the day,
  * less fuel bought up to the day. Card charges land on the month's statement, so they count
  * only from the month's last day. A finished month on its last day is the statement's end.
+ * fuelUpToDay null = no day-by-day fills: the month's fuel is spread evenly over its days.
  * null = no month at or before the day.
  */
 export function cardBalanceOnDay(
   months: CardMonth[],
   topups: Array<{ date: string; amount: number }>,
   asAt: string,
-  fuelUpToDay: number,
+  fuelUpToDay: number | null,
 ): number | null {
   const ym = asAt.slice(0, 7);
   const sorted = [...months].sort((a, b) => a.month.localeCompare(b.month));
@@ -115,7 +116,10 @@ export function cardBalanceOnDay(
   if (asAt >= lastDay && m.final) return r2(m.end);
   const topIn = topups.filter((t) => t.date.slice(0, 7) === ym && t.date.slice(0, 10) <= asAt).reduce((s, t) => s + n(t.amount), 0);
   const charges = asAt >= lastDay ? n(m.cardCharges) : 0;
-  return r2(n(m.start) + topIn - Math.min(n(fuelUpToDay), n(m.fuel) || n(fuelUpToDay)) - charges);
+  const fuel = fuelUpToDay == null
+    ? (n(m.fuel) * Number(asAt.slice(8, 10))) / Number(lastDay.slice(8, 10))
+    : Math.min(n(fuelUpToDay), n(m.fuel) || n(fuelUpToDay));
+  return r2(n(m.start) + topIn - fuel - charges);
 }
 
 export function buildBalanceSheet(i: BalanceSheetInput): BalanceSheet {
