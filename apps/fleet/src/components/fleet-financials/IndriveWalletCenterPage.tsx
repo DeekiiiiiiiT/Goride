@@ -503,6 +503,7 @@ export function IndriveWalletCenterPage({
       toast.success(quickMode === 'bonus' ? 'InDrive bonus recorded' : 'InDrive top-up recorded');
       setLoadAmount('');
       setLoadNote('');
+      setQuickOpen(false);
       await invalidateAll();
       await Promise.all([summariesQuery.refetch(), recentQuery.refetch()]);
     } catch (err) {
@@ -853,6 +854,17 @@ export function IndriveWalletCenterPage({
                 {loadingSummaries || loadingRecent ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
                 Refresh
               </button>
+              {canEdit ? (
+                <button
+                  type="button"
+                  className={cx(w.btnPrimary, 'min-h-[48px] px-5')}
+                  onClick={() => setQuickOpen(true)}
+                  data-testid="indrive-wallet-quick-open"
+                >
+                  <WalletCards className="h-4 w-4" />
+                  Quick top-up
+                </button>
+              ) : null}
             </div>
             <p className={cx(r.small, r.muted, 'lg:text-right')}>
               {!rangeReady ? 'Pick a start before the end.' : isThisWeek ? 'This week' : 'Your own dates'}
@@ -1008,27 +1020,49 @@ export function IndriveWalletCenterPage({
         )}
       </section>
 
-      {/* Quick top-up (a button on a phone until opened) */}
-      {canEdit && !quickOpen ? (
-        <button type="button" className={cx(w.btn, 'w-full min-h-[48px] text-[15px] font-semibold sm:hidden')} onClick={() => setQuickOpen(true)}>
-          Quick top-up
-        </button>
-      ) : null}
-      <section className={cx(r.card, 'p-5 sm:p-6', canEdit && !quickOpen && 'hidden sm:block')} data-testid="indrive-wallet-quick">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-5">
-          <div>
-            <h2 className={r.h2}>Quick top-up</h2>
-            <p className={cx(r.body, r.muted)}>Record money you put on a driver's InDrive app, or a bonus InDrive gave them.</p>
-          </div>
-          {canEdit ? <KindToggle value={quickMode} onChange={setQuickMode} disabled={loadSubmitting} /> : null}
-        </div>
-        {!canEdit ? (
-          <p className={cx(r.body, r.muted)}>You do not have permission to record wallet credits.</p>
-        ) : (
-          <form
-            onSubmit={(e) => void handleQuickLoad(e)}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1.3fr_auto] gap-4 items-end"
-          >
+      {/* Quick top-up: an overlay opened from the button at the top */}
+      {canEdit && quickOpen ? (
+        <WalletDialog
+          title="Quick top-up"
+          subtitle="Record money you put on a driver's InDrive app, or a bonus InDrive gave them."
+          icon={quickMode === 'bonus' ? <Gift className="w-5 h-5" /> : <WalletCards className="w-5 h-5" />}
+          iconClass={quickMode === 'bonus' ? w.tealTile : w.indigoTile}
+          onClose={() => {
+            if (!loadSubmitting) setQuickOpen(false);
+          }}
+          testId="indrive-wallet-quick"
+          footer={
+            <>
+              <button
+                type="button"
+                className={cx(w.btn, 'min-h-[48px] px-6')}
+                disabled={loadSubmitting}
+                onClick={() => setQuickOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="iw-quick-form"
+                className={cx(quickMode === 'bonus' ? w.btnTealSolid : w.btnPrimary, 'min-h-[48px] px-6 text-[15px]')}
+                disabled={loadSubmitting || loadingDrivers}
+              >
+                {loadSubmitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Saving…
+                  </>
+                ) : quickMode === 'bonus' ? (
+                  'Save bonus'
+                ) : (
+                  'Save top-up'
+                )}
+              </button>
+            </>
+          }
+        >
+          <form id="iw-quick-form" onSubmit={(e) => void handleQuickLoad(e)} className="space-y-4">
+            <KindToggle value={quickMode} onChange={setQuickMode} disabled={loadSubmitting} />
             <div>
               <label className={w.label}>Driver</label>
               <Select value={loadDriverId || undefined} onValueChange={setLoadDriverId}>
@@ -1048,23 +1082,25 @@ export function IndriveWalletCenterPage({
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <label htmlFor="iw-amt" className={w.label}>Amount</label>
-              <MoneyInput
-                id="iw-amt"
-                type="number"
-                inputMode="decimal"
-                min={0}
-                step="0.01"
-                placeholder="0.00"
-                value={loadAmount}
-                onChange={(e) => setLoadAmount(e.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <label htmlFor="iw-date" className={w.label}>Date</label>
-              <input id="iw-date" type="date" className={w.input} value={loadDate} onChange={(e) => setLoadDate(e.target.value)} required />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="iw-amt" className={w.label}>Amount</label>
+                <MoneyInput
+                  id="iw-amt"
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step="0.01"
+                  placeholder="0.00"
+                  value={loadAmount}
+                  onChange={(e) => setLoadAmount(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="iw-date" className={w.label}>Date</label>
+                <input id="iw-date" type="date" className={w.input} value={loadDate} onChange={(e) => setLoadDate(e.target.value)} required />
+              </div>
             </div>
             <div>
               <label htmlFor="iw-note" className={w.label}>Note (optional)</label>
@@ -1076,25 +1112,9 @@ export function IndriveWalletCenterPage({
                 placeholder={quickMode === 'bonus' ? 'e.g. weekly bonus' : 'e.g. batch ref'}
               />
             </div>
-            <button
-              type="submit"
-              className={cx(quickMode === 'bonus' ? w.btnTealSolid : w.btnPrimary, 'min-h-[48px] px-6 text-[15px]')}
-              disabled={loadSubmitting || loadingDrivers}
-            >
-              {loadSubmitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Saving…
-                </>
-              ) : quickMode === 'bonus' ? (
-                'Save bonus'
-              ) : (
-                'Save top-up'
-              )}
-            </button>
           </form>
-        )}
-      </section>
+        </WalletDialog>
+      ) : null}
 
       {/* This week's top-ups and bonuses */}
       <section className={cx(r.card, 'p-5 sm:p-6')} data-testid="indrive-wallet-recent">

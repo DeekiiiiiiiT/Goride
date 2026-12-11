@@ -231,6 +231,8 @@ function useModal(ref: React.RefObject<HTMLElement | null>, onClose: () => void)
       const box = ref.current;
       if (!box || openModals[openModals.length - 1] !== me) return;
       if (e.key === 'Escape') {
+        // A drop-down open inside the window (driver list) closes first, not the whole window.
+        if (e.defaultPrevented || document.querySelector('[role="listbox"][data-state="open"]')) return;
         e.stopPropagation();
         closeRef.current();
         return;

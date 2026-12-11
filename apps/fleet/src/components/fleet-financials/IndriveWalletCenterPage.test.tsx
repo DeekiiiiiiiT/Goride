@@ -98,9 +98,12 @@ describe('InDrive Wallet — redesign', () => {
     });
   });
 
-  it('quick top-up defaults to Top-up and the switch changes the button', async () => {
+  it('quick top-up opens from the top button, defaults to Top-up and the switch changes the button', async () => {
     renderPage();
+    expect(screen.queryByTestId('indrive-wallet-quick')).toBeNull();
+    fireEvent.click(await screen.findByTestId('indrive-wallet-quick-open'));
     const quick = await screen.findByTestId('indrive-wallet-quick');
+    expect(quick.getAttribute('role') === 'dialog' || quick.querySelector('[role="dialog"]') || quick.closest('[role="dialog"]')).toBeTruthy();
     expect(await within(quick).findByRole('button', { name: 'Save top-up' })).toBeTruthy();
 
     fireEvent.click(within(quick).getByRole('button', { name: 'Bonus' }));
