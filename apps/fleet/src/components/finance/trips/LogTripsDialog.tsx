@@ -23,6 +23,7 @@ import {
   newLine,
   nextLineTime,
   timeLabel,
+  type FeeFrom,
   type PayMethod,
   type TripKind,
   type TripLine,
@@ -199,6 +200,18 @@ export function LogTripsDialog({
   else if (weekClosed) blocker = 'This week is closed';
   else if (count === 0) blocker = 'Type at least one trip';
   else if (badBoxes > 0) blocker = `Fix the ${plural(badBoxes, 'red box', 'red boxes')} first`;
+
+  /** Switch where InDrive took the fee. Bonus starts from the % used on another bonus line. */
+  function pickFeeFrom(key: string, feeFrom: FeeFrom) {
+    const line = lines.find((l) => l.key === key);
+    if (!line) return;
+    if (feeFrom === 'bonus' && !line.bonusPct.trim()) {
+      const prev = lines.find((l) => l.key !== key && l.feeFrom === 'bonus' && l.bonusPct.trim());
+      patch(key, { feeFrom, bonusPct: prev?.bonusPct ?? '' });
+      return;
+    }
+    patch(key, { feeFrom });
+  }
 
   function patch(key: string, change: Partial<TripLine>) {
     setLines((prev) => prev.map((l) => (l.key === key ? { ...l, ...change } : l)));
@@ -587,7 +600,29 @@ export function LogTripsDialog({
                           />
                           <Problem text={p.fare} />
                         </div>
-                        {isInDrive ? (
+                        {isInDrive && line.feeFrom === 'bonus' ? (
+                          <div>
+                            <span className={cx(r.xs, r.muted, 'sm:hidden block mb-1')}>Fee % (paid by bonus)</span>
+                            <div className="relative">
+                              <input
+                                inputMode="decimal"
+                                aria-label={`Trip ${i + 1} fee percent paid by bonus`}
+                                placeholder="Fee % e.g. 12.19"
+                                className={cx(fieldClass, 'tabular-nums pr-8', errorBox(p.kept))}
+                                value={line.bonusPct}
+                                onChange={(e) => patch(line.key, { bonusPct: e.target.value })}
+                              />
+                              <span className={cx(r.small, r.muted, 'absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none')}>%</span>
+                            </div>
+                            {p.kept ? (
+                              <Problem text={p.kept} />
+                            ) : fee ? (
+                              <p className={cx(r.xs, 'mt-1 tabular-nums text-[#0f766e] dark:text-[#5eead4]')} data-testid="log-trips-bonus-fee">
+                                Bonus paid {jmd(fee.fee)} · driver kept all
+                              </p>
+                            ) : null}
+                          </div>
+                        ) : isInDrive ? (
                           <div>
                             <span className={cx(r.xs, r.muted, 'sm:hidden block mb-1')}>After InDrive's fee</span>
                             <input
@@ -640,6 +675,34 @@ export function LogTripsDialog({
                       </button>
                     </div>
                   </div>
+
+                  {isInDrive && line.kind !== 'cancelled' ? (
+                    <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={`Trip ${i + 1} fee taken from`}>
+                      <span className={cx(r.small, r.muted)}>InDrive took the fee from</span>
+                      {(['balance', 'bonus'] as FeeFrom[]).map((from) => (
+                        <button
+                          key={from}
+                          type="button"
+                          aria-pressed={line.feeFrom === from}
+                          data-testid={`log-trips-fee-from-${from}`}
+                          onClick={() => pickFeeFrom(line.key, from)}
+                          className={cx(
+                            'min-h-[44px] px-4 rounded-xl border text-[13px] font-medium transition-colors',
+                            line.feeFrom === from
+                              ? from === 'bonus'
+                                ? 'bg-[#ccfbf1] border-[#5eead4] text-[#0f766e] dark:bg-[#042f2e] dark:border-[#115e59] dark:text-[#5eead4]'
+                                : 'bg-[#e2dfff] border-[#c3c0ff] text-[#3525cd] dark:bg-[#1e1b4b] dark:border-[#3730a3] dark:text-[#a5b4fc]'
+                              : 'bg-[#ffffff] border-[#c7c4d8] text-[#464555] hover:bg-[#f2f3ff] dark:bg-[#0b0b14] dark:border-[#2a2a35] dark:text-[#a1a1aa]',
+                          )}
+                        >
+                          {from === 'bonus' ? 'Bonus balance' : 'InDrive balance'}
+                        </button>
+                      ))}
+                      {line.feeFrom === 'bonus' ? (
+                        <span className={cx(r.xs, r.muted)}>Use this when InDrive's trip screen shows the fee as J$0.00.</span>
+                      ) : null}
+                    </div>
+                  ) : null}
 
                   {dupe ? (
                     <p className={cx(r.xs, r.amber, 'mt-2')}>
@@ -731,7 +794,12 @@ export function LogTripsDialog({
             {totals.cancelled ? ` · ${totals.cancelled} cancelled` : ''}
           </span>
           <span className={cx(r.small, 'tabular-nums')}>Fares {jmd(totals.fares)}</span>
-          {isInDrive ? <span className={cx(r.small, 'tabular-nums')}>InDrive fees {jmd(totals.fees)}</span> : null}
+          {isInDrive ? (
+            <span className={cx(r.small, 'tabular-nums')}>
+              InDrive fees {jmd(totals.fees)}
+              {totals.bonusFees > 0 ? <span data-testid="log-trips-total-bonus"> (bonus paid {jmd(totals.bonusFees)})</span> : null}
+            </span>
+          ) : null}
           <span className={cx(r.small, 'tabular-nums')}>Driver kept {jmd(totals.kept)}</span>
           <span className={cx(r.small, 'tabular-nums font-semibold')}>Cash collected {jmd(totals.cash)}</span>
         </div>

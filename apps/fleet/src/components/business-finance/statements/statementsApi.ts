@@ -79,7 +79,7 @@ export function useSaveOwnNote(p: ReportPeriod) {
 // ── Set up (FS-01..FS-04) ──
 
 export type SetupData = SetupView & { today: string };
-export type SetupWhat = 'books' | 'car' | 'loan' | 'owner-money';
+export type SetupWhat = 'books' | 'car' | 'loan' | 'owner-money' | 'insurance-share';
 
 export function useSetup() {
   const { organizationId } = useAuth();

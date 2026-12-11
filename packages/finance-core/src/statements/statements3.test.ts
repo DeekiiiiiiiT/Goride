@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bankBalanceOn, buildCashFlow, type BankLineLike, type BankStatementLike } from './cashFlow.ts';
-import { buildBalanceSheet } from './balanceSheet.ts';
+import { buildBalanceSheet, cardBalanceOnDay } from './balanceSheet.ts';
 import { normaliseSetup } from './setup.ts';
 import { billDueDates, buildProjection, monthlyFromWeeks } from './projection.ts';
 
@@ -203,5 +203,28 @@ describe('Round 2: database totals, more Balance Sheet lines, renewals', () => {
       unsortedLines: 0, activeVehicleIds: [], dayLabel: (x: string) => x,
     });
     expect(bs.gap).toBe(0);
+  });
+});
+
+describe('Gas card balance on one day', () => {
+  const months = [
+    { month: '2026-10', final: true, start: 0, topups: 100000, fuel: 60000, cardCharges: 1000, end: 39000 },
+    { month: '2026-11', final: true, start: 39000, topups: 50000, fuel: 30000, cardCharges: 500, end: 58500 },
+  ];
+  const topups = [{ date: '2026-10-02', amount: 100000 }, { date: '2026-11-20', amount: 50000 }];
+
+  it('mid-month: opening + top-ups so far − fuel so far, no card charges yet', () => {
+    expect(cardBalanceOnDay(months, topups, '2026-11-15', 12000)).toBe(27000);
+    expect(cardBalanceOnDay(months, topups, '2026-11-25', 20000)).toBe(69000);
+  });
+
+  it('a finished month on its last day is the statement end; no month yet uses the last end', () => {
+    expect(cardBalanceOnDay(months, topups, '2026-11-30', 30000)).toBe(58500);
+    expect(cardBalanceOnDay(months, topups, '2026-12-05', 0)).toBe(58500);
+    expect(cardBalanceOnDay(months, topups, '2026-09-05', 0)).toBeNull();
+  });
+
+  it('no day-by-day fills: the month\'s fuel is spread over its days', () => {
+    expect(cardBalanceOnDay(months, topups, '2026-11-15', null)).toBe(39000 - 15000);
   });
 });

@@ -7,6 +7,8 @@ import type { ManualTripInput } from '../../../utils/tripFactory';
 export type TripPlatform = 'InDrive' | 'Roam';
 export type TripKind = 'ride' | 'courier' | 'cancelled';
 export type PayMethod = 'Cash' | 'Card';
+/** Where InDrive took its fee: the driver's InDrive balance (normal) or the bonus balance. */
+export type FeeFrom = 'balance' | 'bonus';
 
 export interface TripLine {
   key: string;
@@ -14,6 +16,10 @@ export interface TripLine {
   kind: TripKind;
   fare: string; // what the passenger paid (completed) — typed text
   kept: string; // InDrive: what the driver kept after InDrive's fee
+  /** InDrive: 'bonus' when the trip screen shows fee 0.00 because the bonus balance paid it. */
+  feeFrom: FeeFrom;
+  /** InDrive + bonus: the fee % InDrive prints on the trip (e.g. "12.19"). */
+  bonusPct: string;
   km: string;
   cancelledBy: '' | 'rider' | 'driver';
   cancelFee: string;
@@ -46,6 +52,8 @@ export function newLine(time = '', kind: TripKind = 'ride'): TripLine {
     kind,
     fare: '',
     kept: '',
+    feeFrom: 'balance',
+    bonusPct: '',
     km: '',
     cancelledBy: '',
     cancelFee: '',
@@ -72,18 +80,34 @@ function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
-/** InDrive fee and its share of the fare, or null when it cannot be worked out yet. */
-export function indriveFee(line: Pick<TripLine, 'fare' | 'kept'>): { fee: number; pct: number } | null {
+/** Fee % typed for a bonus-paid trip: more than 0 and under 100, else NaN. */
+export function bonusPct(line: Pick<TripLine, 'bonusPct'>): number {
+  const pct = money(line.bonusPct);
+  return pct > 0 && pct < 100 ? pct : NaN;
+}
+
+/**
+ * InDrive fee and its share of the fare, or null when it cannot be worked out yet.
+ * A bonus-paid trip works the fee out from the % InDrive prints (the driver keeps the whole fare).
+ */
+export function indriveFee(
+  line: Pick<TripLine, 'fare' | 'kept'> & Partial<Pick<TripLine, 'feeFrom' | 'bonusPct'>>,
+): { fee: number; pct: number; fromBonus: boolean } | null {
   const fare = money(line.fare);
+  if (line.feeFrom === 'bonus') {
+    const pct = bonusPct({ bonusPct: line.bonusPct ?? '' });
+    if (!(fare > 0) || !Number.isFinite(pct)) return null;
+    return { fee: round2((fare * pct) / 100), pct: round2(pct), fromBonus: true };
+  }
   const kept = money(line.kept);
   if (!(fare > 0) || !(kept >= 0) || kept > fare) return null;
   const fee = round2(fare - kept);
-  return { fee, pct: fare > 0 ? round2((fee / fare) * 100) : 0 };
+  return { fee, pct: fare > 0 ? round2((fee / fare) * 100) : 0, fromBonus: false };
 }
 
 /** A line nobody has typed into yet is skipped, not an error. */
 export function isBlank(line: TripLine): boolean {
-  return !line.fare.trim() && !line.kept.trim() && !line.km.trim() && line.kind !== 'cancelled' && !line.note.trim()
+  return !line.fare.trim() && !line.kept.trim() && !line.bonusPct.trim() && !line.km.trim() && line.kind !== 'cancelled' && !line.note.trim()
     && !line.pickup.trim() && !line.dropoff.trim();
 }
 
@@ -96,7 +120,9 @@ export function lineProblems(line: TripLine, platform: TripPlatform): LineProble
   }
   const fare = money(line.fare);
   if (!(fare > 0)) out.fare = 'Type the fare';
-  if (platform === 'InDrive') {
+  if (platform === 'InDrive' && line.feeFrom === 'bonus') {
+    if (!Number.isFinite(bonusPct(line))) out.kept = 'Type the fee % InDrive shows';
+  } else if (platform === 'InDrive') {
     const kept = money(line.kept);
     if (!line.kept.trim() || !(kept >= 0)) out.kept = 'Type what InDrive kept';
     else if (fare > 0 && kept > fare) out.kept = `More than the fare (J$${fare.toLocaleString('en-US')})`;
@@ -166,7 +192,15 @@ export function lineToInput(
   }
   const fare = money(line.fare);
   const input: ManualTripInput = { ...base, amount: fare };
-  if (ctx.platform === 'InDrive') {
+  if (ctx.platform === 'InDrive' && line.feeFrom === 'bonus') {
+    // The bonus balance paid InDrive's fee: the driver kept the whole fare.
+    const f = indriveFee(line);
+    input.indriveNetIncome = fare;
+    input.indriveServiceFee = f?.fee;
+    input.indriveServiceFeePercent = f?.pct;
+    input.indriveFeePaidFrom = 'bonus';
+    input.serviceCategory = line.kind === 'courier' ? 'courier' : 'ride';
+  } else if (ctx.platform === 'InDrive') {
     const f = indriveFee(line);
     input.indriveNetIncome = money(line.kept);
     input.indriveServiceFee = f?.fee;
@@ -181,12 +215,14 @@ export interface DayTotals {
   cancelled: number;
   fares: number;
   fees: number;
+  /** Part of `fees` InDrive took from the bonus balance. */
+  bonusFees: number;
   kept: number;
   cash: number;
 }
 
 export function dayTotals(lines: TripLine[], platform: TripPlatform, payment: PayMethod): DayTotals {
-  const t: DayTotals = { trips: 0, cancelled: 0, fares: 0, fees: 0, kept: 0, cash: 0 };
+  const t: DayTotals = { trips: 0, cancelled: 0, fares: 0, fees: 0, bonusFees: 0, kept: 0, cash: 0 };
   for (const line of lines) {
     if (isBlank(line)) continue;
     const pay = line.payment || payment;
@@ -202,7 +238,15 @@ export function dayTotals(lines: TripLine[], platform: TripPlatform, payment: Pa
       t.fares += fare;
       if (pay === 'Cash') t.cash += fare;
     }
-    if (platform === 'InDrive') {
+    if (platform === 'InDrive' && line.feeFrom === 'bonus') {
+      // The bonus paid the fee, so the driver keeps the whole fare even before the % is typed.
+      if (fare > 0) t.kept += fare;
+      const f = indriveFee(line);
+      if (f) {
+        t.fees += f.fee;
+        t.bonusFees += f.fee;
+      }
+    } else if (platform === 'InDrive') {
       const f = indriveFee(line);
       if (f) {
         t.fees += f.fee;

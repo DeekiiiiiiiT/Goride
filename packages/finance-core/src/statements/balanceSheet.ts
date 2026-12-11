@@ -56,6 +56,10 @@ export type BalanceSheetInput = {
   owedToDrivers?: number;
   /** Bills entered and not paid yet. */
   unpaidBills?: number;
+  /** Bills paid ahead (insurance, GPS, registration…) not used yet on asAt. */
+  billsPaidAhead?: number;
+  /** The same on the day before the books start: part of what the business had then. */
+  billsPaidAheadAtStart?: number;
   /** Profit before tax from booksStart to asAt (the P&L for that range). */
   profitSinceStart: number;
   /** Bank lines marked Not business between booksStart and asAt. */
@@ -88,6 +92,40 @@ function section(key: string, title: string, totalLabel: string, lines: BsLine[]
   return { key, title, lines, totalLabel, total: r2(lines.reduce((s, l) => s + l.amount, 0)) };
 }
 
+/** One month of a prepaid gas card account (start, money in, fuel, card charges, end). */
+export type CardMonth = { month: string; final: boolean; start: number; topups: number; fuel: number; cardCharges: number; end: number };
+
+/**
+ * Gas card balance on one day: the month's opening balance, plus top-ups dated up to the day,
+ * less fuel bought up to the day. Card charges land on the month's statement, so they count
+ * only from the month's last day. A finished month on its last day is the statement's end.
+ * fuelUpToDay null = no day-by-day fills: the month's fuel is spread evenly over its days.
+ * null = no month at or before the day.
+ */
+export function cardBalanceOnDay(
+  months: CardMonth[],
+  topups: Array<{ date: string; amount: number }>,
+  asAt: string,
+  fuelUpToDay: number | null,
+): number | null {
+  const ym = asAt.slice(0, 7);
+  const sorted = [...months].sort((a, b) => a.month.localeCompare(b.month));
+  const m = sorted.find((x) => x.month === ym);
+  if (!m) {
+    const before = sorted.filter((x) => x.month < ym);
+    return before.length ? r2(before[before.length - 1].end) : null;
+  }
+  const [y, mo] = ym.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10);
+  if (asAt >= lastDay && m.final) return r2(m.end);
+  const topIn = topups.filter((t) => t.date.slice(0, 7) === ym && t.date.slice(0, 10) <= asAt).reduce((s, t) => s + n(t.amount), 0);
+  const charges = asAt >= lastDay ? n(m.cardCharges) : 0;
+  const fuel = fuelUpToDay == null
+    ? (n(m.fuel) * Number(asAt.slice(8, 10))) / Number(lastDay.slice(8, 10))
+    : Math.min(n(fuelUpToDay), n(m.fuel) || n(fuelUpToDay));
+  return r2(n(m.start) + topIn - fuel - charges);
+}
+
 export function buildBalanceSheet(i: BalanceSheetInput): BalanceSheet {
   const owned = i.setup.assets.filter((a) => a.boughtOn <= i.asAt && !(a.disposedOn && a.disposedOn <= i.asAt));
   const paid = r2(owned.reduce((s, a) => s + n(a.price), 0));
@@ -118,7 +156,7 @@ export function buildBalanceSheet(i: BalanceSheetInput): BalanceSheet {
   );
   const startLoans = r2(i.setup.loans.filter((l) => l.startOn < i.booksStart).reduce((s, l) => s + loanBalance(l, i.booksStart), 0));
   const openingShare = books
-    ? r2(n(books.cashAtBank) + n(books.cashWithDrivers) + n(books.gasCard) + n(books.tollTags) + startCars - n(books.billsOwed) - startLoans)
+    ? r2(n(books.cashAtBank) + n(books.cashWithDrivers) + n(books.gasCard) + n(books.tollTags) + n(i.billsPaidAheadAtStart) + startCars - n(books.billsOwed) - startLoans)
     : 0;
 
   const longTerm: BsLine[] = [
@@ -143,6 +181,9 @@ export function buildBalanceSheet(i: BalanceSheetInput): BalanceSheet {
   if (n(i.payoutsOnTheWay) > 0.005) {
     shortTerm.push({ key: 'payouts', label: 'Payouts on the way', note: 'Weeks paid out by the platform, not in the bank yet', amount: r2(n(i.payoutsOnTheWay)), page: 'fleet-financials' });
   }
+  if (n(i.billsPaidAhead) > 0.005) {
+    shortTerm.push({ key: 'prepaid', label: 'Bills paid ahead', note: 'Insurance and other bills not used yet', amount: r2(n(i.billsPaidAhead)), page: 'expense-hub' });
+  }
   if (n(i.partsInStore) > 0.005) {
     shortTerm.push({ key: 'parts', label: 'Parts in store', note: 'Parts and supplies not fitted yet', amount: r2(n(i.partsInStore)), page: 'inventory' });
   }
@@ -163,7 +204,7 @@ export function buildBalanceSheet(i: BalanceSheetInput): BalanceSheet {
   }
 
   const shareLines: BsLine[] = [
-    { key: 'opening', label: `What the business had on ${i.dayLabel(i.booksStart)}`, note: books ? 'Opening balances, less what it owed' : 'Add opening balances in Set up', amount: openingShare, page: 'fs-setup' },
+    { key: 'opening', label: `What the business had on ${i.dayLabel(i.booksStart)}`, note: books ? (n(i.billsPaidAheadAtStart) > 0.005 ? `Opening balances and ${jmd(n(i.billsPaidAheadAtStart))} of bills paid ahead, less what it owed` : 'Opening balances, less what it owed') : 'Add opening balances in Set up', amount: openingShare, page: 'fs-setup' },
     { key: 'putIn', label: 'Money you put in', note: i.notBusinessIn > 0.005 ? `Includes ${jmd(i.notBusinessIn)} of bank lines marked Not business` : null, amount: r2(ownerIn + n(i.notBusinessIn)), page: 'fs-setup' },
     { key: 'profit', label: `Profit kept since ${i.dayLabel(i.booksStart)}`, note: 'Profit before tax, from the Profit & Loss', amount: r2(i.profitSinceStart), page: null },
     ...(n(i.unpaidBills) > 0.005

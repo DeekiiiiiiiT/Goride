@@ -34,6 +34,16 @@ export type OwnerMoneyRow = {
   accountId: string | null;
   note: string | null;
 };
+/** What drivers pay toward insurance (FS-06): a weekly or monthly amount from a day, for one car or all. */
+export type InsuranceShareRow = {
+  id: string;
+  vehicleId: string | null;
+  amount: number;
+  per: 'week' | 'month';
+  fromOn: string;
+  toOn: string | null;
+  note: string | null;
+};
 export type SetupVehicle = { id: string; plate: string; make: string | null; model: string | null; year: number | null; status: string | null };
 export type SetupAccount = { id: string; bankName: string | null; nickname: string | null; last4: string | null };
 
@@ -42,6 +52,7 @@ export type SetupRaw = {
   assets: SetupAssetRow[];
   loans: SetupLoanRow[];
   ownerMoney: OwnerMoneyRow[];
+  insuranceShares: InsuranceShareRow[];
   vehicles: SetupVehicle[];
   accounts: SetupAccount[];
 };
@@ -109,6 +120,15 @@ export function normaliseSetup(raw: unknown): SetupRaw {
       accountId: s(o.accountId),
       note: s(o.note),
     })),
+    insuranceShares: arr('insuranceShares').map((x) => ({
+      id: String(x.id),
+      vehicleId: s(x.vehicleId),
+      amount: n(x.amount),
+      per: x.per === 'month' ? 'month' : 'week',
+      fromOn: d(x.fromOn),
+      toOn: x.toOn ? d(x.toOn) : null,
+      note: s(x.note),
+    })),
     vehicles: arr('vehicles').map((v) => ({
       id: String(v.id),
       plate: String(v.plate || ''),
@@ -135,11 +155,13 @@ export type SetupView = SetupRaw & {
     loans: number;
     loansOwed: number;
     ownerEntries: number;
+    insuranceShares: number;
     noLoans: boolean;
   };
   assetRows: Array<SetupAssetRow & { worthToday: number; monthly: number; car: string }>;
   loanRows: Array<SetupLoanRow & { owedToday: number; car: string | null; thisMonth: { interest: number; principal: number } }>;
   ownerTotals: { putIn: number; tookOut: number };
+  insuranceShareRows: Array<InsuranceShareRow & { car: string | null; thisMonth: number }>;
 };
 
 export function carName(v: SetupVehicle | undefined): string {
@@ -174,6 +196,7 @@ export function buildSetupView(raw: SetupRaw, today: string): SetupView {
       loans: raw.loans.length,
       loansOwed: r2(loanRows.reduce((s, l) => s + l.owedToday, 0)),
       ownerEntries: raw.ownerMoney.length,
+      insuranceShares: raw.insuranceShares.length,
       noLoans: raw.loans.length === 0,
     },
     assetRows,
@@ -182,12 +205,45 @@ export function buildSetupView(raw: SetupRaw, today: string): SetupView {
       putIn: r2(raw.ownerMoney.filter((o) => o.direction === 'in').reduce((s, o) => s + o.amount, 0)),
       tookOut: r2(raw.ownerMoney.filter((o) => o.direction === 'out').reduce((s, o) => s + o.amount, 0)),
     },
+    insuranceShareRows: raw.insuranceShares.map((x) => ({
+      ...x,
+      car: x.vehicleId ? byId.get(x.vehicleId)?.plate ?? null : null,
+      thisMonth: insuranceShareBetween(x, monthStart, monthEnd(today)),
+    })),
   };
 }
 
-/** Depreciation and loan interest for the P&L; null when nothing is set up (shows "Add in Set up"). */
-export function setupCostsBetween(raw: SetupRaw, from: string, to: string): { depreciation: number | null; loanInterest: number | null } {
+function monthEnd(ymd: string): string {
+  const [y, m] = ymd.slice(0, 7).split('-').map(Number);
+  return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+}
+
+function dayNumber(ymd: string): number {
+  return Math.round(Date.parse(`${ymd}T00:00:00Z`) / 86400000);
+}
+
+/**
+ * What drivers paid toward insurance between two days: a weekly amount counts 1/7 a day,
+ * a monthly amount 12/365 a day, over the days the entry runs inside the range.
+ */
+export function insuranceShareBetween(x: InsuranceShareRow, from: string, to: string): number {
+  const start = x.fromOn > from ? x.fromOn : from;
+  const end = x.toOn && x.toOn < to ? x.toOn : to;
+  if (!YMD.test(start) || !YMD.test(end) || end < start) return 0;
+  const days = dayNumber(end) - dayNumber(start) + 1;
+  const perDay = x.per === 'month' ? (n(x.amount) * 12) / 365 : n(x.amount) / 7;
+  return r2(perDay * days);
+}
+
+/** Depreciation, loan interest and drivers' share of insurance for the P&L; null when nothing is set up. */
+export function setupCostsBetween(
+  raw: SetupRaw,
+  from: string,
+  to: string,
+): { depreciation: number | null; loanInterest: number | null; insuranceShare: number | null } {
+  const shares = raw.insuranceShares || [];
   return {
+    insuranceShare: shares.length ? r2(shares.reduce((s, x) => s + insuranceShareBetween(x, from, to), 0)) : null,
     depreciation: raw.assets.length ? r2(raw.assets.reduce((s, a) => s + depreciationBetween(a, from, to), 0)) : null,
     loanInterest: raw.loans.length ? r2(raw.loans.reduce((s, l) => s + loanInterestBetween(l, from, to), 0)) : null,
   };
@@ -267,6 +323,21 @@ export function cleanLoan(body: Record<string, unknown>, today: string): Clean<O
   return {
     ok: true,
     data: { lender, vehicleId: body.vehicleId ? String(body.vehicleId) : null, amount, startOn, annualRate, monthlyPayment, paidFromAccountId },
+  };
+}
+
+export function cleanInsuranceShare(body: Record<string, unknown>, today: string): Clean<Omit<InsuranceShareRow, 'id'>> {
+  const amount = money(body.amount);
+  const fromOn = String(body.fromOn || '').slice(0, 10);
+  const toOn = body.toOn ? String(body.toOn).slice(0, 10) : null;
+  if (amount == null || amount <= 0) return { ok: false, error: 'Enter what drivers pay.' };
+  if (body.per !== 'week' && body.per !== 'month') return { ok: false, error: 'Pick a week or a month.' };
+  if (!YMD.test(fromOn) || fromOn > today) return { ok: false, error: 'Pick the day it started (not in the future).' };
+  if (toOn && (!YMD.test(toOn) || toOn < fromOn)) return { ok: false, error: 'The day it stopped must be after the day it started.' };
+  const note = String(body.note || '').trim().slice(0, 500) || null;
+  return {
+    ok: true,
+    data: { vehicleId: body.vehicleId ? String(body.vehicleId) : null, amount, per: body.per, fromOn, toOn, note },
   };
 }
 

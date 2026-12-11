@@ -1,19 +1,20 @@
 /** Statements → Set up (Stitch Screens 11 and 12): four things only the owner knows. */
 import { useState } from 'react';
-import { Check, Landmark, Plus, Scale, Trash2 } from 'lucide-react';
-import { carName, dayLabel, type OwnerMoneyRow, type SetupAssetRow, type SetupLoanRow, type SetupVehicle } from '@roam/finance-core';
+import { Check, Landmark, Plus, Scale, ShieldCheck, Trash2 } from 'lucide-react';
+import { carName, dayLabel, type InsuranceShareRow, type OwnerMoneyRow, type SetupAssetRow, type SetupLoanRow, type SetupVehicle } from '@roam/finance-core';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { CardError, CardSkeleton, Chip, cx, jmd, r } from '../../reports/reportsUi';
 import { Dialog } from '../../reports/Overlay';
 import { useDeleteSetup, useSetup, type SetupData } from './statementsApi';
-import { CarPriceDialog, LoanDialog, OpeningBalancesDialog, OwnerMoneyDialog } from './SetupDialogs';
+import { CarPriceDialog, InsuranceShareDialog, LoanDialog, OpeningBalancesDialog, OwnerMoneyDialog } from './SetupDialogs';
 
 type Open =
   | { kind: 'books' }
   | { kind: 'car'; vehicle: SetupVehicle | null; asset: SetupAssetRow | null }
   | { kind: 'loan'; loan: SetupLoanRow | null }
   | { kind: 'owner'; entry: OwnerMoneyRow | null; direction: 'in' | 'out' }
-  | { kind: 'remove'; what: 'car' | 'loan' | 'owner-money'; id: string; text: string };
+  | { kind: 'share'; entry: InsuranceShareRow | null }
+  | { kind: 'remove'; what: 'car' | 'loan' | 'owner-money' | 'insurance-share'; id: string; text: string };
 
 function day(ymd: string): string {
   return `${dayLabel(ymd)} ${ymd.slice(0, 4)}`;
@@ -39,7 +40,7 @@ function CheckRow({ done, title, sub, children }: { done: boolean; title: string
   );
 }
 
-function RemoveDialog({ what, id, text, onClose }: { what: 'car' | 'loan' | 'owner-money'; id: string; text: string; onClose: () => void }) {
+function RemoveDialog({ what, id, text, onClose }: { what: 'car' | 'loan' | 'owner-money' | 'insurance-share'; id: string; text: string; onClose: () => void }) {
   const del = useDeleteSetup(what);
   return (
     <Dialog
@@ -68,6 +69,7 @@ function Dialogs({ open, setup, close }: { open: Open | null; setup: SetupData; 
   if (open.kind === 'car') return <CarPriceDialog setup={setup} vehicle={open.vehicle} asset={open.asset} onClose={close} />;
   if (open.kind === 'loan') return <LoanDialog setup={setup} loan={open.loan} onClose={close} />;
   if (open.kind === 'owner') return <OwnerMoneyDialog setup={setup} entry={open.entry} direction={open.direction} onClose={close} />;
+  if (open.kind === 'share') return <InsuranceShareDialog setup={setup} entry={open.entry} onClose={close} />;
   return <RemoveDialog what={open.what} id={open.id} text={open.text} onClose={close} />;
 }
 
@@ -123,7 +125,7 @@ export function SetUpTab() {
   }
   const s = q.data;
   const c = s.checklist;
-  const nothing = !c.books && !s.assets.length && !s.loans.length && !s.ownerMoney.length;
+  const nothing = !c.books && !s.assets.length && !s.loans.length && !s.ownerMoney.length && !s.insuranceShares.length;
   const assetByVehicle = new Map(s.assetRows.filter((a) => a.vehicleId).map((a) => [a.vehicleId as string, a]));
   const carRows: Array<{ vehicle: SetupVehicle | null; asset: (typeof s.assetRows)[number] | null }> = [
     ...s.vehicles
@@ -317,6 +319,52 @@ export function SetUpTab() {
               </ul>
             ) : (
               <p className={cx(r.body, r.muted)}>Nothing entered. Add the money you used to start the business, and anything you took out for yourself.</p>
+            )}
+          </section>
+          <section className={cx(r.card, 'p-5 sm:p-6')} data-testid="fs-setup-insurance-share">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+              <div>
+                <h3 className={r.h3}>What drivers pay toward insurance</h3>
+                <p className={cx(r.small, r.muted)}>Skip this if drivers pay nothing toward it.</p>
+              </div>
+              {canEdit ? (
+                <button type="button" className={r.btn} onClick={() => setOpen({ kind: 'share', entry: null })}>
+                  <Plus className="w-4 h-4" /> Add
+                </button>
+              ) : null}
+            </div>
+            {s.insuranceShareRows.length ? (
+              <ul className="divide-y divide-[#c7c4d8]/60 dark:divide-[#2a2a35]">
+                {s.insuranceShareRows.map((x) => (
+                  <li key={x.id} className="flex flex-col sm:flex-row sm:items-center gap-3 py-3">
+                    <span className={cx('w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0', r.tone.indigo)}>
+                      <ShieldCheck className="w-5 h-5" />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className={r.label}>{x.car || 'All cars'} · {jmd(x.amount)} a {x.per}</p>
+                      <p className={cx(r.small, r.muted)}>
+                        From {day(x.fromOn)}{x.toOn ? ` until ${day(x.toOn)}` : ''}{x.note ? ` · ${x.note}` : ''}
+                      </p>
+                    </div>
+                    <p className={cx(r.label, 'tabular-nums')}>{jmd(x.thisMonth)} this month</p>
+                    {canEdit ? (
+                      <span className="inline-flex gap-2">
+                        <button type="button" className={r.btn} onClick={() => setOpen({ kind: 'share', entry: x })}>Edit</button>
+                        <button
+                          type="button"
+                          className={r.btn}
+                          aria-label="Remove this entry"
+                          onClick={() => setOpen({ kind: 'remove', what: 'insurance-share', id: x.id, text: `${jmd(x.amount)} a ${x.per} toward insurance${x.car ? ` for ${x.car}` : ''}` })}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={cx(r.body, r.muted)}>Nothing entered. If drivers pay part of the insurance each week or month, add it so the Profit &amp; Loss shows both the full cost and their share.</p>
             )}
           </section>
         </>

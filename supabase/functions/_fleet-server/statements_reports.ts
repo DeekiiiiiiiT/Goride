@@ -26,7 +26,7 @@ import {
   type BankStatementLike,
   type CashFlowStatement,
 } from "../../../packages/finance-core/src/statements/cashFlow.ts";
-import { buildBalanceSheet, type BalanceSheet } from "../../../packages/finance-core/src/statements/balanceSheet.ts";
+import { buildBalanceSheet, cardBalanceOnDay, type BalanceSheet } from "../../../packages/finance-core/src/statements/balanceSheet.ts";
 import { buildProjection, monthlyFromWeeks, type Projection, type ScheduledBill } from "../../../packages/finance-core/src/statements/projection.ts";
 import { loadFleetCardAccount } from "./fuel_jaa_account_routes.ts";
 
@@ -161,7 +161,7 @@ async function tollTagBalances(orgId: string): Promise<number | null> {
   return total;
 }
 
-type BalanceExtras = { owedToDrivers: number; unpaidBills: number; payoutsOnTheWay: number; parts: number | null };
+type BalanceExtras = { owedToDrivers: number; unpaidBills: number; payoutsOnTheWay: number; billsPaidAhead: number; parts: number | null };
 
 /** Owed to drivers, bills not paid, payouts on the way and parts in store, added up by the database. */
 async function balanceExtras(orgId: string, asAt: string): Promise<BalanceExtras> {
@@ -169,13 +169,14 @@ async function balanceExtras(orgId: string, asAt: string): Promise<BalanceExtras
   if (error) {
     // Not on the database yet: leave these lines out rather than fail the whole sheet.
     console.warn(`[statements] balance extras: ${error.message}`);
-    return { owedToDrivers: 0, unpaidBills: 0, payoutsOnTheWay: 0, parts: null };
+    return { owedToDrivers: 0, unpaidBills: 0, payoutsOnTheWay: 0, billsPaidAhead: 0, parts: null };
   }
   const d = (data || {}) as Row;
   return {
     owedToDrivers: r2(n(d.owedToDrivers)),
     unpaidBills: r2(n(d.unpaidBills)),
     payoutsOnTheWay: r2(n(d.payoutsOnTheWay)),
+    billsPaidAhead: r2(n(d.billsPaidAhead)),
     parts: d.parts == null ? null : r2(n(d.parts)),
   };
 }
@@ -187,13 +188,44 @@ async function gasCardBalanceOn(orgId: string, asAt: string, today: string): Pro
     if (!acct.hasRoamCards && !acct.statements.length) return null;
     if (asAt >= today) return r2(acct.balance);
     const month = asAt.slice(0, 7);
-    const done = acct.statements.filter((s) => s.month <= month).sort((a, b) => a.month.localeCompare(b.month));
-    if (!done.length) return null;
-    return r2(done[done.length - 1].end);
+    const row = acct.statements.find((s) => s.month === month);
+    const codes = new Set([
+      ...acct.cards.map((c) => c.cardCode),
+      ...acct.statements.flatMap((s) => s.cards.map((c) => c.cardCode)),
+    ].map((c) => String(c || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase()).filter(Boolean));
+    const fills = row && codes.size ? await cardFuelBetween(orgId, `${month}-01`, asAt, codes) : 0;
+    // A finished month whose day-by-day fills were never imported: spread its fuel over the days.
+    const fuel = row && row.final && fills < 0.005 && row.fuel > 0.005 ? null : fills;
+    return cardBalanceOnDay(acct.statements, acct.topups, asAt, fuel);
   } catch (e) {
     console.warn(`[statements] gas card balance: ${e instanceof Error ? e.message : String(e)}`);
     return null;
   }
+}
+
+/** Gas card fuel the company bought between two days (JAA statement fills on its Roam cards). */
+async function cardFuelBetween(orgId: string, from: string, to: string, codes: Set<string>): Promise<number> {
+  const { queryFleet } = await import("./repos/baseRepo.ts");
+  const res = await queryFleet("fuel_entries", {
+    legacyPrefix: "fuel_entry:",
+    org: orgId,
+    filters: [{ op: "eq", col: "value->metadata->>jaaRowKind", value: "approved_fuel" }],
+    dateFrom: from,
+    dateTo: to,
+    order: { col: "date", ascending: true },
+    limit: 1000,
+  });
+  if (res.error) throw res.error;
+  let total = 0;
+  for (const e of (res.data || []) as Row[]) {
+    if (e.organizationId !== orgId) continue;
+    const m = (e.metadata || {}) as Row;
+    if (String(m.importSource || "") !== "jaa_raw") continue;
+    const code = String(m.jaaCardCode || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+    if (!code || ![...codes].some((c) => c === code || code.startsWith(c) || c.startsWith(code))) continue;
+    total += Math.abs(n(e.amount));
+  }
+  return r2(total);
 }
 
 /** Company fuel the owner paid with their own money and has not been paid back. */
@@ -219,7 +251,8 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
   const start = booksStart <= asAt ? booksStart : asAt;
   // Cash with drivers is what is still held now: the month up to asAt, not every week since the start.
   const monthStart = `${asAt.slice(0, 8)}01` < start ? start : `${asAt.slice(0, 8)}01`;
-  const [slice, recent, bank, tags, owed, fleetName, extras, gas] = await Promise.all([
+  const dayBeforeStart = new Date(Date.parse(`${booksStart}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+  const [slice, recent, bank, tags, owed, fleetName, extras, gas, startExtras] = await Promise.all([
     loadBusinessSlice(orgId, start, asAt, null),
     loadBusinessSlice(orgId, monthStart, asAt, null),
     loadBank(orgId, start, asAt),
@@ -228,6 +261,7 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
     orgName(orgId),
     balanceExtras(orgId, asAt),
     gasCardBalanceOn(orgId, asAt, today),
+    setup.books ? balanceExtras(orgId, dayBeforeStart) : Promise.resolve(null),
   ]);
   const pnl = buildProfitLoss(toInput(slice, setup), null);
   const since = bank.lines.filter((l) => l.postedOn >= start && l.postedOn <= asAt);
@@ -248,6 +282,8 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
     payoutsOnTheWay: extras.payoutsOnTheWay,
     owedToDrivers: extras.owedToDrivers,
     unpaidBills: extras.unpaidBills,
+    billsPaidAhead: extras.billsPaidAhead,
+    billsPaidAheadAtStart: startExtras ? startExtras.billsPaidAhead : 0,
     profitSinceStart: booksStart <= asAt ? pnl.profitBeforeTax : 0,
     notBusinessIn: r2(notBusiness.filter((l) => l.amount > 0).reduce((s, l) => s + l.amount, 0)),
     notBusinessOut: r2(-notBusiness.filter((l) => l.amount < 0).reduce((s, l) => s + l.amount, 0)),
@@ -312,6 +348,10 @@ export async function buildProjectionBase(orgId: string, today: string) {
   const cash = bankBalanceOn(bank.statements, bank.lines, today);
   const moneyIn = slice.moneyIn.total;
   const moneyOut = r2(moneyIn - slice.profit.fleetProfit);
+  // What drivers pay toward insurance today, a month (Set up, FS-06): not in the Overview, so added here.
+  const shareMonth = r2((setup.insuranceShares || [])
+    .filter((x) => x.fromOn <= today && (!x.toOn || x.toOn >= today))
+    .reduce((s, x) => s + (x.per === "month" ? n(x.amount) : (n(x.amount) * 52) / 12), 0));
   return {
     today,
     weeks,
@@ -319,7 +359,7 @@ export async function buildProjectionBase(orgId: string, today: string) {
     startCash: cash.amount ?? 0,
     startCashKnown: cash.amount != null,
     cashCoveredTo: cash.coveredTo,
-    moneyInMonth: monthlyFromWeeks(moneyIn, 12),
+    moneyInMonth: r2(monthlyFromWeeks(moneyIn, 12) + shareMonth),
     moneyOutMonth: monthlyFromWeeks(moneyOut, 12),
     carsNow: setup.vehicles.filter((v) => String(v.status || "").toLowerCase() !== "inactive").length,
     loans: setup.loans,

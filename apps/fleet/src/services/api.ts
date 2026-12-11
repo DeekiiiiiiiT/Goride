@@ -14,7 +14,7 @@ export class FleetCoreRequestError extends Error {
     this.status = status;
   }
 }
-import { Trip, ImportBatch, CanonicalBatchAuditSnapshot, DriverMetrics, VehicleMetrics, FinancialTransaction, LedgerEntry, LedgerFilterParams, PaginatedLedgerResponse, LedgerDriverOverview, IndriveWalletSummary, DisputeRefund } from '../types/data';
+import { Trip, ImportBatch, CanonicalBatchAuditSnapshot, DriverMetrics, VehicleMetrics, FinancialTransaction, LedgerEntry, LedgerFilterParams, PaginatedLedgerResponse, LedgerDriverOverview, IndriveWalletSummary, IndriveWalletCheck, DisputeRefund } from '../types/data';
 import type { AppendCanonicalLedgerResult, CanonicalLedgerEventInput } from '../types/ledgerCanonical';
 import { OdometerReading } from '../types/vehicle';
 import { TollPlaza } from '../types/toll';
@@ -6770,6 +6770,8 @@ export const api = {
       /** InDrive bonuses credited in the period — never part of loads. */
       periodBonuses: number;
       periodFees: number;
+      /** Part of periodFees InDrive took from drivers' bonus balances. */
+      periodFeesFromBonus: number;
       shortDriverCount: number;
     };
     drivers: Array<{
@@ -6777,10 +6779,18 @@ export const api = {
       periodLoads: number;
       periodBonuses: number;
       periodFees: number;
+      periodFeesFromBonus?: number;
       lifetimeLoads: number;
       lifetimeBonuses: number;
       lifetimeInDriveFees: number;
+      sinceFeesFromBalance?: number;
+      sinceFeesFromBonus?: number;
+      /** Main balance + bonus balance. */
       estimatedBalance: number;
+      balance?: number;
+      bonusBalance?: number;
+      countingFrom?: string;
+      lastCheck?: IndriveWalletCheck | null;
     }>;
   }> {
     const qp = new URLSearchParams();
@@ -6802,10 +6812,57 @@ export const api = {
         periodLoads: Number(json.totals?.periodLoads) || 0,
         periodBonuses: Number(json.totals?.periodBonuses) || 0,
         periodFees: Number(json.totals?.periodFees) || 0,
+        periodFeesFromBonus: Number(json.totals?.periodFeesFromBonus) || 0,
         shortDriverCount: Number(json.totals?.shortDriverCount) || 0,
       },
       drivers: Array.isArray(json.drivers) ? json.drivers : [],
     };
+  },
+
+  /** One driver's InDrive balance checks, newest first. */
+  async getIndriveWalletChecks(driverId: string): Promise<IndriveWalletCheck[]> {
+    const qp = new URLSearchParams({ driverId });
+    const response = await fetchWithRetry(
+      `${API_ENDPOINTS.financial}/ledger/indrive-wallet/checks?${qp.toString()}`,
+      { headers: await requireAuthHeaders(null) }
+    );
+    if (!response.ok) {
+      const msg = await parseFinancialApiErrorBody(response);
+      throw new Error(`Could not load balance checks: ${msg}`);
+    }
+    const json = await response.json();
+    return Array.isArray(json?.checks) ? (json.checks as IndriveWalletCheck[]) : [];
+  },
+
+  /** Save what the driver's InDrive app showed at the end of a day. The wallet counts from it. */
+  async addIndriveWalletCheck(body: {
+    driverId: string;
+    day: string;
+    balance: number;
+    bonusBalance: number;
+    note?: string;
+  }): Promise<{ success: boolean; id: string }> {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.financial}/ledger/indrive-wallet/checks`, {
+      method: 'POST',
+      headers: { ...(await requireAuthHeaders(null)), 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+      const msg = await parseFinancialApiErrorBody(response);
+      throw new Error(msg || 'Could not save the balance check');
+    }
+    return response.json();
+  },
+
+  async deleteIndriveWalletCheck(id: string): Promise<void> {
+    const response = await fetchWithRetry(
+      `${API_ENDPOINTS.financial}/ledger/indrive-wallet/checks/${encodeURIComponent(id)}`,
+      { method: 'DELETE', headers: await requireAuthHeaders(null) }
+    );
+    if (!response.ok) {
+      const msg = await parseFinancialApiErrorBody(response);
+      throw new Error(msg || 'Could not remove the balance check');
+    }
   },
 
   async createLedgerEntry(entry: Partial<LedgerEntry>): Promise<{ success: boolean; data?: LedgerEntry; skipped?: boolean; message?: string }> {
