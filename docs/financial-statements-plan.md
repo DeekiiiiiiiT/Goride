@@ -209,4 +209,3 @@ Round 4 (11 Dec 2026): FS-06 and FS-07.
 Left for later:
 - Roam card trip payouts are not counted in Payouts on the way.
 - One-off Expense Hub bills (not recurring) have no cover dates yet, so they stay on the day they were paid.
-- Projections do not add the drivers' share of insurance.

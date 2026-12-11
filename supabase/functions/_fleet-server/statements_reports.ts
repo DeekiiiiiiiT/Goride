@@ -348,6 +348,10 @@ export async function buildProjectionBase(orgId: string, today: string) {
   const cash = bankBalanceOn(bank.statements, bank.lines, today);
   const moneyIn = slice.moneyIn.total;
   const moneyOut = r2(moneyIn - slice.profit.fleetProfit);
+  // What drivers pay toward insurance today, a month (Set up, FS-06): not in the Overview, so added here.
+  const shareMonth = r2((setup.insuranceShares || [])
+    .filter((x) => x.fromOn <= today && (!x.toOn || x.toOn >= today))
+    .reduce((s, x) => s + (x.per === "month" ? n(x.amount) : (n(x.amount) * 52) / 12), 0));
   return {
     today,
     weeks,
@@ -355,7 +359,7 @@ export async function buildProjectionBase(orgId: string, today: string) {
     startCash: cash.amount ?? 0,
     startCashKnown: cash.amount != null,
     cashCoveredTo: cash.coveredTo,
-    moneyInMonth: monthlyFromWeeks(moneyIn, 12),
+    moneyInMonth: r2(monthlyFromWeeks(moneyIn, 12) + shareMonth),
     moneyOutMonth: monthlyFromWeeks(moneyOut, 12),
     carsNow: setup.vehicles.filter((v) => String(v.status || "").toLowerCase() !== "inactive").length,
     loans: setup.loans,
