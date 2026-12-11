@@ -87,7 +87,7 @@ export function IndriveBalanceCheckDialog({
     setNote('');
     setError(null);
     setRemoveId(null);
-  }, [target?.driverId]);
+  }, [target]);
 
   const checksQuery = useQuery({
     queryKey: ['indrive-wallet-center', 'checks', target?.driverId],
@@ -161,10 +161,10 @@ export function IndriveBalanceCheckDialog({
     : [
         mainSame
           ? 'The InDrive balance already matches.'
-          : `InDrive shows ${wj(Math.abs(dMain))} ${dMain > 0 ? 'more' : 'less'} than Roam on the InDrive balance. Saving moves Roam to ${wj(bal)} and counts from here.`,
+          : `InDrive shows ${wj(Math.abs(dMain), true)} ${dMain > 0 ? 'more' : 'less'} than Roam on the InDrive balance. Saving moves Roam to ${wj(bal, true)} and counts from here.`,
         bonusSame
           ? 'The bonus balance already matches.'
-          : `InDrive shows ${wj(Math.abs(dBonus))} ${dBonus > 0 ? 'more' : 'less'} than Roam on the bonus balance.`,
+          : `InDrive shows ${wj(Math.abs(dBonus), true)} ${dBonus > 0 ? 'more' : 'less'} than Roam on the bonus balance.`,
       ].join(' ');
 
   return (
@@ -177,13 +177,13 @@ export function IndriveBalanceCheckDialog({
       testId="indrive-balance-check-dialog"
       footer={
         <>
-          <button type="button" className={cx(r.btn, 'min-h-[48px] px-6')} disabled={saving} onClick={close}>
+          <button type="button" className={cx(w.btn, 'min-h-[48px] px-6')} disabled={saving} onClick={close}>
             Cancel
           </button>
           <button
             type="submit"
             form="indrive-balance-check-form"
-            className={cx(r.btnPrimary, 'min-h-[48px] px-6')}
+            className={cx(w.btnPrimary, 'min-h-[48px] px-6')}
             disabled={saving || !canEdit || !ready}
             data-testid="indrive-balance-check-save"
           >
@@ -203,7 +203,7 @@ export function IndriveBalanceCheckDialog({
         <div className="rounded-xl border border-[#c7d2fe] bg-[#eef2ff] px-4 py-3 dark:border-[#3730a3] dark:bg-[#1e1b4b]">
           <p className={cx(r.small, r.muted)}>Roam shows today</p>
           <p className="mt-0.5 text-[15px] font-medium tabular-nums">
-            InDrive balance {wj(target.balance)} · Bonus balance {wj(target.bonusBalance)}
+            InDrive balance {wj(target.balance, true)} · Bonus balance {wj(target.bonusBalance, true)}
           </p>
         </div>
 
@@ -287,7 +287,7 @@ export function IndriveBalanceCheckDialog({
           ) : checksQuery.isError ? (
             <div className="flex items-center gap-3">
               <p className={cx(r.body, r.red)}>Could not load earlier checks.</p>
-              <button type="button" className={r.btn} onClick={() => void checksQuery.refetch()}>Try again</button>
+              <button type="button" className={w.btn} onClick={() => void checksQuery.refetch()}>Try again</button>
             </div>
           ) : checks.length === 0 ? (
             <p className={cx(r.body, r.muted)}>{`None yet for ${first}.`}</p>
@@ -304,7 +304,7 @@ export function IndriveBalanceCheckDialog({
                       <p className="text-[15px] tabular-nums flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="font-medium">{dayLabel(c.day)}</span>
                         <span className={r.muted}>·</span>
-                        <span>{`InDrive ${wj(Number(c.balance))} · Bonus ${wj(Number(c.bonusBalance))}`}</span>
+                        <span>{`InDrive ${wj(Number(c.balance), true)} · Bonus ${wj(Number(c.bonusBalance), true)}`}</span>
                         {i === 0 ? <WChip tone="teal">In use</WChip> : null}
                       </p>
                       {c.note ? <p className={cx(r.small, r.muted, 'mt-0.5')}>{c.note}</p> : null}
@@ -313,7 +313,7 @@ export function IndriveBalanceCheckDialog({
                       confirming ? (
                         <div className="flex items-center gap-2">
                           <span className={cx(r.small, r.red, 'font-medium')}>Remove this check?</span>
-                          <button type="button" className={r.btn} disabled={removing} onClick={() => setRemoveId(null)}>
+                          <button type="button" className={w.btn} disabled={removing} onClick={() => setRemoveId(null)}>
                             Keep
                           </button>
                           <button type="button" className={w.btnRedSolid} disabled={removing} onClick={() => void remove(c)}>
@@ -321,7 +321,7 @@ export function IndriveBalanceCheckDialog({
                           </button>
                         </div>
                       ) : (
-                        <button type="button" className={r.btnDanger} onClick={() => setRemoveId(c.id)}>
+                        <button type="button" className={w.btnDanger} onClick={() => setRemoveId(c.id)}>
                           Remove
                         </button>
                       )

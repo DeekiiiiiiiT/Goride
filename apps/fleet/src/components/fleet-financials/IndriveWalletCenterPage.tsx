@@ -9,7 +9,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { addDays, endOfWeek, format, parseISO, startOfWeek } from 'date-fns';
+import { addDays, addMonths, differenceInCalendarDays, endOfMonth, endOfWeek, format, parseISO, startOfWeek } from 'date-fns';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -78,6 +78,19 @@ function defaultWeekRange(): { from: string; to: string } {
 
 function shiftYmd(ymd: string, days: number): string {
   return format(addDays(parseISO(`${ymd}T12:00:00`), days), 'yyyy-MM-dd');
+}
+
+/** Next/previous range of the same shape: a whole month moves by a month, anything else by its own length. */
+export function shiftRange(from: string, to: string, dir: -1 | 1): { from: string; to: string } {
+  const f = parseISO(`${from}T12:00:00`);
+  const t = parseISO(`${to}T12:00:00`);
+  const wholeMonth = f.getDate() === 1 && format(endOfMonth(f), 'yyyy-MM-dd') === to;
+  if (wholeMonth) {
+    const m = addMonths(f, dir);
+    return { from: format(m, 'yyyy-MM-dd'), to: format(endOfMonth(m), 'yyyy-MM-dd') };
+  }
+  const len = differenceInCalendarDays(t, f) + 1;
+  return { from: shiftYmd(from, dir * len), to: shiftYmd(to, dir * len) };
 }
 
 function rangeLabel(from: string, to: string): string {
@@ -420,8 +433,15 @@ export function IndriveWalletCenterPage({
   const recentCounts = useMemo(() => {
     const list = recentQuery.data;
     if (!list) return null;
-    return { loads: list.filter((x) => x.kind === 'load').length, bonuses: list.filter((x) => x.kind === 'bonus').length };
-  }, [recentQuery.data]);
+    const loads = list.filter((x) => x.kind === 'load');
+    const bonuses = list.filter((x) => x.kind === 'bonus');
+    const sum = (xs: RecentCredit[]) => xs.reduce((a, x) => a + x.amount, 0);
+    // Only show a count when the list adds up to the total above it (rows under another driver id are in the total).
+    return {
+      loads: Math.abs(sum(loads) - fleetTotals.topUps) < 0.5 ? loads.length : null,
+      bonuses: Math.abs(sum(bonuses) - fleetTotals.bonuses) < 0.5 ? bonuses.length : null,
+    };
+  }, [recentQuery.data, fleetTotals.topUps, fleetTotals.bonuses]);
 
   const invalidateAll = useCallback(async () => {
     await Promise.all([
@@ -440,8 +460,9 @@ export function IndriveWalletCenterPage({
 
   const shiftWeek = (dir: -1 | 1) => {
     if (!rangeReady) return;
-    setDateFrom(shiftYmd(dateFrom, dir * 7));
-    setDateTo(shiftYmd(dateTo, dir * 7));
+    const next = shiftRange(dateFrom, dateTo, dir);
+    setDateFrom(next.from);
+    setDateTo(next.to);
   };
 
   const handleQuickLoad = async (e: React.FormEvent) => {
@@ -618,7 +639,7 @@ export function IndriveWalletCenterPage({
           testId="indrive-wallet-delete-dialog"
           footer={
             <>
-              <button type="button" className={cx(r.btn, 'min-h-[48px] px-6')} disabled={deleting} onClick={() => setDeletePending(null)}>
+              <button type="button" className={cx(w.btn, 'min-h-[48px] px-6')} disabled={deleting} onClick={() => setDeletePending(null)}>
                 Cancel
               </button>
               <button type="button" className={cx(w.btnRedSolid, 'min-h-[48px]')} disabled={deleting} onClick={() => void confirmDelete()}>
@@ -668,13 +689,13 @@ export function IndriveWalletCenterPage({
           testId="indrive-wallet-credit-dialog"
           footer={
             <>
-              <button type="button" className={cx(r.btn, 'min-h-[48px] px-6')} disabled={creditSubmitting} onClick={closeCreditDialog}>
+              <button type="button" className={cx(w.btn, 'min-h-[48px] px-6')} disabled={creditSubmitting} onClick={closeCreditDialog}>
                 Cancel
               </button>
               <button
                 type="submit"
                 form="indrive-wallet-credit-form"
-                className={cx(creditTarget.mode === 'bonus' ? w.btnTealSolid : r.btnPrimary, 'min-h-[48px] px-6')}
+                className={cx(creditTarget.mode === 'bonus' ? w.btnTealSolid : w.btnPrimary, 'min-h-[48px] px-6')}
                 disabled={creditSubmitting}
               >
                 {creditSubmitting ? (
@@ -747,7 +768,7 @@ export function IndriveWalletCenterPage({
       <section className="space-y-5">
         {onBackToBusinessFinance ? (
           <nav className="flex items-center gap-2" aria-label="Breadcrumb">
-            <button type="button" className={r.btn} onClick={onBackToBusinessFinance}>
+            <button type="button" className={w.btn} onClick={onBackToBusinessFinance}>
               <ArrowLeft className="w-4 h-4" /> Business Finance
             </button>
             <span className={cx(r.small, r.muted, 'hidden sm:inline')}>› InDrive Wallet</span>
@@ -760,7 +781,8 @@ export function IndriveWalletCenterPage({
               <Wallet className="w-6 h-6" />
             </span>
             <div>
-              <h1 className={r.h1}>InDrive Wallet</h1>
+              {/* Phones already show the page name in the top bar. */}
+              <h1 className={cx(r.h1, 'hidden md:block')}>InDrive Wallet</h1>
               <p className={cx(r.body, r.muted, 'hidden sm:block')}>
                 Top up drivers' InDrive apps and keep Roam matching what InDrive shows.
               </p>
@@ -773,7 +795,7 @@ export function IndriveWalletCenterPage({
                 <PopoverTrigger asChild>
                   <button
                     type="button"
-                    className={cx(r.btn, 'rounded-full flex-1 lg:flex-none min-h-[48px] px-5 tabular-nums')}
+                    className={cx(w.btn, 'rounded-full flex-1 lg:flex-none min-h-[48px] px-5 tabular-nums')}
                     data-testid="indrive-wallet-week-picker"
                   >
                     <CalendarDays className="w-4 h-4" />
@@ -794,7 +816,7 @@ export function IndriveWalletCenterPage({
                     <div className="flex gap-2 justify-end pt-1">
                       <button
                         type="button"
-                        className={r.btn}
+                        className={w.btn}
                         onClick={() => {
                           setDateFrom(week0.from);
                           setDateTo(week0.to);
@@ -803,7 +825,7 @@ export function IndriveWalletCenterPage({
                       >
                         This week
                       </button>
-                      <button type="button" className={r.btnPrimary} disabled={!rangeReady} onClick={() => setPickerOpen(false)}>
+                      <button type="button" className={w.btnPrimary} disabled={!rangeReady} onClick={() => setPickerOpen(false)}>
                         Done
                       </button>
                     </div>
@@ -818,7 +840,7 @@ export function IndriveWalletCenterPage({
               </button>
               <button
                 type="button"
-                className={cx(r.btn, 'min-h-[48px]')}
+                className={cx(w.btn, 'min-h-[48px]')}
                 onClick={handleRefresh}
                 disabled={!rangeReady || loadingSummaries || loadingRecent}
               >
@@ -861,7 +883,7 @@ export function IndriveWalletCenterPage({
             <div className="flex flex-col sm:flex-row gap-3">
               <button
                 type="button"
-                className={cx(r.btnPrimary, 'min-h-[48px] px-6 text-[15px]')}
+                className={cx(w.btnPrimary, 'min-h-[48px] px-6 text-[15px]')}
                 disabled={!canEdit}
                 onClick={() => openCreditDialog(shortRows[0], 'load')}
               >
@@ -869,7 +891,7 @@ export function IndriveWalletCenterPage({
               </button>
               <button
                 type="button"
-                className={cx(r.btn, 'min-h-[48px] px-6 text-[15px] hidden sm:inline-flex')}
+                className={cx(w.btn, 'min-h-[48px] px-6 text-[15px] hidden sm:inline-flex')}
                 disabled={!canEdit}
                 onClick={() => openCheck(shortRows[0])}
               >
@@ -896,7 +918,7 @@ export function IndriveWalletCenterPage({
       )}
 
       {/* Four number cards */}
-      {rangeReady && !summariesQuery.isError ? (
+      {rangeReady && !summariesQuery.isError && !driversQuery.isError ? (
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6" aria-label="Totals">
           {summariesFirstLoad ? (
             Array.from({ length: 4 }).map((_, i) => (
@@ -909,7 +931,7 @@ export function IndriveWalletCenterPage({
               <StatCard
                 label="Top-ups"
                 value={wj(fleetTotals.topUps)}
-                helper={recentCounts ? `${plural(recentCounts.loads, 'top-up')} ${periodWord}` : `Fleet money ${periodWord}`}
+                helper={recentCounts?.loads != null ? `${plural(recentCounts.loads, 'top-up')} ${periodWord}` : `Fleet money ${periodWord}`}
                 icon={<ArrowUp className="w-5 h-5" />}
                 iconClass={w.indigoTile}
                 edge="bg-[#4f46e5]"
@@ -917,7 +939,7 @@ export function IndriveWalletCenterPage({
               <StatCard
                 label="Bonuses"
                 value={wj(fleetTotals.bonuses)}
-                helper={recentCounts ? `${plural(recentCounts.bonuses, 'bonus', 'bonuses')} from InDrive` : 'From InDrive'}
+                helper={recentCounts?.bonuses != null ? `${plural(recentCounts.bonuses, 'bonus', 'bonuses')} from InDrive` : 'From InDrive'}
                 icon={<Gift className="w-5 h-5" />}
                 iconClass={w.tealTile}
                 edge="bg-[#0f766e]"
@@ -1013,7 +1035,7 @@ export function IndriveWalletCenterPage({
                     <p className={cx(r.small, w.teal)}>{`${wj(s.periodFeesFromBonus)} of InDrive's fees paid by bonus ${periodWord}`}</p>
                   ) : null}
                   <div className="grid grid-cols-3 gap-2 mt-auto">
-                    <button type="button" className={cx(r.btnPrimary, 'px-2')} disabled={!canEdit} onClick={() => openCreditDialog(row, 'load')}>
+                    <button type="button" className={cx(w.btnPrimary, 'px-2')} disabled={!canEdit} onClick={() => openCreditDialog(row, 'load')}>
                       Top up
                     </button>
                     <button type="button" className={cx(w.btnTeal, 'px-2')} disabled={!canEdit} onClick={() => openCreditDialog(row, 'bonus')}>
@@ -1021,7 +1043,7 @@ export function IndriveWalletCenterPage({
                     </button>
                     <button
                       type="button"
-                      className={cx(r.btn, 'px-2')}
+                      className={cx(w.btn, 'px-2')}
                       disabled={!canEdit || !!row.error}
                       data-testid="indrive-wallet-check-balance"
                       onClick={() => openCheck(row)}
@@ -1038,7 +1060,7 @@ export function IndriveWalletCenterPage({
 
       {/* Quick top-up (a button on a phone until opened) */}
       {canEdit && !quickOpen ? (
-        <button type="button" className={cx(r.btn, 'w-full min-h-[48px] text-[15px] font-semibold sm:hidden')} onClick={() => setQuickOpen(true)}>
+        <button type="button" className={cx(w.btn, 'w-full min-h-[48px] text-[15px] font-semibold sm:hidden')} onClick={() => setQuickOpen(true)}>
           Quick top-up
         </button>
       ) : null}
@@ -1106,7 +1128,7 @@ export function IndriveWalletCenterPage({
             </div>
             <button
               type="submit"
-              className={cx(quickMode === 'bonus' ? w.btnTealSolid : r.btnPrimary, 'min-h-[48px] px-6 text-[15px]')}
+              className={cx(quickMode === 'bonus' ? w.btnTealSolid : w.btnPrimary, 'min-h-[48px] px-6 text-[15px]')}
               disabled={loadSubmitting || loadingDrivers}
             >
               {loadSubmitting ? (
@@ -1129,6 +1151,8 @@ export function IndriveWalletCenterPage({
         <h2 className={cx(r.h2, 'mb-3')}>{isThisWeek ? "This week's top-ups and bonuses" : 'Top-ups and bonuses in this period'}</h2>
         {!rangeReady ? (
           <p className={cx(r.body, r.muted)}>Pick a valid date range.</p>
+        ) : driversQuery.isError ? (
+          <CardError title="Top-ups and bonuses" error={driversQuery.error} onRetry={() => void driversQuery.refetch()} />
         ) : recentQuery.isLoading && driverIds.length > 0 ? (
           <CardSkeleton lines={3} />
         ) : recentQuery.isError ? (
@@ -1153,7 +1177,7 @@ export function IndriveWalletCenterPage({
                 {canEdit && item.transactionId ? (
                   <button
                     type="button"
-                    className={cx(r.btnDanger, 'px-3')}
+                    className={cx(w.btnDanger, 'px-3')}
                     aria-label={item.kind === 'bonus' ? 'Delete bonus' : 'Delete top-up'}
                     onClick={() => setDeletePending(item)}
                   >

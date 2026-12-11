@@ -65,7 +65,7 @@ vi.mock('sonner', () => ({
 }));
 
 // eslint-disable-next-line import/first
-import { IndriveWalletCenterPage } from './IndriveWalletCenterPage';
+import { IndriveWalletCenterPage, shiftRange } from './IndriveWalletCenterPage';
 
 function renderPage() {
   const qc = new QueryClient({
@@ -192,7 +192,7 @@ describe('InDrive Wallet — redesign', () => {
     fireEvent.change(within(dialog).getByLabelText('Balance in InDrive'), { target: { value: '-1,250.50' } });
     fireEvent.change(within(dialog).getByLabelText('Bonus balance'), { target: { value: '300' } });
     expect(within(dialog).getByTestId('indrive-balance-check-diff').textContent).toMatch(
-      /InDrive shows J\$1,251 less than Roam on the InDrive balance\. Saving moves Roam to −J\$1,251/,
+      /InDrive shows J\$1,250\.50 less than Roam on the InDrive balance\. Saving moves Roam to −J\$1,250\.50/,
     );
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save balance check' }));
 
@@ -296,5 +296,43 @@ describe('InDrive Wallet — redesign', () => {
     expect(mocks.deleteTransaction).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete top-up' }));
     await waitFor(() => expect(mocks.deleteTransaction).toHaveBeenCalledWith('tx1'));
+  });
+
+  it('Check balance starts empty every time it opens', async () => {
+    renderPage();
+    await screen.findByRole('button', { name: 'Open Kenny' });
+    fireEvent.click(screen.getByRole('button', { name: 'Check balance' }));
+    let dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Balance in InDrive'), { target: { value: '-2400' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Check balance' }));
+    dialog = await screen.findByRole('dialog');
+    expect((within(dialog).getByLabelText('Balance in InDrive') as HTMLInputElement).value).toBe('');
+  });
+
+  it('Tab stays inside an open dialog', async () => {
+    renderPage();
+    await screen.findByRole('button', { name: 'Open Kenny' });
+    fireEvent.click(screen.getByRole('button', { name: 'Check balance' }));
+    const dialog = await screen.findByRole('dialog');
+    const close = within(dialog).getByRole('button', { name: /Close/ });
+    close.focus();
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+});
+
+describe('shiftRange', () => {
+  it('moves a week by a week', () => {
+    expect(shiftRange('2026-12-07', '2026-12-13', -1)).toEqual({ from: '2026-11-30', to: '2026-12-06' });
+  });
+  it('moves a whole month by a month', () => {
+    expect(shiftRange('2026-11-01', '2026-11-30', -1)).toEqual({ from: '2026-10-01', to: '2026-10-31' });
+    expect(shiftRange('2026-01-01', '2026-01-31', 1)).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+  });
+  it('moves other ranges by their own length', () => {
+    expect(shiftRange('2026-12-01', '2026-12-10', 1)).toEqual({ from: '2026-12-11', to: '2026-12-20' });
   });
 });

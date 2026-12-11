@@ -31,7 +31,9 @@ export function howRoamGotHere(s: IndriveWalletSummary, name: string): { lines: 
   const loads = s.lifetimeLoads || 0;
   const bonuses = s.lifetimeBonuses || 0;
   const feesBonus = s.sinceFeesFromBonus ?? 0;
-  const feesMain = s.sinceFeesFromBalance ?? Math.max(0, (s.lifetimeLoads || 0) + startMain - (s.balance ?? 0));
+  const bonusRaw = startBonus + bonuses - feesBonus;
+  // Older server without the split: the shown balance already includes any bonus overflow, so leave it out here.
+  const feesMain = s.sinceFeesFromBalance ?? Math.max(0, loads + startMain + Math.min(bonusRaw, 0) - (s.balance ?? 0));
   const lines: Line[] = [
     check
       ? { label: `Your check · ${wDay(check.day, true)}`, sub: `What ${firstName(name)}'s InDrive app showed`, main: startMain, bonus: startBonus }
@@ -46,7 +48,6 @@ export function howRoamGotHere(s: IndriveWalletSummary, name: string): { lines: 
     { label: "InDrive's fee on cash trips", main: -feesMain, bonus: null },
     { label: 'Fees paid by bonus', main: null, bonus: -feesBonus },
   ];
-  const bonusRaw = startBonus + bonuses - feesBonus;
   if (bonusRaw < -0.005) {
     lines.push({
       label: 'Bonus ran out',
@@ -92,13 +93,13 @@ export function IndriveDriverPanel({
       testId="indrive-wallet-driver-panel"
       footer={
         <div className="grid grid-cols-3 gap-3">
-          <button type="button" className={cx(r.btnPrimary, 'min-h-[48px]')} disabled={!canEdit} onClick={onTopUp}>
+          <button type="button" className={cx(w.btnPrimary, 'min-h-[48px]')} disabled={!canEdit} onClick={onTopUp}>
             Top up
           </button>
           <button type="button" className={cx(w.btnTeal, 'min-h-[48px]')} disabled={!canEdit} onClick={onBonus}>
             Add bonus
           </button>
-          <button type="button" className={cx(r.btn, 'min-h-[48px] px-2')} disabled={!canEdit} onClick={onCheck}>
+          <button type="button" className={cx(w.btn, 'min-h-[48px] px-2')} disabled={!canEdit} onClick={onCheck}>
             Check balance
           </button>
         </div>

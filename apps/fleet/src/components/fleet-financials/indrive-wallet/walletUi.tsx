@@ -4,6 +4,7 @@
  * plus teal for everything about the bonus balance.
  */
 import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { format, parseISO } from 'date-fns';
 import { Check, X } from 'lucide-react';
 import { cx, r } from '../../reports/reportsUi';
@@ -26,6 +27,10 @@ export const w = {
   input:
     'w-full min-h-[48px] px-3 rounded-xl bg-[#ffffff] border border-[#c7c4d8] text-[15px] text-[#131b2e] tabular-nums placeholder:text-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[#4f46e5]/40 dark:bg-[#0b0b14] dark:border-[#2a2a35] dark:text-[#f8fafc]',
   label: 'block text-[14px] leading-[20px] font-medium mb-1.5',
+  /** Shared report buttons, but 44px tall at every screen size. */
+  btn: r.btn.replace('sm:min-h-[40px]', 'sm:min-h-[44px]'),
+  btnPrimary: r.btnPrimary.replace('sm:min-h-[40px]', 'sm:min-h-[44px]'),
+  btnDanger: r.btnDanger.replace('sm:min-h-[40px]', 'sm:min-h-[44px]'),
 } as const;
 
 /** Whole Jamaican dollars with a real minus: "−J$1,567", "J$3,420". */
@@ -205,19 +210,62 @@ export function MoneyInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   );
 }
 
-function useEscape(onClose: () => void) {
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Open boxes, newest last: only the top one answers the keyboard. */
+const openModals: object[] = [];
+
+/** Escape closes; Tab stays inside the box; the page behind can't scroll; focus goes back on close. */
+function useModal(ref: React.RefObject<HTMLElement | null>, onClose: () => void) {
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
+    const me = {};
+    openModals.push(me);
+    const before = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    if (ref.current && !ref.current.contains(document.activeElement)) ref.current.focus();
     const h = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      const box = ref.current;
+      if (!box || openModals[openModals.length - 1] !== me) return;
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        closeRef.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = Array.from(box.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.offsetParent !== null || el === document.activeElement);
+      if (items.length === 0) {
+        e.preventDefault();
+        box.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || active === box || !box.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !box.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
     };
-    window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
-  }, [onClose]);
+    document.addEventListener('keydown', h);
+    return () => {
+      document.removeEventListener('keydown', h);
+      openModals.splice(openModals.indexOf(me), 1);
+      document.body.style.overflow = overflow;
+      if (before && document.contains(before)) before.focus();
+    };
+  }, [ref]);
 }
 
 function CloseButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" className={cx(r.btn, 'shrink-0')} onClick={onClick}>
+    <button type="button" className={cx(w.btn, 'shrink-0')} onClick={onClick}>
       Close <X className="w-4 h-4" aria-hidden="true" />
     </button>
   );
@@ -245,10 +293,9 @@ export function WalletDialog({
   width?: number;
   testId?: string;
 }) {
-  useEscape(onClose);
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.focus(), []);
-  return (
+  useModal(ref, onClose);
+  return createPortal(
     <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-6">
       <div className="absolute inset-0 bg-[#131b2e]/40 backdrop-blur-[1px]" onClick={onClose} aria-hidden="true" />
       <div
@@ -272,14 +319,15 @@ export function WalletDialog({
           </div>
           <CloseButton onClick={onClose} />
         </div>
-        <div className="px-5 sm:px-7 pb-5 overflow-y-auto flex-1">{children}</div>
+        <div className="px-5 sm:px-7 pb-5 overflow-y-auto overscroll-contain flex-1">{children}</div>
         {footer ? (
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 px-5 sm:px-7 py-4 border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]">
             {footer}
           </div>
         ) : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -297,23 +345,27 @@ export function WalletPanel({
   label: string;
   testId?: string;
 }) {
-  useEscape(onClose);
-  return (
+  const ref = useRef<HTMLElement>(null);
+  useModal(ref, onClose);
+  return createPortal(
     <div className="fixed inset-0 z-[70] flex justify-end">
       <div className="absolute inset-0 bg-[#131b2e]/40 backdrop-blur-[1px]" onClick={onClose} aria-hidden="true" />
       <aside
+        ref={ref}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={label}
         data-testid={testId}
-        className={cx('relative w-full max-w-[520px] h-full flex flex-col bg-[#ffffff] sm:rounded-l-[20px] shadow-[-16px_0_48px_rgba(19,27,46,0.18)] dark:bg-[#16161f]', r.text)}
+        className={cx('relative w-full max-w-[520px] h-full flex flex-col outline-none bg-[#ffffff] sm:rounded-l-[20px] shadow-[-16px_0_48px_rgba(19,27,46,0.18)] dark:bg-[#16161f]', r.text)}
       >
         <div className="flex justify-end px-5 sm:px-6 pt-5">
           <CloseButton onClick={onClose} />
         </div>
-        <div className="flex-1 overflow-y-auto px-5 sm:px-6 pb-5">{children}</div>
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 pb-5">{children}</div>
         {footer ? <div className="px-5 sm:px-6 py-4 border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]">{footer}</div> : null}
       </aside>
-    </div>
+    </div>,
+    document.body,
   );
 }
