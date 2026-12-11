@@ -39,7 +39,7 @@ describe('log trips grid', () => {
   });
 
   it('adds up a day like the Stitch sample', () => {
-    expect(dayTotals(day, 'InDrive', 'Cash')).toEqual({ trips: 5, cancelled: 1, fares: 5200, fees: 520, bonusFees: 0, kept: 4680, cash: 5200 });
+    expect(dayTotals(day, 'InDrive', 'Cash')).toEqual({ trips: 5, cancelled: 1, fares: 5200, cancelFees: 0, fees: 520, bonusFees: 0, kept: 4680, cash: 5200 });
   });
 
   // InDrive's trip screen shows fee J$0.00 when the bonus balance paid it, but still prints the %.
@@ -56,7 +56,7 @@ describe('log trips grid', () => {
 
   it('adds a bonus-paid trip to fees and lets the driver keep the whole fare', () => {
     const t = dayTotals([day[0], line({ fare: '2410', feeFrom: 'bonus', bonusPct: '12.19' })], 'InDrive', 'Cash');
-    expect(t).toEqual({ trips: 2, cancelled: 0, fares: 3610, fees: 413.78, bonusFees: 293.78, kept: 3490, cash: 3610 });
+    expect(t).toEqual({ trips: 2, cancelled: 0, fares: 3610, cancelFees: 0, fees: 413.78, bonusFees: 293.78, kept: 3490, cash: 3610 });
   });
 
   it('saves a bonus-paid trip with the fee from the bonus, not the InDrive balance', () => {
@@ -132,5 +132,20 @@ describe('withAutoKm', () => {
   it('never overwrites km the person typed', () => {
     const line = { ...newLine('08:00'), km: '7', kmTyped: true, pickupCoords: { lat: 18.0, lon: -76.8 }, dropoffCoords: { lat: 18.1, lon: -76.8 } };
     expect(withAutoKm(line).km).toBe('7');
+  });
+});
+
+describe('dropoff time and cancel fees', () => {
+  it('flags a dropoff before pickup', () => {
+    expect(lineProblems(line({ time: '08:02', endTime: '07:58', fare: '2410', kept: '2116' }), 'InDrive').endTime).toBe('Dropoff is before pickup');
+  });
+  it('keeps a trip that runs past midnight', () => {
+    expect(lineProblems(line({ time: '23:50', endTime: '00:20', fare: '2410', kept: '2116' }), 'InDrive').endTime).toBeUndefined();
+  });
+  it('adds up cancel fees on their own', () => {
+    const t = dayTotals([line({ kind: 'cancelled', cancelledBy: 'rider', cancelFee: '300' }), line({ fare: '1000', kept: '880' })], 'InDrive', 'Cash');
+    expect(t.cancelFees).toBe(300);
+    expect(t.fares).toBe(1000);
+    expect(t.cash).toBe(1300);
   });
 });

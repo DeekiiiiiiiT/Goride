@@ -147,7 +147,7 @@ export function TripLedgerWithManualAdd({
     setPeriod({ startDate: week.start, endDate: week.end });
     setJustAdded(result.ids);
     await refreshTrips();
-    const what = `${result.saved} ${result.saved === 1 ? 'trip' : 'trips'} saved for ${result.driverName} · ${shortDay(result.day)}`;
+    const what = `${result.saved} ${result.saved === 1 ? 'trip' : 'trips'} saved for ${result.driverName} · ${shortDay(result.day)}${result.platform === 'InDrive' ? ' · InDrive Wallet updated' : ''}`;
     const extra = result.alreadyLogged
       ? ` (${result.alreadyLogged} already logged, not saved twice)`
       : '';

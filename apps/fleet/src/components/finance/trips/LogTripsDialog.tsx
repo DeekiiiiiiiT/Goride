@@ -1,16 +1,17 @@
 /**
- * Log trips — type a driver's whole day in one go (Stitch "Log trips", docs/trip-ledger-review.md).
- * Each line is saved through createManualTrip, the same maths as the one-trip form.
+ * Log trips — type a driver's whole day in one go (Stitch "Log trips", docs/stitch/log-trips-fleet-prompt.txt).
+ * Step 1 picks the app (InDrive or Roam); step 2 is one card per trip with every box on show.
+ * Each trip is saved through createManualTrip, the same maths as the one-trip form.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ChevronDown, ChevronUp, Plus, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Calendar, Car, Check, Info, MapPin, Plus, X } from 'lucide-react';
 import { api as ledgerApi } from '@roam/platform-ops-ui';
 import { api } from '../../../services/api';
 import { createManualTrip } from '../../../utils/tripFactory';
 import type { Trip } from '../../../types/data';
 import { LocationInput } from '../../ui/LocationInput';
-import { Dialog, Segmented, fieldClass } from '../../reports/Overlay';
+import { fieldClass } from '../../reports/Overlay';
 import { Plate, cx, jmd, plural, r } from '../../reports/reportsUi';
 import {
   dayTotals,
@@ -21,10 +22,12 @@ import {
   lineProblems,
   lineToInput,
   looksLogged,
+  money,
   newLine,
   nextLineTime,
   timeLabel,
   type FeeFrom,
+  type LineProblems,
   type PayMethod,
   type TripKind,
   type TripLine,
@@ -51,6 +54,7 @@ export interface SavedTrips {
   ids: string[];
   saved: number;
   alreadyLogged: number;
+  platform?: TripPlatform;
 }
 
 const TZ = 'America/Jamaica';
@@ -83,28 +87,269 @@ function readMemory(): { driverId?: string; platform?: TripPlatform } {
 
 const KIND_LABEL: Record<TripKind, string> = { ride: 'Ride', courier: 'Courier', cancelled: 'Cancelled' };
 
-const KIND_ON: Record<TripKind, string> = {
-  ride: 'bg-[#e2dfff] border-[#c3c0ff] text-[#3525cd] dark:bg-[#1e1b4b] dark:border-[#3730a3] dark:text-[#a5b4fc]',
-  courier: 'bg-[#fef3c7] border-[#fcd34d] text-[#92400e] dark:bg-[#3a2a0a] dark:border-[#92400e] dark:text-[#fcd34d]',
-  cancelled: 'bg-[#ffdad6]/70 border-[#ffb4ab] text-[#ba1a1a] dark:bg-[#3b1414] dark:border-[#7f1d1d] dark:text-[#ffb4ab]',
-};
+/** "7:05 am" */
+function ampm(hhmm: string): string {
+  return timeLabel(hhmm).toLowerCase();
+}
+
+/** "Half Way Tree, Kingston" → "Half Way Tree" for the one-line summary. */
+function placeName(text: string): string {
+  return text.split(',')[0].trim();
+}
+
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('');
+}
+
+function stopId(): string {
+  return `stop_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+/** What the driver keeps on one trip (cancel fee on a cancelled trip). */
+function keptOn(line: TripLine, platform: TripPlatform): number {
+  if (line.kind === 'cancelled') return money(line.cancelFee) > 0 ? money(line.cancelFee) : 0;
+  const fare = money(line.fare) > 0 ? money(line.fare) : 0;
+  if (platform === 'InDrive' && line.feeFrom === 'balance') return money(line.kept) >= 0 ? money(line.kept) : 0;
+  return fare;
+}
 
 function errorBox(bad?: string) {
-  return bad ? 'border-[#ba1a1a] focus:ring-[#ba1a1a]/30 dark:border-[#ffb4ab]' : '';
+  return bad ? '!border-[#ba1a1a] focus:!ring-[#ba1a1a]/30 dark:!border-[#ffb4ab]' : '';
 }
 
-function FieldLabel({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
-  return (
-    <label htmlFor={htmlFor} className={cx(r.label, r.muted, 'block mb-1.5')}>
-      {children}
-    </label>
-  );
-}
+const TEAL_ON = 'bg-[#ccfbf1] border-[#5eead4] text-[#0f766e] dark:bg-[#042f2e] dark:border-[#115e59] dark:text-[#5eead4]';
+const INDIGO_ON = 'bg-[#e2dfff] border-[#c3c0ff] text-[#3525cd] dark:bg-[#1e1b4b] dark:border-[#3730a3] dark:text-[#a5b4fc]';
+const TEAL_TEXT = 'text-[#0f766e] dark:text-[#5eead4]';
 
 function Problem({ text }: { text?: string }) {
   if (!text) return null;
   return <p className={cx(r.xs, r.red, 'mt-1')}>{text}</p>;
 }
+
+function Field({
+  label,
+  htmlFor,
+  children,
+  className,
+}: {
+  label: string;
+  htmlFor?: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cx('min-w-0', className)}>
+      <label htmlFor={htmlFor} className={cx(r.small, r.muted, 'block mb-1.5 font-medium')}>
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+/** Soft pill toggle: the chosen part is filled. */
+function Toggle<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  onClass,
+  testPrefix,
+}: {
+  value: T | '';
+  options: Array<{ value: T; label: string }>;
+  onChange: (v: T) => void;
+  label: string;
+  onClass?: (v: T) => string;
+  testPrefix?: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-[#f2f3ff] border border-[#c7c4d8]/70 dark:bg-[#0b0b14] dark:border-[#2a2a35]"
+    >
+      {options.map((o) => {
+        const on = value === o.value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={on}
+            data-testid={testPrefix ? `${testPrefix}-${o.value}` : undefined}
+            onClick={() => onChange(o.value)}
+            className={cx(
+              'inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-4 rounded-lg border text-[14px] font-medium transition-colors',
+              on
+                ? onClass?.(o.value) || 'bg-[#ffffff] border-transparent text-[#3525cd] shadow-[0_1px_3px_rgba(19,27,46,0.12)] dark:bg-[#16161f] dark:text-[#a5b4fc]'
+                : 'border-transparent text-[#464555] hover:text-[#131b2e] dark:text-[#a1a1aa] dark:hover:text-[#f8fafc]',
+            )}
+          >
+            {on && onClass ? <Check className="w-4 h-4" aria-hidden="true" /> : null}
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function Row({ label, children, last }: { label: string; children: React.ReactNode; last?: boolean }) {
+  return (
+    <div
+      className={cx(
+        'grid gap-2 sm:gap-4 sm:grid-cols-[72px_minmax(0,1fr)] py-4',
+        !last && 'border-b border-[#c7c4d8]/50 dark:border-[#2a2a35]',
+      )}
+    >
+      <p className={cx(r.label, r.muted, 'sm:pt-8')}>{label}</p>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+function Arrow() {
+  return <ArrowRight className="w-4 h-4 shrink-0 text-[#777587] self-center sm:self-start sm:mt-[42px]" aria-hidden="true" />;
+}
+
+function PlatformChip({ platform }: { platform: TripPlatform }) {
+  return (
+    <span
+      className={cx(
+        'inline-flex items-center px-3 py-1 rounded-full border text-[13px] font-semibold',
+        platform === 'InDrive' ? TEAL_ON : INDIGO_ON,
+      )}
+    >
+      {platform}
+    </span>
+  );
+}
+
+/** The window frame: in-app, never a browser pop-up. Escape and the dimmed page both ask to leave. */
+function Window({
+  width,
+  label,
+  onEscape,
+  header,
+  footer,
+  children,
+  testId,
+  overlay,
+}: {
+  width: number;
+  label: string;
+  onEscape: () => void;
+  header: React.ReactNode;
+  footer?: React.ReactNode;
+  children: React.ReactNode;
+  testId?: string;
+  overlay?: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const escapeRef = useRef(onEscape);
+  escapeRef.current = onEscape;
+  useEffect(() => {
+    ref.current?.focus();
+    const h = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') escapeRef.current();
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, []);
+  return (
+    <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-6">
+      <div className="absolute inset-0 bg-[#131b2e]/40 backdrop-blur-[1px]" onClick={onEscape} aria-hidden="true" />
+      <div
+        ref={ref}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        data-testid={testId}
+        className={cx(
+          'relative w-full max-h-[94vh] flex flex-col rounded-t-[24px] sm:rounded-[24px] bg-[#ffffff] shadow-[0_24px_64px_rgba(19,27,46,0.24)] outline-none dark:bg-[#16161f]',
+          r.text,
+        )}
+        style={{ maxWidth: width }}
+      >
+        <div className="sm:hidden mx-auto mt-2 h-1.5 w-10 rounded-full bg-[#c7c4d8] dark:bg-[#2a2a35]" aria-hidden="true" />
+        <div className="px-4 sm:px-8 pt-4 sm:pt-7 pb-4 sm:pb-5">{header}</div>
+        <div className="px-4 sm:px-8 pb-6 overflow-y-auto flex-1">{children}</div>
+        {footer ? (
+          <div className="px-4 sm:px-8 py-4 border-t border-[#c7c4d8]/60 dark:border-[#2a2a35]">{footer}</div>
+        ) : null}
+        {overlay}
+      </div>
+    </div>
+  );
+}
+
+function CloseButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className={r.btn} onClick={onClick} aria-label="Close">
+      Close <X className="w-4 h-4" aria-hidden="true" />
+    </button>
+  );
+}
+
+/** Step 1: which app were these trips on? */
+function AppPicker({ onPick, onClose }: { onPick: (p: TripPlatform) => void; onClose: () => void }) {
+  const card =
+    'group text-left rounded-[20px] border border-[#c7c4d8] bg-[#ffffff] p-5 sm:p-6 min-h-[200px] flex flex-col gap-3 shadow-[0_1px_2px_rgba(19,27,46,0.04),0_8px_24px_rgba(19,27,46,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(19,27,46,0.12)] focus:outline-none focus:ring-2 focus:ring-[#4f46e5]/40 dark:bg-[#1f1f2a] dark:border-[#2a2a35]';
+  return (
+    <Window
+      width={640}
+      label="Log trips"
+      onEscape={onClose}
+      testId="log-trips-dialog"
+      header={
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="text-[24px] leading-[32px] font-semibold tracking-[-0.01em]">Log trips</h2>
+            <p className={cx(r.body, r.muted, 'mt-1')}>Which app were these trips on?</p>
+          </div>
+          <CloseButton onClick={onClose} />
+        </div>
+      }
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <button type="button" className={card} onClick={() => onPick('InDrive')} data-testid="log-trips-pick-InDrive">
+          <span className="flex items-center gap-3">
+            <span className="w-14 h-14 rounded-2xl bg-[#0f766e] text-[#ffffff] flex items-center justify-center">
+              <Car className="w-6 h-6" aria-hidden="true" />
+            </span>
+            <span className="text-[20px] font-semibold">InDrive</span>
+          </span>
+          <span className={cx(r.body, r.muted, 'flex-1')}>
+            Fare, InDrive's fee, and whether the fee came off the InDrive balance or the bonus balance.
+          </span>
+          <span className={cx('self-start inline-flex px-3 py-1 rounded-full', r.xs, TEAL_ON)}>Updates the InDrive Wallet</span>
+        </button>
+        <button type="button" className={card} onClick={() => onPick('Roam')} data-testid="log-trips-pick-Roam">
+          <span className="flex items-center gap-3">
+            <span className="w-14 h-14 rounded-2xl bg-[#4f46e5] text-[#ffffff] flex items-center justify-center">
+              <Car className="w-6 h-6" aria-hidden="true" />
+            </span>
+            <span className="text-[20px] font-semibold">Roam</span>
+          </span>
+          <span className={cx(r.body, r.muted, 'flex-1')}>Fare and km for trips taken on the Roam app.</span>
+          <span className={cx('self-start inline-flex px-3 py-1 rounded-full', r.xs, INDIGO_ON)}>No platform fee</span>
+        </button>
+      </div>
+      <p className={cx(r.body, r.muted, 'mt-5 flex items-center gap-2')}>
+        <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
+        Uber trips come in from the Uber upload, not from here.
+      </p>
+    </Window>
+  );
+}
+
+type Leaving = null | 'close' | 'one' | 'switch';
 
 export function LogTripsDialog({
   drivers,
@@ -123,26 +368,22 @@ export function LogTripsDialog({
 }) {
   const memory = useMemo(readMemory, []);
   const today = useMemo(todayInJamaica, []);
+  const [platform, setPlatform] = useState<TripPlatform | null>(null);
   const [driverId, setDriverId] = useState<string>(() =>
     memory.driverId && drivers.some((d) => d.id === memory.driverId) ? memory.driverId : '',
   );
   const [carOverride, setCarOverride] = useState<string | null>(null);
   const [changingCar, setChangingCar] = useState(false);
   const [day, setDay] = useState(today);
-  const [platform, setPlatform] = useState<TripPlatform>(memory.platform === 'Roam' ? 'Roam' : 'InDrive');
   const [payment, setPayment] = useState<PayMethod>('Cash');
-  const [changingPayment, setChangingPayment] = useState(false);
   const [lines, setLines] = useState<TripLine[]>(() => [newLine()]);
+  const [openKey, setOpenKey] = useState<string>(() => lines[0].key);
   const [showProblems, setShowProblems] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [closedByServer, setClosedByServer] = useState(false);
   /** Typed trips are never thrown away without asking. */
-  const [leaving, setLeaving] = useState<null | 'close' | 'one'>(null);
-  const leaveRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (leaving) leaveRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, [leaving]);
+  const [leaving, setLeaving] = useState<Leaving>(null);
   const dayRef = useRef<HTMLInputElement>(null);
   const timeRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const focusKey = useRef<string | null>(null);
@@ -157,17 +398,18 @@ export function LogTripsDialog({
       timeRefs.current[focusKey.current]?.focus();
       focusKey.current = null;
     }
-  }, [lines]);
+  }, [lines, openKey]);
 
   const driver = drivers.find((d) => d.id === driverId);
   const assignedCar = vehicles.find((v) => v.currentDriverId && v.currentDriverId === driverId);
   const carId = carOverride ?? assignedCar?.id ?? '';
   const car = vehicles.find((v) => v.id === carId);
+  const validDay = /^\d{4}-\d{2}-\d{2}$/.test(day);
 
   const weekQuery = useQuery({
     queryKey: ['payWeekStatus', driverId, day],
     queryFn: () => api.getPayWeekStatus(driverId, day),
-    enabled: !!driverId && /^\d{4}-\d{2}-\d{2}$/.test(day),
+    enabled: !!platform && !!driverId && validDay,
     staleTime: 30_000,
   });
   const weekClosed = closedByServer || weekQuery.data?.status === 'closed';
@@ -175,7 +417,7 @@ export function LogTripsDialog({
   const dayTripsQuery = useQuery({
     queryKey: ['ledger', 'trips', 'logTripsDay', driverId, day],
     queryFn: () => ledgerApi.getTripsFiltered({ driverId, startDate: day, endDate: day, limit: 200, offset: 0 }),
-    enabled: !!driverId && /^\d{4}-\d{2}-\d{2}$/.test(day),
+    enabled: !!platform && !!driverId && validDay,
     staleTime: 30_000,
   });
   const existing = useMemo(
@@ -187,13 +429,17 @@ export function LogTripsDialog({
     [dayTripsQuery.data],
   );
 
+  const plat: TripPlatform = platform ?? 'InDrive';
+  const isInDrive = plat === 'InDrive';
   const filled = lines.filter((l) => !isBlank(l));
   const problems = useMemo(
-    () => Object.fromEntries(lines.map((l) => [l.key, isBlank(l) ? {} : lineProblems(l, platform)])),
-    [lines, platform],
+    () => Object.fromEntries(lines.map((l) => [l.key, isBlank(l) ? {} : lineProblems(l, plat)])) as Record<string, LineProblems>,
+    [lines, plat],
   );
-  const badBoxes = filled.reduce((n, l) => n + Object.keys(problems[l.key] || {}).length, 0);
-  const totals = dayTotals(lines, platform, payment);
+  const badLines = lines
+    .map((l, i) => ({ n: i + 1, l, p: problems[l.key] || {} }))
+    .filter((x) => !isBlank(x.l) && hasProblems(x.p));
+  const totals = dayTotals(lines, plat, payment);
   const count = filled.length;
 
   let blocker: string | null = null;
@@ -201,7 +447,29 @@ export function LogTripsDialog({
   else if (!day || day > today) blocker = 'Pick a day that is not in the future';
   else if (weekClosed) blocker = 'This week is closed';
   else if (count === 0) blocker = 'Type at least one trip';
-  else if (badBoxes > 0) blocker = `Fix the ${plural(badBoxes, 'red box', 'red boxes')} first`;
+  else if (badLines.length === 1)
+    blocker = `Trip ${badLines[0].n}: ${Object.values(badLines[0].p)
+      .map((m) => String(m).charAt(0).toLowerCase() + String(m).slice(1))
+      .join(' · ')}`;
+  else if (badLines.length > 1) blocker = `Fix the red boxes on trips ${badLines.map((b) => b.n).join(', ')}`;
+
+  function updateLine(key: string, fn: (l: TripLine) => TripLine) {
+    setLines((prev) => prev.map((l) => (l.key === key ? fn(l) : l)));
+  }
+
+  function patch(key: string, change: Partial<TripLine>) {
+    updateLine(key, (l) => ({ ...l, ...change }));
+  }
+
+  /** Picking an address also fills Km (until the person types their own). */
+  function patchPlace(key: string, change: (l: TripLine) => Partial<TripLine>) {
+    updateLine(key, (l) => withAutoKm({ ...l, ...change(l) }));
+  }
+
+  /** Typing over an address drops its map point and the km worked out from it. */
+  function typedPlace(l: TripLine): Partial<TripLine> {
+    return l.kmTyped ? {} : { km: '' };
+  }
 
   /** Switch where InDrive took the fee. Bonus starts from the % used on another bonus line. */
   function pickFeeFrom(key: string, feeFrom: FeeFrom) {
@@ -215,37 +483,52 @@ export function LogTripsDialog({
     patch(key, { feeFrom });
   }
 
-  function patch(key: string, change: Partial<TripLine>) {
-    setLines((prev) => prev.map((l) => (l.key === key ? { ...l, ...change } : l)));
+  function pickKind(key: string, kind: TripKind) {
+    // A cancelled trip has no dropoff time.
+    patch(key, kind === 'cancelled' ? { kind, endTime: '' } : { kind });
   }
 
-  /** Picking an address also fills Km (until the person types their own). */
-  function patchPlace(key: string, change: Partial<TripLine>) {
-    setLines((prev) => prev.map((l) => (l.key === key ? withAutoKm({ ...l, ...change }) : l)));
+  function openLine(key: string) {
+    focusKey.current = key;
+    setOpenKey(key);
   }
 
-  function addLine(afterKey?: string) {
-    setLines((prev) => {
-      const at = afterKey ? prev.findIndex((l) => l.key === afterKey) + 1 : prev.length;
-      const line = newLine(nextLineTime(prev.slice(0, at)));
-      focusKey.current = line.key;
-      return [...prev.slice(0, at), line, ...prev.slice(at)];
-    });
+  function addLine() {
+    const line = newLine(nextLineTime(lines));
+    focusKey.current = line.key;
+    setLines((prev) => [...prev, line]);
+    setOpenKey(line.key);
   }
 
   function removeLine(key: string) {
-    setLines((prev) => (prev.length === 1 ? [newLine()] : prev.filter((l) => l.key !== key)));
+    if (lines.length === 1) {
+      const fresh = newLine();
+      setLines([fresh]);
+      setOpenKey(fresh.key);
+      return;
+    }
+    const at = lines.findIndex((l) => l.key === key);
+    const rest = lines.filter((l) => l.key !== key);
+    setLines(rest);
+    if (key === openKey) setOpenKey(rest[Math.min(at, rest.length - 1)].key);
   }
 
-  /** Enter moves to the next trip, adding one at the end. */
-  function onGridKey(e: React.KeyboardEvent, key: string) {
+  /** Enter goes to the next box; from the last box, to the next trip (adding one at the end). */
+  function onCardKey(e: React.KeyboardEvent<HTMLDivElement>, key: string) {
     if (e.key !== 'Enter' || e.shiftKey) return;
-    if ((e.target as HTMLElement).tagName !== 'INPUT') return;
+    const el = e.target as HTMLElement;
+    if (el.tagName !== 'INPUT') return;
     if (e.defaultPrevented) return; // Enter picked an address suggestion
     e.preventDefault();
-    const at = lines.findIndex((l) => l.key === key);
-    const next = lines[at + 1];
-    if (next) timeRefs.current[next.key]?.focus();
+    const boxes = Array.from(e.currentTarget.querySelectorAll<HTMLInputElement>('input:not([disabled])'));
+    const at = boxes.indexOf(el as HTMLInputElement);
+    if (at >= 0 && at < boxes.length - 1) {
+      boxes[at + 1].focus();
+      return;
+    }
+    const i = lines.findIndex((l) => l.key === key);
+    const next = lines[i + 1];
+    if (next) openLine(next.key);
     else addLine();
   }
 
@@ -261,20 +544,34 @@ export function LogTripsDialog({
     setClosedByServer(false);
   }
 
-  function leave(how: 'close' | 'one') {
+  function switchApp() {
+    const fresh = newLine();
+    setLines([fresh]);
+    setOpenKey(fresh.key);
+    setShowProblems(false);
+    setSaveError(null);
+    setPlatform((p) => (p === 'InDrive' ? 'Roam' : 'InDrive'));
+  }
+
+  function leave(how: Exclude<Leaving, null>, sure = false) {
     if (saving) return;
-    if (count > 0 && leaving !== how) {
+    if (count > 0 && !sure) {
       setLeaving(how);
       return;
     }
-    if (how === 'one') onOneTrip({ driverId, day });
+    setLeaving(null);
+    if (how === 'switch') switchApp();
+    else if (how === 'one') onOneTrip({ driverId, day });
     else onClose();
   }
 
   async function save() {
     setShowProblems(true);
     setSaveError(null);
-    if (blocker || !driver) return;
+    if (badLines.length > 0) {
+      openLine(badLines[0].l.key);
+    }
+    if (blocker || !driver || !platform) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       setSaveError("You're offline. Your trips are still here — press Save again when the internet is back.");
       return;
@@ -300,6 +597,7 @@ export function LogTripsDialog({
         ids: trips.map((t) => t.id),
         saved: trips.length - alreadyLogged,
         alreadyLogged,
+        platform,
       });
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Could not save these trips';
@@ -310,184 +608,248 @@ export function LogTripsDialog({
     }
   }
 
+  if (!platform) return <AppPicker onPick={setPlatform} onClose={onClose} />;
+
   const week = weekQuery.data;
-  const isInDrive = platform === 'InDrive';
+  const other: TripPlatform = isInDrive ? 'Roam' : 'InDrive';
   const kinds: TripKind[] = isInDrive ? ['ride', 'courier', 'cancelled'] : ['ride', 'cancelled'];
-  const gridCols = isInDrive
-    ? 'sm:grid-cols-[128px_minmax(190px,1fr)_120px_150px_88px_208px]'
-    : 'sm:grid-cols-[128px_minmax(160px,1fr)_140px_88px_208px]';
+  const edge = isInDrive ? 'border-l-[#0f766e] dark:border-l-[#5eead4]' : 'border-l-[#4f46e5] dark:border-l-[#818cf8]';
+  const numberOn = isInDrive ? 'bg-[#0f766e] text-[#ffffff]' : 'bg-[#4f46e5] text-[#ffffff]';
+  const numberOff = isInDrive ? TEAL_ON : INDIGO_ON;
+  const showBlocker = !!blocker && (showProblems || weekClosed);
+  const tripWord = plural(totals.trips + totals.cancelled, 'trip');
+
+  const leaveText =
+    leaving === 'switch'
+      ? { title: `Switch to ${other}?`, button: `Switch to ${other}`, extra: ' Switching clears them.' }
+      : leaving === 'one'
+        ? { title: 'Switch to one trip on a map?', button: 'Switch anyway', extra: '' }
+        : { title: 'Leave without saving?', button: 'Leave without saving', extra: '' };
 
   return (
-    <Dialog
-      title="Log trips"
-      subtitle="Type a driver's trips for one day. Fleet books only — not the Roam driver wallet."
-      onClose={() => leave('close')}
+    <Window
       width={1040}
+      label={`Log ${platform} trips`}
       testId="log-trips-dialog"
-      footer={
-        <>
-          {blocker && (showProblems || weekClosed) ? (
-            <p className={cx(r.small, blocker === 'This week is closed' ? r.amber : r.red, 'sm:mr-auto self-center')}>{blocker}</p>
-          ) : (
-            <p className={cx(r.small, r.muted, 'sm:mr-auto self-center')}>Press Enter to go to the next trip.</p>
-          )}
-          <button type="button" className={r.btn} onClick={() => leave('close')}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className={r.btnPrimary}
-            onClick={() => void save()}
-            disabled={saving || weekClosed}
-            data-testid="log-trips-save"
-          >
-            {saving ? 'Saving…' : count > 0 ? `Save ${plural(count, 'trip')}` : 'Save trips'}
-          </button>
-        </>
-      }
-    >
-      <div className="space-y-6">
-        <Segmented
-          value="several"
-          options={[
-            { value: 'several', label: 'Several trips' },
-            { value: 'one', label: 'One trip with route' },
-          ]}
-          onChange={(v) => {
-            if (v === 'one') leave('one');
-          }}
-        />
-
-        {/* Who, which day, which app */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <FieldLabel htmlFor="lt-driver">Driver</FieldLabel>
-            <select
-              id="lt-driver"
-              className={cx(fieldClass, showProblems && !driverId && errorBox('x'))}
-              value={driverId}
-              onChange={(e) => pickDriver(e.target.value)}
-            >
-              <option value="">Pick a driver</option>
-              {drivers.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-            {driverId ? (
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                {car ? <Plate plate={car.plate} /> : <span className={cx(r.small, r.amber)}>No car assigned</span>}
-                {car?.label ? <span className={cx(r.small, r.muted)}>{car.label}</span> : null}
-                <button type="button" className={cx(r.btn, '!min-h-[36px] !px-3 text-[13px]')} onClick={() => setChangingCar((v) => !v)}>
-                  {car ? 'Change car' : 'Pick a car'}
-                </button>
-              </div>
-            ) : null}
-            {changingCar ? (
-              <select
-                aria-label="Car"
-                className={cx(fieldClass, 'mt-2')}
-                value={carId}
-                onChange={(e) => {
-                  setCarOverride(e.target.value);
-                  setChangingCar(false);
-                }}
-              >
-                <option value="">No car</option>
-                {vehicles.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.plate}
-                    {v.label ? ` · ${v.label}` : ''}
-                  </option>
-                ))}
-              </select>
-            ) : null}
-          </div>
-
-          <div>
-            <FieldLabel htmlFor="lt-day">Day</FieldLabel>
-            <input
-              id="lt-day"
-              ref={dayRef}
-              type="date"
-              className={fieldClass}
-              value={day}
-              max={today}
-              onChange={(e) => pickDay(e.target.value)}
-            />
-            <p className={cx(r.xs, 'mt-2', weekClosed ? r.amber : r.muted)} data-testid="log-trips-week">
-              {!driverId
-                ? 'Pick a driver to check the pay week'
-                : weekQuery.isLoading
-                  ? 'Checking the pay week…'
-                  : weekQuery.isError
-                    ? 'Could not check the pay week — saving will still check it'
-                    : week
-                      ? `Pay week ${shortDay(week.weekStart)} – ${shortDay(week.weekEnd)} · ${weekClosed ? 'closed' : 'open'}`
-                      : null}
+      onEscape={() => (leaving ? setLeaving(null) : leave('close'))}
+      header={
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-3">
+              <PlatformChip platform={platform} />
+              <h2 className="text-[22px] sm:text-[24px] leading-[32px] font-semibold tracking-[-0.01em]">Log {platform} trips</h2>
+            </div>
+            <p className={cx(r.body, r.muted, 'mt-1.5')}>
+              {isInDrive
+                ? "Type a driver's trips for one day, the way the InDrive app shows them."
+                : "Type a driver's Roam trips for one day. Fleet books only — not the Roam driver wallet."}
             </p>
           </div>
-
-          <div>
-            <FieldLabel>Platform</FieldLabel>
-            <div className="flex gap-2">
-              {(['InDrive', 'Roam'] as TripPlatform[]).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  aria-pressed={platform === p}
-                  onClick={() => setPlatform(p)}
-                  className={cx(
-                    'flex-1 min-h-[44px] px-3 rounded-xl border text-[14px] font-semibold transition-colors',
-                    platform === p
-                      ? p === 'InDrive'
-                        ? 'bg-[#ccfbf1] border-[#5eead4] text-[#0f766e] dark:bg-[#042f2e] dark:border-[#115e59] dark:text-[#5eead4]'
-                        : 'bg-[#e2dfff] border-[#c3c0ff] text-[#3525cd] dark:bg-[#1e1b4b] dark:border-[#3730a3] dark:text-[#a5b4fc]'
-                      : 'bg-[#ffffff] border-[#c7c4d8] text-[#464555] hover:bg-[#f2f3ff] dark:bg-[#16161f] dark:border-[#2a2a35] dark:text-[#a1a1aa]',
-                  )}
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
-            <p className={cx(r.xs, r.muted, 'mt-2')}>Uber trips come from the Uber upload.</p>
+          <div className="flex gap-2">
+            <button type="button" className={r.btn} onClick={() => leave('switch')} data-testid="log-trips-switch">
+              Switch to {other}
+            </button>
+            <CloseButton onClick={() => leave('close')} />
           </div>
-
-          <div>
-            <FieldLabel>Payment</FieldLabel>
-            {changingPayment ? (
-              <Segmented
-                value={payment}
-                options={[
-                  { value: 'Cash', label: 'Cash' },
-                  { value: 'Card', label: 'Card' },
-                ]}
-                onChange={(v) => {
-                  setPayment(v);
-                  setChangingPayment(false);
-                }}
-              />
-            ) : (
-              <div className="flex items-center gap-2 min-h-[44px]">
-                <span className={r.body}>{payment} for every trip</span>
-                <button type="button" className={cx(r.btn, '!min-h-[36px] !px-3 text-[13px]')} onClick={() => setChangingPayment(true)}>
-                  Change
+        </div>
+      }
+      footer={
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          {showBlocker ? (
+            <p
+              className={cx(r.body, blocker === 'This week is closed' ? r.amber : r.red, 'sm:mr-auto flex items-center gap-2')}
+              data-testid="log-trips-blocker"
+            >
+              {blocker === 'This week is closed' ? null : <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />}
+              {blocker}
+            </p>
+          ) : (
+            <div
+              className="sm:mr-auto rounded-xl bg-[#f2f3ff] px-4 py-2.5 dark:bg-[#1e1b4b]/60"
+              data-testid="log-trips-summary"
+            >
+              <p className={cx(r.small, r.indigo, 'tabular-nums hidden sm:block')}>
+                <b className="font-semibold">{tripWord}</b> · Fares {jmd(totals.fares)}
+                {totals.cancelFees > 0 ? ` · Cancel fees ${jmd(totals.cancelFees)}` : ''}
+                {isInDrive ? (
+                  <>
+                    {' '}
+                    · InDrive's fees {jmd(totals.fees)}
+                    {totals.bonusFees > 0 ? <span data-testid="log-trips-total-bonus"> (bonus paid {jmd(totals.bonusFees)})</span> : null}
+                  </>
+                ) : null}{' '}
+                · Driver kept {jmd(totals.kept)} · <b className="font-semibold">Cash collected {jmd(totals.cash)}</b>
+              </p>
+              <p className={cx(r.small, r.indigo, 'tabular-nums sm:hidden text-center')}>
+                {tripWord} · Driver kept {jmd(totals.kept)}
+              </p>
+            </div>
+          )}
+          <p className={cx(r.xs, r.muted, 'hidden lg:block max-w-[120px]')}>Enter goes to the next box</p>
+          <div className="flex gap-3">
+            <button type="button" className={cx(r.btn, 'hidden sm:inline-flex')} onClick={() => leave('close')}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={cx(r.btnPrimary, 'flex-1 sm:flex-none !min-h-[52px] sm:!min-h-[44px] px-6')}
+              onClick={() => void save()}
+              disabled={saving || weekClosed}
+              data-testid="log-trips-save"
+            >
+              {saving ? 'Saving…' : count > 0 ? `Save ${plural(count, 'trip')}` : 'Save trips'}
+            </button>
+          </div>
+        </div>
+      }
+      overlay={
+        leaving ? (
+          <div className="absolute inset-0 z-10 flex items-center justify-center p-4 rounded-t-[24px] sm:rounded-[24px] bg-[#131b2e]/40">
+            <div
+              role="alertdialog"
+              aria-label={leaveText.title}
+              data-testid="log-trips-leave"
+              className="w-full max-w-[440px] rounded-[20px] bg-[#ffffff] p-6 shadow-[0_24px_64px_rgba(19,27,46,0.24)] dark:bg-[#1f1f2a]"
+            >
+              <span className="w-11 h-11 rounded-full bg-[#fef3c7] text-[#92400e] flex items-center justify-center dark:bg-[#3a2a0a] dark:text-[#fcd34d]">
+                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+              </span>
+              <h3 className="mt-4 text-[20px] leading-[28px] font-semibold">{leaveText.title}</h3>
+              <p className={cx(r.body, r.muted, 'mt-2')}>
+                You typed {plural(count, 'trip')}
+                {driver ? ` for ${driver.name}` : ''} on {shortDay(day)}. They are not saved yet.{leaveText.extra}
+              </p>
+              <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+                <button type="button" className={r.btn} onClick={() => setLeaving(null)}>
+                  Keep typing
+                </button>
+                <button type="button" className={r.btnDanger} onClick={() => leave(leaving, true)}>
+                  {leaveText.button}
                 </button>
               </div>
-            )}
+            </div>
+          </div>
+        ) : null
+      }
+    >
+      <div className="space-y-4">
+        {/* Who, which day, how they were paid */}
+        <div className="rounded-[16px] border border-[#c7c4d8]/70 bg-[#f6f6ff] p-4 sm:p-5 grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] lg:divide-x lg:divide-[#c7c4d8]/60 dark:bg-[#1f1f2a] dark:border-[#2a2a35] dark:lg:divide-[#2a2a35]">
+          <div className="flex gap-3 min-w-0">
+            <span
+              className={cx('hidden sm:flex w-11 h-11 shrink-0 rounded-full items-center justify-center text-[15px] font-semibold mt-6', INDIGO_ON)}
+              aria-hidden="true"
+            >
+              {driver ? initials(driver.name) : '?'}
+            </span>
+            <div className="min-w-0 flex-1">
+              <Field label="Driver" htmlFor="lt-driver">
+                <select
+                  id="lt-driver"
+                  className={cx(fieldClass, 'font-semibold', showProblems && !driverId && errorBox('x'))}
+                  value={driverId}
+                  onChange={(e) => pickDriver(e.target.value)}
+                >
+                  <option value="">Pick a driver</option>
+                  {drivers.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              {driverId ? (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {car ? <Plate plate={car.plate} /> : <span className={cx(r.small, r.amber)}>No car assigned</span>}
+                  {car?.label ? <span className={cx(r.small, r.muted)}>{car.label}</span> : null}
+                  <button type="button" className={cx(r.btn, '!min-h-[36px] !px-3 text-[13px]')} onClick={() => setChangingCar((v) => !v)}>
+                    {car ? 'Change car' : 'Pick a car'}
+                  </button>
+                </div>
+              ) : null}
+              {changingCar ? (
+                <select
+                  aria-label="Car"
+                  className={cx(fieldClass, 'mt-2')}
+                  value={carId}
+                  onChange={(e) => {
+                    setCarOverride(e.target.value);
+                    setChangingCar(false);
+                  }}
+                >
+                  <option value="">No car</option>
+                  {vehicles.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.plate}
+                      {v.label ? ` · ${v.label}` : ''}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="lg:pl-5">
+            <Field label="Day" htmlFor="lt-day">
+              <div className="relative">
+                <Calendar className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#777587] pointer-events-none" aria-hidden="true" />
+                <input
+                  id="lt-day"
+                  ref={dayRef}
+                  type="date"
+                  className={cx(fieldClass, 'pl-9')}
+                  value={day}
+                  max={today}
+                  onChange={(e) => pickDay(e.target.value)}
+                />
+              </div>
+            </Field>
+            <div className="mt-2 flex flex-wrap items-center gap-2" data-testid="log-trips-week">
+              {!driverId ? (
+                <span className={cx(r.xs, r.muted)}>Pick a driver to check the pay week</span>
+              ) : weekQuery.isLoading ? (
+                <span className={cx(r.xs, r.muted)}>Checking the pay week…</span>
+              ) : weekQuery.isError && !closedByServer ? (
+                <span className={cx(r.xs, r.muted)}>Could not check the pay week — saving will still check it</span>
+              ) : (
+                <>
+                  <span className={cx('inline-flex px-2.5 py-0.5 rounded-full', r.xs, weekClosed ? r.tone.amber : r.tone.green)}>
+                    Pay week {weekClosed ? 'closed' : 'open'}
+                  </span>
+                  {week ? (
+                    <span className={cx(r.xs, r.muted)}>
+                      {shortDay(week.weekStart)} – {shortDay(week.weekEnd)}
+                    </span>
+                  ) : null}
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="lg:pl-5">
+            <p className={cx(r.small, r.muted, 'mb-1.5 font-medium')}>Paid in</p>
+            <Toggle<PayMethod>
+              label="Paid in for the day"
+              value={payment}
+              options={[
+                { value: 'Cash', label: 'Cash' },
+                { value: 'Card', label: 'Card' },
+              ]}
+              onChange={setPayment}
+            />
+            <p className={cx(r.xs, r.muted, 'mt-2')}>for every trip unless you change one</p>
           </div>
         </div>
 
         {weekClosed ? (
-          <div className="rounded-2xl border border-[#fcd34d] bg-[#fef3c7] p-4 sm:p-5 dark:bg-[#3a2a0a] dark:border-[#92400e]" data-testid="log-trips-closed">
+          <div className="rounded-[16px] border border-[#fcd34d] bg-[#fef3c7] p-4 sm:p-5 dark:bg-[#3a2a0a] dark:border-[#92400e]" data-testid="log-trips-closed">
             <div className="flex gap-3">
               <AlertTriangle className="w-5 h-5 shrink-0 text-[#92400e] dark:text-[#fcd34d]" aria-hidden="true" />
               <div className="space-y-3">
-                <p className={cx(r.label, r.amber)}>
+                <p className={cx(r.label, r.amber, 'text-[16px]')}>
                   {driver?.name || 'This driver'}'s pay week{week ? ` ${shortDay(week.weekStart)} – ${shortDay(week.weekEnd)}` : ' for this day'} is closed
                 </p>
-                <p className={cx(r.small, 'text-[#92400e] dark:text-[#fcd34d]')}>
+                <p className={cx(r.body, r.amber)}>
                   Trips can't be added to a closed week. Pick a day in an open week, or open the week in Week Reconciliation first.
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -505,117 +867,240 @@ export function LogTripsDialog({
           </div>
         ) : null}
 
-        {/* The trips */}
-        <div>
-          <div className={cx('hidden sm:grid gap-3 px-[13px] pb-2', gridCols)}>
-            <span className={cx(r.small, r.muted)}>Pickup time</span>
-            <span className={cx(r.small, r.muted)}>Type</span>
-            <span className={cx(r.small, r.muted)}>Fare</span>
-            {isInDrive ? <span className={cx(r.small, r.muted)}>After InDrive's fee</span> : null}
-            <span className={cx(r.small, r.muted)}>Km</span>
-            <span />
-          </div>
-          <div className="space-y-3">
-            {lines.map((line, i) => {
-              const p = showProblems ? problems[line.key] || {} : {};
-              const fee = isInDrive && line.kind !== 'cancelled' ? indriveFee(line) : null;
-              const dupe = looksLogged(line, existing);
-              const dur = line.endTime ? durationLabel(line.time, line.endTime) : null;
+        {/* The trips: one open card, the rest folded to a line */}
+        <fieldset disabled={weekClosed} className={cx('space-y-3 min-w-0', weekClosed && 'opacity-50')}>
+          <legend className="sr-only">Trips</legend>
+          {lines.map((line, i) => {
+            const n = i + 1;
+            const p = showProblems ? problems[line.key] || {} : {};
+            const bad = hasProblems(p);
+            const dupe = looksLogged(line, existing);
+            const blank = isBlank(line);
+            const cancelled = line.kind === 'cancelled';
+            const fee = isInDrive && !cancelled ? indriveFee(line) : null;
+            const byBonus = isInDrive && !cancelled && line.feeFrom === 'bonus';
+            const kept = keptOn(line, plat);
+            const dur = line.endTime && !cancelled ? durationLabel(line.time, line.endTime) : null;
+            const route = [line.pickup, line.dropoff].filter((t) => t.trim()).map(placeName).join(' → ');
+            const dupeLine = dupe ? (
+              <p className={cx(r.small, r.amber, 'flex items-start gap-2')}>
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                {driver?.name?.split(' ')[0] || 'This driver'} already has a {jmd(money(line.fare))} trip at {ampm(line.time)} that day. Check it is not the same trip.
+              </p>
+            ) : null;
+
+            if (line.key !== openKey) {
               return (
                 <div
                   key={line.key}
                   data-testid="log-trips-line"
-                  className="rounded-2xl border border-[#c7c4d8]/70 bg-[#ffffff] p-3 dark:bg-[#16161f] dark:border-[#2a2a35]"
-                  onKeyDown={(e) => onGridKey(e, line.key)}
+                  data-folded="true"
+                  className={cx(
+                    'rounded-[16px] border border-[#c7c4d8]/70 border-l-4 bg-[#ffffff] px-4 py-3 dark:bg-[#16161f] dark:border-[#2a2a35]',
+                    edge,
+                    bad && '!border-[#ba1a1a] dark:!border-[#ffb4ab]',
+                  )}
                 >
-                  <div className={cx('grid grid-cols-2 gap-3 items-start', gridCols)}>
-                    <div>
-                      <span className={cx(r.xs, r.muted, 'sm:hidden block mb-1')}>Pickup time</span>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <span className={cx('w-7 h-7 rounded-full flex items-center justify-center text-[13px] font-semibold border', numberOff)}>{n}</span>
+                    {blank ? (
+                      <span className={cx(r.body, r.muted, 'flex-1')}>Empty trip — it won't be saved</span>
+                    ) : (
+                      <>
+                        <span className={cx(r.body, 'tabular-nums whitespace-nowrap')}>
+                          {line.time ? ampm(line.time) : '—'}
+                          {line.endTime && !cancelled ? ` → ${ampm(line.endTime)}` : ''}
+                        </span>
+                        <span className={cx('inline-flex px-2.5 py-0.5 rounded-full', r.xs, cancelled ? r.tone.amber : r.tone.grey)}>
+                          {KIND_LABEL[line.kind]}
+                        </span>
+                        <span className={cx(r.body, 'flex-1 min-w-[120px] truncate')}>{route || <span className={r.muted}>No places typed</span>}</span>
+                        {line.km ? <span className={cx(r.body, r.muted, 'tabular-nums')}>{Math.round(money(line.km))} km</span> : null}
+                        {cancelled ? (
+                          <span className={cx(r.body, 'font-semibold tabular-nums')}>Cancel fee {jmd(kept)}</span>
+                        ) : (
+                          <span className={cx(r.body, 'font-semibold tabular-nums')}>{jmd(money(line.fare) > 0 ? money(line.fare) : 0)}</span>
+                        )}
+                        {byBonus ? <span className={cx('inline-flex px-2.5 py-0.5 rounded-full', r.xs, TEAL_ON)}>Paid by bonus</span> : null}
+                        {!cancelled ? <span className={cx(r.body, r.green, 'tabular-nums')}>Driver kept {jmd(kept)}</span> : null}
+                      </>
+                    )}
+                    {dupe ? <span className={cx('inline-flex px-2.5 py-0.5 rounded-full', r.xs, r.tone.amber)}>Looks already logged</span> : null}
+                    {bad ? <span className={cx('inline-flex px-2.5 py-0.5 rounded-full', r.xs, r.tone.red)}>Needs fixing</span> : null}
+                    <div className="flex gap-2 ml-auto">
+                      {blank ? (
+                        <button type="button" className={cx(r.btnDanger, '!min-h-[40px]')} aria-label={`Remove trip ${n}`} onClick={() => removeLine(line.key)}>
+                          Remove
+                        </button>
+                      ) : null}
+                      <button type="button" className={cx(r.btn, '!min-h-[40px]')} aria-label={`Edit trip ${n}`} onClick={() => openLine(line.key)}>
+                        Edit
+                      </button>
+                    </div>
+                  </div>
+                  {dupeLine ? <div className="mt-2 sm:pl-11">{dupeLine}</div> : null}
+                  {bad ? <p className={cx(r.small, r.red, 'mt-2 sm:pl-11')}>{Object.values(p).join(' · ')}</p> : null}
+                </div>
+              );
+            }
+
+            return (
+              <div
+                key={line.key}
+                data-testid="log-trips-line"
+                data-folded="false"
+                className={cx(
+                  'rounded-[16px] border border-[#c7c4d8]/70 border-l-4 bg-[#ffffff] px-4 sm:px-6 shadow-[0_1px_2px_rgba(19,27,46,0.04),0_8px_24px_rgba(19,27,46,0.06)] dark:bg-[#16161f] dark:border-[#2a2a35]',
+                  edge,
+                )}
+                onKeyDown={(e) => onCardKey(e, line.key)}
+              >
+                <div className="flex flex-wrap items-center gap-3 py-4 border-b border-[#c7c4d8]/50 dark:border-[#2a2a35]">
+                  <span className={cx('w-8 h-8 rounded-full flex items-center justify-center text-[14px] font-semibold', numberOn)}>{n}</span>
+                  <h3 className={r.h3}>Trip {n}</h3>
+                  {cancelled ? <span className={cx('inline-flex px-2.5 py-0.5 rounded-full', r.xs, r.tone.amber)}>Cancelled</span> : null}
+                  <span className={cx(r.body, r.muted, 'truncate min-w-0 flex-1')}>
+                    {[line.time ? ampm(line.time) : '', cancelled ? 'Cancelled' : route].filter(Boolean).join(' · ')}
+                  </span>
+                  <button type="button" className={r.btnDanger} aria-label={`Remove trip ${n}`} onClick={() => removeLine(line.key)}>
+                    Remove trip
+                  </button>
+                </div>
+
+                {dupeLine ? <div className="pt-3">{dupeLine}</div> : null}
+
+                <Row label="When">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:flex sm:items-start gap-2 sm:gap-3">
+                    <Field label="Pickup time" className="sm:w-[160px]">
                       <input
                         ref={(el) => {
                           timeRefs.current[line.key] = el;
                         }}
                         type="time"
-                        aria-label={`Trip ${i + 1} pickup time`}
-                        className={cx(fieldClass, 'min-w-[120px]', errorBox(p.time))}
+                        aria-label={`Trip ${n} pickup time`}
+                        className={cx(fieldClass, errorBox(p.time))}
                         value={line.time}
                         onChange={(e) => patch(line.key, { time: e.target.value })}
                       />
                       <Problem text={p.time} />
-                    </div>
-
-                    <div className="col-span-2 sm:col-span-1 order-first sm:order-none">
-                      <span className={cx(r.xs, r.muted, 'sm:hidden block mb-1')}>Type</span>
-                      <div className="flex gap-1.5" role="group" aria-label={`Trip ${i + 1} type`}>
-                        {kinds.map((k) => (
-                          <button
-                            key={k}
-                            type="button"
-                            aria-pressed={line.kind === k}
-                            onClick={() => patch(line.key, { kind: k })}
-                            className={cx(
-                              'flex-1 min-h-[44px] px-2 rounded-xl border text-[13px] font-medium transition-colors',
-                              line.kind === k
-                                ? KIND_ON[k]
-                                : 'bg-[#ffffff] border-[#c7c4d8] text-[#464555] hover:bg-[#f2f3ff] dark:bg-[#0b0b14] dark:border-[#2a2a35] dark:text-[#a1a1aa]',
-                            )}
-                          >
-                            {KIND_LABEL[k]}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {line.kind === 'cancelled' ? (
-                      <>
-                        <div>
-                          <span className={cx(r.xs, r.muted, 'sm:hidden block mb-1')}>Who cancelled</span>
-                          <select
-                            aria-label={`Trip ${i + 1} who cancelled`}
-                            className={cx(fieldClass, errorBox(p.cancelledBy))}
-                            value={line.cancelledBy}
-                            onChange={(e) => patch(line.key, { cancelledBy: e.target.value as TripLine['cancelledBy'] })}
-                          >
-                            <option value="">Who cancelled?</option>
-                            <option value="rider">Passenger</option>
-                            <option value="driver">Driver</option>
-                          </select>
-                          <Problem text={p.cancelledBy} />
+                    </Field>
+                    <Arrow />
+                    {cancelled ? (
+                      <Field label="Dropoff time" className="sm:w-[260px]">
+                        <div className={cx(fieldClass, 'flex items-center bg-[#f2f3ff] text-[#777587] dark:bg-[#1f1f2a]')}>
+                          Not needed for a cancelled trip
                         </div>
-                        <div className={isInDrive ? '' : 'hidden sm:block'}>
-                          <span className={cx(r.xs, r.muted, 'sm:hidden block mb-1')}>Cancel fee</span>
+                      </Field>
+                    ) : (
+                      <Field label="Dropoff time" className="sm:w-[160px]">
+                        <input
+                          type="time"
+                          aria-label={`Trip ${n} dropoff time`}
+                          className={cx(fieldClass, errorBox(p.endTime))}
+                          value={line.endTime}
+                          onChange={(e) => patch(line.key, { endTime: e.target.value })}
+                        />
+                        <Problem text={p.endTime} />
+                      </Field>
+                    )}
+                    {dur && !p.endTime ? (
+                      <p className={cx(r.body, r.muted, 'col-span-3 sm:mt-[38px]')} data-testid="log-trips-duration">
+                        {dur}
+                      </p>
+                    ) : null}
+                  </div>
+                </Row>
+
+                <Row label="Trip">
+                  <div className="flex flex-wrap items-start gap-4">
+                    <Toggle<TripKind>
+                      label={`Trip ${n} type`}
+                      value={line.kind}
+                      options={kinds.map((k) => ({ value: k, label: KIND_LABEL[k] }))}
+                      onChange={(k) => pickKind(line.key, k)}
+                    />
+                    {cancelled ? (
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span className={cx(r.small, r.muted, 'font-medium')}>Who cancelled</span>
+                        <div className={cx('rounded-xl', p.cancelledBy && 'ring-2 ring-[#ba1a1a]')}>
+                          <Toggle<'rider' | 'driver'>
+                            label={`Trip ${n} who cancelled`}
+                            value={line.cancelledBy}
+                            options={[
+                              { value: 'rider', label: 'Rider' },
+                              { value: 'driver', label: 'Driver' },
+                            ]}
+                            onChange={(v) => patch(line.key, { cancelledBy: v })}
+                          />
+                        </div>
+                        <Problem text={p.cancelledBy} />
+                      </div>
+                    ) : null}
+                  </div>
+                </Row>
+
+                <Row label="Money">
+                  <div className="flex flex-col md:flex-row md:items-start gap-3 md:gap-4">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-start gap-3 sm:gap-4 min-w-0 flex-1">
+                    {cancelled ? (
+                      <>
+                        <Field label="Cancel fee" className="sm:w-[200px]">
                           <input
                             inputMode="decimal"
-                            aria-label={`Trip ${i + 1} cancel fee`}
-                            placeholder="Fee J$ (if any)"
-                            className={fieldClass}
+                            aria-label={`Trip ${n} cancel fee`}
+                            placeholder="J$ (if any)"
+                            className={cx(fieldClass, 'tabular-nums')}
                             value={line.cancelFee}
                             onChange={(e) => patch(line.key, { cancelFee: e.target.value })}
                           />
-                        </div>
+                        </Field>
+                        <Field label="Fare it would have been" className="sm:w-[220px]">
+                          <input
+                            inputMode="decimal"
+                            aria-label={`Trip ${n} fare it would have been`}
+                            placeholder="J$ (if known)"
+                            className={cx(fieldClass, 'tabular-nums')}
+                            value={line.fare}
+                            onChange={(e) => patch(line.key, { fare: e.target.value })}
+                          />
+                        </Field>
                       </>
                     ) : (
                       <>
-                        <div>
-                          <span className={cx(r.xs, r.muted, 'sm:hidden block mb-1')}>Fare</span>
+                        <Field label="Fare" className="sm:w-[170px]">
                           <input
                             inputMode="decimal"
-                            aria-label={`Trip ${i + 1} fare`}
+                            aria-label={`Trip ${n} fare`}
                             placeholder="J$"
                             className={cx(fieldClass, 'tabular-nums', errorBox(p.fare))}
                             value={line.fare}
                             onChange={(e) => patch(line.key, { fare: e.target.value })}
                           />
                           <Problem text={p.fare} />
-                        </div>
-                        {isInDrive && line.feeFrom === 'bonus' ? (
-                          <div>
-                            <span className={cx(r.xs, r.muted, 'sm:hidden block mb-1')}>Fee % (paid by bonus)</span>
-                            <div className="relative">
+                        </Field>
+                        {isInDrive ? (
+                          <div className="min-w-0">
+                            <p className={cx(r.small, r.muted, 'mb-1.5 font-medium')}>InDrive took its fee from</p>
+                            <Toggle<FeeFrom>
+                              label={`Trip ${n} fee taken from`}
+                              value={line.feeFrom}
+                              testPrefix="log-trips-fee-from"
+                              options={[
+                                { value: 'balance', label: 'InDrive balance' },
+                                { value: 'bonus', label: 'Bonus balance' },
+                              ]}
+                              onClass={(v) => (v === 'bonus' ? TEAL_ON : INDIGO_ON)}
+                              onChange={(v) => pickFeeFrom(line.key, v)}
+                            />
+                          </div>
+                        ) : null}
+                        {isInDrive && byBonus ? (
+                          <Field label="Fee %" className="sm:w-[220px]">
+                            <div className="relative sm:w-[140px]">
                               <input
                                 inputMode="decimal"
-                                aria-label={`Trip ${i + 1} fee percent paid by bonus`}
-                                placeholder="Fee % e.g. 12.19"
+                                aria-label={`Trip ${n} fee percent paid by bonus`}
+                                placeholder="e.g. 12.19"
                                 className={cx(fieldClass, 'tabular-nums pr-8', errorBox(p.kept))}
                                 value={line.bonusPct}
                                 onChange={(e) => patch(line.key, { bonusPct: e.target.value })}
@@ -625,18 +1110,19 @@ export function LogTripsDialog({
                             {p.kept ? (
                               <Problem text={p.kept} />
                             ) : fee ? (
-                              <p className={cx(r.xs, 'mt-1 tabular-nums text-[#0f766e] dark:text-[#5eead4]')} data-testid="log-trips-bonus-fee">
-                                Bonus paid {jmd(fee.fee)} · driver kept all
+                              <p className={cx(r.xs, 'mt-1 tabular-nums', TEAL_TEXT)} data-testid="log-trips-bonus-fee">
+                                InDrive shows the fee as J$0.00 — the bonus paid {jmd(fee.fee)}
                               </p>
-                            ) : null}
-                          </div>
+                            ) : (
+                              <p className={cx(r.xs, r.muted, 'mt-1')}>Use this when InDrive's trip screen shows the fee as J$0.00.</p>
+                            )}
+                          </Field>
                         ) : isInDrive ? (
-                          <div>
-                            <span className={cx(r.xs, r.muted, 'sm:hidden block mb-1')}>After InDrive's fee</span>
+                          <Field label="Driver kept" className="sm:w-[190px]">
                             <input
                               inputMode="decimal"
-                              aria-label={`Trip ${i + 1} after InDrive's fee`}
-                              placeholder="J$"
+                              aria-label={`Trip ${n} after InDrive's fee`}
+                              placeholder="J$ after InDrive's fee"
                               className={cx(fieldClass, 'tabular-nums', errorBox(p.kept))}
                               value={line.kept}
                               onChange={(e) => patch(line.key, { kept: e.target.value })}
@@ -645,203 +1131,179 @@ export function LogTripsDialog({
                               <Problem text={p.kept} />
                             ) : fee ? (
                               <p className={cx(r.xs, r.muted, 'mt-1 tabular-nums')}>
-                                InDrive fee {jmd(fee.fee)} · {fee.pct}%
+                                InDrive's fee {jmd(fee.fee)} ({fee.pct}%)
                               </p>
                             ) : null}
-                          </div>
+                          </Field>
                         ) : null}
                       </>
                     )}
+                  </div>
+                    <div className="shrink-0 md:text-right md:pt-6" data-testid="log-trips-line-kept">
+                      {byBonus ? (
+                        <span className={cx('inline-flex px-2.5 py-0.5 rounded-full mb-1', r.xs, TEAL_ON)}>Paid by bonus</span>
+                      ) : (
+                        <p className={cx(r.small, r.muted)}>{cancelled ? 'Cancel fee' : 'Driver kept'}</p>
+                      )}
+                      <p className={cx('text-[18px] leading-[26px] font-semibold tabular-nums', byBonus ? TEAL_TEXT : r.green)}>
+                        {byBonus ? `Driver kept all ${jmd(kept)}` : jmd(kept)}
+                      </p>
+                      {!isInDrive && !cancelled ? <p className={cx(r.xs, r.muted)}>No platform fee</p> : null}
+                    </div>
+                  </div>
+                </Row>
 
-                    <div>
-                      <span className={cx(r.xs, r.muted, 'sm:hidden block mb-1')}>Km</span>
+                <Row label="Route" last>
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-start gap-2 sm:gap-3">
+                    <Field label="Pickup" className="sm:flex-1 sm:min-w-[200px]">
+                      <LocationInput
+                        className={fieldClass}
+                        placeholder="Where the trip started"
+                        aria-label={`Trip ${n} pickup`}
+                        value={line.pickup}
+                        onChange={(e) => {
+                          const pickup = e.target.value;
+                          updateLine(line.key, (l) => ({ ...l, pickup, pickupCoords: undefined, ...typedPlace(l) }));
+                        }}
+                        onAddressSelect={(addr, lat, lon) =>
+                          patchPlace(line.key, () => ({ pickup: addr, pickupCoords: lat != null && lon != null ? { lat, lon } : undefined }))
+                        }
+                      />
+                    </Field>
+                    {line.stops.map((s, si) => (
+                      <React.Fragment key={s.id}>
+                        <Arrow />
+                        <Field label={`Stop ${si + 1}`} className="sm:flex-1 sm:min-w-[180px]">
+                          <div className="flex gap-2">
+                            <LocationInput
+                              className={fieldClass}
+                              placeholder="Where the trip stopped"
+                              aria-label={`Trip ${n} stop ${si + 1}`}
+                              value={s.address}
+                              onChange={(e) => {
+                                const address = e.target.value;
+                                updateLine(line.key, (l) => ({
+                                  ...l,
+                                  stops: l.stops.map((x) => (x.id === s.id ? { ...x, address, coords: undefined } : x)),
+                                  ...typedPlace(l),
+                                }));
+                              }}
+                              onAddressSelect={(addr, lat, lon) =>
+                                patchPlace(line.key, (l) => ({
+                                  stops: l.stops.map((x) =>
+                                    x.id === s.id ? { ...x, address: addr, coords: lat != null && lon != null ? { lat, lon } : undefined } : x,
+                                  ),
+                                }))
+                              }
+                            />
+                            <button
+                              type="button"
+                              className={cx(r.btn, 'shrink-0 !px-3')}
+                              aria-label={`Remove stop ${si + 1} from trip ${n}`}
+                              onClick={() => patchPlace(line.key, (l) => ({ stops: l.stops.filter((x) => x.id !== s.id) }))}
+                            >
+                              Remove stop
+                            </button>
+                          </div>
+                        </Field>
+                      </React.Fragment>
+                    ))}
+                    <Arrow />
+                    <Field label="Dropoff" className="sm:flex-1 sm:min-w-[200px]">
+                      <LocationInput
+                        className={fieldClass}
+                        placeholder="Where the trip ended"
+                        aria-label={`Trip ${n} dropoff`}
+                        value={line.dropoff}
+                        onChange={(e) => {
+                          const dropoff = e.target.value;
+                          updateLine(line.key, (l) => ({ ...l, dropoff, dropoffCoords: undefined, ...typedPlace(l) }));
+                        }}
+                        onAddressSelect={(addr, lat, lon) =>
+                          patchPlace(line.key, () => ({ dropoff: addr, dropoffCoords: lat != null && lon != null ? { lat, lon } : undefined }))
+                        }
+                      />
+                    </Field>
+                    <button
+                      type="button"
+                      className={cx(r.btn, 'sm:mt-[26px]')}
+                      onClick={() => patch(line.key, { stops: [...line.stops, { id: stopId(), address: '' }] })}
+                      data-testid="log-trips-add-stop"
+                    >
+                      <MapPin className="w-4 h-4" aria-hidden="true" /> Add a stop
+                    </button>
+                    <Field label="Km" className="sm:w-[120px]">
                       <input
                         inputMode="decimal"
-                        aria-label={`Trip ${i + 1} km`}
+                        aria-label={`Trip ${n} km`}
                         className={cx(fieldClass, 'tabular-nums')}
                         value={line.km}
                         onChange={(e) => patch(line.key, { km: e.target.value, kmTyped: e.target.value.trim() !== '' })}
                       />
-                    </div>
-
-                    <div className="col-span-2 sm:col-span-1 flex gap-2 sm:justify-end">
-                      <button
-                        type="button"
-                        className={cx(r.btn, '!px-3')}
-                        aria-expanded={line.open}
-                        onClick={() => patch(line.key, { open: !line.open })}
-                      >
-                        Details {line.open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                      </button>
-                      <button
-                        type="button"
-                        className={cx(r.btn, '!px-3')}
-                        aria-label={`Remove trip ${i + 1}`}
-                        onClick={() => removeLine(line.key)}
-                      >
-                        <X className="w-4 h-4" /> Remove
-                      </button>
-                    </div>
+                      {line.km && !line.kmTyped && line.pickupCoords && line.dropoffCoords ? (
+                        <p className={cx(r.xs, r.muted, 'mt-1')}>Worked out from the addresses</p>
+                      ) : null}
+                    </Field>
                   </div>
 
-                  {isInDrive && line.kind !== 'cancelled' ? (
-                    <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={`Trip ${i + 1} fee taken from`}>
-                      <span className={cx(r.small, r.muted)}>InDrive took the fee from</span>
-                      {(['balance', 'bonus'] as FeeFrom[]).map((from) => (
-                        <button
-                          key={from}
-                          type="button"
-                          aria-pressed={line.feeFrom === from}
-                          data-testid={`log-trips-fee-from-${from}`}
-                          onClick={() => pickFeeFrom(line.key, from)}
-                          className={cx(
-                            'min-h-[44px] px-4 rounded-xl border text-[13px] font-medium transition-colors',
-                            line.feeFrom === from
-                              ? from === 'bonus'
-                                ? 'bg-[#ccfbf1] border-[#5eead4] text-[#0f766e] dark:bg-[#042f2e] dark:border-[#115e59] dark:text-[#5eead4]'
-                                : 'bg-[#e2dfff] border-[#c3c0ff] text-[#3525cd] dark:bg-[#1e1b4b] dark:border-[#3730a3] dark:text-[#a5b4fc]'
-                              : 'bg-[#ffffff] border-[#c7c4d8] text-[#464555] hover:bg-[#f2f3ff] dark:bg-[#0b0b14] dark:border-[#2a2a35] dark:text-[#a1a1aa]',
-                          )}
-                        >
-                          {from === 'bonus' ? 'Bonus balance' : 'InDrive balance'}
-                        </button>
-                      ))}
-                      {line.feeFrom === 'bonus' ? (
-                        <span className={cx(r.xs, r.muted)}>Use this when InDrive's trip screen shows the fee as J$0.00.</span>
-                      ) : null}
+                  <div className="mt-4 pt-4 border-t border-[#c7c4d8]/50 flex flex-col sm:flex-row sm:items-center gap-3 dark:border-[#2a2a35]">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className={cx(r.small, r.muted, 'font-medium')}>Paid in</span>
+                      <Toggle<PayMethod>
+                        label={`Trip ${n} paid in`}
+                        value={line.payment || payment}
+                        options={[
+                          { value: 'Cash', label: 'Cash' },
+                          { value: 'Card', label: 'Card' },
+                        ]}
+                        onChange={(v) => patch(line.key, { payment: v === payment ? '' : v })}
+                      />
+                      <span className={cx(r.small, r.muted)}>{line.payment ? 'Changed for this trip' : `${payment} · same as the day`}</span>
                     </div>
-                  ) : null}
-
-                  {dupe ? (
-                    <p className={cx(r.xs, r.amber, 'mt-2')}>
-                      Looks already logged — {driver?.name || 'this driver'} has a {jmd(Number(line.fare.replace(/[^0-9.]/g, '')))} trip at{' '}
-                      {timeLabel(line.time)} that day. Check it is not the same trip.
-                    </p>
-                  ) : null}
-
-                  {line.open ? (
-                    <div className="mt-3 pt-3 border-t border-[#c7c4d8]/60 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 dark:border-[#2a2a35]">
-                      <div>
-                        <FieldLabel>Dropoff time</FieldLabel>
-                        <input
-                          type="time"
-                          className={cx(fieldClass, 'min-w-[120px]')}
-                          value={line.endTime}
-                          onChange={(e) => patch(line.key, { endTime: e.target.value })}
-                        />
-                        {dur ? <p className={cx(r.xs, r.muted, 'mt-1')}>Trip took {dur}</p> : null}
-                      </div>
-                      {line.kind === 'cancelled' ? (
-                        <div>
-                          <FieldLabel>Fare it would have been</FieldLabel>
-                          <input
-                            inputMode="decimal"
-                            placeholder="J$ (if known)"
-                            className={cx(fieldClass, 'tabular-nums')}
-                            value={line.fare}
-                            onChange={(e) => patch(line.key, { fare: e.target.value })}
-                          />
-                        </div>
-                      ) : null}
-                      <div>
-                        <FieldLabel>Pickup</FieldLabel>
-                        <LocationInput
-                          className={fieldClass}
-                          placeholder="Where the trip started"
-                          aria-label={`Trip ${i + 1} pickup`}
-                          value={line.pickup}
-                          onChange={(e) => patch(line.key, { pickup: e.target.value, pickupCoords: undefined, ...(line.kmTyped ? {} : { km: '' }) })}
-                          onAddressSelect={(addr, lat, lon) =>
-                            patchPlace(line.key, { pickup: addr, pickupCoords: lat != null && lon != null ? { lat, lon } : undefined })
-                          }
-                        />
-                      </div>
-                      <div>
-                        <FieldLabel>Dropoff</FieldLabel>
-                        <LocationInput
-                          className={fieldClass}
-                          placeholder="Where the trip ended"
-                          aria-label={`Trip ${i + 1} dropoff`}
-                          value={line.dropoff}
-                          onChange={(e) => patch(line.key, { dropoff: e.target.value, dropoffCoords: undefined, ...(line.kmTyped ? {} : { km: '' }) })}
-                          onAddressSelect={(addr, lat, lon) =>
-                            patchPlace(line.key, { dropoff: addr, dropoffCoords: lat != null && lon != null ? { lat, lon } : undefined })
-                          }
-                        />
-                      </div>
-                      <div>
-                        <FieldLabel>Paid by</FieldLabel>
-                        <select
-                          className={fieldClass}
-                          value={line.payment}
-                          onChange={(e) => patch(line.key, { payment: e.target.value as TripLine['payment'] })}
-                        >
-                          <option value="">{payment} (same as the day)</option>
-                          <option value={payment === 'Cash' ? 'Card' : 'Cash'}>{payment === 'Cash' ? 'Card' : 'Cash'}</option>
-                        </select>
-                      </div>
-                      <div className="sm:col-span-2 lg:col-span-4">
-                        <FieldLabel>Note</FieldLabel>
-                        <textarea
-                          rows={2}
-                          className={cx(fieldClass, 'py-2.5')}
-                          value={line.note}
-                          onChange={(e) => patch(line.key, { note: e.target.value })}
-                        />
-                        <p className={cx(r.xs, r.muted, 'mt-1')}>
-                          Need stops or a map route? Use "One trip with route" at the top.
-                        </p>
-                      </div>
+                    <div className="flex items-center gap-3 sm:flex-1">
+                      <label htmlFor={`lt-note-${line.key}`} className={cx(r.small, r.muted, 'font-medium')}>
+                        Note
+                      </label>
+                      <input
+                        id={`lt-note-${line.key}`}
+                        className={fieldClass}
+                        placeholder="Anything to remember about this trip"
+                        value={line.note}
+                        onChange={(e) => patch(line.key, { note: e.target.value })}
+                      />
                     </div>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
-          <button type="button" className={cx(r.btn, 'mt-3')} onClick={() => addLine()} data-testid="log-trips-add">
-            <Plus className="w-4 h-4" /> Add another trip
+                  </div>
+                </Row>
+              </div>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => addLine()}
+            data-testid="log-trips-add"
+            className="w-full min-h-[56px] rounded-[16px] border-2 border-dashed border-[#c7c4d8] bg-[#ffffff] hover:bg-[#f6f6ff] transition-colors flex items-center justify-center gap-3 dark:bg-[#16161f] dark:border-[#2a2a35] dark:hover:bg-[#1f1f2a]"
+          >
+            <span className={cx('inline-flex items-center gap-1.5 text-[15px] font-semibold', r.indigo)}>
+              <Plus className="w-4 h-4" aria-hidden="true" /> Add another trip
+            </span>
+            <span className={cx(r.small, r.muted, 'hidden sm:inline')}>or press Enter in the last box</span>
+          </button>
+        </fieldset>
+
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <span className={cx(r.small, r.muted)}>Need the route drawn on a map?</span>
+          <button type="button" className={cx(r.btn, '!min-h-[40px]')} onClick={() => leave('one')} data-testid="log-trips-one">
+            Log one trip on a map
           </button>
         </div>
 
-        {/* The day so far */}
-        <div className="rounded-2xl bg-[#f2f3ff] border border-[#c7c4d8]/60 px-4 py-3 flex flex-wrap gap-x-6 gap-y-2 dark:bg-[#1f1f2a] dark:border-[#2a2a35]" data-testid="log-trips-summary">
-          <span className={r.small}>
-            <b className="font-semibold">{plural(totals.trips, 'trip')}</b>
-            {totals.cancelled ? ` · ${totals.cancelled} cancelled` : ''}
-          </span>
-          <span className={cx(r.small, 'tabular-nums')}>Fares {jmd(totals.fares)}</span>
-          {isInDrive ? (
-            <span className={cx(r.small, 'tabular-nums')}>
-              InDrive fees {jmd(totals.fees)}
-              {totals.bonusFees > 0 ? <span data-testid="log-trips-total-bonus"> (bonus paid {jmd(totals.bonusFees)})</span> : null}
-            </span>
-          ) : null}
-          <span className={cx(r.small, 'tabular-nums')}>Driver kept {jmd(totals.kept)}</span>
-          <span className={cx(r.small, 'tabular-nums font-semibold')}>Cash collected {jmd(totals.cash)}</span>
-        </div>
-
-        {leaving ? (
-          <div className="rounded-2xl border border-[#fcd34d] bg-[#fef3c7] p-4 flex flex-wrap items-center gap-3 dark:bg-[#3a2a0a] dark:border-[#92400e]" role="alert" data-testid="log-trips-leave" ref={leaveRef}>
-            <p className={cx(r.small, r.amber, 'flex-1 min-w-[200px]')}>
-              {leaving === 'one'
-                ? `Switch to one trip? The ${plural(count, 'trip')} you typed here will not be saved.`
-                : `Close without saving? The ${plural(count, 'trip')} you typed will be lost.`}
-            </p>
-            <button type="button" className={r.btn} onClick={() => setLeaving(null)}>
-              Keep typing
-            </button>
-            <button type="button" className={r.btnDanger} onClick={() => leave(leaving)}>
-              {leaving === 'one' ? 'Switch anyway' : 'Close without saving'}
-            </button>
-          </div>
-        ) : null}
-
         {saveError ? (
-          <div className="rounded-2xl border border-[#ffdad6] bg-[#fff5f4] p-4 dark:bg-[#3b1414] dark:border-[#7f1d1d]" role="alert">
+          <div className="rounded-[16px] border border-[#ffdad6] bg-[#fff5f4] p-4 dark:bg-[#3b1414] dark:border-[#7f1d1d]" role="alert">
             <p className={cx(r.small, r.red)}>{saveError}</p>
           </div>
         ) : null}
       </div>
-    </Dialog>
+    </Window>
   );
 }

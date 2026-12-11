@@ -39,6 +39,7 @@ export interface TripLine {
 
 export interface LineProblems {
   time?: string;
+  endTime?: string;
   fare?: string;
   kept?: string;
   cancelledBy?: string;
@@ -130,6 +131,9 @@ export function lineProblems(line: TripLine, platform: TripPlatform): LineProble
     if (!line.cancelledBy) out.cancelledBy = 'Pick who cancelled';
     return out;
   }
+  // A dropoff "before" pickup reads as a 20-hour trip; real trips are far shorter.
+  const took = minutesBetween(line.time, line.endTime);
+  if (took !== undefined && took > MAX_TRIP_MINUTES) out.endTime = 'Dropoff is before pickup';
   const fare = money(line.fare);
   if (!(fare > 0)) out.fare = 'Type the fare';
   if (platform === 'InDrive' && line.feeFrom === 'bonus') {
@@ -145,6 +149,9 @@ export function lineProblems(line: TripLine, platform: TripPlatform): LineProble
 export function hasProblems(p: LineProblems): boolean {
   return Object.keys(p).length > 0;
 }
+
+/** Longer than this between pickup and dropoff is a typing mistake (8:02 → 7:58). */
+const MAX_TRIP_MINUTES = 6 * 60;
 
 function minutesBetween(start: string, end: string): number | undefined {
   if (!/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end)) return undefined;
@@ -226,6 +233,8 @@ export interface DayTotals {
   trips: number;
   cancelled: number;
   fares: number;
+  /** Cancel fees on cancelled trips (not in `fares`). */
+  cancelFees: number;
   fees: number;
   /** Part of `fees` InDrive took from the bonus balance. */
   bonusFees: number;
@@ -234,13 +243,14 @@ export interface DayTotals {
 }
 
 export function dayTotals(lines: TripLine[], platform: TripPlatform, payment: PayMethod): DayTotals {
-  const t: DayTotals = { trips: 0, cancelled: 0, fares: 0, fees: 0, bonusFees: 0, kept: 0, cash: 0 };
+  const t: DayTotals = { trips: 0, cancelled: 0, fares: 0, cancelFees: 0, fees: 0, bonusFees: 0, kept: 0, cash: 0 };
   for (const line of lines) {
     if (isBlank(line)) continue;
     const pay = line.payment || payment;
     if (line.kind === 'cancelled') {
       t.cancelled += 1;
       const fee = money(line.cancelFee);
+      if (fee > 0) t.cancelFees += fee;
       if (pay === 'Cash' && fee > 0) t.cash += fee;
       continue;
     }
