@@ -837,7 +837,7 @@ export function LogTripsDialog({
               ]}
               onChange={setPayment}
             />
-            <p className={cx(r.xs, r.muted, 'mt-2')}>for every trip unless you change one</p>
+            <p className={cx(r.xs, r.muted, 'mt-2')}>for every trip this day</p>
           </div>
         </div>
 
@@ -1247,19 +1247,6 @@ export function LogTripsDialog({
                   </div>
 
                   <div className="mt-4 pt-4 border-t border-[#c7c4d8]/50 flex flex-col sm:flex-row sm:items-center gap-3 dark:border-[#2a2a35]">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className={cx(r.small, r.muted, 'font-medium')}>Paid in</span>
-                      <Toggle<PayMethod>
-                        label={`Trip ${n} paid in`}
-                        value={line.payment || payment}
-                        options={[
-                          { value: 'Cash', label: 'Cash' },
-                          { value: 'Card', label: 'Card' },
-                        ]}
-                        onChange={(v) => patch(line.key, { payment: v === payment ? '' : v })}
-                      />
-                      <span className={cx(r.small, r.muted)}>{line.payment ? 'Changed for this trip' : `${payment} · same as the day`}</span>
-                    </div>
                     <div className="flex items-center gap-3 sm:flex-1">
                       <label htmlFor={`lt-note-${line.key}`} className={cx(r.small, r.muted, 'font-medium')}>
                         Note
