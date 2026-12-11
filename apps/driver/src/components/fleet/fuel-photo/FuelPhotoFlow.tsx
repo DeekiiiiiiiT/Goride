@@ -48,6 +48,8 @@ import { offlineStorage } from '../../../services/offlineStorage';
 
 const PHOTO_MAX_SIZE = 1600;
 const READ_LIMIT_MS = 15_000;
+// Pump photos take the server 10–17 s to read (odometer 2–4 s); 15 s cut good reads off (Sentry ROAM-DRIVER-6).
+const PUMP_READ_LIMIT_MS = 30_000;
 const GPS_LIMIT_MS = 20_000;
 const CARD_LIMIT_MS = 10_000;
 const CARD_CACHE_KEY = 'roam:driver:gas-card-id';
@@ -290,7 +292,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
     try {
       const res = await withTimeout(
         api.processFuelReceipt(file instanceof File ? file : new File([file], 'pump.jpg', { type: 'image/jpeg' })),
-        READ_LIMIT_MS,
+        PUMP_READ_LIMIT_MS,
         'Pump reading',
       );
       const d = draftRef.current;
