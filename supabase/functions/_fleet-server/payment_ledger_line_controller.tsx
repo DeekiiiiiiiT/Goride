@@ -145,7 +145,8 @@ app.post(`${BASE}/driver-quality-snapshots/import`, requirePermission('transacti
       const driverId = String(snap.driverId || "").trim().toLowerCase();
       if (!driverId) continue;
       const key = `driver_period_snapshot:${driverId}:${batchId}`;
-      await kv.set(key, { ...snap, batchId, importedAt: new Date().toISOString() });
+      // Every row carries the company (an unstamped row 500s since 21 Oct, same as payment lines).
+      await kv.set(key, stampOrg({ ...snap, batchId, importedAt: new Date().toISOString() }, c));
       imported++;
     }
     return c.json({ imported, batchId });

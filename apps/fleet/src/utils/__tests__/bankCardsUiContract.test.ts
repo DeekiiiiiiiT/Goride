@@ -30,9 +30,10 @@ describe('Bank & Cards UI contract (docs/bank-and-cards-plan.md §6, §10)', () 
 
   it('payment panel and dialogs have their buttons', () => {
     const panel = read('LinePanel.tsx');
-    for (const label of ['Record expense', "It's a transfer", 'Not business', 'Link to this bill', 'Not this one', 'Unlink', 'Put back to review', "It's business income"]) {
+    for (const label of ['Record expense', "It's a transfer", 'Not business', 'Link to this bill', 'Not this one', 'Unlink', 'Put back to review', "It's other business income", 'A driver paid me', 'Cash I lodged']) {
       expect(panel).toContain(label);
     }
+    expect(read('DriverPaidDialog.tsx')).toContain('Log it and link');
     expect(read('TransactionsTab.tsx')).toContain('Accept all suggested');
     const upload = read('UploadWizard.tsx');
     for (const label of ['Tell Roam how to read this file', 'Save anyway', "We couldn't read this file", 'Try another file']) {

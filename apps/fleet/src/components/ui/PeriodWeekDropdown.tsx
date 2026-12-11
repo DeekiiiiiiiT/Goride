@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { format } from 'date-fns';
-import { Calendar as CalendarIcon, ChevronDown, ChevronLeft } from 'lucide-react';
+import { addYears, endOfMonth, format, startOfMonth } from 'date-fns';
+import { Calendar as CalendarIcon, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import { cn } from './utils';
 import { Calendar } from './calendar';
@@ -81,6 +81,8 @@ export function PeriodWeekDropdown({
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<'weeks' | 'custom'>('weeks');
   const [draftRange, setDraftRange] = useState<DateRange | undefined>();
+  // Month the day calendar shows; the month grid above jumps it straight to any month.
+  const [viewMonth, setViewMonth] = useState<Date>(() => startOfMonth(new Date()));
   const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
 
   // Portal + fixed coords so the menu isn’t clipped by AppLayout overflow-auto / right edge.
@@ -165,6 +167,7 @@ export function PeriodWeekDropdown({
       from: ymdToDate(selectedStart),
       to: ymdToDate(selectedEnd),
     });
+    setViewMonth(startOfMonth(ymdToDate(selectedStart) ?? new Date()));
   }, [open, panel, selectedStart, selectedEnd]);
 
   const close = () => {
@@ -180,6 +183,13 @@ export function PeriodWeekDropdown({
       to: ymdToDate(selectedEnd),
     });
     setPanel('custom');
+  };
+
+  /** Picks a whole month in one click and shows it below, so days can still be changed. */
+  const pickMonth = (monthIndex: number) => {
+    const first = new Date(viewMonth.getFullYear(), monthIndex, 1);
+    setViewMonth(first);
+    setDraftRange({ from: first, to: endOfMonth(first) });
   };
 
   const applyCustomRange = () => {
@@ -317,13 +327,24 @@ export function PeriodWeekDropdown({
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Pick a custom date range
                   </p>
+                  <MonthGrid
+                    view={viewMonth}
+                    range={draftRange}
+                    onYear={(step) => setViewMonth((m) => startOfMonth(addYears(m, step)))}
+                    onMonth={pickMonth}
+                  />
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Pick a month above for the whole month, or pick days below.
+                  </p>
                   <Calendar
                     mode="range"
                     numberOfMonths={1}
-                    defaultMonth={draftRange?.from ?? ymdToDate(selectedStart) ?? new Date()}
+                    fixedWeeks
+                    month={viewMonth}
+                    onMonthChange={(m) => setViewMonth(startOfMonth(m))}
                     selected={draftRange}
                     onSelect={setDraftRange}
-                    initialFocus
+                    className="p-0"
                   />
                   <div className="flex items-center gap-2 pt-1">
                     <Button
@@ -344,6 +365,82 @@ export function PeriodWeekDropdown({
           </>,
           document.body,
         )}
+    </div>
+  );
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Year bar plus 12 month buttons: reach any month in one or two clicks. */
+function MonthGrid({
+  view,
+  range,
+  onYear,
+  onMonth,
+}: {
+  view: Date;
+  range?: DateRange;
+  onYear: (step: number) => void;
+  onMonth: (monthIndex: number) => void;
+}) {
+  const year = view.getFullYear();
+  const now = new Date();
+  // A month is "picked" when the range is exactly that whole month.
+  const pickedMonth =
+    range?.from && range.to &&
+    range.from.getDate() === 1 &&
+    range.from.getFullYear() === range.to.getFullYear() &&
+    range.from.getMonth() === range.to.getMonth() &&
+    range.to.getDate() === endOfMonth(range.from).getDate()
+      ? range.from
+      : null;
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          aria-label="Previous year"
+          onClick={() => onYear(-1)}
+          className="flex h-11 w-11 items-center justify-center rounded-md border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 tabular-nums">{year}</span>
+        <button
+          type="button"
+          aria-label="Next year"
+          onClick={() => onYear(1)}
+          className="flex h-11 w-11 items-center justify-center rounded-md border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      </div>
+      <div className="grid grid-cols-4 gap-1.5">
+        {MONTHS.map((name, i) => {
+          const picked = pickedMonth && pickedMonth.getFullYear() === year && pickedMonth.getMonth() === i;
+          const shown = !picked && view.getMonth() === i;
+          const isNow = now.getFullYear() === year && now.getMonth() === i;
+          return (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={Boolean(picked)}
+              onClick={() => onMonth(i)}
+              className={cn(
+                'h-11 rounded-md border text-sm font-medium transition-colors',
+                picked
+                  ? 'border-indigo-600 bg-indigo-600 text-white'
+                  : shown
+                    ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-500/60 dark:bg-indigo-500/15 dark:text-indigo-200'
+                    : 'border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700',
+                isNow && !picked && 'underline underline-offset-4',
+              )}
+            >
+              {name}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
