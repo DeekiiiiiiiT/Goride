@@ -1,6 +1,6 @@
 /** Profit & Loss → Depreciation side panel (Stitch Screen 2): what each car lost in value this period. */
 import { Car, Info } from 'lucide-react';
-import { carName, depreciationBetween, type ReportPeriod } from '@roam/finance-core';
+import { carName, depreciationBetween, lifeWords, type ReportPeriod } from '@roam/finance-core';
 import { CardError, CardSkeleton, cx, jmd, r } from '../../reports/reportsUi';
 import { SidePanel } from '../../reports/Overlay';
 import { useSetup } from './statementsApi';
@@ -23,7 +23,7 @@ export function DepreciationPanel({ period, title, onOpenSetup, onClose }: {
         id: a.id,
         plate: v?.plate || a.label,
         name: carName(v) || (v ? '' : a.label),
-        terms: `${jmd(a.price)} · ${a.lifeYears} ${a.lifeYears === 1 ? 'year' : 'years'} · sale value ${a.salvagePercent}%`,
+        terms: `${jmd(a.price)} · ${lifeWords(a)} · sale value ${a.salvagePercent}%`,
         amount: depreciationBetween(a, period.from, period.to),
       };
     })

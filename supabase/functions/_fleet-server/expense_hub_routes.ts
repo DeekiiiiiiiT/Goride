@@ -36,7 +36,6 @@ import type {
   ExpensePayment,
   ExpenseRuleAssignment,
   ExpenseRuleGroup,
-  ExpenseVendor,
   ExpenseAuditEvent,
   ExpenseBulkPreview,
 } from "../../../packages/types/src/expenseHub.ts";
@@ -47,11 +46,7 @@ import {
   type CoverageRuleInput,
   type PointSpendEvent,
 } from "../../../packages/finance-core/src/expenseCoverageRunRate.ts";
-import {
-  listFleetVisibleVendors,
-  mergeCategoryCatalog,
-  requestPlatformVendor,
-} from "./platform_vendor_routes.ts";
+import { mergeCategoryCatalog } from "./platform_vendor_routes.ts";
 
 const PREFIX = `${OPS_HTTP_PREFIX}/expense-hub`;
 
@@ -167,6 +162,7 @@ async function projectFixedExpenseFromAssignment(
     timeZone: group.timeZone,
     vendor: group.vendorName,
     description: group.description,
+    paymentMethod: group.paymentMethod,
     autoRenew: group.autoRenew,
     isActive: assignment.isActive && group.status === "active",
     ruleGroupId: group.id,
@@ -712,15 +708,10 @@ export function registerExpenseHubRoutes(app: {
       await appendHubDocumentLedger(c, next);
       next.status = "posted";
       next.postedAt = nowIso();
-      // Shadow-write GCT input tax when vendor has TRN (Accounting engine)
+      // Shadow-write GCT input tax (Accounting engine). Vendors are typed names, so no TRN on file.
       try {
-        let vendorTrn: string | null = null;
-        let vendorGctRegistered: boolean | undefined;
-        if (next.vendorId) {
-          const vendor = (await kv.get(`platform_vendor:${next.vendorId}`)) as ExpenseVendor | null;
-          vendorTrn = vendor?.trn?.trim() || null;
-          vendorGctRegistered = vendor?.gctRegistered;
-        }
+        const vendorTrn: string | null = null;
+        const vendorGctRegistered: boolean | undefined = undefined;
         const sb = createClient(
           Deno.env.get("SUPABASE_URL") ?? "",
           serviceKey(),
@@ -984,10 +975,19 @@ export function registerExpenseHubRoutes(app: {
       await kv.getByPrefixForOrg("expense_rule_assignment:", getOrgId(c)),
       c,
     ) as ExpenseRuleAssignment[];
-    const enriched = rules.map((r) => ({
-      ...r,
-      assignmentCount: assignments.filter((a) => a.ruleGroupId === r.id && a.isActive).length,
-    }));
+    const enriched = rules.map((r) => {
+      const mine = assignments.filter((a) => a.ruleGroupId === r.id);
+      const first = mine.find((a) => a.isActive) || mine[0];
+      return {
+        ...r,
+        assignmentCount: mine.filter((a) => a.isActive).length,
+        // Renewals: which car(s), and what the first car actually paid and is covered for.
+        vehicleIds: [...new Set(mine.map((a) => a.vehicleId))],
+        amountPaid: first ? (first.amountOverride ?? r.amount) : r.amount,
+        coverFrom: (first?.startDateOverride || r.startDate || "").slice(0, 10) || null,
+        coverTo: (first?.endDateOverride || r.endDate || "").slice(0, 10) || null,
+      };
+    });
     return c.json({ items: enriched });
   });
 
@@ -1021,6 +1021,7 @@ export function registerExpenseHubRoutes(app: {
       const suggested = renewalCoverage(fallbackEnd, group.frequency || "annually");
       const startDate = String(body.startDate || suggested.startDate).slice(0, 10);
       const endDate = String(body.endDate || suggested.endDate).slice(0, 10);
+      if (endDate < startDate) return c.json({ error: "It must expire after it starts." }, 400);
       if (group.status !== "ended") {
         await kv.set(
           `expense_rule_group:${group.id}`,
@@ -1035,17 +1036,27 @@ export function registerExpenseHubRoutes(app: {
         startDate,
         endDate,
         status: "active",
+        // A renewal is one payment that covers startDate..endDate (the cost is spread over it).
+        frequency: "one_time",
         autoRenew: false,
+        notRenewing: false,
         version: 1,
         createdAt: nowIso(),
         updatedAt: nowIso(),
-        description: group.description,
+        vendorName: body.vendorName !== undefined ? String(body.vendorName || "").trim() || undefined : group.vendorName,
+        paymentMethod: body.paymentMethod !== undefined ? String(body.paymentMethod || "") || undefined : group.paymentMethod,
+        description: body.description !== undefined ? String(body.description || "").trim() || undefined : group.description,
       };
       (nextGroup as ExpenseRuleGroup & { renewedFrom?: string }).renewedFrom = group.id;
       await kv.set(`expense_rule_group:${groupId}`, stampOrg(nextGroup, c));
-      const oldAssignments = (
+      const groupAssignments = (
         filterByOrg(await kv.getByPrefixForOrg("expense_rule_assignment:", getOrgId(c)), c) as ExpenseRuleAssignment[]
-      ).filter((a) => a.ruleGroupId === id && a.isActive);
+      ).filter((a) => a.ruleGroupId === id);
+      // An entry that already ended has no active cars: renew it for the cars it had (one each).
+      const activeOnes = groupAssignments.filter((a) => a.isActive);
+      const oldAssignments = activeOnes.length
+        ? activeOnes
+        : [...new Map(groupAssignments.map((a) => [a.vehicleId, { ...a, isActive: true }])).values()];
       const assignments: ExpenseRuleAssignment[] = [];
       for (const old of oldAssignments) {
         const assignmentId = crypto.randomUUID();
@@ -1211,6 +1222,7 @@ export function registerExpenseHubRoutes(app: {
         timeZone: String(body.timeZone || "UTC"),
         autoRenew: body.autoRenew !== false,
         description: body.description,
+        paymentMethod: body.paymentMethod ? String(body.paymentMethod) : undefined,
         status: "active",
         assetId: body.assetId,
         accountCode: body.accountCode,
@@ -1286,6 +1298,13 @@ export function registerExpenseHubRoutes(app: {
       const group = filterByOrg([raw], c)[0] as ExpenseRuleGroup;
       const action = String(body.action || "");
       let next = { ...group, updatedAt: nowIso(), version: group.version + 1 };
+      if (action === "not_renewing") {
+        // Renewals: "Not renewing" only moves the entry into history. What was paid and the
+        // days it covered stay exactly as they are, so nothing in the ledger changes.
+        next.notRenewing = body.notRenewing !== false;
+        await kv.set(`expense_rule_group:${id}`, stampOrg(next, c));
+        return c.json({ success: true, group: next });
+      }
       if (action === "pause") next.status = "paused";
       else if (action === "resume") next.status = "active";
       else if (action === "end") {
@@ -1294,6 +1313,7 @@ export function registerExpenseHubRoutes(app: {
       } else if (action === "update") {
         if (body.name != null) next.name = String(body.name).trim() || next.name;
         if (body.category) next.category = body.category;
+        if (body.permitType !== undefined) next.permitType = body.permitType || undefined;
         if (body.vendorId !== undefined) next.vendorId = body.vendorId || undefined;
         if (body.vendorName !== undefined) next.vendorName = body.vendorName || undefined;
         if (body.amount != null && Number.isFinite(Number(body.amount))) {
@@ -1301,6 +1321,7 @@ export function registerExpenseHubRoutes(app: {
         }
         if (body.frequency) next.frequency = body.frequency;
         if (body.description !== undefined) next.description = body.description || undefined;
+        if (body.paymentMethod !== undefined) next.paymentMethod = body.paymentMethod ? String(body.paymentMethod) : undefined;
         if (body.autoRenew !== undefined) next.autoRenew = Boolean(body.autoRenew);
         if (body.startDate) next.startDate = body.startDate;
         if (body.startTime) next.startTime = body.startTime;
@@ -1309,19 +1330,59 @@ export function registerExpenseHubRoutes(app: {
       } else {
         return c.json({ error: "Unknown bulk action" }, 400);
       }
-      await kv.set(`expense_rule_group:${id}`, stampOrg(next, c));
       const assignments = (
         filterByOrg(await kv.getByPrefixForOrg("expense_rule_assignment:", getOrgId(c)), c) as ExpenseRuleAssignment[]
       ).filter((a) => a.ruleGroupId === id);
+      // Renewals: an edit sets the car's own amount and cover dates. When the amount or the start
+      // date changes, the payment already posted is taken out and posted again with the new values.
+      const renewalEdit = action === "update" && body.renewal === true;
+      const repost = new Map<string, string>();
+      if (renewalEdit) {
+        const { financeWeekIsLocked } = await import("./finance_period_lock.ts");
+        const orgId = getOrgId(c) || "";
+        for (const a of assignments) {
+          const oldStart = String(a.startDateOverride || group.startDate || "").slice(0, 10);
+          const oldAmount = Number(a.amountOverride ?? group.amount);
+          const newStart = String(next.startDate || "").slice(0, 10);
+          if (oldStart === newStart && Math.abs(oldAmount - Number(next.amount)) < 0.005) continue;
+          const from = [oldStart, newStart].filter(Boolean).sort()[0];
+          for (const day of [oldStart, newStart]) {
+            if (day && orgId && day <= ymd() && (await financeWeekIsLocked(orgId, day))) {
+              return c.json({ error: "That week is closed, so the amount or start date can't change. Add a new renewal instead." }, 400);
+            }
+          }
+          repost.set(a.id, from);
+        }
+      }
+      await kv.set(`expense_rule_group:${id}`, stampOrg(next, c));
       for (const a of assignments) {
         const updatedA = {
           ...a,
           isActive: next.status === "active",
           endDateOverride: action === "end" ? next.endDate : a.endDateOverride,
+          ...(renewalEdit ? { amountOverride: undefined, startDateOverride: undefined, endDateOverride: undefined } : {}),
           updatedAt: nowIso(),
         };
+        const repostFrom = repost.get(a.id);
+        if (repostFrom) {
+          await deleteCanonicalLedgerBySourceFromDate("financial_event", [a.fixedExpenseConfigId], repostFrom);
+        }
         await kv.set(`expense_rule_assignment:${a.id}`, stampOrg(updatedA, c));
-        if (next.status === "ended" || next.status === "paused") {
+        if (renewalEdit && next.status === "ended") {
+          // An entry in history was paid and covered its days: keep that payment. Write the edited
+          // bill and post the payment again if it was taken out above (nothing after its end date).
+          try {
+            await projectFixedExpenseFromAssignment(c, { ...next, status: "active" }, { ...updatedA, isActive: true });
+            const key = `fixed_expense:${a.vehicleId}:${a.fixedExpenseConfigId}`;
+            const written = await kv.get(key);
+            if (written) await kv.set(key, stampOrg({ ...written, isActive: false, updatedAt: nowIso() }, c));
+          } catch (e) {
+            if (e instanceof Error && e.message === "This week is closed.") {
+              return c.json({ error: e.message }, 400);
+            }
+            throw e;
+          }
+        } else if (next.status === "ended" || next.status === "paused") {
           const tomorrow = new Date();
           tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
           await deleteCanonicalLedgerBySourceFromDate(
@@ -1395,45 +1456,7 @@ export function registerExpenseHubRoutes(app: {
     },
   );
 
-  // ── Vendors (platform catalog; create = request pending) ───────────────
-  app.get(`${PREFIX}/vendors`, requireAuth(), requirePermission("expenses.view"), async (c: Context) => {
-    const orgId = getOrgId(c);
-    const items = await listFleetVisibleVendors(orgId);
-    items.sort((a, b) => a.name.localeCompare(b.name));
-    return c.json({ items });
-  });
-
-  /** Fleet create → pending platform vendor request (wizard-compatible). */
-  app.post(
-    `${PREFIX}/vendors`,
-    requireAuth(),
-    requirePermission("expenses.create"),
-    async (c: Context) => {
-      const body = await c.req.json();
-      const result = await requestPlatformVendor(c, body);
-      if ("error" in result) return c.json({ error: result.error }, result.status);
-      return c.json({
-        success: true,
-        data: result.vendor,
-        alreadyExists: result.alreadyExists,
-      });
-    },
-  );
-
-  app.post(
-    `${PREFIX}/vendors/bulk`,
-    requireAuth(),
-    requirePermission("expenses.manage_vendors"),
-    async (c: Context) => {
-      return c.json(
-        {
-          error: "Bulk vendor import is Super Admin only (Accounting → Vendor Database).",
-          code: "PLATFORM_CATALOG_ONLY",
-        },
-        403,
-      );
-    },
-  );
+  // There is no vendor list: people type the vendor name on each expense.
 
   // ── Migration ──────────────────────────────────────────────────────────
   app.post(

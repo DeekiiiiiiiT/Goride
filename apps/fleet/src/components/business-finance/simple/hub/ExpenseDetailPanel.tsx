@@ -24,6 +24,7 @@ export const PAY_METHODS: Array<[string, string]> = [
   ['Bank Transfer', 'Bank transfer'],
   ['Credit Card', 'Card'],
   ['Cash', 'Cash'],
+  ['Own Money', 'My own money'],
 ];
 
 export function payMethodLabel(v?: string): string {

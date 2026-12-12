@@ -15,7 +15,6 @@ export const expenseHubKeys = {
   document: (id: string) => [...expenseHubKeys.all, 'document', id] as const,
   rules: () => [...expenseHubKeys.all, 'rules'] as const,
   rule: (id: string) => [...expenseHubKeys.all, 'rule', id] as const,
-  vendors: () => [...expenseHubKeys.all, 'vendors'] as const,
   categories: () => [...expenseHubKeys.all, 'categories'] as const,
 };
 
@@ -75,13 +74,6 @@ export function useExpenseHubRule(id: string | null) {
     queryKey: expenseHubKeys.rule(id || ''),
     queryFn: () => expenseHubService.getRule(id!),
     enabled: Boolean(id),
-  });
-}
-
-export function useExpenseHubVendors() {
-  return useQuery({
-    queryKey: expenseHubKeys.vendors(),
-    queryFn: () => expenseHubService.listVendors(),
   });
 }
 
@@ -220,30 +212,11 @@ export function useRenewExpenseRule() {
       amount?: number;
       startDate?: string;
       endDate?: string;
+      vendorName?: string;
+      paymentMethod?: string;
+      description?: string;
     }) => expenseHubService.renewRule(id, body),
     onSuccess: () => invalidate(),
   });
 }
 
-export function useCreateExpenseVendor() {
-  const invalidate = useInvalidateHub();
-  return useMutation({
-    mutationFn: (body: { name: string; categoryDefault?: string; notes?: string }) =>
-      expenseHubService.requestVendor(body),
-    onSuccess: () => invalidate(),
-  });
-}
-
-export function useRequestExpenseVendor() {
-  return useCreateExpenseVendor();
-}
-
-export function useCreateExpenseVendorsBulk() {
-  const invalidate = useInvalidateHub();
-  return useMutation({
-    mutationFn: async () => {
-      throw new Error('Bulk vendor import is Super Admin only (Accounting → Vendor Database).');
-    },
-    onSuccess: () => invalidate(),
-  });
-}

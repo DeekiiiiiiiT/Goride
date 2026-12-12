@@ -13,13 +13,10 @@ import type {
   ExpenseRuleAssignment,
   ExpenseRuleGroup,
   ExpenseSpendBreakdown,
-  ExpenseVendor,
 } from '../types/expenseHub';
 
 /** Expense Hub routes live on fleet-ops (moved Sep 2026, ADR-0021 F2). */
 const BASE = `${API_ENDPOINTS.fleetOps}/expense-hub`;
-/** Vendor requests still go to fleet-core (platform_vendor_routes). */
-const CORE_BASE = `${API_ENDPOINTS.financial}/expense-hub`;
 
 async function hubFetch<T>(path: string, init?: RequestInit, base: string = BASE): Promise<T> {
   const response = await fetch(`${base}${path}`, {
@@ -130,7 +127,17 @@ export const expenseHubService = {
   },
 
   listRules() {
-    return hubFetch<{ items: Array<ExpenseRuleGroup & { assignmentCount: number }> }>('/rules');
+    return hubFetch<{
+      items: Array<
+        ExpenseRuleGroup & {
+          assignmentCount: number;
+          vehicleIds?: string[];
+          amountPaid?: number;
+          coverFrom?: string | null;
+          coverTo?: string | null;
+        }
+      >;
+    }>('/rules');
   },
 
   getRule(id: string) {
@@ -163,7 +170,10 @@ export const expenseHubService = {
     return this.bulkRuleAction(id, { action: 'update', ...body });
   },
 
-  renewRule(id: string, body: { amount?: number; startDate?: string; endDate?: string }) {
+  renewRule(
+    id: string,
+    body: { amount?: number; startDate?: string; endDate?: string; vendorName?: string; paymentMethod?: string; description?: string },
+  ) {
     return hubFetch<{ success: boolean; group: ExpenseRuleGroup }>(`/rules/${id}/renew`, {
       method: 'POST',
       body: JSON.stringify(body),
@@ -175,10 +185,6 @@ export const expenseHubService = {
       method: 'POST',
       body: JSON.stringify(body),
     });
-  },
-
-  listVendors() {
-    return hubFetch<{ items: ExpenseVendor[] }>('/vendors');
   },
 
   listCategories() {
@@ -197,72 +203,6 @@ export const expenseHubService = {
       method: 'PUT',
       body: JSON.stringify(body),
     });
-  },
-
-  createVendor(body: { name: string; categoryDefault?: string; notes?: string }) {
-    return hubFetch<{ success: boolean; data: ExpenseVendor; alreadyExists?: boolean }>('/vendors', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    });
-  },
-
-  /** Request a Jamaica vendor for Roam Super Admin approval (pending until verified). */
-  requestVendor(body: { name: string; categoryDefault?: string; notes?: string }) {
-    return hubFetch<{ success: boolean; data: ExpenseVendor; alreadyExists?: boolean }>(
-      '/vendors/request',
-      { method: 'POST', body: JSON.stringify(body) },
-      CORE_BASE,
-    );
-  },
-
-  /**
-   * Bulk create via existing POST /vendors (one request each).
-   * Skips blanks and case-insensitive duplicates against current list + within the batch.
-   */
-  async createVendorsBulk(body: {
-    names?: string[];
-    text?: string;
-    categoryDefault?: string;
-    notes?: string;
-  }) {
-    const rawNames: string[] = Array.isArray(body.names)
-      ? body.names.map((n) => String(n || '').trim())
-      : String(body.text || '')
-          .split(/\r?\n/)
-          .map((n) => n.trim());
-    const names = rawNames.filter(Boolean);
-    if (names.length === 0) throw new Error('At least one vendor name is required');
-    if (names.length > 100) throw new Error('Maximum 100 vendors per bulk add');
-
-    const existing = await this.listVendors();
-    const seen = new Set(
-      (existing.items || []).map((v) => v.name.trim().toLowerCase()).filter(Boolean),
-    );
-
-    const created: ExpenseVendor[] = [];
-    const skipped: string[] = [];
-
-    for (const name of names) {
-      const key = name.toLowerCase();
-      if (seen.has(key)) {
-        skipped.push(name);
-        continue;
-      }
-      seen.add(key);
-      const result = await this.createVendor({
-        name,
-        categoryDefault: body.categoryDefault,
-        notes: body.notes,
-      });
-      created.push(result.data);
-    }
-
-    return {
-      success: true,
-      created,
-      skipped,
-      summary: { created: created.length, skipped: skipped.length },
-    };
   },
 
   migrateDryRun() {

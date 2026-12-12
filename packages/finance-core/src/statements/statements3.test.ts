@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bankBalanceOn, buildCashFlow, type BankLineLike, type BankStatementLike } from './cashFlow.ts';
+import { buildCashFlow, keptCashOn, type BankLineLike, type BankStatementLike } from './cashFlow.ts';
 import { buildBalanceSheet, cardBalanceOnDay } from './balanceSheet.ts';
 import { normaliseSetup } from './setup.ts';
 import { billDueDates, buildProjection, monthlyFromWeeks } from './projection.ts';
@@ -19,41 +19,51 @@ const lines: BankLineLike[] = [
 ];
 
 describe('Cash Flow (done-test 3)', () => {
-  it('opening + every line = the closing balance on the statement', () => {
-    const cf = buildCashFlow({ from: '2026-10-01', to: '2026-10-31', statements, lines });
-    expect(cf.openingCash).toBe(380000);
-    expect(cf.closingCash).toBe(412300);
-    expect(cf.workedOutClosing).toBe(412300);
+  // Books start 1 Oct with J$50,000 of fleet cash. The statement's own balances are never used.
+  const base = { statements, lines, booksStart: '2026-10-01', openingAtStart: 50000 };
+
+  it('cash = your opening cash + only the lines you kept', () => {
+    const cf = buildCashFlow({ from: '2026-10-01', to: '2026-10-31', ...base });
+    expect(cf.openingCash).toBe(50000);
+    expect(cf.change).toBe(318000 - 88000 - 1200 - 136100);
+    expect(cf.closingCash).toBe(50000 + 318000 - 88000 - 1200 - 136100);
+    expect(cf.workedOutClosing).toBe(cf.closingCash);
     expect(cf.matchesBank).toBe(true);
-    expect(cf.groups.map((g) => g.key)).toEqual(['running', 'loanYou']);
-    expect(cf.groups[1].lines[0]).toMatchObject({ label: 'Money you took out', amount: -60400 });
+    expect(cf.groups.map((g) => g.key)).toEqual(['running']);
     expect(cf.groups[0].lines.find((l) => l.label === 'Gas card top-ups')!.amount).toBe(-88000);
   });
 
+  it('Not business lines never exist: not in the lines, not in the cash', () => {
+    const cf = buildCashFlow({ from: '2026-10-01', to: '2026-10-31', ...base });
+    expect(cf.groups.flatMap((g) => g.lines).some((l) => /took out|put in|not business/i.test(`${l.label} ${l.note}`))).toBe(false);
+    expect(keptCashOn(lines, '2026-10-01', 50000, '2026-10-31')).toBe(cf.closingCash);
+  });
+
+  it('a later period opens with your opening cash + kept lines before it', () => {
+    const cf = buildCashFlow({ from: '2026-10-07', to: '2026-10-31', ...base });
+    expect(cf.openingCash).toBe(50000 + 318000 - 88000);
+    expect(cf.closingCash).toBe(50000 + 318000 - 88000 - 1200 - 136100);
+  });
+
+  it('lines before the books start are not counted', () => {
+    const cf = buildCashFlow({ from: '2026-10-01', to: '2026-10-31', ...base, booksStart: '2026-10-07' });
+    expect(cf.openingCash).toBe(50000);
+    expect(cf.change).toBe(-1200 - 136100);
+  });
+
   it('says which part of the period has no statement', () => {
-    const cf = buildCashFlow({ from: '2026-10-01', to: '2026-11-30', statements, lines });
+    const cf = buildCashFlow({ from: '2026-10-01', to: '2026-11-30', ...base });
     expect(cf.missing).toEqual([{ from: '2026-11-01', to: '2026-11-30' }]);
     expect(cf.matchesBank).toBe(false);
-    const now = buildCashFlow({ from: '2026-10-01', to: '2026-11-30', statements, lines, today: '2026-11-10' });
+    const now = buildCashFlow({ from: '2026-10-01', to: '2026-11-30', ...base, today: '2026-11-10' });
     expect(now.missing).toEqual([{ from: '2026-11-01', to: '2026-11-10' }]);
   });
 
-  it('a part month uses the opening balance plus the lines before it', () => {
-    const cf = buildCashFlow({ from: '2026-10-07', to: '2026-10-31', statements, lines });
-    expect(cf.openingCash).toBe(380000 + 318000 - 88000);
-    expect(cf.workedOutClosing).toBe(412300);
-  });
-
-  it('puts unsorted lines in their own group', () => {
-    const cf = buildCashFlow({ from: '2026-10-01', to: '2026-10-31', statements, lines: [...lines.slice(0, 4), line('2026-10-09', -136100, 'spending', 'new')] });
+  it('lines not sorted yet are not counted until you keep them', () => {
+    const cf = buildCashFlow({ from: '2026-10-01', to: '2026-10-31', ...base, lines: [...lines.slice(0, 4), line('2026-10-09', -136100, 'spending', 'new')] });
     expect(cf.unsortedCount).toBe(1);
-    expect(cf.groups.at(-1)!.key).toBe('unsorted');
-  });
-
-  it('bank balance on a day inside a statement', () => {
-    expect(bankBalanceOn(statements, lines, '2026-10-31')).toEqual({ amount: 412300, coveredTo: '2026-10-31' });
-    expect(bankBalanceOn(statements, lines, '2026-10-08').amount).toBe(412300 + 136100);
-    expect(bankBalanceOn(statements, lines, '2026-09-01').amount).toBeNull();
+    expect(cf.change).toBe(318000 - 88000 - 1200);
+    expect(cf.groups.some((g) => g.key === 'unsorted')).toBe(false);
   });
 });
 
@@ -74,8 +84,6 @@ describe('Balance Sheet (done-test 2)', () => {
     cashWithDrivers: 0,
     tollTagBalances: null,
     owedToOwner: 0,
-    notBusinessIn: 0,
-    notBusinessOut: 0,
     unsortedLines: 0,
     activeVehicleIds: ['v1'],
     dayLabel: (d: string) => d,
@@ -90,12 +98,25 @@ describe('Balance Sheet (done-test 2)', () => {
     expect(bs.balanced).toBe(true);
   });
 
-  it('owner bank money counts once: skipped only when a Not business line matches it', () => {
-    const withLine = buildBalanceSheet({ ...base, cashAtBank: 150000, profitSinceStart: 10000, notBusinessIn: 3000000, notBusinessLines: [{ postedOn: '2026-01-02', amount: 3000000 }] });
-    expect(withLine.share.lines.find((l) => l.key === 'putIn')!.amount).toBe(3000000);
-    const noLine = buildBalanceSheet({ ...base, cashAtBank: 150000, profitSinceStart: 10000, notBusinessLines: [] });
-    expect(noLine.share.lines.find((l) => l.key === 'putIn')!.amount).toBe(3000000);
-    expect(noLine.reasons.find((r) => r.key === 'car-no-price')!.done).toBe(true);
+  it('money you put in is only what you entered or paid yourself, never bank lines', () => {
+    const bs = buildBalanceSheet({ ...base, cashAtBank: 150000, profitSinceStart: 10000 });
+    expect(bs.share.lines.find((l) => l.key === 'putIn')!.amount).toBe(3000000);
+    expect(bs.share.lines.find((l) => l.key === 'tookOut')!.amount).toBe(0);
+    expect(bs.reasons.find((r) => r.key === 'car-no-price')!.done).toBe(true);
+  });
+
+  it('a car paid with your own money and expenses you paid count as money put in, with no entry typed', () => {
+    const own = normaliseSetup({ ...setup, assets: [{ ...setup.assets[0], paidWith: 'own' }], ownerMoney: [] });
+    // Expenses you paid yourself (20,000) lower profit by 20,000 and add 20,000 put in: cash unchanged.
+    const bs = buildBalanceSheet({ ...base, setup: own, cashAtBank: 150000, profitSinceStart: 50000 - 40000 - 20000, expensesPaidByYou: 20000 });
+    const putIn = bs.share.lines.find((l) => l.key === 'putIn')!;
+    expect(putIn.amount).toBe(3000000 + 20000);
+    expect(putIn.note).toContain('cars you paid for');
+    expect(putIn.note).toContain('expenses you paid');
+    expect(bs.gap).toBe(0);
+    // Business money: not counted as put in.
+    const biz = buildBalanceSheet({ ...base, setup: normaliseSetup({ ...setup, ownerMoney: [] }), cashAtBank: 150000, profitSinceStart: 10000 });
+    expect(biz.share.lines.find((l) => l.key === 'putIn')!.amount).toBe(0);
   });
 
   it('a missing bank statement shows as Not yet explained', () => {
@@ -143,7 +164,7 @@ describe('Round 2: database totals, more Balance Sheet lines, renewals', () => {
       { accountId: 'a', postedOn: '2026-10-02', amount: -500, kind: 'spending', status: 'to_review', linkType: null, count: 4 },
       { accountId: 'a', postedOn: '2026-10-05', amount: 318000, kind: 'payout', status: 'linked', linkType: 'deposit_week', count: 2 },
     ];
-    const cf = buildCashFlow({ from: '2026-10-01', to: '2026-10-31', statements, lines: summed });
+    const cf = buildCashFlow({ from: '2026-10-01', to: '2026-10-31', statements, lines: summed, booksStart: '2026-10-01', openingAtStart: 0 });
     expect(cf.unsortedCount).toBe(4);
     const running = cf.groups.find((g) => g.key === 'running')!;
     expect(running.lines[0].count).toBe(2);
@@ -154,7 +175,7 @@ describe('Round 2: database totals, more Balance Sheet lines, renewals', () => {
     const bs = buildBalanceSheet({
       asAt: '2026-11-30', booksStart: '2026-11-30', setup, cashAtBank: 1000, bankCoveredTo: '2026-11-30', cashWithDrivers: 0,
       tollTagBalances: null, owedToOwner: 0, gasCardBalance: 2000, partsInStore: 300, payoutsOnTheWay: 4000,
-      owedToDrivers: 700, unpaidBills: 600, profitSinceStart: 0, notBusinessIn: 0, notBusinessOut: 0, unsortedLines: 0,
+      owedToDrivers: 700, unpaidBills: 600, profitSinceStart: 0, unsortedLines: 0,
       activeVehicleIds: [], dayLabel: (d: string) => d,
     });
     const short = bs.owns.find((s) => s.key === 'short')!;
@@ -199,7 +220,7 @@ describe('Round 2: database totals, more Balance Sheet lines, renewals', () => {
     const setup = normaliseSetup({ books: null, assets: [], loans: [], ownerMoney: [], vehicles: [], accounts: [] });
     const bs = buildBalanceSheet({
       asAt: '2026-11-30', booksStart: '2026-11-30', setup, cashAtBank: 0, bankCoveredTo: '2026-11-30', cashWithDrivers: 0,
-      tollTagBalances: null, owedToOwner: 0, unpaidBills: 500, profitSinceStart: 0, notBusinessIn: 0, notBusinessOut: 0,
+      tollTagBalances: null, owedToOwner: 0, unpaidBills: 500, profitSinceStart: 0,
       unsortedLines: 0, activeVehicleIds: [], dayLabel: (x: string) => x,
     });
     expect(bs.gap).toBe(0);

@@ -7,7 +7,7 @@
  * owner can fix the cause.
  */
 import { bookValue, depreciationToDate, loanBalance, loanDueWithinYear } from './assets.ts';
-import type { SetupRaw } from './setup.ts';
+import { carsPaidByYou, type SetupRaw } from './setup.ts';
 
 export type BsLine = { key: string; label: string; note: string | null; amount: number; page: string | null };
 export type BsSection = { key: string; title: string; lines: BsLine[]; total: number; totalLabel: string };
@@ -40,7 +40,7 @@ export type BalanceSheetInput = {
   asAt: string;
   booksStart: string;
   setup: SetupRaw;
-  /** Bank balance on asAt from the statements; null = no statement reaches that far. */
+  /** The fleet's bank balance on asAt (statements, without Not business lines); null = no statement reaches that far. */
   cashAtBank: number | null;
   bankCoveredTo: string | null;
   cashWithDrivers: number;
@@ -62,15 +62,11 @@ export type BalanceSheetInput = {
   billsPaidAheadAtStart?: number;
   /** Profit before tax from booksStart to asAt (the P&L for that range). */
   profitSinceStart: number;
-  /** Bank lines marked Not business between booksStart and asAt. */
-  notBusinessIn: number;
-  notBusinessOut: number;
+  /** Expense Hub payments made with "My own money" between booksStart and asAt. */
+  expensesPaidByYou?: number;
   unsortedLines: number;
   /** Ids of cars still working (not Inactive). */
   activeVehicleIds: string[];
-  /** Bank lines marked Not business. An owner entry paid through the bank that matches one
-   *  (same direction and amount, within 3 days) is already counted there, so not twice. */
-  notBusinessLines?: Array<{ postedOn: string; amount: number }>;
   /** Short day label, e.g. "Sat 31 Oct 2026". */
   dayLabel: (ymd: string) => string;
 };
@@ -136,18 +132,16 @@ export function buildBalanceSheet(i: BalanceSheetInput): BalanceSheet {
   const loanSoon = r2(Math.min(loanOwed, loans.reduce((s, l) => s + loanDueWithinYear(l, i.asAt), 0)));
   const books = i.setup.books;
   const inRange = (d: string) => d >= i.booksStart && d <= i.asAt;
-  const used = new Set<number>();
-  const dayGap = (a: string, b: string) => Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86400000;
-  const inBank = (o: { direction: string; amount: number; onDate: string }) => {
-    const want = o.direction === 'in' ? o.amount : -o.amount;
-    const k = (i.notBusinessLines || []).findIndex((l, idx) => !used.has(idx) && Math.abs(l.amount - want) < 0.5 && dayGap(l.postedOn, o.onDate) <= 3);
-    if (k < 0) return false;
-    used.add(k);
-    return true;
-  };
-  const counted = i.setup.ownerMoney.filter((o) => inRange(o.onDate) && !(o.how !== 'cash' && inBank(o)));
+  const counted = i.setup.ownerMoney.filter((o) => inRange(o.onDate));
   const ownerIn = r2(counted.filter((o) => o.direction === 'in').reduce((s, o) => s + o.amount, 0));
   const ownerOut = r2(counted.filter((o) => o.direction === 'out').reduce((s, o) => s + o.amount, 0));
+  // Money you put in that Roam already knows about: cars and expenses you paid for yourself.
+  const carsOwn = r2(carsPaidByYou(i.setup, i.booksStart, i.asAt).reduce((s, c) => s + c.amount, 0));
+  const expensesOwn = r2(n(i.expensesPaidByYou));
+  const putInParts = [
+    carsOwn > 0.005 ? `${jmd(carsOwn)} of cars you paid for` : '',
+    expensesOwn > 0.005 ? `${jmd(expensesOwn)} of expenses you paid` : '',
+  ].filter(Boolean);
 
   // Opening share: what the business had on the first day less what it owed then.
   const startCars = r2(
@@ -169,7 +163,7 @@ export function buildBalanceSheet(i: BalanceSheetInput): BalanceSheet {
     },
   ];
   const shortTerm: BsLine[] = [
-    { key: 'bank', label: 'Cash at bank', note: i.cashAtBank == null ? 'No bank statement for this day yet' : 'From your bank statements', amount: r2(n(i.cashAtBank)), page: 'fleet-financials' },
+    { key: 'bank', label: 'Cash at bank', note: i.cashAtBank == null ? 'No bank statement for this day yet' : 'Your opening cash at bank plus the bank lines you kept', amount: r2(n(i.cashAtBank)), page: 'fleet-financials' },
     { key: 'drivers', label: 'Cash with drivers', note: 'Collected and not handed in yet', amount: r2(n(i.cashWithDrivers)), page: 'driver-settlements' },
   ];
   if (i.tollTagBalances != null) {
@@ -205,12 +199,12 @@ export function buildBalanceSheet(i: BalanceSheetInput): BalanceSheet {
 
   const shareLines: BsLine[] = [
     { key: 'opening', label: `What the business had on ${i.dayLabel(i.booksStart)}`, note: books ? (n(i.billsPaidAheadAtStart) > 0.005 ? `Opening balances and ${jmd(n(i.billsPaidAheadAtStart))} of bills paid ahead, less what it owed` : 'Opening balances, less what it owed') : 'Add opening balances in Set up', amount: openingShare, page: 'fs-setup' },
-    { key: 'putIn', label: 'Money you put in', note: i.notBusinessIn > 0.005 ? `Includes ${jmd(i.notBusinessIn)} of bank lines marked Not business` : null, amount: r2(ownerIn + n(i.notBusinessIn)), page: 'fs-setup' },
+    { key: 'putIn', label: 'Money you put in', note: putInParts.length ? `Includes ${putInParts.join(', ')}` : null, amount: r2(ownerIn + carsOwn + expensesOwn), page: 'fs-setup' },
     { key: 'profit', label: `Profit kept since ${i.dayLabel(i.booksStart)}`, note: 'Profit before tax, from the Profit & Loss', amount: r2(i.profitSinceStart), page: null },
     ...(n(i.unpaidBills) > 0.005
       ? [{ key: 'billsCost', label: 'Bills not paid yet', note: 'A cost not in the Profit & Loss until it is paid', amount: r2(-n(i.unpaidBills)), page: 'expenses' }]
       : []),
-    { key: 'tookOut', label: 'Money you took out', note: i.notBusinessOut > 0.005 ? `Includes ${jmd(i.notBusinessOut)} of bank lines marked Not business` : null, amount: r2(-(ownerOut + n(i.notBusinessOut))), page: 'fs-setup' },
+    { key: 'tookOut', label: 'Money you took out', note: null, amount: r2(-ownerOut), page: 'fs-setup' },
   ];
 
   const owns = [section('long', 'Long-term', 'Long-term', longTerm), section('short', 'Short-term', 'Short-term', shortTerm)];

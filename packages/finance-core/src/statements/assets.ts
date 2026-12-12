@@ -16,11 +16,16 @@ export type FixedAsset = {
   price: number;
   /** YYYY-MM-DD */
   boughtOn: string;
+  /** Whole years, kept for older rows. `lifeMonths` wins when set. */
   lifeYears: number;
-  /** Expected sale value as a percent of the price (0–90). */
+  /** How many months you expect to keep it (1–240). */
+  lifeMonths?: number | null;
+  /** Expected sale value as a percent of the price (0–100). 100% = no depreciation: the books keep the car at what you paid. */
   salvagePercent: number;
   /** YYYY-MM-DD when sold or written off; null = still owned. */
   disposedOn?: string | null;
+  /** What it was sold for. null = not sold, or written off with nothing back. */
+  soldFor?: number | null;
 };
 
 export type Loan = {
@@ -72,17 +77,34 @@ function maxYmd(a: string, b: string): string {
   return a > b ? a : b;
 }
 
+/** Months you expect to keep the car: `lifeMonths` when set, else whole years × 12. */
+export function lifeMonthsOf(a: Pick<FixedAsset, 'lifeYears' | 'lifeMonths'>): number {
+  const m = Math.round(n(a.lifeMonths));
+  if (m > 0) return m;
+  return Math.max(1, Math.round(n(a.lifeYears) * 12));
+}
+
+/** "6 months", "1 year", "2 years 6 months". */
+export function lifeWords(a: Pick<FixedAsset, 'lifeYears' | 'lifeMonths'>): string {
+  const total = lifeMonthsOf(a);
+  const y = Math.floor(total / 12);
+  const m = total % 12;
+  const yw = y ? `${y} ${y === 1 ? 'year' : 'years'}` : '';
+  const mw = m ? `${m} ${m === 1 ? 'month' : 'months'}` : '';
+  return [yw, mw].filter(Boolean).join(' ');
+}
+
 /** Depreciation for one full month. */
 export function monthlyDepreciation(a: FixedAsset): number {
-  const months = Math.max(1, Math.round(n(a.lifeYears) * 12));
-  const salvage = n(a.price) * Math.min(90, Math.max(0, n(a.salvagePercent))) / 100;
+  const months = lifeMonthsOf(a);
+  const salvage = n(a.price) * Math.min(100, Math.max(0, n(a.salvagePercent))) / 100;
   return r2(Math.max(0, n(a.price) - salvage) / months);
 }
 
 /** Last day the car still loses value: end of its life, or the day it was sold. */
 function lastDepreciationDay(a: FixedAsset): string {
   const [, , d] = parts(a.boughtOn);
-  const months = Math.max(1, Math.round(n(a.lifeYears) * 12));
+  const months = lifeMonthsOf(a);
   const lifeEnd = addMonthsKeepDay(a.boughtOn, months, d);
   // lifeEnd is the anniversary; the last owned day is the day before.
   const [ly, lm, ld] = parts(lifeEnd);
@@ -125,6 +147,22 @@ export function bookValue(a: FixedAsset, asAt: string): number {
   if (asAt < a.boughtOn) return 0;
   if (a.disposedOn && a.disposedOn < asAt) return 0;
   return r2(n(a.price) - depreciationToDate(a, asAt));
+}
+
+/**
+ * Profit (or, below zero, loss) on selling the car: what it sold for less what it was
+ * worth in the books on the day it went. null = not sold, or no sale price entered.
+ */
+export function carSaleGain(a: FixedAsset): number | null {
+  if (!a.disposedOn || a.soldFor == null || !Number.isFinite(Number(a.soldFor))) return null;
+  const worth = n(a.price) - depreciationToDate(a, a.disposedOn);
+  return r2(n(a.soldFor) - worth);
+}
+
+/** The sale profit, counted on the day the car went, when that day is in [from, to]. */
+export function carSaleGainBetween(a: FixedAsset, from: string, to: string): number {
+  if (!a.disposedOn || a.disposedOn < from || a.disposedOn > to) return 0;
+  return carSaleGain(a) ?? 0;
 }
 
 export type LoanPayment = { on: string; interest: number; principal: number; balanceAfter: number };

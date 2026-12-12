@@ -66,7 +66,7 @@ describe('FS-07 bills paid ahead', () => {
     const bs = buildBalanceSheet({
       asAt: '2026-06-30', booksStart: '2026-01-01', setup, cashAtBank: 0, bankCoveredTo: '2026-06-30', cashWithDrivers: 0,
       tollTagBalances: null, owedToOwner: 0, billsPaidAhead: 26500, billsPaidAheadAtStart: 36500, profitSinceStart: -10000,
-      notBusinessIn: 0, notBusinessOut: 0, unsortedLines: 0, activeVehicleIds: [], dayLabel: (x: string) => x,
+      unsortedLines: 0, activeVehicleIds: [], dayLabel: (x: string) => x,
     });
     const short = bs.owns.find((s) => s.key === 'short')!;
     expect(short.lines.find((l) => l.key === 'prepaid')!.amount).toBe(26500);

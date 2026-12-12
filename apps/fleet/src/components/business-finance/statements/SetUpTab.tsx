@@ -1,11 +1,11 @@
 /** Statements → Set up (Stitch Screens 11 and 12): four things only the owner knows. */
 import { useState } from 'react';
 import { Check, Landmark, Plus, Scale, ShieldCheck, Trash2 } from 'lucide-react';
-import { carName, dayLabel, type InsuranceShareRow, type OwnerMoneyRow, type SetupAssetRow, type SetupLoanRow, type SetupVehicle } from '@roam/finance-core';
+import { carName, dayLabel, lifeWords, type InsuranceShareRow, type OwnerMoneyRow, type SetupAssetRow, type SetupLoanRow, type SetupVehicle } from '@roam/finance-core';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { CardError, CardSkeleton, Chip, cx, jmd, r } from '../../reports/reportsUi';
 import { Dialog } from '../../reports/Overlay';
-import { useDeleteSetup, useSetup, type SetupData } from './statementsApi';
+import { useDeleteSetup, useOwnerElsewhere, useSetup, type SetupData } from './statementsApi';
 import { CarPriceDialog, InsuranceShareDialog, LoanDialog, OpeningBalancesDialog, OwnerMoneyDialog } from './SetupDialogs';
 
 type Open =
@@ -103,8 +103,60 @@ function FirstVisit({ setOpen, canEdit, firstCar }: { setOpen: (o: Open) => void
   );
 }
 
+function OwnerElsewhereList({ q }: { q: ReturnType<typeof useOwnerElsewhere> }) {
+  if (q.isLoading) return <CardSkeleton lines={3} />;
+  if (q.error || !q.data) {
+    return (
+      <p className={cx(r.small, r.muted)}>
+        Could not load what Roam already counts.{' '}
+        <button type="button" className={r.btn} onClick={() => void q.refetch()}>Try again</button>
+      </p>
+    );
+  }
+  const a = q.data;
+  const rows: Array<{ key: string; title: string; sub: string; amount: number }> = [
+    ...a.cars.map((c) => ({ key: `car-${c.id}`, title: `Car ${c.label}`, sub: `Bought ${day(c.boughtOn)} with your own money`, amount: c.amount })),
+    ...(a.expenses.count
+      ? [{ key: 'exp', title: 'Expenses you paid yourself', sub: `${a.expenses.count === 1 ? '1 expense' : `${a.expenses.count} expenses`} in Expense Hub paid with "My own money"`, amount: a.expenses.total }]
+      : []),
+  ];
+  return (
+    <div data-testid="fs-setup-owner-auto">
+      <p className={r.label}>Counted for you since {day(a.from)}</p>
+      {rows.length ? (
+        <ul className="divide-y divide-[#c7c4d8]/60 dark:divide-[#2a2a35]">
+          {rows.map((x) => (
+            <li key={x.key} className="flex items-center gap-3 py-3">
+              <div className="flex-1 min-w-0">
+                <p className={r.body}>{x.title}</p>
+                <p className={cx(r.small, r.muted)}>{x.sub}</p>
+              </div>
+              <p className={cx(r.label, 'tabular-nums', x.amount < 0 && r.red)}>{x.amount < 0 ? `−${jmd(-x.amount)}` : jmd(x.amount)}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className={cx(r.small, r.muted, 'py-2')}>
+          Nothing yet. Pick "My own money" when you add a car price or an expense, and it shows up here by itself.
+        </p>
+      )}
+      {a.carsBeforeStart.length ? (
+        <p className={cx(r.small, r.muted, 'mt-2')}>
+          {a.carsBeforeStart.map((c) => c.label).join(', ')}: bought before your books start, so already counted in what the business had on {day(a.from)}.
+        </p>
+      ) : null}
+      {a.fuelOwedToYou > 0.005 ? (
+        <p className={cx(r.small, r.muted, 'mt-2')}>
+          Company fuel you paid yourself ({jmd(a.fuelOwedToYou)}) shows as Owed to you on the Balance Sheet, because the business pays it back.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function SetUpTab() {
   const q = useSetup();
+  const elsewhere = useOwnerElsewhere();
   const { can } = usePermissions();
   const canEdit = can('transactions.edit');
   const [open, setOpen] = useState<Open | null>(null);
@@ -125,6 +177,8 @@ export function SetUpTab() {
   }
   const s = q.data;
   const c = s.checklist;
+  const auto = elsewhere.data;
+  const autoCount = auto ? auto.cars.length + auto.expenses.count : 0;
   const nothing = !c.books && !s.assets.length && !s.loans.length && !s.ownerMoney.length && !s.insuranceShares.length;
   const assetByVehicle = new Map(s.assetRows.filter((a) => a.vehicleId).map((a) => [a.vehicleId as string, a]));
   const carRows: Array<{ vehicle: SetupVehicle | null; asset: (typeof s.assetRows)[number] | null }> = [
@@ -162,9 +216,13 @@ export function SetUpTab() {
               {canEdit ? <button type="button" className={r.btn} onClick={() => setOpen({ kind: 'loan', loan: null })}>Add a loan</button> : null}
             </CheckRow>
             <CheckRow
-              done={c.ownerEntries > 0}
+              done={c.ownerEntries > 0 || autoCount > 0}
               title="Money between you and the business"
-              sub={c.ownerEntries ? `${c.ownerEntries === 1 ? '1 entry' : `${c.ownerEntries} entries`} · put in ${jmd(s.ownerTotals.putIn)}, took out ${jmd(s.ownerTotals.tookOut)}` : 'Money you put in or took out'}
+              sub={
+                c.ownerEntries || autoCount
+                  ? `Put in ${jmd(s.ownerTotals.putIn + (auto?.putIn ?? 0))}, took out ${jmd(s.ownerTotals.tookOut + (auto?.tookOut ?? 0))}${autoCount ? ' · most of it counted for you' : ''}`
+                  : 'Counted for you from cars and expenses'
+              }
             >
               {null}
             </CheckRow>
@@ -197,10 +255,10 @@ export function SetUpTab() {
                         <>
                           <td className={cx(r.td, 'text-right')}>{jmd(asset.price)}</td>
                           <td className={r.td}>{day(asset.boughtOn)}</td>
-                          <td className={r.td}>{asset.lifeYears} years</td>
+                          <td className={r.td}>{lifeWords(asset)}</td>
                           <td className={cx(r.td, 'text-right')}>{asset.salvagePercent}%</td>
                           <td className={cx(r.td, 'text-right')}>
-                            {asset.disposedOn ? <Chip tone="grey">Sold {day(asset.disposedOn)}</Chip> : jmd(asset.worthToday)}
+                            {asset.disposedOn ? <Chip tone="grey">Sold {day(asset.disposedOn)}{asset.soldFor != null ? ` for ${jmd(asset.soldFor)}` : ''}</Chip> : jmd(asset.worthToday)}
                           </td>
                           <td className={cx(r.td, 'text-right')}>{jmd(asset.monthly)}</td>
                         </>
@@ -290,7 +348,10 @@ export function SetUpTab() {
                 </span>
               ) : null}
             </div>
+            <OwnerElsewhereList q={elsewhere} />
             {s.ownerMoney.length ? (
+              <>
+              <p className={cx(r.label, 'mt-4 mb-1')}>Added by you</p>
               <ul className="divide-y divide-[#c7c4d8]/60 dark:divide-[#2a2a35]">
                 {s.ownerMoney.map((o) => (
                   <li key={o.id} className="flex flex-col sm:flex-row sm:items-center gap-2 py-3">
@@ -317,8 +378,11 @@ export function SetUpTab() {
                   </li>
                 ))}
               </ul>
+              </>
             ) : (
-              <p className={cx(r.body, r.muted)}>Nothing entered. Add the money you used to start the business, and anything you took out for yourself.</p>
+              <p className={cx(r.small, r.muted, 'mt-3')}>
+                Only add money here that Roam cannot see. Bank lines marked Not business are not fleet money and are never used.
+              </p>
             )}
           </section>
           <section className={cx(r.card, 'p-5 sm:p-6')} data-testid="fs-setup-insurance-share">

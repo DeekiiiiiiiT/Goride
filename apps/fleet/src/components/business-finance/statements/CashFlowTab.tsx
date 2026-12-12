@@ -78,8 +78,7 @@ export function CashFlowTab({ query, onNavigate }: { query: UseQueryResult<CashF
   const running = cf.groups.find((g) => g.key === 'running')?.total ?? 0;
   const other = cf.groups.filter((g) => g.key !== 'running').reduce((s, g) => s + g.total, 0);
   const endLabel = shortDay(period.to);
-  const offBy = cf.closingCash != null && cf.workedOutClosing != null ? cf.closingCash - cf.workedOutClosing : null;
-  const nothing = cf.openingCash == null && !cf.groups.length;
+  const nothing = cf.coveredTo == null && !cf.groups.length;
 
   return (
     <section className="space-y-5" data-testid="statements-cf">
@@ -87,36 +86,36 @@ export function CashFlowTab({ query, onNavigate }: { query: UseQueryResult<CashF
         <div className="flex flex-wrap items-center gap-2">
           <h2 className={r.h2}>Cash Flow</h2>
           {cf.matchesBank ? (
-            <Chip tone="green"><Check className="w-3.5 h-3.5 inline -mt-0.5" /> Matches your bank</Chip>
+            <Chip tone="green"><Check className="w-3.5 h-3.5 inline -mt-0.5" /> Complete</Chip>
           ) : cf.missing.length ? (
             <Chip tone="amber">Bank statement missing</Chip>
           ) : (
-            <Chip tone="amber">Not matched to the bank</Chip>
+            <Chip tone="amber">Lines not sorted yet</Chip>
           )}
           {!cf.matchesBank && !nothing ? (
             <button type="button" className={r.btn} onClick={() => setWhy(true)} data-testid="cf-see-why">See why</button>
           ) : null}
         </div>
-        <p className={cx(r.body, r.muted)}>Cash Flow Statement · money that actually came in and went out of the bank</p>
+        <p className={cx(r.body, r.muted)}>Cash Flow Statement · fleet money in and out, from the bank lines you kept</p>
       </div>
 
       {nothing ? (
         <section className={cx(r.card, 'p-8 text-center')} data-testid="cf-empty">
           <span className={cx('w-12 h-12 rounded-full inline-flex items-center justify-center', r.tone.indigo)}><Landmark className="w-6 h-6" /></span>
           <p className={cx(r.h3, 'mt-3')}>No bank statement for {rangeLabel(period.from, period.to)}</p>
-          <p className={cx(r.body, r.muted, 'mt-1')}>The Cash Flow is built from the bank statements you upload in Bank &amp; Cards.</p>
+          <p className={cx(r.body, r.muted, 'mt-1')}>The Cash Flow is built from the bank lines you keep in Bank &amp; Cards.</p>
           <button type="button" className={cx(r.btnPrimary, 'mt-4')} onClick={() => onNavigate('fleet-financials')}>Open Bank &amp; Cards</button>
         </section>
       ) : (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <Card label={`Cash on ${shortDay(period.from)}`} value={signed(cf.openingCash)} sub="From your bank statement" icon={<Wallet className="w-4 h-4" />} tone="grey" accent="#c7c4d8" />
+            <Card label={`Cash on ${shortDay(period.from)}`} value={signed(cf.openingCash)} sub="Your opening cash plus lines you kept" icon={<Wallet className="w-4 h-4" />} tone="grey" accent="#c7c4d8" />
             <Card label="From running the cars" value={signed(running, true)} sub="Payouts and cash in, less costs paid" icon={<TrendingUp className="w-4 h-4" />} tone="green" accent="#006c4a" green={running > 0} />
-            <Card label="Cars, equipment, loan, you" value={signed(other, true)} sub="Money between you and the business, transfers" icon={<ArrowRightLeft className="w-4 h-4" />} tone="grey" accent="#c7c4d8" />
+            <Card label="Transfers" value={signed(other, true)} sub="Between your own accounts" icon={<ArrowRightLeft className="w-4 h-4" />} tone="grey" accent="#c7c4d8" />
             <Card
               label={`Cash on ${endLabel}`}
               value={signed(cf.closingCash)}
-              sub={cf.matchesBank ? <span className={r.green}>Same as your bank statement ✓</span> : cf.closingCash == null ? 'No statement for this day yet' : 'From your bank statement'}
+              sub={cf.matchesBank ? <span className={r.green}>Every line sorted ✓</span> : 'Plus every line you kept'}
               icon={<Landmark className="w-4 h-4" />}
               tone="indigo"
               accent="#4f46e5"
@@ -138,7 +137,7 @@ export function CashFlowTab({ query, onNavigate }: { query: UseQueryResult<CashF
           {cf.unsortedCount ? (
             <div className="rounded-2xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 dark:bg-[#3a2a0a] dark:border-[#78350f]">
               <p className={cx(r.body, r.amber)}>
-                {cf.unsortedCount === 1 ? '1 bank line is' : `${cf.unsortedCount} bank lines are`} not sorted yet, so they sit in their own group.
+                {cf.unsortedCount === 1 ? '1 bank line is' : `${cf.unsortedCount} bank lines are`} not sorted yet, so not counted. Keep them or mark them Not business in Bank &amp; Cards.
               </p>
               <button type="button" className={r.btn} onClick={() => onNavigate('fleet-financials')}>Open Bank &amp; Cards</button>
             </div>
@@ -161,22 +160,14 @@ export function CashFlowTab({ query, onNavigate }: { query: UseQueryResult<CashF
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-6 py-4 border-t-2 border-[#c7c4d8] dark:border-[#2a2a35]">
               <span className="text-[16px] leading-[24px] font-semibold flex items-center gap-2">
                 Cash on {endLabel}
-                {cf.matchesBank ? <Chip tone="green"><Check className="w-3.5 h-3.5 inline -mt-0.5" /> Matches your bank</Chip> : null}
+                {cf.matchesBank ? <Chip tone="green"><Check className="w-3.5 h-3.5 inline -mt-0.5" /> Complete</Chip> : null}
               </span>
               <span className="text-[16px] leading-[24px] font-semibold tabular-nums">{signed(cf.closingCash ?? cf.workedOutClosing)}</span>
             </div>
-            {!cf.matchesBank && offBy != null && Math.abs(offBy) >= 0.5 ? (
-              <div className="px-5 sm:px-6 py-3 border-t border-[#c7c4d8]/60 bg-[#fffbeb] dark:bg-[#3a2a0a]">
-                <p className={cx(r.small, r.amber, 'flex flex-wrap items-center justify-between gap-2')}>
-                  <span>Not matched to the bank by {signed(offBy)}: start + every line = {signed(cf.workedOutClosing)}, the statement says {signed(cf.closingCash)}.</span>
-                  <button type="button" className={r.btn} onClick={() => setWhy(true)}>See why</button>
-                </p>
-              </div>
-            ) : null}
           </section>
           {why ? <OffByPanel cf={cf} period={period} onNavigate={onNavigate} onClose={() => setWhy(false)} /> : null}
           <p className={cx(r.small, r.muted)}>
-            Lines marked "Not business" in Bank &amp; Cards show as money you put in or took out. Profit is not cash: see the Profit &amp; Loss for what you earned.
+            Only the bank lines you kept in Bank &amp; Cards count. Lines marked Not business are never used. Cash starts from the cash at bank you entered in Set up. Profit is not cash: see the Profit &amp; Loss for what you earned.
           </p>
         </>
       )}

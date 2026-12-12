@@ -1,193 +1,49 @@
 /**
- * New expense (Stitch Screens 12, 13, 14). Two steps: Details, then Cars.
+ * New expense (Stitch Screens 12, 13). The vendor is a typed name: there is no vendor list. Two steps: Details, then Cars.
  * Buttons: Save as draft / Submit for approval. "Already paid" (old "Paid now") stays as a tick
  * inside Submit for people who may pay, so an already-paid bill can still be recorded in one go.
  * Categories = the real Hub list minus Fuel and Tolls (those come only from the Fuel and Toll pages).
  */
 import React from 'react';
-import { Check, CheckCircle2, ChevronDown, Loader2, Search, Store, AlertCircle } from 'lucide-react';
+import { Check, CheckCircle2, ChevronDown, Loader2, Search, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { usePermissions } from '../../../../hooks/usePermissions';
 import {
   useCreateExpenseDocument,
   useExpenseHubCategories,
-  useExpenseHubVendors,
-  useRequestExpenseVendor,
 } from '../../../../hooks/useExpenseHub';
-import type { ExpenseVendor } from '../../../../types/expenseHub';
 import { bf, jmd } from '../bfUi';
 import { CloseButton, HubDialog, PlateBox, Segmented, StepBar, hub } from './hubParts';
 import { PAY_METHODS } from './ExpenseDetailPanel';
-import { evenSplit, newExpenseCategories, PARISHES, round2, sharePercent, todayYmd } from './hubUi';
+import { evenSplit, newExpenseCategories, round2, sharePercent, todayYmd } from './hubUi';
 import { useHubCars } from './hubData';
 import { ReceiptUpload, type ReceiptItem } from './ReceiptUpload';
 
-/** Screen 14 — ask Roam to add a vendor (uses the existing vendor request). */
-export function VendorRequestDialog({
-  onClose,
-  onRequested,
-}: {
-  onClose: () => void;
-  onRequested: (vendor: ExpenseVendor) => void;
-}) {
-  const requestVendor = useRequestExpenseVendor();
-  const categoriesQuery = useExpenseHubCategories();
-  const [name, setName] = React.useState('');
-  const [parish, setParish] = React.useState<string>('Kingston');
-  const [phone, setPhone] = React.useState('');
-  const [sells, setSells] = React.useState('');
-  const categories = (categoriesQuery.data?.items || []).filter((c) => c.isActive !== false);
-
-  const send = async () => {
-    if (!name.trim()) return;
-    try {
-      const res = await requestVendor.mutateAsync({
-        name: name.trim(),
-        categoryDefault: sells || undefined,
-        notes: [`Parish: ${parish}`, phone.trim() ? `Phone: ${phone.trim()}` : ''].filter(Boolean).join(' · '),
-      });
-      toast.success(res.data.status === 'pending' ? 'Sent to Roam. You can use this vendor now.' : 'This vendor is already on the list.');
-      onRequested(res.data);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not send the request');
-    }
-  };
-
-  const select = `${hub.input} appearance-none pr-10`;
+/** Vendor: the user types the business name. There is no vendor list. */
+export function VendorNameInput({ value, onChange, id = 'hub-exp-vendor' }: { value: string; onChange: (v: string) => void; id?: string }) {
   return (
-    <HubDialog labelledBy="hub-vendor-title" onClose={onClose} busy={requestVendor.isPending} width="max-w-[560px]">
-      <div className="flex items-start justify-between">
-        <div className={`w-12 h-12 rounded-full flex items-center justify-center ${bf.tone.indigo}`}>
-          <Store className="w-5 h-5" aria-hidden />
-        </div>
-        <CloseButton onClick={onClose} disabled={requestVendor.isPending} />
-      </div>
-      <h2 id="hub-vendor-title" className={`${bf.text} text-[22px] leading-[30px] font-semibold mt-4`}>Ask Roam to add a vendor</h2>
-      <p className={`${bf.body} ${bf.muted} mt-1`}>
-        Tell us who they are. We&apos;ll add them for everyone in Jamaica, usually within a day. You can save your expense as
-        a draft meanwhile.
-      </p>
-      <label htmlFor="hub-vendor-name" className={`${hub.fieldLabel} mt-6`}>Business name</label>
-      <input id="hub-vendor-name" value={name} onChange={(e) => setName(e.target.value)} className={hub.input} />
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
-        <div>
-          <label htmlFor="hub-vendor-parish" className={hub.fieldLabel}>Parish</label>
-          <div className="relative">
-            <select id="hub-vendor-parish" value={parish} onChange={(e) => setParish(e.target.value)} className={select}>
-              {PARISHES.map((p) => (
-                <option key={p} value={p}>{p}</option>
-              ))}
-            </select>
-            <ChevronDown className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 ${bf.muted}`} aria-hidden />
-          </div>
-        </div>
-        <div>
-          <label htmlFor="hub-vendor-phone" className={hub.fieldLabel}>Phone (optional)</label>
-          <input id="hub-vendor-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={hub.input} />
-        </div>
-      </div>
-      <label htmlFor="hub-vendor-sells" className={`${hub.fieldLabel} mt-5`}>What do they sell?</label>
-      <div className="relative">
-        <select id="hub-vendor-sells" value={sells} onChange={(e) => setSells(e.target.value)} className={select}>
-          <option value="">Pick one</option>
-          {categories.map((c) => (
-            <option key={c.value} value={c.value}>{c.label}</option>
-          ))}
-        </select>
-        <ChevronDown className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 ${bf.muted}`} aria-hidden />
-      </div>
-      <div className="mt-6 flex justify-end gap-3">
-        <button type="button" className={`${bf.btn} px-6`} onClick={onClose} disabled={requestVendor.isPending}>Cancel</button>
-        <button type="button" className={`${bf.btnPrimary} px-7`} onClick={send} disabled={!name.trim() || requestVendor.isPending}>
-          {requestVendor.isPending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : null}
-          Send request
-        </button>
-      </div>
-    </HubDialog>
-  );
-}
-
-export function VendorPicker({
-  vendors,
-  loading,
-  failed,
-  value,
-  onChange,
-}: {
-  vendors: ExpenseVendor[];
-  loading: boolean;
-  failed: boolean;
-  value: ExpenseVendor | null;
-  onChange: (v: ExpenseVendor | null) => void;
-}) {
-  const [text, setText] = React.useState(value?.name || '');
-  const [open, setOpen] = React.useState(false);
-  React.useEffect(() => setText(value?.name || ''), [value]);
-  const needle = text.trim().toLowerCase();
-  const matches = vendors
-    .filter((v) => v.isActive !== false && v.status !== 'rejected')
-    .filter((v) => !needle || v.name.toLowerCase().includes(needle))
-    .slice(0, 8);
-  return (
-    <div className="relative">
-      <Search className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] ${bf.muted}`} aria-hidden />
-      <input
-        id="hub-exp-vendor"
-        role="combobox"
-        aria-expanded={open}
-        aria-controls="hub-exp-vendor-list"
-        autoComplete="off"
-        value={text}
-        placeholder={loading ? 'Loading vendors…' : 'Search vendors'}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
-        onChange={(e) => {
-          setText(e.target.value);
-          setOpen(true);
-          if (value && e.target.value !== value.name) onChange(null);
-        }}
-        className={`${hub.input} pl-11 pr-10`}
-      />
-      <ChevronDown className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 ${bf.muted}`} aria-hidden />
-      {open && !loading ? (
-        <ul id="hub-exp-vendor-list" role="listbox" className={`${bf.card} absolute z-10 mt-1 w-full max-h-64 overflow-y-auto py-1`}>
-          {failed ? <li className={`px-4 py-3 ${bf.small} ${bf.red}`}>Vendors could not be loaded.</li> : null}
-          {!failed && matches.length === 0 ? <li className={`px-4 py-3 ${bf.small} ${bf.muted}`}>No vendor with that name.</li> : null}
-          {matches.map((v) => (
-            <li key={v.id} role="option" aria-selected={value?.id === v.id}>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  onChange(v);
-                  setText(v.name);
-                  setOpen(false);
-                }}
-                className={`w-full min-h-[44px] px-4 text-left ${bf.body} ${bf.text} hover:bg-[#f2f4f6] dark:hover:bg-[#1f1f2a] flex items-center justify-between gap-2`}
-              >
-                {v.name}
-                {v.status === 'pending' ? <span className={`${bf.small} text-[#92400e] dark:text-[#fcd34d]`}>Waiting for Roam</span> : null}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
+    <input
+      id={id}
+      value={value}
+      maxLength={120}
+      autoComplete="off"
+      placeholder="Who you paid, e.g. Advantage General"
+      onChange={(e) => onChange(e.target.value)}
+      className={hub.input}
+    />
   );
 }
 
 export function NewExpenseWizard({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
   const { can } = usePermissions();
   const createDoc = useCreateExpenseDocument();
-  const vendorsQuery = useExpenseHubVendors();
   const categoriesQuery = useExpenseHubCategories();
   const carsQuery = useHubCars();
 
   const [step, setStep] = React.useState<1 | 2>(1);
   const [description, setDescription] = React.useState('');
   const [category, setCategory] = React.useState('');
-  const [vendor, setVendor] = React.useState<ExpenseVendor | null>(null);
-  const [vendorAsk, setVendorAsk] = React.useState(false);
+  const [vendor, setVendor] = React.useState('');
   const [incurredDate, setIncurredDate] = React.useState(todayYmd());
   const [dueDate, setDueDate] = React.useState('');
   const [amount, setAmount] = React.useState('');
@@ -245,8 +101,7 @@ export function NewExpenseWizard({ onClose, onCreated }: { onClose: () => void; 
       await createDoc.mutateAsync({
         description: description.trim(),
         category,
-        vendorId: vendor?.id,
-        vendorName: vendor?.name,
+        vendorName: vendor.trim() || undefined,
         incurredDate,
         dueDate: dueDate || undefined,
         currency: 'JMD',
@@ -278,7 +133,7 @@ export function NewExpenseWizard({ onClose, onCreated }: { onClose: () => void; 
 
   return (
     <>
-      <HubDialog labelledBy="hub-new-title" onClose={onClose} busy={saving || vendorAsk} width="max-w-[900px]">
+      <HubDialog labelledBy="hub-new-title" onClose={onClose} busy={saving} width="max-w-[900px]">
         <div className="flex items-center justify-between gap-4">
           <StepBar step={step} label={step === 1 ? 'Details' : 'Cars'} />
           <CloseButton onClick={onClose} disabled={saving} />
@@ -306,19 +161,8 @@ export function NewExpenseWizard({ onClose, onCreated }: { onClose: () => void; 
                 <p className={`${bf.small} ${bf.muted} mt-2`}>Fuel and tolls are added on the Fuel and Toll pages.</p>
               </div>
               <div>
-                <label htmlFor="hub-exp-vendor" className={hub.fieldLabel}>Vendor</label>
-                <VendorPicker
-                  vendors={vendorsQuery.data?.items || []}
-                  loading={vendorsQuery.isLoading}
-                  failed={vendorsQuery.isError}
-                  value={vendor}
-                  onChange={setVendor}
-                />
-                {can('expenses.create') ? (
-                  <button type="button" className={`${bf.btn} mt-2`} onClick={() => setVendorAsk(true)}>
-                    Vendor not listed?
-                  </button>
-                ) : null}
+                <label htmlFor="hub-exp-vendor" className={hub.fieldLabel}>Vendor (optional)</label>
+                <VendorNameInput value={vendor} onChange={setVendor} />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -399,7 +243,7 @@ export function NewExpenseWizard({ onClose, onCreated }: { onClose: () => void; 
           <div className="mt-5 space-y-5">
             <p className={`rounded-xl border border-[#c7c4d8] bg-[#f7f9fb] px-5 py-4 text-[16px] ${bf.text} dark:bg-[#0b0b14] dark:border-[#2a2a35]`}>
               {description.trim()}
-              {vendor ? ` · ${vendor.name}` : ''} · <span className="font-semibold tabular-nums">{jmd(net, true)}</span>
+              {vendor.trim() ? ` · ${vendor.trim()}` : ''} · <span className="font-semibold tabular-nums">{jmd(net, true)}</span>
             </p>
             <div>
               <p className={`text-[16px] font-medium ${bf.text}`}>Which car is this for?</p>
@@ -514,15 +358,6 @@ export function NewExpenseWizard({ onClose, onCreated }: { onClose: () => void; 
         )}
       </HubDialog>
 
-      {vendorAsk ? (
-        <VendorRequestDialog
-          onClose={() => setVendorAsk(false)}
-          onRequested={(v) => {
-            setVendor(v);
-            setVendorAsk(false);
-          }}
-        />
-      ) : null}
     </>
   );
 }

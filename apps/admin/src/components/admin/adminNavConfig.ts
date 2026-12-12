@@ -110,10 +110,9 @@ export const GCT_CHILDREN: NavChild[] = [
   { id: 'gct-knowledge', label: 'Knowledge base', icon: BookMarked },
 ];
 
-/** Vendor catalog under Accounting — supports expenses / input-tax suppliers, not the GCT engine. */
-export const ACCOUNTING_VENDOR_CHILDREN: NavChild[] = [
-  { id: 'vendor-database', label: 'Vendors & categories', icon: Store },
-  { id: 'pending-vendor-requests', label: 'Pending vendor requests', icon: Inbox },
+/** Expense categories the apps use on expenses. */
+export const ACCOUNTING_CATEGORY_CHILDREN: NavChild[] = [
+  { id: 'expense-categories', label: 'Expense categories', icon: Layers },
 ];
 
 export const API_CENTER_CHILDREN: NavChild[] = [
@@ -183,8 +182,7 @@ const SHARED_PLATFORM_PAGES = [
   'gct-engine',
   'gct-rates',
   'gct-knowledge',
-  'vendor-database',
-  'pending-vendor-requests',
+  'expense-categories',
   ...GLOBAL_SETTINGS_PAGES,
 ];
 
@@ -263,7 +261,8 @@ export const LEGACY_PAGE_REDIRECTS: Record<string, string> = {
   'settings-security': 'global-settings-security',
   'settings-announcements': 'global-settings-general',
   'settings-danger': 'global-settings-danger',
-  'expense-categories': 'vendor-database',
+  'vendor-database': 'expense-categories',
+  'pending-vendor-requests': 'expense-categories',
   'fuel-silent-attach': 'fuel-stations',
   'toll-analytics': 'toll-stations',
   'toll-logs': 'toll-stations',
@@ -305,9 +304,9 @@ export const DOMINION_SECTIONS: { id: string; label: string; icon: typeof Layout
       },
       {
         id: 'tax-vendors-home',
-        label: 'Tax and Vendors',
-        icon: Store,
-        activeWhen: ['vendor-database', 'pending-vendor-requests', 'gct-engine', 'gct-rates', 'gct-knowledge'],
+        label: 'Tax',
+        icon: Scale,
+        activeWhen: ['expense-categories', 'gct-engine', 'gct-rates', 'gct-knowledge'],
       },
     ],
   },

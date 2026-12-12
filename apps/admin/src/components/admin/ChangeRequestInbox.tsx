@@ -1,6 +1,6 @@
 // Stitch: dominion-redesign/71dc2ef38efb4ce087bf604166dbc4e5
 import React, { useEffect, useState } from 'react';
-import { Car, Fuel, Info, MapPin, Store } from 'lucide-react';
+import { Car, Fuel, Info, MapPin } from 'lucide-react';
 import { API_ENDPOINTS } from '../../services/apiConfig';
 import { useAuth } from '../auth/AuthContext';
 
@@ -12,7 +12,6 @@ export function ChangeRequestInbox({ onNavigate }: { onNavigate: (page: string) 
   const { session } = useAuth();
   const [places, setPlaces] = useState<number | null>(null);
   const [vehicles, setVehicles] = useState<number | null>(null);
-  const [vendors, setVendors] = useState<number | null>(null);
 
   useEffect(() => {
     const token = session?.access_token;
@@ -21,21 +20,12 @@ export function ChangeRequestInbox({ onNavigate }: { onNavigate: (page: string) 
     const headers = { Authorization: `Bearer ${token}` };
     void Promise.all([
       fetch(`${API_ENDPOINTS.admin}/admin/vehicle-catalog-pending-requests?status=open&limit=1`, { headers }),
-      fetch(`${API_ENDPOINTS.catalog}/admin/vendors?status=pending`, { headers }),
       fetch(`${API_ENDPOINTS.explorer}/admin/coverage`, { headers }),
-    ]).then(async ([vehiclesRes, vendorsRes, placesRes]) => {
+    ]).then(async ([vehiclesRes, placesRes]) => {
       if (cancelled) return;
       const vehiclesBody = vehiclesRes.ok ? await vehiclesRes.json() : {};
-      const vendorsBody = vendorsRes.ok ? await vendorsRes.json() : {};
       const placesBody = placesRes.ok ? await placesRes.json() : {};
       setVehicles(typeof vehiclesBody.total === 'number' ? vehiclesBody.total : null);
-      setVendors(
-        Array.isArray(vendorsBody.items)
-          ? vendorsBody.items.length
-          : typeof vendorsBody.total === 'number'
-            ? vendorsBody.total
-            : null,
-      );
       setPlaces(
         typeof placesBody.pending === 'number'
           ? placesBody.pending
@@ -56,13 +46,6 @@ export function ChangeRequestInbox({ onNavigate }: { onNavigate: (page: string) 
       value: showCount(vehicles),
       linkLabel: 'Vehicle catalog pending queue',
       Icon: Car,
-    },
-    {
-      id: 'pending-vendor-requests',
-      label: 'Pending vendors',
-      value: showCount(vendors),
-      linkLabel: 'Vendor requests queue',
-      Icon: Store,
     },
     {
       id: 'plug-places',

@@ -16,16 +16,12 @@ export function OffByPanel({ cf, period, onNavigate, onClose }: {
   onClose: () => void;
 }) {
   const unsorted = useCashFlowUnsorted(period, cf.unsortedCount > 0);
-  const offBy = cf.closingCash != null && cf.workedOutClosing != null ? cf.closingCash - cf.workedOutClosing : null;
-  const end = `${dayLabel(period.to)} ${period.to.slice(0, 4)}`;
   const openBank = () => { onClose(); onNavigate('fleet-financials'); };
 
   return (
     <SidePanel
-      title={offBy != null && Math.abs(offBy) >= 0.5 ? `Off by ${jmd(Math.abs(offBy))} from your bank` : 'Not matched to the bank yet'}
-      subtitle={offBy != null && cf.closingCash != null && cf.workedOutClosing != null
-        ? `Your bank statement says ${jmd(cf.closingCash)} on ${end}. Roam's records say ${jmd(cf.workedOutClosing)}.`
-        : undefined}
+      title="What is left to do"
+      subtitle="Upload any missing statement, then keep each fleet line or mark it Not business."
       onClose={onClose}
       testId="cf-offby-panel"
       footer={

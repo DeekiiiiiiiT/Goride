@@ -103,6 +103,10 @@ export type ExpenseRuleGroup = {
   timeZone?: string;
   autoRenew?: boolean;
   description?: string;
+  /** How it was paid (Expense Hub payment method; 'Own Money' = the owner's own money). */
+  paymentMethod?: string;
+  /** Renewals: the owner chose not to renew this one; it shows only in history. */
+  notRenewing?: boolean;
   status: ExpenseRuleStatus;
   /** Inactive until Fixed Assets module. */
   assetId?: string;

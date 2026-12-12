@@ -24,8 +24,7 @@ const VehiclesHomePage = lazyNamed(() => import('./parts-database/VehiclesHomePa
 const CatalogQualityPage = lazyNamed(() => import('./parts-sourcing/CatalogQualityPage'), 'CatalogQualityPage');
 const PlatformsPage = lazyNamed(() => import('./platforms/PlatformsPage'), 'PlatformsPage');
 const WorldMapsPage = lazyNamed(() => import('./world-maps/WorldMapsPage'), 'WorldMapsPage');
-const AccountingCatalogManager = lazyNamed(() => import('./accounting/AccountingCatalogManager'), 'AccountingCatalogManager');
-const PendingVendorRequestsManager = lazyNamed(() => import('./accounting/PendingVendorRequestsManager'), 'PendingVendorRequestsManager');
+const ExpenseCategoriesManager = lazyNamed(() => import('./accounting/ExpenseCategoriesManager'), 'ExpenseCategoriesManager');
 const GctEnginePage = lazyNamed(() => import('./gct/GctEnginePage'), 'GctEnginePage');
 const GctRatesPage = lazyNamed(() => import('./gct/GctRatesPage'), 'GctRatesPage');
 const GctEntitiesPage = lazyNamed(() => import('./gct/GctEntitiesPage'), 'GctEntitiesPage');
@@ -371,18 +370,11 @@ export function AdminPortal() {
           </ErrorBoundary>
         </div>
       )}
-      {(currentPage === 'vendor-database' || currentPage === 'expense-categories') && (
+      {currentPage === 'expense-categories' && (
         <div className="bg-white rounded-xl shadow-sm overflow-hidden min-h-[600px] dark:bg-card">
           <ErrorBoundary>
-            <AccountingCatalogManager
-              defaultTab={currentPage === 'expense-categories' ? 'categories' : 'vendors'}
-            />
+            <ExpenseCategoriesManager />
           </ErrorBoundary>
-        </div>
-      )}
-      {currentPage === 'pending-vendor-requests' && (
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden min-h-[600px] dark:bg-card">
-          <PendingVendorRequestsManager />
         </div>
       )}
       {currentPage.startsWith('global-settings-') && (

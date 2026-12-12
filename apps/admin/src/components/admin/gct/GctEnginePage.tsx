@@ -48,7 +48,7 @@ export function GctEnginePage() {
           <span className="text-slate-400">/</span>
           <span>Master data</span>
           <span className="text-slate-400">/</span>
-          <span>Tax and Vendors</span>
+          <span>Tax</span>
           <span className="text-slate-400">/</span>
           <span className="font-semibold text-slate-900">GCT engine</span>
         </nav>
