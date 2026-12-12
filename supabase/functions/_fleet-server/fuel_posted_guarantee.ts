@@ -177,6 +177,24 @@ export type PersistFuelEntryOptions = {
   afterPersist?: (fuelEntry: any) => Promise<void>;
 };
 
+/**
+ * Every approved fill is booked as fuel, whichever route approved it (admin approve,
+ * station release and heal used to skip this: 9 cash fills Oct–Dec never counted).
+ * Booking is keyed by the fill, so a repeat is a no-op.
+ */
+async function bookApprovedFill(fuelEntry: any, opts: PersistFuelEntryOptions, companyId: unknown) {
+  try {
+    if (opts.afterPersist) {
+      await opts.afterPersist(fuelEntry);
+      return;
+    }
+    const { appendCanonicalFuelExpenseForOrg } = await import("./canonical_from_ops.ts");
+    await appendCanonicalFuelExpenseForOrg(fuelEntry, (companyId as string) || fuelEntry?.organizationId);
+  } catch (e) {
+    console.error("[ensureFuelEntryForApprovedTx] fuel booking failed:", e);
+  }
+}
+
 const TERMINAL_RECON_STATUSES = new Set(["Verified", "Archived"]);
 
 /** Finalize only posts Pending fills — null/blank must become Pending unless week is closed. */
@@ -498,7 +516,7 @@ export async function ensureFuelEntryForApprovedTx(
   } catch (e) {
     console.error("[ensureFuelEntryForApprovedTx] odometer ledger projection failed:", e);
   }
-  if (opts.afterPersist) await opts.afterPersist(fuelEntry);
+  await bookApprovedFill(fuelEntry, opts, companyId);
 
   tx.metadata = {
     ...(tx.metadata || {}),

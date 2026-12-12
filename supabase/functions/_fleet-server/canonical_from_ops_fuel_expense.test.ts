@@ -22,3 +22,13 @@ Deno.test("declined card swipe books no fuel", () => {
 Deno.test("card fee books no fleet fuel", () => {
   assertEquals(buildCanonicalFuelExpenseEvent({ ...base, amount: 404.8, metadata: { jaaRowKind: "fee" } }), null);
 });
+
+Deno.test("driver's typed gas-card log books no fuel (its card line does)", () => {
+  assertEquals(buildCanonicalFuelExpenseEvent({ ...base, type: "Reimbursement" }), null);
+  assertEquals(buildCanonicalFuelExpenseEvent({ ...base, type: "Manual_Entry" }), null);
+});
+
+Deno.test("cash fill books fuel", () => {
+  const ev = buildCanonicalFuelExpenseEvent({ ...base, type: "Reimbursement", paymentSource: "RideShare_Cash" });
+  assertEquals(ev?.netAmount, 6045);
+});

@@ -344,6 +344,10 @@ export function buildCanonicalFuelExpenseEvent(entry: Record<string, unknown>): 
   if (!id || !driverId) return null;
   // A declined card swipe bought no fuel; a card fee is Roam's own bill, never fleet fuel.
   if (isDeclinedOrFeeRow(entry)) return null;
+  // A gas-card fill is booked once, from its card statement line; the driver's typed log of it never.
+  if (String(entry.type || "") !== "Card_Transaction" && resolveFuelExpensePaymentSource(entry) === "Gas_Card") {
+    return null;
+  }
 
   const rawDate = typeof entry.date === "string" ? entry.date.trim() : "";
   const date = rawDate.includes("T") ? rawDate.slice(0, 10) : rawDate.slice(0, 10);
@@ -459,6 +463,25 @@ export async function appendCanonicalFuelExpenseIfEligible(
   } catch (e) {
     console.error("[CanonicalOps] fuel append failed:", e);
   }
+}
+
+/** Same booking with only a company id (approval paths that have no request at hand). */
+export async function appendCanonicalFuelExpenseForOrg(
+  entry: Record<string, unknown>,
+  organizationId: string | null | undefined,
+): Promise<void> {
+  const orgId = String(organizationId || entry.organizationId || "").trim();
+  if (!orgId) {
+    console.error("[CanonicalOps] fuel append skipped: no company on entry", entry.id);
+    return;
+  }
+  const c = {
+    get(key: string) {
+      if (key !== "rbacUser") return undefined;
+      return { userId: "fuel-approval", resolvedRole: "fleet_owner", organizationId: orgId };
+    },
+  } as unknown as Context;
+  await appendCanonicalFuelExpenseIfEligible(entry, c);
 }
 
 export async function appendCanonicalTollIfEligible(
