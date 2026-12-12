@@ -7,10 +7,7 @@
 import React from 'react';
 import {
   AlertCircle,
-  ChevronDown,
-  ChevronRight,
   Download,
-  FileText,
   Fuel,
   Landmark,
   ListChecks,
@@ -463,138 +460,6 @@ function NeedsAttention({
   );
 }
 
-function csvCell(v: string | number): string {
-  const t = String(v);
-  return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
-}
-
-
-function downloadCsv(s: BusinessFinanceSummary) {
-  const rows = [['Section', 'Line', 'Amount (JMD)'], ...pnlLines(s).map(([a, b, n]) => [a, b, n.toFixed(2)])];
-  const blob = new Blob([rows.map((r) => r.map(csvCell).join(',')).join('\n')], { type: 'text/csv' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `profit-and-loss-${s.from}-to-${s.to}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
-
-function StatementLine({ label, amount, strong, tone }: { label: string; amount: number; strong?: boolean; tone?: string }) {
-  return (
-    <div className="flex items-center justify-between py-2.5">
-      <span className={`${strong ? 'font-semibold text-[16px]' : 'text-[16px]'} ${bf.text}`}>{label}</span>
-      <span className={`tabular-nums text-[16px] ${strong ? 'font-semibold' : ''} ${tone || bf.text}`}>{jmd(amount, true)}</span>
-    </div>
-  );
-}
-
-function ProfitAndLoss({ q, onNavigate }: { q: ReturnType<typeof useFinanceSummary>; onNavigate?: Nav }) {
-  const [open, setOpen] = React.useState(false);
-  const s = q.data;
-  const head = 'text-[12px] font-semibold tracking-[0.08em] uppercase';
-  return (
-    <section className={`${bf.card} px-4 sm:px-6 py-4`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-label={open ? 'Hide statement' : 'Show statement'}
-            className="w-11 h-11 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center hover:bg-[#f2f4f6] dark:hover:bg-[#1f1f2a]"
-            onClick={() => setOpen((v) => !v)}
-          >
-            {open ? <ChevronDown className={`w-5 h-5 ${bf.muted}`} /> : <ChevronRight className={`w-5 h-5 ${bf.muted}`} />}
-          </button>
-          <div>
-            <h2 className={`${bf.h2} ${bf.text}`}>Profit &amp; Loss</h2>
-            <p className={`hidden sm:block ${bf.small} ${bf.muted}`}>The full Profit &amp; Loss and its notes are in Statements.</p>
-            {s && s.profit.marginPercent != null ? (
-              <p className={`sm:hidden ${bf.small} ${bf.muted}`}>
-                Net margin {s.profit.marginPercent}% · {jmd(s.profit.fleetProfit)}
-              </p>
-            ) : null}
-          </div>
-          {open ? (
-            <button type="button" className={bf.btn} onClick={() => setOpen(false)}>Hide statement</button>
-          ) : null}
-        </div>
-        <div className="flex flex-col sm:flex-row gap-2.5 w-full sm:w-auto">
-          {open ? (
-            <button type="button" className={bf.btn} disabled={!s} onClick={() => s && downloadCsv(s)}>
-              <Download className="w-4 h-4" aria-hidden /> Download CSV
-            </button>
-          ) : (
-            <button type="button" className={`${bf.btn} px-4 w-full sm:w-auto`} onClick={() => setOpen(true)}>Show statement</button>
-          )}
-          {onNavigate ? (
-            <button
-              type="button"
-              className={`${bf.btnPrimary} w-full sm:w-auto`}
-              onClick={() => onNavigate('fleet-statements')}
-              data-testid="bf-open-statements"
-            >
-              <FileText className="w-4 h-4" aria-hidden /> Open full statements
-            </button>
-          ) : null}
-        </div>
-      </div>
-      {open ? (
-        <div className={`mt-4 border-t ${bf.divider} pt-4`}>
-          {q.isLoading ? (
-            <div className="space-y-3">{[0, 1, 2, 3, 4].map((i) => <div key={i} className={`${bf.skeleton} h-5 w-full`} />)}</div>
-          ) : !s ? (
-            <CardError message="Couldn't load the statement." onRetry={() => void q.refetch()} />
-          ) : (
-            <>
-              <p className={`${head} ${bf.muted} mt-2 mb-2`}>Money in</p>
-              <StatementLine label="Fares" amount={s.moneyIn.fares} />
-              <StatementLine label="Tips" amount={s.moneyIn.tips} />
-              {Math.abs(s.moneyIn.otherIncome) > 0.005 ? <StatementLine label="Other income" amount={s.moneyIn.otherIncome} /> : null}
-              <div className={`border-t ${bf.divider} mt-1`}>
-                <StatementLine label="Total money in" amount={s.moneyIn.total} strong tone={bf.green} />
-              </div>
-              <p className={`${head} ${bf.muted} mt-6 mb-2`}>Money out</p>
-              <StatementLine label="Driver pay" amount={s.moneyOut.driverPay} />
-              <StatementLine label="Fuel" amount={s.moneyOut.fuel} />
-              <StatementLine label="Tolls" amount={s.moneyOut.tolls} />
-              <StatementLine label="Maintenance" amount={s.moneyOut.maintenance} />
-              <StatementLine label="Fixed costs" amount={s.moneyOut.fixed} />
-              <StatementLine label="Other" amount={s.moneyOut.other} />
-              <div className={`border-t ${bf.divider} mt-1`}>
-                <StatementLine label="Total money out" amount={s.moneyOut.total} strong tone={bf.red} />
-              </div>
-              <div className={`border-t ${bf.divider} mt-4 pt-4 flex items-center justify-between`}>
-                <span className="flex items-center gap-3">
-                  <span className={`text-[20px] font-semibold ${bf.text}`}>Profit</span>
-                  {s.profit.marginPercent != null ? (
-                    <span className={`px-2.5 py-1 rounded-full ${bf.label} ${s.profit.marginPercent >= 0 ? bf.tone.green : bf.tone.red}`}>
-                      {s.profit.marginPercent}% margin
-                    </span>
-                  ) : null}
-                </span>
-                <span className={`text-[20px] font-semibold tabular-nums ${s.profit.fleetProfit >= 0 ? bf.green : bf.red}`}>
-                  {jmd(s.profit.fleetProfit, true)}
-                </span>
-              </div>
-              <p className={`border-t ${bf.divider} mt-4 pt-4 ${bf.small} ${bf.muted}`}>
-                {s.weekStatus === 'Closed'
-                  ? 'Every week in these dates is closed.'
-                  : 'Numbers come from closed and open weeks in these dates. Weeks still open can change.'}
-              </p>
-              {s.notes.map((note) => (
-                <p key={note} className={`mt-2 ${bf.small} ${bf.muted}`}>{note}</p>
-              ))}
-            </>
-          )}
-        </div>
-      ) : null}
-    </section>
-  );
-}
-
 export function BusinessFinanceOverview({ onNavigate }: { onNavigate?: Nav }) {
   const qc = useQueryClient();
   const [period, setPeriod] = React.useState<SimplePeriod>(readOpening);
@@ -647,8 +512,6 @@ export function BusinessFinanceOverview({ onNavigate }: { onNavigate?: Nav }) {
           <WhereMoneyWent q={summary} period={period} onNavigate={onNavigate} />
           <NeedsAttention period={period} summary={summary} onNavigate={onNavigate} />
         </section>
-
-        <ProfitAndLoss q={summary} onNavigate={onNavigate} />
       </main>
     </div>
   );

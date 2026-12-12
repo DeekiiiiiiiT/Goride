@@ -312,6 +312,29 @@ export function registerBusinessFinanceRoutes(app: {
   );
 }
 
+/**
+ * What tolls really cost the company in the dates (ledger.toll_fleet_cost_by_day: each toll
+ * counted once; the old toll system wrote every payback twice, so row sums over-recovered).
+ * Tolls are rideshare-only: a delivery-only view returns null and keeps the row sum (zero).
+ */
+export async function loadTollFleetCost(
+  orgId: string,
+  from: string,
+  to: string,
+  serviceLine: string | null,
+): Promise<number | null> {
+  if (serviceLine && serviceLine !== "all" && serviceLine !== "rideshare") return null;
+  const { data, error } = await getServiceClient().rpc("ledger_toll_fleet_cost_by_day", {
+    p_org: orgId,
+    p_from: from,
+    p_to: to,
+  });
+  if (error) throw new Error(`toll cost failed: ${error.message}`);
+  let minor = 0;
+  for (const r of (data || []) as Array<{ cost_minor: number | string }>) minor += Number(r.cost_minor) || 0;
+  return Math.round(minor) / 100;
+}
+
 export async function loadBusinessFinanceSummary(
   orgId: string,
   from: string,
@@ -328,5 +351,6 @@ export async function loadBusinessFinanceSummary(
     p_covered_ids: weekRead.coveredSourceIds.length ? weekRead.coveredSourceIds : null,
   });
   if (error) throw new Error(`business finance totals failed: ${error.message}`);
-  return buildBusinessFinanceSummary({ from, to, totals: data as FinanceTotals, weekRead });
+  const tollFleetCost = await loadTollFleetCost(orgId, from, to, serviceLine);
+  return buildBusinessFinanceSummary({ from, to, totals: data as FinanceTotals, weekRead, tollFleetCost });
 }

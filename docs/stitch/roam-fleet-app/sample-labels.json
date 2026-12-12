@@ -2913,7 +2913,9 @@
     "3 expenses are waiting for your approval",
     "the company owes you j$4,500 for fuel you paid",
     "_wallet",
-    "open bank deposits"
+    "open bank deposits",
+    "profit & loss",
+    "show statement"
   ],
   "FP203": [
     "shared",
@@ -3014,7 +3016,9 @@
     "gross trip revenue",
     "operating expenses",
     "-j$41,250",
-    "net profit"
+    "net profit",
+    "profit & loss",
+    "show statement"
   ],
   "FP202": [
     "tue 1 dec - thu 31 dec 2026",

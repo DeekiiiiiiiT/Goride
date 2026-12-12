@@ -152,6 +152,11 @@ export function buildBusinessFinanceSummary(input: {
   to: string;
   totals: FinanceTotals;
   weekRead: FinanceWeekReadLike | null;
+  /**
+   * What tolls really cost the company (ledger.toll_fleet_cost_by_day: each toll counted once).
+   * When given it replaces the row-sum netting, which counted old-system paybacks twice.
+   */
+  tollFleetCost?: number | null;
 }): BusinessFinanceSummary {
   const { totals, weekRead } = input;
   const money = totals.money;
@@ -170,7 +175,10 @@ export function buildBusinessFinanceSummary(input: {
     : fuelNet.net;
   if (fuelNet.clipped) notes.push('Fuel paid back was more than fuel bought. Fuel shows J$0.');
 
-  const tollNet = tollNetFromTotals(money);
+  const tollNet =
+    input.tollFleetCost != null && Number.isFinite(Number(input.tollFleetCost))
+      ? { net: round2(Math.max(0, Number(input.tollFleetCost))), clipped: false }
+      : tollNetFromTotals(money);
   if (tollNet.clipped) notes.push('Tolls paid back were more than tolls paid. Tolls show J$0.');
 
   let fixed = round2(n(money.fixed));
