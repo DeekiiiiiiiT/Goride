@@ -30,6 +30,7 @@ import { round2, formatMoney } from './money';
 import type { ServiceLineScope } from '../../contexts/ServiceLineScopeContext';
 import { filterLedgerEventsByServiceLineScope } from '../../utils/filterLedgerByServiceLineScope';
 import { fetchTollV2Weeks } from '../fleet-financials/recon/tolls-v2/useTollV2Weeks';
+import { supabase } from '../../utils/supabase/client';
 
 const fetchAllCanonical = fetchAllCanonicalEvents;
 
@@ -227,7 +228,8 @@ export async function fetchBusinessFinanceBundle(
   // Prefer ledger when fuel/toll events exist — never treat net $0 as "ledger empty".
   // Do not sum card + driver cash into one Fuel fallback (that labeled company plastic as driver money).
   const fuel = expenseAgg.fuelEventCount > 0 ? expenseAgg.fuel : 0;
-  const tolls = expenseAgg.tollEventCount > 0 ? expenseAgg.tolls : 0;
+  let tolls = expenseAgg.tollEventCount > 0 ? expenseAgg.tolls : 0;
+  let tollsCorrected = false;
   const driverPayoutLine = pnl.lines.find((line) => line.id === 'driver_payouts')?.amount ?? 0;
   const driverPayouts = Math.abs(driverPayoutLine);
 
@@ -352,7 +354,7 @@ export async function fetchBusinessFinanceBundle(
   if (fixedLine && fixedReplacement != null) fixedLine.amount = -fixedOverhead;
   const payoutLine = pnl.lines.find((line) => line.id === 'driver_payouts');
   if (payoutLine) payoutLine.amount = -movementPays;
-  const operatingProfit = ledgerFailed
+  let operatingProfit = ledgerFailed
     ? 0
     : profitAfterCompanyFuel({
         operatingProfit: profitLine,
@@ -364,6 +366,21 @@ export async function fetchBusinessFinanceBundle(
         payoutsInProfit: cashBasis ? driverPayouts : 0,
         movementPays,
       });
+  // Tolls: what they really cost the company, each toll counted once (old toll system wrote
+  // every payback twice, so summing rows over-recovered). Same figure as the Expense Hub.
+  if (scope === 'all' && !ledgerFailed) {
+    const tollCost = await fetchCompanyTollCost(period.startYmd, period.endYmd);
+    if (tollCost == null) {
+      incomplete.push('Toll cost');
+    } else {
+      const tollLine = pnl.lines.find((line) => line.id === 'tolls');
+      const tollsInProfit = tollLine ? -Number(tollLine.amount || 0) : 0;
+      if (tollLine) tollLine.amount = -tollCost;
+      operatingProfit = round2(operatingProfit + tollsInProfit - tollCost);
+      tolls = tollCost;
+      tollsCorrected = true;
+    }
+  }
   const profitLineRow = pnl.lines.find((line) => line.id === 'operating_profit');
   if (profitLineRow && !ledgerFailed) profitLineRow.amount = operatingProfit;
   const pumpSpend = round2(pnl.fuelBreakdown?.grossSpend || fuel);
@@ -377,7 +394,9 @@ export async function fetchBusinessFinanceBundle(
     ledgerFuel: pumpSpend,
     sealedFuelSpend: weekRead?.companyFuelSealed ? weekRead.sealedFuelSpend : pumpSpend,
     ledgerTolls: tolls,
-    sealedTollNet: weekClosed ? (weekRead?.sealedTollNet ?? tolls) : tolls,
+    // Old toll statements counted paybacks twice; once tolls come from the corrected
+    // company cost there is no sealed figure to tie them to.
+    sealedTollNet: weekClosed && !tollsCorrected ? (weekRead?.sealedTollNet ?? tolls) : tolls,
     payouts: weekRead ? weekRead.closedAmountOwed : 0,
     movementPays,
     bankExpected,
@@ -554,4 +573,17 @@ function fuelCreditNote(period: DriverFinancialPeriodClient): string | undefined
   const week = String(fc?.sourceWeek || '').slice(0, 10);
   if (amount <= 0.01 || !week) return undefined;
   return `Includes $${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} owed from the week of ${week}. The cash already paid is unchanged.`;
+}
+
+/** Company toll cost for the dates (public.fleet_toll_cost_by_day); null when it cannot be read. */
+async function fetchCompanyTollCost(fromYmd: string, toYmd: string): Promise<number | null> {
+  try {
+    const { data, error } = await supabase.rpc('fleet_toll_cost_by_day', { p_from: fromYmd, p_to: toYmd });
+    if (error) return null;
+    let minor = 0;
+    for (const row of (data || []) as Array<{ cost_minor: number | string }>) minor += Number(row.cost_minor) || 0;
+    return round2(minor / 100);
+  } catch {
+    return null;
+  }
 }

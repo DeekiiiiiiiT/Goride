@@ -396,13 +396,12 @@ export function registerExpenseHubRoutes(app: {
       // Operational + one-off ledger (fuel / toll / maintenance / operating_expense).
       // Prefer ledger SSOT over re-reading Hub docs (avoids double-count after post).
       try {
+        // Tolls are not read row by row: the old toll system wrote each payback twice
+        // (offset + Uber reimbursement / driver charge), which counted it twice and
+        // showed negative toll spend. ledger.toll_fleet_cost_by_day counts each toll once.
         const eventTypes = [
           "fuel_expense",
           "fuel_charge_offset",
-          "toll_charge",
-          "toll_reimbursement",
-          "toll_refund",
-          "toll_charge_offset",
           "maintenance",
           "operating_expense",
         ];
@@ -451,22 +450,6 @@ export function registerExpenseHubRoutes(app: {
             kind = "fuel";
             category = "Fuel";
             if (String(e.direction || "") === "inflow") signed = -Math.abs(amt);
-          } else if (t === "toll_charge") {
-            if (String(e.sourceType || "") === "trip") continue;
-            kind = "toll";
-            category = "Toll";
-          } else if (t === "toll_reimbursement") {
-            kind = "toll";
-            category = "Toll";
-            signed = -Math.abs(amt);
-          } else if (t === "toll_refund") {
-            kind = "toll";
-            category = "Toll";
-            signed = -Math.abs(amt);
-          } else if (t === "toll_charge_offset") {
-            kind = "toll";
-            category = "Toll";
-            if (String(e.direction || "") === "inflow") signed = -Math.abs(amt);
           } else if (t === "maintenance") {
             kind = "maintenance";
             category = "Maintenance";
@@ -481,8 +464,27 @@ export function registerExpenseHubRoutes(app: {
         // Coverage + fixed occurrences still return; operational series may be incomplete.
       }
 
+      // What tolls really cost the company (each toll counted once; never negative per toll).
+      let tollsUnavailable = false;
+      try {
+        const { data: tollDays, error: tollErr } = await getServiceClient().rpc(
+          "ledger_toll_fleet_cost_by_day",
+          { p_org: getOrgId(c), p_from: start, p_to: end },
+        );
+        if (tollErr) throw new Error(`toll cost: ${tollErr.message}`);
+        for (const r of (tollDays || []) as Array<{ day: string; cost_minor: number | string }>) {
+          const amount = Number(r.cost_minor) / 100;
+          const dateYmd = String(r.day || "").slice(0, 10);
+          if (!dateYmd || !Number.isFinite(amount) || amount === 0) continue;
+          pointEvents.push({ dateYmd, category: "Toll", amount, kind: "toll" });
+        }
+      } catch (err) {
+        tollsUnavailable = true;
+        console.error("[expense-hub/spend-breakdown] toll cost failed", err);
+      }
+
       const breakdown = buildExpenseSpendBreakdown(start, end, coverageRules, pointEvents);
-      return c.json(breakdown);
+      return c.json(tollsUnavailable ? { ...breakdown, tollsUnavailable } : breakdown);
     },
   );
 

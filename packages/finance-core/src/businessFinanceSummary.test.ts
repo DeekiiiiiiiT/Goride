@@ -27,6 +27,8 @@ const zeroMoney: FinanceTotalsMoney = {
   rowCount: 0,
 };
 
+const round2 = (x: number) => Math.round(x * 100) / 100;
+
 function totals(over: Partial<FinanceTotals> & { money?: Partial<FinanceTotalsMoney> } = {}): FinanceTotals {
   return {
     platforms: over.platforms ?? [],
@@ -80,6 +82,16 @@ describe('netting on totals', () => {
 });
 
 describe('buildBusinessFinanceSummary', () => {
+  it('uses the company toll cost when given, instead of the double-counted row sum', () => {
+    // Row sum: 27,255 paid, but 18,635 offsets + 9,415 Uber lines say the same paybacks twice.
+    const t = totals({ money: { tollPlaza: 27255, tollTripCoverage: 9415, tollOffsetPlatform: 18635, tollOffsetOther: 0 } });
+    const fromRows = buildBusinessFinanceSummary({ from: '2026-08-01', to: '2026-08-31', totals: t, weekRead: null });
+    const fromCost = buildBusinessFinanceSummary({ from: '2026-08-01', to: '2026-08-31', totals: t, weekRead: null, tollFleetCost: 2025 });
+    expect(fromCost.moneyOut.tolls).toBe(2025);
+    expect(fromCost.moneyOut.total).toBe(round2(fromRows.moneyOut.total - fromRows.moneyOut.tolls + 2025));
+    expect(buildBusinessFinanceSummary({ from: 'a', to: 'b', totals: t, weekRead: null, tollFleetCost: -5 }).moneyOut.tolls).toBe(0);
+  });
+
   it('counts tips passed on to drivers as driver pay', () => {
     const s = buildBusinessFinanceSummary({
       from: '2026-11-30',

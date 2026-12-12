@@ -11,7 +11,7 @@ import { getServiceClient } from "./service_client.ts";
 import { getOrgId } from "./org_scope.ts";
 import { requireAnyPermission, requireAuth, type RbacUser } from "./rbac_middleware.ts";
 import { OPS_HTTP_PREFIX } from "./ops_http_prefix.ts";
-import { loadBusinessFinanceWeekRead } from "./business_finance_week_read.ts";
+import { loadBusinessFinanceWeekRead, loadTollFleetCost } from "./business_finance_week_read.ts";
 import { latestStatements, periodSealStatus, type StatementFact } from "../../../packages/finance-core/src/businessWeekFacts.ts";
 import {
   buildBusinessFinanceSummary,
@@ -149,7 +149,8 @@ export async function loadBusinessSlice(
   });
   if (error) throw new Error(`business totals failed: ${error.message}`);
   const totals = data as FinanceTotals & { categories?: Array<{ kind: string; category: string; amount: number }> };
-  const s = buildBusinessFinanceSummary({ from, to, totals, weekRead });
+  const tollFleetCost = await loadTollFleetCost(orgId, from, to, serviceLine);
+  const s = buildBusinessFinanceSummary({ from, to, totals, weekRead, tollFleetCost });
   return {
     from,
     to,
