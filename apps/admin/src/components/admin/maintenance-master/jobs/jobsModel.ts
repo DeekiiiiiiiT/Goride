@@ -21,7 +21,8 @@ export function jobMatches(job: Job, q: string): boolean {
     job.name.toLowerCase().includes(s) ||
     job.code.toLowerCase().includes(s) ||
     String(job.opCode ?? "").toLowerCase().includes(s) ||
-    (job.alsoCalled ?? []).some((n) => n.includes(s))
+    (job.alsoCalled ?? []).some((n) => n.toLowerCase().includes(s)) ||
+    (job.alsoCalledBuiltIn ?? []).some((n) => n.toLowerCase().includes(s))
   );
 }
 

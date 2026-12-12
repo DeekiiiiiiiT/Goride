@@ -247,6 +247,7 @@ export function ManageSections({ token, canWrite, data, groupId, onGroupChange, 
               open={search.hits ? true : openGroups.has(sg.id)}
               onOpen={() => flip(openGroups, sg.id, setOpenGroups)}
               canWrite={canWrite}
+              searching={Boolean(search.hits)}
               busy={busy}
               expanded={expanded}
               onToggle={(id) => flip(expanded, id, setExpanded)}
@@ -328,6 +329,8 @@ type CardProps = {
   onlySections?: Set<string> | null;
   /** While searching: the search text, to mark matching jobs. */
   highlight?: string;
+  /** While searching: the list is filtered, so ordering and collapsing are off (clear the search to use them). */
+  searching?: boolean;
   open: boolean;
   onOpen: () => void;
   canWrite: boolean;
@@ -358,15 +361,16 @@ function SectionGroupCard(props: CardProps) {
   const sections = sortBy(sg.sections);
 
   return (
-    <section className={`${CARD} p-5`} {...dragProps("sg", sg.id, props.onDropGroup, canWrite && !busy)}>
+    <section className={`${CARD} p-5`} {...dragProps("sg", sg.id, props.onDropGroup, canWrite && !busy && !props.searching)}>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          {canWrite ? <Handle label="Drag to reorder" /> : null}
+          {canWrite && !props.searching ? <Handle label="Drag to reorder" /> : null}
           <h2 className={`${HEAD} text-[22px] font-bold leading-[30px]`}>{sg.name}</h2>
           <Pill tone="plain">
             {sections.length} section{sections.length === 1 ? "" : "s"}
           </Pill>
         </div>
+        {props.searching ? null : (
         <button
           type="button"
           aria-label={open ? `Collapse ${sg.name}` : `Expand ${sg.name}`}
@@ -376,6 +380,7 @@ function SectionGroupCard(props: CardProps) {
         >
           <LIcon name={open ? "expand_less" : "expand_more"} className="text-[20px]" />
         </button>
+        )}
       </header>
 
       {open ? (
@@ -385,8 +390,8 @@ function SectionGroupCard(props: CardProps) {
               <button type="button" className={BTN_ROW} disabled={busy} onClick={() => setRenaming(true)}>
                 Rename
               </button>
-              <Arrow dir="up" label="Move up" disabled={busy || props.index === 0} onClick={() => props.onMove(-1)} />
-              <Arrow dir="down" label="Move down" disabled={busy || props.index === props.total - 1} onClick={() => props.onMove(1)} />
+              <Arrow dir="up" label="Move up" disabled={busy || props.searching || props.index === 0} onClick={() => props.onMove(-1)} />
+              <Arrow dir="down" label="Move down" disabled={busy || props.searching || props.index === props.total - 1} onClick={() => props.onMove(1)} />
               <button type="button" className={BTN_ROW} disabled={busy} onClick={() => setAddingSection(true)}>
                 + Add section
               </button>
@@ -451,11 +456,11 @@ function SectionRow(props: CardProps & { s: JobSection; si: number; count: numbe
   return (
     <div
       className={`rounded-[20px] border bg-[#ffffff]/80 p-4 ${open ? "border-[#c9bfff]" : "border-[#c9c4d9]/40"}`}
-      {...dragProps("sec", s.id, (fromId) => props.onDropSection(fromId, s), canWrite && !busy)}
+      {...dragProps("sec", s.id, (fromId) => props.onDropSection(fromId, s), canWrite && !busy && !props.searching)}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-2">
-          {canWrite ? <Handle label="Drag to reorder" /> : null}
+          {canWrite && !props.searching ? <Handle label="Drag to reorder" /> : null}
           <Blob world={{ from: "#6d4aff", to: "#5427e6", icon: sectionIcon(s.iconKey) }} size={40} iconSize={20} fill />
           <div className="min-w-0 pl-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -474,8 +479,13 @@ function SectionRow(props: CardProps & { s: JobSection; si: number; count: numbe
             <button type="button" className={BTN_ROW} disabled={busy} onClick={() => setEditing(true)}>
               Edit
             </button>
-            <Arrow dir="up" label="Move section up" disabled={busy || props.si === 0} onClick={() => props.onMoveSection(s, -1)} />
-            <Arrow dir="down" label="Move section down" disabled={busy || props.si === props.count - 1} onClick={() => props.onMoveSection(s, 1)} />
+            <Arrow dir="up" label="Move section up" disabled={busy || props.searching || props.si === 0} onClick={() => props.onMoveSection(s, -1)} />
+            <Arrow
+              dir="down"
+              label="Move section down"
+              disabled={busy || props.searching || props.si === props.count - 1}
+              onClick={() => props.onMoveSection(s, 1)}
+            />
             <span title={jobs.length ? "Has jobs — remove them first" : undefined}>
               <button type="button" className={BTN_STOP} disabled={busy || jobs.length > 0} onClick={() => props.onDeleteSection(s)}>
                 Delete
@@ -483,6 +493,7 @@ function SectionRow(props: CardProps & { s: JobSection; si: number; count: numbe
             </span>
           </>
         ) : null}
+        {props.searching ? null : (
         <button
           type="button"
           className={ARROW}
@@ -492,6 +503,7 @@ function SectionRow(props: CardProps & { s: JobSection; si: number; count: numbe
         >
           <LIcon name={open ? "expand_less" : "expand_more"} className="text-[20px]" />
         </button>
+        )}
       </div>
 
       {editing ? (

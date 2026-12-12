@@ -866,6 +866,7 @@ export function registerMaintenanceJobsAdminRoutes(route: RouteApp, supabase: Su
           .eq("id", id)
           .maybeSingle();
         if (curJobErr) throw curJobErr;
+        if (!curJob) return c.json({ error: "Job not found." }, 404);
         current = { homeGroupId: curJob?.parent_id ? String(curJob.parent_id) : null, isPart: curJob?.is_part === true };
       }
       const patchRefusal = usedJobPatchRefusal(body, used, current);

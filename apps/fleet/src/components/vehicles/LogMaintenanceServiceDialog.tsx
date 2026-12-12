@@ -1262,7 +1262,7 @@ export function LogMaintenanceServiceDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lines, quoteCards, activeCategory, step]);
 
-  const handlePickSuggested =(op: LogServiceSuggestedOp) => {
+  const handlePickSuggested = (op: LogServiceSuggestedOp) => {
     const pkg = packageChoices.find(
       (p) => p.templateId === op.categoryId || p.id === op.categoryId,
     );
