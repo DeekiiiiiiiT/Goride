@@ -109,12 +109,8 @@ export const settlementService = {
           const fbr = entry.metadata?.finalizedByReport
             ? String(entry.metadata.finalizedByReport)
             : '';
-          const match =
-            (fbr && reportIdCandidates.has(fbr)) ||
-            (entry.reconciliationStatus === 'Verified' &&
-              entry.driverId === driverId &&
-              String(entry.date || '').split('T')[0] >= weekKey &&
-              String(entry.date || '').split('T')[0] <= weekEnd);
+          // Only fills this report finalized (server parity, H-3): never another report's.
+          const match = !!fbr && reportIdCandidates.has(fbr);
           if (!match) continue;
 
           const meta = { ...(entry.metadata || {}) };

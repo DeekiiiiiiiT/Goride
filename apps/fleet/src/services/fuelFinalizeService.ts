@@ -243,7 +243,11 @@ export async function finalizeFuelWeekReports(
             .filter(
               (entry) =>
                 entry.reconciliationStatus === 'Pending' ||
-                (entry.reconciliationStatus === 'Verified' && !entry.metadata?.finalizedByReport),
+                (entry.reconciliationStatus === 'Verified' &&
+                  !entry.metadata?.finalizedByReport &&
+                  // Statement lines never settle on their own (their typed log does); pulling a
+                  // matched one in would offset its share a second time across a week boundary.
+                  entry.type !== 'Card_Transaction'),
             )
             .map((e) => ({ ...e, reconciliationStatus: 'Pending' as const }));
 
