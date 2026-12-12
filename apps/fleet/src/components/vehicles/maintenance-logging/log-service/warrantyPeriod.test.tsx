@@ -39,7 +39,7 @@ describe("WarrantyDialog (LC-22)", () => {
     fireEvent.click(screen.getByTestId("warranty-choice-12"));
     expect(screen.getByTestId("warranty-until").textContent).toContain("Covered until 19 Nov 2027");
     fireEvent.click(screen.getByTestId("warranty-save"));
-    expect(onSave).toHaveBeenCalledWith({ months: 12, until: "2027-11-19" });
+    expect(onSave).toHaveBeenCalledWith({ months: 12, until: "2027-11-19" }, { from: null, terms: null });
   });
 
   it("Other: 30 months typed", () => {
@@ -48,6 +48,6 @@ describe("WarrantyDialog (LC-22)", () => {
     fireEvent.click(screen.getByTestId("warranty-choice-other"));
     fireEvent.change(screen.getByTestId("warranty-other-amount"), { target: { value: "30" } });
     fireEvent.click(screen.getByTestId("warranty-save"));
-    expect(onSave).toHaveBeenCalledWith({ months: 30, until: "2029-05-19" });
+    expect(onSave).toHaveBeenCalledWith({ months: 30, until: "2029-05-19" }, { from: null, terms: null });
   });
 });

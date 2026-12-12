@@ -77,6 +77,7 @@ import { registerMaintenanceWorkOrderRoutes } from "./maintenance/routes_work_or
 import { fleetDb, fleetTable } from "./repos/baseRepo.ts";
 import { registerMaintenanceMasterRoutes } from "./maintenance_master_routes.ts";
 import { registerMaintenanceHistoryFillRoutes } from "./maintenance_history_fill_routes.ts";
+import { attachWarrantyClaims, registerMaintenanceLineWarrantyRoutes } from "./maintenance_line_warranty_routes.ts";
 import { registerMaintenanceWorkOrderBoardRoutes } from "./maintenance_work_order_board_routes.ts";
 import { registerMaintenanceDriverCarRoutes } from "./maintenance_driver_car_routes.ts";
 import { buildLogServiceContext } from "./maintenance_log_service_context.ts";
@@ -5172,6 +5173,7 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
   registerMaintenanceWorkOrderRoutes(route, supabase);
   registerMaintenanceMasterRoutes(route, supabase);
   registerMaintenanceHistoryFillRoutes(route, supabase);
+  registerMaintenanceLineWarrantyRoutes(route, supabase);
   registerMaintenanceWorkOrderBoardRoutes(route, supabase);
   registerMaintenanceDriverCarRoutes(route, supabase);
 
@@ -5897,7 +5899,9 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
         // Service items: each job row carries the items used on it ("Items used:" line).
         const woIds = [...new Set(items.map((r) => String(r.work_order_id ?? "")).filter((id) => isUuid(id)))];
         const itemsByLine = await loadLineItemsForWorkOrders(supabase, woIds);
-        const withItems = items.map((r) => ({
+        // Owner 12 Dec: each job row carries its warranty claim (claimed / free replacement).
+        const withClaims = await attachWarrantyClaims(supabase, orgId, items);
+        const withItems = withClaims.map((r) => ({
           ...r,
           fitAtLog: r.fit_at_log != null ? String(r.fit_at_log) : null,
           isHighVoltage: r.is_high_voltage === true,

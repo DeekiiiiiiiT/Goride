@@ -5,6 +5,7 @@
  */
 import type { LineItemDraft } from "../../../../types/maintenance";
 import { newOtherItem } from "./itemsUsed";
+import type { SizeReason } from "./partSize";
 
 export type PartPickSource = "size" | "found" | "added";
 
@@ -18,11 +19,22 @@ export type PartPick = {
   key: string | null;
   /** The grey line when it isn't on the car's list ("Not what Toyota lists (Battery size: M-42 · EFB)."); else null. */
   notListedFor: string | null;
+  /** Owner 12 Dec: why a different size was fitted (asked only when the size reads as different). */
+  sizeReason?: SizeReason | null;
+  /** "Other": a short note. */
+  sizeNote?: string | null;
 };
 
 type Values = Record<string, string | number | boolean | null | undefined>;
 
-export const PICK_KEYS = ["part_pick_source", "part_pick_name", "part_pick_key", "part_not_listed_for"] as const;
+export const PICK_KEYS = [
+  "part_pick_source",
+  "part_pick_name",
+  "part_pick_key",
+  "part_not_listed_for",
+  "part_size_reason",
+  "part_size_note",
+] as const;
 
 export function partPickValues(pick: PartPick | null): Record<(typeof PICK_KEYS)[number], string | null> {
   return {
@@ -30,11 +42,17 @@ export function partPickValues(pick: PartPick | null): Record<(typeof PICK_KEYS)
     part_pick_name: pick?.name ?? null,
     part_pick_key: pick?.key ?? null,
     part_not_listed_for: pick?.notListedFor ?? null,
+    part_size_reason: pick?.sizeReason ?? null,
+    part_size_note: pick?.sizeReason === "other" ? pick.sizeNote?.trim().slice(0, 200) || null : null,
   };
 }
 
 function s(v: unknown): string {
   return typeof v === "string" ? v.trim() : "";
+}
+
+function sizeReasonOf(v: unknown): SizeReason | null {
+  return v === "not_available" || v === "on_purpose" || v === "other" ? v : null;
 }
 
 /** Reads the pick back from a job's values (+ the line's brand / number). */
@@ -54,6 +72,8 @@ export function partPickFromValues(
     number: s(line?.partNumber ?? ""),
     key: s(values.part_pick_key) || null,
     notListedFor: s(values.part_not_listed_for) || null,
+    sizeReason: sizeReasonOf(values.part_size_reason),
+    sizeNote: s(values.part_size_note) || null,
   };
 }
 

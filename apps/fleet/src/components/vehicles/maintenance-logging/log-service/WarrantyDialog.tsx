@@ -13,7 +13,13 @@ export const WARRANTY_COPY = {
   until: (date: string) => `Covered until ${date}`,
   cancel: "Cancel",
   save: "Save",
+  from: "Warranty from (shop)",
+  terms: "Claim rules (optional)",
+  termsHint: "e.g. claim within 7 days, bring the invoice",
+  remove: "Remove warranty",
 } as const;
+
+export type WarrantyExtras = { from: string | null; terms: string | null };
 
 const C = WARRANTY_COPY;
 
@@ -32,6 +38,10 @@ export function WarrantyDialog({
   initial,
   onCancel,
   onSave,
+  extras,
+  onRemove,
+  busy = false,
+  error = null,
 }: {
   open: boolean;
   /** "battery" */
@@ -40,12 +50,20 @@ export function WarrantyDialog({
   serviceDate: string | null;
   initial: Warranty | null;
   onCancel: () => void;
-  onSave: (w: Warranty) => void;
+  onSave: (w: Warranty, extras: WarrantyExtras) => void;
+  /** Owner 12 Dec (Service history): also ask where it's from and the claim rules. */
+  extras?: WarrantyExtras;
+  /** Service history: "Remove warranty" (only when there is one). */
+  onRemove?: () => void;
+  busy?: boolean;
+  error?: string | null;
 }) {
   const [months, setMonths] = useState<number | null>(null);
   const [other, setOther] = useState(false);
   const [amount, setAmount] = useState("");
   const [unit, setUnit] = useState<"months" | "years">("months");
+  const [from, setFrom] = useState("");
+  const [terms, setTerms] = useState("");
 
   useEffect(() => {
     if (!open) return;
@@ -55,6 +73,9 @@ export function WarrantyDialog({
     setOther(m != null && !isChoice);
     setAmount(m != null && !isChoice ? String(m) : "");
     setUnit("months");
+    setFrom(extras?.from ?? "");
+    setTerms(extras?.terms ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when it opens
   }, [open, initial]);
 
   const otherMonths = (() => {
@@ -67,7 +88,7 @@ export function WarrantyDialog({
   const until = chosen ? warrantyUntil(serviceDate, chosen) : null;
 
   const chip = (active: boolean) =>
-    `h-10 px-3.5 rounded-lg ${LT.labelMd} font-semibold border transition-colors ${
+    `h-11 px-3.5 rounded-lg ${LT.labelMd} font-semibold border transition-colors ${
       active
         ? "bg-black text-white border-black dark:bg-white dark:text-black dark:border-white"
         : `${LS.lowest} ${LS.text} border-[#e2e8f0] dark:border-[#32333e] ${LS.hoverLow}`
@@ -131,7 +152,7 @@ export function WarrantyDialog({
               data-testid="warranty-other-amount"
               value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
-              className={`w-24 h-10 px-3 rounded-lg border border-[#e2e8f0] dark:border-[#32333e] ${LS.lowest} ${LS.text} ${LT.bodyMd} focus:outline-none focus:ring-2 focus:ring-[#4b41e1]`}
+              className={`w-24 h-11 px-3 rounded-lg border border-[#e2e8f0] dark:border-[#32333e] ${LS.lowest} ${LS.text} ${LT.bodyMd} focus:outline-none focus:ring-2 focus:ring-[#4b41e1]`}
               autoFocus
             />
             <div className={`inline-flex rounded-lg p-0.5 ${LS.high}`}>
@@ -156,20 +177,65 @@ export function WarrantyDialog({
           </p>
         ) : null}
 
-        <div className="flex items-center justify-end gap-2 pt-1">
+        {extras ? (
+          <div className="space-y-3">
+            <label className="block space-y-1">
+              <span className={`${LT.labelMd} ${LS.muted}`}>{C.from}</span>
+              <input
+                value={from}
+                maxLength={120}
+                data-testid="warranty-from"
+                onChange={(e) => setFrom(e.target.value)}
+                className={`w-full h-11 px-3 rounded-lg border border-[#e2e8f0] dark:border-[#32333e] ${LS.lowest} ${LS.text} ${LT.bodyMd} focus:outline-none focus:ring-2 focus:ring-[#4b41e1]`}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className={`${LT.labelMd} ${LS.muted}`}>{C.terms}</span>
+              <input
+                value={terms}
+                maxLength={300}
+                placeholder={C.termsHint}
+                data-testid="warranty-terms"
+                onChange={(e) => setTerms(e.target.value)}
+                className={`w-full h-11 px-3 rounded-lg border border-[#e2e8f0] dark:border-[#32333e] ${LS.lowest} ${LS.text} ${LT.bodyMd} focus:outline-none focus:ring-2 focus:ring-[#4b41e1]`}
+              />
+            </label>
+          </div>
+        ) : null}
+
+        {error ? (
+          <p className="text-sm text-red-700 dark:text-red-300" role="alert" data-testid="warranty-error">
+            {error}
+          </p>
+        ) : null}
+
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+          {onRemove && initial ? (
+            <button
+              type="button"
+              disabled={busy}
+              data-testid="warranty-remove"
+              onClick={onRemove}
+              className={`h-11 px-4 mr-auto rounded-lg ${LT.labelMd} font-semibold text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900 ${LS.lowest} disabled:opacity-40`}
+            >
+              {C.remove}
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={onCancel}
-            className={`h-10 px-4 rounded-lg ${LT.labelMd} border border-[#e2e8f0] dark:border-[#32333e] ${LS.lowest} ${LS.text} ${LS.hoverLow} shadow-sm`}
+            className={`h-11 px-4 rounded-lg ${LT.labelMd} border border-[#e2e8f0] dark:border-[#32333e] ${LS.lowest} ${LS.text} ${LS.hoverLow} shadow-sm`}
           >
             {C.cancel}
           </button>
           <button
             type="button"
-            disabled={!chosen}
+            disabled={!chosen || busy}
             data-testid="warranty-save"
-            onClick={() => chosen && onSave({ months: chosen, until })}
-            className={`h-10 px-5 rounded-lg ${LT.labelMd} font-semibold bg-black text-white dark:bg-white dark:text-black disabled:opacity-40`}
+            onClick={() =>
+              chosen && onSave({ months: chosen, until }, { from: from.trim() || null, terms: terms.trim() || null })
+            }
+            className={`h-11 px-5 rounded-lg ${LT.labelMd} font-semibold bg-black text-white dark:bg-white dark:text-black disabled:opacity-40`}
           >
             {C.save}
           </button>

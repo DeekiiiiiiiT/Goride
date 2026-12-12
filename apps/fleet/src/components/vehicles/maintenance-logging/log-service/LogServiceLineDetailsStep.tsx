@@ -81,6 +81,8 @@ export type LogServiceLineDetailsStepProps = {
   foundSlot?: React.ReactNode;
   /** "Where on the car" chips, right under the job name (Stitch F1). */
   whereSlot?: React.ReactNode;
+  /** Owner 12 Dec: the last one fitted is still under warranty / was a different size. */
+  lastFittedSlot?: React.ReactNode;
   /**
    * Slice C "Parts that fit this car" (parts gaps switch on, part jobs). Replaces the Brand / Part number boxes and
    * the "Link part" list; labour and the rest stay (LC-01).
@@ -431,6 +433,7 @@ export function LogServiceLineDetailsStep(props: LogServiceLineDetailsStepProps)
         </div>
       ) : null}
       {props.whereSlot ?? null}
+      {props.lastFittedSlot ?? null}
 
       {props.alsoDoSlot ?? null}
       {props.quoteMode ? (

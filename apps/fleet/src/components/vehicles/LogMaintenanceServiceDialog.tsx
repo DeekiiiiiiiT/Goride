@@ -104,6 +104,7 @@ import {
   type PartPick,
 } from "./maintenance-logging/log-service/partPick";
 import { WarrantyDialog } from "./maintenance-logging/log-service/WarrantyDialog";
+import { LastFittedNotice } from "./maintenance-logging/log-service/LastFittedNotice";
 import { warrantyFromValues, warrantyText, warrantyValues } from "./maintenance-logging/log-service/warrantyPeriod";
 import {
   AddFoundJobDialog,
@@ -1571,7 +1572,14 @@ export function LogMaintenanceServiceDialog({
       };
       const shortText = stockWarningsText(saved.stockWarnings);
       if (shortText) toast.warning(shortText);
-      const queue = followUpQueue(saved, lines);
+      // Owner 12 Dec: a job already answered in the "still under warranty" box is never asked "Claim warranty?" again.
+      const answeredParts = new Set(
+        lines
+          .filter((l) => l.values?.warranty_check === "claim" || l.values?.warranty_check === "new_buy")
+          .map((l) => l.partId)
+          .filter(Boolean),
+      );
+      const queue = followUpQueue(saved, lines).filter((q) => !(q.kind === "warranty" && answeredParts.has(q.partId)));
       if (queue.length) setFollowQueue(queue);
       else onOpenChange(false);
     } catch (error) {
@@ -1884,6 +1892,31 @@ export function LogMaintenanceServiceDialog({
       positionsTouched: true,
       positions: togglePositionCode(prev.positions, code),
     }));
+  /**
+   * Owner 12 Dec: the last one fitted for this job on this car — still under warranty (claim it?) or a different
+   * size. Part jobs only; the answer rides in the job's values (warranty_check / warranty_claim_of).
+   */
+  const lastFittedSlotFor = (cat: MaintenanceServiceCategory) => {
+    if (!vehicleId || isServiceJob(cat) || isQuoteCard(cat) || cat.id.startsWith("synthetic-") || addMode) return undefined;
+    const check = fieldValues.warranty_check === "claim" || fieldValues.warranty_check === "new_buy" ? fieldValues.warranty_check : null;
+    const claimOf = typeof fieldValues.warranty_claim_of === "string" ? fieldValues.warranty_claim_of : null;
+    return (
+      <LastFittedNotice
+        key={`last-${cat.id}`}
+        vehicleId={vehicleId}
+        categoryId={cat.id}
+        jobName={cat.name}
+        date={formMeta.date || null}
+        positions={lineExtras.positions}
+        excludeWorkOrderId={editService?.workOrderId ?? null}
+        check={check}
+        claimOf={claimOf}
+        onChange={(nextCheck, nextClaimOf) =>
+          setFieldValues((prev) => ({ ...prev, warranty_check: nextCheck, warranty_claim_of: nextClaimOf }))
+        }
+      />
+    );
+  };
   const whereSlotFor = (cat: MaintenanceServiceCategory) => {
     const ui = positionUi(cat);
     if (ui.kind !== "chips") return undefined;
@@ -2701,6 +2734,7 @@ export function LogMaintenanceServiceDialog({
                       onPartNumberChange={(partNumber) => setLineExtras((prev) => ({ ...prev, partNumber }))}
                       showPositions={positionUi(cat).kind === "wheels"}
                       whereSlot={whereSlotFor(cat)}
+                      lastFittedSlot={lastFittedSlotFor(cat)}
                       partsPanel={partsPanelFor(cat)}
                       plannedHints={plannedHintsOn(cat)}
                       sideOptions={sidePositionsFor(cat)}
@@ -2803,6 +2837,7 @@ export function LogMaintenanceServiceDialog({
               onPartNumberChange={(partNumber) => setLineExtras((prev) => ({ ...prev, partNumber }))}
               showPositions={positionUi(activeCategory).kind === "wheels"}
               whereSlot={whereSlotFor(activeCategory)}
+              lastFittedSlot={lastFittedSlotFor(activeCategory)}
               partsPanel={partsPanelFor(activeCategory)}
               plannedHints={plannedHintsOn(activeCategory)}
               sideOptions={sidePositionsFor(activeCategory)}

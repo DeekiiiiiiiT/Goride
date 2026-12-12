@@ -26,7 +26,8 @@ import { linePositionsText } from "./log-service/positionChips";
 import { SourcingLine } from "./log-service/unknownParts";
 import { partPickFromValues, shownItems } from "./log-service/partPick";
 import { PartPickLines } from "./log-service/PartPickLines";
-import { warrantyFromValues, warrantyText } from "./log-service/warrantyPeriod";
+import { localToday, warrantyFromValues } from "./log-service/warrantyPeriod";
+import { JobWarrantyLines } from "./log-service/JobWarrantyLines";
 
 type ApiLine = MaintenanceLogLine;
 
@@ -166,9 +167,9 @@ export function ServiceHistoryViewDialog({
                     <PartPickLines pick={partPickFromValues(l.values, l)!} className="mt-1" />
                   ) : null}
                   {l.warranty && warrantyFromValues(l.values) ? (
-                    <p className="mt-0.5 text-xs text-on-surface-variant" data-testid="service-details-warranty">
-                      Warranty: <span className="font-semibold text-on-surface">{warrantyText(warrantyFromValues(l.values)!)}</span>
-                    </p>
+                    <div className="mt-1" data-testid="service-details-warranty">
+                      <JobWarrantyLines values={l.values} today={localToday()} />
+                    </div>
                   ) : null}
                   {itemsUsedText(shownItems(l.items, partPickFromValues(l.values, l)), wo.currency) ? (
                     <p className="mt-1 text-xs text-on-surface-variant" data-testid="service-details-items-used">
