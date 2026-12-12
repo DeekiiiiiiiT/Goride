@@ -2,6 +2,7 @@
  * Server fuel-week closable inputs — HTTP finalize + auto-close share one gate.
  */
 import * as kv from "./kv_store.tsx";
+import { fuelWeekEnd } from "./fuel_week_end.ts";
 import { listUnapprovedFuelTxInWindow } from "../../../packages/fuel-core/src/fuelReviewQueue.ts";
 import { classifyFuelMiscResidual, residualFlagsFromSpendRows, residualSpendRowsFromSnapshots, isUnattributedBeyondGate } from "../../../packages/fuel-core/src/fuelFinalizeGate.ts";
 import { coverageRuleIsResolved } from "../../../packages/fuel-core/src/fuelCoverageSplit.ts";
@@ -153,7 +154,7 @@ function disputeOverlapsWeek(
   weekEnd: string,
 ): boolean {
   const dStart = ymd(d.weekStart || d.week_start);
-  const dEnd = ymd(d.weekEnd || d.week_end) || dStart;
+  const dEnd = fuelWeekEnd(dStart, d.weekEnd || d.week_end);
   if (!dStart) return false;
   return !(dStart > weekEnd || dEnd < weekStart);
 }
@@ -721,7 +722,7 @@ export async function buildFuelWeekClosableInputForPeriod(
   snapshots: unknown[],
 ): Promise<FuelWeekClosableBuildResult> {
   const weekStart = ymd(period.week_start);
-  const weekEnd = ymd(period.week_end) || weekStart;
+  const weekEnd = fuelWeekEnd(weekStart, period.week_end);
   const periodId = String(period.id || "");
   // N-12a: never evaluate against a warm-isolate stale bundle.
   invalidateFuelWeekClosableKvCache(orgId, weekStart, weekEnd);

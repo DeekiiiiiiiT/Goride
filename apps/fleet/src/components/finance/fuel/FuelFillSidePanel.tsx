@@ -128,7 +128,7 @@ export function FuelFillSidePanel({
                     label: 'Card charge',
                     value: (
                       <span className="inline-flex items-center gap-2">
-                        {entry.reconciliationStatus === 'Verified' ? <Chip tone="green">Matches the card statement</Chip> : null}
+                        {entry.reconciliationStatus === 'Verified' || (entry.metadata as { jaaMatchedStatementId?: string } | undefined)?.jaaMatchedStatementId ? <Chip tone="green">Matches the card statement</Chip> : null}
                         {money2(entry.amount)}
                       </span>
                     ),

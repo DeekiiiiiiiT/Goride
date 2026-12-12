@@ -13,7 +13,7 @@ import { deleteCanonicalLedgerBySource, canonicalEventExistsByIdemKey } from "./
 import {
   getFuelReconciliationSettings,
   updateFuelReconciliationSettings,
-  syncFuelPnlOffsetsForFinalizedReport,
+  syncFuelPnlOffsetsForSnapshot,
   emitFuelChargeOffset,
   blendedDriverShareRatio,
 } from "./fuel_pnl_offset.ts";
@@ -1218,29 +1218,7 @@ app.post(`${BASE_PATH}/finalized-reports`, requirePermission('transactions.edit'
 
       // Canonical P&L offsets — driver-share portion of each fill (always on).
       try {
-        const stubs = Array.isArray(report?.metadata?.settledEntries)
-          ? (report.metadata.settledEntries as Array<Record<string, unknown>>)
-          : [];
-        const weekEntries: Array<Record<string, unknown>> = stubs
-          .filter((s) => s && s.id)
-          .map((s) => ({
-            id: String(s.id),
-            amount: Number(s.amount) || 0,
-            date: String(s.date || weekKey).split("T")[0],
-            driverId: s.driverId ? String(s.driverId) : String(report.driverId),
-            vehicleId: s.vehicleId ? String(s.vehicleId) : report.vehicleId ? String(report.vehicleId) : undefined,
-          }));
-
-        if (weekEntries.length === 0) {
-          console.warn(
-            `[FinalizedReports] fuel P&L offset skipped for ${report.driverId}/${weekKey} — no settledEntries stubs (re-finalize to sync)`,
-          );
-        } else {
-          const stats = await syncFuelPnlOffsetsForFinalizedReport(report, weekEntries, c);
-          console.log(
-            `[FinalizedReports] fuel P&L offsets driver=${report.driverId} week=${weekKey} emitted=${stats.emitted} reinstated=${stats.reinstated} skipped=${stats.skipped}`,
-          );
-        }
+        await syncFuelPnlOffsetsForSnapshot(report, c);
       } catch (pnlErr: any) {
         console.error(`[FinalizedReports] fuel P&L offset failed: ${pnlErr?.message || pnlErr}`);
       }
