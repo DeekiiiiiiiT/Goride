@@ -236,12 +236,20 @@ export function duplicateMemberMessage(sectionName: string): string {
   return `Already in ${sectionName}.`;
 }
 
-export function usedJobPatchRefusal(body: Record<string, unknown>, used: boolean): string | null {
+/**
+ * A used job keeps its home group and form type. Only a real change is refused: the drawer sends both
+ * on every save, and a job can count as used only because of its "Also called" names or May need items.
+ */
+export function usedJobPatchRefusal(
+  body: Record<string, unknown>,
+  used: boolean,
+  current: { homeGroupId: string | null; isPart: boolean },
+): string | null {
   if (!used) return null;
-  if (body.homeGroupId !== undefined) {
+  if (body.homeGroupId !== undefined && String(body.homeGroupId).trim() !== String(current.homeGroupId ?? "")) {
     return "This job has been used in service logs, so its home group cannot be changed.";
   }
-  if (body.isPart !== undefined) {
+  if (body.isPart !== undefined && (body.isPart === true) !== current.isPart) {
     return "This job has been used in service logs, so its form type cannot be changed.";
   }
   return null;

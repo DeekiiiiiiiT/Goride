@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { HighVoltageChip, NotUsualChip } from "./JobFitUi";
 import { LS, LT } from "./logServiceStitch";
-import { CheckCircle2, Loader2, Plus, Scan, Wrench } from "lucide-react";
+import { CheckCircle2, Loader2, Pencil, Plus, Scan, Wrench } from "lucide-react";
 import { Button } from "../../../ui/button";
 import { Checkbox } from "../../../ui/checkbox";
 import { Input } from "../../../ui/input";
@@ -214,17 +214,6 @@ export function LogServiceReviewStep({
                     {declined ? null : (
                       <span className={`${LT.titleMd} tabular-nums ${LS.text}`}>{moneyLabel(cur, total)}</span>
                     )}
-                    {!line.recommended ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="text-xs text-stitch-secondary"
-                        onClick={() => onEditLine(line)}
-                      >
-                        Edit
-                      </Button>
-                    ) : null}
                   </div>
                 </div>
                 {linePositionsText(line) ? (
@@ -308,6 +297,21 @@ export function LogServiceReviewStep({
                       .join(" · ")}
                   </p>
                 )}
+                {!line.recommended ? (
+                  // A clear button under the costs, so changing a price is easy to find.
+                  <div className="mt-3 flex justify-end">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      data-testid="log-service-review-edit-job"
+                      className="min-h-[44px] gap-2 font-semibold"
+                      onClick={() => onEditLine(line)}
+                    >
+                      <Pencil className="w-4 h-4" />
+                      {LOG_SERVICE_COPY.changePriceOrItems}
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             );
           })}

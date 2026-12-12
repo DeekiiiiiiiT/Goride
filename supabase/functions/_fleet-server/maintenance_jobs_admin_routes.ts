@@ -858,7 +858,17 @@ export function registerMaintenanceJobsAdminRoutes(route: RouteApp, supabase: Su
       const body = (await c.req.json()) as Record<string, unknown>;
       const usedIds = await fetchUsedIds(supabase);
       const used = usedIds.has(id);
-      const patchRefusal = usedJobPatchRefusal(body, used);
+      let current = { homeGroupId: null as string | null, isPart: false };
+      if (used) {
+        const { data: curJob, error: curJobErr } = await supabase
+          .from("maintenance_service_categories")
+          .select("parent_id, is_part")
+          .eq("id", id)
+          .maybeSingle();
+        if (curJobErr) throw curJobErr;
+        current = { homeGroupId: curJob?.parent_id ? String(curJob.parent_id) : null, isPart: curJob?.is_part === true };
+      }
+      const patchRefusal = usedJobPatchRefusal(body, used, current);
       if (patchRefusal) return c.json({ error: patchRefusal }, 409);
 
       const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };

@@ -31,9 +31,13 @@ Deno.test("duplicate member message names section", () => {
 });
 
 Deno.test("used job patch refusal for home group and form type", () => {
-  assertEquals(usedJobPatchRefusal({ homeGroupId: "x" }, true)?.includes("home group"), true);
-  assertEquals(usedJobPatchRefusal({ isPart: true }, true)?.includes("form type"), true);
-  assertEquals(usedJobPatchRefusal({ name: "x" }, true), null);
+  const cur = { homeGroupId: "g1", isPart: false };
+  assertEquals(usedJobPatchRefusal({ homeGroupId: "x" }, true, cur)?.includes("home group"), true);
+  assertEquals(usedJobPatchRefusal({ isPart: true }, true, cur)?.includes("form type"), true);
+  assertEquals(usedJobPatchRefusal({ name: "x" }, true, cur), null);
+  // The drawer sends the same group and type on every save: not a change, so not refused.
+  assertEquals(usedJobPatchRefusal({ homeGroupId: "g1", isPart: false, name: "x" }, true, cur), null);
+  assertEquals(usedJobPatchRefusal({ homeGroupId: "x" }, false, cur), null);
 });
 
 Deno.test("relation refusal messages", () => {
