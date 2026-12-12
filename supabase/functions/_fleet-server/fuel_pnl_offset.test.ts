@@ -34,3 +34,37 @@ Deno.test("reinstate undoes the offset row's own amount, not the fill", async ()
     ledgerCanonicalTestHooks.getCanonicalEventByIdemKeyOverride = undefined;
   }
 });
+
+Deno.test("driver's gas-card log is charged via its statement line twin", async () => {
+  const { resolveLedgerChargeEntryId, fuelPnlOffsetTestHooks, pickChargeTwin } = await import("./fuel_pnl_offset.ts");
+  const log = { id: "log1", type: "Manual_Entry", vehicle_id: "5179KZ", driver_id: "d1", date: "2026-08-11", amount: 6045 };
+  const card = { id: "card1", type: "Card_Transaction", vehicle_id: "5179KZ", driver_id: "d1", date: "2026-08-11", amount: 6045 };
+  const otherCar = { id: "card2", type: "Card_Transaction", vehicle_id: "9999AA", driver_id: "d1", date: "2026-08-11", amount: 6045 };
+  const farDay = { id: "card3", type: "Card_Transaction", vehicle_id: "5179KZ", driver_id: "d1", date: "2026-08-20", amount: 6045 };
+  ledgerCanonicalTestHooks.getCanonicalEventByIdemKeyOverride = (k: string) =>
+    Promise.resolve(k.startsWith("fuel_entry:card") ? { netAmount: 6045 } : null);
+  fuelPnlOffsetTestHooks.loadFillOverride = (id: string) => Promise.resolve(id === "log1" ? log : null);
+  fuelPnlOffsetTestHooks.loadTwinCandidatesOverride = () => Promise.resolve([otherCar, farDay, card]);
+  let card1Offset = false;
+  fuelPnlOffsetTestHooks.loadMarkerOverride = (id: string) =>
+    Promise.resolve(id === "card1" && card1Offset ? { active: true, version: 1, reason: "driver_share" as const } : null);
+  try {
+    const claimed = new Set<string>();
+    assertEquals(await resolveLedgerChargeEntryId("log1", claimed), "card1");
+    // A statement line already used by another log is not reused.
+    assertEquals(await resolveLedgerChargeEntryId("log1", new Set(["card1"])), null);
+    // A fill with its own charge is its own charge.
+    assertEquals(await resolveLedgerChargeEntryId("card1", claimed), "card1");
+    assertEquals(pickChargeTwin(log, [{ ...card, amount: 6000 }], new Set()), null);
+    // A statement line with no car still pairs on the driver.
+    assertEquals(pickChargeTwin(log, [{ ...card, vehicle_id: null }], new Set()), "card1");
+    // A statement line already carrying its own offset is never offset again.
+    card1Offset = true;
+    assertEquals(await resolveLedgerChargeEntryId("log1", new Set()), null);
+  } finally {
+    fuelPnlOffsetTestHooks.loadMarkerOverride = undefined;
+    ledgerCanonicalTestHooks.getCanonicalEventByIdemKeyOverride = undefined;
+    fuelPnlOffsetTestHooks.loadFillOverride = undefined;
+    fuelPnlOffsetTestHooks.loadTwinCandidatesOverride = undefined;
+  }
+});
