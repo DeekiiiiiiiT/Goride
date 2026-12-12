@@ -16,6 +16,8 @@ export type LogServiceDateMileageStepProps = {
   odometer: number;
   onDateChange: (date: string) => void;
   onOdometerChange: (odo: number) => void;
+  /** The reading was filled from the car's readings around the picked date (not typed). */
+  odometerFromDate?: boolean;
   lastTrustedReading?: number | null;
   lastTrustedMeta?: string | null;
   showOdometerError?: boolean;
@@ -73,6 +75,7 @@ export function LogServiceDateMileageStep({
   odometer,
   onDateChange,
   onOdometerChange,
+  odometerFromDate,
   lastTrustedReading,
   lastTrustedMeta,
   showOdometerError,
@@ -152,6 +155,10 @@ export function LogServiceDateMileageStep({
             <p className="text-xs text-stitch-secondary mt-0.5">
               {LOG_SERVICE_COPY.expectedReadingPrefix}
               {checkResult.expected.toLocaleString()} km for this time period
+            </p>
+          ) : odometerFromDate && date ? (
+            <p className="text-xs text-stitch-secondary mt-0.5" data-testid="odo-from-date">
+              {LOG_SERVICE_COPY.odometerFromDate(displayDate)}
             </p>
           ) : lastTrustedReading != null && lastTrustedReading > 0 ? (
             <p className="text-xs text-stitch-secondary mt-0.5">

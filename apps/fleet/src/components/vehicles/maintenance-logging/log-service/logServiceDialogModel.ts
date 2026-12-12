@@ -342,3 +342,29 @@ export function dialogWizardStep(step: DialogStep): LogServiceWizardStep {
   if (step === "review") return 4;
   return 2;
 }
+
+/**
+ * Jobs in this new service that are already logged (not voided) for the same car on the same day.
+ * Rows are Service history rows (`/maintenance/service-history`, voided lines already left out).
+ * Returns the job names, each once, in the order they appear in `jobs`.
+ */
+export function sameDayRepeats(
+  rows: ReadonlyArray<Record<string, unknown>>,
+  date: string,
+  vehicleId: string,
+  jobs: ReadonlyArray<{ id: string; name: string }>,
+): string[] {
+  const day = date.slice(0, 10);
+  const loggedIds = new Set<string>();
+  for (const r of rows) {
+    const rowDay = String(r.performed_at_date ?? r.performedAtDate ?? "").slice(0, 10);
+    const rowCar = String(r.vehicle_id ?? r.vehicleId ?? "");
+    const job = String(r.category_id ?? r.categoryId ?? "");
+    if (rowDay === day && rowCar === vehicleId && job) loggedIds.add(job);
+  }
+  const out: string[] = [];
+  for (const j of jobs) {
+    if (loggedIds.has(j.id) && !out.includes(j.name)) out.push(j.name);
+  }
+  return out;
+}

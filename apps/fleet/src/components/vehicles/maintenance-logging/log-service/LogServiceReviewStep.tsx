@@ -16,7 +16,7 @@ import {
 } from "../../../ui/select";
 import { LOG_SERVICE_COPY } from "./logServiceCopy";
 import type { MaintenanceLogLine } from "../../../../types/maintenance";
-import { formatMaintenanceLineLabel, lineItemsAmount } from "../../../../types/maintenance";
+import { formatMaintenanceLineLabel, lineItemsAmount, linePartsAmount } from "../../../../types/maintenance";
 import { formatMaintenanceServiceDateLabel } from "../../../../utils/maintenanceDisplayFormat";
 import { costRecorded, itemAmount, money, qtyWithUnit } from "./itemsUsed";
 import { actionLabel } from "./systemSections";
@@ -124,7 +124,9 @@ export function LogServiceReviewStep({
   const foundLines = lines.filter((l) => isFoundLine(l) && !l.declined);
   const listLines = lines.filter((l) => !(isFoundLine(l) && !l.declined));
   const doneLines = listLines.filter((l) => !l.declined);
-  const itemsTotal = doneLines.reduce((s, l) => s + lineItemsAmount(l), 0);
+  // Items & parts = ticked Items used + each job's own part price (qty × unit price), so "Jobs" is the work only.
+  const itemsTotal =
+    Math.round(doneLines.reduce((s, l) => s + lineItemsAmount(l) + linePartsAmount(l), 0) * 100) / 100;
   const jobsTotal = Math.round((subtotal - itemsTotal) * 100) / 100;
   const cur = currency || "JMD";
 
@@ -469,7 +471,7 @@ export function LogServiceReviewStep({
               value={provider}
               className="h-10 rounded-lg border-0 bg-white shadow-sm dark:bg-[#15161d]"
               onChange={(e) => onProviderChange(e.target.value)}
-              placeholder="e.g. Whole-Heated Car Service LTD"
+              placeholder="Garage or shop name"
             />
           </div>
           <div className="space-y-2">
