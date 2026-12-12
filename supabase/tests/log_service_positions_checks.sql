@@ -84,7 +84,9 @@ BEGIN
     AND coalesce(c.position_scheme, 'none') = 'none'
     AND lower(c.code) NOT IN (
       'front_stabilizer_link', 'rear_stabilizer_link',
-      'brake_fluid', 'brake_master_cylinder', 'tire_pressure', 'wheel_alignment'
+      'brake_fluid', 'brake_master_cylinder', 'tire_pressure', 'wheel_alignment',
+      -- one per car (job list fill, 12 Dec)
+      'brake_booster', 'brake_warning_test_switch', 'handbrake_lever'
     )
     AND c.op_code IS DISTINCT FROM 'LGT-TAIL'
     AND (
