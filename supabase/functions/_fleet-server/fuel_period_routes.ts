@@ -475,6 +475,18 @@ async function commitFinalizedSnapshotMoney(
   const ledgerEventIds = (posted.results || [])
     .map((row) => String(row.ledgerEntryId || row.eventId || ""))
     .filter(Boolean);
+  // Driver-share fuel offsets: the driver's part of each fill is not a fleet cost.
+  // Must run here too — since the stage/lock split (2 Sep) this is where most weeks
+  // commit, and offsets were only posted on the already-locked heal path.
+  try {
+    const { syncFuelPnlOffsetsForSnapshot } = await import("./fuel_pnl_offset.ts");
+    await syncFuelPnlOffsetsForSnapshot({ ...report, orgId, org_id: orgId }, fuelOrgContext(orgId));
+  } catch (pnlErr) {
+    console.error(
+      `[fuel_period] fuel P&L offset failed ${report?.driverId}/${ymd(report.weekStart)}:`,
+      pnlErr instanceof Error ? pnlErr.message : pnlErr,
+    );
+  }
   const weekKey = ymd(report.weekStart);
   const driverId = String(report.driverId || "");
   if (weekKey && driverId) {
@@ -549,6 +561,7 @@ async function compensateCommittedFuelMoney(
   committedDriverIds: string[],
   weekStart: string,
   reason: string,
+  orgId: string,
 ) {
   for (const committedId of committedDriverIds) {
     const committedSnap =
@@ -559,6 +572,19 @@ async function compensateCommittedFuelMoney(
     } catch (revErr) {
       console.error("[fuel_period] compensating reverse failed", committedId, revErr);
     }
+    if (committedSnap) await reinstateSnapshotFuelOffsets(committedSnap, orgId);
+  }
+}
+
+/** Undo a snapshot's driver-share offsets when its committed money is reversed (week not locked). */
+async function reinstateSnapshotFuelOffsets(snap: any, orgId: string): Promise<void> {
+  const stubs = Array.isArray(snap?.metadata?.settledEntries) ? snap.metadata.settledEntries : [];
+  if (!stubs.length) return;
+  try {
+    const { reinstateFuelPnlOffsetsForEntries } = await import("./fuel_pnl_offset.ts");
+    await reinstateFuelPnlOffsetsForEntries(stubs, fuelOrgContext(orgId));
+  } catch (err) {
+    console.error("[fuel_period] offset reinstate after reverse failed", snap?.driverId, err);
   }
 }
 
@@ -1097,6 +1123,7 @@ async function processJobRow(job: Record<string, unknown>) {
               revErr,
             );
           }
+          if (committedSnap) await reinstateSnapshotFuelOffsets(committedSnap, orgId);
         }
         const moneyFailures = [
           {
@@ -1156,6 +1183,7 @@ async function processJobRow(job: Record<string, unknown>) {
         moneyCommittedDriverIds,
         weekKeyForLock,
         "finalize_statement_failed",
+        orgId,
       );
       try {
         const { writeFuelWeekLines } = await import("./fuel_week_lines.ts");
