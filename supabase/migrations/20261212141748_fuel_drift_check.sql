@@ -95,8 +95,8 @@ begin
   ),
   offsets as (
     select e.reference_id,
-      sum(case when ledger.entry_direction(e.metadata, da.account_key, ca.account_key) = 'inflow'
-               then 1 else -1 end * abs(e.amount_minor)) as net_minor
+      sum(case ledger.entry_direction(e.metadata, da.account_key, ca.account_key)
+            when 'inflow' then 1 when 'outflow' then -1 else 0 end * abs(e.amount_minor)) as net_minor
     from ledger.entries e
     join ledger.accounts da on da.id = e.debit_account_id
     join ledger.accounts ca on ca.id = e.credit_account_id
@@ -163,8 +163,8 @@ begin
   -- 3. Months: booked fuel_expense vs countable fills.
   with booked as (
     select date_trunc('month', e.effective_at at time zone 'utc')::date as month,
-      sum(case when ledger.entry_direction(e.metadata, da.account_key, ca.account_key) = 'inflow'
-               then -1 else 1 end * abs(e.amount_minor))::numeric / 100 as booked
+      sum(case ledger.entry_direction(e.metadata, da.account_key, ca.account_key)
+            when 'outflow' then 1 when 'inflow' then -1 else 0 end * abs(e.amount_minor))::numeric / 100 as booked
     from ledger.entries e
     join ledger.accounts da on da.id = e.debit_account_id
     join ledger.accounts ca on ca.id = e.credit_account_id
@@ -181,7 +181,7 @@ begin
       and f.date >= v_month_from
       and f.date <= v_today
       and coalesce(f.payload_json -> 'metadata' ->> 'jaaRowKind', '') not in ('declined', 'fee')
-      and not (f.payload_json ->> 'paymentSource' = 'Gas_Card' and coalesce(f.type, '') <> 'Card_Transaction')
+      and not (coalesce(f.payload_json ->> 'paymentSource', '') = 'Gas_Card' and coalesce(f.type, '') <> 'Card_Transaction')
       and not (coalesce(f.payment_source, '') = 'Gas_Card' and coalesce(f.type, '') <> 'Card_Transaction')
     group by 1
   ),
