@@ -1,0 +1,9 @@
+-- Run on production 12 Dec 2026 (already applied; kept for the record).
+-- Snapshots backed up in ledger.fix_backup_week_snaps_20261212, then:
+--   24 Aug: weekEnd 2026-08-30 + the week's 9 real fills as settledEntries (snapshot had none; end = start).
+--   12 Oct: added the 3 gas-card logs (a5ebf814, 2126d7f5, 3c947d9f) the card match had marked Verified.
+--   26 Oct, 16 Nov: snapshot unchanged.
+--   All 4: moneyCommitted=false, then POST fleet-fuel /fuel/periods/backfill {weekStarts:[...]} as the owner,
+--   which reverses any live charges and posts fresh ones (v2 keys) with the fixed server code.
+-- Check after: report driver_share = ledger offsets = wallet Fuel Deduction for every week 24 Aug – 23 Nov.
+-- 24 Aug: driver paid back J$20,500 cash and charged J$5,304.82. 12 Oct: +J$1,427.46. 16 Nov: J$3,573.99 re-charged.
