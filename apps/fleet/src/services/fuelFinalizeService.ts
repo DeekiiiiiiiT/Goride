@@ -237,7 +237,15 @@ export async function finalizeFuelWeekReports(
               ...e,
               reconciliationStatus: 'Pending' as const,
             }))
-        : weekEntries.filter((entry) => entry.reconciliationStatus === 'Pending');
+        // A card match marks the typed log Verified before any week closes it; only a
+        // fill a report finalized is settled (12 Oct 2026: J$15k of gas-card shares never charged).
+        : weekEntries
+            .filter(
+              (entry) =>
+                entry.reconciliationStatus === 'Pending' ||
+                (entry.reconciliationStatus === 'Verified' && !entry.metadata?.finalizedByReport),
+            )
+            .map((e) => ({ ...e, reconciliationStatus: 'Pending' as const }));
 
       if (relevantEntries.length === 0 && prior) {
         // H-9: emit an explicit no-op snapshot so seal still gets the override.

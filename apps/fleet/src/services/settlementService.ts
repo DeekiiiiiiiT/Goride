@@ -28,6 +28,8 @@ import { FUEL_MONEY_EPS } from '../utils/fuelMoneyEpsilon';
 import { mapPool as mapPoolIndexed } from '../utils/fuelMapPool';
 import {
   enterpriseFuelSyncIdempotencyKey,
+  pickLiveSettlementKey,
+  reversedTransactionIds,
   fuelSettlementEntryYmd,
   unwrapFuelEntriesPayload,
 } from '@roam/fuel-core';
@@ -212,6 +214,7 @@ export const settlementService = {
         const txPage = await api.getTransactions(report.driverId, { limit: 5000 }).catch(() => []);
         const existingTxs: FinancialTransaction[] = Array.isArray(txPage) ? txPage : [];
         const existingByKey = new Map<string, FinancialTransaction>();
+        const reversedIds = reversedTransactionIds(existingTxs);
         for (const tx of existingTxs) {
           const key = tx.metadata?.idempotencyKey ? String(tx.metadata.idempotencyKey) : '';
           if (key) existingByKey.set(key, tx);
@@ -285,8 +288,11 @@ export const settlementService = {
             }
 
             const processTx = async (tx: Partial<FinancialTransaction>, kind: 'credit' | 'deduction') => {
-                const idempotencyKey = enterpriseFuelSyncIdempotencyKey(report.id, entry.id, kind);
-                const existing = existingByKey.get(idempotencyKey);
+                const { key: idempotencyKey, existing } = pickLiveSettlementKey(
+                    enterpriseFuelSyncIdempotencyKey(report.id, entry.id, kind),
+                    existingByKey,
+                    reversedIds,
+                );
                 if (existing) {
                     return { saved: existing, created: false };
                 }
