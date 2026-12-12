@@ -29,6 +29,8 @@ export const LOG_SERVICE_COPY = {
   baySessionLabel: "Bay Session #",
   continueLabel: "Continue",
   continueToReview: "Continue to review",
+  /** Review step: opens the job's form to change its charge or item costs. */
+  changePriceOrItems: "Change price or items",
   cancelLabel: "Cancel",
   backLabel: "Back",
   discardDraft: "Discard draft",

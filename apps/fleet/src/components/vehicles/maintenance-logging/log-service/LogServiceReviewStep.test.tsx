@@ -199,3 +199,15 @@ describe("LogServiceReviewStep item line (LS-18, done-test 20)", () => {
     expect(screen.queryByTestId("roam-looks-it-up")).toBeNull();
   });
 });
+
+describe("LogServiceReviewStep change price", () => {
+  it("each job has a clear 'Change price or items' button that opens its form", () => {
+    const onEditLine = vi.fn();
+    render(<LogServiceReviewStep {...baseProps} lines={lines} onEditLine={onEditLine} />);
+    const buttons = screen.getAllByRole("button", { name: "Change price or items" });
+    expect(buttons).toHaveLength(lines.length);
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    fireEvent.click(buttons[2]);
+    expect(onEditLine).toHaveBeenCalledWith(lines[2]);
+  });
+});
