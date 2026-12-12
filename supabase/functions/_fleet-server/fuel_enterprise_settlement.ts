@@ -3,6 +3,7 @@
  * Ports client settlementService commit/reverse onto KV transaction:* + fuel_entry:*.
  */
 import * as kv from "./kv_store.tsx";
+import { fuelWeekEnd } from "./fuel_week_end.ts";
 import { blendedDriverShareRatioFromReport } from "./fuel_blended_ratio.ts";
 import { isJaaStatementLedgerRow } from "./fuel_jaa_ledger.ts";
 import {
@@ -24,6 +25,38 @@ function enterpriseFuelSyncIdempotencyKey(
   kind: "credit" | "deduction",
 ): string {
   return `enterprise_fuel_sync:${reportId}:${entryId}:${kind}:v1`;
+}
+// Mirror of packages/fuel-core/src/settlementShared.ts (edge cannot import @roam/fuel-core).
+
+/**
+ * The key to use for one settlement money row. A row whose charge was reversed
+ * (week reopened) no longer counts: re-closing must post a fresh row under the next
+ * key (:v2, :v3 …), not skip it (16 Nov / 24 Aug: driver share never charged).
+ * Returns the live row when one already stands, so re-runs stay no-ops.
+ */
+export function pickLiveSettlementKey<T extends { id?: unknown }>(
+  baseKey: string,
+  byKey: Map<string, T>,
+  reversedIds: Set<string>,
+): { key: string; existing: T | null } {
+  const stem = baseKey.replace(/:v\d+$/, "");
+  for (let n = 1; n < 100; n++) {
+    const key = `${stem}:v${n}`;
+    const tx = byKey.get(key);
+    if (!tx) return { key, existing: null };
+    if (!reversedIds.has(String(tx.id))) return { key, existing: tx };
+  }
+  throw new Error(`settlement key overflow for ${stem}`);
+}
+
+/** Ids of money rows that a later reversal row cancels. */
+export function reversedTransactionIds(txs: Array<{ metadata?: any } | null | undefined>): Set<string> {
+  const out = new Set<string>();
+  for (const tx of txs) {
+    const r = tx?.metadata?.reversesTransactionId;
+    if (r) out.add(String(r));
+  }
+  return out;
 }
 
 function isGasCardEntry(entry: Record<string, any>): boolean {
@@ -106,7 +139,7 @@ export async function reverseEnterpriseFuelSyncForSnapshot(
   const driverId = String(report.driverId || "").trim();
   if (!driverId) return 0;
   const weekKey = ymd(report.weekStart);
-  const weekEnd = ymd(report.weekEnd) || weekKey;
+  const weekEnd = fuelWeekEnd(weekKey, report.weekEnd);
   const reportId = String(report.id || `${driverId}_${weekKey}`);
   const reportIdCandidates = new Set<string>([
     reportId,
@@ -212,6 +245,7 @@ export async function settleEnterpriseFuelFromSnapshot(
   const ratio = blendedDriverShareRatioFromReport(report);
   const existing = await listDriverTransactions(driverId);
   const byKey = new Map<string, any>();
+  const reversedIds = reversedTransactionIds(existing);
   for (const tx of existing) {
     const k = tx?.metadata?.idempotencyKey ? String(tx.metadata.idempotencyKey) : "";
     if (k) byKey.set(k, tx);
@@ -244,8 +278,11 @@ export async function settleEnterpriseFuelFromSnapshot(
       partial: Record<string, any>,
       kind: "credit" | "deduction",
     ) => {
-      const idempotencyKey = enterpriseFuelSyncIdempotencyKey(reportId, entryId, kind);
-      const existingTx = byKey.get(idempotencyKey);
+      const { key: idempotencyKey, existing: existingTx } = pickLiveSettlementKey(
+        enterpriseFuelSyncIdempotencyKey(reportId, entryId, kind),
+        byKey,
+        reversedIds,
+      );
       if (existingTx) return existingTx;
       const id = crypto.randomUUID();
       const full = {
@@ -268,7 +305,7 @@ export async function settleEnterpriseFuelFromSnapshot(
           driverShare: split.driver,
           reportId,
           workPeriodStart: weekKey,
-          workPeriodEnd: ymd(report.weekEnd) || weekKey,
+          workPeriodEnd: fuelWeekEnd(weekKey, report.weekEnd),
           idempotencyKey,
         },
       };

@@ -1,0 +1,6 @@
+-- Run on production 12 Dec 2026 (already applied; kept for the record).
+-- 1. Book 9 approved cash fills that the admin-approve / station-release routes never booked (J$19,000, 29 Oct – 11 Dec).
+-- 2. 5 Aug: book the gas-card statement line ae5b4982 (like every other gas-card fill) and drop the typed log e8702f82's copy.
+--    The driver's share stays on the typed log, as for all other gas-card fills. Typed row backed up in ledger.fix_backup_fuel_20261212.
+-- Full statement as run: see session notes; guarded to exactly 9 inserts, 1 delete, 1 restore.
+-- Check after: every 2026 fill that should count is booked once; ledger fuel 2026 = J$1,118,274 = sum of those fills.

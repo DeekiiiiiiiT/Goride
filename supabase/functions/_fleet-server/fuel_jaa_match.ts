@@ -141,7 +141,8 @@ export function applyFuelMatchLinks(
     location: drv.location || stmt.location,
     cardId: stmt.cardId || drv.cardId,
     vehicleId: drv.vehicleId || stmt.vehicleId,
-    reconciliationStatus: "Verified",
+    // Matching a statement never settles the driver's log: only a week close does.
+    reconciliationStatus: drvMeta.finalizedByReport ? drv.reconciliationStatus : "Pending",
     metadata: {
       ...drvMeta,
       awaitingCardStatement: false,

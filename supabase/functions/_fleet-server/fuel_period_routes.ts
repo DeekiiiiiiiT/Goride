@@ -3,6 +3,7 @@
  * Finalize job persists finalized_report snapshots + ledger (cursor-resumable).
  */
 import type { Context } from "npm:hono@4.3.11";
+import { fuelWeekEnd } from "./fuel_week_end.ts";
 import type { Hono } from "npm:hono@4.3.11";
 import { requireAnyPermission, requirePermission } from "./rbac_middleware.ts";
 import { getOrgId } from "./org_scope.ts";
@@ -152,7 +153,7 @@ export async function fuelPeriodComputeResponse(opts: {
     orgId: opts.orgId,
     periodId: opts.periodId,
     weekStart: ymd(opts.period.week_start),
-    weekEnd: ymd(opts.period.week_end) || ymd(opts.period.week_start),
+    weekEnd: fuelWeekEnd(opts.period.week_start, opts.period.week_end),
   });
   const money = (result.snapshot?.money || {}) as { reports?: unknown[]; totalSpend?: number };
   return {
@@ -294,6 +295,8 @@ function mapPeriod(row: Record<string, unknown>) {
 function ymd(v: unknown): string {
   return String(v || "").split("T")[0];
 }
+
+export { fuelWeekEnd };
 
 /** Expenses Fuel Status reads driver_financial_periods — refresh after recon lock/reopen. */
 async function rebuildExpensesForFuelWeek(weekStart: string, driverIds: Iterable<string>) {
@@ -475,6 +478,18 @@ async function commitFinalizedSnapshotMoney(
   const ledgerEventIds = (posted.results || [])
     .map((row) => String(row.ledgerEntryId || row.eventId || ""))
     .filter(Boolean);
+  // Driver-share fuel offsets: the driver's part of each fill is not a fleet cost.
+  // Must run here too — since the stage/lock split (2 Sep) this is where most weeks
+  // commit, and offsets were only posted on the already-locked heal path.
+  try {
+    const { syncFuelPnlOffsetsForSnapshot } = await import("./fuel_pnl_offset.ts");
+    await syncFuelPnlOffsetsForSnapshot({ ...report, orgId, org_id: orgId }, fuelOrgContext(orgId));
+  } catch (pnlErr) {
+    console.error(
+      `[fuel_period] fuel P&L offset failed ${report?.driverId}/${ymd(report.weekStart)}:`,
+      pnlErr instanceof Error ? pnlErr.message : pnlErr,
+    );
+  }
   const weekKey = ymd(report.weekStart);
   const driverId = String(report.driverId || "");
   if (weekKey && driverId) {
@@ -549,6 +564,7 @@ async function compensateCommittedFuelMoney(
   committedDriverIds: string[],
   weekStart: string,
   reason: string,
+  orgId: string,
 ) {
   for (const committedId of committedDriverIds) {
     const committedSnap =
@@ -559,6 +575,19 @@ async function compensateCommittedFuelMoney(
     } catch (revErr) {
       console.error("[fuel_period] compensating reverse failed", committedId, revErr);
     }
+    if (committedSnap) await reinstateSnapshotFuelOffsets(committedSnap, orgId);
+  }
+}
+
+/** Undo a snapshot's driver-share offsets when its committed money is reversed (week not locked). */
+async function reinstateSnapshotFuelOffsets(snap: any, orgId: string): Promise<void> {
+  const stubs = Array.isArray(snap?.metadata?.settledEntries) ? snap.metadata.settledEntries : [];
+  if (!stubs.length) return;
+  try {
+    const { reinstateFuelPnlOffsetsForEntries } = await import("./fuel_pnl_offset.ts");
+    await reinstateFuelPnlOffsetsForEntries(stubs, fuelOrgContext(orgId));
+  } catch (err) {
+    console.error("[fuel_period] offset reinstate after reverse failed", snap?.driverId, err);
   }
 }
 
@@ -1097,6 +1126,7 @@ async function processJobRow(job: Record<string, unknown>) {
               revErr,
             );
           }
+          if (committedSnap) await reinstateSnapshotFuelOffsets(committedSnap, orgId);
         }
         const moneyFailures = [
           {
@@ -1156,6 +1186,7 @@ async function processJobRow(job: Record<string, unknown>) {
         moneyCommittedDriverIds,
         weekKeyForLock,
         "finalize_statement_failed",
+        orgId,
       );
       try {
         const { writeFuelWeekLines } = await import("./fuel_week_lines.ts");
@@ -1266,7 +1297,7 @@ async function processJobRow(job: Record<string, unknown>) {
     const { closeOpenCyclesForWeek } = await import("./fuel_cycle_stamp.ts");
     for (const vehicleId of cycleVehicleIds) {
       try {
-        await closeOpenCyclesForWeek(vehicleId, ymd(period.week_end) || ymd(period.week_start));
+        await closeOpenCyclesForWeek(vehicleId, fuelWeekEnd(period.week_start, period.week_end));
       } catch (cycleErr) {
         console.warn("[fuel_period] cycle close failed", vehicleId, cycleErr);
       }
@@ -1508,7 +1539,7 @@ export function registerFuelPeriodRoutes(app: Hono) {
     const weekStart = ymd(c.req.param("weekStart"));
     if (!weekStart) return c.json({ error: "weekStart required" }, 400);
     const period = await loadPeriod(orgId, periodIdFor(orgId, weekStart));
-    const weekEnd = period ? ymd(period.week_end) : weekStart;
+    const weekEnd = fuelWeekEnd(weekStart, period?.week_end);
     const snaps = ((await kv.getByPrefix(`finalized_report:${weekStart}:`)) || []).filter(
       (s: any) => !s.orgId || s.orgId === orgId || !s.org_id || s.org_id === orgId,
     );
@@ -1584,7 +1615,7 @@ export function registerFuelPeriodRoutes(app: Hono) {
       if (!orgId) return c.json({ error: "org required" }, 400);
       const body = await c.req.json().catch(() => ({}));
       const weekStart = ymd(body.weekStart);
-      const weekEnd = ymd(body.weekEnd) || weekStart;
+      const weekEnd = fuelWeekEnd(weekStart, body.weekEnd);
       if (!weekStart) return c.json({ error: "weekStart required" }, 400);
       const id = periodIdFor(orgId, weekStart);
       const sb = getServiceClient();
@@ -1652,7 +1683,7 @@ export function registerFuelPeriodRoutes(app: Hono) {
       let moneyCommitted = 0;
       const rebuiltDriverIds = new Set<string>();
       for (const [weekStart, snaps] of byWeek) {
-        const weekEnd = ymd(snaps[0]?.weekEnd || snaps[0]?.week_end) || weekStart;
+        const weekEnd = fuelWeekEnd(weekStart, snaps[0]?.weekEnd || snaps[0]?.week_end);
         // Commit wallet+ledger for staged snaps before painting Expenses Finalized.
         for (const snap of snaps) {
           if (snap?.moneyCommitted === true) continue;
@@ -1752,7 +1783,7 @@ export function registerFuelPeriodRoutes(app: Hono) {
       }
       let updated = 0;
       for (const [weekStart, snaps] of byWeek) {
-        const weekEnd = ymd(snaps[0]?.weekEnd || snaps[0]?.week_end) || weekStart;
+        const weekEnd = fuelWeekEnd(weekStart, snaps[0]?.weekEnd || snaps[0]?.week_end);
         const money = aggregateFinalizedForWeek(snaps);
         const id = periodIdFor(orgId, weekStart);
         const { data: existing } = await sb
@@ -1793,7 +1824,7 @@ export function registerFuelPeriodRoutes(app: Hono) {
       const now = new Date().toISOString();
       let row = await loadPeriod(orgId, periodId);
       const weekStart = ymd(row?.week_start || body.weekStart);
-      const weekEnd = ymd(row?.week_end || body.weekEnd) || weekStart;
+      const weekEnd = fuelWeekEnd(weekStart, row?.week_end || body.weekEnd);
       const serverCounts = weekStart
         ? await serverFuelStepCountsForPeriod(orgId, weekStart, weekEnd, {
           unexplained: body.unexplained ?? row?.unexplained,
@@ -1840,7 +1871,7 @@ export function registerFuelPeriodRoutes(app: Hono) {
         };
       if (!row) {
         const createWeekStart = ymd(body.weekStart);
-        const createWeekEnd = ymd(body.weekEnd) || createWeekStart;
+        const createWeekEnd = fuelWeekEnd(createWeekStart, body.weekEnd);
         if (!createWeekStart) return c.json({ error: "period not found" }, 404);
         const { data, error } = await sb
           .from("fuel_reconciliation_period")
@@ -1932,7 +1963,7 @@ export function registerFuelPeriodRoutes(app: Hono) {
       const liveHash = await hashFuelWeekInputs(
         orgId,
         ymd(period.week_start),
-        ymd(period.week_end) || ymd(period.week_start),
+        fuelWeekEnd(period.week_start, period.week_end),
       );
       let snapshotMoney: unknown = loaded.row.money;
       let snapshotVersionForJob = requestedVersion;
@@ -1946,7 +1977,7 @@ export function registerFuelPeriodRoutes(app: Hono) {
             orgId,
             periodId,
             weekStart: ymd(period.week_start),
-            weekEnd: ymd(period.week_end) || ymd(period.week_start),
+            weekEnd: fuelWeekEnd(period.week_start, period.week_end),
           });
         } catch (e) {
           console.warn("[fuel finalize] refresh snapshot failed", e);
@@ -3090,7 +3121,7 @@ export function registerFuelPeriodRoutes(app: Hono) {
       const period = await loadPeriod(orgId, periodId);
       if (!period) return c.json({ error: "Not found" }, 404);
       const weekStart = String(period.week_start || "").slice(0, 10);
-      const weekEnd = String(period.week_end || "").slice(0, 10) || weekStart;
+      const weekEnd = fuelWeekEnd(weekStart, period.week_end);
       try {
         const { loadFuelWeekChecks } = await import("./fuel_week_checks_route.ts");
         const body = await loadFuelWeekChecks(orgId, weekStart, weekEnd);
