@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertTriangle,
   ArrowLeft,
 } from "lucide-react";
 import { Button } from "../ui/button";
@@ -91,6 +92,7 @@ import {
 } from "./maintenance-logging/log-service/jobFit";
 import {
   draftFromSavedItem,
+  hideItemsLoggedAsJobs,
   linesHaveItemErrors,
   money,
 } from "./maintenance-logging/log-service/itemsUsed";
@@ -173,6 +175,7 @@ import {
   packageFromCatalog,
   packageFromPreset,
   quickJobTypeLabel,
+  sameDayRepeats,
   stripEverySuffix,
   syntheticCategoriesFromNames,
   type AddToInspectionTarget,
@@ -238,6 +241,14 @@ export function LogMaintenanceServiceDialog({
     };
   }, [open, vehicleId, jobFitTick]);
   const [odoTouched, setOdoTouched] = useState(false);
+  /** Jobs in this new service already logged for this car on the same day (shown as a warning on Review). */
+  const [sameDayJobs, setSameDayJobs] = useState<string[]>([]);
+  /** The date was changed and no reading typed since: the odometer follows the best guess for that day. */
+  const [odoFollowsDate, setOdoFollowsDate] = useState(false);
+  /** A reading the user typed in this dialog: a later date change never overwrites it. */
+  const [odoTyped, setOdoTyped] = useState(false);
+  /** The best guess last filled in from the date (the hint shows only while the box still holds it). */
+  const [odoGuess, setOdoGuess] = useState<number | null>(null);
   const [anomalyAcknowledged, setAnomalyAcknowledged] = useState(false);
   const [odometerCheckLoading, setOdometerCheckLoading] = useState(false);
   const [odometerCheck, setOdometerCheck] = useState<OdometerCheckResult | null>(null);
@@ -454,7 +465,10 @@ export function LogMaintenanceServiceDialog({
   useEffect(() => {
     if (!open || step !== "dateMileage") return;
     const odo = Number(formMeta.odo);
-    if (!formMeta.date || !Number.isFinite(odo) || odo <= 0) {
+    // An empty box after a date change still asks for that day's best guess (the check needs some reading).
+    const fallback = Number(vehicleStrip?.odometerKm ?? defaultOdo);
+    const probe = odo > 0 ? odo : odoFollowsDate && fallback > 0 ? fallback : 0;
+    if (!formMeta.date || !Number.isFinite(probe) || probe <= 0) {
       setOdometerCheck(null);
       return;
     }
@@ -462,8 +476,16 @@ export function LogMaintenanceServiceDialog({
     odometerCheckTimer.current = setTimeout(() => {
       setOdometerCheckLoading(true);
       api
-        .checkMaintenanceOdometer({ vehicleId, date: formMeta.date, reading: odo })
+        .checkMaintenanceOdometer({ vehicleId, date: formMeta.date, reading: probe })
         .then((res) => {
+          const guess = res.expected != null ? Math.round(res.expected) : null;
+          if (odoFollowsDate && guess != null && guess > 0 && guess !== odo) {
+            // Fill the best guess for the picked day; the check re-runs on the new reading.
+            setAnomalyAcknowledged(false);
+            setOdoGuess(guess);
+            setFormMeta((p) => ({ ...p, odo: guess }));
+            return;
+          }
           setOdometerCheck(res);
           if (!res.isAnomaly) setAnomalyAcknowledged(false);
         })
@@ -473,7 +495,45 @@ export function LogMaintenanceServiceDialog({
     return () => {
       if (odometerCheckTimer.current) clearTimeout(odometerCheckTimer.current);
     };
-  }, [open, step, formMeta.date, formMeta.odo, vehicleId]);
+  }, [open, step, formMeta.date, formMeta.odo, vehicleId, odoFollowsDate, vehicleStrip?.odometerKm, defaultOdo]);
+
+  // Review of a NEW service: warn when a job is already logged for this car that day (it would count twice).
+  const reviewJobsKey = JSON.stringify(
+    lines
+      .filter((l) => !l.recommended && l.categoryId)
+      .map((l) => ({ id: String(l.categoryId), name: String(l.categoryName ?? "") })),
+  );
+  useEffect(() => {
+    if (!open || step !== "review" || initialLog?.id || editMode || addMode || !formMeta.date || reviewJobsKey === "[]") {
+      setSameDayJobs([]);
+      return;
+    }
+    let cancelled = false;
+    const jobs = JSON.parse(reviewJobsKey) as Array<{ id: string; name: string }>;
+    const day = formMeta.date.slice(0, 10);
+    // History is newest first from the picked day: keep paging until rows are older than that day.
+    const loadDay = async () => {
+      const rows: Array<Record<string, unknown>> = [];
+      for (let page = 1; page <= 20; page++) {
+        const res = await api.getMaintenanceServiceHistory({ vehicleId, from: day, page });
+        const items = res.items || [];
+        rows.push(...items);
+        const oldest = String(items[items.length - 1]?.performed_at_date ?? "").slice(0, 10);
+        if (!items.length || (oldest && oldest < day) || page * 50 >= Number(res.total ?? 0)) break;
+      }
+      return rows;
+    };
+    loadDay()
+      .then((rows) => {
+        if (!cancelled) setSameDayJobs(sameDayRepeats(rows, day, vehicleId, jobs));
+      })
+      .catch(() => {
+        if (!cancelled) setSameDayJobs([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, step, initialLog?.id, editMode, addMode, formMeta.date, vehicleId, reviewJobsKey]);
 
   useEffect(() => {
     if (!open || !vehicleId) return;
@@ -580,6 +640,9 @@ export function LogMaintenanceServiceDialog({
     setLineDetailCategories([]);
     setAnomalyAcknowledged(false);
     setOdometerCheck(null);
+    setOdoFollowsDate(false);
+    setOdoTyped(false);
+    setOdoGuess(null);
     const carriedDiscount = editService?.discount && editService.discount > 0 ? editService.discount : 0;
     setDiscountAmount(carriedDiscount);
     setDiscountRowOpen(carriedDiscount > 0);
@@ -959,12 +1022,25 @@ export function LogMaintenanceServiceDialog({
     return jobItems.statusBySystem.get(cat.parent_id) ?? ("loading" as const);
   };
 
+  /** Every job in this service (cards on screen + saved lines), for hiding Items used that are their own job. */
+  const jobsInServiceList = (ownJobId: string) => [
+    ...lineDetailCategories.filter((c) => c.id !== ownJobId).map((c) => ({ id: c.id, name: c.name })),
+    ...lines
+      .filter((l) => !l.recommended && l.categoryId)
+      .filter((l) => l.categoryId !== ownJobId)
+      .map((l) => ({ id: String(l.categoryId), name: String(l.categoryName ?? "") })),
+  ];
+
   const itemsSlotFor = (cat: MaintenanceServiceCategory) => {
     if (!itemsEnabled) return undefined;
     const charge = draftLine ? lineTotalPreview(draftLine) - lineItemsAmount(draftLine) : 0;
     return (
       <ItemsUsedSection
-        jobItems={jobItems.itemsByJob.get(cat.id) ?? []}
+        jobItems={hideItemsLoggedAsJobs(
+          jobItems.itemsByJob.get(cat.id) ?? [],
+          jobsInServiceList(cat.id),
+          new Set(lineExtras.items.map((it) => it.jobItemId).filter((id): id is string => Boolean(id))),
+        )}
         status={jobItemsStatusFor(cat)}
         onRetry={() => void jobItems.ensure(cat.parent_id, { force: true })}
         // LC-21: an added part's carrier item is never shown; edits keep it.
@@ -1007,7 +1083,11 @@ export function LogMaintenanceServiceDialog({
     cats: MaintenanceServiceCategory[],
     systemOverride?: MaintenanceServiceCategory | null,
   ) => {
-    setLineDetailCategories(cats);
+    // Jobs already saved in this service stay listed (collapsed) above the new ones ("Add another job").
+    setLineDetailCategories((prev) => [
+      ...prev.filter((c) => !cats.some((x) => x.id === c.id) && lines.some((l) => categoryMatchLine(c, l))),
+      ...cats,
+    ]);
     setFormQueue([]);
     const first =
       cats.find((c) => !lines.some((l) => categoryMatchLine(c, l))) ?? cats[0];
@@ -1625,10 +1705,14 @@ export function LogMaintenanceServiceDialog({
           onNoteChange: (v: string) => setFieldValues((prev) => ({ ...prev, notes: v })),
         }
       : undefined;
+  /** A job already in this service: on screen as a card, or saved as a line. */
+  const jobInService = (jobId: string) =>
+    lineDetailCategories.some((c) => c.id === jobId) ||
+    lines.some((l) => !l.recommended && l.categoryId === jobId);
   /** "Also do" on the job card (e.g. Throttle Body Relearn after cleaning), so search-picked jobs get it too. */
   const addAlsoDo = (from: MaintenanceServiceCategory, relId: string) => {
     const rel = catalogById.get(relId);
-    if (!rel || lineDetailCategories.some((c) => c.id === rel.id)) return;
+    if (!rel || jobInService(rel.id)) return;
     const insp = quoteCards.get(from.id);
     if (insp) {
       // An inspection's Not done yet job -> the also-do is found too: its own J$ 0 line + quote card.
@@ -1644,7 +1728,7 @@ export function LogMaintenanceServiceDialog({
   const alsoDoSlotFor = (cat: MaintenanceServiceCategory) => {
     if (step !== "lineDetails" || lineDetailCategories.length === 0 || editQuoteLine) return undefined;
     const recs = (alsoDoByJob.get(cat.id) ?? []).filter(
-      (r) => !lineDetailCategories.some((c) => c.id === r.categoryId) && catalogById.has(r.categoryId),
+      (r) => !jobInService(r.categoryId) && catalogById.has(r.categoryId),
     );
     if (!recs.length) return undefined;
     return (
@@ -2409,9 +2493,14 @@ export function LogMaintenanceServiceDialog({
               odometer={formMeta.odo}
               onDateChange={(date) => {
                 setAnomalyAcknowledged(false);
+                // A new service follows the date's best guess until a reading is typed; an edit keeps its saved reading.
+                setOdoFollowsDate(!odoTyped && !initialLog?.id && !editMode);
                 setFormMeta((p) => ({ ...p, date }));
               }}
+              odometerFromDate={odoFollowsDate && odoGuess != null && odoGuess === Number(formMeta.odo)}
               onOdometerChange={(odo) => {
+                setOdoFollowsDate(false);
+                setOdoTyped(true);
                 setOdoTouched(true);
                 setAnomalyAcknowledged(false);
                 setFormMeta((p) => ({ ...p, odo }));
@@ -2567,8 +2656,8 @@ export function LogMaintenanceServiceDialog({
               onAddAnotherJob={
                 !initialLog?.id && !editQuoteLine
                   ? () => {
+                      // Saved jobs stay on the Details list; the next pick is added below them.
                       setActiveCategory(null);
-                      setLineDetailCategories([]);
                       setStep("whatWasDone");
                     }
                   : undefined
@@ -2820,6 +2909,19 @@ export function LogMaintenanceServiceDialog({
               onRemove={(l) => setLines((prev) => prev.filter((x) => x !== l))}
             />
           ) : null}
+          {step === "review" && !addMode && sameDayJobs.length > 0 ? (
+            <div
+              role="alert"
+              data-testid="review-same-day-warning"
+              className="mb-4 flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100"
+            >
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+              <div className="text-sm">
+                <p className="font-semibold">{LOG_SERVICE_COPY.sameDayTitle(sameDayJobs)}</p>
+                <p className="mt-1">{LOG_SERVICE_COPY.sameDayBody}</p>
+              </div>
+            </div>
+          ) : null}
           {step === "review" && !addMode && (
             <LogServiceReviewStep
               lineFit={(line) => ({
@@ -2908,7 +3010,7 @@ export function LogMaintenanceServiceDialog({
               markPackageComplete={markPackageComplete}
               onMarkPackageCompleteChange={setMarkPackageComplete}
               whatHappensNext={
-                <p className="text-sm text-secondary">
+                <p className="text-sm text-on-surface-variant">
                   Schedule rows update after save. Overdue counts refresh on the fleet overview.
                 </p>
               }

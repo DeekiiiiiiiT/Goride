@@ -188,6 +188,27 @@ export function groupJobItems(items: JobItem[]): { usually: JobItem[]; sometimes
   };
 }
 
+/**
+ * Items used, minus anything already logged as its own job in this service
+ * (e.g. Oil filter under Oil Pickup Strainer when Oil filter is its own job) — so nobody pays for it twice.
+ * A part type matches the job id; a supply matches a job of the same name ("Engine Oil" ↔ "Engine oil").
+ * Items already ticked on this line always stay, so an edit never loses one.
+ */
+export function hideItemsLoggedAsJobs(
+  items: JobItem[],
+  jobsInService: ReadonlyArray<{ id: string; name: string }>,
+  tickedLinkIds: ReadonlySet<string> = new Set(),
+): JobItem[] {
+  if (!jobsInService.length) return items;
+  const ids = new Set(jobsInService.map((j) => j.id));
+  const names = new Set(jobsInService.map((j) => j.name.trim().toLowerCase()));
+  return items.filter((it) => {
+    if (tickedLinkIds.has(it.linkId)) return true;
+    if (it.kind === "part_type") return !ids.has(it.itemId);
+    return !names.has(it.name.trim().toLowerCase());
+  });
+}
+
 /** "May need: Throttle body cleaner, Intake Manifold Gasket" for the Step 2 ⓘ. */
 export function mayNeedSummary(items: JobItem[] | undefined): string {
   if (!items?.length) return "";

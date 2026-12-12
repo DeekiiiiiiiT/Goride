@@ -43,6 +43,12 @@ export const LOG_SERVICE_COPY = {
   odometerRequired: "Enter the odometer reading",
   checkReadingTitle: "Check reading",
   expectedReadingPrefix: "Expected: ~",
+  sameDayTitle: (jobs: string[]) =>
+    `Already logged for this car on this day: ${jobs.join(", ")}`,
+  sameDayBody:
+    "Saving adds them again and they will count twice. Go back and remove them, or edit the earlier service in Service history instead.",
+  odometerFromDate: (date: string) =>
+    `Best guess for ${date} from the car's readings. Change it if your receipt says otherwise.`,
   scanInvoiceTitle: "Scan invoice / receipt",
   continueToDetails: "Continue to Details",
   stepFooterPattern: (step: number, total: number, action: string) =>

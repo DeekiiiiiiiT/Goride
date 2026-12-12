@@ -25,7 +25,7 @@ export const OTHER_PART_COPY = {
   usedDifferent: (part: string) => `I used a different ${part}`,
   title: (part: string) => `Which ${part} did you use?`,
   searchLabel: "Search by what's on the label",
-  searchHint: "e.g. Interstate NS60",
+  searchHint: "Brand or part number on the label",
   add: (text: string, part: string) => `Add "${text}" as the ${part} I used`,
   cancel: "Cancel",
   using: (name: string) => `Using ${name}`,

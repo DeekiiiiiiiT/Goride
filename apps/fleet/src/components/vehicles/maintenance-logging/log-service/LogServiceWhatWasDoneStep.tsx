@@ -121,9 +121,13 @@ export function searchLogServiceJobs(args: {
     }
   }
   scored.sort((a, b) => b.score - a.score || a.op.categoryName.localeCompare(b.op.categoryName));
+  // When a name matches (e.g. "Cabin" → Cabin A/C Filter), drop description-only hits
+  // (Handbrake lever, Power outlet socket…). Description hits still show when no name matches ("pads" → Brakes).
+  const nameHit = (scored[0]?.score ?? 0) >= 70;
+  const kept = nameHit ? scored.filter((s) => s.score >= 45) : scored;
   const seen = new Set<string>();
   const out: LogServiceSuggestedOp[] = [];
-  for (const { op } of scored) {
+  for (const { op } of kept) {
     if (seen.has(op.categoryId)) continue;
     seen.add(op.categoryId);
     out.push(op);

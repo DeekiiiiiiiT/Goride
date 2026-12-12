@@ -553,6 +553,18 @@ export function sumMaintenanceLogLines(lines: MaintenanceLogLine[] | undefined |
   return Math.round(total * 100) / 100;
 }
 
+/**
+ * The part money on a line, as `sumMaintenanceLogLines` counts it: qty × unit price, else material.
+ * Not labour, not ticked Items used. Declined and found ("not done yet") lines are 0.
+ */
+export function linePartsAmount(line: MaintenanceLogLine): number {
+  if (line.declined || line.recommended) return 0;
+  const qty = Number(line.qty ?? line.values?.qty ?? 0) || 0;
+  const unit = Number(line.unitPrice ?? line.values?.unit_price ?? 0) || 0;
+  const material = Number(line.material ?? line.values?.material ?? 0) || 0;
+  return Math.round((qty > 0 && unit > 0 ? qty * unit : material) * 100) / 100;
+}
+
 /** Parse a discount amount (≥ 0, 2 dp); null if invalid or negative. */
 export function parseMaintenanceDiscount(input: string | number): number | null {
   if (input === "" || input == null) return 0;
