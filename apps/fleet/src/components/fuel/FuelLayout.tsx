@@ -1,6 +1,7 @@
 import React from 'react';
 import { cn } from '../ui/utils';
 import { FuelServiceLineTabs } from './FuelServiceLineTabs';
+import { FuelDriftBanner } from './FuelDriftBanner';
 
 interface FuelLayoutProps {
   children: React.ReactNode;
@@ -59,6 +60,8 @@ export function FuelLayout({
         counts={serviceLineCounts}
         className={cn(embedded ? 'mb-2' : 'md:mt-2')}
       />
+
+      <FuelDriftBanner />
 
       <div className={embedded ? undefined : 'md:mt-4'}>{children}</div>
     </div>
