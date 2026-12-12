@@ -10,7 +10,11 @@
  */
 
 import * as kv from "./kv_store.tsx";
-import { appendCanonicalLedgerEvents, canonicalEventExistsByIdemKey } from "./ledger_canonical.ts";
+import {
+  appendCanonicalLedgerEvents,
+  canonicalEventExistsByIdemKey,
+  getCanonicalEventByIdemKey,
+} from "./ledger_canonical.ts";
 import { blendedDriverShareRatio, blendedDriverShareRatioFromReport } from "./fuel_blended_ratio.ts";
 
 export { blendedDriverShareRatio, blendedDriverShareRatioFromReport };
@@ -20,7 +24,7 @@ const LEDGER_EPS = 1e-9;
 
 export type FuelPnlOffsetReason = "driver_share";
 
-interface FuelPnlOffsetMarker {
+export interface FuelPnlOffsetMarker {
   active: boolean;
   version: number;
   reason: FuelPnlOffsetReason;
@@ -162,13 +166,24 @@ export interface ReinstateFuelChargeParams {
   driverId?: string | null;
   vehicleId?: string | null;
   date: string;
-  /** Positive magnitude; falls back to marker.amount when omitted. */
-  amount?: number;
 }
 
 export interface ReinstateFuelChargeResult {
   reinstated: boolean;
   idempotencyKey: string | null;
+}
+
+/**
+ * Amount to undo = the amount of the offset row being undone. Never the fill
+ * amount or a newly computed share: those over-count fuel in every report.
+ * Ledger row first (source of truth), then the marker's saved amount.
+ */
+export async function activeOffsetAmount(marker: FuelPnlOffsetMarker): Promise<number> {
+  if (marker.offsetIdempotencyKey) {
+    const row = await getCanonicalEventByIdemKey(marker.offsetIdempotencyKey);
+    if (row) return Math.abs(Number(row.netAmount) || 0);
+  }
+  return Math.abs(Number(marker.amount) || 0);
 }
 
 /**
@@ -185,7 +200,7 @@ export async function reinstateFuelCharge(
     return { reinstated: false, idempotencyKey: null };
   }
 
-  const amountAbs = Math.abs(Number(p.amount) || marker.amount || 0);
+  const amountAbs = await activeOffsetAmount(marker);
   const dateOnly = (p.date || "").split("T")[0] || new Date().toISOString().split("T")[0];
   const idempotencyKey = `fuel_entry:${p.fuelEntryId}|fuel_charge_reinstate:v${marker.version}`;
 
@@ -311,7 +326,7 @@ export async function syncFuelPnlOffsetsForFinalizedReport(
       const vehicleId = String(entry.vehicleId || report.vehicleId || "") || null;
 
       const rein = await reinstateFuelCharge(
-        { fuelEntryId, driverId, vehicleId, date, amount: offsetAmt },
+        { fuelEntryId, driverId, vehicleId, date },
         c,
       );
       if (rein.reinstated) reinstated++;
@@ -360,7 +375,6 @@ export async function reinstateFuelPnlOffsetsForEntries(
         driverId: entry.driverId ? String(entry.driverId) : null,
         vehicleId: entry.vehicleId ? String(entry.vehicleId) : null,
         date,
-        amount: Math.abs(Number(entry.amount) || 0),
       },
       c,
     );

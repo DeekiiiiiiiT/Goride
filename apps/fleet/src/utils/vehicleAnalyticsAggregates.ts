@@ -312,7 +312,8 @@ export function buildDailyCostBreakdown(
     const type = String(e.eventType || '');
     const amt = tollEventAmount(e);
     if (type === 'fuel_expense') row.fuel += amt;
-    else if (type === 'fuel_charge_offset') row.fuel -= amt;
+    // Inflow = driver share taken off fleet fuel; outflow = that share put back on reset.
+    else if (type === 'fuel_charge_offset') row.fuel += String(e.direction || '') === 'outflow' ? amt : -amt;
     else if (type === 'toll_charge') row.tolls += amt;
     else if (type === 'toll_refund' || type === 'toll_charge_offset') row.tolls -= amt;
     else if (type === 'maintenance') row.maintenance += amt;
