@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   BalanceSheet,
   CashFlowStatement,
+  OwnerMoneyElsewhere,
   ProfitLossStatement,
   ProjectionBase,
   ReportPeriod,
@@ -91,10 +92,22 @@ export function useSetup() {
   });
 }
 
+/** Money between you and the business that Roam already counts (cars, expenses, bank lines). */
+export function useOwnerElsewhere(enabled = true) {
+  const { organizationId } = useAuth();
+  return useQuery({
+    queryKey: ['fs-setup-elsewhere', organizationId || null],
+    queryFn: async () => (await call<{ data: OwnerMoneyElsewhere }>('/setup/elsewhere')).data,
+    enabled: Boolean(organizationId) && enabled,
+    staleTime: 60_000,
+  });
+}
+
 function useAfterSetupChange() {
   const qc = useQueryClient();
   return () => {
     void qc.invalidateQueries({ queryKey: ['fs-setup'] });
+    void qc.invalidateQueries({ queryKey: ['fs-setup-elsewhere'] });
     void qc.invalidateQueries({ queryKey: ['fs-profit-loss'] });
     void qc.invalidateQueries({ queryKey: ['fs-balance-sheet'] });
     void qc.invalidateQueries({ queryKey: ['fs-projection'] });

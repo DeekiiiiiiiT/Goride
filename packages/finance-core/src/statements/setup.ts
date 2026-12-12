@@ -4,6 +4,7 @@
  */
 import {
   bookValue,
+  carSaleGainBetween,
   depreciationBetween,
   loanBalance,
   loanInterestBetween,
@@ -23,7 +24,66 @@ export type SetupBooks = {
   updatedAt?: string | null;
 };
 
-export type SetupAssetRow = FixedAsset & { vehicleId: string | null; paidWith: 'cash' | 'loan' };
+/** own = your own money · cash = business money · loan = a loan (add it under Loans). */
+export type CarPaidWith = 'own' | 'cash' | 'loan';
+export type SetupAssetRow = FixedAsset & { vehicleId: string | null; paidWith: CarPaidWith };
+
+function paidWithOf(v: unknown): CarPaidWith {
+  return v === 'loan' ? 'loan' : v === 'own' ? 'own' : 'cash';
+}
+
+/** A car you paid for with your own money, bought between from and to. */
+export type CarPaidByYou = { id: string; label: string; boughtOn: string; amount: number };
+
+/** Cars bought with your own money in [from, to]: money you put into the business. */
+export function carsPaidByYou(raw: Pick<SetupRaw, 'assets'>, from: string, to: string): CarPaidByYou[] {
+  return raw.assets
+    .filter((a) => a.paidWith === 'own' && a.boughtOn >= from && a.boughtOn <= to)
+    .map((a) => ({ id: a.id, label: a.label, boughtOn: a.boughtOn, amount: r2(n(a.price)) }));
+}
+
+/**
+ * What Set up shows under "Money between you and the business" as already counted, so the
+ * owner never types the same money twice. Built by the server from booksStart to today.
+ */
+export type OwnerMoneyElsewhere = {
+  from: string;
+  to: string;
+  /** Cars you paid for yourself after the books start. */
+  cars: CarPaidByYou[];
+  /** Cars bought before the books start: in "what the business had" on day 1. */
+  carsBeforeStart: CarPaidByYou[];
+  /** Expense Hub payments made with "My own money". */
+  expenses: { total: number; count: number };
+  /** Company fuel you paid yourself: owed back to you, not money put in. */
+  fuelOwedToYou: number;
+  putIn: number;
+  tookOut: number;
+};
+
+export function buildOwnerMoneyElsewhere(i: {
+  setup: Pick<SetupRaw, 'assets'>;
+  from: string;
+  to: string;
+  expenses: { total: number; count: number };
+  fuelOwedToYou: number;
+}): OwnerMoneyElsewhere {
+  const cars = carsPaidByYou(i.setup, i.from, i.to);
+  const carsBeforeStart = i.setup.assets
+    .filter((a) => a.boughtOn < i.from && !(a.disposedOn && a.disposedOn < i.from))
+    .map((a) => ({ id: a.id, label: a.label, boughtOn: a.boughtOn, amount: r2(n(a.price)) }));
+  const expenses = { total: r2(n(i.expenses.total)), count: Math.max(0, Math.round(n(i.expenses.count))) };
+  return {
+    from: i.from,
+    to: i.to,
+    cars,
+    carsBeforeStart,
+    expenses,
+    fuelOwedToYou: r2(n(i.fuelOwedToYou)),
+    putIn: r2(cars.reduce((s, c) => s + c.amount, 0) + expenses.total),
+    tookOut: 0,
+  };
+}
 export type SetupLoanRow = Loan & { vehicleId: string | null; paidFromAccountId: string | null };
 export type OwnerMoneyRow = {
   id: string;
@@ -97,9 +157,11 @@ export function normaliseSetup(raw: unknown): SetupRaw {
       price: n(a.price),
       boughtOn: d(a.boughtOn),
       lifeYears: n(a.lifeYears) || 5,
+      lifeMonths: Math.round(n(a.lifeMonths)) || (n(a.lifeYears) || 5) * 12,
       salvagePercent: n(a.salvagePercent),
-      paidWith: a.paidWith === 'loan' ? 'loan' : 'cash',
+      paidWith: paidWithOf(a.paidWith),
       disposedOn: a.disposedOn ? d(a.disposedOn) : null,
+      soldFor: a.soldFor == null || a.soldFor === '' ? null : n(a.soldFor),
     })),
     loans: arr('loans').map((l) => ({
       id: String(l.id),
@@ -240,12 +302,15 @@ export function setupCostsBetween(
   raw: SetupRaw,
   from: string,
   to: string,
-): { depreciation: number | null; loanInterest: number | null; insuranceShare: number | null } {
+): { depreciation: number | null; loanInterest: number | null; insuranceShare: number | null; carSaleGain: number | null } {
   const shares = raw.insuranceShares || [];
   return {
     insuranceShare: shares.length ? r2(shares.reduce((s, x) => s + insuranceShareBetween(x, from, to), 0)) : null,
     depreciation: raw.assets.length ? r2(raw.assets.reduce((s, a) => s + depreciationBetween(a, from, to), 0)) : null,
     loanInterest: raw.loans.length ? r2(raw.loans.reduce((s, l) => s + loanInterestBetween(l, from, to), 0)) : null,
+    carSaleGain: raw.assets.some((a) => a.soldFor != null)
+      ? r2(raw.assets.reduce((s, a) => s + carSaleGainBetween(a, from, to), 0))
+      : null,
   };
 }
 
@@ -277,7 +342,9 @@ export function cleanAsset(
 ): Clean<Omit<SetupAssetRow, 'id'>> {
   const price = money(body.price);
   const boughtOn = String(body.boughtOn || '').slice(0, 10);
-  const lifeYears = Math.round(Number(body.lifeYears ?? 5));
+  const lifeMonths = Math.round(
+    body.lifeMonths != null && body.lifeMonths !== '' ? Number(body.lifeMonths) : Number(body.lifeYears ?? 5) * 12,
+  );
   const salvagePercent = Number(body.salvagePercent ?? 20);
   const vehicleId = body.vehicleId ? String(body.vehicleId) : null;
   const label = String(body.label || '').trim().slice(0, 80);
@@ -285,11 +352,17 @@ export function cleanAsset(
   if (!label) return { ok: false, error: 'Say which car this is.' };
   if (price == null || price <= 0) return { ok: false, error: 'Enter the price you paid.' };
   if (!YMD.test(boughtOn) || boughtOn > today) return { ok: false, error: 'Pick the day you bought it (not in the future).' };
-  if (!(lifeYears >= 1 && lifeYears <= 20)) return { ok: false, error: 'Keep it between 1 and 20 years.' };
-  if (!(salvagePercent >= 0 && salvagePercent <= 90)) return { ok: false, error: 'Sale value must be between 0% and 90%.' };
+  if (!(lifeMonths >= 1 && lifeMonths <= 240)) return { ok: false, error: 'Keep it between 1 month and 20 years.' };
+  const lifeYears = Math.ceil(lifeMonths / 12);
+  if (!(salvagePercent >= 0 && salvagePercent <= 100)) return { ok: false, error: 'Sale value must be between 0% and 100%.' };
   if (disposedOn && (!YMD.test(disposedOn) || disposedOn < boughtOn || disposedOn > today)) {
     return { ok: false, error: 'The day it was sold must be after the day you bought it, and not in the future.' };
   }
+  const soldForRaw = body.soldFor == null || body.soldFor === '' ? null : money(body.soldFor);
+  if (body.soldFor != null && body.soldFor !== '' && (soldForRaw == null || soldForRaw < 0 || soldForRaw > 1e11)) {
+    return { ok: false, error: 'Sold for must be an amount.' };
+  }
+  const soldFor = disposedOn ? soldForRaw : null;
   return {
     ok: true,
     data: {
@@ -298,9 +371,11 @@ export function cleanAsset(
       price,
       boughtOn,
       lifeYears,
+      lifeMonths,
       salvagePercent,
-      paidWith: body.paidWith === 'loan' ? 'loan' : 'cash',
+      paidWith: paidWithOf(body.paidWith),
       disposedOn,
+      soldFor,
     },
   };
 }

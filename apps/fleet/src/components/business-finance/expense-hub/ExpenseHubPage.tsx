@@ -1,5 +1,6 @@
 import { ExpenseHub } from '../simple/hub/ExpenseHub';
-import type { ExpenseHubSubview } from './ExpenseHubShell';
+/** Old subview names still used in links: overview / register → Expenses. */
+export type ExpenseHubSubview = 'overview' | 'register' | 'approvals' | 'recurring';
 
 type Props = {
   onNavigate?: (page: string, periodHint?: { startYmd: string; endYmd: string }) => void;

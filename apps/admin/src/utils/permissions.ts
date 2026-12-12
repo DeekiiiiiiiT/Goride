@@ -543,8 +543,6 @@ export const PAGE_PERMISSIONS: Record<string, DominionPageSensitivity> = {
   'plug-places': 'standard',
   'fuel-analytics': 'standard',
   'fuel-evidence-bridge': 'standard',
-  'vendor-database': 'standard',
-  'pending-vendor-requests': 'standard',
   'expense-categories': 'standard',
   'toll-brain': 'standard',
   'toll-stations': 'standard',

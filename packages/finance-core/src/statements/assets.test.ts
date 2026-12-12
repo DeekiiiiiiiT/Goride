@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   bookValue,
+  carSaleGain,
+  carSaleGainBetween,
   depreciationBetween,
+  lifeWords,
   loanBalance,
   loanDueWithinYear,
   loanInterestBetween,
@@ -14,6 +17,34 @@ import {
 const car: FixedAsset = { id: 'a', label: '5404LK', price: 3_000_000, boughtOn: '2026-01-01', lifeYears: 5, salvagePercent: 20 };
 
 describe('Car depreciation (FS-01)', () => {
+  it('keeps a car for months, not only years', () => {
+    const short = { ...car, price: 1_200_000, salvagePercent: 50, lifeMonths: 6 };
+    expect(monthlyDepreciation(short)).toBe(100000);
+    expect(depreciationBetween(short, '2026-06-01', '2026-06-30')).toBe(100000);
+    expect(depreciationBetween(short, '2026-07-01', '2026-07-31')).toBe(0);
+    expect(lifeWords(short)).toBe('6 months');
+    expect(lifeWords({ lifeYears: 1, lifeMonths: 18 })).toBe('1 year 6 months');
+    expect(lifeWords(car)).toBe('5 years');
+  });
+
+  it('profit on selling a car = sold for less what it was worth in the books', () => {
+    // J$1,170,000, 5 years, 20% → J$15,600 a month; bought 1 Jan, sold 31 Dec after 12 months.
+    const roomy = { ...car, price: 1_170_000, boughtOn: '2025-01-01', disposedOn: '2026-12-31', soldFor: 1_638_000 };
+    expect(monthlyDepreciation(roomy)).toBe(15600);
+    expect(carSaleGain(roomy)).toBe(1_638_000 - (1_170_000 - 24 * 15600));
+    expect(carSaleGainBetween(roomy, '2026-12-01', '2026-12-31')).toBe(842400);
+    expect(carSaleGainBetween(roomy, '2026-11-01', '2026-11-30')).toBe(0);
+    expect(carSaleGain({ ...roomy, soldFor: null })).toBeNull();
+    expect(carSaleGain({ ...roomy, disposedOn: null })).toBeNull();
+  });
+
+  it('sale value 100% → no depreciation, worth what you paid', () => {
+    const cheap = { ...car, price: 1_170_000, salvagePercent: 100 };
+    expect(monthlyDepreciation(cheap)).toBe(0);
+    expect(depreciationBetween(cheap, '2026-01-01', '2026-12-31')).toBe(0);
+    expect(bookValue(cheap, '2026-12-31')).toBe(1_170_000);
+  });
+
   it('J$3,000,000, 5 years, 20% sale value → J$40,000 a month (done-test 5)', () => {
     expect(monthlyDepreciation(car)).toBe(40000);
     expect(depreciationBetween(car, '2026-10-01', '2026-10-31')).toBe(40000);

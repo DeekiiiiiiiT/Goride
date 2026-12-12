@@ -1,10 +1,9 @@
 /**
  * Financial statements — Cash Flow (docs/financial-statements-plan.md §3.3, FS-08).
  *
- * Built only from the bank statements the owner uploads in Bank & Cards: cash at the start
- * is the statement's opening balance, every bank line in the period is put in a group by
- * how it was sorted in Bank & Cards, and cash at the end is the statement's closing balance.
- * Lines marked "Not business" are money between the owner and the business (FS-03).
+ * A statement is only a list to pick fleet lines from: only the lines you keep in Bank & Cards
+ * count. Its own opening and closing balances are never used, and Not business lines never exist here.
+ * Cash = the cash at bank you entered for the day your books start + the lines you kept since.
  */
 
 export type BankLineLike = {
@@ -90,10 +89,6 @@ export const SORTED_BANK_STATUSES = new Set(['linked', 'recorded', 'not_business
 const SORTED = SORTED_BANK_STATUSES;
 
 /** The statements that cover [from, to], one chain per bank account. */
-function belongs(l: BankLineLike, s: BankStatementLike): boolean {
-  return s.id && l.uploadId ? l.uploadId === s.id : l.accountId === s.accountId;
-}
-
 function coverFor(statements: BankStatementLike[], from: string, to: string) {
   const byAccount = new Map<string, BankStatementLike[]>();
   for (const s of statements) {
@@ -103,6 +98,28 @@ function coverFor(statements: BankStatementLike[], from: string, to: string) {
   return [...byAccount.values()].map((list) => list.sort((a, b) => a.periodFrom.localeCompare(b.periodFrom)));
 }
 
+/** Lines you kept for the fleet in Bank & Cards. Not business and not-sorted-yet lines are never money here. */
+export const KEPT_BANK_STATUSES = new Set(['linked', 'recorded', 'income', 'transfer']);
+
+export function isKept(l: { status?: string }): boolean {
+  return KEPT_BANK_STATUSES.has(String(l.status || ''));
+}
+
+/**
+ * The fleet's cash on a day: the cash at bank you entered for the day your books start, plus
+ * every bank line you kept from that day on. The statement's own balances are never used:
+ * the account can hold money that is not the fleet's.
+ */
+export function keptCashOn(
+  lines: Array<{ postedOn: string; amount: number; status?: string }>,
+  booksStart: string,
+  openingAtStart: number,
+  asAt: string,
+): number {
+  if (asAt < booksStart) return r2(n(openingAtStart));
+  return r2(n(openingAtStart) + lines.filter((l) => isKept(l) && l.postedOn >= booksStart && l.postedOn <= asAt).reduce((s, l) => s + n(l.amount), 0));
+}
+
 export function buildCashFlow(input: {
   from: string;
   to: string;
@@ -110,11 +127,16 @@ export function buildCashFlow(input: {
   lines: BankLineLike[];
   /** Days after today are never reported as a missing statement. */
   today?: string;
+  /** The day your books start: lines before it are not counted. */
+  booksStart: string;
+  /** Cash at bank you entered for the day your books start (Set up). */
+  openingAtStart: number;
 }): CashFlowStatement {
-  const { from, to } = input;
+  const { from, to, booksStart } = input;
   const until = input.today && input.today < to ? input.today : to;
   const chains = coverFor(input.statements, from, to);
-  const inPeriod = input.lines.filter((l) => l.postedOn >= from && l.postedOn <= to);
+  const countFrom = from > booksStart ? from : booksStart;
+  const inPeriod = input.lines.filter((l) => l.postedOn >= countFrom && l.postedOn <= to);
 
   const buckets = new Map<string, { group: CashFlowGroupKey; label: string; note: string | null; amount: number; count: number }>();
   const add = (group: CashFlowGroupKey, label: string, note: string | null, amount: number, count: number) => {
@@ -125,26 +147,26 @@ export function buildCashFlow(input: {
     buckets.set(key, b);
   };
   let unsortedCount = 0;
+  let change = 0;
   for (const l of inPeriod) {
     const amount = n(l.amount);
     const count = Math.max(1, Math.round(n(l.count ?? 1)));
     if (!SORTED.has(l.status)) {
+      // Not kept yet: counted only once you keep it in Bank & Cards.
       unsortedCount += count;
-      add('unsorted', 'Bank lines not sorted yet', 'Sort them in Bank & Cards', amount, count);
-    } else if (l.status === 'not_business') {
-      add('loanYou', amount >= 0 ? 'Money you put in' : 'Money you took out', 'Bank lines marked Not business', amount, count);
-    } else if (l.status === 'transfer') {
-      add('loanYou', 'Transfers between your accounts', null, amount, count);
-    } else {
-      add('running', runningLabel(l), null, amount, count);
+      continue;
     }
+    if (!isKept(l)) continue; // Not business: not fleet money, never used.
+    change += amount;
+    if (l.status === 'transfer') add('loanYou', 'Transfers between your accounts', null, amount, count);
+    else add('running', runningLabel(l), null, amount, count);
   }
+  change = r2(change);
 
   const order: Array<{ key: CashFlowGroupKey; title: string }> = [
     { key: 'running', title: 'Running the cars' },
     { key: 'equipment', title: 'Cars and equipment' },
-    { key: 'loanYou', title: 'Loan and you' },
-    { key: 'unsorted', title: 'Not sorted yet' },
+    { key: 'loanYou', title: 'Transfers' },
   ];
   const groups: CashFlowGroup[] = order
     .map(({ key, title }) => {
@@ -156,28 +178,14 @@ export function buildCashFlow(input: {
     })
     .filter((g) => g.lines.length > 0);
 
-  const change = r2(inPeriod.reduce((s, l) => s + n(l.amount), 0));
-  let openingCash: number | null = null;
-  let closingCash: number | null = null;
+  // Which part of the period has no statement uploaded (lines there cannot be kept yet).
   const missing: Array<{ from: string; to: string }> = [];
   let coveredTo: string | null = null;
   for (const s of input.statements) if (!coveredTo || s.periodTo > coveredTo) coveredTo = s.periodTo;
-
   if (chains.length) {
-    openingCash = 0;
-    closingCash = 0;
     for (const chain of chains) {
       const first = chain[0];
       const last = chain[chain.length - 1];
-      // Opening: the statement's opening balance plus its own lines before `from`.
-      const before = input.lines
-        .filter((l) => belongs(l, first) && l.postedOn >= first.periodFrom && l.postedOn < from)
-        .reduce((s, l) => s + n(l.amount), 0);
-      openingCash += first.periodFrom <= from ? n(first.openingBalance) + before : n(first.openingBalance);
-      const after = input.lines
-        .filter((l) => belongs(l, last) && l.postedOn > to && l.postedOn <= last.periodTo)
-        .reduce((s, l) => s + n(l.amount), 0);
-      closingCash += last.periodTo >= to ? n(last.closingBalance) - after : n(last.closingBalance);
       if (first.periodFrom > from) missing.push({ from, to: addDays(first.periodFrom, -1) });
       for (let i = 1; i < chain.length; i += 1) {
         const gapFrom = addDays(chain[i - 1].periodTo, 1);
@@ -185,41 +193,21 @@ export function buildCashFlow(input: {
       }
       if (last.periodTo < until) missing.push({ from: addDays(last.periodTo, 1), to: until });
     }
-    openingCash = r2(openingCash);
-    closingCash = r2(closingCash);
-  } else {
-    if (from <= until) missing.push({ from, to: until });
+  } else if (from <= until) {
+    missing.push({ from, to: until });
   }
 
-  const workedOutClosing = openingCash == null ? null : r2(openingCash + change);
+  const openingCash = keptCashOn(input.lines, booksStart, input.openingAtStart, addDays(from, -1));
+  const closingCash = r2(openingCash + change);
   return {
     groups,
     openingCash,
     closingCash,
-    workedOutClosing,
+    workedOutClosing: closingCash,
     change,
     missing,
-    matchesBank: closingCash != null && workedOutClosing != null && Math.abs(closingCash - workedOutClosing) < 0.5 && missing.length === 0,
+    matchesBank: missing.length === 0 && unsortedCount === 0,
     unsortedCount,
     coveredTo,
   };
-}
-
-/** Cash at bank on a day: closing balance walked back from the statement that covers it. */
-export function bankBalanceOn(statements: BankStatementLike[], lines: BankLineLike[], asAt: string): { amount: number | null; coveredTo: string | null } {
-  const byAccount = new Map<string, BankStatementLike[]>();
-  for (const s of statements) byAccount.set(s.accountId, [...(byAccount.get(s.accountId) || []), s]);
-  let total: number | null = null;
-  let coveredTo: string | null = null;
-  for (const list of byAccount.values()) {
-    const upTo = list.filter((s) => s.periodFrom <= asAt).sort((a, b) => a.periodTo.localeCompare(b.periodTo));
-    const s = upTo[upTo.length - 1];
-    if (!s) continue;
-    if (!coveredTo || s.periodTo > coveredTo) coveredTo = s.periodTo;
-    const after = lines
-      .filter((l) => belongs(l, s) && l.postedOn > asAt && l.postedOn <= s.periodTo)
-      .reduce((sum, l) => sum + n(l.amount), 0);
-    total = r2((total ?? 0) + (s.periodTo >= asAt ? n(s.closingBalance) - after : n(s.closingBalance)));
-  }
-  return { amount: total, coveredTo };
 }

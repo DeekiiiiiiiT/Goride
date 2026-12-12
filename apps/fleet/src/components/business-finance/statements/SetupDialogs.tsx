@@ -7,6 +7,8 @@ import { Info, LogIn, LogOut } from 'lucide-react';
 import {
   bookValue,
   carName,
+  carSaleGain,
+  lifeMonthsOf,
   loanBalance,
   loanPaymentIn,
   monthlyDepreciation,
@@ -107,7 +109,7 @@ export function OpeningBalancesDialog({ setup, onClose }: { setup: SetupData; on
         <Field label="Books start on">
           <input type="date" className={fieldClass} value={f.booksStart} max={setup.today} onChange={(e) => set('booksStart')(e.target.value)} />
         </Field>
-        <Field label="Cash at bank" hint="From your bank statement for that day. Can be below zero if overdrawn.">
+        <Field label="Cash at bank" hint="The fleet's own money in the bank that day, not the statement balance if the account also holds other money. Can be below zero.">
           <MoneyInput value={f.cashAtBank} onChange={set('cashAtBank')} allowMinus />
         </Field>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -142,21 +144,33 @@ export function CarPriceDialog({
   const [f, setF] = useState({
     price: asset ? String(asset.price) : '',
     boughtOn: asset?.boughtOn || '',
-    lifeYears: String(asset?.lifeYears ?? 5),
+    ...(() => {
+      const m = asset ? lifeMonthsOf(asset) : 60;
+      return m % 12 === 0 ? { lifeCount: String(m / 12), lifeUnit: 'years' } : { lifeCount: String(m), lifeUnit: 'months' };
+    })(),
     salvagePercent: String(asset?.salvagePercent ?? 20),
     paidWith: asset?.paidWith ?? 'cash',
     sold: Boolean(asset?.disposedOn),
     disposedOn: asset?.disposedOn || '',
+    soldFor: asset?.soldFor != null ? String(asset.soldFor) : '',
   });
   const save = useSaveSetup('car');
   const label = asset?.label || vehicle?.plate || 'Car';
   const price = toNum(f.price);
+  const lifeCount = toNum(f.lifeCount);
+  const lifeMonths = Math.round(f.lifeUnit === 'years' ? lifeCount * 12 : lifeCount);
+  const lifeOk = Number.isFinite(lifeMonths) && lifeMonths >= 1 && lifeMonths <= 240;
+  const salvage = toNum(f.salvagePercent);
+  const salvageOk = Number.isFinite(salvage) && salvage >= 0 && salvage <= 100;
+  const soldFor = f.soldFor.trim() === '' ? null : toNum(f.soldFor);
+  const soldForOk = soldFor == null || (Number.isFinite(soldFor) && soldFor >= 0);
   const ok =
+    soldForOk &&
     price > 0 &&
     /^\d{4}-\d{2}-\d{2}$/.test(f.boughtOn) &&
     f.boughtOn <= setup.today &&
-    toNum(f.salvagePercent) >= 0 &&
-    toNum(f.salvagePercent) <= 90 &&
+    lifeOk &&
+    salvageOk &&
     (!f.sold || (/^\d{4}-\d{2}-\d{2}$/.test(f.disposedOn) && f.disposedOn >= f.boughtOn && f.disposedOn <= setup.today));
   const preview = useMemo(() => {
     if (!ok) return null;
@@ -165,12 +179,14 @@ export function CarPriceDialog({
       label,
       price,
       boughtOn: f.boughtOn,
-      lifeYears: Number(f.lifeYears),
-      salvagePercent: toNum(f.salvagePercent),
+      lifeYears: Math.ceil(lifeMonths / 12),
+      lifeMonths,
+      salvagePercent: salvage,
       disposedOn: f.sold ? f.disposedOn : null,
+      soldFor: f.sold ? soldFor : null,
     };
-    return { monthly: monthlyDepreciation(a), worth: bookValue(a, setup.today) };
-  }, [ok, label, price, f, setup.today]);
+    return { monthly: monthlyDepreciation(a), worth: bookValue(a, setup.today), gain: carSaleGain(a) };
+  }, [ok, label, price, f, lifeMonths, salvage, soldFor, setup.today]);
 
   return (
     <Dialog
@@ -192,10 +208,11 @@ export function CarPriceDialog({
                 label,
                 price,
                 boughtOn: f.boughtOn,
-                lifeYears: Number(f.lifeYears),
-                salvagePercent: toNum(f.salvagePercent),
+                lifeMonths,
+                salvagePercent: salvage,
                 paidWith: f.paidWith,
                 disposedOn: f.sold ? f.disposedOn : null,
+                soldFor: f.sold ? soldFor : null,
               },
               { onSuccess: onClose },
             )}
@@ -203,7 +220,7 @@ export function CarPriceDialog({
       }
     >
       <div className="space-y-4">
-        <Field label="Price you paid" hint="Include import duty and registration, not insurance.">
+        <Field label="Price you paid" hint="The car and its import duty. Not registration or insurance: add those as bills in Expense Hub.">
           <MoneyInput value={f.price} onChange={(v) => setF((s) => ({ ...s, price: v }))} />
         </Field>
         <Field label="Date you bought it">
@@ -211,35 +228,73 @@ export function CarPriceDialog({
         </Field>
         <div className="space-y-1.5">
           <span className={r.label}>How long you expect to keep it</span>
-          <Segmented
-            value={f.lifeYears}
-            options={['3', '4', '5', '6', '7'].map((y) => ({ value: y, label: `${y} years` }))}
-            onChange={(v) => setF((s) => ({ ...s, lifeYears: v }))}
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              inputMode="numeric"
+              aria-label="How long you expect to keep it"
+              className={cx(fieldClass, 'w-28 tabular-nums')}
+              value={f.lifeCount}
+              onChange={(e) => setF((s) => ({ ...s, lifeCount: e.target.value.replace(/[^0-9]/g, '') }))}
+            />
+            <Segmented
+              value={f.lifeUnit}
+              options={[{ value: 'months', label: 'Months' }, { value: 'years', label: 'Years' }]}
+              onChange={(v) => setF((s) => ({ ...s, lifeUnit: v }))}
+            />
+          </div>
+          {f.lifeCount !== '' && !lifeOk ? (
+            <p className={cx(r.small, r.red)}>Pick between 1 month and 20 years.</p>
+          ) : null}
         </div>
         <Field
           label="What you expect to sell it for (% of the price)"
-          hint={price > 0 && Number.isFinite(toNum(f.salvagePercent)) ? `About ${jmd((price * toNum(f.salvagePercent)) / 100)}` : undefined}
+          hint={salvageOk && price > 0 ? `About ${jmd((price * salvage) / 100)}` : undefined}
         >
           <input inputMode="decimal" className={fieldClass} value={f.salvagePercent} onChange={(e) => setF((s) => ({ ...s, salvagePercent: e.target.value.replace(/[^0-9.]/g, '') }))} />
+          {f.salvagePercent !== '' && !salvageOk ? (
+            <span className={cx(r.small, r.red, 'block')} role="alert">Use 0% to 100%. If you can sell it for more than you paid, put a normal sale value here and enter what you got under Car sold when you sell it.</span>
+          ) : salvageOk && salvage >= 100 ? (
+            <span className={cx(r.small, r.muted, 'block')}>
+              At 100% the car has no monthly wear-and-tear cost. The books keep it at what you paid until you sell it.
+            </span>
+          ) : null}
         </Field>
         <div className="space-y-1.5">
           <span className={r.label}>Paid with</span>
-          <Segmented value={f.paidWith} options={[{ value: 'cash', label: 'Cash' }, { value: 'loan', label: 'Loan' }]} onChange={(v) => setF((s) => ({ ...s, paidWith: v }))} />
+          <Segmented
+            value={f.paidWith}
+            options={[{ value: 'own', label: 'My own money' }, { value: 'cash', label: 'Business money' }, { value: 'loan', label: 'Loan' }]}
+            onChange={(v) => setF((s) => ({ ...s, paidWith: v }))}
+          />
           {f.paidWith === 'loan' ? <p className={cx(r.small, r.muted)}>Add the loan itself under Loans.</p> : null}
+          {f.paidWith === 'own' ? (
+            <p className={cx(r.small, r.muted)}>
+              {f.boughtOn && f.boughtOn < setup.booksStart
+                ? 'Bought before your books start, so it is already in what the business had on day one. Nothing else to add.'
+                : 'Counted as money you put into the business. No need to add it again under Money between you and the business.'}
+            </p>
+          ) : null}
         </div>
         <label className="flex items-center gap-3 min-h-[44px]">
           <input type="checkbox" className="w-5 h-5" checked={f.sold} onChange={(e) => setF((s) => ({ ...s, sold: e.target.checked }))} />
           <span className={r.body}>Car sold or written off</span>
         </label>
         {f.sold ? (
-          <Field label="Day it was sold or written off">
-            <input type="date" className={fieldClass} value={f.disposedOn} min={f.boughtOn || undefined} max={setup.today} onChange={(e) => setF((s) => ({ ...s, disposedOn: e.target.value }))} />
-          </Field>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label="Day it was sold or written off">
+              <input type="date" className={fieldClass} value={f.disposedOn} min={f.boughtOn || undefined} max={setup.today} onChange={(e) => setF((s) => ({ ...s, disposedOn: e.target.value }))} />
+            </Field>
+            <Field label="Sold for" hint="Leave empty if it was written off with nothing back.">
+              <MoneyInput value={f.soldFor} onChange={(v) => setF((s) => ({ ...s, soldFor: v }))} />
+            </Field>
+          </div>
         ) : null}
         {preview ? (
           <p className={cx(r.body, 'rounded-xl bg-[#f2f3ff] p-3 dark:bg-[#1f1f2a]')} data-testid="fs-car-preview">
             Depreciation <strong>{jmd(preview.monthly)}</strong> a month · worth <strong>{jmd(preview.worth)}</strong> today
+            {preview.gain != null ? (
+              <> · {preview.gain >= 0 ? 'profit' : 'loss'} on the sale <strong>{jmd(Math.abs(preview.gain))}</strong></>
+            ) : null}
           </p>
         ) : null}
         <ErrorLine error={save.error} />
@@ -521,7 +576,9 @@ export function OwnerMoneyDialog({
         <Field label="Note (optional)">
           <input className={fieldClass} value={f.note} maxLength={500} onChange={(e) => setF((s) => ({ ...s, note: e.target.value }))} />
         </Field>
-        <p className={cx(r.small, r.muted)}>This is not income or a cost. It is your own money in the business, shown under Your share.</p>
+        <p className={cx(r.small, r.muted)}>
+          Only for money Roam cannot see. Cars and expenses paid with "My own money" are already counted. Bank lines marked Not business are never used.
+        </p>
         <ErrorLine error={save.error} />
       </div>
     </Dialog>

@@ -1,11 +1,10 @@
 /**
- * Dominion saves stations, plazas, and vendors here.
+ * Dominion saves stations and plazas here. There is no vendor list.
  * The fleet server still serves customer fuel, tolls, and books.
  */
 import type { Hono } from "https://deno.land/x/hono@v4.3.11/mod.ts";
 import { dominionCan, type DominionAction } from "../../../packages/auth-client/src/dominionPermissions.ts";
 import { runAsMasterActor } from "../_fleet-server/master_actor.ts";
-import { remapVendorReferences } from "../_fleet-server/platform_vendor_routes.ts";
 import * as kv from "../_fleet-server/kv_store.tsx";
 import { requirePlatformAdmin } from "../_shared/platformAdmin.ts";
 
@@ -14,13 +13,12 @@ type App = Hono;
 const TABLES = {
   stations: { prefix: "station:", edit: "stations.edit", verify: "stations.verify" },
   toll_plazas: { prefix: "toll_plaza:", edit: "tolls.edit" },
-  platform_vendors: { prefix: "platform_vendor:", edit: "vendors.edit" },
 } as const;
 
 type TableName = keyof typeof TABLES;
 
 function isTable(value: string): value is TableName {
-  return value === "stations" || value === "toll_plazas" || value === "platform_vendors";
+  return value === "stations" || value === "toll_plazas";
 }
 
 function actionFor(table: TableName, row: Record<string, unknown>): DominionAction {
@@ -38,14 +36,7 @@ async function saveKeyed(actor: string, key: string, value: unknown, reason: str
   await runAsMasterActor(actor, () => kv.set(key, value), reason);
 }
 
-const VENDOR_PREFIX = "platform_vendor:";
-
-function vendorNameKey(name: string) {
-  return name.trim().toLowerCase().replace(/\s+/g, " ");
-}
-
 export function registerMasterRoutes(app: App) {
-  registerVendorRoutes(app);
   app.post("/admin/master/:table", async (c) => {
     const auth = await requirePlatformAdmin(c);
     if (auth instanceof Response) return auth;
@@ -91,180 +82,6 @@ export function registerMasterRoutes(app: App) {
       const message = err instanceof Error ? err.message : "Could not delete";
       return c.json({ error: message }, 500);
     }
-  });
-}
-
-function registerVendorRoutes(app: App) {
-  const base = "/admin/vendors";
-
-  app.get(base, async (c) => {
-    const auth = await requirePlatformAdmin(c);
-    if (auth instanceof Response) return auth;
-    const status = String(c.req.query("status") || "").trim();
-    let items = (await kv.getByPrefix(VENDOR_PREFIX)) as Array<Record<string, unknown>>;
-    if (c.req.query("includeInactive") !== "1") items = items.filter((vendor) => vendor.isActive !== false);
-    if (status) items = items.filter((vendor) => String(vendor.status || "verified") === status);
-    items.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
-    return c.json({ items });
-  });
-
-  async function allow(c: Parameters<typeof requirePlatformAdmin>[0]) {
-    const auth = await requirePlatformAdmin(c);
-    if (auth instanceof Response) return auth;
-    if (!dominionCan(auth.role, "vendors.edit")) {
-      return c.json({ error: "Forbidden", message: "You cannot change that" }, 403);
-    }
-    return auth;
-  }
-
-  app.post(base, async (c) => {
-    const auth = await allow(c);
-    if (auth instanceof Response) return auth;
-    const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
-    const name = String(body.name || "").trim();
-    if (!name) return c.json({ error: "Name required" }, 400);
-    const all = (await kv.getByPrefix(VENDOR_PREFIX)) as Array<{ name?: string; status?: string; isActive?: boolean; mergedIntoVendorId?: string }>;
-    const key = vendorNameKey(name);
-    if (all.some((vendor) => (vendor.status || "verified") === "verified" && vendor.isActive !== false && !vendor.mergedIntoVendorId && vendorNameKey(vendor.name || "") === key)) {
-      return c.json({ error: "A verified vendor with that name already exists" }, 409);
-    }
-    const now = new Date().toISOString();
-    const vendor = {
-      id: String(body.id || crypto.randomUUID()),
-      name,
-      categoryDefault: body.categoryDefault,
-      notes: body.notes ? String(body.notes).trim() : undefined,
-      trn: body.trn ? String(body.trn).trim() : undefined,
-      gctRegistered: body.gctRegistered !== undefined ? Boolean(body.gctRegistered) : true,
-      isActive: body.isActive !== false,
-      status: "verified",
-      createdAt: now,
-      updatedAt: now,
-    };
-    await saveKeyed(auth.email, `${VENDOR_PREFIX}${vendor.id}`, vendor, changeReason(body, "vendors.edit"));
-    return c.json({ success: true, data: vendor });
-  });
-
-  app.post(`${base}/bulk`, async (c) => {
-    const auth = await allow(c);
-    if (auth instanceof Response) return auth;
-    const body = await c.req.json().catch(() => ({})) as { names?: unknown[]; text?: string; categoryDefault?: string; notes?: string };
-    const rawNames = Array.isArray(body.names)
-      ? body.names.map((name) => String(name || "").trim())
-      : String(body.text || "").split(/\r?\n/).map((name) => name.trim());
-    const names = rawNames.filter(Boolean);
-    if (names.length === 0) return c.json({ error: "At least one vendor name is required" }, 400);
-    if (names.length > 200) return c.json({ error: "Maximum 200 vendors per bulk add" }, 400);
-    const all = (await kv.getByPrefix(VENDOR_PREFIX)) as Array<{ name?: string; status?: string; isActive?: boolean }>;
-    const seen = new Set(all.filter((vendor) => (vendor.status || "verified") === "verified" && vendor.isActive !== false).map((vendor) => vendorNameKey(vendor.name || "")));
-    const created = [];
-    const skipped: string[] = [];
-    const now = new Date().toISOString();
-    for (const name of names) {
-      const key = vendorNameKey(name);
-      if (seen.has(key)) {
-        skipped.push(name);
-        continue;
-      }
-      seen.add(key);
-      const vendor = {
-        id: crypto.randomUUID(),
-        name,
-        categoryDefault: body.categoryDefault && body.categoryDefault !== "none" ? body.categoryDefault : undefined,
-        notes: body.notes ? String(body.notes).trim() : undefined,
-        isActive: true,
-        status: "verified",
-        createdAt: now,
-        updatedAt: now,
-      };
-      await saveKeyed(auth.email, `${VENDOR_PREFIX}${vendor.id}`, vendor, changeReason(body, "vendors.edit"));
-      created.push(vendor);
-    }
-    return c.json({ success: true, created, skipped, summary: { created: created.length, skipped: skipped.length } });
-  });
-
-  app.put(`${base}/:id`, async (c) => {
-    const auth = await allow(c);
-    if (auth instanceof Response) return auth;
-    const id = c.req.param("id");
-    const existing = await kv.get(`${VENDOR_PREFIX}${id}`) as Record<string, unknown> | null;
-    if (!existing) return c.json({ error: "Vendor not found" }, 404);
-    const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
-    const next = {
-      ...existing,
-      name: body.name != null ? String(body.name).trim() : existing.name,
-      notes: body.notes !== undefined ? String(body.notes || "").trim() || undefined : existing.notes,
-      isActive: body.isActive !== undefined ? Boolean(body.isActive) : existing.isActive,
-      status: body.status !== undefined ? body.status : existing.status || "verified",
-      trn: body.trn !== undefined ? (String(body.trn || "").trim() || undefined) : existing.trn,
-      gctRegistered: body.gctRegistered !== undefined ? Boolean(body.gctRegistered) : existing.gctRegistered,
-      categoryDefault: body.categoryDefault !== undefined ? body.categoryDefault : existing.categoryDefault,
-      updatedAt: new Date().toISOString(),
-    };
-    if (!next.name) return c.json({ error: "Name required" }, 400);
-    await saveKeyed(auth.email, `${VENDOR_PREFIX}${id}`, next, changeReason(body, "vendors.edit"));
-    return c.json({ success: true, data: next });
-  });
-
-  app.delete(`${base}/:id`, async (c) => {
-    const auth = await allow(c);
-    if (auth instanceof Response) return auth;
-    const id = c.req.param("id");
-    const existing = await kv.get(`${VENDOR_PREFIX}${id}`) as Record<string, unknown> | null;
-    if (!existing) return c.json({ error: "Vendor not found" }, 404);
-    const next = { ...existing, isActive: false, updatedAt: new Date().toISOString() };
-    await saveKeyed(auth.email, `${VENDOR_PREFIX}${id}`, next, changeReason({ reason: c.req.query("reason") || "" }, "vendors.edit"));
-    return c.json({ success: true, data: next });
-  });
-
-  app.post(`${base}/:id/approve`, async (c) => {
-    const auth = await allow(c);
-    if (auth instanceof Response) return auth;
-    const id = c.req.param("id");
-    const existing = await kv.get(`${VENDOR_PREFIX}${id}`) as Record<string, unknown> | null;
-    if (!existing) return c.json({ error: "Vendor not found" }, 404);
-    const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
-    const mergeIntoId = body.mergeIntoVendorId ? String(body.mergeIntoVendorId) : "";
-    if (mergeIntoId) {
-      const target = await kv.get(`${VENDOR_PREFIX}${mergeIntoId}`) as { status?: string } | null;
-      if (!target || (target.status || "verified") !== "verified") {
-        return c.json({ error: "Merge target must be a verified vendor" }, 400);
-      }
-      const merged = {
-        ...existing,
-        status: "rejected",
-        isActive: false,
-        mergedIntoVendorId: mergeIntoId,
-        updatedAt: new Date().toISOString(),
-      };
-      await saveKeyed(auth.email, `${VENDOR_PREFIX}${id}`, merged, changeReason(body, "vendors.edit"));
-      await remapVendorReferences(id, mergeIntoId);
-      return c.json({ success: true, data: merged, mergedInto: target });
-    }
-    const next = {
-      ...existing,
-      status: "verified",
-      isActive: true,
-      mergedIntoVendorId: undefined,
-      updatedAt: new Date().toISOString(),
-      name: body.name != null ? String(body.name).trim() || existing.name : existing.name,
-      notes: body.notes !== undefined ? String(body.notes || "").trim() || undefined : existing.notes,
-      categoryDefault: body.categoryDefault !== undefined ? body.categoryDefault : existing.categoryDefault,
-    };
-    await saveKeyed(auth.email, `${VENDOR_PREFIX}${id}`, next, changeReason(body, "vendors.edit"));
-    return c.json({ success: true, data: next });
-  });
-
-  app.post(`${base}/:id/reject`, async (c) => {
-    const auth = await allow(c);
-    if (auth instanceof Response) return auth;
-    const id = c.req.param("id");
-    const existing = await kv.get(`${VENDOR_PREFIX}${id}`) as Record<string, unknown> | null;
-    if (!existing) return c.json({ error: "Vendor not found" }, 404);
-    const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
-    const next = { ...existing, status: "rejected", isActive: false, updatedAt: new Date().toISOString() };
-    await saveKeyed(auth.email, `${VENDOR_PREFIX}${id}`, next, changeReason(body, "vendors.edit"));
-    return c.json({ success: true, data: next });
   });
 }
 

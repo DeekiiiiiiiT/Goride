@@ -62,6 +62,7 @@ export function toInput(s: SliceWithCategories, setup: SetupRaw): PnlPeriodInput
     depreciation: costs.depreciation,
     loanInterest: costs.loanInterest,
     insuranceShare: costs.insuranceShare,
+    carSaleGain: costs.carSaleGain,
   };
 }
 

@@ -74,6 +74,8 @@ export interface FixedExpenseConfig {
     vendor?: string;
     /** Free-text notes shown in the entry UI. */
     description?: string;
+    /** How it was paid ('Own Money' = the owner's own money). */
+    paymentMethod?: string;
     /** Legacy field name kept for back-compat with older saved rows. */
     notes?: string;
     /** When true, projects indefinitely with no end date. */

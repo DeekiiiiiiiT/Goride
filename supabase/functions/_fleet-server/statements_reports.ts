@@ -17,10 +17,10 @@ import { C, Doc, money } from "./reports_render.ts";
 import { buildProfitLossReport, loadSetup, periodFromQuery, toInput } from "./statements_routes.ts";
 import { dayLabel, jamaicaDay, periodTitle, rangeLabel, YMD_RE, type ReportPeriod } from "../../../packages/finance-core/src/reportPeriods.ts";
 import { buildProfitLoss } from "../../../packages/finance-core/src/statements/profitLoss.ts";
-import { buildSetupView } from "../../../packages/finance-core/src/statements/setup.ts";
+import { buildOwnerMoneyElsewhere, buildSetupView, type OwnerMoneyElsewhere } from "../../../packages/finance-core/src/statements/setup.ts";
 import {
-  bankBalanceOn,
   buildCashFlow,
+  keptCashOn,
   SORTED_BANK_STATUSES,
   type BankLineLike,
   type BankStatementLike,
@@ -245,6 +245,31 @@ async function owedToOwner(orgId: string, from: string, to: string): Promise<num
   return buildOwedToOwner(rows).total;
 }
 
+/** Expense Hub payments made with "My own money" in [from, to]. */
+async function expensesPaidByYou(orgId: string, from: string, to: string): Promise<{ total: number; count: number }> {
+  const { data, error } = await getServiceClient().rpc("svc_fs_owner_paid_expenses", { p_org: orgId, p_from: from, p_to: to });
+  if (error) throw new Error(`expenses paid by you: ${error.message}`);
+  const d = (data || {}) as { total?: unknown; count?: unknown };
+  return { total: r2(n(d.total)), count: Math.round(n(d.count)) };
+}
+
+/** Money between you and the business that Roam already knows, from the books' start to today. */
+export async function buildOwnerElsewhere(orgId: string, today: string): Promise<OwnerMoneyElsewhere> {
+  const setup = await loadSetup(orgId);
+  const from = buildSetupView(setup, today).booksStart;
+  const to = from <= today ? today : from;
+  const [expenses, fuel] = await Promise.all([
+    expensesPaidByYou(orgId, from, to),
+    owedToOwner(orgId, from, to),
+  ]);
+  return buildOwnerMoneyElsewhere({ setup, from, to, expenses, fuelOwedToYou: fuel });
+}
+
+/** Latest day the uploaded statements reach (null = none). */
+function coveredToOf(statements: BankStatementLike[]): string | null {
+  return statements.reduce<string | null>((m, s) => (!m || s.periodTo > m ? s.periodTo : m), null);
+}
+
 export async function buildBalanceSheetReport(orgId: string, asAt: string, today: string): Promise<{ fleetName: string; asAt: string; booksStart: string; sheet: BalanceSheet; truncated: boolean }> {
   const setup = await loadSetup(orgId);
   const booksStart = buildSetupView(setup, today).booksStart;
@@ -252,7 +277,7 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
   // Cash with drivers is what is still held now: the month up to asAt, not every week since the start.
   const monthStart = `${asAt.slice(0, 8)}01` < start ? start : `${asAt.slice(0, 8)}01`;
   const dayBeforeStart = new Date(Date.parse(`${booksStart}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
-  const [slice, recent, bank, tags, owed, fleetName, extras, gas, startExtras] = await Promise.all([
+  const [slice, recent, bank, tags, owed, fleetName, extras, gas, startExtras, ownExpenses] = await Promise.all([
     loadBusinessSlice(orgId, start, asAt, null),
     loadBusinessSlice(orgId, monthStart, asAt, null),
     loadBank(orgId, start, asAt),
@@ -262,12 +287,17 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
     balanceExtras(orgId, asAt),
     gasCardBalanceOn(orgId, asAt, today),
     setup.books ? balanceExtras(orgId, dayBeforeStart) : Promise.resolve(null),
+    expensesPaidByYou(orgId, start, asAt),
   ]);
   const pnl = buildProfitLoss(toInput(slice, setup), null);
   const since = bank.lines.filter((l) => l.postedOn >= start && l.postedOn <= asAt);
-  const notBusiness = since.filter((l) => l.status === "not_business");
   const lineCount = (l: BankLineLike) => Math.max(1, Math.round(n(l.count ?? 1)));
-  const balance = bankBalanceOn(bank.statements, bank.lines, asAt);
+  // Only the lines you kept count: your opening cash at bank + kept lines since the books' start.
+  // The statement's own balances are never used (the account can hold money that is not the fleet's).
+  const balance = {
+    amount: keptCashOn(bank.lines, booksStart, n(setup.books?.cashAtBank), asAt),
+    coveredTo: coveredToOf(bank.statements),
+  };
   const sheet = buildBalanceSheet({
     asAt,
     booksStart,
@@ -285,19 +315,25 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
     billsPaidAhead: extras.billsPaidAhead,
     billsPaidAheadAtStart: startExtras ? startExtras.billsPaidAhead : 0,
     profitSinceStart: booksStart <= asAt ? pnl.profitBeforeTax : 0,
-    notBusinessIn: r2(notBusiness.filter((l) => l.amount > 0).reduce((s, l) => s + l.amount, 0)),
-    notBusinessOut: r2(-notBusiness.filter((l) => l.amount < 0).reduce((s, l) => s + l.amount, 0)),
+    expensesPaidByYou: ownExpenses.total,
     unsortedLines: since.filter((l) => !SORTED_BANK_STATUSES.has(l.status)).reduce((s, l) => s + lineCount(l), 0),
     activeVehicleIds: setup.vehicles.filter((v) => String(v.status || "").toLowerCase() !== "inactive").map((v) => String(v.id)),
-    notBusinessLines: bank.notBusiness,
     dayLabel: longDay,
   });
   return { fleetName, asAt, booksStart, sheet, truncated: bank.truncated };
 }
 
 export async function buildCashFlowReport(orgId: string, p: ReportPeriod, today: string): Promise<{ title: string; period: ReportPeriod; cashFlow: CashFlowStatement; truncated: boolean }> {
-  const bank = await loadBank(orgId, p.from, p.to);
-  return { title: periodTitle(p), period: p, cashFlow: buildCashFlow({ from: p.from, to: p.to, today, ...bank }), truncated: bank.truncated };
+  const setup = await loadSetup(orgId);
+  const booksStart = buildSetupView(setup, today).booksStart;
+  // Load from the books' start: opening cash = your opening + the lines you kept before the period.
+  const bank = await loadBank(orgId, booksStart < p.from ? booksStart : p.from, p.to);
+  return {
+    title: periodTitle(p),
+    period: p,
+    cashFlow: buildCashFlow({ from: p.from, to: p.to, today, booksStart, openingAtStart: n(setup.books?.cashAtBank), statements: bank.statements, lines: bank.lines }),
+    truncated: bank.truncated,
+  };
 }
 
 const UNSORTED_LIMIT = 50;
@@ -342,10 +378,12 @@ export async function buildProjectionBase(orgId: string, today: string) {
     loadBank(orgId, today, today),
     loadBills(orgId),
   ]);
+  const booksStart = buildSetupView(setup, today).booksStart;
+  const fullBank = booksStart < today ? await loadBank(orgId, booksStart, today) : bank;
   const working = new Set(
     setup.vehicles.filter((v) => String(v.status || "").toLowerCase() !== "inactive").flatMap((v) => [String(v.id), String(v.plate || "")]).filter(Boolean),
   );
-  const cash = bankBalanceOn(bank.statements, bank.lines, today);
+  const cash = { amount: keptCashOn(fullBank.lines, booksStart, n(setup.books?.cashAtBank), today), coveredTo: coveredToOf(fullBank.statements) };
   const moneyIn = slice.moneyIn.total;
   const moneyOut = r2(moneyIn - slice.profit.fleetProfit);
   // What drivers pay toward insurance today, a month (Set up, FS-06): not in the Overview, so added here.
@@ -576,6 +614,16 @@ function fail(c: Context, err: unknown, where: string) {
 
 export function registerStatementsReportRoutes(app: Hono) {
   const view = [requireAuth(), requireAnyPermission("expenses.view", "transactions.view")] as const;
+
+  app.get(`${PREFIX}/setup/elsewhere`, ...view, async (c: Context) => {
+    const orgId = getOrgId(c);
+    if (!orgId || !UUID_RE.test(orgId)) return c.json({ error: "ORG_REQUIRED" }, 400);
+    try {
+      return c.json({ success: true, data: await buildOwnerElsewhere(orgId, jamaicaDay(new Date().toISOString())) });
+    } catch (err) {
+      return fail(c, err, "setup-elsewhere");
+    }
+  });
 
   app.get(`${PREFIX}/balance-sheet`, ...view, async (c: Context) => {
     const orgId = getOrgId(c);

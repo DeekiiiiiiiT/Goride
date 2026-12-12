@@ -16,7 +16,6 @@ type Consumer = { app_key?: string; name?: string; last_sync_at?: string | null 
 const DATASET_PAGE: Record<string, string> = {
   stations: 'fuel-stations',
   tolls: 'toll-stations',
-  vendors: 'suppliers-prices',
   vehicles: 'motor-vehicles',
   maps: 'world-quality',
   places: 'places-home',
@@ -26,14 +25,13 @@ const DATASET_PAGE: Record<string, string> = {
 const DATASET_LABEL: Record<string, string> = {
   stations: 'Stations',
   tolls: 'Toll plazas',
-  vendors: 'Vendors',
   vehicles: 'Vehicles',
   maps: 'Places',
   places: 'Places quality',
   gct_rates: 'GCT rates',
 };
 
-const QUALITY_ORDER = ['stations', 'tolls', 'vendors', 'maps', 'vehicles'];
+const QUALITY_ORDER = ['stations', 'tolls', 'maps', 'vehicles'];
 
 function when(iso?: string | null): string {
   if (!iso) return '—';
@@ -57,7 +55,6 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const [consumers, setConsumers] = useState<Consumer[]>([]);
   const [placesWaiting, setPlacesWaiting] = useState<number | null>(null);
   const [vehiclesWaiting, setVehiclesWaiting] = useState<number | null>(null);
-  const [vendorsWaiting, setVendorsWaiting] = useState<number | null>(null);
   const [scoredAt, setScoredAt] = useState<string | null>(null);
 
   const load = async () => {
@@ -70,13 +67,12 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
     setStationsFailed(false);
     const headers = { Authorization: `Bearer ${accessToken}` };
     try {
-      const [qualityRes, changesRes, appsRes, statsRes, vehiclesRes, vendorsRes, placesRes] = await Promise.all([
+      const [qualityRes, changesRes, appsRes, statsRes, vehiclesRes, placesRes] = await Promise.all([
         fetch(`${API_ENDPOINTS.catalog}/admin/quality`, { headers }),
         fetch(`${API_ENDPOINTS.catalog}/admin/changes`, { headers }),
         fetch(`${API_ENDPOINTS.catalog}/admin/consumers`, { headers }),
         fetch(`${API_ENDPOINTS.admin}/admin-stats`, { headers }),
         fetch(`${API_ENDPOINTS.admin}/admin/vehicle-catalog-pending-requests?status=open&limit=1`, { headers }),
-        fetch(`${API_ENDPOINTS.catalog}/admin/vendors?status=pending`, { headers }),
         fetch(`${API_ENDPOINTS.explorer}/admin/coverage`, { headers }),
       ]);
       const qualityOk = qualityRes.ok;
@@ -91,7 +87,6 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
       const apps = appsOk ? await appsRes.json() : { consumers: [] };
       const stats = statsOk ? await statsRes.json() : {};
       const vehicles = vehiclesRes.ok ? await vehiclesRes.json() : { total: 0 };
-      const vendors = vendorsRes.ok ? await vendorsRes.json() : {};
       const places = placesRes.ok ? await placesRes.json() : { pending: 0 };
 
       const nextScores: Score[] = quality.scores || [];
@@ -112,15 +107,12 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
         && typeof verifiedStations === 'number';
       setStationsFailed(!countsKnown);
       setStationLine(countsKnown ? `${verifiedStations} verified of ${totalStations}` : null);
-      const vendorList = Array.isArray(vendors) ? vendors : vendors.vendors || vendors.items || [];
       setPlacesWaiting(placesRes.ok ? Number(places.pending || 0) : null);
       setVehiclesWaiting(vehiclesRes.ok ? Number(vehicles.total || 0) : null);
-      setVendorsWaiting(vendorsRes.ok ? Number(vendors.total ?? vendorList.length ?? 0) : null);
     } catch {
       setFailed(true);
       setPlacesWaiting(null);
       setVehiclesWaiting(null);
-      setVendorsWaiting(null);
     } finally {
       setLoading(false);
     }
@@ -133,13 +125,12 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   if (loading) return <DominionLoading />;
   if (failed) return <DominionError onRetry={() => void load()} />;
 
-  const changeRequestCount = placesWaiting !== null && vehiclesWaiting !== null && vendorsWaiting !== null
-    ? placesWaiting + vehiclesWaiting + vendorsWaiting
+  const changeRequestCount = placesWaiting !== null && vehiclesWaiting !== null
+    ? placesWaiting + vehiclesWaiting
     : null;
   const waitingCards = [
     { id: 'places', label: 'Places', count: placesWaiting, page: 'plug-places' },
     { id: 'vehicles', label: 'Vehicles', count: vehiclesWaiting, page: 'pending-motor-vehicles' },
-    { id: 'vendors', label: 'Vendors', count: vendorsWaiting, page: 'pending-vendor-requests' },
     { id: 'changes', label: 'Change requests', count: changeRequestCount, page: 'change-requests' },
   ];
 
@@ -147,7 +138,8 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const qualityRows = QUALITY_ORDER.map((dataset) => scoreByDataset.get(dataset) || { dataset, score: null });
   for (const row of scores) {
     const key = row.dataset || '';
-    if (key && !QUALITY_ORDER.includes(key) && key !== 'gct_rates') {
+    // The vendor list is gone; skip its score if the server still sends one.
+    if (key && !QUALITY_ORDER.includes(key) && key !== 'gct_rates' && key !== 'vendors') {
       qualityRows.push(row);
     }
   }

@@ -16,7 +16,6 @@ function useMasterStats() {
   const { session } = useAuth();
   const [places, setPlaces] = useState<number | null>(null);
   const [vehicles, setVehicles] = useState<number | null>(null);
-  const [vendors, setVendors] = useState<number | null>(null);
   const [stationTotal, setStationTotal] = useState<number | null>(null);
   const [stationVerified, setStationVerified] = useState<number | null>(null);
   const [scores, setScores] = useState<Record<string, number | null>>({});
@@ -30,14 +29,12 @@ function useMasterStats() {
       fetch(`${API_ENDPOINTS.catalog}/admin/quality`, { headers }),
       fetch(`${API_ENDPOINTS.admin}/admin-stats`, { headers }),
       fetch(`${API_ENDPOINTS.admin}/admin/vehicle-catalog-pending-requests?status=open&limit=1`, { headers }),
-      fetch(`${API_ENDPOINTS.catalog}/admin/vendors?status=pending`, { headers }),
       fetch(`${API_ENDPOINTS.explorer}/admin/coverage`, { headers }),
-    ]).then(async ([qualityRes, statsRes, vehiclesRes, vendorsRes, placesRes]) => {
+    ]).then(async ([qualityRes, statsRes, vehiclesRes, placesRes]) => {
       if (cancelled) return;
       const quality = qualityRes.ok ? await qualityRes.json() : { scores: [] };
       const stats = statsRes.ok ? await statsRes.json() : {};
       const vehiclesBody = vehiclesRes.ok ? await vehiclesRes.json() : {};
-      const vendorsBody = vendorsRes.ok ? await vendorsRes.json() : {};
       const placesBody = placesRes.ok ? await placesRes.json() : {};
       const nextScores: Record<string, number | null> = {};
       for (const row of quality.scores || []) {
@@ -47,14 +44,11 @@ function useMasterStats() {
       setStationTotal(typeof stats.fuelStationCount === 'number' ? stats.fuelStationCount : null);
       setStationVerified(typeof stats.stationVerified === 'number' ? stats.stationVerified : null);
       setVehicles(vehiclesRes.ok ? Number(vehiclesBody.total ?? 0) : null);
-      const vendorList = Array.isArray(vendorsBody) ? vendorsBody : vendorsBody.vendors || vendorsBody.items || [];
-      setVendors(vendorsRes.ok ? Number(vendorsBody.total ?? vendorList.length ?? 0) : null);
       setPlaces(placesRes.ok ? Number(placesBody.pending ?? 0) : null);
     }).catch(() => {
       if (!cancelled) {
         setPlaces(null);
         setVehicles(null);
-        setVendors(null);
       }
     });
     return () => {
@@ -62,7 +56,7 @@ function useMasterStats() {
     };
   }, [session?.access_token]);
 
-  return { places, vehicles, vendors, stationTotal, stationVerified, scores };
+  return { places, vehicles, stationTotal, stationVerified, scores };
 }
 
 function SectionHome({
@@ -204,18 +198,15 @@ export function TaxVendorsHome({ onNavigate }: { onNavigate: (page: string) => v
   const stats = useMasterStats();
   return (
     <SectionHome
-      title="Tax and Vendors"
-      lede="Vendor records and the tax rates the apps read. The tax books stay in Back office."
+      title="Tax"
+      lede="The tax rates and expense categories the apps read. The tax books stay in Back office."
       onNavigate={onNavigate}
       cards={[
-        { label: 'Vendors waiting', value: showCount(stats.vendors) },
-        { label: 'Vendor quality', value: showCount(stats.scores.vendors ?? null) },
         { label: 'Tax quality', value: showCount(stats.scores.gct_rates ?? null) },
         { label: 'Records', value: '—' },
       ]}
       items={[
-        { id: 'vendor-database', label: 'Vendors', detail: 'Suppliers used on expenses.' },
-        { id: 'pending-vendor-requests', label: 'Pending vendors', detail: 'Vendor requests waiting for a person.' },
+        { id: 'expense-categories', label: 'Expense categories', detail: 'The categories the apps use on expenses.' },
         { id: 'gct-rates', label: 'Tax rates', detail: 'GCT rates and classes.' },
         { id: 'gct-engine', label: 'Tax engine', detail: 'How tax is calculated.' },
         { id: 'gct-knowledge', label: 'Knowledge base', detail: 'The written tax notes.' },

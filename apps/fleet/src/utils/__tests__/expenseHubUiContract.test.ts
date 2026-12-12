@@ -15,24 +15,15 @@ describe('Expense Hub accessibility & UI contract', () => {
     expect(hub).toMatch(/min-h-\[44px\]/);
     expect(hub).toContain("['expenses', 'Expenses']");
     expect(hub).toContain("['approvals', 'Approvals']");
-    expect(hub).toContain("['recurring', 'Recurring']");
+    expect(hub).toContain("['recurring', 'Renewals']");
     expect(hub).not.toMatch(/'Register'/);
     expect(hub).not.toMatch(/'settings'/);
   });
 
   it('hub components exist for full workflow', () => {
     const files = [
-      'ExpenseHubShell.tsx',
       'ExpenseHubPage.tsx',
-      'ExpenseHubOverview.tsx',
-      'ExpenseHubSpendOverTime.tsx',
-      'ExpenseHubRegister.tsx',
-      'ExpenseHubNewExpenseWizard.tsx',
-      'ExpenseHubRules.tsx',
-      'ExpenseHubRuleBuilder.tsx',
-      'ExpenseHubApprovals.tsx',
-      'ExpenseHubDetail.tsx',
-      'ExpenseHubVendors.tsx',
+      'ExpenseHubRuleDetail.tsx',
     ];
     for (const f of files) {
       expect(existsSync(resolve(ROOT, `components/business-finance/expense-hub/${f}`))).toBe(true);
@@ -56,8 +47,8 @@ describe('Expense Hub accessibility & UI contract', () => {
     expect(app).toContain("currentPage === 'expense-hub'");
     expect(app).toContain('<ExpenseHubPage');
     expect(page).toContain('<ExpenseHub');
-    expect(hub).toContain("['recurring', 'Recurring']");
-    expect(hub).toContain('<RecurringTab');
+    expect(hub).toContain("['recurring', 'Renewals']");
+    expect(hub).toContain('<RenewalsTab');
   });
 
   it('Stitch inventory documents all 18 screens', () => {

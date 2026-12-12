@@ -47,6 +47,16 @@ function input(t: FinanceTotals, extra: Partial<PnlPeriodInput> = {}): PnlPeriod
 }
 
 describe('Profit & Loss statement', () => {
+  it('adds profit on selling cars after depreciation and interest, only when there is one', () => {
+    const plain = buildProfitLoss(input(totals()), null);
+    expect(plain.sections.flatMap((s) => s.lines).some((l) => l.key === 'carSale')).toBe(false);
+    const sold = buildProfitLoss({ ...input(totals()), depreciation: 15600, carSaleGain: 842400 }, null);
+    const line = sold.sections.flatMap((s) => s.lines).find((l) => l.key === 'carSale');
+    expect(line?.amount).toBe(842400);
+    expect(sold.beforeDepreciation).toBe(plain.beforeDepreciation);
+    expect(sold.profitBeforeTax).toBe(Math.round((plain.beforeDepreciation - 15600 + 842400) * 100) / 100);
+  });
+
   it('profit before depreciation equals the Overview profit (done-test 1)', () => {
     const cur = input(totals());
     const pl = buildProfitLoss(cur, null);

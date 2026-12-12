@@ -12,7 +12,7 @@ const APPS: { name: string; site: string; admin: string; datasets: string }[] = 
   { name: 'Roam Rides', site: 'https://roam-s.co', admin: 'https://roam-s.co/admin', datasets: 'Tolls, places' },
   { name: 'Roam Rush', site: 'https://roamrush.app', admin: 'https://roamrush.app/admin', datasets: 'Places' },
   { name: 'Roam Haul', site: 'https://roamhaul.co', admin: 'https://roamhaul.co/admin', datasets: 'Places' },
-  { name: 'Roam Enterprise', site: 'https://roamenterprise.co', admin: 'https://roamenterprise.co/admin', datasets: 'Vendors, tax rates' },
+  { name: 'Roam Enterprise', site: 'https://roamenterprise.co', admin: 'https://roamenterprise.co/admin', datasets: 'Tax rates' },
 ];
 
 type AppRow = {

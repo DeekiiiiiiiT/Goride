@@ -23,7 +23,7 @@ import { EarningsPage } from './components/earnings/EarningsPage';
 import { WalletPage } from './components/wallet/WalletPage';
 import { VehicleAnalytics } from './components/vehicles/VehicleAnalytics';
 import { IndriveWalletCenterPage } from './components/fleet-financials/IndriveWalletCenterPage';
-import type { ExpenseHubSubview } from './components/business-finance/expense-hub/ExpenseHubShell';
+import type { ExpenseHubSubview } from './components/business-finance/expense-hub/ExpenseHubPage';
 
 import { OfflineProvider } from './components/providers/OfflineProvider';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

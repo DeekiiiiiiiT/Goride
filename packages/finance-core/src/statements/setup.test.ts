@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSetupView, cleanAsset, cleanBooks, cleanLoan, cleanOwnerMoney, normaliseSetup, setupCostsBetween } from './setup.ts';
+import { buildOwnerMoneyElsewhere, buildSetupView, cleanAsset, cleanBooks, cleanLoan, cleanOwnerMoney, normaliseSetup, setupCostsBetween } from './setup.ts';
 
 const raw = normaliseSetup({
   books: { booksStart: '2026-01-01', cashAtBank: '310000.00', cashWithDrivers: 12000, gasCard: 15000, tollTags: 6000, billsOwed: 0 },
@@ -34,7 +34,40 @@ describe('Set up view', () => {
     const c = setupCostsBetween(raw, '2026-10-01', '2026-10-31');
     expect(c.depreciation).toBe(48000);
     expect(c.loanInterest).toBeGreaterThan(0);
-    expect(setupCostsBetween(normaliseSetup({}), '2026-10-01', '2026-10-31')).toEqual({ depreciation: null, loanInterest: null, insuranceShare: null });
+    expect(setupCostsBetween(normaliseSetup({}), '2026-10-01', '2026-10-31')).toEqual({ depreciation: null, loanInterest: null, insuranceShare: null, carSaleGain: null });
+  });
+});
+
+describe('Money between you and the business, counted for you', () => {
+  it('cars you paid for after the start and expenses you paid (never bank lines)', () => {
+    const setup = normaliseSetup({
+      assets: [
+        { id: 'old', label: 'OLD', price: 1170000, boughtOn: '2025-04-08', lifeYears: 5, salvagePercent: 20, paidWith: 'own' },
+        { id: 'new', label: 'NEW', price: 900000, boughtOn: '2026-03-01', lifeYears: 5, salvagePercent: 20, paidWith: 'own' },
+        { id: 'biz', label: 'BIZ', price: 800000, boughtOn: '2026-04-01', lifeYears: 5, salvagePercent: 20, paidWith: 'cash' },
+      ],
+    });
+    const x = buildOwnerMoneyElsewhere({
+      setup,
+      from: '2025-12-08',
+      to: '2026-12-11',
+      expenses: { total: 45000, count: 3 },
+      fuelOwedToYou: 12000,
+    });
+    expect(x.cars.map((c) => c.label)).toEqual(['NEW']);
+    expect(x.carsBeforeStart.map((c) => c.label)).toEqual(['OLD']);
+    expect(x.putIn).toBe(900000 + 45000);
+    expect(x.tookOut).toBe(0);
+    expect('bank' in x).toBe(false);
+    expect(x.fuelOwedToYou).toBe(12000);
+  });
+
+  it('keeps My own money / Business money / Loan', () => {
+    const today = '2026-12-10';
+    for (const p of ['own', 'cash', 'loan']) {
+      expect(cleanAsset({ label: 'X', price: 1, boughtOn: '2026-01-01', paidWith: p }, today)).toMatchObject({ ok: true, data: { paidWith: p } });
+    }
+    expect(cleanAsset({ label: 'X', price: 1, boughtOn: '2026-01-01', paidWith: 'weird' }, today)).toMatchObject({ ok: true, data: { paidWith: 'cash' } });
   });
 });
 
@@ -47,7 +80,13 @@ describe('Set up checks', () => {
     });
     expect(cleanAsset({ label: 'X', price: 0, boughtOn: '2026-08-01' }, today).ok).toBe(false);
     expect(cleanAsset({ label: 'X', price: 1, boughtOn: '2027-01-01' }, today).ok).toBe(false);
-    expect(cleanAsset({ label: 'X', price: 1, boughtOn: '2026-01-01', salvagePercent: 95 }, today).ok).toBe(false);
+    expect(cleanAsset({ label: 'X', price: 1, boughtOn: '2026-01-01', salvagePercent: 95 }, today).ok).toBe(true);
+    expect(cleanAsset({ label: 'X', price: 1, boughtOn: '2026-01-01', salvagePercent: 100 }, today).ok).toBe(true);
+    expect(cleanAsset({ label: 'X', price: 1, boughtOn: '2026-01-01', salvagePercent: 140 }, today).ok).toBe(false);
+    expect(cleanAsset({ label: 'X', price: 1, boughtOn: '2026-01-01', lifeMonths: 6 }, today)).toMatchObject({ ok: true, data: { lifeMonths: 6, lifeYears: 1 } });
+    expect(cleanAsset({ label: 'X', price: 1, boughtOn: '2026-01-01', lifeYears: 5 }, today)).toMatchObject({ ok: true, data: { lifeMonths: 60, lifeYears: 5 } });
+    expect(cleanAsset({ label: 'X', price: 1, boughtOn: '2026-01-01', lifeMonths: 0 }, today).ok).toBe(false);
+    expect(cleanAsset({ label: 'X', price: 1, boughtOn: '2026-01-01', lifeMonths: 241 }, today).ok).toBe(false);
   });
 
   it('loan payment must be more than the interest', () => {

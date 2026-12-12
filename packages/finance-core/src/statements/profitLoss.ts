@@ -37,6 +37,8 @@ export type PnlPeriodInput = {
   loanInterest?: number | null;
   /** From Set up: what drivers paid toward insurance. null = nothing entered. */
   insuranceShare?: number | null;
+  /** From Set up: profit (− loss) on cars sold in the period. null = no sale price entered. */
+  carSaleGain?: number | null;
 };
 
 export type PnlLineKey =
@@ -53,7 +55,8 @@ export type PnlLineKey =
   | 'licences'
   | 'otherCosts'
   | 'depreciation'
-  | 'loanInterest';
+  | 'loanInterest'
+  | 'carSale';
 
 export type PnlLine = {
   key: PnlLineKey;
@@ -139,6 +142,7 @@ type Pieces = {
   otherCosts: number;
   depreciation: number | null;
   loanInterest: number | null;
+  carSale: number | null;
 };
 
 /**
@@ -185,6 +189,7 @@ export function pnlPieces(p: PnlPeriodInput): Pieces {
     otherCosts: r2(otherFixed + n(p.moneyOut.other)),
     depreciation: p.depreciation == null ? null : r2(n(p.depreciation)),
     loanInterest: p.loanInterest == null ? null : r2(n(p.loanInterest)),
+    carSale: p.carSaleGain == null ? null : r2(n(p.carSaleGain)),
   };
 }
 
@@ -192,7 +197,7 @@ function totalsOf(x: Pieces) {
   const revenue = r2(x.fares - x.platformFees + x.tips + x.otherIncome);
   const grossProfit = r2(revenue - x.driverPay - x.fuel - x.tolls);
   const beforeDepreciation = r2(grossProfit - x.maintenance - x.insurance + (x.insuranceShare ?? 0) - x.licences - x.otherCosts);
-  const profitBeforeTax = r2(beforeDepreciation - (x.depreciation ?? 0) - (x.loanInterest ?? 0));
+  const profitBeforeTax = r2(beforeDepreciation - (x.depreciation ?? 0) - (x.loanInterest ?? 0) + (x.carSale ?? 0));
   return { revenue, grossProfit, beforeDepreciation, profitBeforeTax };
 }
 
@@ -280,6 +285,9 @@ export function buildProfitLoss(current: PnlPeriodInput, compare: PnlPeriodInput
           neg(p?.loanInterest ?? null),
           'fs-setup',
         ),
+        ...(Math.abs(c.carSale ?? 0) > 0.005 || Math.abs(p?.carSale ?? 0) > 0.005
+          ? [line('carSale', 'Profit on selling cars', 'Sold for, less what the car was worth in the books', c.carSale ?? 0, p ? p.carSale ?? 0 : null, 'fs-setup')]
+          : []),
       ],
       total: { key: 'profitBeforeTax', label: 'Profit before tax', amount: ct.profitBeforeTax, compare: pt?.profitBeforeTax ?? null },
     },

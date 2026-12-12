@@ -7,13 +7,12 @@ import { toast } from 'sonner';
 import { AlertCircle, Check, ChevronDown, Info } from 'lucide-react';
 import { bankCardsService, type MoneyAccount, type StatementLine } from '../../../services/bankCardsService';
 import { usePermissions } from '../../../hooks/usePermissions';
-import { useExpenseHubCategories, useExpenseHubVendors } from '../../../hooks/useExpenseHub';
-import type { ExpenseVendor } from '../../../types/expenseHub';
+import { useExpenseHubCategories } from '../../../hooks/useExpenseHub';
 import { bf, dayLabel, jmd } from '../simple/bfUi';
 import { CloseButton, HubDialog, PlateBox, hub } from '../simple/hub/hubParts';
 import { evenSplit, newExpenseCategories } from '../simple/hub/hubUi';
 import { useHubCars } from '../simple/hub/hubData';
-import { VendorPicker, VendorRequestDialog } from '../simple/hub/NewExpenseWizard';
+import { VendorNameInput } from '../simple/hub/NewExpenseWizard';
 import { useLine } from './bankCardsData';
 import { LinePill, SidePanel, SignedMoney, Tick, accountLong, errText } from './bcParts';
 import { DriverPaidDialog } from './DriverPaidDialog';
@@ -226,34 +225,22 @@ function RecordForm({
   const { can } = usePermissions();
   const canRecord = canEdit && can('expenses.create');
   const categoriesQuery = useExpenseHubCategories();
-  const vendorsQuery = useExpenseHubVendors();
   const carsQuery = useHubCars();
   const categories = newExpenseCategories(categoriesQuery.data?.items || []);
   const s = line.suggestion?.type === 'record' ? line.suggestion : null;
-  const vendors = vendorsQuery.data?.items || [];
 
   const [category, setCategory] = React.useState(s?.category || '');
-  const [vendor, setVendor] = React.useState<ExpenseVendor | null>(null);
+  const [vendor, setVendor] = React.useState(s?.vendorName || '');
   const [description, setDescription] = React.useState(line.displayText);
   const [cars, setCars] = React.useState<string[]>(s?.vehicleIds || []);
   const [note, setNote] = React.useState('');
   const [remember, setRemember] = React.useState(false);
-  const [vendorAsk, setVendorAsk] = React.useState(false);
   // A JAA transfer is a gas card top-up, not an expense: the expense form stays hidden unless asked for.
   const [showExpense, setShowExpense] = React.useState(!line.looksLikeGasTopup);
 
   React.useEffect(() => {
     if (!category && categories.length) setCategory(categories[0].value);
   }, [categories, category]);
-  const vendorFilled = React.useRef(false);
-  React.useEffect(() => {
-    if (vendorFilled.current || !s?.vendorId) return;
-    const v = vendors.find((x) => x.id === s.vendorId);
-    if (v) {
-      vendorFilled.current = true;
-      setVendor(v);
-    }
-  }, [s?.vendorId, vendors]);
 
   const moneyIn = line.amount > 0;
   const amount = Math.abs(line.amount);
@@ -304,8 +291,8 @@ function RecordForm({
     if (description.trim().length < 2) return toast.error('Say what you bought.');
     onRecord({
       category,
-      vendorId: vendor?.id || null,
-      vendorName: vendor?.name || null,
+      vendorId: null,
+      vendorName: vendor.trim() || null,
       description: description.trim(),
       vehicleIds: cars,
       note: note.trim() || undefined,
@@ -376,11 +363,8 @@ function RecordForm({
             <p className={`${bf.small} ${bf.muted} mt-2`}>Fuel and tolls are added on the Fuel and Toll pages.</p>
           </div>
           <div>
-            <label htmlFor="hub-exp-vendor" className={hub.fieldLabel}>Vendor</label>
-            <VendorPicker vendors={vendors} loading={vendorsQuery.isLoading} failed={vendorsQuery.isError} value={vendor} onChange={setVendor} />
-            <button type="button" className={`${bf.btn} mt-2`} onClick={() => setVendorAsk(true)}>
-              New vendor
-            </button>
+            <label htmlFor="hub-exp-vendor" className={hub.fieldLabel}>Vendor (optional)</label>
+            <VendorNameInput value={vendor} onChange={setVendor} />
           </div>
           <div>
             <label htmlFor="bc-rec-what" className={hub.fieldLabel}>What did you buy</label>
@@ -418,7 +402,7 @@ function RecordForm({
           </div>
           <Tick id="bc-rec-remember" checked={remember} onChange={setRemember}>
             Remember this: payments that say "{(line.ruleWords || line.displayText).slice(0, 60)}" go to{' '}
-            <strong>{[catLabel, vendor?.name].filter(Boolean).join(' · ')}</strong>
+            <strong>{[catLabel, vendor.trim()].filter(Boolean).join(' · ')}</strong>
           </Tick>
           <p className={`${bf.small} ${bf.muted}`}>This saves a paid bill in Expense Hub, with this statement line as the receipt.</p>
         </section>
@@ -442,16 +426,6 @@ function RecordForm({
         </div>
       ) : null}
 
-      {vendorAsk ? (
-        <VendorRequestDialog
-          onClose={() => setVendorAsk(false)}
-          onRequested={(v) => {
-            setVendor(v);
-            setVendorAsk(false);
-            void vendorsQuery.refetch();
-          }}
-        />
-      ) : null}
     </div>
   );
 }

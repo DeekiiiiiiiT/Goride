@@ -1,6 +1,6 @@
 /**
  * Expense Hub (Stitch Screens 2, 7, 15, 19, 21) — docs/business-finance-simplify-review.md §3, §5, §8.
- * Three tabs: Expenses · Approvals · Recurring. One primary button per tab.
+ * Three tabs: Expenses · Approvals · Renewals. One primary button per tab.
  * Data: fleet-ops /expense-hub/* (expenseHubService). Permissions + expense_hub_v1 flag kept.
  */
 import React from 'react';
@@ -14,10 +14,9 @@ import { hub } from './hubParts';
 import { useHubDocuments, useRefreshHub } from './hubData';
 import { ExpensesTab } from './ExpensesTab';
 import { ApprovalsTab } from './ApprovalsTab';
-import { RecurringTab } from './RecurringTab';
+import { RenewalForm, RenewalsTab } from './RenewalsTab';
 import { ExpenseDetailPanel } from './ExpenseDetailPanel';
 import { NewExpenseWizard } from './NewExpenseWizard';
-import { RecurringBillWizard } from './RecurringBillWizard';
 
 export type HubTab = 'expenses' | 'approvals' | 'recurring';
 type Nav = (page: string, periodHint?: { startYmd: string; endYmd: string }) => void;
@@ -86,7 +85,7 @@ export function ExpenseHub({
   const primary =
     tab === 'recurring'
       ? canManageRules
-        ? { label: 'New recurring bill', onClick: () => setBillOpen(true) }
+        ? { label: 'Add a renewal', onClick: () => setBillOpen(true) }
         : null
       : canCreate
         ? { label: 'New expense', onClick: () => setNewOpen(true) }
@@ -95,7 +94,7 @@ export function ExpenseHub({
   const tabs: Array<[HubTab, string]> = [
     ['expenses', 'Expenses'],
     ['approvals', 'Approvals'],
-    ['recurring', 'Recurring'],
+    ['recurring', 'Renewals'],
   ];
 
   return (
@@ -188,7 +187,7 @@ export function ExpenseHub({
           <ApprovalsTab canAct={can('expenses.approve') && hubEnabled} onOpenDetail={setDetailId} onChanged={refreshHub} />
         ) : null}
         {tab === 'recurring' ? (
-          <RecurringTab canManage={canManageRules} onNewBill={() => setBillOpen(true)} onChanged={refreshHub} />
+          <RenewalsTab canManage={canManageRules} onAdd={() => setBillOpen(true)} onChanged={refreshHub} />
         ) : null}
       </main>
 
@@ -222,9 +221,10 @@ export function ExpenseHub({
         />
       ) : null}
       {billOpen ? (
-        <RecurringBillWizard
+        <RenewalForm
+          mode={{ kind: 'new' }}
           onClose={() => setBillOpen(false)}
-          onCreated={() => {
+          onDone={() => {
             setBillOpen(false);
             refreshHub();
           }}
