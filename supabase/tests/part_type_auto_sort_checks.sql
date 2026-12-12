@@ -124,8 +124,10 @@ SELECT 'seed_rows_backfilled_and_unkeyed', (
   AND NOT EXISTS (
     SELECT 1 FROM public.part_term_synonym WHERE added_by = 'seed' AND phrase_key IS NOT NULL
   )
+  -- A non-seed row with no phrase key is a search name added in Dominion Jobs ("Also called"): it must belong to a job.
   AND NOT EXISTS (
-    SELECT 1 FROM public.part_term_synonym WHERE phrase_key IS NULL AND added_by <> 'seed'
+    SELECT 1 FROM public.part_term_synonym
+     WHERE phrase_key IS NULL AND added_by <> 'seed' AND maintenance_component_id IS NULL
   )
 );
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildGroupViews, jobMatches, groupStats, listedIn, moveId, pageCounts, sectionHoldingJob, sectionsOfJob, whereItSits } from "./jobsModel";
-import type { Job, JobsPayload } from "./jobsApi";
+import { buildGroupViews, jobMatches, groupStats, listedIn, moveId, pageCounts, searchSections, sectionHoldingJob, sectionsOfJob, whereItSits } from "./jobsModel";
+import type { Job, JobSectionGroup, JobsPayload } from "./jobsApi";
 
 const job = (id: string, name: string, homeGroupId: string, extra: Partial<Job> = {}): Job => ({
   id,
@@ -156,5 +156,34 @@ describe("jobMatches", () => {
     const j = { id: "eaf", code: "eaf", opCode: null, name: "Engine Air Filter", alsoCalled: ["air cleaner element"] } as unknown as Job;
     expect(jobMatches(j, "cleaner")).toBe(true);
     expect(jobMatches(j, "brake")).toBe(false);
+  });
+});
+
+describe("searchSections (Sections page search)", () => {
+  const j = (id: string, name: string, extra: Partial<Job> = {}): Job =>
+    ({ id, code: id, opCode: null, name, description: "d", iconKey: "wrench", isPart: true, defaultAction: "replace", homeGroupId: "g1", status: "active", used: false, alsoDo: [], suggestedBy: [], items: [], alsoCalled: [], ...extra }) as Job;
+  const jobs = [j("a", "Oil Pickup Strainer", { alsoCalled: ["sump strainer"] }), j("b", "Fuel pump"), j("c", "Oil pump"), j("d", "Spark Plugs")];
+  const sgs = [
+    { id: "sg1", groupId: "g1", name: "Engine", sortOrder: 0, sections: [
+      { id: "s1", name: "Crankshaft & Rotating Assembly", description: "Bottom end", iconKey: "wrench", sortOrder: 0, jobIds: ["a", "c"] },
+      { id: "s2", name: "Fuel System", description: "Fuel parts", iconKey: "wrench", sortOrder: 1, jobIds: ["b"] },
+    ] },
+  ] as unknown as JobSectionGroup[];
+
+  it("returns no filter when the search box is empty", () => {
+    expect(searchSections(sgs, jobs, "g1", "  ").hits).toBeNull();
+  });
+  it("finds the section holding a job, by name or other name", () => {
+    expect([...searchSections(sgs, jobs, "g1", "strainer").hits!.get("sg1")!]).toEqual(["s1"]);
+    expect([...searchSections(sgs, jobs, "g1", "SUMP").hits!.get("sg1")!]).toEqual(["s1"]);
+  });
+  it("finds sections by their own name, and every section a job word hits", () => {
+    expect([...searchSections(sgs, jobs, "g1", "fuel").hits!.get("sg1")!]).toEqual(["s2"]);
+    expect([...searchSections(sgs, jobs, "g1", "pump").hits!.get("sg1")!]).toEqual(["s1", "s2"]);
+  });
+  it("lists matching jobs that are in no section", () => {
+    const r = searchSections(sgs, jobs, "g1", "spark");
+    expect(r.hits!.size).toBe(0);
+    expect(r.unplaced.map((x) => x.name)).toEqual(["Spark Plugs"]);
   });
 });

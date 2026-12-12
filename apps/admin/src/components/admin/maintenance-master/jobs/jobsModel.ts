@@ -21,7 +21,8 @@ export function jobMatches(job: Job, q: string): boolean {
     job.name.toLowerCase().includes(s) ||
     job.code.toLowerCase().includes(s) ||
     String(job.opCode ?? "").toLowerCase().includes(s) ||
-    (job.alsoCalled ?? []).some((n) => n.includes(s))
+    (job.alsoCalled ?? []).some((n) => n.toLowerCase().includes(s)) ||
+    (job.alsoCalledBuiltIn ?? []).some((n) => n.toLowerCase().includes(s))
   );
 }
 
@@ -221,4 +222,42 @@ export function moveId(ids: string[], id: string, dir: -1 | 1): string[] {
   const next = [...ids];
   [next[i], next[j]] = [next[j], next[i]];
   return next;
+}
+
+export type SectionSearch = {
+  /** Hit section ids per section group; null when not searching. */
+  hits: Map<string, Set<string>> | null;
+  /** This group's active jobs that match but sit in none of its sections. */
+  unplaced: Job[];
+};
+
+/**
+ * Sections page search: a section is a hit when its name or description matches, its section group's name matches,
+ * or a job in it matches (by name or other names). Also returns matching jobs of the group that are in no section.
+ */
+export function searchSections(sectionGroups: JobSectionGroup[], jobs: Job[], groupId: string, query: string): SectionSearch {
+  const q = query.trim().toLowerCase();
+  if (!q) return { hits: null, unplaced: [] };
+  const byId = new Map(jobs.map((j) => [j.id, j]));
+  const hits = new Map<string, Set<string>>();
+  const placed = new Set<string>();
+  for (const sg of sectionGroups) {
+    if (sg.groupId !== groupId) continue;
+    for (const s of sg.sections) {
+      s.jobIds.forEach((id) => placed.add(id));
+      const own = s.name.toLowerCase().includes(q) || (s.description ?? "").toLowerCase().includes(q) || sg.name.toLowerCase().includes(q);
+      const jobHit = s.jobIds.some((id) => {
+        const j = byId.get(id);
+        return j ? jobMatches(j, q) : false;
+      });
+      if (own || jobHit) {
+        if (!hits.has(sg.id)) hits.set(sg.id, new Set());
+        hits.get(sg.id)!.add(s.id);
+      }
+    }
+  }
+  const unplaced = jobs
+    .filter((j) => j.homeGroupId === groupId && j.status === "active" && !placed.has(j.id) && jobMatches(j, q))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return { hits, unplaced };
 }

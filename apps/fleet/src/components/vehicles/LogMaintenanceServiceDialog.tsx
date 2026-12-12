@@ -1126,13 +1126,14 @@ export function LogMaintenanceServiceDialog({
     setStep("review");
   };
 
-  const handleSaveCategory = () => {
-    if (!activeCategory) return;
-    if (saveLineBlocked(activeCategory)) return;
+  /** Returns true when the open form was saved (false when something on it still needs fixing). */
+  const handleSaveCategory = (): boolean => {
+    if (!activeCategory) return false;
+    if (saveLineBlocked(activeCategory)) return false;
     const line = lineFromCategoryValues(activeCategory, fieldValues, lineExtras);
     if (linesHaveItemErrors([line])) {
       toast.error("Fix the items marked in red first");
-      return;
+      return false;
     }
     const quoteInsp = quoteCards.get(activeCategory.id);
     if (quoteInsp) {
@@ -1149,7 +1150,7 @@ export function LogMaintenanceServiceDialog({
       );
       if (nextCard) openCategoryForm(nextCard);
       else setActiveCategory(null);
-      return;
+      return true;
     }
     let newLines = (() => {
       const without = lines.filter((l) => !categoryMatchLine(activeCategory, l));
@@ -1217,9 +1218,10 @@ export function LogMaintenanceServiceDialog({
       );
       if (next) openCategoryForm(next);
       else setActiveCategory(null);
-      return;
+      return true;
     }
     advanceAfterForm(activeCategory);
+    return true;
   };
 
   const handleContinueFromComponents = () => {
@@ -1231,7 +1233,15 @@ export function LogMaintenanceServiceDialog({
     enterLineDetailsForCategories(cats);
   };
 
+  /** Set when "Continue to review" saved the open form; the check runs once the save has landed. */
+  const continueAfterSaveRef = useRef(false);
   const handleContinueFromLineDetails = () => {
+    // The open form is saved for you, so nobody has to find its own Save button first.
+    if (activeCategory && lineDetailCategories.some((c) => c.id === activeCategory.id)) {
+      if (!handleSaveCategory()) return;
+      continueAfterSaveRef.current = true;
+      return;
+    }
     // Quote cards are optional (a quote may not be known yet).
     const pending = lineDetailCategories.filter(
       (c) => !quoteCards.has(c.id) && !lines.some((l) => categoryMatchLine(c, l)),
@@ -1243,6 +1253,14 @@ export function LogMaintenanceServiceDialog({
     }
     setStep("review");
   };
+  // After "Continue to review" saved the open form: go on to Review, unless the save opened the next job's form.
+  useEffect(() => {
+    if (!continueAfterSaveRef.current) return;
+    continueAfterSaveRef.current = false;
+    if (step !== "lineDetails" || activeCategory) return;
+    handleContinueFromLineDetails();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lines, quoteCards, activeCategory, step]);
 
   const handlePickSuggested = (op: LogServiceSuggestedOp) => {
     const pkg = packageChoices.find(
