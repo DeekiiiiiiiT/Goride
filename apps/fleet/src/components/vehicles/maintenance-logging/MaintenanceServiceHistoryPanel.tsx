@@ -27,7 +27,9 @@ import { NotFinishedServices } from "./NotFinishedServices";
 import { itemsUsedText } from "./serviceHistoryItems";
 import { partPickFromValues, shownItems } from "./log-service/partPick";
 import { PartPickLines } from "./log-service/PartPickLines";
-import { warrantyFromValues, warrantyText } from "./log-service/warrantyPeriod";
+import { claimFrom, localToday } from "./log-service/warrantyPeriod";
+import { JobWarrantyLines } from "./log-service/JobWarrantyLines";
+import { JobWarrantyActions } from "./log-service/JobWarrantyActions";
 import type { AddToInspectionRequest } from "./FoundByInspection";
 
 type HistoryRow = Record<string, unknown>;
@@ -87,6 +89,8 @@ export function MaintenanceServiceHistoryPanel({
   const [viewing, setViewing] = useState<{ workOrderId: string; label: string } | null>(null);
   /** The one job (row) the user clicked delete on. */
   const [deleting, setDeleting] = useState<DeleteJobTarget | null>(null);
+  /** Owner 12 Dec: warranty status is against the user's own today. */
+  const today = localToday();
 
   const fromDate = useMemo(() => {
     const months = Number(fromMonths) || 12;
@@ -375,7 +379,8 @@ export function MaintenanceServiceHistoryPanel({
                                     brand: row.brand as string | null,
                                     partNumber: (row.part_number ?? row.partNumber) as string | null,
                                   });
-                                  const warranty = warrantyFromValues(rowValues);
+                                  const claim = claimFrom(row.warranty_claim);
+                                  const replacementFor = claimFrom(row.warranty_replacement_for);
                                   const usedText = itemsUsedText(shownItems(row.items as LineItemDraft[] | undefined, pick), currency);
                                   const notUsual = row.fit_at_log === "no" || row.fitAtLog === "no";
                                   const hv = row.is_high_voltage === true || row.isHighVoltage === true;
@@ -404,15 +409,27 @@ export function MaintenanceServiceHistoryPanel({
                                           {String(row.action ?? "Service")}
                                         </p>
                                         {pick ? <PartPickLines pick={pick} /> : null}
-                                        {warranty ? (
-                                          <p className={`${LT.bodySm} ${LS.muted}`} data-testid="service-history-warranty">
-                                            Warranty: <span className={`font-semibold ${LS.text}`}>{warrantyText(warranty)}</span>
-                                          </p>
-                                        ) : null}
+                                        <JobWarrantyLines
+                                          values={rowValues}
+                                          today={today}
+                                          claim={claim}
+                                          replacementFor={replacementFor}
+                                        />
                                         {usedText ? (
                                           <p className={`${LT.bodySm} ${LS.muted}`} data-testid="service-history-items-used">
                                             <span className={`font-semibold ${LS.text}`}>Items used:</span> {usedText}
                                           </p>
+                                        ) : null}
+                                        {lineId && row.declined !== true ? (
+                                          <JobWarrantyActions
+                                            lineId={lineId}
+                                            jobName={jobName}
+                                            serviceDate={dateUnknown ? null : String(row.performed_at_date ?? row.performedAtDate ?? "").slice(0, 10) || null}
+                                            provider={String(row.provider ?? "").trim() || null}
+                                            values={rowValues}
+                                            claim={claim}
+                                            onChanged={() => void load()}
+                                          />
                                         ) : null}
                                       </div>
                                       <div className={`flex items-center justify-between gap-2 px-2 py-1 rounded-lg ${LS.lowest}`}>

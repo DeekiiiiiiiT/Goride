@@ -1,7 +1,7 @@
 {
   "slug": "fleet-ops",
-  "generatedAt": "2026-12-12T02:26:06.177Z",
-  "routeCount": 260,
+  "generatedAt": "2026-12-12T22:17:44.520Z",
+  "routeCount": 263,
   "routes": [
     "DELETE ${ADMIN_CAT}/:id",
     "DELETE ${PREFIX}/rules/:id",
@@ -86,6 +86,7 @@
     "GET /maintenance-integrity-report",
     "GET /maintenance-job-runs/latest",
     "GET /maintenance-kpi-monthly",
+    "GET /maintenance-last-fitted/:vehicleId",
     "GET /maintenance-logs",
     "GET /maintenance-logs/:vehicleId",
     "GET /maintenance-manuals",
@@ -241,6 +242,7 @@
     "POST /maintenance-schedule/:vehicleId/bootstrap",
     "POST /maintenance-service-ledger/backfill",
     "POST /maintenance-work-order-lines/:lineId/void",
+    "POST /maintenance-work-order-lines/:lineId/warranty-claim",
     "POST /maintenance-work-orders",
     "POST /maintenance-work-orders/:id/complete",
     "POST /maintenance-work-orders/:id/found-jobs",
@@ -262,6 +264,7 @@
     "PUT /admin/maintenance/section-groups/order",
     "PUT /admin/maintenance/sections/:id/members",
     "PUT /admin/maintenance/sections/order",
-    "PUT /maintenance-found-work/:lineId/quote"
+    "PUT /maintenance-found-work/:lineId/quote",
+    "PUT /maintenance-work-order-lines/:lineId/warranty"
   ]
 }

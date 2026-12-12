@@ -3806,6 +3806,41 @@ export const api = {
       return response.json() as Promise<{ lineId: string; quoteAmount: number | null }>;
   },
 
+  /** Owner 12 Dec: set / change / remove (months null) a saved job's warranty — nothing else on the service changes. */
+  async setLineWarranty(lineId: string, body: { months: number | null; from?: string | null; terms?: string | null }) {
+      const response = await fetchWithRetry(
+        `${API_ENDPOINTS.fleetOps}/maintenance-work-order-lines/${encodeURIComponent(lineId)}/warranty`,
+        { method: "PUT", headers: await getHeaders(), body: JSON.stringify(body) },
+      );
+      if (!response.ok) throw await maintenanceSaveErrorFrom(response, "Could not save the warranty");
+      return response.json() as Promise<{ lineId: string; warrantyMonths: number | null; warrantyUntil: string | null }>;
+  },
+
+  /** Owner 12 Dec: log (or update) a warranty claim on a saved job. */
+  async logLineWarrantyClaim(
+    lineId: string,
+    body: { outcome: "waiting" | "replaced_free" | "refunded" | "rejected"; claimedOn: string | null; note: string | null; replacementLineId?: string | null },
+  ) {
+      const response = await fetchWithRetry(
+        `${API_ENDPOINTS.fleetOps}/maintenance-work-order-lines/${encodeURIComponent(lineId)}/warranty-claim`,
+        { method: "POST", headers: await getHeaders(), body: JSON.stringify(body) },
+      );
+      if (!response.ok) throw await maintenanceSaveErrorFrom(response, "Could not save the claim");
+      return response.json() as Promise<{ claimId: string; status: string; outcome: string }>;
+  },
+
+  /** Owner 12 Dec: the car's last saved jobs of this kind on or before the date (newest first, up to 8). */
+  async lastFittedForJob(vehicleId: string, categoryId: string, date: string, excludeWorkOrderId?: string | null) {
+      const qs = new URLSearchParams({ categoryId, date });
+      if (excludeWorkOrderId) qs.set("excludeWorkOrderId", excludeWorkOrderId);
+      const response = await fetchWithRetry(
+        `${API_ENDPOINTS.fleetOps}/maintenance-last-fitted/${encodeURIComponent(vehicleId)}?${qs.toString()}`,
+        { headers: await getHeaders(null) },
+      );
+      if (!response.ok) throw new Error("Could not check the last one fitted");
+      return response.json() as Promise<{ items: Array<Record<string, unknown>> }>;
+  },
+
   /** LC-14: add a job an inspection found to that saved inspection (J$ 0, not done yet). */
   async addFoundJobToInspection(workOrderId: string, body: { jobId: string; places: string[]; note: string | null; quote?: number | null; quoteDetail?: unknown }) {
       const response = await fetchWithRetry(

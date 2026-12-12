@@ -9,6 +9,7 @@ import { LS, LT } from "./logServiceStitch";
 import { FitBadge, MakerTile } from "./PartsThatFitPanel";
 import { carSizeLine, type FitPart, type PartsForJob } from "./partsThatFit";
 import { notListedText, type PartPick } from "./partPick";
+import { SIZE_REASONS, differentSizeText, makerFromNotListed, pickSizeCheck } from "./partSize";
 
 export type PartMatch = {
   key: string;
@@ -41,6 +42,65 @@ function Sym({ name, size, className = "" }: { name: string; size: number; class
     <span className={`material-symbols-outlined ${className}`} style={{ fontSize: size }} aria-hidden>
       {name}
     </span>
+  );
+}
+
+/**
+ * Owner 12 Dec: the part reads as a different size from the car maker's — say so in amber and ask why (optional,
+ * never blocks saving). The answer rides on the pick (values_json part_size_reason / part_size_note).
+ */
+export function SizeReasonBox({ pick, onChange }: { pick: PartPick; onChange: (next: PartPick) => void }) {
+  const check = pickSizeCheck(pick);
+  const make = makerFromNotListed(pick.notListedFor);
+  const [note, setNote] = useState(pick.sizeNote ?? "");
+  return (
+    <div
+      className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 space-y-2 dark:border-amber-800 dark:bg-amber-950/40"
+      data-testid="parts-fit-size-reason"
+    >
+      <p className="flex items-start gap-1.5 text-sm text-amber-900 dark:text-amber-100">
+        <Sym name="straighten" size={18} className="mt-0.5" />
+        <span>
+          <span className="font-semibold">Different size. </span>
+          {differentSizeText(check, make)}. Why?
+        </span>
+      </p>
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Why a different size">
+        {SIZE_REASONS.map((r) => {
+          const on = pick.sizeReason === r.value;
+          return (
+            <button
+              key={r.value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              data-testid={`size-reason-${r.value}`}
+              onClick={() => onChange({ ...pick, sizeReason: on ? null : r.value, sizeNote: r.value === "other" ? note : null })}
+              className={`min-h-[44px] px-3.5 rounded-lg text-sm font-semibold transition-colors ${
+                on
+                  ? "bg-amber-600 text-white dark:bg-amber-500 dark:text-amber-950"
+                  : `${BTN_SOFT}`
+              }`}
+            >
+              {r.label}
+            </button>
+          );
+        })}
+      </div>
+      {pick.sizeReason === "other" ? (
+        <input
+          type="text"
+          value={note}
+          maxLength={200}
+          placeholder="A short note"
+          aria-label="Why a different size"
+          data-testid="size-reason-note"
+          onChange={(e) => setNote(e.target.value)}
+          onBlur={() => onChange({ ...pick, sizeNote: note })}
+          className={`w-full h-11 px-3 rounded-lg text-sm ${LS.lowest} ${LS.text} border border-amber-200 dark:border-amber-800`}
+        />
+      ) : null}
+    </div>
   );
 }
 
@@ -133,7 +193,9 @@ export function OtherPartSearch({ vehicleId, jobId, jobName, data, pick, onPickO
             {C.change}
           </button>
         </div>
-        {pick.notListedFor ? (
+        {pickSizeCheck(pick).match === "different" ? (
+          <SizeReasonBox key={`${pick.key ?? ""}|${pick.name}`} pick={pick} onChange={onPickOther} />
+        ) : pick.notListedFor ? (
           <p className={`flex items-center gap-1.5 ${LT.bodySm} ${LS.muted} pl-1`} data-testid="parts-fit-not-listed">
             <Sym name="info" size={16} />
             {pick.notListedFor}

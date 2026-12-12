@@ -314,20 +314,33 @@ describe("PartsThatFitPanel — I used a different part (LC-21)", () => {
     );
   });
 
-  it("chosen: Using … · Added by you, grey line, cards dimmed, Change clears", async () => {
+  it("chosen, size unreadable: Using … · Added by you, grey line, cards dimmed, Change clears", async () => {
     apiMock.findParts.mockResolvedValue(battery);
     const onPickOther = vi.fn();
     renderPanel({
       jobId: "bat", jobName: "battery", places: [], placeLabels: [], onPickOther,
-      otherPick: { source: "added", name: "Interstate NS60L", brand: "", number: "", key: null, notListedFor: "Not what Toyota lists (Battery size: M-42 · EFB)." },
+      otherPick: { source: "added", name: "Interstate Mega Power", brand: "", number: "", key: null, notListedFor: "Not what Toyota lists (Battery size: M-42 · EFB)." },
     });
     await waitFor(() => expect(screen.getByTestId("parts-fit-other-chosen")).toBeTruthy());
-    expect(screen.getByTestId("parts-fit-other-label").textContent).toBe("Using Interstate NS60L");
+    expect(screen.getByTestId("parts-fit-other-label").textContent).toBe("Using Interstate Mega Power");
     expect(screen.getByText("Added by you")).toBeTruthy();
     expect(screen.getByTestId("parts-fit-not-listed").textContent).toContain("Not what Toyota lists (Battery size: M-42 · EFB).");
+    expect(screen.queryByTestId("parts-fit-size-reason")).toBeNull();
     expect(screen.getAllByTestId("parts-fit-card")[0].className).toContain("opacity-50");
     fireEvent.click(screen.getByTestId("parts-fit-other-change"));
     expect(onPickOther).toHaveBeenCalledWith(null);
+  });
+
+  it("chosen, a different size: amber box asks why; the answer rides on the pick", async () => {
+    apiMock.findParts.mockResolvedValue(battery);
+    const onPickOther = vi.fn();
+    const pick = { source: "added" as const, name: "Interstate NS60L", brand: "", number: "", key: null, notListedFor: "Not what Toyota lists (Battery size: M-42 · EFB)." };
+    renderPanel({ jobId: "bat", jobName: "battery", places: [], placeLabels: [], onPickOther, otherPick: pick });
+    await waitFor(() => expect(screen.getByTestId("parts-fit-size-reason")).toBeTruthy());
+    expect(screen.getByTestId("parts-fit-size-reason").textContent).toContain("Toyota lists M-42 · EFB (B20 case) — fitted B24 case");
+    expect(screen.queryByTestId("parts-fit-not-listed")).toBeNull();
+    fireEvent.click(screen.getByTestId("size-reason-not_available"));
+    expect(onPickOther).toHaveBeenCalledWith({ ...pick, sizeReason: "not_available", sizeNote: null });
   });
 
   it("never on Parts to buy", async () => {

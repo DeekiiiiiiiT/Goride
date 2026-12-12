@@ -29,8 +29,19 @@ describe("partPick (LC-21)", () => {
       part_pick_name: "Interstate NS60L",
       part_pick_key: null,
       part_not_listed_for: "Not what Toyota lists (Battery size: M-42 · EFB).",
+      part_size_reason: null,
+      part_size_note: null,
     });
-    expect(partPickFromValues(values, { brand: "Interstate NS60L", partNumber: "" })).toEqual(added);
+    expect(partPickFromValues(values, { brand: "Interstate NS60L", partNumber: "" })).toEqual({
+      ...added,
+      sizeReason: null,
+      sizeNote: null,
+    });
+    const why = partPickValues({ ...added, sizeReason: "other", sizeNote: "  Only one in stock  " });
+    expect(why.part_size_reason).toBe("other");
+    expect(why.part_size_note).toBe("Only one in stock");
+    expect(partPickValues({ ...added, sizeReason: "not_available", sizeNote: "x" }).part_size_note).toBeNull();
+    expect(partPickFromValues(why)?.sizeReason).toBe("other");
     expect(partPickFromValues(partPickValues(null))).toBeNull();
     expect(partPickFromValues({ part_pick_source: "weird", part_pick_name: "x" })).toBeNull();
     expect(partPickFromValues(undefined)).toBeNull();
