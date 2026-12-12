@@ -15,6 +15,7 @@ import {
   type MaintenanceLedgerRecordInput,
 } from "../../../packages/finance-core/src/canonicalMaintenanceLedger.ts";
 import { normalizeFuelPaymentSourceEnum } from "./fuel_payment_source.ts";
+import { isDeclinedOrFeeRow } from "./fuel_jaa_ledger.ts";
 
 export { buildCanonicalMaintenanceEvent, isMaintenanceLedgerEligible } from "../../../packages/finance-core/src/canonicalMaintenanceLedger.ts";
 export type { MaintenanceLedgerRecordInput } from "../../../packages/finance-core/src/canonicalMaintenanceLedger.ts";
@@ -341,6 +342,8 @@ export function buildCanonicalFuelExpenseEvent(entry: Record<string, unknown>): 
   const id = String(entry.id ?? "").trim();
   const driverId = String(entry.driverId ?? "").trim();
   if (!id || !driverId) return null;
+  // A declined card swipe bought no fuel; a card fee is Roam's own bill, never fleet fuel.
+  if (isDeclinedOrFeeRow(entry)) return null;
 
   const rawDate = typeof entry.date === "string" ? entry.date.trim() : "";
   const date = rawDate.includes("T") ? rawDate.slice(0, 10) : rawDate.slice(0, 10);
