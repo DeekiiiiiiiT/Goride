@@ -21,7 +21,7 @@ import {
   type JobSection,
   type JobsPayload,
 } from "./jobsApi";
-import { moveId, sectionHoldingJob } from "./jobsModel";
+import { jobMatches, moveId, searchSections, sectionHoldingJob } from "./jobsModel";
 import { partIconKey } from "../MmChips";
 import { LibraryCanvas } from "../manuals/library/libraryUi";
 import {
@@ -117,6 +117,10 @@ export function ManageSections({ token, canWrite, data, groupId, onGroupChange, 
   const [expanded, setExpanded] = useState<Set<string>>(new Set(sectionGroups[0]?.sections.slice(0, 1).map((s) => s.id)));
   const [busy, setBusy] = useState(false);
   const [newGroupName, setNewGroupName] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const search = useMemo(() => searchSections(data.sectionGroups, data.jobs, groupId, query), [data, groupId, query]);
+  const shownGroups = search.hits ? sectionGroups.filter((sg) => search.hits!.has(sg.id)) : sectionGroups;
+  const q = query.trim().toLowerCase();
   const groupsWithJobs = data.groups.filter(
     (g) => data.jobs.some((j) => j.homeGroupId === g.id) || data.sectionGroups.some((sg) => sg.groupId === g.id),
   );
@@ -173,6 +177,18 @@ export function ManageSections({ token, canWrite, data, groupId, onGroupChange, 
           </select>
           <LIcon name="expand_more" className="pointer-events-none absolute right-2 text-[18px] text-[#484556]" />
         </label>
+        <div className="relative min-w-[240px] flex-1">
+          <LIcon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-[#797588]" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Find a section or job…"
+            aria-label="Find a section or job"
+            data-testid="sections-search"
+            className={`${FIELD} min-h-[48px] py-2.5 pl-10`}
+          />
+        </div>
         {canWrite ? (
           <button type="button" className={BTN_MAIN} disabled={busy} onClick={() => setNewGroupName("")}>
             + Add section group
@@ -198,13 +214,37 @@ export function ManageSections({ token, canWrite, data, groupId, onGroupChange, 
             </p>
           ) : null}
 
-          {sectionGroups.map((sg, gi) => (
+          {search.hits && shownGroups.length === 0 && search.unplaced.length === 0 ? (
+            <p className={`${CARD} p-8 text-center text-[15px] ${SOFT}`} data-testid="sections-search-empty">
+              Nothing in {group?.name} matches &ldquo;{query.trim()}&rdquo;.
+            </p>
+          ) : null}
+
+          {search.unplaced.length ? (
+            <section className={`${CARD} p-5`} data-testid="sections-search-unplaced">
+              <h2 className={`${HEAD} text-[18px] font-bold`}>Not in a section yet</h2>
+              <p className={`mt-1 text-[13px] ${SOFT}`}>
+                These match but sit in no section. Open a section and use &ldquo;+ Add jobs to section&rdquo; to place one.
+              </p>
+              <ul className="mt-3 space-y-1.5">
+                {search.unplaced.map((j) => (
+                  <li key={j.id} className="rounded-[14px] bg-[#f6f2ff] px-3 py-2 text-[14px] font-semibold">
+                    {j.name}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {shownGroups.map((sg) => (
             <SectionGroupCard
               key={sg.id}
-              index={gi}
+              index={sectionGroups.indexOf(sg)}
               total={sectionGroups.length}
               sg={sg}
-              open={openGroups.has(sg.id)}
+              onlySections={search.hits?.get(sg.id) ?? null}
+              highlight={q}
+              open={search.hits ? true : openGroups.has(sg.id)}
               onOpen={() => flip(openGroups, sg.id, setOpenGroups)}
               canWrite={canWrite}
               busy={busy}
@@ -284,6 +324,10 @@ type CardProps = {
   index: number;
   total: number;
   sg: JobsPayload["sectionGroups"][number];
+  /** While searching: only these sections show, opened. */
+  onlySections?: Set<string> | null;
+  /** While searching: the search text, to mark matching jobs. */
+  highlight?: string;
   open: boolean;
   onOpen: () => void;
   canWrite: boolean;
@@ -385,9 +429,11 @@ function SectionGroupCard(props: CardProps) {
           ) : null}
 
           <div className="mt-4 space-y-3">
-            {sections.map((s, si) => (
-              <SectionRow key={s.id} s={s} si={si} count={sections.length} {...props} />
-            ))}
+            {sections.map((s, si) =>
+              props.onlySections && !props.onlySections.has(s.id) ? null : (
+                <SectionRow key={s.id} s={s} si={si} count={sections.length} {...props} />
+              ),
+            )}
           </div>
         </>
       ) : null}
@@ -397,7 +443,7 @@ function SectionGroupCard(props: CardProps) {
 
 function SectionRow(props: CardProps & { s: JobSection; si: number; count: number }) {
   const { s, canWrite, busy, jobsById, groupName, groupId } = props;
-  const open = props.expanded.has(s.id);
+  const open = Boolean(props.onlySections) || props.expanded.has(s.id);
   const [editing, setEditing] = useState(false);
   const [picking, setPicking] = useState(false);
   const jobs = s.jobIds.map((id) => jobsById.get(id)).filter((j): j is Job => Boolean(j));
@@ -475,7 +521,9 @@ function SectionRow(props: CardProps & { s: JobSection; si: number; count: numbe
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 {canWrite ? <Handle label="Drag to reorder" /> : null}
                 <span className={`w-5 text-center text-[12px] font-semibold ${SOFT}`}>{ji + 1}</span>
-                <span className="text-[14px] font-semibold">{job.name}</span>
+                <span className={`text-[14px] font-semibold ${props.highlight && jobMatches(job, props.highlight) ? "rounded-[6px] bg-[#fff1a8] px-1" : ""}`}>
+                  {job.name}
+                </span>
                 <JobChips job={{ ...job, items: [], description: "x", quickJobEligible: false }} fromGroup={job.homeGroupId !== groupId ? groupName.get(job.homeGroupId) : undefined} />
               </div>
               {canWrite ? (
