@@ -39,13 +39,7 @@ import {
   isDriverPayoutTransaction,
 } from '../../../utils/driverCashPayment';
 import type { DriverMetrics, FinancialTransaction, Trip } from '../../../types/data';
-
-function parseDisplayDate(dateStr: string | Date | undefined | null): Date | null {
-  if (!dateStr) return null;
-  if (dateStr instanceof Date) return Number.isNaN(dateStr.getTime()) ? null : dateStr;
-  const d = new Date(dateStr);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
+import { parseDisplayDate } from '../../../utils/displayDate';
 
 export type WalletCollectionTotals = {
   callOutstanding: number;

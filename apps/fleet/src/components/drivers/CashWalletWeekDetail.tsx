@@ -26,6 +26,7 @@ import {
 } from '../../utils/driverCashPayment';
 import type { WalletCallOutstanding } from '../../utils/walletCallOutstanding';
 import { cn } from '../ui/utils';
+import { parseDisplayDate } from '../../utils/displayDate';
 import { Button } from '../ui/button';
 
 interface CashWalletWeekDetailProps {
@@ -366,7 +367,7 @@ export function CashWalletWeekDetail({
           ) : (
             <div className="space-y-2">
               {payments.map((tx) => {
-                const d = tx.date ? new Date(tx.date) : null;
+                const d = parseDisplayDate(tx.date);
                 return (
                   <div
                     key={tx.id}
@@ -428,7 +429,7 @@ export function CashWalletWeekDetail({
           ) : (
             <div className="space-y-2">
               {writeOffs.map((tx) => {
-                const d = tx.date ? new Date(tx.date) : null;
+                const d = parseDisplayDate(tx.date);
                 return (
                   <div
                     key={tx.id}
@@ -498,7 +499,7 @@ export function CashWalletWeekDetail({
           ) : (
             <div className="space-y-2">
               {payouts.map((tx) => {
-                const d = tx.date ? new Date(tx.date) : null;
+                const d = parseDisplayDate(tx.date);
                 const pending = String(tx.status || '').toLowerCase() === 'pending';
                 return (
                   <div
