@@ -65,17 +65,17 @@ Each starts from the fake data as it is after `pnpm testcopy:reset`.
 After tests 1, 2, 3 and 4 the data has changed. Run `pnpm testcopy:reset` before repeating them.
 
 ## Fixed app gaps (found in the test copy, fixed 13 Dec)
-These were fixed on main (PR #111, #112, #113, #115). If you see one again, report it as a regression.
+These were fixed on main (PR #111, #112, #113, #115, #116 and the cash-date fix). If you see one again, report it as a regression.
 - Approving a car in Dominion's Pending catalog didn't unlock the car in Fleet.
 - The Cash Wallet opened by a direct link showed no weeks.
 - The Fleet Vehicles list failed if a car's catalogue model had no generation or body type.
 - Roam Driver couldn't read the company name ("infinite recursion" on `organizations`).
 - A week whose cash was fully written off showed as Unpaid (now "Cash cleared").
+- The Log Cash week picker called a written-off week "Fully returned" (now "Settled (written off)").
+- Cash Wallet dates showed one day early (Dec 6 for a Dec 7 entry), and tagged weeks showed Sunday to Saturday.
 
 ## Known app gaps (still open)
-Report these if you hit them, but don't count them as new findings.
-- Cash entries show one day early (Dec 6 for a Dec 7 entry). Live stores dates the same way.
-- The Log Cash week picker calls a written-off week "Fully returned" (the cash was written off, not handed in).
+None right now. Anything odd you find is a new finding.
 
 ## Rules
 - **Only ever use the 127.0.0.1:5180–5183 links.** If a page or a sign-in goes anywhere else
