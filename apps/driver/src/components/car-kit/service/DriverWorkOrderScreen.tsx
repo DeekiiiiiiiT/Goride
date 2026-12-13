@@ -331,6 +331,12 @@ export function DriverWorkOrderScreen({
                 The bill was less than the money sent. Give back {jmd(w.toReturn)} to the fleet.
               </p>
             ) : null}
+            {w.takenFromSettlement ? (
+              <p className="flex gap-2 rounded-2xl bg-slate-100 dark:bg-slate-800 p-4 text-[16px] text-slate-800 dark:text-slate-100">
+                <span className="material-symbols-outlined text-[22px]">receipt_long</span>
+                The {jmd(w.takenFromSettlement)} you had left over was taken off your settlement. Nothing to give back.
+              </p>
+            ) : null}
           </>
         ) : null}
 
@@ -344,6 +350,12 @@ export function DriverWorkOrderScreen({
               <p className="mt-3 flex gap-2 rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-4 text-[16px] text-amber-950 dark:text-amber-100">
                 <span className="material-symbols-outlined text-[22px]">undo</span>
                 Give back the {jmd(w.toReturn)} the fleet sent you.
+              </p>
+            ) : null}
+            {w.takenFromSettlement ? (
+              <p className="mt-3 flex gap-2 rounded-2xl bg-slate-100 dark:bg-slate-800 p-4 text-[16px] text-slate-800 dark:text-slate-100">
+                <span className="material-symbols-outlined text-[22px]">receipt_long</span>
+                The {jmd(w.takenFromSettlement)} the fleet sent you was taken off your settlement. Nothing to give back.
               </p>
             ) : null}
           </div>

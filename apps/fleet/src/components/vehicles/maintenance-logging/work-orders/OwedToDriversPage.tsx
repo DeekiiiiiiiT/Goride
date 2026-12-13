@@ -2,7 +2,7 @@
  * F6 · Owed to drivers (docs/service-work-orders-plan.md, Stitch "owed_to_drivers"). Money → Owed to drivers.
  * Repairs drivers paid for, and money a driver needs to return. Each row is settled once:
  *   owed to a driver   Paid on settlement (a pay-back line on his open week) · Paid by bank
- *   driver to return   Returned · Write off
+ *   driver to return   Take from settlement (a minus line on his open week) · Got it back in cash · Write off
  */
 import React, { useCallback, useEffect, useState } from "react";
 import { AlertCircle, Clock, Loader2, RotateCcw, Wallet, Banknote } from "lucide-react";
@@ -26,6 +26,8 @@ type Item = {
   state: string;
   paidAt: string | null;
   sent: number | null;
+  /** The work order was cancelled: there was no bill. */
+  cancelled?: boolean;
 };
 
 type Data = {
@@ -51,6 +53,13 @@ function dueChip(i: Item): { text: string; cls: string } {
 const PAID_WORDS: Record<string, string> = {
   paid_settlement: "Paid on settlement",
   paid_bank: "Paid by bank",
+  written_off: "Written off",
+};
+
+/** Money the driver gave back reads differently from money paid to the driver. */
+const RETURNED_WORDS: Record<string, string> = {
+  paid_settlement: "Taken from settlement",
+  paid_bank: "Got it back",
   written_off: "Written off",
 };
 
@@ -90,7 +99,10 @@ export function OwedToDriversPage({ onBack }: { onBack?: () => void }) {
 
   const confirmText = confirm
     ? {
-      settlement: `Add ${jmd(confirm.item.amount)} as a pay-back on ${confirm.item.driverName ?? "the driver"}'s open settlement week?`,
+      settlement:
+        confirm.item.direction === "from_driver"
+          ? `Take ${jmd(confirm.item.amount)} off ${confirm.item.driverName ?? "the driver"}'s open settlement week? It shows on their week as service money given back.`
+          : `Add ${jmd(confirm.item.amount)} as a pay-back on ${confirm.item.driverName ?? "the driver"}'s open settlement week?`,
       bank: `Record that you paid ${confirm.item.driverName ?? "the driver"} ${jmd(confirm.item.amount)} by bank? This doesn't send money — it marks it paid.`,
       returned: `Record that ${confirm.item.driverName ?? "the driver"} gave back ${jmd(confirm.item.amount)}?`,
       write_off: `Write off ${jmd(confirm.item.amount)}? ${confirm.item.driverName ?? "The driver"} won't be asked to return it.`,
@@ -184,7 +196,9 @@ export function OwedToDriversPage({ onBack }: { onBack?: () => void }) {
                             <span>{i.carName}</span>
                             <span>·</span>
                             <span>
-                              {i.direction === "from_driver" && i.sent != null
+                              {i.direction === "from_driver" && i.sent != null && i.cancelled
+                                ? `Sent ${jmd(i.sent)} · work order cancelled`
+                                : i.direction === "from_driver" && i.sent != null
                                 ? `Sent ${jmd(i.sent)}, bill ${jmd(i.sent - i.amount)}`
                                 : `Work order ${whenText(i.workOrderDate, false)}`}
                             </span>
@@ -207,8 +221,11 @@ export function OwedToDriversPage({ onBack }: { onBack?: () => void }) {
                               <button type="button" className={SECONDARY} disabled={busy === i.id} onClick={() => setConfirm({ item: i, how: "write_off" })}>
                                 Write off
                               </button>
-                              <button type="button" className={PRIMARY} disabled={busy === i.id} onClick={() => setConfirm({ item: i, how: "returned" })}>
-                                Got it back
+                              <button type="button" className={SECONDARY} disabled={busy === i.id} onClick={() => setConfirm({ item: i, how: "returned" })}>
+                                Got it back in cash
+                              </button>
+                              <button type="button" className={PRIMARY} disabled={busy === i.id} onClick={() => setConfirm({ item: i, how: "settlement" })}>
+                                Take from settlement
                               </button>
                             </>
                           )}
@@ -239,7 +256,7 @@ export function OwedToDriversPage({ onBack }: { onBack?: () => void }) {
                     <div className="flex items-center gap-3">
                       <span className="font-mono text-on-surface">{jmd(i.amount)}</span>
                       <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
-                        {PAID_WORDS[i.state] ?? "Settled"}
+                        {(i.direction === "from_driver" ? RETURNED_WORDS : PAID_WORDS)[i.state] ?? "Settled"}
                         {i.paidAt ? ` · ${whenText(i.paidAt, false)}` : ""}
                       </span>
                     </div>

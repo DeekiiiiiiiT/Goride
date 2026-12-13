@@ -15,6 +15,8 @@
  *   POST /service-work-orders/:id/logged          {workOrderId} the service was saved from the final bill
  *   GET  /driver-money-owed                       Owed to drivers
  *   POST /driver-money-owed/:id/paid              {how: settlement|bank|write_off|returned}
+ *                                                 settlement: to the driver = a pay-back on his open week;
+ *                                                 from the driver = taken off his open week
  * Driver (his assigned car only):
  *   GET  /service-work-orders/mine                the open work order for my car (+ one just finished)
  *   POST /service-work-orders/:id/at-shop
@@ -29,7 +31,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { effectiveRole, hasPermission, requireAuth, requirePermission, type RbacUser } from "./rbac_middleware.ts";
 import { getOrgId } from "./org_scope.ts";
 import { getServiceClient } from "./service_client.ts";
-import { applyMaintenancePaybackCorrections, maintenancePaybackSentence } from "./settlement_corrections.ts";
+import { applyMaintenancePaybackCorrections, maintenancePaybackSentence, maintenanceReturnSentence } from "./settlement_corrections.ts";
 import {
   OPEN_WO_STATUSES,
   UUID_RE,
@@ -872,7 +874,7 @@ export function registerServiceWorkOrderRoutes(route: RouteApp, _supabase: Supab
       const vehicleIds = [...new Set(rows.map((r) => r.vehicle_id).filter(Boolean).map(String))];
       const driverIds = [...new Set(rows.map((r) => r.driver_id).filter(Boolean).map(String))];
       const [wosRes, carsRes, drvRes] = await Promise.all([
-        woIds.length ? db().from(WO).select("id, created_at, approved_total, money_sent_amount, driver_name").in("id", woIds) : Promise.resolve({ data: [] }),
+        woIds.length ? db().from(WO).select("id, created_at, approved_total, money_sent_amount, driver_name, status").in("id", woIds) : Promise.resolve({ data: [] }),
         vehicleIds.length ? db().from("fleet_vehicles").select("id, license_plate, make, model, year").eq("organization_id", orgId).in("id", vehicleIds) : Promise.resolve({ data: [] }),
         driverIds.length ? db().from("fleet_drivers").select("id, user_id, name").eq("organization_id", orgId).or(`id.in.(${driverIds.join(",")}),user_id.in.(${driverIds.join(",")})`) : Promise.resolve({ data: [] }),
       ]);
@@ -902,6 +904,7 @@ export function registerServiceWorkOrderRoutes(route: RouteApp, _supabase: Supab
           state: String(r.state),
           paidAt: (r.paid_at as string | null) ?? null,
           sent: money2(w?.money_sent_amount),
+          cancelled: w?.status === "cancelled",
         };
       });
       const open = items.filter((i) => i.state === "open");
@@ -939,7 +942,7 @@ export function registerServiceWorkOrderRoutes(route: RouteApp, _supabase: Supab
       if (!r) return c.json({ error: "Not found" }, 404);
       if (r.state !== "open") return c.json({ error: "This one is already settled." }, 409);
       const toDriver = r.direction === "to_driver";
-      const allowed = toDriver ? ["settlement", "bank"] : ["returned", "write_off"];
+      const allowed = toDriver ? ["settlement", "bank"] : ["settlement", "returned", "write_off"];
       if (!allowed.includes(how)) return c.json({ error: "Pick how it was settled." }, 400);
 
       let state = how === "bank" ? "paid_bank" : how === "settlement" ? "paid_settlement" : how === "write_off" ? "written_off" : "paid_bank";
@@ -949,19 +952,27 @@ export function registerServiceWorkOrderRoutes(route: RouteApp, _supabase: Supab
         const car = r.vehicle_id ? await carOf(orgId, String(r.vehicle_id)) : null;
         const result = await applyMaintenancePaybackCorrections({
           organizationId: orgId,
-          paperId: id, // one pay-back per owed row, ever (maintenance-payback:<owed id>)
+          paperId: id, // one line per owed row, ever (maintenance-payback:<owed id> / maintenance-return:<owed id>)
           driverId: (r.driver_id as string | null) ?? null,
           amount: money2(r.amount) ?? 0,
-          sentence: maintenancePaybackSentence({
-            plate: (car?.license_plate as string | null) ?? null,
-            shop: (wo?.shop_name as string | null) ?? null,
-            day: wo?.done_at ? new Date(String(wo.done_at)).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) : null,
-          }),
+          takeBack: !toDriver,
+          sentence: (() => {
+            const when = (wo?.done_at ?? wo?.cancelled_at) as string | null | undefined;
+            const words = {
+              plate: (car?.license_plate as string | null) ?? null,
+              shop: (wo?.shop_name as string | null) ?? null,
+              day: when ? new Date(String(when)).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) : null,
+            };
+            return toDriver
+              ? maintenancePaybackSentence(words)
+              : maintenanceReturnSentence({ ...words, amount: money2(r.amount) ?? 0, cancelled: wo?.status === "cancelled" });
+          })(),
           workOrderId: (wo?.logged_work_order_id as string | null) ?? null,
           actorId: actorOf(c),
         });
         if (result.state !== "owed") {
-          return c.json({ error: result.state === "manual_task" ? `${result.reason} Pay by bank instead.` : result.reason }, 409);
+          const other = toDriver ? "Pay by bank instead." : "Ask for it back in cash instead.";
+          return c.json({ error: result.state === "manual_task" ? `${result.reason} ${other}` : result.reason }, 409);
         }
         ref = result.movementId ? `settlement:${result.movementId}` : `settlement:${result.week}`;
         state = "paid_settlement";
@@ -1200,6 +1211,7 @@ async function driverView(orgId: string, wo: Rec) {
       paid: o.state !== "open",
     }))[0] ?? null,
     toReturn: owed.filter((o) => o.direction === "from_driver" && o.state === "open").map((o) => money2(o.amount) ?? 0)[0] ?? null,
+    takenFromSettlement: owed.filter((o) => o.direction === "from_driver" && o.state === "paid_settlement").map((o) => money2(o.amount) ?? 0)[0] ?? null,
     amountWords: answered && wo.approved_total != null ? jmd(money2(wo.approved_total) ?? 0) : null,
   };
 }
