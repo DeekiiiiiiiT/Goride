@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { plugRedirectTo, supabasePlugApp } from './authClient';
+import { openPlugOAuthPage, plugRedirectTo, supabasePlugApp } from './authClient';
 import { PLUG_FLAGS, type PlugFlag, sectionEnabled } from '@roam/plug-core';
 import { PLUG_FLAGS_OPEN } from './config';
 import { holdPlugCalls, plugSend, releasePlugCalls } from './api';
@@ -106,21 +106,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await supabasePlugApp.auth.signOut();
     },
     continueWithGoogle: async () => {
-      const { error } = await supabasePlugApp.auth.signInWithOAuth({
+      const { data, error } = await supabasePlugApp.auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo: plugRedirectTo(),
           queryParams: { prompt: 'select_account' },
+          skipBrowserRedirect: true,
         },
       });
       if (error) throw error;
+      if (data.url) await openPlugOAuthPage(data.url);
     },
     continueWithApple: async () => {
-      const { error } = await supabasePlugApp.auth.signInWithOAuth({
+      const { data, error } = await supabasePlugApp.auth.signInWithOAuth({
         provider: 'apple',
-        options: { redirectTo: plugRedirectTo() },
+        options: { redirectTo: plugRedirectTo(), skipBrowserRedirect: true },
       });
       if (error) throw error;
+      if (data.url) await openPlugOAuthPage(data.url);
     },
     signInWithEmail: async (email, password) => {
       const { error } = await supabasePlugApp.auth.signInWithPassword({ email, password });

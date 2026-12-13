@@ -1576,6 +1576,15 @@ importers:
 
   apps/plug:
     dependencies:
+      '@capacitor/android':
+        specifier: ^7.6.5
+        version: 7.6.5(@capacitor/core@7.6.5)
+      '@capacitor/app':
+        specifier: ^7.1.2
+        version: 7.1.2(@capacitor/core@7.6.5)
+      '@capacitor/browser':
+        specifier: ^7.0.5
+        version: 7.0.5(@capacitor/core@7.6.5)
       '@capacitor/core':
         specifier: ^7.6.5
         version: 7.6.5
@@ -1643,6 +1652,9 @@ importers:
       tailwindcss:
         specifier: 4.1.12
         version: 4.1.12
+      terser:
+        specifier: 5.49.0
+        version: 5.49.0
       typescript:
         specifier: ^5.7.3
         version: 5.9.3

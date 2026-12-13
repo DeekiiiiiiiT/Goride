@@ -9,9 +9,18 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:mobile": "node ../../scripts/assert-vite-supabase-env.mjs && vite build",
+    "cap:sync": "pnpm run build:mobile && cap sync android",
+    "cap:release": "node scripts/bump-android-version.mjs && pnpm run cap:sync",
+    "cap:aab": "node scripts/build-android-aab.mjs",
+    "cap:open:android": "cap open android",
+    "cap:run:android": "pnpm run cap:sync && cap run android"
   },
   "dependencies": {
+    "@capacitor/android": "^7.6.5",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/browser": "^7.0.5",
     "@capacitor/core": "^7.6.5",
     "@roam/api-client": "workspace:*",
     "@roam/auth-client": "workspace:*",
@@ -36,6 +45,7 @@
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.7.0",
     "tailwindcss": "4.1.12",
+    "terser": "5.49.0",
     "typescript": "^5.7.3",
     "vite": "6.3.5",
     "vitest": "^3.2.4"

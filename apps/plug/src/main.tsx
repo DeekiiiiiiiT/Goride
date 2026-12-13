@@ -1,7 +1,7 @@
 import './instrument';
 import { createRoot } from 'react-dom/client';
 import App from './App';
-import { settlePlugAuth } from './authClient';
+import { initPlugNative, settlePlugAuth } from './authClient';
 import './icons.css';
 import './index.css';
 
@@ -14,5 +14,7 @@ await Promise.race([
     window.setTimeout(resolve, PLUG_AUTH_STARTUP_MS);
   }),
 ]);
+
+void initPlugNative();
 
 createRoot(document.getElementById('root')!).render(<App />);
