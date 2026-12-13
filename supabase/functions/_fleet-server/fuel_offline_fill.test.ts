@@ -289,3 +289,26 @@ Deno.test("Fleet numbers: owner's total + litres → ready to approve, labelled"
   assertEquals(m.decisionReason, "FLEET_NUMBERS_REVIEW");
   assertEquals(applyFleetNumbers(needsLook, { total: 1000 }, "zz-owner", NOW), { error: "Add both the total and the litres" });
 });
+
+Deno.test("Fleet numbers: correcting a misread total drops From photo, the price flag and old check", () => {
+  const read = {
+    ...waitingFill,
+    amount: -300,
+    metadata: {
+      ...waitingFill.metadata,
+      photoReadStatus: "needs_look",
+      readFromPhoto: ["amount", "liters", "odometer"],
+      priceOutOfLine: true,
+      autoApproveCheck: { passed: false, problems: ["Price J$20.99/L is far from the usual J$215.80/L"] },
+      needsLookReason: "J$20.99 a litre",
+    },
+  };
+  const out = applyFleetNumbers(read, { total: 3000, liters: 14.293 }, "zz-owner", NOW) as Record<string, unknown>;
+  const m = out.metadata as Record<string, unknown>;
+  assertEquals(out.amount, -3000);
+  assertEquals(m.readFromPhoto, ["odometer"]);
+  assertEquals(m.priceOutOfLine, undefined);
+  assertEquals(m.autoApproveCheck, undefined);
+  assertEquals(m.needsLookReason, undefined);
+  assertEquals(m.pricePerLiter, 209.89);
+});

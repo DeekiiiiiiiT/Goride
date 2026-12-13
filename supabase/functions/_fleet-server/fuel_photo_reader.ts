@@ -11,6 +11,7 @@
 import {
   applyPhotoRead,
   captureIdOf,
+  markNeedsLook,
   odometerPhotoUrlOf,
   photoReadAttemptFailed,
   pumpPhotoUrlOf,
@@ -30,6 +31,11 @@ export interface PhotoReaderDeps {
   readPump: (dataUrl: string) => Promise<{ amount: number | null; liters: number | null; odometer: number | null }>;
   readOdometer: (dataUrl: string) => Promise<number | null>;
   now: () => Date;
+  /**
+   * Price check on a just-read fill (fuel_auto_approve.ts priceOutOfLine): a plain reason when the
+   * total ÷ litres doesn't look like a real fuel price, else null. Optional: tests may leave it out.
+   */
+  priceCheck?: (fill: Rec) => Promise<string | null>;
   /** Clean fills approve themselves (fuel_auto_approve.ts). Optional: tests may leave it out. */
   autoApprove?: (fill: Rec) => Promise<"approved" | "kept" | "skipped">;
 }
@@ -83,7 +89,20 @@ export async function runFuelPhotoReader(deps: PhotoReaderDeps, limit = 5): Prom
         }
       }
       const read: PhotoReadResult = { amount: pump.amount, liters: pump.liters, odometer };
-      const next = applyPhotoRead(fill, read, nowIso);
+      let next = applyPhotoRead(fill, read, nowIso);
+      // A misread total or litres (a lost digit or decimal point) gives a price no pump charges:
+      // Needs a look, where the owner types the right numbers, never "Read clearly".
+      if ((next.metadata as Rec).photoReadStatus === "read" && deps.priceCheck) {
+        // A failed check must not count as an unreadable photo (that re-reads it): no flag then.
+        const why = await deps.priceCheck(next).catch((e) => {
+          console.warn("[photo-read] price check failed", job.transaction_id, e instanceof Error ? e.message : e);
+          return null;
+        });
+        if (why) {
+          const flagged = markNeedsLook(next, why, nowIso);
+          next = { ...flagged, metadata: { ...(flagged.metadata as Rec), priceOutOfLine: true } };
+        }
+      }
       await deps.saveFill(next);
       const outcome = (next.metadata as Rec).photoReadStatus === "read" ? "read" : "needs_look";
       await deps.finish(job.transaction_id, outcome, null, null);

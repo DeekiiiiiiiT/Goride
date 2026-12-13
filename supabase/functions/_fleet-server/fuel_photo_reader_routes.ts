@@ -30,6 +30,7 @@ import {
   minusDays,
   odometerCheckMeta,
   odometerOutOfLine,
+  priceOutOfLine,
   tryAutoApproveCleanFill,
   type RecentFill,
 } from "./fuel_auto_approve.ts";
@@ -105,8 +106,31 @@ function productionDeps(): PhotoReaderDeps {
     readPump,
     readOdometer,
     now: () => new Date(),
+    priceCheck: pumpPriceCheck,
     autoApprove: (fill) => tryAutoApproveCleanFill(fill, autoApproveDeps()),
   };
+}
+
+/**
+ * Reason the just-read price per litre looks wrong, or null. Compared with this car's recent
+ * fills; with no history (or when it can't be loaded) the fixed Jamaica range is used.
+ */
+async function pumpPriceCheck(fill: Rec): Promise<string | null> {
+  const m = (fill.metadata || {}) as Rec;
+  const amount = Math.abs(Number(fill.amount)) || null;
+  const liters = Number(m.fuelVolume) || Number(fill.quantity) || null;
+  const orgId = String(fill.organizationId || "");
+  const vehicleId = String(fill.vehicleId || "");
+  let fills: RecentFill[] = [];
+  if (orgId && vehicleId) {
+    const date = String(fill.date || "").slice(0, 10) || new Date().toISOString().slice(0, 10);
+    try {
+      fills = await loadRecentFills(orgId, vehicleId, minusDays(date, HISTORY_DAYS), date, String(fill.id || ""));
+    } catch (e) {
+      console.warn(`[price-check] ${String(fill.id)}:`, e instanceof Error ? e.message : e);
+    }
+  }
+  return priceOutOfLine(amount, liters, fills);
 }
 
 const getStation = async (stationId: string) => (await kv.get(`station:${stationId}`)) as Rec | null;

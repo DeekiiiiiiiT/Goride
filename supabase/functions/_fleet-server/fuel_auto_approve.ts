@@ -101,6 +101,42 @@ export function isAutoApproveCandidate(tx: Rec): boolean {
 const km = (n: number) => `${n.toLocaleString("en-US")} km`;
 
 /**
+ * Price check right after the pump photo is read (owner, 12 Dec 2026: J$300 read for a J$3,000
+ * fill — J$20.99 a litre — sailed through as "Read clearly").
+ * Compared with the car's usual price (median of its recent fills, at least MIN_PRICE_HISTORY)
+ * when there is one, else with a fixed Jamaica range. Wider than the auto-approve PRICE_BAND:
+ * this one only catches misreads (a lost digit or decimal point), not normal price moves.
+ */
+export const PRICE_LOOK_BAND = 0.25;
+export const PRICE_RANGE_MIN = 150;
+export const PRICE_RANGE_MAX = 300;
+
+const jmd = (n: number) => `J$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** The car's usual price per litre, or null with fewer than MIN_PRICE_HISTORY fills to go on. */
+export function usualPricePerLitre(recentFills: RecentFill[]): number | null {
+  const prices = recentFills
+    .map((f) => (pos(f.amount) != null && pos(f.liters) != null ? Number(f.amount) / Number(f.liters) : null))
+    .filter((p): p is number => p != null);
+  return prices.length >= MIN_PRICE_HISTORY ? median(prices) : null;
+}
+
+/** Plain reason when total ÷ litres doesn't look like a real fuel price; null when it does. Pure. */
+export function priceOutOfLine(amount: number | null, liters: number | null, recentFills: RecentFill[]): string | null {
+  const a = pos(amount);
+  const l = pos(liters);
+  if (a == null || l == null) return null;
+  const ppl = a / l;
+  const usual = usualPricePerLitre(recentFills);
+  if (usual != null) {
+    if (Math.abs(ppl - usual) <= usual * PRICE_LOOK_BAND) return null;
+    return `${jmd(ppl)} a litre — this car usually pays ${jmd(usual)}. Check the total and litres on the pump photo.`;
+  }
+  if (ppl >= PRICE_RANGE_MIN && ppl <= PRICE_RANGE_MAX) return null;
+  return `${jmd(ppl)} a litre — fuel is usually ${jmd(PRICE_RANGE_MIN)} to ${jmd(PRICE_RANGE_MAX)}. Check the total and litres on the pump photo.`;
+}
+
+/**
  * Check 5 on its own: the fill's odometer against the car's highest earlier reading.
  * `problem` (check wording) and `reason` (shown to the owner) are set only when it is out of line.
  */

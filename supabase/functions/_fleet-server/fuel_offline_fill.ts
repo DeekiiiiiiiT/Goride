@@ -206,6 +206,20 @@ export function markNeedsLook(tx: Rec, reason: string, nowIso: string): Rec {
   };
 }
 
+/**
+ * Typed total + litres replace the photo's: they no longer count as "From photo", and the
+ * earlier price flag and auto-approve result described the old numbers, so they go too.
+ */
+function withoutPhotoNumbers(m: Rec): Rec {
+  const next: Rec = { ...m };
+  if (Array.isArray(m.readFromPhoto)) {
+    next.readFromPhoto = (m.readFromPhoto as unknown[]).filter((k) => k !== "amount" && k !== "liters");
+  }
+  delete next.priceOutOfLine;
+  delete next.autoApproveCheck;
+  return next;
+}
+
 /** Ready for the owner to approve in the Review Queue, with what came from where. */
 function markReadyForReview(tx: Rec, m: Rec, source: "photo" | "driver", nowIso: string): Rec {
   // DSH CR-04: only send it to the odometer window (Log Review) when the odometer is missing or
@@ -222,6 +236,9 @@ function markReadyForReview(tx: Rec, m: Rec, source: "photo" | "driver", nowIso:
     decisionReason: source === "photo" ? "PHOTO_READ_REVIEW" : "DRIVER_NUMBERS_REVIEW",
   };
   delete next.needsLookReason;
+  // Any earlier price flag described numbers that have just been replaced; the reader sets it
+  // again when the new ones are off too.
+  delete next.priceOutOfLine;
   return { ...tx, status: "Pending", isReconciled: false, metadata: next };
 }
 
@@ -385,12 +402,13 @@ export function applyDriverNumbers(
     // New pump photo only: back to the reader.
     const rest: Rec = { ...m };
     delete rest.needsLookReason;
+    delete rest.priceOutOfLine; // the new photo is checked again when it is read
     return markWaitingForPhotoRead({ ...tx, receiptUrl: photo, metadata: rest }, nowIso);
   }
   if (total == null || liters == null) return { error: "Add both the total and the litres" };
   const next: Rec = { ...tx, amount: -total, ...(photo ? { receiptUrl: photo } : {}) };
   return markReadyForReview(next, {
-    ...m,
+    ...withoutPhotoNumbers(m),
     fuelVolume: round(liters, 3),
     pricePerLiter: round(total / liters, 2),
     typedByDriver: ["amount", "liters"],
@@ -444,7 +462,7 @@ export function applyFleetNumbers(
   const total = positive(input.total);
   const liters = positive(input.liters);
   if (total == null || liters == null) return { error: "Add both the total and the litres" };
-  const m = meta(tx);
+  const m = withoutPhotoNumbers(meta(tx));
   const next: Rec = { ...tx, amount: -total };
   const ready = markReadyForReview(next, {
     ...m,

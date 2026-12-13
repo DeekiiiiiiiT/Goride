@@ -2370,6 +2370,7 @@ function FuelManagementInner({
               lineFilter={apiFilter === 'rush_delivery' ? 'rush_delivery' : apiFilter === 'rideshare' ? 'rideshare' : 'all'}
               vehicles={phoneFillVehicles}
               fleetVehicles={vehicles}
+              onNumbersSaved={can('fuel.edit_entry') ? (updated) => setTransactions((prev) => prev.map((t) => (t.id === updated.id ? updated : t))) : undefined}
               drivers={drivers}
               onOpenAwaitingStatement={() => {
                   sessionStorage.setItem(FUEL_LOGS_OPEN_VIEW_KEY, 'awaiting');

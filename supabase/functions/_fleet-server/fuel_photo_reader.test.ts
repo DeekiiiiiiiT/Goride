@@ -94,3 +94,39 @@ Deno.test("reader: no pump photo -> Needs a look straight away", async () => {
   assertEquals((await runFuelPhotoReader(deps)).needsLook, 1);
   assertEquals((store.a.metadata as Record<string, unknown>).needsLookReason, "No pump photo on this fill");
 });
+
+// 12 Dec 2026, 5179KZ: the pump showed J$3,000 · 14.293 L; the reader gave J$300 (J$20.99 a litre).
+Deno.test("reader: price no pump charges -> Needs a look with the reason, never Read clearly", async () => {
+  const store: Record<string, Record<string, unknown>> = { a: fill("a", { odometer: 202832 }) };
+  const { deps, finished } = harness(store, { pump: () => ({ amount: 300, liters: 14.293, odometer: null }) });
+  let autoApproveCalled = false;
+  deps.priceCheck = () => Promise.resolve("J$20.99 a litre — this car usually pays J$215.80.");
+  deps.autoApprove = () => {
+    autoApproveCalled = true;
+    return Promise.resolve("approved");
+  };
+  const run = await runFuelPhotoReader(deps);
+  const m = store.a.metadata as Record<string, unknown>;
+  assertEquals(run.needsLook, 1);
+  assertEquals(run.read, 0);
+  assertEquals(m.photoReadStatus, "needs_look");
+  assertEquals(m.priceOutOfLine, true);
+  assertEquals(m.needsLookReason, "J$20.99 a litre — this car usually pays J$215.80.");
+  assertEquals(store.a.amount, -300); // kept, so the owner sees what was read
+  assertEquals(autoApproveCalled, false);
+  assertEquals(finished, [["a", "needs_look", null]]);
+});
+
+Deno.test("reader: normal price -> ready, price check asked once", async () => {
+  const store: Record<string, Record<string, unknown>> = { a: fill("a") };
+  const { deps } = harness(store);
+  let asked = 0;
+  deps.priceCheck = () => {
+    asked++;
+    return Promise.resolve(null);
+  };
+  const run = await runFuelPhotoReader(deps);
+  assertEquals(run.read, 1);
+  assertEquals(asked, 1);
+  assertEquals((store.a.metadata as Record<string, unknown>).priceOutOfLine, undefined);
+});
