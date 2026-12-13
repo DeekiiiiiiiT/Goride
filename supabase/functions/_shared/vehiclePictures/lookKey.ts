@@ -1,10 +1,11 @@
 import type { VehicleColor } from "./color.ts";
 
+/** Live catalogue rows can have null generation / body_type (13 Dec 2026: 220 and 187 of 3,179 active models). */
 export type CatalogRow = {
-  make: string;
-  model: string;
-  generation: string;
-  body_type: string;
+  make: string | null;
+  model: string | null;
+  generation: string | null;
+  body_type: string | null;
   trim_series: string | null;
   start_year: number | null;
   end_year: number | null;
@@ -22,18 +23,18 @@ export type VehicleLook = {
   color: VehicleColor;
 };
 
-export type BuildLookError = { error: "NON_LATIN_CATALOG_VALUE" };
+export type BuildLookError = { error: "NON_LATIN_CATALOG_VALUE" | "MISSING_CATALOG_VALUE" };
 
 const NON_LATIN_LETTER = /[^\u0000-\u007F]/;
 
-export function normalizeLookPart(s: string): string {
-  let t = s.trim().toLowerCase().replace(/[-_]/g, " ");
+export function normalizeLookPart(s: string | null | undefined): string {
+  let t = String(s ?? "").trim().toLowerCase().replace(/[-_]/g, " ");
   t = t.replace(/\s+/g, " ");
   return t;
 }
 
-function normalizeBody(body: string): string {
-  const b = normalizeLookPart(body.replace(/\//g, " "));
+function normalizeBody(body: string | null | undefined): string {
+  const b = normalizeLookPart(String(body ?? "").replace(/\//g, " "));
   if (b === "hatch back") return "hatchback";
   if (b === "stn waggon" || b === "station wagon" || b === "wagon") return "wagon";
   if (b === "saloon") return "sedan";
@@ -41,7 +42,7 @@ function normalizeBody(body: string): string {
   return b;
 }
 
-function normalizeGeneration(gen: string): string {
+function normalizeGeneration(gen: string | null | undefined): string {
   const g = normalizeLookPart(gen);
   return g.replace(/\b(\d+)(st|nd|rd|th)\s+gen(?:eration)?\b/g, "$1$2 gen");
 }
@@ -70,6 +71,10 @@ export function buildLook(
 
   if (hasNonLatin(make, model, generation, bodyType)) {
     return { error: "NON_LATIN_CATALOG_VALUE" };
+  }
+  // No generation/body → no exact look: show no picture rather than one shared by every generation.
+  if (!make || !model || !generation || !bodyType) {
+    return { error: "MISSING_CATALOG_VALUE" };
   }
 
   const key = `${make}|${model}|${generation}|${bodyType}|${stage}|${color}`;
