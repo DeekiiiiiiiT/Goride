@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { compressImage, OCR_COMPRESS_OPTS } from '../../../utils/compressImage';
+import { checkPhotoSharpness } from './photoSharpness';
 import { offlineBlobStore } from '../../../services/offlineBlobStore';
 import { servicePapersApi, type PaperPageFile } from '../../../services/servicePapersApi';
 import { useOffline } from '../../providers/OfflineProvider';
@@ -19,7 +20,8 @@ import {
   type PaidMethod,
 } from './servicePapersModel';
 
-type Shot = { key: string; file: File | null; url: string | null; preparing: boolean; failed: boolean };
+/** blurry: the phone's own check said the writing is soft. A warning only: it never stops Send. */
+type Shot = { key: string; file: File | null; url: string | null; preparing: boolean; failed: boolean; blurry?: boolean };
 
 const NOTE_MAX = 300;
 const ANSWER_ICON: Record<PaidAnswer, string> = {
@@ -72,7 +74,8 @@ export function ScanServicePapers({
       const file = await compressImage(raw, OCR_COMPRESS_OPTS);
       const url = URL.createObjectURL(file);
       urls.current.add(url);
-      return { ...shot, file, url, preparing: false, failed: false };
+      const blurry = (await checkPhotoSharpness(file)) === 'blurry';
+      return { ...shot, file, url, preparing: false, failed: false, blurry };
     } catch {
       return { ...shot, preparing: false, failed: true };
     }
@@ -233,9 +236,25 @@ export function ScanServicePapers({
           {label}
         </span>
       </div>
+      {!s.preparing && !s.failed && s.blurry ? (
+        <p
+          role="status"
+          className="flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-4 py-3 text-[15px] text-amber-900"
+          data-testid="paper-blurry"
+        >
+          <span className="material-symbols-outlined mt-0.5 text-[20px]" aria-hidden>
+            blur_on
+          </span>
+          <span>{mileageTile ? 'This photo looks blurry — retake it?' : 'This page looks blurry — retake it?'} Hold the phone still, in good light.</span>
+        </p>
+      ) : null}
       {s.preparing ? null : (
         <div className="grid grid-cols-2 gap-3 p-3">
-          <button type="button" onClick={onRetake} className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#eaedff] text-[15px] font-medium">
+          <button
+            type="button"
+            onClick={onRetake}
+            className={`flex min-h-[48px] items-center justify-center gap-2 rounded-xl text-[15px] font-medium ${s.blurry ? 'bg-[#006948] text-white' : 'bg-[#eaedff]'}`}
+          >
             <span className="material-symbols-outlined text-[20px]">photo_camera</span>
             Retake
           </button>
