@@ -10,6 +10,7 @@ import {
   TableRow,
 } from '../../ui/table';
 import { Button } from '../../ui/button';
+import { Skeleton } from '../../ui/skeleton';
 import { Badge } from '../../ui/badge';
 import { Checkbox } from '../../ui/checkbox';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip';
@@ -195,6 +196,8 @@ export type FuelTransactionsTableProps = {
     entry: FuelEntry,
     action: 'adopt' | 'link' | 'dismiss' | 'request_driver',
   ) => void;
+  /** Fills are still loading: placeholder rows in the table, never "No transactions found". */
+  isLoading?: boolean;
 };
 
 export function FuelTransactionsTable({
@@ -226,6 +229,7 @@ export function FuelTransactionsTable({
   showLineColumn = false,
   pumpChecks,
   onUnlinkedChargeAction,
+  isLoading = false,
 }: FuelTransactionsTableProps) {
   const sortIndicator = (field: 'date' | 'amount' | 'liters' | 'odometer') => {
     if (sortField !== field) return null;
@@ -317,7 +321,15 @@ export function FuelTransactionsTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {filteredCount === 0 ? (
+          {filteredCount === 0 && isLoading ? (
+            Array.from({ length: 6 }).map((_, i) => (
+              <TableRow key={`loading-${i}`} aria-hidden>
+                <TableCell colSpan={12} className="py-2">
+                  <Skeleton className="h-10 w-full rounded-md" />
+                </TableCell>
+              </TableRow>
+            ))
+          ) : filteredCount === 0 ? (
             <TableRow>
               <TableCell colSpan={12} className="h-24 text-center">
                 No transactions found
