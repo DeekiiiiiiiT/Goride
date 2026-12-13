@@ -26,6 +26,7 @@ import { FinancialTransaction } from '../../types/data';
 import { format, parseISO } from "date-fns";
 import { DEFAULT_FLEET_TZ, periodEndForAnchor, periodKeyFor } from "@roam/finance-core";
 import { isSettlementPeriodEnded } from "../../utils/settlementPeriodGate";
+import { logCashPeriodSublabel } from "../../utils/logCashPeriodLabel";
 
 interface SettlementPeriod {
   start: Date;
@@ -331,11 +332,7 @@ export function LogCashPaymentModal({
     return `${format(start, "MMM d")} – ${format(end, "MMM d, yyyy")}`;
   };
 
-  const formatPeriodSublabel = (period: SettlementPeriod): string => {
-    if (period.status === 'Paid' || period.status === 'Over-collected') return 'Fully returned';
-    if (period.balance > 0.005) return `${formatJMD(period.balance, 2)} still held`;
-    return 'No cash held';
-  };
+  const formatPeriodSublabel = (period: SettlementPeriod): string => logCashPeriodSublabel(period);
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
