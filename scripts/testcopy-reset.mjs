@@ -5,7 +5,7 @@
  *
  *   pnpm testcopy:reset
  *
- * Only ever touches the local Docker database (`supabase db reset --local`). Refuses to run when
+ * Only ever touches the local Docker database (`supabase db reset`, which only resets the local stack). Refuses to run when
  * the local stack is not running or does not answer on 127.0.0.1.
  */
 import { spawnSync } from 'node:child_process';
@@ -24,7 +24,7 @@ if (!status || !/^http:\/\/(127\.0\.0\.1|localhost):/.test(status.API_URL || '')
 
 console.error('Rebuilding the local test copy database (all migrations + fake data). Takes a few minutes…');
 const cli = supabaseCli();
-const r = spawnSync(cli.cmd, [...cli.pre, 'db', 'reset', '--local'], { cwd: root, stdio: 'inherit', shell: isWin });
+const r = spawnSync(cli.cmd, [...cli.pre, 'db', 'reset'], { cwd: root, stdio: 'inherit', shell: isWin });
 if (r.status !== 0) {
   console.error('Reset failed. Read the error above; a seed file may need updating for a new migration.');
   process.exit(1);
