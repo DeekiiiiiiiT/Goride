@@ -18,6 +18,8 @@ import { AddDriverFileUpload } from './AddDriverFileUpload';
 import { COUNTRY_CODES, type AddDriverFormValues } from './addDriverForm';
 import { getPlaceDetails, searchAddress, type AddressResult } from '../../utils/locationService';
 
+export const HOME_SEARCH_DEBOUNCE_MS = 300;
+
 type Props = {
   step: 2 | 3;
   proofFile: File | null;
@@ -42,6 +44,34 @@ export function AddDriverDetailsStep({
   const [homeHits, setHomeHits] = useState<AddressResult[]>([]);
   const [savingHome, setSavingHome] = useState(false);
   const prefilledHome = useRef(false);
+  // B-17: debounce the home search and ignore answers that arrive out of order.
+  const homeSearchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const homeSearchSeq = useRef(0);
+
+  useEffect(
+    () => () => {
+      if (homeSearchTimer.current) clearTimeout(homeSearchTimer.current);
+    },
+    [],
+  );
+
+  const runHomeSearch = (query: string) => {
+    if (homeSearchTimer.current) clearTimeout(homeSearchTimer.current);
+    const seq = ++homeSearchSeq.current;
+    if (query.trim().length < 3) {
+      setHomeHits([]);
+      return;
+    }
+    homeSearchTimer.current = setTimeout(() => {
+      void searchAddress(query)
+        .then((hits) => {
+          if (seq === homeSearchSeq.current) setHomeHits(hits);
+        })
+        .catch(() => {
+          if (seq === homeSearchSeq.current) setHomeHits([]);
+        });
+    }, HOME_SEARCH_DEBOUNCE_MS);
+  };
 
   useEffect(() => {
     if (prefilledHome.current || homeAddress) return;
@@ -126,11 +156,7 @@ export function AddDriverDetailsStep({
               onChange={(e) => {
                 const next = e.target.value;
                 setHomeQuery(next);
-                if (next.trim().length < 3) {
-                  setHomeHits([]);
-                  return;
-                }
-                void searchAddress(next).then(setHomeHits);
+                runHomeSearch(next);
               }}
             />
             <p className="text-xs text-slate-500">
@@ -147,6 +173,9 @@ export function AddDriverDetailsStep({
                     className="block min-h-11 w-full rounded-md px-2 py-2 text-left text-sm hover:bg-slate-50"
                     onClick={() => {
                       if (!hit.place_id) return;
+                      // Drop any search still in flight so it can't reopen the list.
+                      if (homeSearchTimer.current) clearTimeout(homeSearchTimer.current);
+                      homeSearchSeq.current += 1;
                       setSavingHome(true);
                       void getPlaceDetails(hit.place_id)
                         .then((details) => {

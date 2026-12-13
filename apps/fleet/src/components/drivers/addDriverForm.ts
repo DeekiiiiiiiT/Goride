@@ -89,7 +89,18 @@ export function loadAddDriverDraft(): AddDriverDraft | null {
   }
 }
 
+/** True when nothing has been typed (every field still at its default). */
+export function isBlankAddDriverValues(values: Partial<AddDriverFormValues> | null | undefined): boolean {
+  if (!values) return true;
+  return (Object.keys(defaultAddDriverValues) as (keyof AddDriverFormValues)[]).every((key) => {
+    const v = values[key];
+    return v === undefined || v === null || v === defaultAddDriverValues[key];
+  });
+}
+
+/** B-15: a blank form is "no draft" — never write blanks over a saved draft. */
 export function saveAddDriverDraft(draft: AddDriverDraft): void {
+  if (isBlankAddDriverValues(draft.values)) return;
   try {
     sessionStorage.setItem(ADD_DRIVER_DRAFT_KEY, JSON.stringify(draft));
   } catch {

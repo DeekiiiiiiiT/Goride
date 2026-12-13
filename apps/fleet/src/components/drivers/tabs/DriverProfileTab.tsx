@@ -34,6 +34,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { toast } from 'sonner';
 import { api } from '../../../services/api';
 import { ListSkeleton } from '../../ui/LoadingSkeletons';
+import { DriverLoadError } from '../DriverLoadError';
 import { getPlaceDetails, searchAddress, type AddressResult } from '../../../utils/locationService';
 import {
   useDriverAudit,
@@ -46,6 +47,13 @@ import {
 function parseDisplayDate(dateStr: string | Date | undefined | null): Date | null {
   if (!dateStr) return null;
   if (dateStr instanceof Date) return Number.isNaN(dateStr.getTime()) ? null : dateStr;
+  // Date-only "YYYY-MM-DD" is a local calendar day. `new Date('2027-03-30')` is UTC
+  // midnight, which shows as Mar 29 in Jamaica — the header showed Mar 30 (B-18).
+  const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr).trim());
+  if (ymd) {
+    const local = new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]));
+    return Number.isNaN(local.getTime()) ? null : local;
+  }
   const d = new Date(dateStr);
   return Number.isNaN(d.getTime()) ? null : d;
 }
@@ -567,6 +575,8 @@ export function DriverProfileTab({
             <CardContent>
               {auditLoading ? (
                 <ListSkeleton rows={3} itemClassName="h-10" />
+              ) : auditQuery.isError ? (
+                <DriverLoadError what="the audit trail" onRetry={() => void auditQuery.refetch()} />
               ) : auditEvents.length === 0 ? (
                 <p className="text-sm text-slate-500 text-center py-8" data-testid="profile-audit-empty">
                   No audit events yet.
@@ -777,6 +787,8 @@ export function DriverProfileTab({
               )}
               {notesLoading ? (
                 <ListSkeleton rows={3} itemClassName="h-10" />
+              ) : notesQuery.isError ? (
+                <DriverLoadError what="notes" onRetry={() => void notesQuery.refetch()} />
               ) : notes.length === 0 ? (
                 <p className="text-sm text-slate-500 text-center py-8" data-testid="profile-notes-empty">
                   No notes yet.

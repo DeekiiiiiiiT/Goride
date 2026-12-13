@@ -13,6 +13,8 @@ export type DriverSavedView = {
     minOwes?: number;
     atRiskOnly?: boolean;
     overdueFollowUpsOnly?: boolean;
+    tier?: string;
+    search?: string;
   };
 };
 

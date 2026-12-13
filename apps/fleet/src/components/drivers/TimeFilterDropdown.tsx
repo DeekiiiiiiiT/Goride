@@ -77,11 +77,21 @@ export function TimeFilterDropdown({ value, onChange, inactive }: TimeFilterDrop
   const [tempFrom, setTempFrom] = useState(value.customFrom || '18:00');
   const [tempTo, setTempTo] = useState(value.customTo || '06:00');
 
+  /** Custom picker is shown but not applied until "Apply" (B-14). */
+  const [customOpen, setCustomOpen] = useState(value.preset === 'custom');
+
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    // Re-opening shows the picker only when Custom is the applied filter.
+    if (next) setCustomOpen(value.preset === 'custom');
+  };
+
   const handlePresetClick = (preset: TimePreset) => {
     if (preset === 'custom') {
-      // Don't close — show the custom picker
-      onChange({ preset: 'custom', customFrom: tempFrom, customTo: tempTo });
+      // Don't close and don't apply — show the custom picker; Apply commits it.
+      setCustomOpen(true);
     } else {
+      setCustomOpen(false);
       onChange({ preset });
       setOpen(false);
     }
@@ -95,7 +105,7 @@ export function TimeFilterDropdown({ value, onChange, inactive }: TimeFilterDrop
   const isActive = value.preset !== 'all';
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
@@ -145,7 +155,7 @@ export function TimeFilterDropdown({ value, onChange, inactive }: TimeFilterDrop
         </div>
 
         {/* Custom time inputs */}
-        {value.preset === 'custom' && (
+        {customOpen && (
           <div className="border-t p-3 space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">

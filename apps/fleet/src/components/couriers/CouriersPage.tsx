@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Search, Package } from 'lucide-react';
 import { api } from '../../services/api';
 import { Input } from '../ui/input';
+import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import {
   Table,
@@ -125,7 +126,16 @@ export function CouriersPage({ embedded = false }: { embedded?: boolean }) {
       ) : !isLoading && filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-slate-200 py-16 dark:border-slate-700">
           <Package className="h-10 w-10 text-slate-300" />
-          <p className="text-sm text-slate-500">No couriers yet. Invite your first courier with their Roam Tag or an invite code.</p>
+          {search.trim() ? (
+            <>
+              <p className="text-sm text-slate-500">No couriers match your search.</p>
+              <Button variant="outline" className="min-h-11" onClick={() => setSearch('')}>
+                Clear search
+              </Button>
+            </>
+          ) : (
+            <p className="text-sm text-slate-500">No couriers yet. Invite your first courier with their Roam Tag or an invite code.</p>
+          )}
         </div>
       ) : (
         <Card>
@@ -145,8 +155,17 @@ export function CouriersPage({ embedded = false }: { embedded?: boolean }) {
                 {filtered.map((courier) => (
                   <TableRow
                     key={courier.id}
-                    className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    className="cursor-pointer hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-400 dark:hover:bg-slate-800/50"
                     onClick={() => setSelectedCourier(courier)}
+                    tabIndex={0}
+                    role="button"
+                    onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget) return;
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedCourier(courier);
+                      }
+                    }}
                   >
                     <TableCell className="font-medium">{courier.name}</TableCell>
                     <TableCell>

@@ -17,6 +17,7 @@ import {
   navDeskHasActivePage,
   navItemsHaveActivePage,
 } from './fleetNavModel';
+import { useAccountIdentity } from './useAccountIdentity';
 import { NavCountBadge, NavNewBadge, useFleetNavModel } from './useFleetNavModel';
 import { FleetMaintenanceAlertsMenu } from './FleetMaintenanceAlertsMenu';
 import { ReconAlertsMenu } from './ReconAlertsMenu';
@@ -138,6 +139,7 @@ export function AppTopNav({
   onLogout,
 }: Props) {
   const nav = useFleetNavModel();
+  const account = useAccountIdentity();
   const [fleetName, setFleetName] = React.useState<string | null>(null);
 
   React.useEffect(() => {
@@ -319,8 +321,8 @@ export function AppTopNav({
                 aria-label="Account menu"
               >
                 <Avatar className="h-8 w-8 ring-2 ring-slate-100 dark:ring-slate-800">
-                  <AvatarImage src="https://images.unsplash.com/photo-1701463387028-3947648f1337?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBwcm9maWxlJTIwcGhvdG8lMjBhdmF0YXJ8ZW58MXx8fHwxNzY5MTM2NTYzfDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral" />
-                  <AvatarFallback>JD</AvatarFallback>
+                  {account.avatarUrl ? <AvatarImage src={account.avatarUrl} alt="" /> : null}
+                  <AvatarFallback>{account.initials}</AvatarFallback>
                 </Avatar>
                 <ChevronDown className="h-3.5 w-3.5 text-slate-400" aria-hidden />
               </Button>
@@ -329,9 +331,9 @@ export function AppTopNav({
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col gap-0.5">
                   <span className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                    John Doe
+                    {account.name}
                   </span>
-                  <span className="text-xs text-slate-500">Fleet Manager</span>
+                  <span className="text-xs text-slate-500">{account.roleLabel}</span>
                 </div>
               </DropdownMenuLabel>
               {nav.system.visible ? (

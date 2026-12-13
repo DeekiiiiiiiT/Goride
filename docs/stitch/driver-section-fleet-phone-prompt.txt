@@ -1,0 +1,676 @@
+ROAM FLEET — DRIVERS SECTION — PHONE (APP) — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+0) In Stitch, start a brand NEW project, choose "App" and "Balanced". Do not reuse any older Roam Fleet Stitch project: they carry the old look.
+1) First paste everything from the line "FIRST PASTE" down to the line "END OF FIRST PASTE" (the brand, the rules and SCREEN 1 and SCREEN 2).
+2) Then paste one SCREEN block at a time, in order, from SCREEN 3 to SCREEN 49. Each block stands alone.
+3) Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+
+==================================== FIRST PASTE ====================================
+
+Roam Fleet is the web app a Jamaican car-fleet owner and their managers use every day to look after their drivers and the drivers' money. This set designs the Drivers section: the list of everyone on the roster, one driver's page with six tabs (Overview, Financials, Activity, Service Quality, Cash Wallet, Profile) and every pop-up those screens open. The people using it are fleet owners and managers, not accountants and not developers: they want to see "who needs me today, and how is each driver doing?", then pay a driver, collect cash, fix a licence or write a note.
+
+This is a COMPLETELY NEW LOOK for Roam Fleet. Do not copy any older Roam Fleet screen, colour, font or style. Design it as a bright, colourful, premium consumer-grade app in the spirit of the newest Linear, Stripe, Revolut and Airbnb designs: an airy canvas with soft colour washes, crisp white cards with soft colourful depth, every driver with their own colour, friendly illustrations, big confident type, big obvious buttons, generous white space. It must feel effortless, warm and alive, never like an old admin table or a spreadsheet.
+
+The fleet in every screen is Roam Jamaica Ltd: 42 drivers, cars with Jamaican plates (5179KZ, 1505LM, 2841GH), money in Jamaican dollars always written like J$93,462.40, and weeks always written like Nov 2 – Nov 8, 2026. Today is Monday 9 November 2026. This project is the phone design: Roam Fleet is a web app, and these screens are how it looks and works in a phone browser. Every screen is a phone screen, 390 × 844. The desktop and tablet screens are a separate project. Make each screen tall enough to show everything, with no inner scrolling and nothing cut off. Light mode only. Draw only the screens asked for in this message.
+
+BRAND IDENTITY
+
+Canvas and depth
+- Page canvas: soft white #f7f8fc, with a gentle colour wash across the top 360px of every page, from periwinkle #e0e7ff on the left through sky #e0f2fe to blush #fce7f3 on the right, fading into the canvas. Two large soft blurred glows sit behind the content: violet #8b5cf6 at 10% top right, cyan #22d3ee at 8% lower left.
+- Cards: pure white, 24px rounded corners, a 1px #eef0f6 border and a soft colourful shadow (0 20px 40px -20px rgba(79,70,229,0.25)). 28px padding on desktop and tablet, 20px on phones. 24px between cards.
+- Inner panels inside a card: a very light lavender #f5f6fe with 16px rounded corners.
+
+Colour
+- Primary: the "Roam dusk" gradient from electric indigo #4f46e5 to bright sky #0ea5e9. Used for main buttons, the selected menu item, selected tabs, selected filters, progress bars and key numbers. It glows softly (0 10px 24px -8px rgba(79,70,229,0.45)).
+- Headings: deep ink #0b1026. Body text: slate #475569. Small print: #64748b. Lines: #e9ecf5.
+- Money and status colours: emerald #059669 for good and money coming in, amber #d97706 for waiting or needs a look, rose #e11d48 for problems and money owed by the driver, the primary blue for money the fleet owes.
+- Platforms: Uber #111827 dot, InDrive #22c55e dot, Roam #6366f1 dot.
+
+Driver colours (every driver has their own colour, used for their avatar and the soft glow on their header card)
+- Andre Campbell: indigo #6366f1 → sky #38bdf8
+- Samuel Reid: violet #8b5cf6 → pink #ec4899
+- Nadia Whyte: teal #14b8a6 → cyan #22d3ee
+- Everton Grant: orange #f97316 → yellow #facc15
+- Devon Williams: emerald #10b981 → lime #84cc16
+- Keisha Brown: pink #ec4899 → orange #fb923c
+- Ricardo Palmer: blue #3b82f6 → violet #8b5cf6
+- Taneisha Scott: slate #64748b → grey #94a3b8 (she is inactive)
+- Oshane Thomas: amber #f59e0b → rose #f43f5e
+- Marsha Henry: cyan #06b6d4 → emerald #10b981
+- Avatar: a circle with the driver's gradient and their white initials in bold.
+
+Type
+- Headings in "Plus Jakarta Sans": page title 36px extra bold, section titles 22px bold, card titles 17px bold. Body in "Inter" 15px. Small print 13px, never smaller than 12px.
+- Every number and amount uses the heading font with tabular (lined-up) figures. Never a monospace or typewriter font anywhere.
+- Big numbers on stat tiles and money cards: 32px extra bold.
+
+App frame
+- Desktop: a floating white menu panel on the left, 264px wide, 24px rounded, 16px from the top, left and bottom edges, soft shadow. At the top a 40px rounded square logo tile in the Roam dusk gradient with a white car icon, "Roam Fleet" in 17px extra bold ink and "Roam Jamaica Ltd" in small slate under it. Menu items are 46px pills (14px rounded) with a two-tone rounded icon and a 15px label: Dashboard, Drivers, Vehicles, Maintenance, Fuel, Business Finance, Inventory, Reports, Settings. The selected item (Drivers) is a Roam dusk gradient pill with white text and a soft glow; the others are slate. At the bottom, above a faint line: the signed-in person, a gradient avatar "MB", "Marcia Bennett" and a small "Owner" chip.
+- To the right of the menu, a slim top row: a wide rounded search box "Search drivers or vehicles" with a "Ctrl K" key hint, and on the right a bell button with a small amber dot.
+- Tablet (768 wide): the menu becomes a slim floating icon rail, 76px wide, icons only with the Drivers icon in a gradient circle; the top row stays.
+- Phone (390 wide): a top bar with the logo tile, "Drivers" as the page name and the avatar; a floating bottom bar, 20px rounded, white with a soft shadow, 12px above the bottom edge, four items (Dashboard, Drivers, Vehicles, More) with the selected one in a gradient pill.
+
+Pieces (draw them the same way every time)
+- Buttons always look like buttons, 48px tall on desktop and tablet and 52px on phones, 14px rounded, never underlined text: Primary = Roam dusk gradient, white text, soft glow. Secondary = white with a 1.5px #d7dbe8 border and ink text. Danger (Remove from fleet, Write off cash, Undo payout, Delete entry) = white with a 1.5px rose #f43f5e border and rose text; the final confirm inside a danger pop-up is solid rose #e11d48 with white text. Never two primary buttons in one view.
+- Chips: fully rounded pills, 13px semibold, a small dot before the word, never wrapping onto two lines:
+  - Active, Settled, Checked, Can drive: emerald #047857 on #d1fae5
+  - Needs attention, Waiting to check, Follow-ups due, Pending, With driver: amber #b45309 on #fef3c7
+  - Inactive, Can't take trips, Driver owes, Failed, Cancelled: rose #be123c on #ffe4e6
+  - Fleet owes: indigo #4338ca on #e0e7ff
+  - With bank: sky #0369a1 on #e0f2fe
+  - Neutral (No activity, Unassigned, service lines): slate #334155 on #f1f5f9
+- Tier chips (one per tier, each with a tiny medal icon): Platinum = deep slate gradient #334155 → #64748b with white text; Diamond = cyan #22d3ee → blue #3b82f6 with white text; Gold = amber #fbbf24 → orange #f59e0b with ink text; Silver = #e2e8f0 → #cbd5e1 with ink text; Bronze = orange #fdba74 → brown #c2410c with white text; Tier not set = slate on #f1f5f9.
+- Stat tile: a white card with a 44px soft-tinted icon circle, a big number, a label under it, and a 4px coloured top edge matching its meaning.
+- Money card: label on top, the amount big (32px extra bold) in its money colour, one plain sentence under it.
+- Lists and tables: one white card. Rows are 76px tall with faint #f0f2f8 lines and a soft #f8f9fe hover. Every cell holds at most two short lines; a chip never wraps; names never wrap. Column labels are 12px semibold slate, sentence case.
+- Tabs: the six driver tabs are a pill strip inside a soft white track (the selected tab is a gradient pill with white text). Sub-tabs (inside Financials, Cash Wallet, Profile) are text tabs with a 3px gradient underline under the selected one.
+- Inputs: 48px tall (52px on phones), 14px rounded, a 1.5px #d7dbe8 border, the label always above in 14px semibold ink, a 3px soft indigo focus ring.
+- Pop-ups: a white card, 28px rounded, over a soft blurred ink scrim; a 48px tinted icon circle top left, title 22px bold, a "×" close button top right, buttons at the bottom right. On phones they become bottom drawers with 28px top corners and a grab handle.
+- Car plates always sit in a small rounded plate box (white, 1px #d7dbe8 border, ink 13px bold text), followed by the car in plain words: "Toyota Roomy 2019".
+- Illustrations: soft, friendly, slightly 3D flat illustrations in the brand colours (a car on a road, a driver with a phone, coins, a calendar, a shield), used only in hero cards and empty states.
+- Icons: rounded two-tone icons (Material Symbols Rounded), often inside 40px soft-tinted circles.
+- No neon, no heavy glass walls, no AI sparkles, no uppercase labels, no codes or ids on screen.
+
+DESIGN PRINCIPLES
+- One job per screen, one main thing in the top-left of each block, one primary button where the eye ends.
+- Plain words a manager would say out loud. Money is a big number with a plain label, never a code.
+- Every chip carries a word. Every field has a visible label above it. Every unit is written (km, hours, trips).
+- Names, dates and amounts match across screens: the same driver, the same week, the same money on every screen that shows it.
+- Status is never colour alone; tap targets are at least 44px; nothing is cut off at 200% text.
+- Every screen is 390 × 844, one column, 20px side padding, 52px buttons, pop-ups as bottom drawers and menus as bottom sheets, the floating bottom bar always inside the screen.
+- "Back" and "Cancel" are secondary, never red. Red is only for removing a driver, writing off cash or undoing money.
+
+---
+
+SCREEN 1: DRIVERS LIST — PHONE, LOADED (390 × 844)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project, at 390px wide. The app title comes from the top bar; the page starts with the two header buttons in one row, "Invite driver" (secondary) and "Add driver" (primary), each 44px tall, and "Pending invites (2)" as a small quiet text button under them.
+A filter row of two horizontal scroll rows that scroll inside their own box: first "All statuses", "All tiers", "All performance", "Follow-ups due (3)" and "Saved views" as 44px pills; under it a full-width search box reading "Search by name, phone or email" and a square 44px "Export" icon button beside it.
+Then one card per driver, 20px padding, 24px corners, 16px apart. The first card, in this order:
+- Line 1: a 44px gradient avatar "AC", the name "Andre Campbell" (16px bold) and, at the right, the green "Active" chip.
+- Line 2: the phone "+1 876 555 0148".
+- Line 3, 13px: "Licence to 30 Mar 2027".
+- The Gold chip on its own line.
+- Then one line with the money in the primary blue: "J$93,462.40 · 92 trips · 88% accepted".
+- Then the car row: the plate box "5179KZ", "Toyota Roomy 2019" and a chevron, the whole row 44px tall.
+- Bottom row, all 44px: a tick-box on the left (18px box inside a 44px tap area), then "Add note" as a secondary button with a note icon, then a three-dot button.
+Below it nine more cards in this order, each with the same lines (name, phone, licence line, status chip, tier chip, the money line "earnings · trips · accepted", vehicle row), values in this order — name, phone, licence, status, tier, vehicle, earnings, trips, accepted:
+2. "Samuel Reid", "+1 876 555 0117", "Licence to 12 Aug 2027", Active, Platinum, "1505LM / Toyota Probox 2020", J$88,120.00, 86, 96%
+3. "Nadia Whyte", "+1 876 555 0189", "Licence to 18 Jan 2027", Active, Silver, "2841GH / Nissan Note 2018", J$61,940.50, 61, 90%
+4. "Everton Grant", "+1 876 555 0132", "Licence expired 1 Nov 2026", Needs attention, Bronze, "Unassigned" as the neutral chip, J$11,380.00, 12, "—". Two chips under the status: "Can't take trips — licence expired" and "2 follow-ups due"
+5. "Devon Williams", "+1 876 555 0164", "Licence to 9 Sep 2027", Active, Gold, "4023CD / Toyota Axio 2019", J$74,318.20, 74, 93%
+6. "Keisha Brown", "+1 876 555 0121", "Licence to 21 Jun 2028", Active, Diamond, "7710QT / Honda Fit 2021", J$81,905.60, 79, 95%
+7. "Ricardo Palmer", "+1 876 555 0176", "Licence to 3 Mar 2027", Active, Silver, "6218FY / Toyota Voxy 2017", J$58,275.40, 58, 87%
+8. "Taneisha Scott", "+1 876 555 0193", "Licence expired 5 Nov 2026", Inactive, Silver, "Unassigned", "—", "—", "—", with a chip "1 follow-up due"
+9. "Oshane Thomas", "+1 876 555 0158", "Licence to 27 Nov 2026", Needs attention, the "Tier not set" chip, "8852BN / Nissan Latio 2016", J$22,140.00, 24, 81%
+10. "Marsha Henry", "+1 876 555 0106", "Licence to 8 Feb 2027", Active, Gold, "1908RS / Toyota Wish 2018", J$69,480.00, 70, 94% Everton Grant's card carries the chips "Can't take trips — licence expired" and "2 follow-ups due" under the status chip; Taneisha Scott's a chip "1 follow-up due"; Taneisha's money line reads "— · — trips · — accepted"; Oshane Thomas shows the "Tier not set" chip.
+At the bottom, the pager: "Showing 1–10 of 42 drivers", then "Page 1 of 5" with "Previous" and "Next".
+The pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) sits inside the screen at the very bottom with safe-area padding and never covers the pager. Nothing scrolls sideways.
+
+SCREEN 2: DRIVERS LIST — PHONE, EMPTY FLEET AND NO MATCH (two phone frames, each 390 × 844)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Two phone frames side by side, each labelled underneath in quiet text.
+Left frame, "Empty fleet": the two header buttons "Invite driver" (secondary) and "Add driver" (primary) in one row with "Pending invites (2)" under them, the filter pills, then one white card 16px padded: a light lavender circle with a user-plus icon, "No drivers yet", one sentence "Invite a driver and they will appear here.", and a full-width "Invite driver" secondary button under it, then a full-width "Add driver" primary button. The pager reads "Showing 0 of 0" with both buttons disabled.
+Right frame, "No match": the search box holds "zzz" with its ×, then one white card: a magnifier in a soft circle, the title "No drivers match "zzz"", one sentence "Check the spelling, or clear the filters.", a full-width "Clear search" secondary button and a full-width "Clear all filters" secondary button. The pager reads "Showing 0 of 0".
+
+END OF FIRST PASTE
+
+---
+
+SCREEN 3: DRIVERS LIST — PHONE, ROW MENU OPEN (390 × 844)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Andre Campbell's card with his three-dot menu open, the rest of the list dimmed behind it.
+The menu is a bottom sheet, not a floating card: it rises from the bottom of the screen, 14px top corners only, white, a small grab handle, the driver's name "Andre Campbell" as a quiet heading, then full-width rows 52px tall with 20px icons:
+- "Open driver" (eye icon)
+- "This week" (calendar icon)
+- "Log cash" (banknote icon)
+- "Pay driver" (banknote with an arrow icon)
+- "Add note" (note icon)
+- a divider
+- "Remove from fleet" in rose rose with a bin icon
+A "Cancel" secondary button sits under the last row inside the sheet. Every row is 44px or taller.
+
+SCREEN 4: DRIVERS LIST — FILTERED, WITH THE SAVED-VIEWS MENU OPEN — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+The same list, with filters applied. Above the table, a single applied-view chip "At-risk Active" in soft indigo with an × to clear it.
+Filter bar changes:
+- Status select now reads "Needs attention" and is drawn in the indigo accent (indigo text, soft indigo fill, indigo border).
+- Tier select reads "All tiers" (not applied in this view).
+- Performance reads "At risk", in the indigo accent.
+- The "Follow-ups due (3)" pill is now selected (indigo fill, white text, clock).
+- The search box holds the words "555" and shows a small × on the right that clears it.
+- The "Saved views" pill is open, so it is drawn darker with the bookmark still visible.
+The saved-views menu hangs under its pill, 320px wide, white, 24px corners, soft shadow:
+- a quiet heading "Saved views",
+- row "At-risk Active" with a bin button on the right,
+- row "Gold — high performers" with a bin button,
+- row "Owes cash over J$5,000" with a bin button,
+- a divider,
+- last row "Save current filters…" with a plus icon.
+Under the menu, a small toast at the bottom-left of the screen, white with a 14px corner and a soft shadow: the words "View deleted · Undo", with "Undo" in indigo.
+The table shows the two matching rows only (Everton Grant, then Oshane Thomas, the same two drivers as on the full list, with their chips), and the pager reads "Showing 1–2 of 2 drivers", "Page 1 of 1", "Previous" and "Next" both quiet and disabled.
+
+SCREEN 5: DRIVERS LIST — BULK SELECTED, WITH THE "SET INACTIVE" CONFIRM ON TOP — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+The Drivers list (ten drivers, Andre Campbell first, page 1 of 5) dimmed behind a centred dialog.
+List behind: three rows are ticked (Andre Campbell, Everton Grant, Oshane Thomas) and those three rows are tinted soft indigo.
+A bulk bar has slid in directly above the table, 48px tall, on a soft indigo soft indigo strip with a 1px indigo border: on the left "3 selected" in semibold; on the right four secondary buttons, all 48px: "Export selected", "Set active", "Set inactive", "Clear" (Clear is a quiet text button with an ×).
+The confirm dialog, centred, 480px wide, white, 24px corners, soft shadow:
+- Title "Set 3 drivers to Inactive?"
+- One sentence: "They stop getting trips."
+- A quiet list of the three names with their plates: "Andre Campbell · 5179KZ", "Everton Grant · Unassigned", "Oshane Thomas · 8852BN".
+- Footer: "Cancel" (secondary, on the left) and "Set inactive" (rose outline with rose text, on the right).
+
+SCREEN 6: DRIVERS LIST — SAVE VIEW DIALOG — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+The Drivers list behind, dimmed, with the saved-views menu still open; a small dialog centred on it, 460px wide, white, 24px corners.
+- Title "Save view".
+- One sentence: "Saves status, tier, performance, follow-ups due and search."
+- One field: label "View name" above the box, the placeholder "e.g. At-risk Active" inside it, the box 44px tall with the words "At-risk Active" typed in it and a visible focus ring (2px indigo ring with a 2px offset).
+- Quiet helper under the field: "Anyone in your fleet can use this view."
+- Footer: "Cancel" (secondary, left) and "Save view" (primary, right, white text).
+
+SCREEN 7: DRIVERS LIST — LOADING — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+The Drivers list while its rows are still arriving.
+- The page header, the three header buttons and the whole filter bar are drawn for real, not as placeholders.
+- The table header is real. The body holds ten grey placeholder rows, exactly 56px tall like real rows: in each, a 32px circle for the avatar, a 40% wide bar and a shorter bar under it for the name and the licence line, a 64px pill for the status, a 56px pill for the tier, a 120px bar for the vehicle, and right-aligned bars of 80px, 36px and 44px for earnings, trips and acceptance. The shapes are light lavender, low contrast, never looking like disabled buttons.
+- Above the table on the left, in quiet text, the words "Loading drivers…" with three small indigo dots.
+- The pager shows the words "Loading…" where the counts go, and the two pager buttons are quiet and disabled.
+
+SCREEN 8: DRIVERS LIST — FAILED — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+The Drivers list when the roster could not be loaded.
+- The page header, the three header buttons and the whole filter bar are still there and still usable.
+- The column headers stay.
+- In the table body, centred: a soft rose soft rose circle with a cloud-off icon, the title "Couldn't load drivers — Try again", one quiet sentence "Nothing has changed on your roster.", and an primary button "Try again".
+- The pager reads "Showing — of —" and both pager buttons are disabled.
+- A one-line note above the table, left-aligned, with a warning icon: "Some numbers didn't load — Try again" — drawn here as the smaller variant that leaves the rows visible: the ten rows are still listed with "—" in Earnings, Trips and Acceptance, names, chips and vehicles normal.
+
+SCREEN 9: DRIVER NOT FOUND — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+The app frame with Drivers marked current in the menu, and one calm card centred in the content area, 560px wide, 40px padding.
+- A light lavender circle 56px with a user-x line icon.
+- Title "We couldn't find this driver".
+- One sentence: "They may have been removed, or the link is wrong."
+- One primary button, "Back to drivers".
+No tabs, no driver name, no numbers, nothing else on the page.
+
+SCREEN 10: DRIVER PAGE — HEADER AND TOOLBAR, PHONE (390 × 844)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The same driver page at 390px wide, scrolled to the Cash Wallet tab.
+- Top: "← Back to drivers" (44px, quiet), then a row of three 44px square filter buttons that each show only its icon and a caret, with the words kept as their visible labels on a second wrapped line: "All platforms", "All day", "Nov 2 – Nov 8, 2026" — the week label is allowed to take the full width on its own line.
+- "Add note" is a full-width 44px secondary button under the filters.
+- Header card, 16px padding: 56px avatar "AC" and, beside it, "Andre Campbell" at 20px bold with the "Active" chip under the name; then "Account ID …900003" with its copy button; then "Vehicle 5179KZ" with the plate as a link; then "Member since 12 Mar 2024"; then "Licence TC000107919 · Expires 30 Mar 2027"; then a soft inset panel in two columns: "Tier Gold", "Rating 4.7" with its star, "Total trips 1,486", "Trips this period 92", "Fuel policy — Fuel paid by fleet card".
+- The three-dot button sits at the top right of the card, 44px.
+- The tab strip is one row that scrolls sideways inside its own box with a soft fade at its right edge, pills 44px tall: the strip is scrolled so that "Cash Wallet" (selected, indigo fill, white text) is fully visible at the right, with "Service Quality" to its left and "Profile" partly visible after it.
+- The page itself does not scroll sideways; only the strip moves.
+- The pinned four-item bottom bar sits inside the screen at the bottom.
+
+SCREEN 11: DRIVER HEADER — INACTIVE AND LICENCE-EXPIRED VARIANTS — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+Two header cards stacked, each labelled above in quiet 13px text.
+Top card, labelled "Inactive driver": Taneisha Scott's header. 72px avatar "TS" in a soft rose tile; name "Taneisha Scott" 24px bold; the calm rose "Inactive" chip beside it (no capitals, no pulse, no icon); "Account ID …900007" with a copy button; "Vehicle Unassigned" as the neutral chip; "Member since 3 Jun 2024"; "Licence TC000126035 · Expires 5 Nov 2026" where "Licence expired" is in rose rose at the end of the line. Right panel: "Fuel policy — Fuel paid by fleet card", "Tier — Silver", "Total trips — 604", "Trips this period — —", "Rating — 4.6". Under the card, the calm rose banner, full width, one sentence: "This driver is inactive. Collect and switch off their fuel card. Any cash they still hold can still be logged and settled here." with a small rose info icon, no pulsing.
+Bottom card, labelled "Licence expired, still active": Everton Grant's header. Avatar "EG", name "Everton Grant", the amber "Needs attention" chip, and right next to it the rose chip "Can't take trips — licence expired" with its warning triangle. "Licence TC000121774 · Expires 1 Nov 2026" with "Expired 8 days ago" in rose at the end of the line. Right panel: "Tier Bronze", "Total trips 212", "Trips this period 12", "Rating 4.2".
+
+SCREEN 12: DRIVER PAGE — THE ACTIONS MENU OPEN — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+Andre Campbell's header, with the three-dot menu open under its button, 280px wide, white, 24px corners, soft shadow, rows 44px tall with 18px icons:
+- "Assign car" (car icon)
+- "Remove from fleet" (bin icon, rose rose text)
+- "Add note" (note icon)
+- a divider
+- a quiet 13px group label "Support tools"
+- "Check trips and money match" (stethoscope icon, slate)
+The rest of the header is visible behind it, with the menu's own shadow. The menu has a visible focus ring on its first row.
+
+SCREEN 13: OVERVIEW TAB — PHONE (390 × 844)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project, one column.
+- The amber banner first, stacked: the sentence "8 completed trips have no money recorded", then a full-width "Details" secondary button and a full-width "Repair" primary button, both 44px.
+- Then the five cards one under another, 16px apart, each 16px padded: "Period earnings J$93,462.40" with the green "+6.1%" chip and its sentence, a full-width quiet "Open breakdown" button 44px; "Cash collected J$21,480.00"; "Km driven 412.6 km"; "Time metrics" with the 100px donut showing "68.50" and the four legend rows as one line each with the amount right-aligned; "Tolls J$1,240.00" with its four small rows.
+- Then "Distance by platform": the total "412.6 km" at the right of the title, one platform per row (dot, name, total right-aligned, and its own stacked bar under it, full width), then the same legend wrapping onto two lines.
+- Every tappable thing is 44px; the numbers are never truncated.
+
+SCREEN 14: PERIOD EARNINGS — BREAKDOWN POP-UP — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+Andre Campbell's Overview tab dimmed behind.
+- Title "Period earnings — breakdown", with an × in the top right.
+- One sentence under the title: "Where this period's money came from."
+- Then six rows in a light lavender panel, each with a caret on the right so it says it opens: "Fare J$93,462.40", "Platform fees −J$12,750.00", "Tips J$2,180.00", "Adjustments from earlier weeks J$640.00", "Cash J$21,480.00", "Total J$83,532.40" (the Total row is bold on white, no caret).
+- The first row is open, showing three platform rows under it, each with its brand dot and two columns (money, share): "Uber J$58,227.00 · 62.3%", "InDrive J$25,141.40 · 26.9%", "Roam J$10,094.00 · 10.8%".
+- Under the panel, a quiet secondary button "How is this worked out?" and beside it a small grey "Show the detail" toggle.
+- Footer: one secondary "Close" button on the right. The last row of the body is fully visible; nothing is cut.
+On the phone specifically: the same content as a bottom drawer, 14px top corners, a grab handle, every row 48px tall, the Close button a full-width secondary button above the safe area.
+
+SCREEN 15: CASH COLLECTED — DETAIL POP-UP — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+- Title "Cash collected — detail", × in the top right.
+- Sentence: "Cash the passengers paid for completed trips in this period."
+- Three quiet stat rows in a soft panel: "Total cash collected J$21,480.00" (large,), "Fare plus tips J$95,642.40", "Cash as a share of fare plus tips 22.5%".
+- Then a real table titled "By platform" with four columns, header on light lavender: "Platform", "Cash", "Share", "Trips". Three rows: "Uber J$13,120.00 61.1% 54", "InDrive J$6,760.00 31.5% 28", "Roam J$1,600.00 7.4% 10", and a bold total row "Total J$21,480.00 100.0% 92". Numbers right-aligned.
+- Under the table, one quiet sentence: "For payouts and bank money, open Cash Wallet."
+- Footer: a secondary "Close" button.
+On the phone specifically: the same as a bottom drawer; the table keeps its four columns but the padding tightens so nothing is cut, and Close is full width.
+
+SCREEN 16: "HOW IS THIS WORKED OUT?" PANEL — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+A small panel, not a page, floating over the dimmed Overview.
+- Title "How this is worked out", × in the top right.
+- One paragraph in plain words: "We add up the money from completed trips in this settlement week. When a trip has no money recorded yet, we leave it out and say so at the top of the page."
+- Then a quiet line with a small grey button "Where this comes from". Under it, when opened, one small grey line of source text in 13px.
+- Footer, two buttons side by side on the right: "Copy detail" (secondary, with a copy icon) and "Close" (secondary).
+On the phone specifically: a bottom drawer, the paragraph 15px, the buttons stacked full width.
+
+SCREEN 17: OVERVIEW — LOADING, FAILED AND EMPTY — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+Three labelled frames of the same Overview screen.
+Left frame, labelled "Loading": the amber banner area is a grey bar 56px tall; each of the five cards keeps its exact shape with grey shapes where the title, the number and the sentence go (the number shape is 40% wide and 28px tall, right-aligned); the donut is a grey ring; the distance card keeps its three columns as grey bars. A quiet line at the top left of the grid reads "Loading this week…".
+Middle frame, labelled "Couldn't load": the banner area is a soft rose strip reading "Couldn't load this week — Try again" with a secondary "Try again" button. Each card shows "—" where its number goes plus one small line "Couldn't load — Try again" with an indigo text button of the same words, and the donut is replaced by a grey ring with a dash in the centre. The tab strip and toolbar are still there.
+Right frame, labelled "No trips this settlement week": every card shows its title, and where the number goes the words "No trips this settlement week" in quiet text instead of J$0.00; the donut shows a grey empty ring with "0.00" replaced by "—"; the distance card says "No trips for this platform" in each column; there is no Repair banner and no error.
+
+SCREEN 18: FINANCIALS — EARNINGS — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+Andre Campbell's Financials tab, Earnings open.
+Toolbar as on the driver page, but two of its controls are now shown paused: the platform filter and the time filter are drawn at 50% strength with a small pause dot, and one quiet line under them reads "Applies to Overview and Service Quality only". The settlement week picker reads "Nov 2 – Nov 8, 2026" and stays fully usable.
+Sub-tab strip: five text tabs, 44px tall, sitting on a faint lines rule, the selected one in indigo with a 2px gradient underline under it, the others dark grey: "Earnings" (selected), "Expenses", "Settlement", "Payout", "Reconciliation". It scrolls on its own on narrow screens.
+Card 1 — "Earnings by platform", full width, with a donut on the left (200px, three arcs in the platform colours) and, inside the donut's hole, "Total earnings" in 13px quiet text and "J$93,462.40" in 18px. On the right of the donut, three rows, each with its brand dot, the platform name, the money right-aligned and the share right-aligned: "Uber J$58,227.00 62.3%", "InDrive J$25,141.40 26.9%", "Roam J$10,094.00 10.8%". Under the rows, one quiet line: "Completed trips only. 92 trips this week."
+Card 2 — "Earnings history", full width. On its title row: the title, then a small quiet link "How is this worked out?", then on the right a secondary "Export history" button with a download icon. Under the title row, a segmented control "Daily | Weekly | Monthly" with "Weekly" selected on the left, and on the right a secondary "Show more history" button.
+The table, one real table, sticky header, right-aligned money, nine columns: "Week", "Trips", "Earnings", "Fare", "Driver's share", "Fleet's share", "Tier", "Paid out", "Target %". Six rows:
+1. "Nov 2 – Nov 8, 2026 | 92 | J$95,642.40 | J$93,462.40 | J$65,042.40 | J$30,600.00 | Gold | J$26,902.40 | 68%" — this row is selected, tinted soft indigo
+2. "Oct 26 – Nov 1, 2026 | 68 | J$70,680.00 | J$69,040.00 | J$48,076.00 | J$22,604.00 | Gold | J$40,426.00 | 50%"
+3. "Oct 19 – Oct 25, 2026 | 54 | J$56,140.00 | J$54,860.00 | J$38,180.00 | J$17,960.00 | Gold | J$31,280.00 | 40%"
+4. "Oct 12 – Oct 18, 2026 | 62 | J$64,480.00 | J$63,020.00 | J$43,848.00 | J$20,632.00 | Gold | J$36,548.00 | 46%"
+5. "Oct 5 – Oct 11, 2026 | 58 | J$60,280.00 | J$58,900.00 | J$40,998.00 | J$19,282.00 | Gold | J$33,948.00 | 43%"
+6. "Sep 28 – Oct 4, 2026 | 60 | J$62,380.00 | J$60,960.00 | J$42,424.00 | J$19,956.00 | Gold | J$35,224.00 | 44%"
+Under the table, the quota line on a light lavender strip with a small target icon: "Target J$45,000 — 68 % reached" and, on the right, a thin progress bar filled to 68% in indigo with its percentage beside it.
+
+SCREEN 19: FINANCIALS — EXPENSES — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+Expenses open; the same paused toolbar line and the same sub-tab strip with "Expenses" selected.
+Row of three cards, 16px apart, equal height:
+- "Expenses" — the number "J$9,380.00" right-aligned, then "8 entries" under it, then one sentence "Tolls and fuel charged on this driver's trips this week."
+- "Tolls" — "J$1,240.00", then two small chips side by side: "Matched 6" (emerald) and "Unmatched 3" (amber), then a quiet row "Charged to driver J$1,240.00", then a quiet line "1 dispute open".
+- "Fuel" — "J$8,140.00", then "Fleet's share J$3,900.00", then a quiet line with a small spinner icon: "Estimating pending weeks… 1 week still to confirm".
+Card 4, full width — the history card. On its title row: "Toll expenses" on the left, and on the right a secondary "Export expenses" button and, next to it, a two-option switch "Tolls | Fuel" with "Tolls" selected (indigo).
+The toll table, one real table, header on light lavender, six columns: "Week", "Total tolls", "Tolls paid in cash", "Tolls paid by tag", "Toll status", "Charged to driver". Four rows:
+1. "Nov 2 – Nov 8, 2026 | J$1,240.00 | J$640.00 | J$600.00 | Matched | J$1,240.00" — selected row tinted soft indigo
+2. "Oct 26 – Nov 1, 2026 | J$140.00 | J$0.00 | J$140.00 | Matched | J$140.00"
+3. "Oct 19 – Oct 25, 2026 | J$240.00 | J$0.00 | J$240.00 | Matched | J$240.00"
+4. "Oct 12 – Oct 18, 2026 | J$120.00 | J$120.00 | J$0.00 | Matched | J$120.00"
+Under the table, one quiet helper line: "Estimated until the week's fuel is confirmed." with a small grey info icon — this line explains the ~J$ marker that the switch shows on the Fuel side.
+A second frame of the same card, drawn beside it and labelled "The Fuel side of the switch": the switch now has "Fuel" selected in indigo, the card title reads "Fuel expenses", and the table changes to seven columns: "Week", "Fuel", "Fleet fuel share", "Gas card", "Paid by driver", "Driver fuel net", "Fuel status". Four rows:
+1. "Nov 2 – Nov 8, 2026 | J$8,140.00 | J$3,900.00 | J$2,400.00 | J$1,840.00 | −J$6,300.00 | Confirmed" — selected row tinted soft indigo
+2. "Oct 26 – Nov 1, 2026 | J$7,650.00 | J$3,510.00 | J$2,140.00 | J$2,000.00 | −J$5,650.00 | Confirmed"
+3. "Oct 19 – Oct 25, 2026 | J$6,900.00 | J$3,180.00 | J$1,920.00 | J$1,800.00 | −J$5,100.00 | Confirmed"
+4. "Oct 12 – Oct 18, 2026 | ~J$7,300.00 | ~J$3,360.00 | J$2,020.00 | J$1,920.00 | −J$5,380.00 | Estimated" — the three estimated amounts carry the small grey ~J$ marker, and the status is an amber chip
+
+SCREEN 20: FINANCIALS — PAYOUT — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+Payout open; the same paused toolbar line and the same sub-tab strip with "Payout" selected.
+Three cards in a row, 16px apart: "Fleet owes" with "J$30,000.00" right-aligned, sentence "Still to pay for Nov 2 – Nov 8, 2026."; "Fuel" with "J$8,140.00", sentence "Fuel taken off the driver's share."; "Who owes whom" with "−J$26,220.00", sentence "A minus means the fleet pays the driver."
+Card title row: "Payout history" on the left, on the right a segmented "Daily | Weekly | Monthly" with "Weekly" selected and a secondary "Export CSV" button.
+The table, eight columns: "Week", "Driver's share", "Fuel", "Tolls charged to driver", "Fleet owes", "Cash still held", "Who owes whom", "Status". Eight weekly rows, newest first, from Nov 2 – Nov 8, 2026 back to Sep 7 – Sep 13, 2026 (that last one "No activity" with dashes), for example row 1: "Nov 2 – Nov 8, 2026 | J$65,042.40 | −J$8,140.00 | J$1,240.00 | J$30,000.00 | J$3,780.00 | −J$26,220.00 | Fleet owes". Row 3 is "Oct 19 – Oct 25, 2026 | J$38,180.00 | −J$6,900.00 | J$240.00 | J$0.00 | J$1,570.00 | J$1,570.00 | Driver owes".
+Under the weekly table, one quiet line with a small grey info icon: "A payout is not cash returned. Marked est. where the week's fuel is still an estimate."
+
+SCREEN 21: FINANCIALS — RECONCILIATION — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+Reconciliation open; the same paused toolbar line, the same sub-tab strip with "Reconciliation" selected.
+Above the two cards, one segmented control, 44px: "This week | All time" with "This week" selected in indigo. It governs both cards below.
+Card 1 — "This settlement week", full width. Four quiet stat blocks in one row, each label above its number, all numbers right-aligned: "Unreimbursed tolls J$860.00", "Unmatched 3", "Charged to driver J$1,240.00", "Fuel J$8,140.00". Under them one quiet sentence: "Tolls nobody has matched to a trip yet are left out of what the driver owes."
+Card 2 — "Uber statement vs our records", full width. Two columns and a status: "Import total J$58,227.00", "Our records J$58,227.00", and the emerald chip "Match". Under it, a small quiet link "Where this comes from".
+Divider inside the same card, then the same shape for the platform that disagrees: a small grey label "InDrive statement vs our records", then "Import total J$33,269.40", "Our records J$25,141.40", and the amber chip "Doesn't match — difference J$8,128.00". Under it one quiet line: "8 trips are still missing money. Repair them on Overview." with a small indigo text button "Open Overview".
+
+SCREEN 22: FINANCIALS — SETTLEMENT, PHONE (390 × 844)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project, Settlement open, one column.
+- The paused toolbar line in 13px quiet text, then the week picker "Nov 2 – Nov 8, 2026" full width, 44px.
+- The sub-tab strip scrolls sideways on its own with a soft fade at the right edge, 44px tabs, "Settlement" selected and scrolled into view.
+- Then the three figures stacked, full width, 44px apart: "Fleet owes J$30,000.00", "Cash still held J$3,780.00", "Who owes whom −J$26,220.00", each with its sentence in 13px under the number.
+- Then week cards, one per settlement week, 16px apart. The first card: the week "Nov 2 – Nov 8, 2026" (16px semibold) with the "Fleet owes" chip on the same line; then the money lines in the same order as the table, each a label on the left and the amount right-aligned: "Driver's share J$65,042.40", "Fuel −J$8,140.00", "Tolls charged to driver J$1,240.00", "Fleet owes J$30,000.00" (bold), "Cash from trips J$21,480.00", "Bank paid J$26,902.40", "Cash returned J$12,400.00", "Fuel credit J$3,900.00", "Toll credit J$640.00", "Cash still held J$3,780.00", "Who owes whom −J$26,220.00"; then a full-width secondary "Details" button, 44px.
+- The second card, "Oct 26 – Nov 1, 2026" with the "Settled" chip, and the same money lines with that week's figures; its Details button under it.
+- Nothing scrolls sideways except the sub-tab strip.
+
+SCREEN 23: SETTLEMENT DETAIL SHEET — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+The Settlement table dimmed behind a panel that slides in from the right edge, full height, white, 24px corners on its left side only.
+Header: title "Settlement detail", the week "Nov 2 – Nov 8, 2026" under it in quiet text, and the "Fleet owes" chip beside the title; an × in the top right.
+Section 1 — "Driver's pay" (16px semibold heading on a faint lines). Rows, label left with a one-line quiet explanation under each, amount right: "Fare J$93,462.40 — what passengers paid"; "Driver's share J$65,042.40 — the driver's cut"; "Fuel −J$8,140.00 — taken off the share"; "Tolls charged to driver J$1,240.00 — billed to the driver"; then a bold "Fleet owes J$30,000.00" (the bold row sits on a light lavender strip) with the quiet line "After J$26,902.40 already paid on 9 Nov 2026".
+Section 2 — "Bank". One row: "Bank paid J$26,902.40" with the sentence "Paid by bank transfer on 9 Nov 2026 and checked."
+Section 3 — "Who owes whom". The cash waterfall, label left, amount right, each with its one-line explanation: "Cash from trips J$21,480.00", "Tolls charged to driver J$1,240.00", "Cash returned −J$12,400.00", "Fuel credit −J$3,900.00", "Toll credit −J$640.00", "Written off −J$2,000.00", then bold "Cash still held J$3,780.00", then "Fleet owes −J$30,000.00" with the quiet sub-line "still to pay, after J$26,902.40 paid on 9 Nov 2026", then the final box in indigo tint: "Who owes whom −J$26,220.00" with the plain sub-line "Fleet pays the driver".
+Footer: one secondary "Close" button on the right.
+On the phone specifically: the same sheet as a full-height drawer from the bottom, sections stacked, Close full width inside the safe area.
+
+SCREEN 24: PAYOUT DETAIL SHEET — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+Header: "Payout detail", the week "Nov 2 – Nov 8, 2026", the "Fleet owes" chip, × at the right.
+Section "What the driver keeps", a real expandable button with a caret (open): rows "Fare J$93,462.40", "Tier Gold" (with the Gold chip), "Driver's share J$65,042.40", "Fuel −J$8,140.00", "Tolls charged to driver J$1,240.00", then bold "Fleet owes J$30,000.00".
+Section "Cash still held", closed with a caret: a single quiet preview line on the header row reads "J$3,780.00".
+Section "Who owes whom", open: one quiet line "Fleet pays the driver", the amount "−J$26,220.00", and under it, in 13px, the estimate note: "Marked est. where a week's fuel is still an estimate."
+No buttons inside the body, only the × and one secondary "Close" at the bottom.
+
+SCREEN 25: FINANCIALS — LOADING, FAILED AND EMPTY — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+Three labelled frames, Settlement open in each.
+Left, "Loading": the sub-tab strip is real; the three figure cards keep their shape with grey shapes for the label and the number; the table keeps its real header and shows five placeholder rows with grey bars in each money column, all on light lavender.
+Middle, "Couldn't load": inside the table card, centred, "Couldn't load settlements — Try again" with a secondary "Try again" button, an emerald-free face, and every money cell showing "—". The three figures above show "—" with their labels. The sub-tabs and the week picker still work.
+Right, "No settlement data for this week yet": the table card shows the title, the real header row, and one centred quiet line "No settlement data for this week yet" with a small calendar icon; the three figures show "—".
+
+SCREEN 26: ACTIVITY TAB — PHONE (390 × 844)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project, one column.
+- The paused toolbar line in 13px, then the week picker "Nov 2 – Nov 8, 2026" full width, 44px, then the tab strip scrolled with "Activity" in view.
+- The seven summary cards in a two-column grid with one card left over in the last row, 44px tall each, label above the number.
+- One 44px row with three controls: a "Filters" button with a funnel icon (secondary, it shows a small indigo dot because filters are on), a "Sort" button reading "Newest first", and a square 44px "Export" icon button.
+- A bottom sheet is open over the list, titled "Filters", 14px top corners, a grab handle, and four full-width controls 44px tall stacked with 16px gaps: "Service line — All lines", "Status — All statuses", "Event type — All events", "Sort — Newest first". Footer inside the sheet: "Clear all" (quiet text button, left) and "Show 214 events" (primary, right). Below them a secondary "Close" button.
+- Behind the sheet, the dimmed timeline shows the day header "November 8, 2026" and rows stacked: the marker, the event words on line one, the time and chips wrapped on line two, and the service chip on the right.
+- Above it the footer line is visible at the end of the list: "Showing 214 events · Data as of Nov 9, 2026, 8:02 AM EST".
+- The pinned four-item bottom bar sits at the very bottom, under the sheet.
+
+SCREEN 27: ACTIVITY — FAILED, PARTLY FAILED AND NOT RECORDED — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+Three labelled frames. In all three, the toolbar, the tab strip, the week picker and the four filters stay in place and stay usable.
+Left, "Couldn't load": under the filter row, a soft rose strip with a warning icon: "Failed to load activity. The server took too long to answer." and a secondary "Try again" button inside the strip; the summary cards show "…" and the timeline area is empty, with no day headers.
+Middle, "Some lanes failed": under the filter row, a soft amber strip: "Some lanes failed to load: Roam Rush. Summary tiles show — not 0." with a secondary "Retry" button; the summary cards for that lane show "—" as the neutral chip (not 0); the timeline still lists the rows that did load.
+Right, "Wasn't recorded": one soft grey dashed block, 120px tall, centred: "Activity was not recorded for Sep 7 – Sep 13, 2026." with a small quiet line under it "Use the settlement week picker to choose another week." The summary cards are all "—", and under the filter row there is a small rose line with an × icon: "Couldn't export — Try again" with an indigo text button of the same words.
+
+SCREEN 28: SERVICE QUALITY TAB — PHONE (390 × 844)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project, one column.
+- The week picker "Nov 2 – Nov 8, 2026" full width, 44px, then the tab strip scrolled with "Service Quality" in view.
+- The four cards stacked, full width, 16px apart, 16px padded, each with its label, the big number and its words: "Rating 4.7" with the star and the three platform rows on one line ("Uber 4.8 · InDrive 4.6 · Roam 4.4"); "Trips completed 92" with "92% of trips accepted", the bar and "Target 95%"; "Trips accepted 100" with "Accepted 88% of offers"; "Cancellations 8" with "8% of trips accepted", the bar and "Target under 5%".
+- Then "Recent trip issues", the eight rows stacked, each two lines: line one the date and the time, line two the platform dot, the platform and the pickup, with the "Cancelled" chip at the right end of line one. Every row is at least 44px tall.
+- Nothing is cut at 200% text; the rows wrap.
+
+SCREEN 29: CASH WALLET — PHONE, SETTLEMENTS (390 × 844)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project, one column.
+- The four money cards in a two-by-two grid, each 16px padded: "Driver owes J$5,350.00", "Fleet owes J$30,000.00", "Cash returned J$156,200.00", "Awaiting bank clear J$43,696.00", each with its 13px sentence under the number; nothing truncated.
+- "Cash records" on its own line, then a full-width two-option switch "Settlements | Payments log" with "Settlements" selected, 44px tall.
+- Week card "Nov 2 – Nov 8, 2026" with the "Fleet owes" chip, the quiet line "24 cash trips · 92 trips", the money block "Fleet owes J$30,000.00" and its line, a small quiet heading "Cash this week", the four money lines stacked with amounts right-aligned, the progress line "Payout progress" and "47% of this week settled · J$30,000.00 still to pay" above its bar, then the actions in two rows of two, all 44px: "Details" and "Log cash" (secondary) on the first row, "Write off cash" (rose outline) and "Pay driver" (primary) on the second row.
+- Week card "Oct 19 – Oct 25, 2026" with the "Driver owes" chip and "Log cash" as its primary, plus "Details", "Write off cash".
+- The two summary cards follow, stacked: "Collect cash" (soft rose panel, "Cash still held on open weeks J$5,350.00", a "Log cash" button) and "Pay driver" (soft indigo panel, "Fleet owes on open weeks J$30,000.00", a "Pay driver" button), with their secondary buttons full width.
+- The pinned bottom bar sits inside the screen. Nothing scrolls sideways.
+
+SCREEN 30: CASH WALLET — PAYMENTS LOG, PHONE (390 × 844)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Payments log open on a phone: one card per entry, no table.
+- The four money cards in a two-by-two grid ("Driver owes J$5,350.00", "Fleet owes J$30,000.00", "Cash returned J$156,200.00", "Awaiting bank clear J$43,696.00"), then the switch with "Payments log" selected, then a full-width primary "Log cash" button.
+- Then the counted tabs "Cash returned (11)" and "Bank transfers (6)" on one scrolling row, 44px tall.
+- Then a group header, full width, in 13px semibold quiet text: "Nov 2 – Nov 8, 2026 · 5 entries · J$10,400.00".
+- Entry cards, 16px apart, 16px padded, each with:
+ line 1 — the date "Nov 8, 2026" in semibold and the week "Nov 2 – Nov 8, 2026" in quiet 13px on the right;
+ line 2 — the description "Cash handed in at the office", plus the "Write-off" chip where it is a write-off and the quiet line "Ref: NCB-8842137" where a reference exists;
+ line 3 — the method "Cash" and the status chip "Checked" on the left, and the amount "+J$4,000.00" in bold at the right end;
+ a quiet ⋮ button 44px at the bottom right of the card, and the "Verify this payment" button on pending cards.
+ The write-off card reads "Nov 6, 2026" with "Damaged notes written off", the "Write-off" chip, "Company loss" as the method, "Checked", and "−J$2,000.00".
+ The untagged card reads "Nov 4, 2026" with "Untagged" in the week spot and a full-width secondary "Choose settlement week" button under its lines.
+- Then the group header "Oct 26 – Nov 1, 2026 · 3 entries · J$4,340.00" and its three cards.
+- Every amount is fully visible; nothing is clipped; the page never scrolls sideways.
+
+SCREEN 31: CASH DETAIL SHEET — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+Opened by "Details" on a week card, with the week card dimmed behind.
+Header: "Cash detail", the week "Nov 2 – Nov 8, 2026" under it in quiet text, the indigo "Fleet owes" chip beside the title, × at the right.
+Hero block on a light lavender strip: the label "Cash still held", the amount "J$3,780.00" in 28px, and the sentence "Cash from trips, minus what came back, minus fuel and tolls."
+Section "How this week adds up" (16px semibold), a signed waterfall, label left with a one-line quiet explanation under each, amount right:
+"Cash from trips +J$21,480.00 — what passengers paid in cash"; "Tolls charged to driver +J$1,240.00 — tolls billed to the driver"; "Cash returned −J$12,400.00 — handed in and checked"; "Fuel credit −J$3,900.00 — the fleet's share of fuel"; "Toll credit −J$640.00 — cash tolls already covered"; "Written off −J$2,000.00 — a company loss"; then bold on a white strip "Cash still held J$3,780.00"; then "Fleet owes −J$30,000.00 — still to pay, after J$26,902.40 paid on 9 Nov 2026"; then the final box in soft indigo: "Who owes whom −J$26,220.00" with the plain sub-line "Fleet pays the driver".
+Section "Cash returned" with the header button "Log cash" (secondary): four rows, each the description, the date and method in 13px, and the amount "+J$4,000.00" right: "Cash handed in at the office · Nov 8, 2026 · Cash", "Cash handed in at Half Way Tree · Nov 7, 2026 · Cash", "Cash handed in at the depot · Nov 6, 2026 · Cash", "Cash handed in at the office · Nov 4, 2026 · Cash".
+Section "Write-offs" with the header button "Write off cash" (rose outline, rose text): one row "Damaged notes written off · Nov 6, 2026 · Company loss" with "−J$2,000.00" and a rose bin button named "Undo this write-off".
+Section "Paid to driver" with the header button "Pay driver" (primary): one row "Payout to driver · Nov 9, 2026 · Bank transfer" with "−J$26,902.40" and a rose bin button named "Undo this payout".
+Footer: one secondary "Close" button.
+On the phone specifically: the same as a full-height drawer, every row 48px, the three section buttons full width inside their sections, Close full width in the safe area.
+
+SCREEN 32: CASH WALLET — LOADING, FAILED AND EMPTY — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+Three labelled frames, Settlements selected in each.
+Left, "Loading": the four money cards keep their shape with a grey label bar and a grey 24px number bar; the heading and switch are real; three week-card skeletons, each with the correct height, showing grey bars for the week label, the chip, the money block and the four money lines, all on light lavender. One quiet line at the top of the week column reads "Loading cash…" with three indigo dots.
+Middle, "Couldn't load": the four money cards show "—" with their labels; the first week card is a rose block reading "Couldn't load this week — Try again" with a secondary "Try again" button inside it; the second week card loads normally behind it, proving one block fails alone.
+Right, "No cash activity": the four money cards show "—"; one week card shows the week label, its "No activity" chip, and one centred quiet line "No cash activity in this period." with a small banknote icon.
+
+SCREEN 33: PROFILE TAB — PHONE, ALL THREE SUB-TABS (three phone frames, each 390 × 844)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Three phone frames side by side, labelled underneath "Documents", "Personal information", "Notes".
+All three start the same way: the week picker "Nov 2 – Nov 8, 2026" full width, the tab strip scrolled with "Profile" in view, the Home card (title, sentence, full-width 44px search field), the Licence card (chip "Can drive", "Expires 30 Mar 2027", a full-width 44px "Update licence" button), then the sub-tab strip scrolled to the selected tab, 44px tall.
+Frame 1, Documents: the documents table becomes four stacked cards, each with the document name in semibold, then "Licence · Verified · 30 Mar 2027" in small text, and a bottom row of two 44px buttons: "Preview" and "Verify" (disabled with the word Verified). Then the Audit trail card with its four entries stacked.
+Frame 2, Personal information: the six read-only rows stacked, label above value, 44px apart, then the Bank account card with its five rows in the same shape.
+Frame 3, Notes: the composer stacked (textarea, then Follow-up date, then Assign to), the disabled full-width "Add note" button with its helper line, then the three notes as cards with the follow-up chips.
+The pinned bottom bar sits inside each frame; nothing scrolls sideways.
+
+SCREEN 34: DOCUMENT PREVIEW — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+The Profile tab dimmed behind a large dialog with a fixed size, 900 × 700, 24px corners.
+Loaded frame: the title is the document's name, "Licence front", with the type under it in quiet 13px ("Licence · Verified · 30 Mar 2027") and an × at the right. The body is the document itself — a photo of a Jamaican driver's licence in landscape, filling the frame with a light lavender backdrop and 16px inset. Footer: a secondary "Open in new tab" button with an external-link icon and a secondary "Close" button, on the right.
+Loading frame: the same dialog shape, and in the body a light lavender area with a centred indigo spinner and the words "Loading document…" under it, plus the two footer buttons.
+Failed frame: the same dialog, the body a soft rose soft rose area with a document icon and the words "Couldn't load this document — Open in new tab" in rose rose, with an "Open in new tab" secondary button under the words, and the same footer.
+PDF variant, drawn as a small fourth frame labelled "A PDF document": the title reads "Police record", and the body shows the first page of a PDF inside a white page-shaped frame with a slim page bar under it reading "Page 1 of 2" and two small 44px arrow buttons either side. The same two footer buttons sit under it.
+On the phone specifically: the same dialog becomes a full-screen sheet with the image fitted to the width and the two footer buttons full width at the bottom.
+
+SCREEN 35: UPDATE LICENCE POP-UP — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+The Profile tab dimmed behind a centred dialog.
+- Title "Update licence", × at the right.
+- One sentence: "Change the number, expiry or photo. Dispatch unblocks as soon as a future expiry is saved."
+- Field 1: label "Licence number", the box holding "TC000107919", 44px,.
+- Field 2: label "Expiry date", a date box with a calendar icon holding "30 Mar 2027".
+- Field 3: label "Photo", a 120 × 80 rounded thumbnail of the current licence front with a small secondary "Change photo" button beside it and a quiet line "JPG or PNG, up to 5 MB."
+- A soft amber inline note under the date field, with a warning triangle: "This date is already past — dispatch will stay blocked" — drawn here as the example of the date rule.
+- Footer: "Cancel" (secondary, left) and "Save licence" (primary, right).
+On the phone specifically: a bottom drawer, fields stacked full width, the photo thumbnail 160 × 100 full width, Cancel and Save licence as two full-width buttons with Save licence last, above the safe area.
+
+SCREEN 36: LOG CASH — PHONE (390 × 844, bottom drawer)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The same dialog as a bottom drawer: 14px top corners, a grab handle, the page dimmed behind.
+- Header "Log cash" with ×.
+- The sentence in 14px.
+- The context card full width: "Cash still held J$3,780.00".
+- The fields stacked full width in the same order, each 44px or taller: Amount (with the numeric keypad hinted by the number keyboard bar drawn above the footer, since the field is focused), Date received, Type, Settlement week (its second line wrapping on one line), the selected-week panel, Method, Reference, Notes.
+- A sticky footer pinned inside the drawer above the safe area: "Cancel" (secondary) on the left and "Confirm receipt" (primary) on the right, both 44px, with 8px between them, always reachable while the keyboard is up.
+
+SCREEN 37: WRITE OFF CASH — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+- Title "Write off cash", × at the right.
+- Sentence: "Forgive cash the driver still owes. This is a company loss and does not count as cash returned."
+- Week card on a light lavender strip: "Nov 2 – Nov 8, 2026" in semibold, under it "Most you can write off: J$3,780.00" with the amount.
+- Field "Amount" — a "J$" prefix, the value "3,780.00" right-aligned.
+- Field "Effective date" — a date box holding "9 Nov 2026".
+- Field "Reason (required)" — a text box with the typed value "Driver had an accident — balance waived by the owner", and a small red-rose line under it drawn as the example of a missing reason: "Enter a reason for this write-off" with the field's border in rose.
+- Field "Notes (optional)" — a textarea with the placeholder "Anything else worth keeping."
+- Footer: "Cancel" (secondary, left) and "Write off cash" (solid danger rose with white text, right).
+On the phone specifically: bottom drawer, the same fields stacked, the two footer buttons full width with Write off cash last.
+
+SCREEN 38: PAY DRIVER — STEP 1 — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+- Title "Pay driver", × at the right.
+- Sentence: "Pay money the fleet owes the driver for one settlement week."
+- Week card on a soft indigo soft indigo strip: "Nov 2 – Nov 8, 2026" in semibold, then "Fleet owes: J$30,000.00" with the amount, then one quiet line: "J$26,902.40 of J$56,902.40 was already paid on 9 Nov 2026."
+- Field "Amount" — a "J$" prefix, "30,000.00" right-aligned, with the focus ring.
+- Field "Method" — a select reading "Bank transfer" (the options are Cash, Bank transfer, Mobile money, Check).
+- Field "Reference" — a text box with "NCB-9114772" typed in it and a quiet helper: "Needed for anything that is not cash."
+- Field "Effective date" — a date box holding "9 Nov 2026".
+- Field "Notes" — a textarea with the placeholder "e.g. October settlement, second half".
+- A soft grey note with a small info icon, the sentence kept as it is: "This is a payout. It does not count as cash returned from the driver."
+- Footer: "Cancel" (secondary, left) and "Continue" (primary, right).
+
+SCREEN 39: PAY DRIVER — STEP 2, THE FINAL CHECK — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+The same flow, second step, a smaller confirm dialog.
+- A small quiet step line above the title: "Step 2 of 2".
+- Title in one sentence, bold, wrapping onto two lines: "Pay Andre Campbell J$30,000.00 by bank transfer for Nov 2 – Nov 8, 2026?"
+- Under it, three quiet rows to check: "To Andre Campbell", "From Roam Jamaica Ltd", "Reference NCB-9114772".
+- One quiet line under the rows: "This moves money now. It cannot be undone from here."
+- Footer: "Not now" (secondary, on the left, with the focus ring) and "Pay driver" (primary, on the right).
+- A quiet text button "Back" sits above the footer on the left, to return to step 1 with everything kept.
+On the phone specifically: a centred sheet, the sentence at 18px, the two buttons stacked full width with Pay driver last.
+
+SCREEN 40: UNDO AND DELETE CONFIRMS — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+Three centred dialogs, each labelled above in quiet 13px text.
+Frame 1, "Undo a payout": title "Undo this payout?", body "J$26,902.40 goes back onto what the fleet owes for Nov 2 – Nov 8, 2026.", footer "Not now" (secondary, focused, left) and "Undo payout" (rose outline, rose text, right).
+Frame 2, "Undo a write-off": title "Undo this write-off?", body "J$2,000.00 goes back onto cash still held for Nov 2 – Nov 8, 2026.", footer "Not now" (focused) and "Undo write-off" (rose outline).
+Frame 3, "Delete an entry": title "Delete this entry?", body "The J$4,000.00 cash entry for Nov 2 – Nov 8, 2026 will be removed. This can't be undone.", footer "Not now" (focused) and "Delete entry" (solid danger rose, white text).
+Each dialog names the amount and the week, and the confirm button repeats the title's verb.
+
+SCREEN 41: ADD NOTE — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+The list dimmed behind.
+- Title "Add note for Andre Campbell", × at the right.
+- Field "Note" — a textarea 88px tall with the typed words "Called about the InDrive cash. He will hand in J$3,780.00 at the office on Thursday." and the cursor at the end, the focus ring on the box, and a quiet helper "Only your fleet can see this."
+- Field "Follow-up date (optional)" — a date box holding "12 Nov 2026".
+- Field "Assign to (optional)" — a person picker with a selected person row: a small round avatar "SB", "Sandra Blake", the email "sandra.blake@roamjm.com" under the name, and a caret.
+- Footer: "Cancel" (secondary, left) and "Save note" (primary, right, enabled because there is text).
+On the phone specifically: bottom drawer, fields stacked, footer buttons full width with Save note last.
+
+SCREEN 42: ASSIGN CAR — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+Left dialog, "Choose a car": title "Assign car", × at the right; one sentence "Choose a car for Andre Campbell."; a search field with the placeholder "Search plate, make or model…" and a magnifier; then five selectable rows, each 64px with a 48 × 36 car picture on the left, then the car's name and plate, then the status word on the right:
+1. "Toyota Roomy 2019 · 5179KZ" — "Currently assigned" as the neutral chip, greyed, not selectable
+2. "Nissan Note 2018 · 2841GH" — "Available", selected (indigo radio dot, soft indigo row)
+3. "Toyota Axio 2019 · 4023CD" — "Available"
+4. "Toyota Probox 2020 · 1505LM" — "Currently: Samuel Reid", greyed
+5. "Toyota Voxy 2017 · 6218FY" — "Approval pending", greyed with a small clock icon
+Footer: "Cancel" (secondary, left) and "Assign" (primary, right, enabled for the selected car).
+Right dialog, "Nothing can be picked yet": title "Assign car"; one centred message with a car icon in a soft circle: "No car can be assigned yet. Cars need their catalogue approval first." and an indigo text button "Open Vehicles" under it; footer: "Cancel" and "Assign" (disabled, with the quiet reason "Pick a car first" under the button).
+On the phone specifically: the picker as a bottom drawer, rows 72px, the footer full width.
+
+SCREEN 43: REMOVE FROM FLEET — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+Left, "Clean": title "Remove Andre Campbell from your fleet?", body "Their Roam login stays. Past weeks stay in your history.", one quiet emerald line with a tick: "Nothing is open for this driver." Footer: "Cancel" (secondary, focused, left) and "Remove from fleet" (solid danger, right).
+Right, "Something still open": title the same; body "Their Roam login stays. Past weeks stay in your history."; then a soft white-inside-a-card blocker list with one row: a rose dot, "Cash is still held — J$3,780.00"; then the sentence "This driver still has things open. To confirm, type their name."; then the label "Type Andre Campbell to confirm" above a text box with "Andre Campb" typed in it; then a rose strip at the bottom with a warning icon and "We couldn't check what's still open — Try again." with a secondary "Try again" button. Footer: "Cancel" (secondary, focused, left) and "Remove from fleet" (solid danger, disabled, right).
+On the phone specifically: a centred sheet (it stays centred, not a drawer), the two buttons full width.
+
+SCREEN 44: ADD DRIVER — PHONE, STEPS 1 TO 3 (three phone frames, each 390 × 844)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Three phone frames side by side, labelled "Step 1", "Step 2", "Step 3".
+All three are bottom drawers with a grab handle, the title "Add driver" and × at the top, a full-width progress bar with its visible name under the title, and a sticky footer inside the drawer above the safe area holding "Back" (secondary) and the next step's primary button, both 44px and full width with 8px between them.
+Step 1: the upload tile full width 160px tall, then the read-only rows stacked, then the amber note, then the footer "Back" / "Continue to details".
+Step 2: the sixteen fields stacked in one column, every label above its box, the three messages beside their fields, and the keyboard drawn as an inset at the bottom with the footer above it. Nothing is hidden behind the keyboard.
+Step 3: the document type select, the upload tile, the address field, the home search field with its sentence, then the footer "Back" / "Create profile".
+
+SCREEN 45: INVITE DRIVER — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+Three states, labelled above each in quiet 13px text.
+Frame 1, "Empty": title "Invite driver"; description "Create a code for your driver to enter in the Roam Driver app during onboarding."; two fields, "Email (optional)" with the placeholder "driver@example.com" and "Phone (optional)" with the placeholder "555 0123" and a "+1 876" prefix; footer "Cancel" (secondary, left) and "Create invite code" (primary, right).
+Frame 2, "Bad email": the same dialog with "not-an-email" typed in the email box, the box's border in rose, and the sentence "Enter a valid email address" under it; Create invite code is still enabled and nothing was created.
+Frame 3, "Code made": the same dialog where the body has been replaced by: the words "Share this code" in semibold, a light lavender box holding the code "ROAM-7F2K-9XQD" in 20px, a secondary "Copy code" button under it (drawn as pressed, with the words "Code copied" beside it), and one quiet line "The code works once. It expires in 7 days." Footer: a single primary "Done" button on the right.
+On the phone specifically: bottom drawers; the code box full width; Done and Copy code full width.
+
+SCREEN 46: PENDING INVITES — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+Frame 1, "With invites": title "Pending invites", description "Waiting for the driver to accept." Two rows, 64px tall, a faint lines between them, each with the code on the left, the date under it in quiet 13px, and on the right a small secondary "Copy code" button and a rose text button "Cancel invite":
+"ROAM-4M8Q-2TVD · Created 8 Nov 2026", "ROAM-9K3P-6HWE · Created 6 Nov 2026". Footer: exactly one secondary "Close" button on the right.
+Frame 2, "Empty": the same title; a light lavender circle with a user-plus icon, "No pending invites", one sentence "Codes you make appear here until a driver accepts one.", and a full-width primary "Invite driver" button, with one secondary "Close" under it.
+
+SCREEN 47: SETTLEMENT WEEK PICKER — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+The week picker open under its button on the driver page toolbar.
+panel: white, 24px corners, soft shadow, 8px padding, a quiet heading "Settlement week" at the top. A scrollable list inside the panel, each row 44px tall, with a small dot on the left and the week on the right; the selected week is tinted soft indigo with an indigo tick, and the current week carries a small indigo "This week" chip. The first rows read:
+"Nov 9 – Nov 15, 2026 · This week" (dot indigo, chip),
+"Nov 2 – Nov 8, 2026 ✓" (selected, tinted),
+"Oct 26 – Nov 1, 2026",
+"Oct 19 – Oct 25, 2026",
+"Oct 12 – Oct 18, 2026",
+"Oct 5 – Oct 11, 2026",
+"Sep 28 – Oct 4, 2026",
+"Sep 21 – Sep 27, 2026"
+and the list continues to the twenty-fourth week, "Jun 1 – Jun 7, 2026", at the bottom. A faint lines above the last row, then a full-width secondary "Custom range…" button with a calendar icon, 44px.
+On the phone specifically: the same picker as a full-height sheet with the same 44px rows, and under "Custom range…" the month grid: a month name "November 2026" with left and right 44px arrow buttons, the seven day letters, and the days as 44px circles, the range Nov 2 to Nov 8 drawn as a soft indigo band with round ends; the footer holds "Apply range" (primary) and "Close" (secondary), full width.
+
+SCREEN 48: CHECK TRIPS AND MONEY MATCH — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+Frame 1, "While it checks": title "Check trips and money match", × at the right; in the body a light lavender block 120px tall with a centred indigo spinner and the word "Checking…"; footer a single secondary "Close".
+Frame 2, "The result": the same title; then one sentence in plain words, 16px semibold: "8 trips have no money recorded (missing J$8,128.00)."; then three quiet per-platform lines with their dots: "Uber — all 54 trips have a fare entry", "InDrive — 8 trips missing J$8,128.00", "Roam — all 10 trips have a fare entry"; then a soft amber strip with a warning icon and one sentence: "Repair on Overview adds the missing money. The totals change once it finishes."; footer, left to right: "Try again" (secondary), "Copy" (secondary with a copy icon) and, at the right end, a quiet text button "Show raw data".
+On the phone specifically: both as bottom drawers, the sentences at 15px, the three footer buttons stacked full width.
+
+SCREEN 49: SHARED STATES — REFERENCE SHEET — PHONE (390 × 844)
+Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
+What this phone screen shows (laid out for the phone as described above):
+One reference sheet holding the states every screen in this section shares. Six frames, 2 × 3, each labelled above in quiet 13px text.
+Frame 1, "Offline": a full-width calm banner under the toolbar, light lavender with a small cloud-off icon, the words "You're offline. Showing what was last loaded." and no button. Behind it, the driver page with its numbers still shown.
+Frame 2, "Back online": the same banner, now with a tick icon and the words "Back online. Try again" and a secondary "Try again" button at its right end.
+Frame 3, "Changing the week": the Overview cards at 60% opacity with their old numbers still in place, and beside the week label in the toolbar a small indigo line "Updating…" with three dots. No placeholders anywhere.
+Frame 4, "Loading a block": one card, correct height, with grey shapes exactly where its title, number and sentence go, and the words "Loading…" in quiet text at the card's top left.
+Frame 5, "A block that failed": one card, correct height, showing "Couldn't load this week — Try again" with a secondary "Try again" button, and dashes where the numbers go. The cards beside it are drawn complete and normal.
+Frame 6, "A block that is really empty": one card showing a green tick in a soft emerald circle, the words "No cancelled trips in this period." and nothing else — no advice, no exclamation mark.
+
+
+==================================== FOR CLAUDE — DO NOT PASTE ====================================
+
+This is the phone (Stitch "App") half of the Drivers section design. The other half is driver-section-fleet-web-prompt.txt. Plan: docs/driver-section-redesign-plan.md.
+NEW LOOK (13 Dec): the owner asked for a brand-new Roam Fleet design system; the brand block replaces apps/fleet/DESIGN.md and globals.css colours for this section. When building, scope the new tokens to the Drivers section until the owner redesigns the rest. Web Screen 1 adds a "Needs you today" card and four stat tiles: all counts come from the roster data already loaded (no new server work).
+
+| Screen here | Old combined screen | Area |
+|---|---|---|
+| 1 | 10 | DRIVERS LIST — PHONE, LOADED |
+| 2 | 11 | DRIVERS LIST — PHONE, EMPTY FLEET AND NO MATCH |
+| 3 | 12 | DRIVERS LIST — PHONE, ROW MENU OPEN |
+| 4 | 2 | DRIVERS LIST — FILTERED, WITH THE SAVED-VIEWS MENU OPEN — PHONE |
+| 5 | 3 | DRIVERS LIST — BULK SELECTED, WITH THE "SET INACTIVE" CONFIRM ON TOP — PHONE |
+| 6 | 4 | DRIVERS LIST — SAVE VIEW DIALOG — PHONE |
+| 7 | 7 | DRIVERS LIST — LOADING — PHONE |
+| 8 | 8 | DRIVERS LIST — FAILED — PHONE |
+| 9 | 13 | DRIVER NOT FOUND — PHONE |
+| 10 | 15 | DRIVER PAGE — HEADER AND TOOLBAR, PHONE |
+| 11 | 16 | DRIVER HEADER — INACTIVE AND LICENCE-EXPIRED VARIANTS — PHONE |
+| 12 | 17 | DRIVER PAGE — THE ACTIONS MENU OPEN — PHONE |
+| 13 | 19 | OVERVIEW TAB — PHONE |
+| 14 | 20 | PERIOD EARNINGS — BREAKDOWN POP-UP — PHONE |
+| 15 | 21 | CASH COLLECTED — DETAIL POP-UP — PHONE |
+| 16 | 22 | "HOW IS THIS WORKED OUT?" PANEL — PHONE |
+| 17 | 23 | OVERVIEW — LOADING, FAILED AND EMPTY — PHONE |
+| 18 | 24 | FINANCIALS — EARNINGS — PHONE |
+| 19 | 25 | FINANCIALS — EXPENSES — PHONE |
+| 20 | 27 | FINANCIALS — PAYOUT — PHONE |
+| 21 | 28 | FINANCIALS — RECONCILIATION — PHONE |
+| 22 | 29 | FINANCIALS — SETTLEMENT, PHONE |
+| 23 | 30 | SETTLEMENT DETAIL SHEET — PHONE |
+| 24 | 31 | PAYOUT DETAIL SHEET — PHONE |
+| 25 | 32 | FINANCIALS — LOADING, FAILED AND EMPTY — PHONE |
+| 26 | 34 | ACTIVITY TAB — PHONE |
+| 27 | 35 | ACTIVITY — FAILED, PARTLY FAILED AND NOT RECORDED — PHONE |
+| 28 | 37 | SERVICE QUALITY TAB — PHONE |
+| 29 | 40 | CASH WALLET — PHONE, SETTLEMENTS |
+| 30 | 41 | CASH WALLET — PAYMENTS LOG, PHONE |
+| 31 | 42 | CASH DETAIL SHEET — PHONE |
+| 32 | 43 | CASH WALLET — LOADING, FAILED AND EMPTY — PHONE |
+| 33 | 47 | PROFILE TAB — PHONE, ALL THREE SUB-TABS |
+| 34 | 48 | DOCUMENT PREVIEW — PHONE |
+| 35 | 49 | UPDATE LICENCE POP-UP — PHONE |
+| 36 | 51 | LOG CASH — PHONE |
+| 37 | 52 | WRITE OFF CASH — PHONE |
+| 38 | 53 | PAY DRIVER — STEP 1 — PHONE |
+| 39 | 54 | PAY DRIVER — STEP 2, THE FINAL CHECK — PHONE |
+| 40 | 55 | UNDO AND DELETE CONFIRMS — PHONE |
+| 41 | 56 | ADD NOTE — PHONE |
+| 42 | 57 | ASSIGN CAR — PHONE |
+| 43 | 58 | REMOVE FROM FLEET — PHONE |
+| 44 | 63 | ADD DRIVER — PHONE, STEPS 1 TO 3 |
+| 45 | 64 | INVITE DRIVER — PHONE |
+| 46 | 65 | PENDING INVITES — PHONE |
+| 47 | 66 | SETTLEMENT WEEK PICKER — PHONE |
+| 48 | 67 | CHECK TRIPS AND MONEY MATCH — PHONE |
+| 49 | 68 | SHARED STATES — REFERENCE SHEET — PHONE |
