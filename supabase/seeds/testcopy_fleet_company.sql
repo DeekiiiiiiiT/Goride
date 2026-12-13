@@ -257,7 +257,7 @@ BEGIN
       'firstName', split_part(d.name, ' ', 1), 'lastName', split_part(d.name, ' ', 2),
       'email', d.email, 'phone', d.phone, 'productLine', 'fleet',
       'status', d.status, 'licenseNumber', 'TC' || lpad((100000 + d.n * 7919)::text, 9, '0'),
-      -- Shanice Grant (6, no login) has an expired licence to test "Dispatch blocked"; the rest are valid.
+      -- Shanice Grant (6) has an expired licence to test "Dispatch blocked"; the rest are valid.
       'licenseExpiry', (v_today + CASE WHEN d.n = 6 THEN -10 ELSE 60 + d.n * 47 END)::text,
       'uberDriverId', 'a7e5ab00-0000-4000-8000-0000000000' || lpad(d.n::text, 2, '0'),
       'assignedVehicleId', c.id, 'assignedVehiclePlate', c.plate,

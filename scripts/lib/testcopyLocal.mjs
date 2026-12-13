@@ -23,7 +23,6 @@ export const APP_LINKS = [
   { app: 'Roam Plug', folder: 'plug', filter: '@roam/plug', port: 5183 },
 ];
 
-/** Agent logins made by supabase/seeds/testcopy_fleet_company.sql. Passwords are set by testcopy-reset. */
 /** Other drivers of Harbour Test Fleet (supabase/seeds/testcopy_fleet_company.sql), all able to sign in. */
 const MORE_FLEET_DRIVERS = [
   ['Keisha', 'Keisha Brown'],
@@ -37,7 +36,9 @@ const MORE_FLEET_DRIVERS = [
   ['Latoya', 'Latoya Morgan, no car'],
 ];
 
-/** `check` = which app's login step scripts/verify-testcopy-auth.mjs walks; `role` = expected app role. */
+/**
+ * Agent logins made by supabase/seeds/testcopy_fleet_company.sql. Passwords are set by testcopy-reset.
+ * `check` = which app's login step scripts/verify-testcopy-auth.mjs walks; `role` = expected app role. */
 export const TESTCOPY_ACCOUNTS = [
   { key: 'fleetOwner', app: 'Roam Fleet', check: 'fleet', role: 'fleet_owner', email: 'testfleet-owner@local.test', what: 'Owner of the fake company "Harbour Test Fleet"' },
   { key: 'fleetManager', app: 'Roam Fleet', check: 'fleet', role: 'fleet_manager', email: 'testfleet-manager@local.test', what: 'Manager in the same company' },
