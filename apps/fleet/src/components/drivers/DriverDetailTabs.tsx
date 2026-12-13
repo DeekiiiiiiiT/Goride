@@ -5,7 +5,6 @@
 import React, { Suspense } from 'react';
 import { format } from 'date-fns';
 import type { DateRange } from 'react-day-picker';
-import { Loader2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { TabLoadingSkeleton } from '../ui/TabLoadingSkeleton';
 import type { PeriodWeekOption } from '../../utils/periodWeekOptions';
@@ -35,11 +34,8 @@ const DriverActivityTab = React.lazy(() =>
   import('./tabs/DriverActivityTab').then((m) => ({ default: m.DriverActivityTab })),
 );
 
-const SpinFallback = (
-  <div className="flex justify-center py-12">
-    <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
-  </div>
-);
+/** Tab body placeholder while a tab's code downloads (same shape as the tab). */
+const SpinFallback = <TabLoadingSkeleton />;
 
 export type DriverDetailTabsProps = {
   activeTab: string;
@@ -117,8 +113,7 @@ export function DriverDetailTabs(p: DriverDetailTabsProps) {
 
       <TabsContent value="overview" className="space-y-6">
         {p.performanceLoading ? (
-          <div className="space-y-3">
-            <p className="text-sm text-slate-500">Loading driver performance…</p>
+          <div className="space-y-3" aria-busy="true">
             <TabLoadingSkeleton />
           </div>
         ) : (
@@ -250,8 +245,7 @@ export function DriverDetailTabs(p: DriverDetailTabsProps) {
 
       <TabsContent value="quality" className="space-y-6">
         {p.performanceLoading ? (
-          <div className="space-y-3">
-            <p className="text-sm text-slate-500">Loading driver performance…</p>
+          <div className="space-y-3" aria-busy="true">
             <TabLoadingSkeleton />
           </div>
         ) : (

@@ -3,17 +3,21 @@
  * Keeps every subview's loading / empty / error / denied handling identical.
  */
 import React from 'react';
-import { Loader2, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { cn } from '../../ui/utils';
+import { Skeleton } from '../../ui/skeleton';
 import type { ExpenseDocumentStatus, ExpenseRuleStatus } from '../../../types/expenseHub';
 
+/** Placeholder lines where the list will appear. `label` is kept for screen readers. */
 export function HubLoading({ label = 'Loading…' }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-500">
-      <Loader2 className="h-5 w-5 animate-spin" />
-      {label}
+    <div className="space-y-2 py-2" aria-busy="true" aria-label={label} role="status">
+      <span className="sr-only">{label}</span>
+      {[0, 1, 2].map((i) => (
+        <Skeleton key={i} className="h-10 w-full rounded-md" />
+      ))}
     </div>
   );
 }

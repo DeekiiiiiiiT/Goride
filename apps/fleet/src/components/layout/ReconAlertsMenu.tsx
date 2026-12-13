@@ -6,7 +6,8 @@
  */
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ClipboardCheck, Loader2 } from 'lucide-react';
+import { ClipboardCheck } from 'lucide-react';
+import { ListSkeleton } from '../ui/LoadingSkeletons';
 import { toast } from 'sonner';
 import {
   acknowledgeReconAlert,
@@ -105,7 +106,7 @@ function ReconAlertsMenuInner({ onNavigate }: { onNavigate?: (page: string) => v
         <DropdownMenuLabel>Week reconciliation</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {approvals.loading || alertsQuery.isLoading ? (
-          <p className="flex items-center gap-2 px-2 py-2 text-sm text-[#47464c]"><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…</p>
+          <ListSkeleton rows={3} itemClassName="h-14 rounded-xl" className="space-y-2 px-2 py-2" />
         ) : grouped.length === 0 && alerts.length === 0 ? (
           <p className="px-2 py-2 text-sm text-[#47464c]">Nothing needs you right now.</p>
         ) : null}

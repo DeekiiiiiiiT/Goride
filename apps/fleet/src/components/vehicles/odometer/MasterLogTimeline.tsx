@@ -65,6 +65,7 @@ import { fuelService } from '../../../services/fuelService';
 import { TripManifestSheet } from './TripManifestSheet';
 import { SourceEvidenceModal } from './SourceEvidenceModal';
 import { AuditTrailModal } from './AuditTrailModal';
+import { ListSkeleton } from '../../ui/LoadingSkeletons';
 import { formatInFleetTz, useFleetTimezone } from '../../../utils/timezoneDisplay';
 
 interface MasterLogTimelineProps {
@@ -560,15 +561,7 @@ const MasterLogTimelineInternal: React.FC<MasterLogTimelineProps & React.HTMLAtt
      return [...ledgerRegs, ...gapAnomalies];
   }, [reports, history]);
 
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center p-12 space-y-4">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
-        <p className="text-sm text-slate-500">Loading Master Log...</p>
-      </div>
-    );
-  }
-
+  // While loading: the filter bar stays; only the timeline below shows placeholders.
   return (
     <div
       className={
@@ -647,7 +640,9 @@ const MasterLogTimelineInternal: React.FC<MasterLogTimelineProps & React.HTMLAtt
       <div className={embedded ? 'space-y-6' : 'grid grid-cols-1 lg:grid-cols-3 gap-8'}>
         {/* Timeline View */}
         <div className={embedded ? 'space-y-6' : 'lg:col-span-2 space-y-6'}>
-            {viewMode === 'anomalies' ? (
+            {loading ? (
+                <ListSkeleton rows={6} itemClassName="h-14" />
+            ) : viewMode === 'anomalies' ? (
                 <div className="space-y-6">
                      <div className="flex items-center justify-between">
                         <div>

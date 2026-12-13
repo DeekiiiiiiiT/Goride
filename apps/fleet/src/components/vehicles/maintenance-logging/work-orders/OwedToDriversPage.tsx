@@ -5,11 +5,12 @@
  *   driver to return   Take from settlement (a minus line on his open week) · Got it back in cash · Write off
  */
 import React, { useCallback, useEffect, useState } from "react";
-import { AlertCircle, Clock, Loader2, RotateCcw, Wallet, Banknote } from "lucide-react";
+import { AlertCircle, Clock, RotateCcw, Wallet, Banknote } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../../../services/api";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../../ui/dialog";
 import { jmd, whenText } from "./serviceWorkOrders";
+import { KpiRowSkeleton, ListSkeleton } from "../../../ui/LoadingSkeletons";
 
 type Item = {
   id: string;
@@ -137,8 +138,16 @@ export function OwedToDriversPage({ onBack }: { onBack?: () => void }) {
           </button>
         </div>
       ) : !data ? (
-        <div className="flex min-h-[200px] items-center justify-center" aria-busy="true">
-          <Loader2 className="h-6 w-6 animate-spin text-on-surface-variant" />
+        <div className="space-y-6" aria-busy="true">
+          <KpiRowSkeleton count={3} className="gap-6" />
+          {["Owed to drivers", "Drivers to return"].map((title) => (
+            <section key={title} className="overflow-hidden rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-sm">
+              <div className="border-b border-outline-variant/40 bg-surface-container-low/40 px-6 py-4">
+                <h2 className={LABEL}>{title}</h2>
+              </div>
+              <ListSkeleton rows={3} itemClassName="h-12" className="px-6 py-4" />
+            </section>
+          ))}
         </div>
       ) : (
         <>

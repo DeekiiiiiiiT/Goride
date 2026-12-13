@@ -133,6 +133,8 @@ import {
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
 import { cn } from '../ui/utils';
+import { TabLoadingSkeleton } from '../ui/TabLoadingSkeleton';
+import { ListSkeleton } from '../ui/LoadingSkeletons';
 import type { FinancialTransaction } from '../../types/data';
 import {
   listWeekStatementRestatements,
@@ -1655,6 +1657,8 @@ export function DriverSettlementsPage({
     payQueueQuery.isLoading ||
     (deskMode === 'reconciled' && reconciledQueueQuery.isLoading) ||
     (movementsQuery.isLoading && txsQuery.isLoading);
+  // Awaiting / Done lists read both movements and legacy txs: placeholder until the first load lands.
+  const movementListsLoading = movementsQuery.isLoading || txsQuery.isLoading;
 
   const collectPeriodForModal = useMemo(() => {
     if (!collectModal.isOpen) return [];
@@ -1774,14 +1778,7 @@ export function DriverSettlementsPage({
               </Button>
             </div>
           ) : (
-          <Suspense
-            fallback={
-              <div className="flex h-40 items-center justify-center text-sm text-slate-500">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                Loading close weekù
-              </div>
-            }
-          >
+          <Suspense fallback={<TabLoadingSkeleton />}>
             <CloseWeekPageLazy
               embedded
               initialWeekKey={closeWeekKey}
@@ -1800,14 +1797,7 @@ export function DriverSettlementsPage({
         ) : null}
 
         <TabsContent value="restatements" className="mt-0 focus-visible:outline-none">
-          <Suspense
-            fallback={
-              <div className="flex h-40 items-center justify-center text-sm text-slate-500">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                Loading restatementsù
-              </div>
-            }
-          >
+          <Suspense fallback={<ListSkeleton rows={5} itemClassName="h-12" className="py-2" />}>
             <RestatementQueuePageLazy
               embedded
               onNavigate={(page, opts) =>
@@ -2340,6 +2330,7 @@ export function DriverSettlementsPage({
               <MovementHistoryTable
                 rows={awaitingRows}
                 mode={direction}
+                loading={movementListsLoading}
                 onOpenDriver={onOpenDriver}
                 onVerify={verifyPending}
                 onRequestUndo={(row) => {
@@ -2359,6 +2350,7 @@ export function DriverSettlementsPage({
               <MovementHistoryList
                 rows={awaitingRows}
                 mode={direction}
+                loading={movementListsLoading}
                 onOpenDriver={onOpenDriver}
                 onVerify={verifyPending}
                 onRequestUndo={(row) => {
@@ -2388,6 +2380,7 @@ export function DriverSettlementsPage({
               <MovementHistoryTable
                 rows={doneMovementRows}
                 mode={direction}
+                loading={movementListsLoading}
                 weekCashByAnchor={direction === 'collect' ? weekCashByAnchor : undefined}
                 onOpenDriver={onOpenDriver}
                 onRequestUndo={(row) => {
@@ -2407,6 +2400,7 @@ export function DriverSettlementsPage({
               <MovementHistoryList
                 rows={doneMovementRows}
                 mode={direction}
+                loading={movementListsLoading}
                 weekCashByAnchor={direction === 'collect' ? weekCashByAnchor : undefined}
                 onOpenDriver={onOpenDriver}
                 onRequestUndo={(row) => {

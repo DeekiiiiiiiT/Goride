@@ -20,6 +20,7 @@ import {
   type TollV2MetricBucket,
 } from './recon/tolls-v2/useTollV2Metrics';
 import { useTollV2Weeks } from './recon/tolls-v2/useTollV2Weeks';
+import { Skeleton } from '../ui/skeleton';
 import { isTollReadAccessRefusal, TOLL_V2_NO_ACCESS_MESSAGE } from './recon/tolls-v2/tollV2ReadAccess';
 
 /** Week Reconciliation opens a week only after its Sunday (Jamaica time). */
@@ -212,6 +213,8 @@ export function TollHealthPage({
         </p>
         {weeksQ.isError ? (
           <p className="mt-1 text-sm text-[#47464c]">Couldn't check</p>
+        ) : weeksQ.isPending ? (
+          <Skeleton className="mt-2 h-4 w-56" aria-hidden data-loading-row />
         ) : !nightly ? (
           <p className="mt-1 text-sm text-[#47464c]">No nightly check has run yet</p>
         ) : nightly.ok !== false && !failedCheck ? (

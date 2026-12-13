@@ -14,6 +14,17 @@ const PLATFORM_TABS: { id: EarningsPlatformTab; label: string }[] = [
   { id: 'InDrive', label: 'InDrive' },
 ];
 
+/** Inline (span) placeholder so it can sit inside <p>/<span> while the first load runs. */
+function InlineSkeleton({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden
+      data-loading-row
+      className={cn('inline-block animate-pulse rounded-md bg-accent align-middle', className)}
+    />
+  );
+}
+
 type Props = {
   summary: StatementSummary | null;
   loading?: boolean;
@@ -60,7 +71,7 @@ export function EarningsSummaryCard({
         <div className="border-b border-slate-100 bg-slate-50 px-5 py-5 dark:border-slate-800 dark:bg-slate-800/60">
           <p className="text-sm font-medium text-slate-600 dark:text-slate-300">End balance</p>
           <p className="mt-1 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-50">
-            {loading ? '—' : formatMoney(endBalance)}
+            {loading ? <InlineSkeleton className="h-8 w-40" /> : formatMoney(endBalance)}
           </p>
         </div>
 
@@ -88,7 +99,7 @@ export function EarningsSummaryCard({
                 Payout
               </span>
               <span className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                {loading ? '—' : formatMoney(-Math.abs(payout))}
+                {loading ? <InlineSkeleton className="h-4 w-20" /> : formatMoney(-Math.abs(payout))}
               </span>
             </button>
             {payoutOpen && !loading && (
@@ -111,7 +122,7 @@ export function EarningsSummaryCard({
         <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-5 py-4 dark:border-slate-700 dark:bg-slate-800/60">
           <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">End balance</span>
           <span className="text-sm font-semibold text-slate-900 dark:text-slate-50">
-            {loading ? '—' : formatMoney(endBalance)}
+            {loading ? <InlineSkeleton className="h-4 w-20" /> : formatMoney(endBalance)}
           </span>
         </div>
       </div>
@@ -139,7 +150,7 @@ function Row({
         {label}
       </span>
       <span className="text-sm font-medium text-slate-900 dark:text-slate-100">
-        {value == null ? '—' : formatMoney(value)}
+        {value == null ? <InlineSkeleton className="h-4 w-20" /> : formatMoney(value)}
       </span>
     </div>
   );

@@ -9,6 +9,7 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, Loader2, RefreshCw } from 'lucide-react';
+import { ListSkeleton } from '../../ui/LoadingSkeletons';
 import { TRIPS_EARNINGS_BLOCKER_CODES } from '@roam/finance-core';
 import {
   fetchWeekActivityAndTimeline,
@@ -110,7 +111,7 @@ function ActivityVsTrips({
         </p>
       </div>
       {query.isLoading ? (
-        <p className="flex items-center gap-2 text-sm text-[#47464c]"><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading activity…</p>
+        <ListSkeleton rows={2} itemClassName="h-20 rounded-xl" className="sm:grid sm:grid-cols-2 sm:gap-3 sm:space-y-0" />
       ) : query.isError ? (
         <p className="text-sm text-[#93000a]">Could not load activity. Reload the week.</p>
       ) : timeline?.status === 'ok' ? (
@@ -280,7 +281,7 @@ export function ReconTripsEarningsStep({
           <p className="text-sm text-[#47464c]">Cash on the platform statement against the cash on each driver&apos;s trips.</p>
         </div>
         {moneyQuery.isLoading ? (
-          <p className="flex items-center gap-2 text-sm text-[#47464c]"><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…</p>
+          <ListSkeleton rows={3} itemClassName="h-9" />
         ) : moneyQuery.isError ? (
           <p className="text-sm text-[#ba1a1a]">Could not load the cash check.</p>
         ) : openCash.length === 0 ? (

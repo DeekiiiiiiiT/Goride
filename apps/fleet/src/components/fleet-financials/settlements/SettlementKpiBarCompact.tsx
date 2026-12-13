@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import type React from 'react';
 import { Info } from 'lucide-react';
 import { cn } from '../../ui/utils';
+import { ValueSkeleton } from '../../ui/LoadingSkeletons';
 import {
   Sheet,
   SheetContent,
@@ -60,9 +62,10 @@ function displayValue(
   n: number | null | undefined,
   error: boolean | undefined,
   loading: boolean | undefined,
-): string {
+): React.ReactNode {
   if (error) return '—';
-  if (loading && (n == null || !Number.isFinite(n))) return '—';
+  // First load: totals start at 0 before the queues arrive. Placeholder, never J$0.00.
+  if (loading) return <ValueSkeleton className="h-7 w-28" />;
   return MONEY(n);
 }
 
@@ -98,7 +101,11 @@ export function SettlementKpiBarCompact({
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-live="polite">
+      <div
+        className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+        aria-live="polite"
+        aria-busy={loading ? true : undefined}
+      >
         {tiles.map((t) => (
           <div
             key={t.id}
@@ -121,7 +128,7 @@ export function SettlementKpiBarCompact({
                 <Info className="h-3.5 w-3.5" aria-hidden />
               </button>
             </div>
-            <p
+            <div
               className={cn(
                 'mt-1 text-2xl font-semibold tabular-nums',
                 t.tone === 'owed' && 'text-rose-700',
@@ -131,7 +138,7 @@ export function SettlementKpiBarCompact({
               )}
             >
               {displayValue(t.value, t.error, loading)}
-            </p>
+            </div>
           </div>
         ))}
       </div>

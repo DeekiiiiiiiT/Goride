@@ -1,8 +1,9 @@
 import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, Loader2, RefreshCw } from 'lucide-react';
+import { BarChart3, RefreshCw } from 'lucide-react';
 import { api } from '../../services/api';
 import { Button } from '../ui/button';
+import { ValueSkeleton } from '../ui/LoadingSkeletons';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 
 export function CourierAnalyticsPage() {
@@ -34,14 +35,6 @@ export function CourierAnalyticsPage() {
       };
     },
   });
-
-  if (isLoading) {
-    return (
-      <div className="flex min-h-[320px] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
-      </div>
-    );
-  }
 
   const kpis = useMemo(
     () => [
@@ -85,9 +78,11 @@ export function CourierAnalyticsPage() {
               <CardTitle className="text-sm font-medium text-slate-500">{kpi.label}</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-50">
-                {kpi.value}
-              </p>
+              {isLoading ? (
+                <ValueSkeleton />
+              ) : (
+                <p className="text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-50">{kpi.value}</p>
+              )}
             </CardContent>
           </Card>
         ))}

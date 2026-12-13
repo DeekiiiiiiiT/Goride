@@ -1,5 +1,7 @@
+import type React from 'react';
 import { Info } from 'lucide-react';
 import { cn } from '../../ui/utils';
+import { ValueSkeleton } from '../../ui/LoadingSkeletons';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip';
 import { SETTLEMENT_KPI_HELP } from './SettlementKpiBarCompact';
 
@@ -23,7 +25,7 @@ function KpiTile({
 }: {
   label: string;
   tooltip: string;
-  value: string;
+  value: React.ReactNode;
   sub?: string;
   tone?: 'owed' | 'pay' | 'pending' | 'paid';
 }) {
@@ -46,7 +48,7 @@ function KpiTile({
           </TooltipContent>
         </Tooltip>
       </div>
-      <p
+      <div
         className={cn(
           'text-xl font-semibold tabular-nums mt-1',
           tone === 'owed' && 'text-rose-700',
@@ -56,7 +58,7 @@ function KpiTile({
         )}
       >
         {value}
-      </p>
+      </div>
       {sub ? <p className="text-[11px] text-slate-400 mt-0.5">{sub}</p> : null}
     </div>
   );
@@ -115,10 +117,11 @@ export function SettlementKpiBar({
     n: number | null | undefined,
     tileError: boolean | undefined,
     sub: string | undefined,
-  ) => {
+  ): { value: React.ReactNode; sub: string | undefined } => {
     const failed = Boolean(error || tileError);
     if (failed) return { value: '—', sub: 'Failed to load' };
-    if (loading && (n == null || !Number.isFinite(n))) return { value: '—', sub };
+    // First load: totals start at 0 before the queues arrive. Placeholder, never J$0.00 / "0 weeks".
+    if (loading) return { value: <ValueSkeleton className="h-6 w-28" />, sub: undefined };
     return { value: MONEY(n), sub };
   };
 
@@ -129,7 +132,11 @@ export function SettlementKpiBar({
   const e = tile(cleared, clearedError, clearedSub);
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3" aria-live="polite">
+    <div
+      className="grid grid-cols-2 lg:grid-cols-5 gap-3"
+      aria-live="polite"
+      aria-busy={loading ? true : undefined}
+    >
       <KpiTile
         label="Driver owes"
         tooltip={KPI_TOOLTIPS.driverOwes}

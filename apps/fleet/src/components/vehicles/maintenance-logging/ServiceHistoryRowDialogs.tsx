@@ -16,6 +16,7 @@ import {
 } from "../../ui/responsive-dialog";
 import type { MaintenanceLogLine, MaintenanceWorkOrder } from "../../../types/maintenance";
 import { formatMaintenanceServiceDateLabel } from "../../../utils/maintenanceDisplayFormat";
+import { ListSkeleton } from "../../ui/LoadingSkeletons";
 import { itemsUsedText } from "./serviceHistoryItems";
 import { FoundHistorySection } from "./FoundByInspection";
 import { ADD_TO_INSPECTION_COPY } from "./log-service/addToInspection";
@@ -103,9 +104,7 @@ export function ServiceHistoryViewDialog({
         </ResponsiveDialogHeader>
 
         {loading ? (
-          <div className="flex justify-center py-10">
-            <Loader2 className="w-6 h-6 animate-spin text-stitch-secondary" />
-          </div>
+          <ListSkeleton rows={4} itemClassName="h-10" />
         ) : error ? (
           <p className="text-sm text-error py-4">{error}</p>
         ) : wo ? (

@@ -1,5 +1,7 @@
 import React from 'react';
-import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Skeleton } from '../../../ui/skeleton';
+import { ListSkeleton } from '../../../ui/LoadingSkeletons';
 import { TollV2SecondaryButton } from './TollV2Buttons';
 import { isTollReadAccessRefusal, TOLL_V2_NO_ACCESS_MESSAGE } from './tollV2ReadAccess';
 
@@ -73,9 +75,17 @@ export function TollV2WeeksErrorCard({ error, onRetry }: { error: unknown; onRet
 
 export function TollV2LoadingState() {
   return (
-    <div className="flex h-48 items-center justify-center text-sm text-[#47464c]" data-testid="toll-v2-loading">
-      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-      Loading tolls…
+    <div className="space-y-4" data-testid="toll-v2-loading" aria-busy="true">
+      {/* Tolls step shape: count tiles, then the list of tolls. */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="rounded-xl border border-[#e5eeff] bg-white p-3">
+            <Skeleton className="mb-2 h-3 w-20" />
+            <Skeleton className="h-6 w-12" />
+          </div>
+        ))}
+      </div>
+      <ListSkeleton rows={5} itemClassName="h-14 rounded-xl" />
     </div>
   );
 }

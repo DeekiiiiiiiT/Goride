@@ -9,6 +9,7 @@ import { aggregateKitVehicles, asPagedItems, numField, strField } from '../inven
 import { goToFleetPath } from '../inventoryNav';
 import { useInventoryShellOptional } from '../InventoryShellContext';
 import { useGapLoad } from '../gap/useGapLoad';
+import { ListSkeleton } from '../../ui/LoadingSkeletons';
 import { useFleetTimezone, formatInFleetTz } from '../../../utils/timezoneDisplay';
 
 export function In15VehicleKitCard({ vehicleId }: { vehicleId?: string | null }) {
@@ -33,8 +34,9 @@ export function In15VehicleKitCard({ vehicleId }: { vehicleId?: string | null })
   if (!vehicleId) {
     return <p className="font-body-sm text-body-sm text-on-surface-variant p-space-lg">No car chosen.</p>;
   }
-  if (!shell && standalone.loading) {
-    return <p className="font-body-sm text-body-sm text-on-surface-variant p-space-lg">Loading kit…</p>;
+  const shellPending = !!shell && (shell.loading || shell.tabLoading) && complianceRows.length === 0;
+  if ((!shell && standalone.loading) || shellPending) {
+    return <ListSkeleton rows={3} itemClassName="h-12" className="p-space-lg" />;
   }
   if (!vehicle) {
     return <p className="font-body-sm text-body-sm text-on-surface-variant p-space-lg">This car is not on a kit yet.</p>;

@@ -60,7 +60,7 @@ export function EarningsPage() {
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(280px,380px)_1fr]">
         <EarningsSummaryCard
           summary={cardSummary}
-          loading={statementQuery.isLoading || statementQuery.isFetching}
+          loading={statementQuery.isLoading}
           platformTab={platformTab}
           onPlatformTabChange={setPlatformTab}
         />
@@ -69,6 +69,7 @@ export function EarningsPage() {
           endDate={endDate}
           platformTab={platformTab}
           driverSummaries={driverSummaries}
+          loading={statementQuery.isLoading}
         />
       </div>
     </div>

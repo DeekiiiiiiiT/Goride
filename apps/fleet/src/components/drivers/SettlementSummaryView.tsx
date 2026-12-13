@@ -24,6 +24,7 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { STATUS_SETTLED_EPS } from '@roam/finance-core';
 import { ContentVisibilityList } from './ContentVisibilityList';
+import { ListSkeleton } from '../ui/LoadingSkeletons';
 
 export type SettlementStatus =
   | 'Settled'
@@ -354,12 +355,8 @@ export function SettlementSummaryView({
       </CardHeader>
       <CardContent>
         {!isReady ? (
-          /* Loading spinner */
-          <div className="flex flex-col items-center justify-center py-16 text-slate-400">
-            <Loader2 className="h-8 w-8 animate-spin mb-3" />
-            <p className="text-sm font-medium">Loading settlement data…</p>
-            <p className="text-xs mt-1">Loading earnings ledger…</p>
-          </div>
+          /* Placeholder rows while the settlement ledger loads */
+          <ListSkeleton rows={6} itemClassName="h-10" />
         ) : settlementRows.length === 0 ? (
           /* Empty state */
           <div className="flex flex-col items-center justify-center py-16 text-slate-400">

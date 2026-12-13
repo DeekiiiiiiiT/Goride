@@ -5,10 +5,13 @@ import { InventoryHistoryButton, InventoryPrimaryTabs, StockViewSwitch } from '.
 import { InventoryPagination } from '../InventoryPagination';
 import { useInventoryLive } from '../inventoryLive';
 import { useInventoryShell } from '../InventoryShellContext';
+import { PlainTableSkeletonRows, ValueSkeleton } from '../../ui/LoadingSkeletons';
 export function In8Assets() {
   const form = useIn8AssetsForm();
   const shell = useInventoryShell();
   const live = useInventoryLive(shell);
+  /** Nothing loaded yet: rows and numbers wait as placeholders. */
+  const pending = form.loadingData && shell.assets.length === 0;
   return (
     <div className="fleet-inventory-stitch inventory-stitch-root">
       <div className="inventory-stitch-main"><div className="max-w-[1400px] mx-auto px-margin md:px-margin-desktop py-space-lg"><div className="flex flex-col w-full gap-space-lg">
@@ -116,7 +119,9 @@ export function In8Assets() {
       </tr>
       </thead>
       <tbody className="divide-y divide-surface-container font-body-sm text-body-sm">
-      {form.pagedAssetRows.length === 0 ? (
+      {pending ? (
+      <PlainTableSkeletonRows rows={5} colSpan={7} />
+      ) : form.pagedAssetRows.length === 0 ? (
       <tr>
       <td colSpan={7} className="py-space-xl px-space-md text-center text-on-surface-variant font-body-sm">
       No assets match your filters.
@@ -206,7 +211,7 @@ export function In8Assets() {
 
       <div className="p-space-md bg-surface-container-lowest flex flex-col sm:flex-row items-center justify-between gap-space-md">
       <div className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-space-xs">
-      <span>Showing {form.paged.length} of {form.filteredCount} operational assets</span>
+      {pending ? null : <span>Showing {form.paged.length} of {form.filteredCount} operational assets</span>}
       </div>
       <div className="flex items-center gap-space-xs">
       <InventoryPagination page={form.page} pageCount={form.pageCount} setPage={form.setPage} />
@@ -224,7 +229,7 @@ export function In8Assets() {
       </span>
       </div>
       <div className="mt-space-md flex items-baseline gap-space-xs">
-      <span className={`font-headline-lg text-headline-lg font-bold ${live.assetUnitsWithoutSerial ? 'text-error' : 'text-on-surface'}`}>{live.assetUnitsWithoutSerial}</span>
+      <span className={`font-headline-lg text-headline-lg font-bold ${live.assetUnitsWithoutSerial ? 'text-error' : 'text-on-surface'}`}>{pending ? <ValueSkeleton className="h-8 w-12" /> : live.assetUnitsWithoutSerial}</span>
       <span className="font-body-sm text-body-sm text-on-surface-variant">of {form.statusCounts.all} units</span>
       </div>
       </div>
@@ -237,7 +242,7 @@ export function In8Assets() {
       </span>
       </div>
       <div className="mt-space-md">
-      <span className="font-headline-sm text-headline-sm font-bold text-on-surface">{live.assetNextCheckDue ?? 'None set'}</span>
+      <span className="font-headline-sm text-headline-sm font-bold text-on-surface">{pending ? <ValueSkeleton className="h-6 w-24" /> : live.assetNextCheckDue ?? 'None set'}</span>
       </div>
       </div>
 
@@ -249,7 +254,7 @@ export function In8Assets() {
       </span>
       </div>
       <div className="mt-space-md flex flex-col gap-1">
-      <span className="font-headline-lg text-headline-lg font-bold text-on-surface font-label-price">{live.assetValueLabel}</span>
+      <span className="font-headline-lg text-headline-lg font-bold text-on-surface font-label-price">{pending ? <ValueSkeleton className="h-8 w-28" /> : live.assetValueLabel}</span>
       <span className="font-caption text-caption text-on-surface-variant">Included in Stock value ({live.totalStockValue})</span>
       </div>
       </div>

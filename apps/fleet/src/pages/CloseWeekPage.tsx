@@ -35,6 +35,7 @@ import {
   SelectValue,
 } from '../components/ui/select';
 import { cn } from '../components/ui/utils';
+import { ListSkeleton } from '../components/ui/LoadingSkeletons';
 import { DesktopRecommendedBanner } from '../components/layout/DesktopRecommendedBanner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { useSettlementQueue } from '../hooks/useSettlementQueue';
@@ -1001,6 +1002,8 @@ export function CloseWeekPage({
               <p className="px-4 py-3 text-sm text-rose-700">
                 {(closedWeeksQuery.error as Error)?.message || 'Failed to load closed weeks'}
               </p>
+            ) : closedWeeksQuery.isLoading ? (
+              <ListSkeleton rows={4} itemClassName="h-10" className="px-4 py-3" />
             ) : closedWeeks.length === 0 ? (
               <p className="px-4 py-6 text-sm text-slate-500 text-center">
                 No fully closed weeks in {year} yet.
@@ -1090,6 +1093,8 @@ export function CloseWeekPage({
           <p className="px-4 py-3 text-sm text-rose-700">
             {(openWeeksQuery.error as Error)?.message || 'Failed to load open weeks'}
           </p>
+        ) : openWeeksQuery.isLoading ? (
+          <ListSkeleton rows={3} itemClassName="h-10" className="px-4 py-3" />
         ) : awaitingSignOffWeeks.length === 0 ? (
           <p className="px-4 py-6 text-sm text-slate-500 text-center">
             No cash-settled open weeks.

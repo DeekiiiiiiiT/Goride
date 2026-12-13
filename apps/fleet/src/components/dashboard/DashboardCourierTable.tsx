@@ -37,6 +37,7 @@ import {
   TableRow,
 } from '../ui/table';
 import { cn } from '../ui/utils';
+import { ListSkeleton, TableSkeletonRows } from '../ui/LoadingSkeletons';
 import type { DocumentFilterOption, StatusFilterOption } from './dashboardFilters';
 
 export type DashboardCourierRow = {
@@ -60,6 +61,8 @@ type Props = {
   rows: DashboardCourierRow[];
   onOpenCourier?: (courier: DashboardCourierRow) => void;
   emptyMessage?: string;
+  /** First load still running: show placeholder rows, never the empty message. */
+  loading?: boolean;
 };
 
 function initials(name: string): string {
@@ -108,6 +111,7 @@ export function DashboardCourierTable({
   rows,
   onOpenCourier,
   emptyMessage = 'No couriers in this fleet yet.',
+  loading = false,
 }: Props) {
   const [contactRow, setContactRow] = useState<DashboardCourierRow | null>(null);
   const [actionsRowId, setActionsRowId] = useState<string | null>(null);
@@ -128,7 +132,9 @@ export function DashboardCourierTable({
     <>
       {/* Mobile: match rideshare vehicle-centric list */}
       <div className="md:hidden">
-        {rows.length === 0 ? (
+        {loading && rows.length === 0 ? (
+          <ListSkeleton rows={5} itemClassName="h-16" />
+        ) : rows.length === 0 ? (
           <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-slate-500 dark:border-slate-700 dark:bg-slate-900">
             {emptyMessage}
           </div>
@@ -286,7 +292,9 @@ export function DashboardCourierTable({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.length === 0 ? (
+              {loading && rows.length === 0 ? (
+                <TableSkeletonRows rows={6} colSpan={5} />
+              ) : rows.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={5} className="h-32 text-center text-slate-500">
                     {emptyMessage}

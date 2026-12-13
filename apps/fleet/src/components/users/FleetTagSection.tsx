@@ -20,6 +20,8 @@ import {
 } from '../ui/table';
 import { AtSign, Check, Copy, Loader2, Pencil, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { Skeleton } from '../ui/skeleton';
+import { ListSkeleton } from '../ui/LoadingSkeletons';
 import { api } from '../../services/api';
 import { usePermissions } from '../../hooks/usePermissions';
 import { formatFleetTagDisplay, normalizeFleetTagName } from '@roam/types';
@@ -157,8 +159,9 @@ export function FleetTagSection({ mode = 'all' }: { mode?: 'all' | 'tag' | 'requ
         </CardHeader>
         <CardContent className="space-y-4">
           {loading ? (
-            <div className="flex items-center gap-2 text-sm text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading Fleet Tag…
+            <div className="flex flex-wrap items-center gap-3" aria-busy="true">
+              <Skeleton className="h-9 w-40 rounded-md" />
+              <Skeleton className="h-8 w-20 rounded-md" />
             </div>
           ) : editing ? (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -242,9 +245,7 @@ export function FleetTagSection({ mode = 'all' }: { mode?: 'all' | 'tag' | 'requ
         </CardHeader>
         <CardContent>
           {requestsLoading ? (
-            <div className="flex items-center gap-2 text-sm text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading requests…
-            </div>
+            <ListSkeleton rows={3} itemClassName="h-10" />
           ) : requests.length === 0 ? (
             <p className="text-sm text-slate-500">No pending join requests.</p>
           ) : (

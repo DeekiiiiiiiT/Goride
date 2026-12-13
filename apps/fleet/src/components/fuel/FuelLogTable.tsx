@@ -949,7 +949,8 @@ export function FuelLogTable({
                 </div>
               </div>
             ) : null}
-            {activeView === 'transactions' && summaryLoading && !hasExtraTxnFilters && !serverSummary ? (
+            {(activeView === 'transactions' && summaryLoading && !hasExtraTxnFilters && !serverSummary) ||
+            (activeView === 'cycles' && isLoading) ? (
               <div
                 className={
                   activeView === 'transactions'

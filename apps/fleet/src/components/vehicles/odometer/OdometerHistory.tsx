@@ -9,7 +9,6 @@ import {
   MoreHorizontal, 
   Trash2,
   Calendar,
-  RefreshCw,
   Info,
   Filter,
   Search,
@@ -59,6 +58,7 @@ import { formatMasterLogExport, formatCheckInExport } from '../../../utils/odome
 import { downloadCSV } from '../../../utils/export';
 import { ImportOdometerModal } from './ImportOdometerModal';
 import { SourceEvidenceModal } from './SourceEvidenceModal';
+import { ListSkeleton } from '../../ui/LoadingSkeletons';
 
 interface OdometerHistoryProps {
   vehicleId: string;
@@ -324,15 +324,7 @@ const OdometerHistoryInternal: React.FC<OdometerHistoryProps> = ({
   const digits = latestReading.toLocaleString('en-US', { minimumIntegerDigits: 6, useGrouping: false }).split('').slice(-6);
   const lastVerifiedDate = history.find(r => r.type === 'Hard')?.date || '';
 
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center p-12 space-y-4">
-        <RefreshCw className="h-8 w-8 text-indigo-500 animate-spin" />
-        <p className="text-slate-500 font-medium">Loading history...</p>
-      </div>
-    );
-  }
-
+  // While loading: source tabs, filters and sidebar stay; only the list and counts wait.
   return (
     <div className="space-y-6">
       <Tabs
@@ -354,9 +346,11 @@ const OdometerHistoryInternal: React.FC<OdometerHistoryProps> = ({
                 <Icon className="h-3.5 w-3.5 shrink-0" />
                 <span className="hidden sm:inline">{tab.label}</span>
                 <span className="sm:hidden">{tab.short}</span>
-                <Badge variant="secondary" className="ml-0.5 h-5 min-w-5 rounded-md px-1.5 text-[10px] font-semibold">
-                  {count}
-                </Badge>
+                {loading ? null : (
+                  <Badge variant="secondary" className="ml-0.5 h-5 min-w-5 rounded-md px-1.5 text-[10px] font-semibold">
+                    {count}
+                  </Badge>
+                )}
               </TabsTrigger>
             );
           })}
@@ -425,13 +419,15 @@ const OdometerHistoryInternal: React.FC<OdometerHistoryProps> = ({
               <div className="space-y-1">
                 <CardTitle className="text-base font-semibold">{activeSourceTab.label}</CardTitle>
                 <CardDescription>
-                  Displaying {filteredHistory.length} of {sourceTotal} records.
+                  {loading ? null : <>Displaying {filteredHistory.length} of {sourceTotal} records.</>}
                   “vs prior log” compares within this {activeSourceTab.short.toLowerCase()} timeline only.
                 </CardDescription>
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              {filteredHistory.length === 0 ? (
+              {loading ? (
+                <ListSkeleton rows={6} itemClassName="h-12" className="p-4" />
+              ) : filteredHistory.length === 0 ? (
                 <div className="p-20 text-center">
                   <div className="bg-slate-100 h-16 w-16 rounded-full flex items-center justify-center mx-auto mb-4">
                     <Filter className="h-8 w-8 text-slate-300" />

@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from '../ui/select';
 import { cn } from '../ui/utils';
+import { ListSkeleton } from '../ui/LoadingSkeletons';
 
 const BRANDS = ['Visa', 'Mastercard', 'Amex', 'Other'] as const;
 
@@ -111,7 +112,7 @@ export function PaymentMethodsTab() {
       ) : null}
 
       {listQuery.isLoading ? (
-        <p className="text-sm text-slate-400">Loading…</p>
+        <ListSkeleton rows={2} itemClassName="h-28 rounded-xl" className="grid grid-cols-1 gap-3 space-y-0 sm:grid-cols-2" />
       ) : methods.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 px-5 py-10 text-center text-sm text-slate-500 dark:border-slate-600">
           No cards yet. Add a card to prepare for Roam billing.

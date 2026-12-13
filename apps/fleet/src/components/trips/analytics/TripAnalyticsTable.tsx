@@ -1,5 +1,6 @@
 import { formatInFleetTz } from '../../../utils/timezoneDisplay';
 import { formatJMD } from '../../../utils/formatJMD';
+import { ListSkeleton, PlainTableSkeletonRows } from '../../ui/LoadingSkeletons';
 
 const LABELS: Record<string, string> = {
   zero_fare: 'Zero fare',
@@ -47,7 +48,14 @@ export function TripAnalyticsTable({
           {exporting ? 'Exporting…' : 'Export'}
         </button>
       </div>
-      <p className="text-sm text-slate-500">{total.toLocaleString()} trips match these filters. Export includes up to 10,000.</p>
+      <p className="text-sm text-slate-500">
+        {loading && trips.length === 0 ? (
+          <span aria-hidden className="inline-block h-4 w-12 animate-pulse rounded-md bg-accent align-middle" />
+        ) : (
+          total.toLocaleString()
+        )}{' '}
+        trips match these filters. Export includes up to 10,000.
+      </p>
       <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
         <table className="w-full text-left text-sm">
           <thead className="text-slate-500">
@@ -56,6 +64,7 @@ export function TripAnalyticsTable({
             </tr>
           </thead>
           <tbody>
+            {loading && trips.length === 0 ? <PlainTableSkeletonRows rows={8} colSpan={8} /> : null}
             {trips.map((trip) => (
               <tr key={String(trip.id)} className="cursor-pointer border-t hover:bg-slate-50" onClick={() => onOpen(trip)}>
                 <td className="p-3">{timeLabel(trip)}</td>
@@ -76,6 +85,7 @@ export function TripAnalyticsTable({
         </table>
       </div>
       <div className="space-y-2 md:hidden">
+        {loading && trips.length === 0 ? <ListSkeleton rows={5} itemClassName="h-20" /> : null}
         {trips.map((trip) => (
           <button key={String(trip.id)} type="button" className="w-full rounded-xl border bg-white p-3 text-left" onClick={() => onOpen(trip)}>
             <p className="font-medium">{timeLabel(trip)}</p>
@@ -85,7 +95,6 @@ export function TripAnalyticsTable({
           </button>
         ))}
       </div>
-      {loading ? <p className="text-sm text-slate-500">Loading trips…</p> : null}
       {!loading && trips.length === 0 ? <p className="text-sm text-slate-500">No trips match these filters.</p> : null}
       <div className="flex items-center gap-2">
         <button type="button" className="min-h-11 rounded-lg bg-slate-100 px-3" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button>

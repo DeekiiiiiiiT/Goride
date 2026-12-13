@@ -1,7 +1,8 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Activity, ShieldCheck, Users, Wifi, Loader2 } from 'lucide-react';
+import { Activity, ShieldCheck, Users, Wifi } from 'lucide-react';
 import { api } from '../../services/api';
+import { ValueSkeleton } from '../ui/LoadingSkeletons';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
 
@@ -40,14 +41,6 @@ export function SupplyHealthPage() {
     },
   });
 
-  if (isLoading) {
-    return (
-      <div className="flex min-h-[320px] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       <div className="hidden md:block">
@@ -72,9 +65,11 @@ export function SupplyHealthPage() {
               <kpi.icon className="h-4 w-4 text-slate-400" />
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-50">
-                {kpi.value}
-              </p>
+              {isLoading ? (
+                <ValueSkeleton />
+              ) : (
+                <p className="text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-50">{kpi.value}</p>
+              )}
             </CardContent>
           </Card>
         ))}

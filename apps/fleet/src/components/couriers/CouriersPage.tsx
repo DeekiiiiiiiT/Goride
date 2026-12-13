@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { CourierComplianceBlocker } from '@roam/types/courier';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2, Search, Package } from 'lucide-react';
+import { Search, Package } from 'lucide-react';
 import { api } from '../../services/api';
 import { Input } from '../ui/input';
 import { Badge } from '../ui/badge';
@@ -14,6 +14,7 @@ import {
   TableRow,
 } from '../ui/table';
 import { Card, CardContent } from '../ui/card';
+import { TableSkeletonRows } from '../ui/LoadingSkeletons';
 import { WorkforceInvitePanel, WorkforcePendingInvites } from '../workforce/WorkforceInvitePanel';
 import { CourierDetailSheet } from './CourierDetailSheet';
 
@@ -117,15 +118,11 @@ export function CouriersPage({ embedded = false }: { embedded?: boolean }) {
         />
       </div>
 
-      {isLoading ? (
-        <div className="flex min-h-[280px] items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
-        </div>
-      ) : isError ? (
+      {isError ? (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
           Could not load couriers. Try refreshing.
         </div>
-      ) : filtered.length === 0 ? (
+      ) : !isLoading && filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-slate-200 py-16 dark:border-slate-700">
           <Package className="h-10 w-10 text-slate-300" />
           <p className="text-sm text-slate-500">No couriers yet. Invite your first courier with their Roam Tag or an invite code.</p>
@@ -144,6 +141,7 @@ export function CouriersPage({ embedded = false }: { embedded?: boolean }) {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {isLoading ? <TableSkeletonRows rows={6} colSpan={5} /> : null}
                 {filtered.map((courier) => (
                   <TableRow
                     key={courier.id}

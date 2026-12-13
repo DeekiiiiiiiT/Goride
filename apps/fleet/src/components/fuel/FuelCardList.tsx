@@ -18,7 +18,8 @@ import {
     DropdownMenuSeparator, 
     DropdownMenuTrigger 
 } from "../ui/dropdown-menu";
-import { Search, MoreHorizontal, Pencil, Trash2, CreditCard, User, Eye, UserPlus, Loader2 } from "lucide-react";
+import { Search, MoreHorizontal, Pencil, Trash2, CreditCard, User, Eye, UserPlus } from "lucide-react";
+import { ListSkeleton, TableSkeletonRows } from '../ui/LoadingSkeletons';
 import { FuelCard } from '../../types/fuel';
 import { FuelCardTransactionsSheet } from './FuelCardTransactionsSheet';
 import { getCustomerFacingFuelProvider, ROAM_FUEL_PROVIDER_LABEL } from '../../utils/fuelCardDisplay';
@@ -152,14 +153,7 @@ export function FuelCardList({
         );
     });
 
-    const emptyMessage = loading
-        ? (
-            <span className="inline-flex items-center gap-2 text-slate-500">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Loading cards…
-            </span>
-        )
-        : loadError
+    const emptyMessage = loadError
             ? <span className="text-rose-600">Couldn’t load cards: {loadError}. Click Refresh Data and try again.</span>
             : <span className="text-slate-500">No cards found.</span>;
 
@@ -186,7 +180,9 @@ export function FuelCardList({
                         <span className="sr-only">Actions</span>
                     </div>
 
-                    {loading || loadError || filteredCards.length === 0 ? (
+                    {loading ? (
+                        <ListSkeleton rows={5} itemClassName="h-10" className="px-3 py-3" />
+                    ) : loadError || filteredCards.length === 0 ? (
                         <div className="px-3 py-10 text-center text-sm">{emptyMessage}</div>
                     ) : (
                         filteredCards.map((card) => {
@@ -245,7 +241,9 @@ export function FuelCardList({
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {loading || loadError || filteredCards.length === 0 ? (
+                            {loading ? (
+                                <TableSkeletonRows rows={5} colSpan={showStats ? 7 : 5} />
+                            ) : loadError || filteredCards.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={showStats ? 7 : 5} className="h-24 text-center">
                                         {emptyMessage}

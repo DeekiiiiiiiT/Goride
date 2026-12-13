@@ -16,6 +16,7 @@ import { Button } from '../../ui/button';
 import { Input } from '../../ui/input';
 import { Label } from '../../ui/label';
 import { cn } from '../../ui/utils';
+import { Skeleton } from '../../ui/skeleton';
 
 /** Done-test 9b: a refused save says so. 409 = someone else changed (or closed) the week. */
 export function reportTagAccountSaveError(err: unknown) {
@@ -169,9 +170,20 @@ export function ReconTagAccountStep({
 
   if (rollQuery.isLoading) {
     return (
-      <div className="flex h-32 items-center justify-center text-sm text-slate-500">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        Loading tag account…
+      <div className="space-y-4" aria-busy="true">
+        <p className="text-sm text-slate-600">
+          Match your toll provider&apos;s prepaid balance: opening (from last closed week) plus top-ups,
+          minus tag usage, should equal the statement closing balance.
+        </p>
+        <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-2">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="space-y-1.5">
+              <Skeleton className="h-3 w-28" />
+              <Skeleton className="h-5 w-24" />
+            </div>
+          ))}
+        </div>
+        <Skeleton className="h-24 w-full rounded-xl" />
       </div>
     );
   }

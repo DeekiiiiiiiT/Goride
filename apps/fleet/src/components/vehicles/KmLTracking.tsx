@@ -6,7 +6,6 @@ import {
   Activity,
   AlertTriangle,
   CheckCircle2,
-  Loader2,
   Info,
   BarChart3,
   ArrowUpDown,
@@ -43,6 +42,7 @@ import {
   Legend,
 } from 'recharts';
 import { SafeResponsiveContainer } from '../ui/SafeResponsiveContainer';
+import { TabLoadingSkeleton } from '../ui/TabLoadingSkeleton';
 import {
   format,
   subDays,
@@ -466,16 +466,8 @@ export function KmLTracking({ vehicle }: KmLTrackingProps) {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
-        <span className="ml-3 text-slate-500">Loading efficiency data...</span>
-      </div>
-    );
-  }
-
-  if (error) {
+  // First load: header and controls stay; only the body below shows placeholders.
+  if (!loading && error) {
     return (
       <Card>
         <CardContent className="py-10 text-center">
@@ -489,7 +481,7 @@ export function KmLTracking({ vehicle }: KmLTrackingProps) {
     );
   }
 
-  if (entries.length === 0) {
+  if (!loading && entries.length === 0) {
     return (
       <Card>
         <CardContent className="py-10 text-center">
@@ -515,7 +507,9 @@ export function KmLTracking({ vehicle }: KmLTrackingProps) {
         <div>
           <h3 className="text-lg font-semibold text-slate-900">Km/L Efficiency Tracking</h3>
           <p className="text-sm text-slate-500">
-            {periodPreset === 'all' && !selectedWeekLabel ? (
+            {loading ? (
+              <span data-slot="skeleton" aria-hidden className="mt-1 inline-block h-4 w-72 max-w-full animate-pulse rounded-md bg-accent" />
+            ) : periodPreset === 'all' && !selectedWeekLabel ? (
               <>
                 Rolling average computed from {entries.length} fuel entries using the fill-up method
               </>
@@ -612,7 +606,9 @@ export function KmLTracking({ vehicle }: KmLTrackingProps) {
         </div>
       </div>
 
-      {noEntriesInPeriod ? (
+      {loading ? (
+        <TabLoadingSkeleton />
+      ) : noEntriesInPeriod ? (
         <Card>
           <CardContent className="py-10 text-center">
             <Fuel className="h-8 w-8 text-slate-400 mx-auto mb-3" />

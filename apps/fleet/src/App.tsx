@@ -141,6 +141,7 @@ import { CourierSettlementsPage } from './components/couriers/CourierSettlements
 import { SupplyHealthPage } from './components/couriers/SupplyHealthPage';
 import { DeliveriesPage } from './components/deliveries/DeliveriesPage';
 import { DeliveryAnalyticsPage } from './components/deliveries/DeliveryAnalyticsPage';
+import { PageSkeleton } from './components/ui/LoadingSkeletons';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -884,14 +885,14 @@ function AppContent() {
         )}
         {currentPage === 'imports' && (
           <PermissionGate permission="nav.imports" onNavigate={setCurrentPage}>
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading imports…</div>}>
+            <Suspense fallback={<PageSkeleton />}>
               <ImportsPage onNavigate={setCurrentPage} />
             </Suspense>
           </PermissionGate>
         )}
         {currentPage === 'drivers' && (
           <PermissionGate permission="nav.drivers" onNavigate={setCurrentPage}>
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading drivers…</div>}>
+            <Suspense fallback={<PageSkeleton />}>
               <DriversPage
                 initialDriverId={driverIdForDetail}
                 initialTab={driverDetailTab}
@@ -905,7 +906,7 @@ function AppContent() {
         )}
         {currentPage === 'driver-analytics' && (
           <PermissionGate permission="nav.drivers" onNavigate={setCurrentPage}>
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading analytics…</div>}>
+            <Suspense fallback={<PageSkeleton />}>
               <DriverAnalytics
                 onNavigate={setCurrentPage}
                 onSelectDriver={(driverId) => {
@@ -917,7 +918,7 @@ function AppContent() {
         )}
         {currentPage === 'vehicles' && (
           <PermissionGate permission="nav.vehicles" onNavigate={setCurrentPage}>
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading vehicles…</div>}>
+            <Suspense fallback={<PageSkeleton />}>
               <VehiclesPage onNavigateToExpenseHub={openExpenseHubForVehicle} />
             </Suspense>
           </PermissionGate>
@@ -939,7 +940,7 @@ function AppContent() {
         )}
         {currentPage === 'trip-analytics' && (
           <PermissionGate permission="nav.trips" onNavigate={setCurrentPage}>
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading trip analytics…</div>}>
+            <Suspense fallback={<PageSkeleton />}>
               <TripAnalyticsPage onNavigate={setCurrentPage} />
             </Suspense>
           </PermissionGate>
@@ -951,7 +952,7 @@ function AppContent() {
         )}
         {currentPage === 'business-finance' && (
           <PermissionGate permission="nav.financial_analytics" onNavigate={setCurrentPage}>
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading business finance…</div>}>
+            <Suspense fallback={<PageSkeleton />}>
               <BusinessFinancePage
                 key={`${businessFinanceTab}:${expenseHubVehicleId || ''}`}
                 initialTab={businessFinanceTab}
@@ -968,7 +969,7 @@ function AppContent() {
         )}
         {currentPage === 'expense-hub' && (
           <PermissionGate permission="nav.financial_analytics" onNavigate={setCurrentPage}>
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading expense hub…</div>}>
+            <Suspense fallback={<PageSkeleton />}>
               <ExpenseHubPage
                 key={`${expenseHubVehicleId || 'expense-hub'}:${expenseHubSubview || 'default'}:${financePeriodHint?.startYmd || ''}`}
                 initialVehicleId={expenseHubVehicleId ?? undefined}
@@ -986,7 +987,7 @@ function AppContent() {
         )}
         {currentPage === 'transaction-list' && (
           <PermissionGate permission="nav.transaction_list" onNavigate={setCurrentPage}>
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading ledgers…</div>}>
+            <Suspense fallback={<PageSkeleton />}>
               <TransactionsPage
                 onBackToBusinessFinance={() => handleNavigate('business-finance')}
                 onOpenTollRecon={({ startYmd, endYmd }) =>
@@ -999,13 +1000,13 @@ function AppContent() {
         )}
         {currentPage === 'toll-health' && canUseWeekReconHub && (
           <PermissionGate permission="nav.toll_reconciliation" onNavigate={setCurrentPage}>
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading toll health…</div>}>
+            <Suspense fallback={<PageSkeleton />}>
               <TollHealthPage onNavigate={(page, opts) => handleNavigate(page, opts)} />
             </Suspense>
           </PermissionGate>
         )}
         {currentPage === 'week-reconciliation' && canUseWeekReconHub && (
-          <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading week reconciliation…</div>}>
+          <Suspense fallback={<PageSkeleton />}>
             <WeekReconciliationPage
               onBackToBusinessFinance={() => handleNavigate('business-finance')}
               onNavigate={(page, opts) => handleNavigate(page, opts)}
@@ -1028,7 +1029,7 @@ function AppContent() {
         )}
         {currentPage === 'tag-inventory' && (
           <PermissionGate permission="nav.toll_tag_inventory" onNavigate={setCurrentPage}>
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading tag inventory…</div>}>
+            <Suspense fallback={<PageSkeleton />}>
               <TagInventory onNavigate={handleNavigate} />
             </Suspense>
           </PermissionGate>
@@ -1048,7 +1049,7 @@ function AppContent() {
         )}
         {currentPage === 'owed-to-drivers' && (
           <PermissionGate permission="nav.vehicles" onNavigate={setCurrentPage}>
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading…</div>}>
+            <Suspense fallback={<PageSkeleton />}>
               <OwedToDriversPage />
             </Suspense>
           </PermissionGate>
@@ -1060,14 +1061,14 @@ function AppContent() {
         )}
         {currentPage === 'fleet-statements' && (
           <PermissionGate permission="nav.financial_analytics" onNavigate={setCurrentPage}>
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading statements…</div>}>
+            <Suspense fallback={<PageSkeleton />}>
               <StatementsPage onNavigate={(page) => handleNavigate(page)} />
             </Suspense>
           </PermissionGate>
         )}
         {currentPage === 'fleet-financials' && (
           <PermissionGate permission="nav.financial_analytics" onNavigate={setCurrentPage}>
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading Bank &amp; Cards…</div>}>
+            <Suspense fallback={<PageSkeleton />}>
               <BankCardsPage
                 initialWeekFrom={financePeriodHint?.startYmd}
                 initialWeekTo={financePeriodHint?.endYmd}
@@ -1080,7 +1081,7 @@ function AppContent() {
         )}
         {(currentPage === 'driver-settlements' || currentPage === 'driver-payouts') && (
           <PermissionGate permission="nav.financial_analytics" onNavigate={setCurrentPage}>
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading settlements…</div>}>
+            <Suspense fallback={<PageSkeleton />}>
               <DriverSettlementsPage
                 onBackToBusinessFinance={() => handleNavigate('business-finance')}
                 onOpenDriver={(driverId) => {
@@ -1103,7 +1104,7 @@ function AppContent() {
         )}
         {currentPage === 'close-week' && !canUseSettlementsHub && (
           <PermissionGate permission="nav.financial_analytics" onNavigate={setCurrentPage}>
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading close week…</div>}>
+            <Suspense fallback={<PageSkeleton />}>
               <CloseWeekPage
                 initialWeekKey={closeWeekKeyHint || undefined}
                 onNavigate={(page, opts) => handleNavigate(page, opts)}
@@ -1113,7 +1114,7 @@ function AppContent() {
         )}
         {currentPage === 'restatement-queue' && !canUseSettlementsHub && (
           <PermissionGate permission="nav.financial_analytics" onNavigate={setCurrentPage}>
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading restatements…</div>}>
+            <Suspense fallback={<PageSkeleton />}>
               <RestatementQueuePage
                 onNavigate={(page, opts) =>
                   handleNavigate(page, opts?.weekKey ? { weekKey: opts.weekKey } : undefined)
@@ -1135,7 +1136,7 @@ function AppContent() {
         
         {currentPage === 'fuel-analytics' && (
           <PermissionGate permission="nav.fuel_reports" onNavigate={setCurrentPage}>
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading fuel analytics…</div>}>
+            <Suspense fallback={<PageSkeleton />}>
               <FuelAnalytics onNavigate={setCurrentPage} />
             </Suspense>
           </PermissionGate>
@@ -1143,7 +1144,7 @@ function AppContent() {
 
         {['fuel-cards', 'fuel-logs', 'fuel-integrity', 'fuel-flags', 'fuel-configuration', 'fuel-reimbursements'].includes(currentPage) && (
           <PermissionGate permission={PAGE_PERMISSION_MAP[currentPage] || 'nav.fuel_overview'} onNavigate={setCurrentPage}>
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading fuel…</div>}>
+            <Suspense fallback={<PageSkeleton />}>
               <FuelManagement 
                   defaultTab={
                       currentPage === 'fuel-reimbursements' ? 'reimbursements' :

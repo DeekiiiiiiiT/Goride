@@ -7,6 +7,7 @@ import { Button } from '../../ui/button';
 import type { SettlementMovementRow } from './MovementHistoryTable';
 import type { WeekCashSummary } from '../../../utils/settlementWeekCashSummary';
 import { WeekCashStatsLine } from './WeekCashStatsLine';
+import { ListSkeleton } from '../../ui/LoadingSkeletons';
 
 const MONEY = (n: number | null | undefined) => {
   if (n == null || !Number.isFinite(n)) return '—';
@@ -44,6 +45,8 @@ export type MovementHistoryListProps = {
   emptyHint?: string;
   /** Collect: passenger / returned / held by week. */
   weekCashByAnchor?: Record<string, WeekCashSummary>;
+  /** First load still running: placeholder cards instead of the empty message. */
+  loading?: boolean;
 };
 
 /** Mobile card list for Awaiting / Cash logged / Paid out. */
@@ -56,6 +59,7 @@ export function MovementHistoryList({
   emptyTitle = 'Nothing here yet',
   emptyHint = 'Movements will show up after you Collect or Pay.',
   weekCashByAnchor,
+  loading = false,
 }: MovementHistoryListProps) {
   const weekOrder = useMemo(() => {
     const keys = new Set<string>();
@@ -65,6 +69,10 @@ export function MovementHistoryList({
     }
     return [...keys].sort((a, b) => b.localeCompare(a));
   }, [rows]);
+
+  if (rows.length === 0 && loading) {
+    return <ListSkeleton rows={4} itemClassName="h-20 rounded-xl" />;
+  }
 
   if (rows.length === 0) {
     return (

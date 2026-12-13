@@ -5,6 +5,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { CalendarDays, CheckCircle2, Fuel, History, Info, XCircle } from 'lucide-react';
+import { Skeleton } from '../ui/skeleton';
 import { api } from '../../services/api';
 import { formatFuelMoney } from '../../utils/formatFuelMoney';
 import {
@@ -67,7 +68,11 @@ export function DriverWeekFuelCard({
           The fuel lines didn&apos;t load: {error}
         </p>
       ) : !data ? (
-        <p className="text-[13px] text-slate-500">Loading fuel lines…</p>
+        <div className="space-y-2" aria-busy="true" data-testid="driver-week-fuel-loading">
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-4 w-1/2" />
+          <Skeleton className="h-4 w-2/3" />
+        </div>
       ) : data.state === 'old_way' ? (
         <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-3" data-testid="driver-week-fuel-old-way">
           <div>

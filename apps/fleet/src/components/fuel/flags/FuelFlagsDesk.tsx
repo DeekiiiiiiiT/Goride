@@ -13,6 +13,7 @@ import {
   SheetTitle,
 } from '../../ui/sheet';
 import { Textarea } from '../../ui/textarea';
+import { Skeleton } from '../../ui/skeleton';
 import { formatFuelMoney } from '../../../utils/formatFuelMoney';
 import {
   FUEL_FLAG_CATEGORY_LEGEND,
@@ -397,14 +398,32 @@ export function FuelFlagsDesk({
           ))}
         </div>
         <p className="w-full text-sm font-medium text-slate-800 sm:w-auto">
-          {openCount} open · {resolvedCount} resolved · {formatFuelMoney(atRisk)} at risk
+          {loading ? (
+            <span
+              aria-hidden
+              data-slot="skeleton"
+              className="inline-block h-4 w-56 animate-pulse rounded-md bg-accent align-middle"
+            />
+          ) : (
+            <>
+              {openCount} open · {resolvedCount} resolved · {formatFuelMoney(atRisk)} at risk
+            </>
+          )}
         </p>
       </div>
 
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white px-4 py-16 text-center shadow-sm">
-          <div className="mx-auto mb-3 h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-[#3525cd]" />
-          <p className="text-sm text-slate-600">Loading flagged fills…</p>
+        <div className="space-y-3" aria-busy="true" aria-live="polite">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <Skeleton className="h-5 w-48" />
+                <Skeleton className="h-5 w-20 rounded-full" />
+              </div>
+              <Skeleton className="mb-2 h-4 w-full" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+          ))}
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-16 text-center shadow-sm">

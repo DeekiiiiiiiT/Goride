@@ -13,7 +13,9 @@ import {
 } from '../ui/sheet';
 import { Separator } from '../ui/separator';
 import { Badge } from '../ui/badge';
-import { Loader2, CheckCircle2, Building2, User } from 'lucide-react';
+import { CheckCircle2, Building2, User } from 'lucide-react';
+import { Skeleton } from '../ui/skeleton';
+import { ListSkeleton } from '../ui/LoadingSkeletons';
 import type { FinancialTransaction } from '../../types/data';
 import { cn } from '../ui/utils';
 import { OCT12_CORRECTION_AMOUNT } from '@roam/finance-core';
@@ -187,9 +189,13 @@ export function ReconciledPeriodOverlay({
         </SheetHeader>
 
         {loading || !detail ? (
-          <div className="flex items-center justify-center gap-2 py-16 text-slate-500">
-            <Loader2 className="h-5 w-5 animate-spin" />
-            <span className="text-sm">Loading period…</span>
+          <div className="px-1 pb-8 space-y-5" aria-busy="true">
+            <div className="grid grid-cols-2 gap-3">
+              <Skeleton className="h-20 w-full rounded-lg" />
+              <Skeleton className="h-20 w-full rounded-lg" />
+            </div>
+            <ListSkeleton rows={4} itemClassName="h-8" className="space-y-2" />
+            <Skeleton className="h-24 w-full rounded-lg" />
           </div>
         ) : (
           <div className="px-1 pb-8 space-y-5">

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Check, Loader2 } from 'lucide-react';
+import { Check } from 'lucide-react';
+import { Skeleton } from '../../../ui/skeleton';
 import { useTollV2Desk } from './useTollV2Desk';
 import { TollV2SecondaryButton } from './TollV2Buttons';
 
@@ -16,11 +17,12 @@ export function ReconTollsV2DeliveryCard({
   if (deskQuery.isLoading) {
     return (
       <div
-        className="flex h-24 items-center justify-center rounded-[20px] border border-[#e5eeff] bg-white text-sm text-[#47464c]"
+        className="rounded-[20px] border border-[#e5eeff] bg-white p-6 shadow-sm"
         data-testid="toll-v2-delivery-card"
+        aria-busy="true"
       >
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        Loading tolls status…
+        <Skeleton className="h-4 w-72 max-w-full" />
+        <Skeleton className="mt-4 h-11 w-48 rounded-xl" />
       </div>
     );
   }

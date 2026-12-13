@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Loader2, X } from "lucide-react";
+import { X } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../../services/api";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { Sheet, SheetContent } from "../../ui/sheet";
+import { ListSkeleton } from "../../ui/LoadingSkeletons";
 
 type OdometerHistoryRow = {
   id: string;
@@ -247,9 +248,7 @@ export function OdometerHistoryDrawer({
           </div>
 
           {loading ? (
-            <div className="flex justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-stitch-secondary" />
-            </div>
+            <ListSkeleton rows={5} itemClassName="h-14" />
           ) : items.length === 0 ? (
             <p className="text-sm text-stitch-secondary text-center py-8">No readings for this filter.</p>
           ) : (

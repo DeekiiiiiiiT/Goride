@@ -32,6 +32,8 @@ import {
   resolveVersionForWeek,
 } from '../../utils/earningsPolicyVersion';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
+import { Skeleton } from '../ui/skeleton';
+import { ListSkeleton } from '../ui/LoadingSkeletons';
 import { driversForPolicy } from '../../utils/earningsPolicyAssignment';
 import { api } from '../../services/api';
 import { useFleetTimezone } from '../../utils/timezoneDisplay';
@@ -229,10 +231,42 @@ export function EarningsPolicySchedulePanel({
     setAssignOpen(true);
   };
 
+  const howScheduleWorks = (
+    <Alert className="bg-slate-50 border-slate-200">
+      <Info className="h-4 w-4 text-indigo-600" />
+      <AlertTitle>How schedule works</AlertTitle>
+      <AlertDescription className="text-slate-700">
+        A version freezes the Rules (tiers, quotas, personal allowance). Each driver has their own
+        start Monday on a version — hire someone later on the same plan without creating a new
+        version. Change the rules later → add Version 2 and move drivers. Unassigned drivers use
+        Default.
+      </AlertDescription>
+    </Alert>
+  );
+
   if (loading) {
+    // Placeholders where the policy list and the selected policy's versions go.
     return (
-      <div className="flex justify-center p-12">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
+      <div className="space-y-4">
+        {howScheduleWorks}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[240px_1fr]">
+          <div className="space-y-1">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 px-1 mb-2">
+              Policies
+            </p>
+            <ListSkeleton rows={3} itemClassName="h-14 rounded-md" className="space-y-1" />
+          </div>
+          <div className="space-y-4" aria-busy="true">
+            <div className="flex items-center justify-between gap-3">
+              <div className="space-y-2">
+                <Skeleton className="h-6 w-48" />
+                <Skeleton className="h-4 w-40" />
+              </div>
+              <Skeleton className="h-9 w-32" />
+            </div>
+            <ListSkeleton rows={3} itemClassName="h-24 rounded-xl" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -247,16 +281,7 @@ export function EarningsPolicySchedulePanel({
 
   return (
     <div className="space-y-4">
-      <Alert className="bg-slate-50 border-slate-200">
-        <Info className="h-4 w-4 text-indigo-600" />
-        <AlertTitle>How schedule works</AlertTitle>
-        <AlertDescription className="text-slate-700">
-          A version freezes the Rules (tiers, quotas, personal allowance). Each driver has their own
-          start Monday on a version — hire someone later on the same plan without creating a new
-          version. Change the rules later → add Version 2 and move drivers. Unassigned drivers use
-          Default.
-        </AlertDescription>
-      </Alert>
+      {howScheduleWorks}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[240px_1fr]">
         <div className="space-y-1">

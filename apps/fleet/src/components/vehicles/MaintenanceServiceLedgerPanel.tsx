@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "../ui/select";
 import { Label } from "../ui/label";
+import { TableSkeletonRows } from "../ui/LoadingSkeletons";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import type { MaintenanceServiceLedgerEntry } from "../../types/maintenance";
 
@@ -181,11 +182,7 @@ export function MaintenanceServiceLedgerPanel({
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="text-center text-slate-500 py-8">
-                      <Loader2 className="w-5 h-5 animate-spin inline-block" />
-                    </TableCell>
-                  </TableRow>
+                  <TableSkeletonRows rows={4} colSpan={5} />
                 ) : outstanding.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5} className="text-center text-slate-500 py-8">
@@ -250,11 +247,7 @@ export function MaintenanceServiceLedgerPanel({
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="text-center text-slate-500 py-8">
-                      <Loader2 className="w-5 h-5 animate-spin inline-block" />
-                    </TableCell>
-                  </TableRow>
+                  <TableSkeletonRows rows={4} colSpan={5} />
                 ) : history.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5} className="text-center text-slate-500 py-8">

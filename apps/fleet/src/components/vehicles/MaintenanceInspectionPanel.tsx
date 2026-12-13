@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Loader2, AlertTriangle, XCircle, Ban } from "lucide-react";
+import { CheckCircle2, AlertTriangle, XCircle, Ban } from "lucide-react";
 import { Button } from "../ui/button";
 import { Label } from "../ui/label";
 import { Textarea } from "../ui/textarea";
 import { toast } from "sonner";
 import { api } from "../../services/api";
+import { ListSkeleton } from "../ui/LoadingSkeletons";
 import type {
   MaintenanceInspectionItem,
   MaintenanceInspectionStatus,
@@ -232,9 +233,7 @@ export function MaintenanceInspectionPanel({
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-500">
-        <Loader2 className="w-4 h-4 animate-spin" /> Loading inspection…
-      </div>
+      <ListSkeleton rows={5} itemClassName="h-12" />
     );
   }
 

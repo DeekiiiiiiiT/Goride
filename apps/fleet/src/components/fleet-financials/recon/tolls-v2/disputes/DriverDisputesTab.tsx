@@ -14,6 +14,8 @@ import {
   type DisputeChip,
 } from '../tollV2Parts';
 import { useTollV2Commands } from '../useTollV2Commands';
+import { Skeleton } from '../../../../ui/skeleton';
+import { ListSkeleton } from '../../../../ui/LoadingSkeletons';
 import { TollV2DangerOutlineButton, TollV2PrimaryButton, TollV2SecondaryButton } from '../TollV2Buttons';
 import { TollV2ApprovalReasonDialog, TollV2LostDialog } from '../dialogs/TollV2DisputeDialogs';
 import { disputeTiles, TOLL_V2_DISPUTES_KEY, useTollV2Disputes } from './useTollV2Disputes';
@@ -67,7 +69,18 @@ export function DriverDisputesTab({ onOpenWeek }: { onOpenWeek: (weekKey: string
   };
 
   if (query.isLoading) {
-    return <p className="py-10 text-center text-sm text-[#47464c]">Loading disputes…</p>;
+    // First load: keep the intro; tiles and the list wait.
+    return (
+      <div className="flex flex-col gap-5" aria-busy="true">
+        <p className="text-sm text-[#47464c]">Tolls Uber paid short. The driver asks Uber for the rest from the Roam Driver app.</p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-20 w-full rounded-2xl" />
+          ))}
+        </div>
+        <ListSkeleton rows={4} itemClassName="h-16 rounded-2xl" />
+      </div>
+    );
   }
   if (query.isError) {
     return (

@@ -17,6 +17,7 @@ import { normalizePlatform } from '../../../utils/normalizePlatform';
 import { mileageCalculationService } from '../../../services/mileageCalculationService';
 import { FuelCalculationService } from '../../../services/fuelCalculationService';
 import { formatDateJM } from '../../../utils/csv-helper';
+import { ListSkeleton } from '../../ui/LoadingSkeletons';
 
 interface TripManifestSheetProps {
   isOpen: boolean;
@@ -102,10 +103,7 @@ export const TripManifestSheet: React.FC<TripManifestSheetProps> = ({
         
         <div className="space-y-6">
            {loading ? (
-             <div className="p-12 text-center text-slate-400 border-2 border-dashed border-slate-100 rounded-lg">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto mb-4"></div>
-                <p>Retrieving verified trips...</p>
-             </div>
+             <ListSkeleton rows={5} itemClassName="h-14" />
            ) : (
              <>
                 {startAnchor && endAnchor && (

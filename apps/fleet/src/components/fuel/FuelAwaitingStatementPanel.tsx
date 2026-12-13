@@ -9,7 +9,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
+import { ListSkeleton } from '../ui/LoadingSkeletons';
 import type { FinancialTransaction } from '../../types/data';
 import type { FuelEntry } from '../../types/fuel';
 import { api } from '../../services/api';
@@ -186,9 +186,11 @@ export function FuelAwaitingStatementPanel({
   };
 
   if (loading && rows.length === 0) {
+    // First load: keep the intro line, placeholder rows where the waiting fills go.
     return (
-      <div className="flex items-center justify-center gap-2 p-10 text-[15px] text-[#47464c]">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading fills waiting on the statement…
+      <div className="flex flex-col gap-8">
+        <p className="-mt-2 text-[15px] text-[#47464c] dark:text-zinc-400">Shows every fill still waiting, from any week.</p>
+        <ListSkeleton rows={4} itemClassName="h-20 rounded-2xl" />
       </div>
     );
   }

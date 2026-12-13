@@ -7,6 +7,10 @@ export function useInScreenBase(onClose?: () => void) {
   const shell = useInventoryShell();
   const live = useInventoryLive(shell);
   const submit = useGapSubmit();
+  /** First visit: nothing loaded yet, so tiles and lists show placeholders, never empty messages. */
+  const firstLoading = shell.loading && !shell.overview;
+  /** Inventory or this tab is still fetching (use with an empty list to show placeholders). */
+  const loadingData = shell.loading || shell.tabLoading;
 
   const finishSuccess = async () => {
     await shell.refresh();
@@ -27,6 +31,8 @@ export function useInScreenBase(onClose?: () => void) {
     finishSuccess,
     close,
     formatJmd,
+    firstLoading,
+    loadingData,
   };
 }
 

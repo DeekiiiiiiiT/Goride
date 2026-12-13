@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { HighVoltageChip, NotUsualChip } from "./log-service/JobFitUi";
 import { LS, LT } from "./log-service/logServiceStitch";
-import { ChevronRight, Eye, Loader2, Pencil, Trash2 } from "lucide-react";
+import { ChevronRight, Eye, Pencil, Trash2 } from "lucide-react";
 import { groupJobsPreview, groupServiceHistoryRows } from "./serviceHistoryGroups";
 import {
   ServiceHistoryDeleteDialog,
@@ -9,6 +9,7 @@ import {
   type DeleteJobTarget,
 } from "./ServiceHistoryRowDialogs";
 import { api } from "../../../services/api";
+import { ListSkeleton } from "../../ui/LoadingSkeletons";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { Label } from "../../ui/label";
@@ -81,7 +82,8 @@ export function MaintenanceServiceHistoryPanel({
   const [fromMonths, setFromMonths] = useState("12");
   const keyword = "";
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(false);
+  /** True from the start: the first load runs on mount, so no "No completed services" flash. */
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [rows, setRows] = useState<HistoryRow[]>([]);
   const [total, setTotal] = useState(0);
@@ -267,17 +269,17 @@ export function MaintenanceServiceHistoryPanel({
         <div className={`px-6 py-4 flex flex-wrap items-center justify-between gap-2 ${LS.low}`}>
           <div className="flex items-center gap-2">
             <h2 className={`${LT.titleMd} font-bold ${LS.text}`}>Recorded maintenance events</h2>
-            <span className={`px-2 py-0.5 rounded-full ${LT.labelSm} ${LS.high} ${LS.muted}`}>
-              {shownGroups.length} {shownGroups.length === 1 ? "entry" : "entries"}
-            </span>
+            {loading ? null : (
+              <span className={`px-2 py-0.5 rounded-full ${LT.labelSm} ${LS.high} ${LS.muted}`}>
+                {shownGroups.length} {shownGroups.length === 1 ? "entry" : "entries"}
+              </span>
+            )}
           </div>
           <span className={`${LT.labelMd} ${LS.muted}`}>Values in {cur === "JMD" ? "Jamaican dollars (J$)" : cur}</span>
         </div>
         <div className="overflow-x-auto w-full">
           {loading ? (
-            <div className="flex justify-center py-16">
-              <Loader2 className="w-8 h-8 animate-spin text-stitch-secondary" />
-            </div>
+            <ListSkeleton rows={5} itemClassName="h-12" className="p-4" />
           ) : shownGroups.length === 0 ? (
             <p className={`text-center py-12 ${LT.bodyMd} ${LS.muted}`}>No completed services in this range.</p>
           ) : (

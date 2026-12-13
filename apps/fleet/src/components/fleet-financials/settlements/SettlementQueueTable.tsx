@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Ban, ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
+import { Ban, ChevronDown, ChevronRight } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { Button } from '../../ui/button';
 import { Badge } from '../../ui/badge';
@@ -14,6 +14,7 @@ import {
   TableRow,
 } from '../../ui/table';
 import { cn } from '../../ui/utils';
+import { TableSkeletonRows } from '../../ui/LoadingSkeletons';
 import { agingBucket, daysOverdue, type AgingBucket } from '../../../utils/settlementAging';
 import { resolvePayQueueOwed } from '../../../utils/driverSettlementsPayAmount';
 import {
@@ -446,12 +447,7 @@ export function SettlementQueueTable({
           </TableHeader>
           <TableBody>
             {loading ? (
-              <TableRow>
-                <TableCell colSpan={colSpan} className="h-24 text-center text-slate-500">
-                  <Loader2 className="h-4 w-4 animate-spin inline mr-2" />
-                  Loading…
-                </TableCell>
-              </TableRow>
+              <TableSkeletonRows rows={5} colSpan={colSpan} />
             ) : rows.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={colSpan} className="h-24 text-center text-slate-500">

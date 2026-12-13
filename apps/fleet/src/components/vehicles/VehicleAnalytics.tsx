@@ -1,6 +1,7 @@
 import React from 'react';
-import { BarChart3, Loader2, RefreshCw } from 'lucide-react';
+import { BarChart3, RefreshCw } from 'lucide-react';
 import { Button } from '../ui/button';
+import { TabLoadingSkeleton } from '../ui/TabLoadingSkeleton';
 import { useVehicleAnalytics } from '../../hooks/useVehicleAnalytics';
 import { IncompleteDataBanner } from '../business-finance/IncompleteDataBanner';
 import { AnalyticsPeriodToolbar } from './analytics/AnalyticsPeriodToolbar';
@@ -55,16 +56,7 @@ export function VehicleAnalytics({ onNavigate }: { onNavigate?: (page: string) =
     refresh,
   } = analytics;
 
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
-        <p className="text-sm text-slate-500">Loading vehicle analytics…</p>
-      </div>
-    );
-  }
-
-  if (loadError) {
+  if (!loading && loadError) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] gap-4 text-center px-4">
         <div className="space-y-1">
@@ -81,7 +73,7 @@ export function VehicleAnalytics({ onNavigate }: { onNavigate?: (page: string) =
     );
   }
 
-  if (!hasVehicles && !hasTrips) {
+  if (!loading && !hasVehicles && !hasTrips) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] gap-4 text-center px-4">
         <div className="p-4 bg-slate-100 dark:bg-slate-800 rounded-full">
@@ -138,6 +130,10 @@ export function VehicleAnalytics({ onNavigate }: { onNavigate?: (page: string) =
         onClear={clearPeriod}
       />
 
+      {loading ? (
+        <TabLoadingSkeleton />
+      ) : (
+      <>
       <AnalyticsKpiGrid kpis={kpis} />
 
       <AnalyticsFinancialSection
@@ -186,6 +182,8 @@ export function VehicleAnalytics({ onNavigate }: { onNavigate?: (page: string) =
         onNavigate={onNavigate}
         onSelectVehicle={setSelectedVehicleId}
       />
+      </>
+      )}
     </div>
   );
 }

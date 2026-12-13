@@ -39,6 +39,7 @@ import { useDriverFuelEntries } from '../../hooks/useDriverFuelEntries';
 import { useFuelScenarios } from '../../hooks/useFuelScenarios';
 import { useMileageAdjustments } from '../../hooks/useMileageAdjustments';
 import { ContentVisibilityList } from './ContentVisibilityList';
+import { ListSkeleton } from '../ui/LoadingSkeletons';
 
 interface DriverPayoutHistoryProps {
   driverId: string;
@@ -296,10 +297,7 @@ export function DriverPayoutHistory({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
-            <span className="ml-2 text-sm text-slate-500">Loading payout data...</span>
-          </div>
+          <ListSkeleton rows={5} itemClassName="h-10" />
         </CardContent>
       </Card>
     );

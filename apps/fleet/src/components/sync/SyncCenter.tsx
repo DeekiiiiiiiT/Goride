@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../ui
 import { Badge } from "../ui/badge";
 import { RefreshCw, ShieldCheck, Lock, User, Globe, Activity } from 'lucide-react';
 import { motion as Motion } from 'motion/react';
+import { ListSkeleton } from '../ui/LoadingSkeletons';
+import { Skeleton } from '../ui/skeleton';
 
 export function SyncCenter() {
     const [data, setData] = useState<any>(null);
@@ -24,6 +26,9 @@ export function SyncCenter() {
             setLoading(false);
         }
     };
+
+    // First load only (the 30s poll keeps showing the last numbers).
+    const firstLoad = loading && !data;
 
     useEffect(() => {
         fetchAudit();
@@ -50,7 +55,7 @@ export function SyncCenter() {
                         <CardTitle className="text-xs font-semibold uppercase text-slate-500">Active Sessions</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{data?.activeSessions || 0}</div>
+                        {firstLoad ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{data?.activeSessions || 0}</div>}
                         <p className="text-[10px] text-slate-400 mt-1 flex items-center gap-1">
                             <User className="h-2 w-2" />
                             Authenticated Users
@@ -74,7 +79,7 @@ export function SyncCenter() {
                         <CardTitle className="text-xs font-semibold uppercase text-slate-500">System Latency</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{data?.latencyMs || 0}ms</div>
+                        {firstLoad ? <Skeleton className="h-8 w-20" /> : <div className="text-2xl font-bold">{data?.latencyMs || 0}ms</div>}
                         <p className="text-[10px] text-slate-400 mt-1 flex items-center gap-1">
                             <Activity className="h-2 w-2" />
                             WebSocket Healthy
@@ -86,7 +91,7 @@ export function SyncCenter() {
                         <CardTitle className="text-xs font-semibold uppercase text-slate-500">Resource Locks</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{data?.locks?.length || 0}</div>
+                        {firstLoad ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{data?.locks?.length || 0}</div>}
                         <p className="text-[10px] text-slate-400 mt-1 flex items-center gap-1">
                             <Lock className="h-2 w-2" />
                             Preventing collisions
@@ -101,7 +106,9 @@ export function SyncCenter() {
                     <CardDescription>Records currently being audited by administrators.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    {data?.locks?.length > 0 ? (
+                    {firstLoad ? (
+                        <ListSkeleton rows={3} />
+                    ) : data?.locks?.length > 0 ? (
                         <div className="space-y-3">
                             {data.locks.map((lock: any, i: number) => (
                                 <Motion.div 
@@ -127,7 +134,7 @@ export function SyncCenter() {
                         </div>
                     ) : (
                         <div className="text-center py-8 text-slate-400">
-                            <RefreshCw className="h-8 w-8 mx-auto mb-2 opacity-20 animate-spin" />
+                            <RefreshCw className="h-8 w-8 mx-auto mb-2 opacity-20" />
                             <p className="text-sm">No active resource locks.</p>
                         </div>
                     )}

@@ -11,6 +11,7 @@ import { CheckCircle2, CircleHelp, Loader2, Wrench, X } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../../services/api";
 import { Button } from "../../ui/button";
+import { ListSkeleton } from "../../ui/LoadingSkeletons";
 import { Dialog, DialogContent, DialogTitle } from "../../ui/dialog";
 import {
   initialEdit,
@@ -149,9 +150,7 @@ export function MmFillHistoryDialog({
 
         <div className="max-h-[60vh] overflow-y-auto px-8 pb-4">
           {loading ? (
-            <div className="flex justify-center py-16">
-              <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
-            </div>
+            <ListSkeleton rows={5} itemClassName="h-14 rounded-xl" className="py-4" />
           ) : loadError ? (
             <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{loadError}</div>
           ) : !parts.length ? (

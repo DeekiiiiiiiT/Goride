@@ -30,6 +30,8 @@ import {
   versionWindowLabel,
 } from '../../utils/fuelPolicyVersion';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
+import { Skeleton } from '../ui/skeleton';
+import { ListSkeleton } from '../ui/LoadingSkeletons';
 import { driversForPolicy, driversForVersion } from '../../utils/fuelPolicyAssignment';
 import { api } from '../../services/api';
 import { useFleetTimezone } from '../../utils/timezoneDisplay';
@@ -255,10 +257,44 @@ export function PolicySchedulePanel({
     setEditorOpen(true);
   };
 
+  const howScheduleWorks = (
+    <Alert className="bg-slate-50 border-slate-200">
+      <Info className="h-4 w-4 text-indigo-600" />
+      <AlertTitle>How schedule works</AlertTitle>
+      <AlertDescription className="text-slate-700">
+        Each version is a Monday period plus drivers. Splits come from Rules (frozen when the
+        version is created). The same dates can cover different drivers; one driver cannot
+        overlap two versions. Drivers with no version assignment use Default.
+        {policyLens !== 'all'
+          ? ` Viewing ${fuelServiceLineUiLabel(policyLens)} — customize to edit a line override.`
+          : ''}
+      </AlertDescription>
+    </Alert>
+  );
+
   if (loading) {
+    // Placeholders where the policy list and the selected policy's versions go.
     return (
-      <div className="flex justify-center p-12">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
+      <div className="space-y-4">
+        {howScheduleWorks}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[240px_1fr]">
+          <div className="space-y-1">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 px-1 mb-2">
+              Policies
+            </p>
+            <ListSkeleton rows={3} itemClassName="h-14 rounded-md" className="space-y-1" />
+          </div>
+          <div className="space-y-4" aria-busy="true">
+            <div className="flex items-center justify-between gap-3">
+              <div className="space-y-2">
+                <Skeleton className="h-6 w-48" />
+                <Skeleton className="h-4 w-40" />
+              </div>
+              <Skeleton className="h-9 w-32" />
+            </div>
+            <ListSkeleton rows={3} itemClassName="h-24 rounded-xl" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -273,18 +309,7 @@ export function PolicySchedulePanel({
 
   return (
     <div className="space-y-4">
-      <Alert className="bg-slate-50 border-slate-200">
-        <Info className="h-4 w-4 text-indigo-600" />
-        <AlertTitle>How schedule works</AlertTitle>
-        <AlertDescription className="text-slate-700">
-          Each version is a Monday period plus drivers. Splits come from Rules (frozen when the
-          version is created). The same dates can cover different drivers; one driver cannot
-          overlap two versions. Drivers with no version assignment use Default.
-          {policyLens !== 'all'
-            ? ` Viewing ${fuelServiceLineUiLabel(policyLens)} — customize to edit a line override.`
-            : ''}
-        </AlertDescription>
-      </Alert>
+      {howScheduleWorks}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[240px_1fr]">
         <div className="space-y-1">

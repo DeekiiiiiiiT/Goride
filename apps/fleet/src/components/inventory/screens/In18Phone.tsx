@@ -4,9 +4,13 @@ import { InventoryOverflowMenu } from '../InventoryOverflowMenu';
 import { firstAssetSerial, strField } from '../inventoryData';
 import { parentTabOf } from '../InventoryPrimaryTabs';
 import { InKitAssignPanel } from './InKitAssignPanel';
+import { ListSkeleton } from '../../ui/LoadingSkeletons';
 export function In18Phone() {
   const form = useIn18PhoneForm();
   const { shell, live } = form;
+  /** Nothing loaded yet: lists wait as placeholders instead of empty messages. */
+  const stockPending = form.loadingData && form.rows.length === 0;
+  const kitsPending = form.loadingData && live.kitVehicles.length === 0;
   const view = parentTabOf(shell.tab) ?? 'overview';
   const assetSerial = firstAssetSerial(live.assets);
   const sortLabel = form.sort === 'bin' ? 'Place' : form.sort === 'qty' ? 'Qty' : 'Name';
@@ -78,7 +82,7 @@ export function In18Phone() {
       <div className="flex items-center justify-between">
       <div className="flex items-center gap-space-xs">
       <span className="font-headline-sm text-headline-sm text-on-surface">Stock Registry</span>
-      <span className="px-space-xs py-0.5 rounded bg-surface-container-high font-label-code text-caption text-on-surface-variant font-medium">{form.phoneRows.length} of {form.rows.length}</span>
+      <span className="px-space-xs py-0.5 rounded bg-surface-container-high font-label-code text-caption text-on-surface-variant font-medium" hidden={stockPending}>{form.phoneRows.length} of {form.rows.length}</span>
       </div>
       <button type="button" className="font-caption text-caption font-semibold text-on-surface-variant hover:text-on-surface flex items-center gap-0.5" onClick={cycleSort}>
       <span>Sort by {sortLabel}</span>
@@ -86,7 +90,9 @@ export function In18Phone() {
       </button>
       </div>
 
-      {form.phoneRows.length === 0 ? (
+      {stockPending ? (
+      <ListSkeleton rows={4} itemClassName="h-16 rounded-xl" />
+      ) : form.phoneRows.length === 0 ? (
       <div className="bg-surface-container-lowest p-space-md rounded-xl shadow-sm text-center text-on-surface-variant font-body-sm">
       No stock rows loaded for this depot.
       </div>
@@ -135,10 +141,12 @@ export function In18Phone() {
       <span className="font-headline-sm text-headline-sm text-on-surface">Vehicle Kits</span>
       <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-on-surface-variant">directions_car</span>
       </div>
-      <span className="font-caption text-caption text-on-surface-variant font-semibold">{live.kitFullCount} of {live.kitVehicleCount} full</span>
+      <span className="font-caption text-caption text-on-surface-variant font-semibold" hidden={kitsPending}>{live.kitFullCount} of {live.kitVehicleCount} full</span>
       </div>
 
-      {live.kitVehicles.length === 0 ? (
+      {kitsPending ? (
+      <ListSkeleton rows={3} itemClassName="h-16 rounded-xl" />
+      ) : live.kitVehicles.length === 0 ? (
       <div className="bg-surface-container-lowest p-space-md rounded-xl shadow-sm text-center text-on-surface-variant font-body-sm">
       No cars are on a kit yet.
       </div>

@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { useInventoryPhase2Enabled } from '../../hooks/useInventoryPhase2Flag';
 import { InventoryShellProvider } from './InventoryShellContext';
 import type { InventoryTabId } from './InventoryTabs';
+import { PageSkeleton } from '../ui/LoadingSkeletons';
 
 const InventoryPageBody = lazy(() =>
   import('./InventoryPage').then((m) => ({ default: m.InventoryPageBody })),
@@ -49,7 +50,7 @@ export function InventoryPageGate() {
   }
   return (
     <InventoryShellProvider tab={tab} setTab={setTabAndUrl}>
-      <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading inventory…</div>}>
+      <Suspense fallback={<PageSkeleton />}>
         <InventoryPageBody />
       </Suspense>
     </InventoryShellProvider>

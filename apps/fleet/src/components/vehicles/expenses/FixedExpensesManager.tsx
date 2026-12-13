@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../../ui/card";
 import { Button } from "../../ui/button";
-import { Plus, Loader2, Pencil, Trash2, Calendar, Repeat, Table as TableIcon, List, ChevronLeft, ChevronRight, LayoutList, Layers, HelpCircle, ExternalLink } from "lucide-react";
+import { Plus, Pencil, Trash2, Calendar, Repeat, Table as TableIcon, List, ChevronLeft, ChevronRight, LayoutList, Layers, HelpCircle, ExternalLink } from "lucide-react";
 import { expenseService } from '../../../services/expenseService';
 import { useExpenseHubFlag } from '../../../hooks/useExpenseHub';
 import { FixedExpenseConfig } from '../../../types/expenses';
 import { toast } from "sonner";
 import { AddFixedExpenseDialog } from './AddFixedExpenseDialog';
+import { ListSkeleton } from '../../ui/LoadingSkeletons';
 import { Badge } from "../../ui/badge";
 import { calculateAnnualProjection, aggregateProjections, ProjectionViewBasis, calculateAmortizedProjection } from '../../../utils/expenseProjection';
 import {
@@ -180,9 +181,7 @@ export const FixedExpensesManager: React.FC<FixedExpensesManagerProps> = React.m
             )}
 
             {isLoading ? (
-                <div className="flex justify-center items-center py-12">
-                    <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                </div>
+                <ListSkeleton rows={3} itemClassName="h-20 rounded-xl" />
             ) : expenses.length === 0 ? (
                 <Card className="border-dashed">
                     <CardContent className="flex flex-col items-center justify-center py-12 text-center">

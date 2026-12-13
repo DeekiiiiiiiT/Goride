@@ -58,6 +58,7 @@ import { ServiceHistoryViewDialog } from "./maintenance-logging/ServiceHistoryRo
 import { FoundByInspectionSection, type AddToInspectionRequest } from "./maintenance-logging/FoundByInspection";
 import { MaintenanceScheduleTab } from "./maintenance-logging/MaintenanceScheduleTab";
 import { usePermissions } from "../../hooks/usePermissions";
+import { KpiRowSkeleton } from "../ui/LoadingSkeletons";
 
 export interface FleetMaintenanceHubProps {
   onNavigate?: (page: string) => void;
@@ -635,6 +636,8 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
       {!findPartsActive && !loading && error ? (
         <MaintenanceHubErrorState message={error} onRetry={() => void load()} />
       ) : null}
+
+      {!findPartsActive && loading ? <KpiRowSkeleton count={5} /> : null}
 
       {!findPartsActive && !loading && !error ? (
         <MaintenanceHubKpiCards

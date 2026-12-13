@@ -5,8 +5,9 @@
  * greyed rows and chips come from screens 02 / 03 (audit section 9), drawn in screen 04's row style.
  */
 import React, { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Info, Loader2, Plus } from "lucide-react";
+import { CheckCircle2, Info, Plus } from "lucide-react";
 import { LS, LT } from "./logServiceStitch";
+import { ListSkeleton } from "../../../ui/LoadingSkeletons";
 import { MaintenanceIcon } from "../../MaintenanceIcon";
 import { LOG_SERVICE_COPY } from "./logServiceCopy";
 import { JobTooltip } from "./JobTooltip";
@@ -145,9 +146,7 @@ export function LogServiceSystemPicker({
         </div>
 
         {loading ? (
-          <div className={`flex items-center gap-2 py-8 justify-center ${LT.bodySm} ${LS.muted}`}>
-            <Loader2 className="w-4 h-4 animate-spin" /> Loading jobs…
-          </div>
+          <ListSkeleton rows={5} itemClassName="h-11" className="py-2" />
         ) : sections ? (
           <div className="flex flex-col gap-4">
             {sections.groups.map((g) => (

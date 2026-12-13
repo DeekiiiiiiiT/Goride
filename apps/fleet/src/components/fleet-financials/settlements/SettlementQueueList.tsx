@@ -6,12 +6,12 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  Loader2,
 } from 'lucide-react';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { Checkbox } from '../../ui/checkbox';
 import { cn } from '../../ui/utils';
+import { ListSkeleton } from '../../ui/LoadingSkeletons';
 import type { AgingBucket } from '../../../utils/settlementAging';
 import type { SettlementQueueRow } from '../../../hooks/useSettlementQueue';
 import {
@@ -93,12 +93,7 @@ export function SettlementQueueList({
   const showY = totalAmount ?? footerOwed;
 
   if (loading && rows.length === 0) {
-    return (
-      <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-500">
-        <Loader2 className="h-5 w-5 animate-spin" />
-        Loading queue…
-      </div>
-    );
+    return <ListSkeleton rows={4} itemClassName="h-24 rounded-xl" />;
   }
 
   if (!loading && rollups.length === 0) {

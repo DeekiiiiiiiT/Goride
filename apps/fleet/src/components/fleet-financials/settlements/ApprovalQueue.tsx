@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Loader2, X } from 'lucide-react';
 import { Button } from '../../ui/button';
+import { TableSkeletonRows } from '../../ui/LoadingSkeletons';
 import { Badge } from '../../ui/badge';
 import {
   Table,
@@ -103,12 +104,7 @@ export function ApprovalQueue({
           </TableHeader>
           <TableBody>
             {loading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="h-24 text-center text-slate-500">
-                  <Loader2 className="h-4 w-4 animate-spin inline mr-2" />
-                  Loading…
-                </TableCell>
-              </TableRow>
+              <TableSkeletonRows rows={5} colSpan={6} />
             ) : pending.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="h-24 text-center text-slate-500">
