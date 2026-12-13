@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { format } from 'date-fns';
-import { cashWeeksFromPeriods, type DriverFinancialPeriodClient } from './useDriverFinancialPeriods';
+import {
+  cashWeekStatus,
+  cashWeeksFromPeriods,
+  overlayCashWeeksFromPeriods,
+  type DriverFinancialPeriodClient,
+} from './useDriverFinancialPeriods';
 
-function period(anchor: string, cashCollected: number, cashReturned: number, tripCount = 3) {
+function period(anchor: string, cashCollected: number, cashReturned: number, tripCount = 3, cashWrittenOff = 0) {
   return {
     driverId: 'd1',
     periodAnchor: anchor,
     periodEnd: anchor,
     cashCollected,
     cashReturned,
+    cashWrittenOff,
     tripCount,
   } as unknown as DriverFinancialPeriodClient;
 }
@@ -47,5 +53,38 @@ describe('cashWeeksFromPeriods (direct wallet link, no trips loaded)', () => {
     expect(weeks[0].status).toBe('No Activity');
     expect(weeks[1].status).toBe('Over-collected');
     expect(weeks[1].balance).toBe(-500);
+  });
+});
+
+describe('written-off cash settles a Cash Wallet week', () => {
+  it('cashWeekStatus counts write-offs as settled but never as returned cash', () => {
+    expect(cashWeekStatus(5000, 0, 5000)).toBe('Paid');
+    expect(cashWeekStatus(5000, 2000, 3000)).toBe('Paid');
+    expect(cashWeekStatus(5000, 0, 1000)).toBe('Partial');
+    expect(cashWeekStatus(5000, 0, 0)).toBe('Unpaid');
+    expect(cashWeekStatus(5000, 6000, 0)).toBe('Over-collected');
+    expect(cashWeekStatus(5000, 0, 9000)).toBe('Paid');
+    expect(cashWeekStatus(0, 0, 0)).toBe('No Activity');
+  });
+
+  it('period-built week: fully written off → Paid, nothing still held, cash returned unchanged', () => {
+    const [w] = cashWeeksFromPeriods([period('2026-11-30', 5000, 1000, 3, 4000)]);
+    expect(w).toMatchObject({ status: 'Paid', amountPaid: 1000, balance: 0 });
+  });
+
+  it('overlay: status and balance follow the server numbers incl. write-offs', () => {
+    const start = new Date(2026, 10, 30);
+    const tripWeek = {
+      start,
+      amountOwed: 0,
+      amountPaid: 0,
+      balance: 0,
+      status: 'No Activity' as const,
+      breakdown: { cashCollected: 0 },
+    };
+    const [w] = overlayCashWeeksFromPeriods([tripWeek], [period('2026-11-30', 5000, 0, 3, 5000)]);
+    expect(w).toMatchObject({ amountOwed: 5000, amountPaid: 0, balance: 0, status: 'Paid' });
+    const [p] = overlayCashWeeksFromPeriods([tripWeek], [period('2026-11-30', 5000, 1000, 3, 0)]);
+    expect(p).toMatchObject({ balance: 4000, status: 'Partial' });
   });
 });

@@ -98,6 +98,12 @@ export function WeeklySettlementView({
                     const isSettled =
                         call?.callDirection === 'settled' ||
                         (!!call?.finalized && outstandingCall < 0.005);
+                    // Week still open, but returns + write-offs left nothing with the driver.
+                    const cashCleared =
+                        !isSettled &&
+                        call?.callDirection === 'cash_with_driver' &&
+                        cashOwed < 0.005 &&
+                        week.amountOwed > 0.005;
                     const logPrefill = call
                         ? (call.callDirection === 'fleet_owes' ? 0 : call.callAmount)
                         : Math.max(0, week.balance);
@@ -159,7 +165,8 @@ export function WeeklySettlementView({
                                             isSettled && "bg-emerald-100 text-emerald-700 hover:bg-emerald-200 border-emerald-200",
                                             call?.callDirection === 'driver_owes' && cashOwed > 0.005 && "bg-rose-100 text-rose-700 border-rose-200",
                                             call?.callDirection === 'fleet_owes' && fleetOwes > 0.005 && "bg-sky-100 text-sky-800 border-sky-200",
-                                            call?.callDirection === 'cash_with_driver' && "bg-amber-100 text-amber-800 border-amber-200",
+                                            call?.callDirection === 'cash_with_driver' && !cashCleared && "bg-amber-100 text-amber-800 border-amber-200",
+                                            cashCleared && "bg-emerald-50 text-emerald-700 border-emerald-200",
                                         )}>
                                             {isSettled
                                                 ? 'Settled'
@@ -167,7 +174,9 @@ export function WeeklySettlementView({
                                                     ? 'Fleet owes'
                                                     : call?.callDirection === 'driver_owes'
                                                         ? 'Cash owed'
-                                                        : 'Cash with driver'}
+                                                        : cashCleared
+                                                            ? 'Cash cleared'
+                                                            : 'Cash with driver'}
                                         </Badge>
                                     </div>
                                     <p className="text-sm text-slate-500">
