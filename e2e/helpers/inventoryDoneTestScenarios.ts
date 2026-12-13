@@ -195,18 +195,55 @@ export async function runDoneTest05(page: Page) {
   await expect(page.getByText(/Reported/i).first()).toBeVisible({ timeout: 30_000 });
 }
 
+/**
+ * Waits until no request has been in flight for quietMs. waitForLoadState('networkidle') can't do this:
+ * once the page has loaded it returns at once, even while the kit is still reloading for the driver's car.
+ * Best effort: after timeoutMs it carries on (a slow poll must not fail the test by itself).
+ */
+function trackNetwork(page: Page) {
+  let inFlight = 0;
+  let lastChange = Date.now();
+  const started = () => {
+    inFlight++;
+    lastChange = Date.now();
+  };
+  const ended = () => {
+    inFlight = Math.max(0, inFlight - 1);
+    lastChange = Date.now();
+  };
+  page.on('request', started);
+  page.on('requestfinished', ended);
+  page.on('requestfailed', ended);
+  return {
+    async quiet(quietMs = 1_000, timeoutMs = 20_000) {
+      const end = Date.now() + timeoutMs;
+      while (Date.now() < end && (inFlight > 0 || Date.now() - lastChange < quietMs)) {
+        await page.waitForTimeout(100);
+      }
+    },
+    stop() {
+      page.off('request', started);
+      page.off('requestfinished', ended);
+      page.off('requestfailed', ended);
+    },
+  };
+}
+
 export async function runDoneTest06(page: Page) {
   const before = driverReportCount(INV_DONE_ORG, 'missing');
   // Only items that are in the car offer "Report a problem" (missing ones are already known to the fleet).
   putInCar(INV_DONE_ORG, 'ZZ-TEST-TRI', VEH1, 'dt06-tri');
   await seedInventoryDriverSession(page);
+  const network = trackNetwork(page);
   await gotoDriverCarKit(page);
   // Go offline only once the kit has loaded; cutting the network mid-load shows "Couldn't load your kit".
   const reportButton = page.getByRole('button', { name: /Report a problem/i }).first();
   await expect(reportButton).toBeVisible({ timeout: 60_000 });
   // "Service coming up" loads after the kit; wait for every request to finish so the kit isn't caught mid-refresh.
   await expect(page.getByText(/Service coming up/i).first()).toBeVisible({ timeout: 60_000 });
-  await page.waitForLoadState('networkidle');
+  // The kit loads once, then again for the driver's car when the check-in answer comes back.
+  await network.quiet();
+  network.stop();
   await expect(reportButton).toBeVisible({ timeout: 30_000 });
   await page.context().setOffline(true);
   await reportButton.click();
