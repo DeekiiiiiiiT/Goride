@@ -781,6 +781,31 @@ export function maintenancePaybackSentence(input: { plate?: string | null; shop?
   return parts.length ? `Paid back for service — ${parts.join(" · ")}` : "Paid back for service";
 }
 
+/**
+ * "Service money given back: J$345.00 — 5404LK · Big Shop · 3 Dec" (money the driver returns, taken off the week).
+ * The amount is in the words: the driver's week shows only the sentence.
+ */
+export function maintenanceReturnSentence(input: {
+  plate?: string | null;
+  shop?: string | null;
+  day?: string | null;
+  amount: number;
+  cancelled?: boolean;
+}): string {
+  const money = `J$${input.amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const head = `Service money given back: ${money}${input.cancelled ? " (work order cancelled)" : ""}`;
+  const parts = [input.plate, input.shop, input.day].map((s) => String(s ?? "").trim()).filter(Boolean);
+  return parts.length ? `${head} — ${parts.join(" · ")}` : head;
+}
+
+export function maintenanceReturnKey(owedId: string): string {
+  return `maintenance-return:${owedId}`;
+}
+
+/**
+ * A service pay-back on the driver's open week: a plus line (the fleet pays the driver back), or with
+ * takeBack a minus line (the driver gives back service money that wasn't spent). One per paperId, ever.
+ */
 export async function applyMaintenancePaybackCorrections(opts: {
   organizationId: string;
   paperId: string;
@@ -789,10 +814,13 @@ export async function applyMaintenancePaybackCorrections(opts: {
   sentence: string;
   workOrderId: string | null;
   actorId?: string | null;
+  takeBack?: boolean;
 }): Promise<MaintenancePaybackResult> {
   const amount = round2(Number(opts.amount) || 0);
+  const lineKind = opts.takeBack ? "maintenance_return" as const : "maintenance_payback" as const;
+  const signed = opts.takeBack ? -amount : amount;
   if (!(amount > 0)) return { state: "none", reason: "Nothing to pay back." };
-  if (!opts.driverId) return { state: "manual_task", reason: "No driver on this paper." };
+  if (!opts.driverId) return { state: "manual_task", reason: "No driver is set for this one." };
 
   let open: PeriodRow;
   try {
@@ -804,7 +832,7 @@ export async function applyMaintenancePaybackCorrections(opts: {
     throw e;
   }
   const openAnchor = weekOf(open);
-  const idempotencyKey = maintenancePaybackKey(opts.paperId);
+  const idempotencyKey = opts.takeBack ? maintenanceReturnKey(opts.paperId) : maintenancePaybackKey(opts.paperId);
 
   // 1. The movement — the guard.
   let movementId: string | null = null;
@@ -813,11 +841,11 @@ export async function applyMaintenancePaybackCorrections(opts: {
     driverId: opts.driverId,
     periodAnchor: openAnchor,
     kind: "correction",
-    amountMinor: Math.round(amount * 100),
+    amountMinor: Math.round(signed * 100),
     reason: opts.sentence,
     actorId: opts.actorId || null,
     idempotencyKey,
-    metadata: { paper_id: opts.paperId, work_order_id: opts.workOrderId, kind: "maintenance_payback" },
+    metadata: { paper_id: opts.paperId, work_order_id: opts.workOrderId, kind: lineKind },
   });
   const ins = await sb().from("settlement_movements").insert(row).select("id, period_anchor").maybeSingle();
   let landedOn = openAnchor;
@@ -856,8 +884,8 @@ export async function applyMaintenancePaybackCorrections(opts: {
   }
   const fc = fcOf(week);
   const lines = Array.isArray(fc.correctionLines) ? [...(fc.correctionLines as CorrectionLine[])] : [];
-  if (!lines.some((l) => l.kind === "maintenance_payback" && l.offsetId === opts.paperId)) {
-    lines.push({ kind: "maintenance_payback", sourceWeek: landedOn, amount, sentence: opts.sentence, offsetId: opts.paperId });
+  if (!lines.some((l) => l.kind === lineKind && l.offsetId === opts.paperId)) {
+    lines.push({ kind: lineKind, sourceWeek: landedOn, amount: signed, sentence: opts.sentence, offsetId: opts.paperId });
     fc.correctionLines = lines;
     fc.postedAdjustments = sumCorrectionLines(lines);
     const meta = { ...((week.metadata as Record<string, unknown>) || {}), financeCore: fc };

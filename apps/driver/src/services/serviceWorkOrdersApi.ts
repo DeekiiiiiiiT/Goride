@@ -44,6 +44,8 @@ export type DriverWorkOrder = {
   askingAbout: string[];
   owedToYou: { amount: number; dueKind: string; dueDate: string | null; paid: boolean } | null;
   toReturn: number | null;
+  /** Service money the fleet took back off the driver's settlement week. */
+  takenFromSettlement?: number | null;
   amountWords: string | null;
 };
 
