@@ -1,0 +1,244 @@
+ROAM FLEET — SERVICE WORK ORDERS — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- First paste: everything from "FIRST PASTE" down to the end of SCREEN 2.
+- Then paste one SCREEN block at a time (SCREEN 3, SCREEN 4, …). Each block is complete on its own.
+- Never paste the section "FOR CLAUDE — DO NOT PASTE" at the bottom.
+- Plan: docs/service-work-orders-plan.md (Rev 1), section 3, screens F1–F7.
+- Use the same Stitch project as the Scan service papers fleet screens. If its saved design system is "Precision Utilitarianism", "Technical Corporate Minimal" or a "logbook" style, start a fresh Stitch project for this file.
+
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet - Service work orders (Desktop Web App, 1280px and up, for fleet owners, fleet managers and their staff):
+
+Design high-fidelity desktop screens for a new part of Roam Fleet's Maintenance area. The fleet decides when a car needs a service and sends a work order to the car's driver: the jobs, filled in from what is due, and optionally a full inspection. At the shop the driver photographs the mechanic's prices and sends them. The manager opens them, sees the photo beside the lines read off it, and ticks the lines the fleet will pay for — the total updates as he ticks, and lines the mechanic found on his own are clearly marked. Anything left unticked is kept as work to do later. He then chooses how the shop gets paid: the fleet pays the shop, the fleet sends the money to the driver, the driver pays now and is paid back on a set date, or a split. When the work is done the driver sends the final bill, and the manager checks it against what he approved before logging the service. Money the fleet owes drivers for repairs is kept in one list with due dates. The tone is calm, confident and modern: a friendly control room, never a spreadsheet. Every screen is tall enough to show everything, with no inner scrolling. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY:
+- Keep the existing Roam Fleet app frame exactly as it is today (do not redesign it):
+  - Top: a white nav row with the black "Roam Fleet" app tile, then Dashboard, Fleet Operations, Driver Operations, Money, Vehicle Operations (active, underlined), Delivery Operations, Analytics, Reports, Business Finance; a bell with a red count badge; a round black avatar "DT".
+  - Dark navy bar (#020817) below it: the search box "Switch vehicle or search hub…" on the left, "10:42:15 AM EST · America/Jamaica" on the right.
+  - Page header: an orange wrench tile, "Fleet Maintenance", and on the right a secondary "Refresh" and a primary "Log service".
+  - Under the header, the Maintenance tabs: "Overview", "Work orders" (active on these screens unless the screen says otherwise), "Papers to check", "Service history", "Not done yet".
+- LIGHT MODE (default):
+  - Primary: near-black #030213 — primary buttons, the active tab
+  - Page wash #f8fafc; cards #ffffff with a hairline border rgba(0,0,0,0.06) and a soft shadow 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(15,23,42,0.06)
+  - Text #0b1c30; muted text #47464c
+  - Approved / OK / done: green #059669 on #ecfdf5
+  - Needs your OK / waiting: amber #b45309 on #fffbeb
+  - Sent / at the shop: blue #1d4ed8 on #eff6ff
+  - Problem / late / not approved on the bill: red #d4183d on #fff1f2
+  - Neutral / planned for later: slate #475569 on #f1f5f9
+  - Mint accent: #006c4a
+- DARK MODE:
+  - Page #1c1c1e, cards #2a2a2d, border #3a3a3d, text #fafafa, muted #a1a1aa, primary buttons light #fafafa with near-black text
+  - Green #34d399 on #064e3b; amber #fbbf24 on #451a03; blue #60a5fa on #172554; red #f87171 on #450a0a; slate #94a3b8 on #1e293b
+- Shapes: cards 16px corner radius, buttons and inputs 12px, chips fully rounded, side panels 20px on the open edge.
+- Typography: Inter. Page title 24px/600, card title 20px/600, body 14px, helper 13px, small uppercase labels 12px/600 with wide letter spacing. Money, mileage and counts use tabular figures; plates and money also use the mono face. A running total is 32px/600.
+- Money is Jamaican dollars, two decimals: "J$19,300.00". Mileage: "201,480 km". Dates in plain words: "Mon 14 Dec", "Tue 15 Dec · 10:42 AM", "Fri 18 Dec". Never "2026-12-14", never work order numbers or ids.
+- The car plate is always in a small grey rounded box in mono: "5179KZ". Cars are named in plain words: "Toyota Roomy 2018".
+- Work order stage chips (fully rounded, icon + words, never colour alone):
+  - "Draft" — slate, a pencil icon
+  - "Sent to driver" — blue, a paper-plane icon
+  - "At the shop" — blue, a wrench icon
+  - "Prices in — needs your OK" — amber, an eye icon
+  - "Approved" — green, a tick
+  - "Final bill in" — amber, a receipt icon
+  - "Done" — green, a double tick
+  - "Cancelled" — slate, a block icon
+- Line chips on the prices: "On the work order" — slate; "Found by the mechanic" — amber with a magnifier icon; "Not sure" — amber outline.
+- Buttons always look like buttons:
+  - Primary = solid near-black, white text.
+  - Secondary = white with a visible #cbd5e1 border and dark text. "Cancel" and "Back" are always secondary, never red.
+  - Danger is red border and red text, and in this design it is used on one control only: "Cancel work order".
+  - There are no text links anywhere in this design. Every action is a button.
+- Click targets at least 44px tall everywhere; a choice row is 56px; a price line row is 56px.
+- The pieces used across these screens (draw them the same way every time):
+  - Stat tile: a white rounded card with a soft shadow, a small uppercase muted label with an icon at its right, one very large number in mono, one short line under it.
+  - Work order row: a 72px white row — the plate box and car name on line 1 with the driver's name after a dot; line 2 the first jobs in muted words ("Engine oil and filter, Front brake pads, Air filter + inspection"); the stage chip; the date of the last step in muted words; and at the far right either the row's one primary button or a chevron.
+  - Price line row: a 56px row — a square tick box on the left (filled near-black with a white tick when approved), the line's words as printed on the quote, a line chip, the quantity in muted words, and the amount right-aligned in mono. An unticked row has its words and amount in muted grey and a small slate tag "Planned for later" next to the amount.
+  - Photo viewer: a tall white card holding the photographed page at full width with soft 12px corners, a row of small page thumbnails under it with the active one outlined, and two small secondary icon buttons at the top-right: zoom and rotate.
+  - Choice row: a 56px white row with a radio on the left, a bold one-line title and a muted line under it; the selected row has a near-black 2px border and a filled radio.
+  - Compare row: the job name on the left, "Approved" amount in one column, "Bill" amount in the next, and a result chip at the end: green "Same", red "Not approved", red "Higher", slate "Not done".
+  - Side panel: a white panel 560px wide sliding in from the right over a dimmed page, a title row with a close X, content, and a sticky footer with the buttons.
+- No gradients, glassmorphism or 3D. No AI badges, no sparkles, no confidence percentages.
+- Sample data (the same car, driver, shop and work order throughout):
+  - Car Toyota Roomy 2018, plate 5179KZ, driver Kenny Gregory Rattray, last reading 200,932 km on 26 Nov 2026.
+  - Work order sent Mon 14 Dec 2026 with: Engine oil and filter (Overdue — maker's book) · Front brake pads (Due soon — in about 600 km) · Air filter (At this service) · Full inspection on. Note to the mechanic: "Please check the rear — the driver says it knocks over bumps." Shop: Whol-Hearted Car Service Ltd, Kingston.
+  - Driver at the shop Tue 15 Dec 9:10 AM. Prices sent 10:42 AM, two pages.
+  - The quote's lines: Engine oil 5W-30 (4 L) ×1 J$6,800.00 (On the work order) · Oil filter ×1 J$1,200.00 (On the work order) · Front brake pads ×1 set J$4,500.00 (On the work order) · Air filter ×1 J$2,200.00 (On the work order) · Rear shock absorbers ×2 J$18,000.00 (Found by the mechanic) · Wiper blades ×2 J$1,600.00 (Found by the mechanic) · Labour J$3,000.00 (On the work order). Quote total J$37,300.00.
+  - The fleet approves everything except the rear shock absorbers: approved J$19,300.00 of J$37,300.00.
+  - The driver's next settlement is Fri 18 Dec.
+  - Other work orders on the board: Toyota Axio 2017 · 7731KL · Marlon Campbell (At the shop); Toyota C-HR 2019 · 5404LK · Shane Williams (Sent to driver); Nissan Note 2016 · 9120HT · Andre Grant (Final bill in).
+
+
+DESIGN PRINCIPLES:
+- The fleet approves before the work, not after. Every screen makes the next decision obvious and puts its one primary button where the eye ends.
+- The photo and what was read sit side by side, so checking is looking, not remembering.
+- Nothing the mechanic finds is lost: an unticked line is kept for later, and says so.
+- Money between the fleet and a driver always has a date and a state.
+- One view per screen.
+
+
+SCREEN 1: MAINTENANCE — WORK ORDERS TAB (CHANGES)
+Draw the Fleet Maintenance page with the "Work orders" tab active, tall enough to show everything, no inner scrolling.
+- App frame, page header and tabs as described. The tab "Work orders" carries a small amber count pill "2".
+- A row of four stat tiles:
+  - "NEEDS YOUR OK" · "2" · "Prices or a final bill to check" (amber icon)
+  - "AT THE SHOP" · "1" · "Toyota Axio 2017"
+  - "SENT TO DRIVERS" · "1" · "Waiting to go in"
+  - "OWED TO DRIVERS" · "J$27,600.00" in mono · "1 late" in red
+- A toolbar row: a search box "Search plate, driver or job…", filter chips "All" (selected), "Needs your OK", "At the shop", "Sent", "Done", and on the right a primary button with a plus icon "New work order".
+- A card "NEEDS YOUR OK" holding two work order rows:
+  - 5179KZ Toyota Roomy 2018 · Kenny Gregory Rattray — "Engine oil and filter, Front brake pads, Air filter + inspection" — amber chip "Prices in — needs your OK" — "Tue 15 Dec · 10:42 AM" — primary button "Approve prices".
+  - 9120HT Nissan Note 2016 · Andre Grant — "Tyres (front pair), Wheel alignment" — amber chip "Final bill in" — "Tue 15 Dec · 9:30 AM" — primary button "Check final bill".
+- A card "IN PROGRESS" holding two rows:
+  - 7731KL Toyota Axio 2017 · Marlon Campbell — "Brake pads (rear), Brake fluid" — blue chip "At the shop" — "Since Tue 15 Dec · 8:15 AM" — chevron.
+  - 5404LK Toyota C-HR 2019 · Shane Williams — "Engine oil and filter" — blue chip "Sent to driver" — "Mon 14 Dec" — chevron.
+- A card "DONE THIS WEEK" with one row: 6650JM Suzuki Swift 2019 · Devon Reid — "Tyre rotation" — green chip "Done" — "Fri 11 Dec" — chevron.
+- KEPT: the app frame, page header with "Refresh" and "Log service", the tabs. CHANGED: the Work orders tab now shows these stages, cards and the "New work order" button.
+
+SCREEN 2: NEW WORK ORDER — SIDE PANEL
+Draw the Work orders tab dimmed in the background with a 560px side panel open on the right, tall enough to show everything, no inner scrolling.
+- Panel title "New work order", close X.
+- Field "Car": a selected car box showing the plate box "5179KZ", "Toyota Roomy 2018", and the muted line "Last reading 200,932 km · 26 Nov 2026"; a small secondary "Change".
+- Field "Send to": a selected driver box with a round avatar "KR", "Kenny Gregory Rattray", muted "The car's driver"; a small secondary "Change".
+- Section "JOBS" with the muted line "Filled in from what's due. Untick anything you don't want done now." Rows with tick boxes, all ticked:
+  - "Engine oil and filter" · red chip "Overdue" · muted "Maker's book: every 5,000 km"
+  - "Front brake pads" · amber chip "Due soon" · muted "In about 600 km"
+  - "Air filter" · slate chip "At this service" · muted "Roam rule: every second oil change"
+  - A secondary button with a plus icon, full width: "Add a job".
+- A toggle row on a soft blue tint, switched on: bold "Also do a full inspection", muted "The mechanic checks the whole car and prices what he finds. You choose what to pay for."
+- Field "Note to the mechanic" (optional): a 3-line box holding "Please check the rear — the driver says it knocks over bumps."
+- Field "Shop" (optional): a box showing a store icon and "Whol-Hearted Car Service Ltd · Kingston".
+- Sticky footer: secondary "Save as draft" on the left; primary "Send to driver" with a paper-plane icon on the right.
+
+==================== END OF FIRST PASTE ====================
+
+
+
+SCREEN 3: APPROVE THE PRICES
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Car Toyota Roomy 2018 · 5179KZ, driver Kenny Gregory Rattray. Desktop, 1280px and up, tall enough to show everything, no inner scrolling.
+- A full page (not a panel). Header row: a secondary back button "← Work orders", the title "Approve the prices", the plate box "5179KZ", "Toyota Roomy 2018 · Kenny Gregory Rattray", and the amber chip "Prices in — needs your OK". Muted line: "Whol-Hearted Car Service Ltd · sent Tue 15 Dec · 10:42 AM · 2 pages".
+- Two columns.
+- Left column (40%): the photo viewer showing a printed quote headed "Whol-Hearted Car Service Ltd — ESTIMATE" with its lines; two thumbnails under it (page 1 active, page 2 a handwritten inspection sheet). Under the viewer, a soft grey card "Driver's note": "He says the rear shocks are worn."
+- Right column (60%):
+  - Card "THE SHOP'S PRICES" with price line rows:
+    - ticked · "ENGINE OIL 5W-30 4L" · "On the work order" · ×1 · J$6,800.00
+    - ticked · "OIL FILTER" · "On the work order" · ×1 · J$1,200.00
+    - ticked · "FRONT BRAKE PADS" · "On the work order" · ×1 set · J$4,500.00
+    - ticked · "AIR FILTER" · "On the work order" · ×1 · J$2,200.00
+    - unticked, muted · "REAR SHOCK ABSORBERS" · amber "Found by the mechanic" · ×2 · J$18,000.00 · slate tag "Planned for later"
+    - ticked · "WIPER BLADES" · amber "Found by the mechanic" · ×2 · J$1,600.00
+    - ticked · "LABOUR" · "On the work order" · J$3,000.00
+    - A thin divider, then a row in muted words: "Quote total J$37,300.00".
+  - A sticky total bar (white, soft shadow, 16px corners): label "APPROVED", "J$19,300.00" in 32px mono, the muted line "of J$37,300.00 · 1 line planned for later".
+  - Card "HOW WILL THE SHOP BE PAID?" with four choice rows:
+    - "We pay the shop" — "You pay Whol-Hearted directly. The driver pays nothing."
+    - "We send money to the driver" — "You send J$19,300.00 to Kenny. He pays the shop."
+    - SELECTED: "Kenny pays now, we pay him back" — "For when funds are short. He pays the shop; it goes on Owed to drivers."
+    - "Split" — "You pay part, Kenny pays the rest and is paid back."
+    - Under the selected row, indented, a small sub-choice with two radio pills: "On his next settlement · Fri 18 Dec" (selected) and "By a date".
+- Footer row across the page: danger "Cancel work order" on the far left; secondary "Ask for a new quote" and primary "Approve and tell the driver" on the right.
+
+SCREEN 4: MARK MONEY SENT TO THE DRIVER
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Desktop, 1280px and up, tall enough to show everything, no inner scrolling.
+- Background: the Work orders tab, dimmed. In the centre, an in-app dialog 480px wide with 16px corners.
+- Dialog title "Money sent to Kenny", close X. Muted line: "Work order for Toyota Roomy 2018 · 5179KZ · approved J$19,300.00".
+- Field "Amount": a box showing "J$19,300.00" in mono.
+- Field "From": a selected box with a bank icon, "NCB Business ••4821", muted "Bank & Cards"; a small secondary "Change". (Other choices in its list would be "Scotiabank ••0377" and "Cash".)
+- Field "Date": "Tue 15 Dec 2026".
+- A soft blue note: "Kenny will see the money is coming and tap Money received when it's in his account."
+- Buttons: secondary "Cancel", primary "Mark money sent".
+
+SCREEN 5: CHECK THE FINAL BILL — IT MATCHES
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Car Toyota Roomy 2018 · 5179KZ, driver Kenny Gregory Rattray. Desktop, 1280px and up, tall enough to show everything, no inner scrolling.
+- Full page. Header row: secondary "← Work orders", title "Check the final bill", the plate box "5179KZ", "Toyota Roomy 2018 · Kenny Gregory Rattray", amber chip "Final bill in". Muted line: "Whol-Hearted Car Service Ltd · invoice 00881 · Tue 15 Dec · mileage 201,480 km".
+- Left column (40%): the photo viewer showing a printed invoice headed "Whol-Hearted Car Service Ltd — INVOICE"; one thumbnail; a second small thumbnail of the dashboard mileage.
+- Right column (60%):
+  - A green strip: "The bill matches what you approved."
+  - Card "APPROVED vs BILL" with a header row (Job · Approved · Bill · Result) and compare rows:
+    - Engine oil 5W-30 (4 L) · J$6,800.00 · J$6,800.00 · green "Same"
+    - Oil filter · J$1,200.00 · J$1,200.00 · green "Same"
+    - Front brake pads · J$4,500.00 · J$4,500.00 · green "Same"
+    - Air filter · J$2,200.00 · J$2,200.00 · green "Same"
+    - Wiper blades (pair) · J$1,600.00 · J$1,600.00 · green "Same"
+    - Labour · J$3,000.00 · J$3,000.00 · green "Same"
+    - Totals row in bold: "Total · J$19,300.00 · J$19,300.00 · Difference J$0.00".
+  - Card "PAYMENT": wallet icon, "Kenny paid the shop J$19,300.00 (he confirmed).", muted "Paid back on his settlement of Fri 18 Dec."
+- Footer row: secondary "Ask for another page" on the left; primary "Log the service" on the right.
+
+SCREEN 6: CHECK THE FINAL BILL — EXTRA ON THE BILL
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Car Toyota Roomy 2018 · 5179KZ, driver Kenny Gregory Rattray. Desktop, 1280px and up, tall enough to show everything, no inner scrolling.
+- Full page with the same header as a final-bill check: secondary "← Work orders", title "Check the final bill", the plate box "5179KZ", "Toyota Roomy 2018 · Kenny Gregory Rattray", amber chip "Final bill in". Muted line: "Whol-Hearted Car Service Ltd · invoice 00881 · Tue 15 Dec · mileage 201,480 km".
+- Left column (40%): the photo viewer with the printed invoice.
+- Right column (60%):
+  - A red-tinted strip: "The bill is J$1,800.00 more than you approved."
+  - Card "APPROVED vs BILL" with header row (Job · Approved · Bill · Result) and rows:
+    - Engine oil 5W-30 (4 L) · J$6,800.00 · J$6,800.00 · green "Same"
+    - Oil filter · J$1,200.00 · J$1,200.00 · green "Same"
+    - Front brake pads · J$4,500.00 · J$4,500.00 · green "Same"
+    - Air filter · J$2,200.00 · — · slate "Not done", with the muted line under it "Goes back to Not done yet"
+    - Wiper blades (pair) · J$1,600.00 · J$1,600.00 · green "Same"
+    - Brake fluid flush · — · J$1,800.00 · red "Not approved", with two small buttons on the row: secondary "Accept" and secondary "Question"
+    - Labour · J$3,000.00 · J$5,200.00 · red "Higher", with the same two small buttons "Accept" and "Question"
+    - Totals row in bold: "Total · J$19,300.00 · J$21,100.00 · Difference +J$1,800.00" with the difference in red.
+  - Card "PAYMENT": "Kenny says he paid the shop J$21,100.00.", muted "Only what you accept is paid back to him."
+- Footer row: secondary "Ask for another page" on the left; the primary "Log the service" on the right is disabled (near-black at 40%) with the muted helper beside it "Accept or question the red lines first".
+
+SCREEN 7: OWED TO DRIVERS
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Desktop, 1280px and up, tall enough to show everything, no inner scrolling.
+- The nav item "Money" is active (underlined) instead of Vehicle Operations. Page header: a green wallet tile and the title "Owed to drivers", muted line "Repairs drivers paid for, and money a driver needs to return."
+- Three stat tiles: "OWED TO DRIVERS" · "J$27,600.00" · "2 drivers"; "LATE" · "1" · "J$8,300.00" in red; "DRIVERS TO RETURN" · "J$1,200.00" · "1 driver".
+- Card "OWED TO DRIVERS" with rows (72px each): driver name in bold, the plate box and car, "Work order Mon 14 Dec", the amount in mono on the right, a due chip, and two buttons at the far right — secondary "Paid by bank" and primary "Paid on settlement":
+  - Kenny Gregory Rattray · 5179KZ Toyota Roomy 2018 · J$19,300.00 · blue chip "On settlement Fri 18 Dec".
+  - Marlon Campbell · 7731KL Toyota Axio 2017 · J$8,300.00 · red chip "Late — due Thu 10 Dec".
+- Card "DRIVERS TO RETURN" with one row: Shane Williams · 5404LK Toyota C-HR 2019 · "Sent J$9,500.00, bill J$8,300.00" in muted words · J$1,200.00 · slate chip "From his next settlement" · buttons secondary "Write off" and primary "Take from settlement".
+- Card "PAID THIS MONTH" with one muted row: Andre Grant · 9120HT Nissan Note 2016 · J$24,000.00 · green chip "Paid by bank · Wed 9 Dec".
+
+SCREEN 8: WORK ORDER SETTINGS
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Desktop, 1280px and up, tall enough to show everything, no inner scrolling.
+- The Maintenance page with a settings area open: page title "Maintenance settings", muted line "How work orders work for your drivers."
+- Card "WORK ORDERS" with two toggle rows (each 64px, toggle on the right):
+  - "Let drivers approve small quotes themselves" — muted "Only when they can't reach you. You'll see these marked Approved by the driver." — toggle ON. Under it, indented, a field "Up to" showing "J$5,000.00" in mono.
+  - "Ask for a full inspection on every work order" — muted "You can still switch it off on any single work order." — toggle OFF.
+- Card "PAYING DRIVERS BACK" with one choice row group, label "Default pay-back date":
+  - selected: "On the driver's next settlement"
+  - "Within 7 days"
+- Footer: secondary "Cancel", primary "Save settings".
+
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+SCREEN → PLAN AREA
+| Screen | Plan area |
+| 1 | F1 Work orders tab — new stages, tiles, New work order (CHANGES) |
+| 2 | F2 New work order |
+| 3 | F3 Approve the prices (driver pays, paid back on settlement) |
+| 4 | F4 Mark money sent to the driver |
+| 5 | F5 Check the final bill — matches |
+| 6 | F5 Check the final bill — extras and a job not done |
+| 7 | F6 Owed to drivers |
+| 8 | F7 Work order settings |
+
+NOT DRAWN (built from these screens' pieces):
+- F3 with "We pay the shop", "We send money to the driver" and "Split" selected — the same choice rows; Split adds two amount fields (fleet / driver) that must add to the approved total.
+- F3 "This is already the final bill" (shop did the work straight away) — a secondary button that moves straight to F5.
+- "Ask for a new quote" — small in-app dialog with a reason box; the driver sees the reason on his work order.
+- "Cancel work order" — in-app confirm with a reason; if money was sent it creates a Driver to return row.
+- After "Log the service" — the existing Check one paper / Log service flow, already filled from the final bill.
+
+ADDITIONAL UI COMPONENTS
+- WorkOrderRow, StageChip, PriceLineRow (tick, line chip, planned-for-later tag), ApprovedTotalBar, PayChoice (4 rows + pay-back sub-choice + split amounts), CompareRow (Same / Not approved / Higher / Not done with Accept/Question), OwedRow, NewWorkOrderPanel, MoneySentDialog.
+- Photo viewer = the one from Check one paper.
+
+INTERACTIONS
+- New work order: jobs prefilled from GET due list for the car (same source as the driver's Service coming up card); "Send to driver" → status sent, sent_to_driver_id, sent_at.
+- Approve: lines → approved true/false (unticked → planned "Not done yet" lines on the car, from_found_line_id kept); pay_method + amounts + payback_due; status approved. A driver_money_owed row is created for driver-pays / split; for money_to_driver it is created when the final bill is lower than the money sent.
+- Mark money sent: money_sent_at, money_sent_from (Bank & Cards account); records the bank transfer as a driver payment.
+- Final bill: compare by line; "Accept" adds the line to approved; "Question" holds it (no pay-back for held lines); "Log the service" opens Log service filled from the final paper (existing flow) and closes the work order.
+- Owed to drivers: "Paid on settlement" → the existing maintenance pay-back correction line on his open week; "Paid by bank" → Bank & Cards driver payment; one payment per row (unique per work order + direction).
+- Settings: org-level; the spending limit only shows "Approve it myself" on the driver's waiting screen when the quote is within it.

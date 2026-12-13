@@ -83,6 +83,11 @@ const StatementsPage = lazy(() =>
     default: m.StatementsPage,
   })),
 );
+const OwedToDriversPage = lazy(() =>
+  import('./components/vehicles/maintenance-logging/work-orders/OwedToDriversPage').then((m) => ({
+    default: m.OwedToDriversPage,
+  })),
+);
 const BankCardsPage = lazy(() =>
   import('./components/business-finance/bank-cards/BankCardsPage').then((m) => ({
     default: m.BankCardsPage,
@@ -1039,6 +1044,13 @@ function AppContent() {
               onNavigate={handleNavigate}
               onOpenDriver={(id) => openDriverDetail(id, 'wallet')}
             />
+          </PermissionGate>
+        )}
+        {currentPage === 'owed-to-drivers' && (
+          <PermissionGate permission="nav.vehicles" onNavigate={setCurrentPage}>
+            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading…</div>}>
+              <OwedToDriversPage />
+            </Suspense>
           </PermissionGate>
         )}
         {currentPage === 'earnings-policy' && (

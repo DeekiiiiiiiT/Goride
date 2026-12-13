@@ -34,6 +34,7 @@ import { bytesToDataUrl } from "./fuel_photo_reader.ts";
 import { readPaperPages } from "./service_paper_read.ts";
 import { runServicePaperReader, type PaperReaderDeps } from "./service_paper_reader.ts";
 import { applyMaintenancePaybackCorrections, maintenancePaybackSentence } from "./settlement_corrections.ts";
+import { checkWorkOrderPaper, linkWorkOrderPaper } from "./service_work_orders_routes.ts";
 import { markEvidenceFilesDeleted, parseStoragePathFromUrl, R2_PRIVATE_BUCKET_ID } from "./evidence_storage.ts";
 // Paper photos live only on R2: delete there directly (no Supabase Storage fallback in this bundle).
 import { r2FromEnv } from "../_shared/objectStorage/r2Client.ts";
@@ -333,13 +334,29 @@ export function registerServicePaperRoutes(route: RouteApp, _supabase: SupabaseC
       const driver = isDriver(user);
       if (!driver && !isFleet(user)) return c.json({ error: "You can't send service papers." }, 403);
 
-      const parsed = readCreateBody(await bodyOf(c));
+      const rawBody = await bodyOf(c);
+      const parsed = readCreateBody(rawBody);
       if ("error" in parsed) return c.json({ error: parsed.error }, 400);
+      // A work order's quote or final bill (docs/service-work-orders-plan.md).
+      const woId = typeof rawBody.workOrderId === "string" && UUID_RE.test(rawBody.workOrderId) ? rawBody.workOrderId : null;
+      const woRole: "quote" | "final" | null = rawBody.paperRole === "final" ? "final" : rawBody.paperRole === "quote" ? "quote" : null;
+      if (woId && !woRole) return c.json({ error: "Update the app and try again." }, 400);
 
       // The same phone capture is the same paper, however many times it is sent.
-      const { data: same } = await db().from(PAPERS).select("id, organization_id").eq("capture_id", parsed.captureId).maybeSingle();
+      const { data: same } = await db().from(PAPERS).select("id, organization_id, work_order_id, paper_role, note, driver_paid_amount").eq("capture_id", parsed.captureId).maybeSingle();
       if (same) {
         if (String((same as Rec).organization_id) !== orgId) return c.json({ error: "Missing paper id. Try again." }, 409);
+        const s = same as Rec;
+        // A re-send finishes a link a dropped connection left half-done.
+        // Only when the work order has no paper for that role yet: a late re-send of an old quote must not undo
+        // "Ask for a new quote".
+        const { data: woRow } = s.work_order_id
+          ? await db().from("fleet_service_work_orders").select("quote_paper_id, final_paper_id").eq("organization_id", orgId).eq("id", String(s.work_order_id)).maybeSingle()
+          : { data: null };
+        const roleFree = !!woRow && !(woRow as Rec)[s.paper_role === "final" ? "final_paper_id" : "quote_paper_id"];
+        if (s.work_order_id && roleFree && (s.paper_role === "quote" || s.paper_role === "final")) {
+          await linkWorkOrderPaper(orgId, String(s.work_order_id), s.paper_role, String(s.id), (s.note as string | null) ?? null, s.driver_paid_amount == null ? null : Number(s.driver_paid_amount));
+        }
         return c.json({ id: (same as Rec).id, resent: true });
       }
 
@@ -372,6 +389,10 @@ export function registerServicePaperRoutes(route: RouteApp, _supabase: SupabaseC
         if (!car) return c.json({ error: "That car wasn't found." }, 400);
         if (!driverId && car.current_driver_id) driverId = String(car.current_driver_id);
       }
+      if (woId && woRole) {
+        const problem = await checkWorkOrderPaper(orgId, vehicleId, woId, woRole);
+        if (problem) return c.json({ error: problem }, 409);
+      }
 
       const { data: row, error } = await db()
         .from(PAPERS)
@@ -383,9 +404,11 @@ export function registerServicePaperRoutes(route: RouteApp, _supabase: SupabaseC
           source: driver ? "driver" : "fleet",
           capture_id: parsed.captureId,
           note: parsed.note,
-          driver_answer: driver ? parsed.answer : "fleet",
-          driver_paid_amount: driver ? parsed.paidAmount : null,
-          driver_paid_method: driver ? parsed.paidMethod : null,
+          driver_answer: driver && woRole !== "quote" ? parsed.answer : "fleet",
+          driver_paid_amount: driver && woRole !== "quote" ? parsed.paidAmount : null,
+          driver_paid_method: driver && woRole !== "quote" ? parsed.paidMethod : null,
+          work_order_id: woId,
+          paper_role: woId ? woRole : null,
         })
         .select("id")
         .single();
@@ -402,6 +425,9 @@ export function registerServicePaperRoutes(route: RouteApp, _supabase: SupabaseC
       if (pagesIns.error) {
         await db().from(PAPERS).delete().eq("id", id);
         throw pagesIns.error;
+      }
+      if (woId && woRole) {
+        await linkWorkOrderPaper(orgId, woId, woRole, id, parsed.note, driver && woRole === "final" ? parsed.paidAmount : null);
       }
       await enqueueRead(id, orgId);
       readSoon();
@@ -425,6 +451,7 @@ export function registerServicePaperRoutes(route: RouteApp, _supabase: SupabaseC
         .eq("organization_id", orgId)
         .in("sent_by_driver_id", ids)
         .eq("source", "driver")
+        .is("work_order_id", null)
         .order("created_at", { ascending: false })
         .limit(50);
       if (error) throw error;
@@ -593,7 +620,8 @@ export function registerServicePaperRoutes(route: RouteApp, _supabase: SupabaseC
       .from(PAPERS)
       .select("id", { count: "exact", head: true })
       .eq("organization_id", orgId)
-      .in("status", ["sent", "to_check", "checking"]);
+      .in("status", ["sent", "to_check", "checking"])
+      .is("work_order_id", null);
     if (error) return c.json({ error: "Couldn't count the papers." }, 500);
     return c.json({ count: count ?? 0 });
   });
@@ -608,6 +636,7 @@ export function registerServicePaperRoutes(route: RouteApp, _supabase: SupabaseC
         .select("id, vehicle_id, sent_by_driver_id, source, status, read_status, paper_kind, flagged, created_at, service_date, shop_name, total, currency, driver_answer, driver_paid_amount, duplicate_of, needs_page_reason, payback_state, payback_amount")
         .eq("organization_id", orgId)
         .order("created_at", { ascending: false })
+        .is("work_order_id", null)
         .limit(all ? 200 : 100);
       if (all) q = q.gte("created_at", new Date(Date.now() - 180 * 86_400_000).toISOString());
       // Open papers, plus logged ones whose pay-back hasn't reached the driver yet (Retry / paid directly).
@@ -927,11 +956,13 @@ export function registerServicePaperRoutes(route: RouteApp, _supabase: SupabaseC
       return c.json({ error: "That service is on a different car." }, 409);
     }
     // A quote posts no money: it can only be saved as work to do (nothing spent, nobody paid back).
-    const quote = paper.paper_kind === "quote";
+    // A work order's bill: what the driver is owed goes on Owed to drivers, never an automatic pay-back here.
+    const quote = paper.paper_kind === "quote" || paper.paper_role === "quote";
+    const woBill = !!paper.work_order_id;
     if (quote && Number(w.total_cost ?? 0) > 0.005) {
       return c.json({ error: "This is a quote — nothing has been paid. Save the jobs as Not done yet (J$0)." }, 409);
     }
-    const answer = quote ? "fleet" : body.answer === "all" || body.answer === "part" || body.answer === "fleet" ? body.answer : null;
+    const answer = quote || woBill ? "fleet" : body.answer === "all" || body.answer === "part" || body.answer === "fleet" ? body.answer : null;
     if (!answer) return c.json({ error: "Say who paid the shop." }, 400);
     const amount = answer === "fleet" ? null : readAmount(body.amount);
     if (answer === "part" && amount == null) return c.json({ error: "Type how much the driver paid." }, 400);

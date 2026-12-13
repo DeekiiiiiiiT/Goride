@@ -3873,6 +3873,67 @@ export const api = {
       return response.json() as Promise<Record<string, unknown>>;
   },
 
+  // ---- Service work orders (docs/service-work-orders-plan.md) ----
+  async listServiceWorkOrders() {
+      const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/service-work-orders`, { headers: await getHeaders(null) });
+      if (!response.ok) throw await maintenanceSaveErrorFrom(response, "Couldn't load the work orders.");
+      return response.json() as Promise<Record<string, unknown>>;
+  },
+
+  /** New work order panel: the cars, drivers, recent shops and (with a car) its jobs from the due list. */
+  async startServiceWorkOrder(vehicleId?: string | null) {
+      const q = vehicleId ? `?vehicleId=${encodeURIComponent(vehicleId)}` : "";
+      const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/service-work-orders/start${q}`, { headers: await getHeaders(null) });
+      if (!response.ok) throw await maintenanceSaveErrorFrom(response, "Couldn't load the car.");
+      return response.json() as Promise<Record<string, unknown>>;
+  },
+
+  async createServiceWorkOrder(body: Record<string, unknown>) {
+      const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/service-work-orders`, {
+        method: "POST",
+        headers: await getHeaders(),
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) throw await maintenanceSaveErrorFrom(response, "The work order didn't save. Try again.");
+      return response.json() as Promise<{ id: string; resent?: boolean }>;
+  },
+
+  async getServiceWorkOrder(id: string) {
+      const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/service-work-orders/${encodeURIComponent(id)}`, { headers: await getHeaders(null) });
+      if (!response.ok) throw await maintenanceSaveErrorFrom(response, "Couldn't load the work order.");
+      return response.json() as Promise<Record<string, unknown>>;
+  },
+
+  async serviceWorkOrderAction(
+    id: string,
+    action: "send" | "cancel" | "approve" | "new-quote" | "money-sent" | "bill-answer" | "logged",
+    body: Record<string, unknown> = {},
+  ) {
+      const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/service-work-orders/${encodeURIComponent(id)}/${action}`, {
+        method: "POST",
+        headers: await getHeaders(),
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) throw await maintenanceSaveErrorFrom(response, "That didn't save. Try again.");
+      return response.json() as Promise<Record<string, unknown>>;
+  },
+
+  async listDriverMoneyOwed() {
+      const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/driver-money-owed`, { headers: await getHeaders(null) });
+      if (!response.ok) throw await maintenanceSaveErrorFrom(response, "Couldn't load the list.");
+      return response.json() as Promise<Record<string, unknown>>;
+  },
+
+  async markDriverMoneyOwed(id: string, how: "settlement" | "bank" | "returned" | "write_off") {
+      const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/driver-money-owed/${encodeURIComponent(id)}/paid`, {
+        method: "POST",
+        headers: await getHeaders(),
+        body: JSON.stringify({ how }),
+      });
+      if (!response.ok) throw await maintenanceSaveErrorFrom(response, "That didn't save. Try again.");
+      return response.json() as Promise<Record<string, unknown>>;
+  },
+
   /** Fleet scans a paper itself (source 'fleet'); pages are already uploaded with the paper's captureId. */
   async createServicePaper(body: Record<string, unknown>) {
       const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/service-papers`, {

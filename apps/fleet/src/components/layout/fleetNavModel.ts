@@ -361,6 +361,8 @@ export function buildFleetNavModel(input: BuildFleetNavModelInput): FleetNavMode
       label: 'Earnings Policy',
     }),
     leaf(canSeeEarningsPolicyNav, { id: 'wallet', label: 'Wallet' }),
+    // Service work orders: repairs drivers paid for, and money a driver needs to return.
+    leaf(canSeeEarningsPolicyNav, { id: 'owed-to-drivers', label: 'Owed to drivers' }),
     leaf(canSeeTollHealthNav, {
       id: 'toll-health',
       label: 'Tolls',

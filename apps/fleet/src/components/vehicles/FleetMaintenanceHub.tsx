@@ -51,7 +51,9 @@ import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { FindPartsTab } from "./find-parts/FindPartsTab";
 import { MaintenanceRequestsTab } from "./maintenance-logging/MaintenanceRequestsTab";
-import { WorkOrdersTab } from "./maintenance-logging/work-orders/WorkOrdersTab";
+import { ServiceWorkOrdersTab } from "./maintenance-logging/work-orders/ServiceWorkOrdersTab";
+import { ServiceWorkOrderScreen } from "./maintenance-logging/work-orders/ServiceWorkOrderScreen";
+import { OwedToDriversPage } from "./maintenance-logging/work-orders/OwedToDriversPage";
 import { ServiceHistoryViewDialog } from "./maintenance-logging/ServiceHistoryRowDialogs";
 import { FoundByInspectionSection, type AddToInspectionRequest } from "./maintenance-logging/FoundByInspection";
 import { MaintenanceScheduleTab } from "./maintenance-logging/MaintenanceScheduleTab";
@@ -197,6 +199,9 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
 
   /** Scan service papers: the paper open in Check one paper (F3), the tab's count, and a reload tick. */
   const [paperCheck, setPaperCheck] = useState<PaperCheck | null>(null);
+  /** Work orders tab: null = the list, "owed" = Owed to drivers, else one work order's id. */
+  const [woView, setWoView] = useState<string | null>(null);
+  const [woReload, setWoReload] = useState(0);
   const [paperCount, setPaperCount] = useState(0);
   const [papersKey, setPapersKey] = useState(0);
   // F5: "Which car is this for?" before (or instead of) Check one paper.
@@ -751,12 +756,28 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
         </TabsContent>
 
         <TabsContent value="work-orders" className="mt-0">
-          {hubTab === "work-orders" ? (
-            <WorkOrdersTab
+          {hubTab === "work-orders" && woView === "owed" ? (
+            <OwedToDriversPage onBack={() => setWoView(null)} />
+          ) : hubTab === "work-orders" && woView ? (
+            <ServiceWorkOrderScreen
+              id={woView}
               canEdit={canEditMaintenance}
-              openWorkOrderId={openWorkOrderId}
-              onOpenedWorkOrder={() => setOpenWorkOrderId(null)}
-              onMarkDone={(card) => {
+              onBack={() => {
+                setWoView(null);
+                setWoReload((k) => k + 1);
+              }}
+              onLogService={(paperId) => void openPaper(paperId)}
+            />
+          ) : hubTab === "work-orders" ? (
+            <ServiceWorkOrdersTab
+              canEdit={canEditMaintenance}
+              reloadKey={woReload}
+              onOpen={(id) => setWoView(id)}
+              onOpenOwed={() => setWoView("owed")}
+              legacy={{
+              openWorkOrderId,
+              onOpenedWorkOrder: () => setOpenWorkOrderId(null),
+              onMarkDone: (card) => {
                 if (!card.request) return;
                 void handleCompleteRequest({
                   id: card.request.recordId,
@@ -770,13 +791,13 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
                   payload_json: { workOrderId: card.id },
                   version: card.request.version ?? undefined,
                 });
-              }}
-              onViewService={(card) =>
+              },
+              onViewService: (card) =>
                 setViewingService({
                   workOrderId: card.id,
                   label: [card.plate, [card.make, card.model].filter(Boolean).join(" ")].filter(Boolean).join(" · "),
-                })
-              }
+                }),
+              }}
             />
           ) : null}
         </TabsContent>
@@ -947,6 +968,11 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
           paperCheck={paperCheck}
           onPaperClosed={(result) => {
             const id = paperCheck?.id;
+            // A work order's final bill: back to the work orders list, which now shows it done.
+            if (paperCheck?.workOrderId && result === "logged") {
+              setWoView(null);
+              setWoReload((k) => k + 1);
+            }
             setLogDialogOpen(false);
             setLogVehicleId("");
             setPaperCheck(null);

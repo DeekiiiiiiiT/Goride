@@ -889,6 +889,8 @@ export function LogMaintenanceServiceDialog({
     if (paperRed.length) return paperRed[0];
     // A quote has no money block: nothing was paid, so there is no who-paid or same-expense question.
     if (paperCheck.paperKind === "quote") return null;
+    // A work order's final bill: who pays was settled when the prices were approved.
+    if (paperCheck.workOrderId) return null;
     // A split paper asks who paid once, on its last car.
     if (paperPart && !paperPart.last) return null;
     return moneyBlockProblem(paperWho, paperAmount, paperCheck.expenses.length > 0, paperExpense, netTotal);
@@ -909,14 +911,28 @@ export function LogMaintenanceServiceDialog({
   };
 
   /** After the service is saved: link it to the paper and record who paid (the pay-back follows from this). */
+  /** A work order bill whose paper is already marked done: a retry only closes the work order. */
+  const paperDoneFor = useRef<string | null>(null);
   const markPaperLogged = async (workOrderId: string) => {
     if (!paperCheck) return;
     try {
-      const res = await api.servicePaperAction(paperCheck.id, "log", {
-        workOrderId,
-        answer: paperCheck.paperKind === "quote" ? "fleet" : paperWho,
-        amount: paperWho === "part" ? Number(paperAmount.replace(/[^0-9.]/g, "")) : null,
-      });
+      const skipPaper = !!paperCheck.workOrderId && paperDoneFor.current === workOrderId;
+      const res = skipPaper
+        ? ({} as Awaited<ReturnType<typeof api.servicePaperAction>>)
+        : await api.servicePaperAction(paperCheck.id, "log", {
+          workOrderId,
+          answer: paperCheck.paperKind === "quote" || paperCheck.workOrderId ? "fleet" : paperWho,
+          amount: !paperCheck.workOrderId && paperWho === "part" ? Number(paperAmount.replace(/[^0-9.]/g, "")) : null,
+        });
+      if (paperCheck.workOrderId) {
+        paperDoneFor.current = workOrderId;
+        // The work order closes; anything owed to (or from) the driver goes on Owed to drivers.
+        await api.serviceWorkOrderAction(paperCheck.workOrderId, "logged", { workOrderId });
+        setPaperLinkRetry(null);
+        toast.success("Service saved. The work order is done.");
+        onPaperClosed?.("logged");
+        return;
+      }
       setPaperLinkRetry(null);
       if (typeof res.nextVehicleId === "string") {
         toast.success(`Car ${paperPart?.index ?? 1} of ${paperPart?.of ?? 2} logged. Now the next car.`);
@@ -3268,7 +3284,12 @@ export function LogMaintenanceServiceDialog({
           {step === "review" && paperCheck ? (
             <>
               <PaperRedBox lines={paperRed} />
-              {paperCheck.paperKind !== "quote" && paperCheck.twin?.status !== "logged" && (!paperPart || paperPart.last) ? (
+              {paperCheck.workOrderId ? (
+                <p className="mt-4 rounded-xl bg-surface-container-low p-4 text-sm text-on-surface-variant" data-testid="paper-wo-money">
+                  Paid as agreed on the work order. Anything owed to or from the driver shows on Owed to drivers.
+                </p>
+              ) : null}
+              {!paperCheck.workOrderId && paperCheck.paperKind !== "quote" && paperCheck.twin?.status !== "logged" && (!paperPart || paperPart.last) ? (
                 <PaperMoneyBlock
                   paper={paperCheck}
                   who={paperWho}

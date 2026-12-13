@@ -32,6 +32,39 @@
   color: var(--ck-on-surface);
   background: var(--ck-surface);
 }
+
+/* Car kit follows the app's dark mode (the driver app is dark by default). */
+.dark .driver-car-kit-stitch {
+  --ck-surface: #0b1120;
+  --ck-surface-dim: #070b16;
+  --ck-surface-container-lowest: #111a2e;
+  --ck-surface-container-low: #141e35;
+  --ck-surface-container: #1a2540;
+  --ck-surface-container-high: #22304f;
+  --ck-surface-container-highest: #2a3a5e;
+  --ck-on-surface: #eef1fb;
+  --ck-on-surface-variant: #b4c2bb;
+  --ck-inverse-surface: #e2e7ff;
+  --ck-inverse-on-surface: #1a2033;
+  --ck-outline: #8b9891;
+  --ck-outline-variant: #34425a;
+  --ck-primary: #3ccf95;
+  --ck-on-primary: #00291b;
+  --ck-primary-container: #00855d;
+  --ck-on-primary-container: #f5fff7;
+  --ck-inverse-primary: #006948;
+  --ck-secondary: #ff8a80;
+  --ck-on-secondary: #3b0005;
+  --ck-secondary-container: #b3261e;
+  --ck-on-secondary-container: #ffeceb;
+  --ck-tertiary: #ffb870;
+  --ck-on-tertiary: #2e1500;
+  --ck-error: #ffb4ab;
+  --ck-on-error: #690005;
+  --ck-error-container: #5c1414;
+  --ck-on-error-container: #ffdad6;
+  --ck-primary-fixed: #85f8c4;
+}
 .driver-car-kit-stitch .material-symbols-outlined {
   font-family: "Material Symbols Outlined";
   font-weight: normal;
