@@ -34,7 +34,9 @@ import { bytesToDataUrl } from "./fuel_photo_reader.ts";
 import { readPaperPages } from "./service_paper_read.ts";
 import { runServicePaperReader, type PaperReaderDeps } from "./service_paper_reader.ts";
 import { applyMaintenancePaybackCorrections, maintenancePaybackSentence } from "./settlement_corrections.ts";
-import { markEvidenceFilesDeleted, parseStoragePathFromUrl, R2_PRIVATE_BUCKET_ID, removeStoredFiles } from "./evidence_storage.ts";
+import { markEvidenceFilesDeleted, parseStoragePathFromUrl, R2_PRIVATE_BUCKET_ID } from "./evidence_storage.ts";
+// Paper photos live only on R2: delete there directly (no Supabase Storage fallback in this bundle).
+import { r2FromEnv } from "../_shared/objectStorage/r2Client.ts";
 import {
   FLAG_WORDS,
   OPEN_STATUSES,
@@ -306,7 +308,7 @@ export function registerServicePaperRoutes(route: RouteApp, _supabase: SupabaseC
           String(p.capture_id),
         );
         if (keys.length) {
-          await removeStoredFiles(db(), R2_PRIVATE_BUCKET_ID, keys);
+          await r2FromEnv().remove("private", keys);
           await markEvidenceFilesDeleted(db(), keys);
           files += keys.length;
         }
