@@ -20,6 +20,8 @@ export type DriverSavedViewRecord = {
     minOwes?: number;
     atRiskOnly?: boolean;
     overdueFollowUpsOnly?: boolean;
+    tier?: string;
+    search?: string;
   };
 };
 
@@ -52,6 +54,12 @@ function normalizeViews(raw: unknown): DriverSavedViewRecord[] {
     }
     if (typeof filtersIn.overdueFollowUpsOnly === "boolean") {
       filters.overdueFollowUpsOnly = filtersIn.overdueFollowUpsOnly;
+    }
+    if (typeof filtersIn.tier === "string" && filtersIn.tier.trim()) {
+      filters.tier = filtersIn.tier.trim().slice(0, 40);
+    }
+    if (typeof filtersIn.search === "string" && filtersIn.search.trim()) {
+      filters.search = filtersIn.search.trim().slice(0, 200);
     }
     out.push({ id, name, filters });
     if (out.length >= MAX_VIEWS) break;

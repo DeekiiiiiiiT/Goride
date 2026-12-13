@@ -18,11 +18,25 @@ const {
   Car: CarIcon,
 } = Lucide;
 
+/** Each tier gets its own colour (B-06: Diamond was shown in Bronze colours). */
+export function tierBadgeClass(tierName: string): string {
+  const t = tierName.trim().toLowerCase();
+  if (t.includes('diamond')) return 'border-cyan-200 bg-cyan-50 text-cyan-800';
+  if (t.includes('platinum')) return 'border-slate-700 bg-slate-800 text-slate-100';
+  if (t.includes('gold')) return 'border-amber-200 bg-amber-100 text-amber-800';
+  if (t.includes('silver')) return 'border-slate-200 bg-slate-100 text-slate-700';
+  if (t.includes('bronze')) return 'border-orange-200 bg-orange-50 text-orange-800';
+  return 'border-indigo-200 bg-indigo-50 text-indigo-700';
+}
+
 export type DriverDetailHeaderProps = {
   driverId: string;
   driverName: string;
   driver?: any;
+  /** Tier to show — same source as the Drivers list (B-05). Empty = "Tier not set". */
   tierName?: string | null;
+  /** While true and no tier yet, show a loading placeholder instead of a made-up tier. */
+  tierLoading?: boolean;
   lifetimeTrips: number | null;
   performanceLoading: boolean;
   currentRating: number;
@@ -38,6 +52,7 @@ export function DriverDetailHeader({
   driverName,
   driver,
   tierName,
+  tierLoading = false,
   lifetimeTrips,
   performanceLoading,
   currentRating,
@@ -154,12 +169,18 @@ export function DriverDetailHeader({
         <DriverFuelPolicySelect driver={driver} driverId={driverId} />
         <div className="flex justify-between items-center">
           <span className="text-sm text-slate-500">Performance Tier</span>
-          <Badge
-            variant="outline"
-            className="border-amber-200 bg-amber-50 text-amber-700 flex items-center gap-1"
-          >
-            <Award className="h-3 w-3" /> {(tierName || 'BRONZE').toUpperCase()}
-          </Badge>
+          {tierLoading && !tierName ? (
+            <Skeleton className="h-5 w-16" aria-label="Loading tier" />
+          ) : tierName ? (
+            <Badge
+              variant="outline"
+              className={cn('flex items-center gap-1', tierBadgeClass(tierName))}
+            >
+              <Award className="h-3 w-3" /> {tierName.toUpperCase()}
+            </Badge>
+          ) : (
+            <span className="text-sm text-slate-400">Tier not set</span>
+          )}
         </div>
         <div className="flex justify-between items-center">
           <span className="text-sm text-slate-500">Total Lifetime {tripsLabel}</span>

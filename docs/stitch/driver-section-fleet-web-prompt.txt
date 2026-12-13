@@ -1,0 +1,1006 @@
+ROAM FLEET — DRIVERS SECTION — DESKTOP AND TABLET (WEB) — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+0) In Stitch, start a brand NEW project, choose "Web" and "Balanced". Do not reuse any older Roam Fleet Stitch project: they carry the old look.
+1) First paste everything from the line "FIRST PASTE" down to the line "END OF FIRST PASTE" (the brand, the rules and SCREEN 1 and SCREEN 2).
+2) Then paste one SCREEN block at a time, in order, from SCREEN 3 to SCREEN 62. Each block stands alone.
+3) Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+
+==================================== FIRST PASTE ====================================
+
+Roam Fleet is the web app a Jamaican car-fleet owner and their managers use every day to look after their drivers and the drivers' money. This set designs the Drivers section: the list of everyone on the roster, one driver's page with six tabs (Overview, Financials, Activity, Service Quality, Cash Wallet, Profile) and every pop-up those screens open. The people using it are fleet owners and managers, not accountants and not developers: they want to see "who needs me today, and how is each driver doing?", then pay a driver, collect cash, fix a licence or write a note.
+
+This is a COMPLETELY NEW LOOK for Roam Fleet. Do not copy any older Roam Fleet screen, colour, font or style. Design it as a bright, colourful, premium consumer-grade app in the spirit of the newest Linear, Stripe, Revolut and Airbnb designs: an airy canvas with soft colour washes, crisp white cards with soft colourful depth, every driver with their own colour, friendly illustrations, big confident type, big obvious buttons, generous white space. It must feel effortless, warm and alive, never like an old admin table or a spreadsheet.
+
+The fleet in every screen is Roam Jamaica Ltd: 42 drivers, cars with Jamaican plates (5179KZ, 1505LM, 2841GH), money in Jamaican dollars always written like J$93,462.40, and weeks always written like Nov 2 – Nov 8, 2026. Today is Monday 9 November 2026. This project is the desktop and tablet design: draw each screen at the size it names, desktop 1440 × 900 or tablet 768 × 1024. The phone screens are a separate project. Make each screen tall enough to show everything, with no inner scrolling and nothing cut off. Light mode only. Draw only the screens asked for in this message.
+
+BRAND IDENTITY
+
+Canvas and depth
+- Page canvas: soft white #f7f8fc, with a gentle colour wash across the top 360px of every page, from periwinkle #e0e7ff on the left through sky #e0f2fe to blush #fce7f3 on the right, fading into the canvas. Two large soft blurred glows sit behind the content: violet #8b5cf6 at 10% top right, cyan #22d3ee at 8% lower left.
+- Cards: pure white, 24px rounded corners, a 1px #eef0f6 border and a soft colourful shadow (0 20px 40px -20px rgba(79,70,229,0.25)). 28px padding on desktop and tablet, 20px on phones. 24px between cards.
+- Inner panels inside a card: a very light lavender #f5f6fe with 16px rounded corners.
+
+Colour
+- Primary: the "Roam dusk" gradient from electric indigo #4f46e5 to bright sky #0ea5e9. Used for main buttons, the selected menu item, selected tabs, selected filters, progress bars and key numbers. It glows softly (0 10px 24px -8px rgba(79,70,229,0.45)).
+- Headings: deep ink #0b1026. Body text: slate #475569. Small print: #64748b. Lines: #e9ecf5.
+- Money and status colours: emerald #059669 for good and money coming in, amber #d97706 for waiting or needs a look, rose #e11d48 for problems and money owed by the driver, the primary blue for money the fleet owes.
+- Platforms: Uber #111827 dot, InDrive #22c55e dot, Roam #6366f1 dot.
+
+Driver colours (every driver has their own colour, used for their avatar and the soft glow on their header card)
+- Andre Campbell: indigo #6366f1 → sky #38bdf8
+- Samuel Reid: violet #8b5cf6 → pink #ec4899
+- Nadia Whyte: teal #14b8a6 → cyan #22d3ee
+- Everton Grant: orange #f97316 → yellow #facc15
+- Devon Williams: emerald #10b981 → lime #84cc16
+- Keisha Brown: pink #ec4899 → orange #fb923c
+- Ricardo Palmer: blue #3b82f6 → violet #8b5cf6
+- Taneisha Scott: slate #64748b → grey #94a3b8 (she is inactive)
+- Oshane Thomas: amber #f59e0b → rose #f43f5e
+- Marsha Henry: cyan #06b6d4 → emerald #10b981
+- Avatar: a circle with the driver's gradient and their white initials in bold.
+
+Type
+- Headings in "Plus Jakarta Sans": page title 36px extra bold, section titles 22px bold, card titles 17px bold. Body in "Inter" 15px. Small print 13px, never smaller than 12px.
+- Every number and amount uses the heading font with tabular (lined-up) figures. Never a monospace or typewriter font anywhere.
+- Big numbers on stat tiles and money cards: 32px extra bold.
+
+App frame
+- Desktop: a floating white menu panel on the left, 264px wide, 24px rounded, 16px from the top, left and bottom edges, soft shadow. At the top a 40px rounded square logo tile in the Roam dusk gradient with a white car icon, "Roam Fleet" in 17px extra bold ink and "Roam Jamaica Ltd" in small slate under it. Menu items are 46px pills (14px rounded) with a two-tone rounded icon and a 15px label: Dashboard, Drivers, Vehicles, Maintenance, Fuel, Business Finance, Inventory, Reports, Settings. The selected item (Drivers) is a Roam dusk gradient pill with white text and a soft glow; the others are slate. At the bottom, above a faint line: the signed-in person, a gradient avatar "MB", "Marcia Bennett" and a small "Owner" chip.
+- To the right of the menu, a slim top row: a wide rounded search box "Search drivers or vehicles" with a "Ctrl K" key hint, and on the right a bell button with a small amber dot.
+- Tablet (768 wide): the menu becomes a slim floating icon rail, 76px wide, icons only with the Drivers icon in a gradient circle; the top row stays.
+- Phone (390 wide): a top bar with the logo tile, "Drivers" as the page name and the avatar; a floating bottom bar, 20px rounded, white with a soft shadow, 12px above the bottom edge, four items (Dashboard, Drivers, Vehicles, More) with the selected one in a gradient pill.
+
+Pieces (draw them the same way every time)
+- Buttons always look like buttons, 48px tall on desktop and tablet and 52px on phones, 14px rounded, never underlined text: Primary = Roam dusk gradient, white text, soft glow. Secondary = white with a 1.5px #d7dbe8 border and ink text. Danger (Remove from fleet, Write off cash, Undo payout, Delete entry) = white with a 1.5px rose #f43f5e border and rose text; the final confirm inside a danger pop-up is solid rose #e11d48 with white text. Never two primary buttons in one view.
+- Chips: fully rounded pills, 13px semibold, a small dot before the word, never wrapping onto two lines:
+  - Active, Settled, Checked, Can drive: emerald #047857 on #d1fae5
+  - Needs attention, Waiting to check, Follow-ups due, Pending, With driver: amber #b45309 on #fef3c7
+  - Inactive, Can't take trips, Driver owes, Failed, Cancelled: rose #be123c on #ffe4e6
+  - Fleet owes: indigo #4338ca on #e0e7ff
+  - With bank: sky #0369a1 on #e0f2fe
+  - Neutral (No activity, Unassigned, service lines): slate #334155 on #f1f5f9
+- Tier chips (one per tier, each with a tiny medal icon): Platinum = deep slate gradient #334155 → #64748b with white text; Diamond = cyan #22d3ee → blue #3b82f6 with white text; Gold = amber #fbbf24 → orange #f59e0b with ink text; Silver = #e2e8f0 → #cbd5e1 with ink text; Bronze = orange #fdba74 → brown #c2410c with white text; Tier not set = slate on #f1f5f9.
+- Stat tile: a white card with a 44px soft-tinted icon circle, a big number, a label under it, and a 4px coloured top edge matching its meaning.
+- Money card: label on top, the amount big (32px extra bold) in its money colour, one plain sentence under it.
+- Lists and tables: one white card. Rows are 76px tall with faint #f0f2f8 lines and a soft #f8f9fe hover. Every cell holds at most two short lines; a chip never wraps; names never wrap. Column labels are 12px semibold slate, sentence case.
+- Tabs: the six driver tabs are a pill strip inside a soft white track (the selected tab is a gradient pill with white text). Sub-tabs (inside Financials, Cash Wallet, Profile) are text tabs with a 3px gradient underline under the selected one.
+- Inputs: 48px tall (52px on phones), 14px rounded, a 1.5px #d7dbe8 border, the label always above in 14px semibold ink, a 3px soft indigo focus ring.
+- Pop-ups: a white card, 28px rounded, over a soft blurred ink scrim; a 48px tinted icon circle top left, title 22px bold, a "×" close button top right, buttons at the bottom right. On phones they become bottom drawers with 28px top corners and a grab handle.
+- Car plates always sit in a small rounded plate box (white, 1px #d7dbe8 border, ink 13px bold text), followed by the car in plain words: "Toyota Roomy 2019".
+- Illustrations: soft, friendly, slightly 3D flat illustrations in the brand colours (a car on a road, a driver with a phone, coins, a calendar, a shield), used only in hero cards and empty states.
+- Icons: rounded two-tone icons (Material Symbols Rounded), often inside 40px soft-tinted circles.
+- No neon, no heavy glass walls, no AI sparkles, no uppercase labels, no codes or ids on screen.
+
+DESIGN PRINCIPLES
+- One job per screen, one main thing in the top-left of each block, one primary button where the eye ends.
+- Plain words a manager would say out loud. Money is a big number with a plain label, never a code.
+- Every chip carries a word. Every field has a visible label above it. Every unit is written (km, hours, trips).
+- Names, dates and amounts match across screens: the same driver, the same week, the same money on every screen that shows it.
+- Status is never colour alone; tap targets are at least 44px; nothing is cut off at 200% text.
+- Desktop is 1440 wide; tablet is 768 wide with the icon rail. On a tablet, pop-ups stay centred; any pop-up wider than 720px becomes full width with 24px margins.
+- "Back" and "Cancel" are secondary, never red. Red is only for removing a driver, writing off cash or undoing money.
+
+---
+
+SCREEN 1: DRIVERS LIST — DESKTOP, LOADED (1440 × 900)
+The new Roam Fleet app frame, with Drivers the selected gradient pill in the floating menu.
+Title row: "Drivers" (36px extra bold) with the one-line description under it in slate, "Everyone on your roster, how they're doing this week, and who needs you." On the right, in one row: "Pending invites (2)" (secondary), "Invite driver" (secondary) and "Add driver" (primary, white plus icon).
+"Needs you today" card, full width: a 48px amber-tinted icon circle with a bell, the title "3 things need you" (22px bold) and the line "Each one opens the driver it's about." Under it three soft rows inside a light lavender panel, each with a small tinted icon, the words and a secondary "Show them" button with an arrow on the right: "1 driver can't take trips — licence expired" (rose triangle icon), "3 follow-ups are due" (amber clock icon), "2 invites are still waiting" (indigo envelope icon). A small friendly illustration of a car on a road sits at the right end of the card.
+Four stat tiles in one row, 20px apart: "42" Drivers (indigo top edge, people icon); "31" Drove this week (emerald top edge, steering-wheel icon); "J$2,184,620.00" Earned this week (sky top edge, coins icon); "4" Need attention (amber top edge, alert icon).
+The list card, one white card:
+- Top of the card: a 48px rounded search box on the left with a magnifier and the placeholder "Search by name, phone or email"; on the right, filter pills in one row: "All statuses" (a pill with a caret), "All tiers", "All performance", "Follow-ups due (3)" with a clock icon, "Saved views" with a bookmark icon, and a secondary "Export" button with a download icon. Nothing selected yet, so all pills are white with a light border.
+- Column labels in 13px slate: a tick-box, "Driver", "Status", "Tier", "Car", "Earned this week", "Trips", "Accepted", and an unlabelled actions column at the right edge. The Driver column is wide (about 340px) so names and their second line never wrap.
+- Ten rows, 76px tall. Each Driver cell is two lines beside a 44px gradient avatar: line 1 the name in 15px bold ink; line 2 in 13px slate, "+1 876 555 0148 · Licence to 30 Mar 2027". Small problem badges sit right after the name on line 1 when needed. The Car cell is the plate box and the car in plain words on one line. Money is right-aligned and bold.
+1. Andre Campbell (AC) — Active — Gold — plate 5179KZ, Toyota Roomy 2019 — J$93,462.40 — 92 — 88%
+2. Samuel Reid (SR) — "+1 876 555 0117 · Licence to 12 Aug 2027" — Active — Platinum — 1505LM, Toyota Probox 2020 — J$88,120.00 — 86 — 96%
+3. Nadia Whyte (NW) — "+1 876 555 0189 · Licence to 18 Jan 2027" — Active — Silver — 2841GH, Nissan Note 2018 — J$61,940.50 — 61 — 90%
+4. Everton Grant (EG) — line 2 "+1 876 555 0132 · Licence expired 1 Nov 2026" with the date part in rose — Needs attention — Bronze — "Unassigned" neutral chip — J$11,380.00 — 12 — "—". After his name, two small round badges: a rose triangle (meaning "Can't take trips — licence expired") and an amber clock with "2" (meaning "2 follow-ups due").
+5. Devon Williams (DW) — "+1 876 555 0164 · Licence to 9 Sep 2027" — Active — Gold — 4023CD, Toyota Axio 2019 — J$74,318.20 — 74 — 93%
+6. Keisha Brown (KB) — "+1 876 555 0121 · Licence to 21 Jun 2028" — Active — Diamond — 7710QT, Honda Fit 2021 — J$81,905.60 — 79 — 95%
+7. Ricardo Palmer (RP) — "+1 876 555 0176 · Licence to 3 Mar 2027" — Active — Silver — 6218FY, Toyota Voxy 2017 — J$58,275.40 — 58 — 87%
+8. Taneisha Scott (TS, greyed avatar) — "+1 876 555 0193 · Licence expired 5 Nov 2026" — Inactive — Silver — "Unassigned" — "—" — "—" — "—"; an amber clock badge with "1" after her name.
+9. Oshane Thomas (OT) — "+1 876 555 0158 · Licence to 27 Nov 2026" — Needs attention — "Tier not set" — 8852BN, Nissan Latio 2016 — J$22,140.00 — 24 — 81%
+10. Marsha Henry (MH) — "+1 876 555 0106 · Licence to 8 Feb 2027" — Active — Gold — 1908RS, Toyota Wish 2018 — J$69,480.00 — 70 — 94%
+- In the actions cell of every row: a round "Open" button with an eye icon, a round "Add note" button and a round "More" button with three dots, each 40px, soft grey until hovered.
+- Pager at the bottom of the card: "Showing 1–10 of 42 drivers" on the left; on the right "Rows per page 10" (a small select), "Page 1 of 5", a "Previous" button (disabled) and a "Next" button (secondary).
+
+SCREEN 2: DRIVERS LIST — DESKTOP, FILTERED, WITH THE SAVED-VIEWS MENU OPEN (1440 × 900)
+The same list, with filters applied. Above the table, a single applied-view chip "At-risk Active" in soft indigo with an × to clear it.
+Filter bar changes:
+- Status select now reads "Needs attention" and is drawn in the indigo accent (indigo text, soft indigo fill, indigo border).
+- Tier select reads "All tiers" (not applied in this view).
+- Performance reads "At risk", in the indigo accent.
+- The "Follow-ups due (3)" pill is now selected (indigo fill, white text, clock).
+- The search box holds the words "555" and shows a small × on the right that clears it.
+- The "Saved views" pill is open, so it is drawn darker with the bookmark still visible.
+The saved-views menu hangs under its pill, 320px wide, white, 24px corners, soft shadow:
+- a quiet heading "Saved views",
+- row "At-risk Active" with a bin button on the right,
+- row "Gold — high performers" with a bin button,
+- row "Owes cash over J$5,000" with a bin button,
+- a divider,
+- last row "Save current filters…" with a plus icon.
+Under the menu, a small toast at the bottom-left of the screen, white with a 14px corner and a soft shadow: the words "View deleted · Undo", with "Undo" in indigo.
+The table shows the two matching rows only (Everton Grant, then Oshane Thomas, the same two rows as SCREEN 1, row 4 and row 9, with their chips), and the pager reads "Showing 1–2 of 2 drivers", "Page 1 of 1", "Previous" and "Next" both quiet and disabled.
+
+END OF FIRST PASTE
+
+---
+
+SCREEN 3: DRIVERS LIST — DESKTOP, BULK SELECTED, WITH THE "SET INACTIVE" CONFIRM ON TOP (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The desktop Drivers list (ten drivers, Andre Campbell first, page 1 of 5) dimmed behind a centred dialog.
+List behind: three rows are ticked (Andre Campbell, Everton Grant, Oshane Thomas) and those three rows are tinted soft indigo.
+A bulk bar has slid in directly above the table, 48px tall, on a soft indigo soft indigo strip with a 1px indigo border: on the left "3 selected" in semibold; on the right four secondary buttons, all 48px: "Export selected", "Set active", "Set inactive", "Clear" (Clear is a quiet text button with an ×).
+The confirm dialog, centred, 480px wide, white, 24px corners, soft shadow:
+- Title "Set 3 drivers to Inactive?"
+- One sentence: "They stop getting trips."
+- A quiet list of the three names with their plates: "Andre Campbell · 5179KZ", "Everton Grant · Unassigned", "Oshane Thomas · 8852BN".
+- Footer: "Cancel" (secondary, on the left) and "Set inactive" (rose outline with rose text, on the right).
+
+SCREEN 4: DRIVERS LIST — DESKTOP, SAVE VIEW DIALOG (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The Drivers list behind, dimmed, with the saved-views menu still open; a small dialog centred on it, 460px wide, white, 24px corners.
+- Title "Save view".
+- One sentence: "Saves status, tier, performance, follow-ups due and search."
+- One field: label "View name" above the box, the placeholder "e.g. At-risk Active" inside it, the box 44px tall with the words "At-risk Active" typed in it and a visible focus ring (2px indigo ring with a 2px offset).
+- Quiet helper under the field: "Anyone in your fleet can use this view."
+- Footer: "Cancel" (secondary, left) and "Save view" (primary, right, white text).
+
+SCREEN 5: DRIVERS LIST — DESKTOP, EMPTY FLEET (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The Drivers list with nothing in it.
+- The page header is there as usual: title "Drivers", the subtitle "Manage fleet drivers, track performance, and monitor earnings.", and the three buttons "Pending invites (2)" (secondary), "Invite driver" (secondary) and "Add driver" (primary).
+- The filter bar is there, unused, with "All statuses", "All tiers", "All performance", the "Saved views" pill, the search box empty, and "Export".
+- The table frame is there, and the column headers stay in place: Driver, Status, Tier, Vehicle, Earnings (this period), Trips, Acceptance (and the tick-box and actions columns).
+- In the table body, centred, one calm block: a light lavender circle with a user-plus line icon inside, the title "No drivers yet", one sentence "Invite a driver and they will appear here.", and two buttons side by side: "Invite driver" (secondary) and "Add driver" (primary).
+- The pager reads "Showing 0 of 0", "Page 1 of 1", with "Previous" and "Next" disabled and quiet.
+
+SCREEN 6: DRIVERS LIST — DESKTOP, NO MATCH (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The Drivers list after typing "zzz" in the search box.
+- The search box holds "zzz" with its × to clear, and the box has the focus ring.
+- The filter bar's other controls read "All statuses", "All tiers", "All performance"; the "Saved views" pill is unselected.
+- The column headers stay in place.
+- In the table body, centred: a light lavender circle with a magnifier icon, the title "No drivers match "zzz"", one sentence "Check the spelling, or clear the filters.", then two buttons: "Clear search" (secondary) and "Clear all filters" (secondary).
+- The pager reads "Showing 0 of 0", "Page 1 of 1", both buttons disabled.
+
+SCREEN 7: DRIVERS LIST — DESKTOP, LOADING (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The Drivers list while its rows are still arriving.
+- The page header, the three header buttons and the whole filter bar are drawn for real, not as placeholders.
+- The table header is real. The body holds ten grey placeholder rows, exactly 56px tall like real rows: in each, a 32px circle for the avatar, a 40% wide bar and a shorter bar under it for the name and the licence line, a 64px pill for the status, a 56px pill for the tier, a 120px bar for the vehicle, and right-aligned bars of 80px, 36px and 44px for earnings, trips and acceptance. The shapes are light lavender, low contrast, never looking like disabled buttons.
+- Above the table on the left, in quiet text, the words "Loading drivers…" with three small indigo dots.
+- The pager shows the words "Loading…" where the counts go, and the two pager buttons are quiet and disabled.
+
+SCREEN 8: DRIVERS LIST — DESKTOP, FAILED (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The Drivers list when the roster could not be loaded.
+- The page header, the three header buttons and the whole filter bar are still there and still usable.
+- The column headers stay.
+- In the table body, centred: a soft rose soft rose circle with a cloud-off icon, the title "Couldn't load drivers — Try again", one quiet sentence "Nothing has changed on your roster.", and an primary button "Try again".
+- The pager reads "Showing — of —" and both pager buttons are disabled.
+- A one-line note above the table, left-aligned, with a warning icon: "Some numbers didn't load — Try again" — drawn here as the smaller variant that leaves the rows visible: the ten rows are still listed with "—" in Earnings, Trips and Acceptance, names, chips and vehicles normal.
+
+SCREEN 9: DRIVERS LIST — TABLET, LOADED (768 × 1024)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project, at 768px wide, the menu collapsed to a narrow icon rail.
+- The same page header, but "Pending invites (2)", "Invite driver" and "Add driver" wrap onto their own line under the title.
+- The filter bar becomes two lines: line one has "All statuses", "All tiers", "All performance", "Follow-ups due (3)", "Saved views"; line two holds the search box (full width) and the "Export" button on its right.
+- The table is condensed: Driver, Status, Tier, Vehicle, Earnings (this period), and the pinned actions column. Trips and acceptance are gone from their own columns and now sit on one small line under the driver's phone number, like this for the first row: "92 trips · 88% accepted".
+- The same ten drivers as the desktop list, in the same order with the same numbers (Andre Campbell first: Gold, 5179KZ, J$93,462.40), the same chips on Everton Grant, Taneisha Scott and Oshane Thomas.
+- The actions column stays visible at the right edge with the eye, note and three-dot buttons, 44px apart.
+- The pager wraps onto two lines if it needs to: "Showing 1–10 of 42 drivers" then "Rows per page 10 · Page 1 of 5 · Previous · Next".
+
+SCREEN 10: DRIVER NOT FOUND (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The app frame with Drivers marked current in the menu, and one calm card centred in the content area, 560px wide, 40px padding.
+- A light lavender circle 56px with a user-x line icon.
+- Title "We couldn't find this driver".
+- One sentence: "They may have been removed, or the link is wrong."
+- One primary button, "Back to drivers".
+No tabs, no driver name, no numbers, nothing else on the page.
+
+SCREEN 11: DRIVER PAGE — HEADER AND TOOLBAR, DESKTOP (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Andre Campbell's page open on Overview.
+Toolbar, one wrapping row under the app top bar, every control 48px tall and in this order from the left:
+1. "← Back to drivers" as a quiet secondary button.
+2. A platform filter reading "All platforms" with a small funnel icon and a caret (its label above in 13px reads "Platform").
+3. A time filter reading "All day" with a clock icon and a caret (label "Time").
+4. A settlement week picker reading "Nov 2 – Nov 8, 2026" with a calendar icon and a caret (label "Settlement week").
+5. On the right: "Add note" as a secondary button with a note icon.
+All four controls are enabled here because Overview is the tab that uses the platform and time filters.
+The driver header card, full width, white, 24px corners, 24px padding, three columns (the third column starts at two-thirds width):
+- Left, spanning two columns: a 72px round avatar tile in soft indigo with "AC"; beside it the name "Andre Campbell" (24px bold), the green "Active" chip next to it, and, under the name, a small quiet line "Account ID …900003" with a copy icon button at the end of the line.
+- Under that, three short lines, each with a small grey icon: "Vehicle 5179KZ" where 5179KZ is a secondary button and "Toyota Roomy 2019" follows in quiet text; "Member since 12 Mar 2024"; "Licence TC000107919 · Expires 30 Mar 2027".
+- Right column, a light lavender inset panel with five rows, each a label on the left and a value on the right: "Fuel policy" with a small select reading "Fuel paid by fleet card"; "Tier" with the Gold chip; "Total trips" with "1,486"; "Trips this period" with "92"; "Rating" with "4.7" in amber amber and a bright amber star beside it.
+- At the right end of the header's top line, a three-dot button, 44px, named for a screen reader "More actions for Andre Campbell".
+The tab strip under the header: "Overview" (selected, indigo fill with white text), "Financials", "Activity", "Service Quality", "Cash Wallet", "Profile" — a pill strip, 44px tall pills, 8px apart, the unselected ones white with a border.
+Everything sits on a 24px rhythm; nothing overlaps and nothing is cut.
+
+SCREEN 12: DRIVER HEADER — INACTIVE AND LICENCE-EXPIRED VARIANTS (two desktop header cards, 1440 × 420 total)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Two header cards stacked, each labelled above in quiet 13px text.
+Top card, labelled "Inactive driver": Taneisha Scott's header. 72px avatar "TS" in a soft rose tile; name "Taneisha Scott" 24px bold; the calm rose "Inactive" chip beside it (no capitals, no pulse, no icon); "Account ID …900007" with a copy button; "Vehicle Unassigned" as the neutral chip; "Member since 3 Jun 2024"; "Licence TC000126035 · Expires 5 Nov 2026" where "Licence expired" is in rose rose at the end of the line. Right panel: "Fuel policy — Fuel paid by fleet card", "Tier — Silver", "Total trips — 604", "Trips this period — —", "Rating — 4.6". Under the card, the calm rose banner, full width, one sentence: "This driver is inactive. Collect and switch off their fuel card. Any cash they still hold can still be logged and settled here." with a small rose info icon, no pulsing.
+Bottom card, labelled "Licence expired, still active": Everton Grant's header. Avatar "EG", name "Everton Grant", the amber "Needs attention" chip, and right next to it the rose chip "Can't take trips — licence expired" with its warning triangle. "Licence TC000121774 · Expires 1 Nov 2026" with "Expired 8 days ago" in rose at the end of the line. Right panel: "Tier Bronze", "Total trips 212", "Trips this period 12", "Rating 4.2".
+
+SCREEN 13: DRIVER PAGE — THE ACTIONS MENU OPEN (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Andre Campbell's header, with the three-dot menu open under its button, 280px wide, white, 24px corners, soft shadow, rows 44px tall with 18px icons:
+- "Assign car" (car icon)
+- "Remove from fleet" (bin icon, rose rose text)
+- "Add note" (note icon)
+- a divider
+- a quiet 13px group label "Support tools"
+- "Check trips and money match" (stethoscope icon, slate)
+The rest of the header is visible behind it, with the menu's own shadow. The menu has a visible focus ring on its first row.
+
+SCREEN 14: OVERVIEW TAB — DESKTOP (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Andre Campbell's Overview.
+Above the cards, one full-width soft amber banner with a small warning triangle: the sentence "8 completed trips have no money recorded", then a secondary "Details" button and, at the right end, an primary "Repair" button. Nothing pulsing.
+The five cards on a three-column grid, 16px apart, all equal height, no empty cell:
+Row 1 — "Period earnings" spans two columns: card title "Period earnings" (16px semibold) with a small ⓘ button at its right end, the number "J$93,462.40" right-aligned under the title in 28px, a small green chip under it reading "+6.1% vs the week before", then the sentence "Fare from completed trips in this period." and a small indigo quiet link "Open breakdown". The whole card except the ⓘ is clickable.
+Row 1 — "Cash collected" in the third column: title, "J$21,480.00" right-aligned, and the sentence "Cash the passengers paid on these trips.", with "Open cash detail" as a small quiet link.
+Row 2 — "Km driven": title, "412.6 km" right-aligned, sentence "Distance on this driver's trips."
+Row 2 — "Time metrics": title, a donut chart 120px wide with the number "68.50" in the centre and "Hours online" under it, then four legend rows with their coloured dots on the right of the card: "Waiting 21.25", "To pickup 14.75", "On trip 27.50", "Unavailable 5.00", and the sentence "How the driver's online time was spent."
+Row 2 — "Tolls": title, "J$1,240.00" right-aligned, sentence "Tolls charged to the driver this settlement week.", then four small quiet rows: "Toll paid by tag J$600.00", "Toll credited J$640.00", "Toll paid in cash J$640.00", "Driver's own tolls J$0.00".
+Under the grid, the "Distance by platform" card, full width: the title on the left and, on the right, a small segmented "Table" / "Chart" toggle with "Chart" selected and the total "412.6 km". Inside, three equal columns, one per platform:
+- each with a small brand dot (blue Uber, green InDrive, indigo Roam), the platform name, and its total right-aligned — "Uber 286.4 km", "InDrive 96.8 km", "Roam 29.4 km",
+- under each, one horizontal stacked bar 12px tall made of the seven segment colours, with a thin tick line,
+- under the three bars, one shared legend row of small dots and words: "Waiting", "To pickup", "On trip", "Unavailable", "Passenger cancelled", "Driver cancelled", "Failed delivery".
+
+SCREEN 15: PERIOD EARNINGS — BREAKDOWN POP-UP (desktop dialog 720 × 780)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Andre Campbell's Overview tab dimmed behind.
+- Title "Period earnings — breakdown", with an × in the top right.
+- One sentence under the title: "Where this period's money came from."
+- Then six rows in a light lavender panel, each with a caret on the right so it says it opens: "Fare J$93,462.40", "Platform fees −J$12,750.00", "Tips J$2,180.00", "Adjustments from earlier weeks J$640.00", "Cash J$21,480.00", "Total J$83,532.40" (the Total row is bold on white, no caret).
+- The first row is open, showing three platform rows under it, each with its brand dot and two columns (money, share): "Uber J$58,227.00 · 62.3%", "InDrive J$25,141.40 · 26.9%", "Roam J$10,094.00 · 10.8%".
+- Under the panel, a quiet secondary button "How is this worked out?" and beside it a small grey "Show the detail" toggle.
+- Footer: one secondary "Close" button on the right. The last row of the body is fully visible; nothing is cut.
+
+SCREEN 16: CASH COLLECTED — DETAIL POP-UP (desktop dialog 680 × 640)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project.
+- Title "Cash collected — detail", × in the top right.
+- Sentence: "Cash the passengers paid for completed trips in this period."
+- Three quiet stat rows in a soft panel: "Total cash collected J$21,480.00" (large,), "Fare plus tips J$95,642.40", "Cash as a share of fare plus tips 22.5%".
+- Then a real table titled "By platform" with four columns, header on light lavender: "Platform", "Cash", "Share", "Trips". Three rows: "Uber J$13,120.00 61.1% 54", "InDrive J$6,760.00 31.5% 28", "Roam J$1,600.00 7.4% 10", and a bold total row "Total J$21,480.00 100.0% 92". Numbers right-aligned.
+- Under the table, one quiet sentence: "For payouts and bank money, open Cash Wallet."
+- Footer: a secondary "Close" button.
+
+SCREEN 17: "HOW IS THIS WORKED OUT?" PANEL (desktop 460 × 380)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. A small panel, not a page, floating over the dimmed Overview.
+- Title "How this is worked out", × in the top right.
+- One paragraph in plain words: "We add up the money from completed trips in this settlement week. When a trip has no money recorded yet, we leave it out and say so at the top of the page."
+- Then a quiet line with a small grey button "Where this comes from". Under it, when opened, one small grey line of source text in 13px.
+- Footer, two buttons side by side on the right: "Copy detail" (secondary, with a copy icon) and "Close" (secondary).
+
+SCREEN 18: OVERVIEW — LOADING, FAILED AND EMPTY (three desktop frames, each 1440 × 900, drawn smaller side by side)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Three labelled frames of the same Overview screen.
+Left frame, labelled "Loading": the amber banner area is a grey bar 56px tall; each of the five cards keeps its exact shape with grey shapes where the title, the number and the sentence go (the number shape is 40% wide and 28px tall, right-aligned); the donut is a grey ring; the distance card keeps its three columns as grey bars. A quiet line at the top left of the grid reads "Loading this week…".
+Middle frame, labelled "Couldn't load": the banner area is a soft rose strip reading "Couldn't load this week — Try again" with a secondary "Try again" button. Each card shows "—" where its number goes plus one small line "Couldn't load — Try again" with an indigo text button of the same words, and the donut is replaced by a grey ring with a dash in the centre. The tab strip and toolbar are still there.
+Right frame, labelled "No trips this settlement week": every card shows its title, and where the number goes the words "No trips this settlement week" in quiet text instead of J$0.00; the donut shows a grey empty ring with "0.00" replaced by "—"; the distance card says "No trips for this platform" in each column; there is no Repair banner and no error.
+
+SCREEN 19: FINANCIALS — EARNINGS (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Andre Campbell's Financials tab, Earnings open.
+Toolbar as on the driver page, but two of its controls are now shown paused: the platform filter and the time filter are drawn at 50% strength with a small pause dot, and one quiet line under them reads "Applies to Overview and Service Quality only". The settlement week picker reads "Nov 2 – Nov 8, 2026" and stays fully usable.
+Sub-tab strip: five text tabs, 44px tall, sitting on a faint lines rule, the selected one in indigo with a 2px gradient underline under it, the others dark grey: "Earnings" (selected), "Expenses", "Settlement", "Payout", "Reconciliation". It scrolls on its own on narrow screens.
+Card 1 — "Earnings by platform", full width, with a donut on the left (200px, three arcs in the platform colours) and, inside the donut's hole, "Total earnings" in 13px quiet text and "J$93,462.40" in 18px. On the right of the donut, three rows, each with its brand dot, the platform name, the money right-aligned and the share right-aligned: "Uber J$58,227.00 62.3%", "InDrive J$25,141.40 26.9%", "Roam J$10,094.00 10.8%". Under the rows, one quiet line: "Completed trips only. 92 trips this week."
+Card 2 — "Earnings history", full width. On its title row: the title, then a small quiet link "How is this worked out?", then on the right a secondary "Export history" button with a download icon. Under the title row, a segmented control "Daily | Weekly | Monthly" with "Weekly" selected on the left, and on the right a secondary "Show more history" button.
+The table, one real table, sticky header, right-aligned money, nine columns: "Week", "Trips", "Earnings", "Fare", "Driver's share", "Fleet's share", "Tier", "Paid out", "Target %". Six rows:
+1. "Nov 2 – Nov 8, 2026 | 92 | J$95,642.40 | J$93,462.40 | J$65,042.40 | J$30,600.00 | Gold | J$26,902.40 | 68%" — this row is selected, tinted soft indigo
+2. "Oct 26 – Nov 1, 2026 | 68 | J$70,680.00 | J$69,040.00 | J$48,076.00 | J$22,604.00 | Gold | J$40,426.00 | 50%"
+3. "Oct 19 – Oct 25, 2026 | 54 | J$56,140.00 | J$54,860.00 | J$38,180.00 | J$17,960.00 | Gold | J$31,280.00 | 40%"
+4. "Oct 12 – Oct 18, 2026 | 62 | J$64,480.00 | J$63,020.00 | J$43,848.00 | J$20,632.00 | Gold | J$36,548.00 | 46%"
+5. "Oct 5 – Oct 11, 2026 | 58 | J$60,280.00 | J$58,900.00 | J$40,998.00 | J$19,282.00 | Gold | J$33,948.00 | 43%"
+6. "Sep 28 – Oct 4, 2026 | 60 | J$62,380.00 | J$60,960.00 | J$42,424.00 | J$19,956.00 | Gold | J$35,224.00 | 44%"
+Under the table, the quota line on a light lavender strip with a small target icon: "Target J$45,000 — 68 % reached" and, on the right, a thin progress bar filled to 68% in indigo with its percentage beside it.
+
+SCREEN 20: FINANCIALS — EXPENSES (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Expenses open; the same paused toolbar line and the same sub-tab strip with "Expenses" selected.
+Row of three cards, 16px apart, equal height:
+- "Expenses" — the number "J$9,380.00" right-aligned, then "8 entries" under it, then one sentence "Tolls and fuel charged on this driver's trips this week."
+- "Tolls" — "J$1,240.00", then two small chips side by side: "Matched 6" (emerald) and "Unmatched 3" (amber), then a quiet row "Charged to driver J$1,240.00", then a quiet line "1 dispute open".
+- "Fuel" — "J$8,140.00", then "Fleet's share J$3,900.00", then a quiet line with a small spinner icon: "Estimating pending weeks… 1 week still to confirm".
+Card 4, full width — the history card. On its title row: "Toll expenses" on the left, and on the right a secondary "Export expenses" button and, next to it, a two-option switch "Tolls | Fuel" with "Tolls" selected (indigo).
+The toll table, one real table, header on light lavender, six columns: "Week", "Total tolls", "Tolls paid in cash", "Tolls paid by tag", "Toll status", "Charged to driver". Four rows:
+1. "Nov 2 – Nov 8, 2026 | J$1,240.00 | J$640.00 | J$600.00 | Matched | J$1,240.00" — selected row tinted soft indigo
+2. "Oct 26 – Nov 1, 2026 | J$140.00 | J$0.00 | J$140.00 | Matched | J$140.00"
+3. "Oct 19 – Oct 25, 2026 | J$240.00 | J$0.00 | J$240.00 | Matched | J$240.00"
+4. "Oct 12 – Oct 18, 2026 | J$120.00 | J$120.00 | J$0.00 | Matched | J$120.00"
+Under the table, one quiet helper line: "Estimated until the week's fuel is confirmed." with a small grey info icon — this line explains the ~J$ marker that the switch shows on the Fuel side.
+A second frame of the same card, drawn beside it and labelled "The Fuel side of the switch": the switch now has "Fuel" selected in indigo, the card title reads "Fuel expenses", and the table changes to seven columns: "Week", "Fuel", "Fleet fuel share", "Gas card", "Paid by driver", "Driver fuel net", "Fuel status". Four rows:
+1. "Nov 2 – Nov 8, 2026 | J$8,140.00 | J$3,900.00 | J$2,400.00 | J$1,840.00 | −J$6,300.00 | Confirmed" — selected row tinted soft indigo
+2. "Oct 26 – Nov 1, 2026 | J$7,650.00 | J$3,510.00 | J$2,140.00 | J$2,000.00 | −J$5,650.00 | Confirmed"
+3. "Oct 19 – Oct 25, 2026 | J$6,900.00 | J$3,180.00 | J$1,920.00 | J$1,800.00 | −J$5,100.00 | Confirmed"
+4. "Oct 12 – Oct 18, 2026 | ~J$7,300.00 | ~J$3,360.00 | J$2,020.00 | J$1,920.00 | −J$5,380.00 | Estimated" — the three estimated amounts carry the small grey ~J$ marker, and the status is an amber chip
+
+SCREEN 21: FINANCIALS — SETTLEMENT (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Settlement open; the same paused toolbar line, the same sub-tab strip with "Settlement" selected.
+Three figures above the table, on their own strip of three equal soft cards, 16px apart:
+- "Fleet owes" — "J$30,000.00" right-aligned in indigo indigo, sentence "Money the fleet must pay after fuel."
+- "Cash still held" — "J$3,780.00" right-aligned, sentence "Cash the driver still has."
+- "Who owes whom" — "−J$26,220.00" right-aligned, sentence "The net after cash is settled. A minus means the fleet pays the driver."
+Card title row: "Settlements" on the left, and on the right a quiet line with a small spinner "Updating fuel…" and a secondary "Export CSV" button.
+The table, one real table with one header, sticky, fixed widths, scrolling sideways inside its own box on smaller screens, thirteen columns in this order: "Settlement week", "Driver's share", "Fuel", "Tolls charged to driver", "Fleet owes", "Cash from trips", "Bank paid", "Cash returned", "Fuel credit", "Toll credit", "Cash still held", "Who owes whom", "Status". Rows, newest first:
+1. "Nov 2 – Nov 8, 2026 | J$65,042.40 | −J$8,140.00 | J$1,240.00 | J$30,000.00 | J$21,480.00 | J$26,902.40 | J$12,400.00 | J$3,900.00 | J$640.00 | J$3,780.00 | −J$26,220.00 | Fleet owes" — the row is a link, tinted soft indigo on hover, and it is the selected row here
+2. "Oct 26 – Nov 1, 2026 | J$48,076.00 | −J$7,650.00 | J$140.00 | J$0.00 | J$4,200.00 | J$40,426.00 | J$4,340.00 | J$0.00 | J$0.00 | J$0.00 | J$0.00 | Settled"
+3. "Oct 19 – Oct 25, 2026 | J$38,180.00 | −J$6,900.00 | J$240.00 | J$0.00 | J$3,900.00 | J$31,280.00 | J$2,570.00 | J$0.00 | J$0.00 | J$1,570.00 | J$1,570.00 | Driver owes"
+4. "Oct 12 – Oct 18, 2026 | J$43,848.00 | −J$7,300.00 | J$120.00 | J$0.00 | J$3,850.00 | J$36,548.00 | J$3,970.00 | J$0.00 | J$0.00 | J$0.00 | J$0.00 | Settled"
+5. "Oct 5 – Oct 11, 2026 | J$40,998.00 | −J$7,050.00 | J$90.00 | J$0.00 | J$3,600.00 | J$33,948.00 | J$3,690.00 | J$0.00 | J$0.00 | J$0.00 | J$0.00 | Settled"
+6. "Sep 28 – Oct 4, 2026 | J$42,424.00 | −J$7,200.00 | J$130.00 | J$0.00 | J$3,700.00 | J$35,224.00 | J$3,830.00 | J$0.00 | J$0.00 | J$0.00 | J$0.00 | Settled"
+7. "Sep 21 – Sep 27, 2026 | J$45,256.00 | −J$7,560.00 | J$150.00 | J$0.00 | J$4,050.00 | J$37,696.00 | J$4,200.00 | J$0.00 | J$0.00 | J$0.00 | J$0.00 | With bank"
+8. "Sep 7 – Sep 13, 2026 | — | — | — | — | — | — | — | — | — | — | — | No activity"
+Under the table, one quiet line: "Every row opens its own detail. Money moves the day after a settlement week ends."
+
+SCREEN 22: FINANCIALS — PAYOUT (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Payout open; the same paused toolbar line and the same sub-tab strip with "Payout" selected.
+Three cards in a row, 16px apart: "Fleet owes" with "J$30,000.00" right-aligned, sentence "Still to pay for Nov 2 – Nov 8, 2026."; "Fuel" with "J$8,140.00", sentence "Fuel taken off the driver's share."; "Who owes whom" with "−J$26,220.00", sentence "A minus means the fleet pays the driver."
+Card title row: "Payout history" on the left, on the right a segmented "Daily | Weekly | Monthly" with "Weekly" selected and a secondary "Export CSV" button.
+The table, eight columns: "Week", "Driver's share", "Fuel", "Tolls charged to driver", "Fleet owes", "Cash still held", "Who owes whom", "Status". Eight weekly rows, newest first, from Nov 2 – Nov 8, 2026 back to Sep 7 – Sep 13, 2026 (that last one "No activity" with dashes), for example row 1: "Nov 2 – Nov 8, 2026 | J$65,042.40 | −J$8,140.00 | J$1,240.00 | J$30,000.00 | J$3,780.00 | −J$26,220.00 | Fleet owes". Row 3 is "Oct 19 – Oct 25, 2026 | J$38,180.00 | −J$6,900.00 | J$240.00 | J$0.00 | J$1,570.00 | J$1,570.00 | Driver owes".
+Under the weekly table, one quiet line with a small grey info icon: "A payout is not cash returned. Marked est. where the week's fuel is still an estimate."
+
+SCREEN 23: FINANCIALS — RECONCILIATION (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Reconciliation open; the same paused toolbar line, the same sub-tab strip with "Reconciliation" selected.
+Above the two cards, one segmented control, 44px: "This week | All time" with "This week" selected in indigo. It governs both cards below.
+Card 1 — "This settlement week", full width. Four quiet stat blocks in one row, each label above its number, all numbers right-aligned: "Unreimbursed tolls J$860.00", "Unmatched 3", "Charged to driver J$1,240.00", "Fuel J$8,140.00". Under them one quiet sentence: "Tolls nobody has matched to a trip yet are left out of what the driver owes."
+Card 2 — "Uber statement vs our records", full width. Two columns and a status: "Import total J$58,227.00", "Our records J$58,227.00", and the emerald chip "Match". Under it, a small quiet link "Where this comes from".
+Divider inside the same card, then the same shape for the platform that disagrees: a small grey label "InDrive statement vs our records", then "Import total J$33,269.40", "Our records J$25,141.40", and the amber chip "Doesn't match — difference J$8,128.00". Under it one quiet line: "8 trips are still missing money. Repair them on Overview." with a small indigo text button "Open Overview".
+
+SCREEN 24: SETTLEMENT DETAIL SHEET (desktop side panel 480 × 900 sliding from the right)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The Settlement table dimmed behind a panel that slides in from the right edge, full height, white, 24px corners on its left side only.
+Header: title "Settlement detail", the week "Nov 2 – Nov 8, 2026" under it in quiet text, and the "Fleet owes" chip beside the title; an × in the top right.
+Section 1 — "Driver's pay" (16px semibold heading on a faint lines). Rows, label left with a one-line quiet explanation under each, amount right: "Fare J$93,462.40 — what passengers paid"; "Driver's share J$65,042.40 — the driver's cut"; "Fuel −J$8,140.00 — taken off the share"; "Tolls charged to driver J$1,240.00 — billed to the driver"; then a bold "Fleet owes J$30,000.00" (the bold row sits on a light lavender strip) with the quiet line "After J$26,902.40 already paid on 9 Nov 2026".
+Section 2 — "Bank". One row: "Bank paid J$26,902.40" with the sentence "Paid by bank transfer on 9 Nov 2026 and checked."
+Section 3 — "Who owes whom". The cash waterfall, label left, amount right, each with its one-line explanation: "Cash from trips J$21,480.00", "Tolls charged to driver J$1,240.00", "Cash returned −J$12,400.00", "Fuel credit −J$3,900.00", "Toll credit −J$640.00", "Written off −J$2,000.00", then bold "Cash still held J$3,780.00", then "Fleet owes −J$30,000.00" with the quiet sub-line "still to pay, after J$26,902.40 paid on 9 Nov 2026", then the final box in indigo tint: "Who owes whom −J$26,220.00" with the plain sub-line "Fleet pays the driver".
+Footer: one secondary "Close" button on the right.
+
+SCREEN 25: PAYOUT DETAIL SHEET (desktop side panel 460 × 900 from the right)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project.
+Header: "Payout detail", the week "Nov 2 – Nov 8, 2026", the "Fleet owes" chip, × at the right.
+Section "What the driver keeps", a real expandable button with a caret (open): rows "Fare J$93,462.40", "Tier Gold" (with the Gold chip), "Driver's share J$65,042.40", "Fuel −J$8,140.00", "Tolls charged to driver J$1,240.00", then bold "Fleet owes J$30,000.00".
+Section "Cash still held", closed with a caret: a single quiet preview line on the header row reads "J$3,780.00".
+Section "Who owes whom", open: one quiet line "Fleet pays the driver", the amount "−J$26,220.00", and under it, in 13px, the estimate note: "Marked est. where a week's fuel is still an estimate."
+No buttons inside the body, only the × and one secondary "Close" at the bottom.
+
+SCREEN 26: FINANCIALS — LOADING, FAILED AND EMPTY (three desktop frames, each 1440 × 900, drawn smaller side by side)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Three labelled frames, Settlement open in each.
+Left, "Loading": the sub-tab strip is real; the three figure cards keep their shape with grey shapes for the label and the number; the table keeps its real header and shows five placeholder rows with grey bars in each money column, all on light lavender.
+Middle, "Couldn't load": inside the table card, centred, "Couldn't load settlements — Try again" with a secondary "Try again" button, an emerald-free face, and every money cell showing "—". The three figures above show "—" with their labels. The sub-tabs and the week picker still work.
+Right, "No settlement data for this week yet": the table card shows the title, the real header row, and one centred quiet line "No settlement data for this week yet" with a small calendar icon; the three figures show "—".
+
+SCREEN 27: ACTIVITY TAB — DESKTOP (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Andre Campbell's Activity tab.
+Toolbar as on the driver page. The platform filter and the time filter are drawn paused at 50% strength with a small pause dot, and one quiet 13px line under them reads "Applies to Overview and Service Quality only". The settlement week picker reads "Nov 2 – Nov 8, 2026" and is fully usable.
+Tab strip with "Activity" selected.
+Summary strip: seven small cards in one row, 16px apart, each with a quiet 13px label and a big number, no chart: "Online hours 68h 30m", "Offers accepted 100", "Trips completed 92", "Driver cancelled 3", "Rider cancelled 5", "Online sessions 14", "Offline sessions 13".
+Filter row, every control 40px and the same shape: "Service line — All lines", "Status — All statuses", "Event type — All events", "Sort — Newest first", and on the far right a secondary "Export CSV" button with a download icon.
+Timeline, one card, 24px padding, a vertical faint lines down the left 24px where the markers sit:
+Day header on a soft strip, 12px semibold: "November 8, 2026".
+Rows, newest first, 48px tall, each with a marker shape at the left of the faint lines, the event words in 14px semibold, the time on the right of the words, and a small service chip at the far right of the row:
+1. "Went online · 9:04 PM" with a small emerald "still online" chip and the "Rides" chip
+2. "Went offline · 8:47 PM · 6h 12m" with the "Rides" chip, marker a small slate square
+3. "Job completed · 8:12 PM" with a sky diamond and the "Rides" chip
+4. "Arrived at pickup · 7:41 PM" with the "Rides" chip
+5. "On trip started · 7:33 PM" with the "Rides" chip
+6. "Offer accepted · 7:06 PM" with the "Rides" chip
+7. "Offer declined · 6:58 PM" with a slate small word "(passenger not ready)" and the "Rides" chip
+8. "Went online · 5:22 PM" with the "Rush" chip
+9. "Went offline · 5:20 PM · 2h 04m" with the small grey "app stopped reporting" chip and the "Rush" chip
+Then a second day header, "November 7, 2026", with:
+10. "Went offline · 8:31 PM · 7h 45m" with the "Rides" chip
+11. A cluster row that is a real button with a caret: "Accepted 5 trips · 8:26 PM" — with the "Rides" chip, and a quiet line under it "Tap to see the 5 trips"
+12. "Job completed · 8:21 PM" with a small quiet "Location hidden" chip and a lock icon, and the "Ops" chip
+13. "On trip started · 7:44 PM" with an amber "Passenger cancelled" chip and the "Rides" chip
+At the bottom of the timeline, centred, a secondary "Load more" button.
+Footer, quiet 13px, left-aligned under the card: "Showing 214 events · Data as of Nov 9, 2026, 8:02 AM EST".
+
+SCREEN 28: ACTIVITY — FAILED, PARTLY FAILED AND NOT RECORDED (three desktop frames, each 1440 × 700, drawn smaller side by side)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Three labelled frames. In all three, the toolbar, the tab strip, the week picker and the four filters stay in place and stay usable.
+Left, "Couldn't load": under the filter row, a soft rose strip with a warning icon: "Failed to load activity. The server took too long to answer." and a secondary "Try again" button inside the strip; the summary cards show "…" and the timeline area is empty, with no day headers.
+Middle, "Some lanes failed": under the filter row, a soft amber strip: "Some lanes failed to load: Roam Rush. Summary tiles show — not 0." with a secondary "Retry" button; the summary cards for that lane show "—" as the neutral chip (not 0); the timeline still lists the rows that did load.
+Right, "Wasn't recorded": one soft grey dashed block, 120px tall, centred: "Activity was not recorded for Sep 7 – Sep 13, 2026." with a small quiet line under it "Use the settlement week picker to choose another week." The summary cards are all "—", and under the filter row there is a small rose line with an × icon: "Couldn't export — Try again" with an indigo text button of the same words.
+
+SCREEN 29: SERVICE QUALITY TAB — DESKTOP (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Andre Campbell's Service Quality tab.
+Toolbar with the platform filter and the time filter enabled (this tab uses them), the settlement week picker "Nov 2 – Nov 8, 2026", and the tab strip with "Service Quality" selected.
+Four cards in two columns, 16px apart, all equal height, no empty cell:
+1. "Rating" — "4.7" in amber amber at 32px with a bright amber star beside it; under it the words "Last 4 weeks"; then three small platform rows with brand dots and values right-aligned: "Uber 4.8", "InDrive 4.6", "Roam 4.4".
+2. "Trips completed" — "92" at 32px; under it the words "92% of trips accepted"; then a progress bar 8px tall filled to 92% in emerald with a visible label above it reading "92% of trips accepted"; then a quiet line "Target 95%".
+3. "Trips accepted" — "100" at 32px; under it the words "Accepted 88% of offers"; then a quiet line "114 offers came in this week".
+4. "Cancellations" — "8" at 32px; under it the words "8% of trips accepted"; then a progress bar filled to 8% in amber with its label "8% of trips accepted"; then a quiet line "Target under 5%".
+Then the "Recent trip issues" card, full width, with a quiet sub-line under its title: "8 cancelled trips this week". A list of eight rows, 52px tall, a faint lines between them, each row: the date first in semibold ("Nov 8, 2026"), then the time, then the platform with its dot, then the pickup place, and at the far right the rose "Cancelled" chip:
+1. "Nov 8, 2026 · 7:06 PM · Uber · Half Way Tree"
+2. "Nov 7, 2026 · 3:22 PM · InDrive · Papine"
+3. "Nov 6, 2026 · 9:14 AM · Uber · Constant Spring"
+4. "Nov 5, 2026 · 6:48 PM · Roam · New Kingston"
+5. "Nov 4, 2026 · 12:36 PM · Uber · Portmore"
+6. "Nov 3, 2026 · 8:05 AM · InDrive · Mona"
+7. "Nov 2, 2026 · 5:52 PM · Uber · Cross Roads"
+8. "Nov 2, 2026 · 7:18 AM · Roam · Duhaney Park"
+
+SCREEN 30: CASH WALLET — SETTLEMENTS, DESKTOP (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Andre Campbell's Cash Wallet tab, Settlements view.
+Toolbar with the paused platform and time filters and their note; the week picker "Nov 2 – Nov 8, 2026"; the tab strip with "Cash Wallet" selected.
+Four money cards in one row, 16px apart, each with a quiet label, a 13px sentence under the number, and the amount right-aligned in 24px:
+- "Driver owes" — "J$5,350.00" in rose rose, "Cash still held on the open weeks."
+- "Fleet owes" — "J$30,000.00" in indigo indigo, "Money to pay the driver for the open weeks."
+- "Cash returned" — "J$156,200.00", "Cash the driver has handed in and we have checked."
+- "Awaiting bank clear" — "J$43,696.00", "Bank and mobile transfers we haven't checked yet."
+The heading "Cash records" on its own line, 18px semibold, and directly under it a full-width two-option switch, 44px tall: "Settlements" (selected, indigo fill with white text) and "Payments log".
+Then a two-column layout: week cards taking two-thirds, two action cards in the right third.
+Week card 1 — "Nov 2 – Nov 8, 2026" with the indigo "Fleet owes" chip on the same line; under it the quiet line "24 cash trips · 92 trips"; then the money block on a light lavender panel: the label "Fleet owes", the amount "J$30,000.00" in 24px, and the line "Money to pay the driver"; then a small quiet heading "Cash this week" and under it four money lines, label left and amount right: "Cash from trips J$21,480.00", "Cash returned −J$12,400.00", "Written off −J$2,000.00", "Paid to driver −J$26,902.40"; then the progress block: the words "Payout progress" on the left and "J$30,000.00 still to pay" on the right above a thin bar filled to 47%, with the bar's name "47% of this week settled" beside it; then one row of buttons, in this order: "Details" (quiet outline), "Pay driver" (primary), "Write off cash" (rose outline, rose text), "Log cash" (secondary).
+Week card 2 — "Oct 26 – Nov 1, 2026" with the emerald "Settled" chip, the quiet line "4 cash trips · 68 trips", the money block "Cash still held J$0.00" replaced by a single quiet line "Nothing left to collect or pay", the four money lines with that week's figures ("Cash from trips J$4,200.00", "Cash returned −J$4,340.00", "Written off −J$0.00", "Paid to driver −J$40,426.00"), no progress bar, and the buttons "Details" and "Log cash" (secondary).
+Week card 3 — "Oct 19 – Oct 25, 2026" with the rose "Driver owes" chip, the quiet line "5 cash trips · 54 trips", the money block "Cash still held J$1,570.00" with the line "Cash the driver still has", the four money lines, the progress block reading "Cash cleared" and "62% · J$1,570.00 still to collect" with its bar filled to 62%, and the buttons "Details", "Log cash" (primary), "Write off cash" (rose outline).
+Right column, two stacked cards:
+- "Collect cash" — a quiet soft rose panel with "Cash still held on open weeks" and "J$5,350.00", then a full-width secondary "Log cash" button, 44px.
+- "Pay driver" — a quiet soft indigo panel with "Fleet owes on open weeks" and "J$30,000.00", then the quiet line "After cash still held, fuel and tolls", then a full-width secondary "Pay driver" button, 44px, and under it the 13px note "The week card above pays one week at a time."
+
+SCREEN 31: CASH WALLET — PAYMENTS LOG, DESKTOP (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The same Cash Wallet tab with "Payments log" selected in the switch.
+The four money cards stay at the top, unchanged: "Driver owes J$5,350.00" (rose), "Fleet owes J$30,000.00" (indigo), "Cash returned J$156,200.00", "Awaiting bank clear J$43,696.00".
+Card "Payments log", full width, with the title and, under it, one sentence: "Cash the driver handed in, write-offs, and money we paid out — by settlement week." On the title row, at the right, an primary button "Log cash" with a plus icon.
+Under the sentence, two counted tabs with an indigo underline on the selected one: "Cash returned (11)" (selected) and "Bank transfers (6)".
+The table, one real table with one header, sticky, six columns: "Date", "Settlement week", "Description", "Method", "Status", "Amount". Group rows span all six columns on a light lavender strip:
+Group row: "Nov 2 – Nov 8, 2026 · 5 entries · J$10,400.00"
+1. "Nov 8, 2026 | Nov 2 – Nov 8, 2026 | Cash handed in at the office | Cash | Checked | +J$4,000.00"
+2. "Nov 7, 2026 | Nov 2 – Nov 8, 2026 | Cash handed in at Half Way Tree | Cash | Checked | +J$3,400.00"
+3. "Nov 6, 2026 | Nov 2 – Nov 8, 2026 | Cash handed in at the depot | Cash | Checked | +J$2,500.00"
+4. "Nov 6, 2026 | Nov 2 – Nov 8, 2026 | Damaged notes written off | Company loss | Checked | −J$2,000.00" — with a small slate "Write-off" chip under the description and a rose bin button at the end of the row named "Undo this write-off"
+5. "Nov 4, 2026 | Nov 2 – Nov 8, 2026 | Cash handed in at the office | Cash | Checked | +J$2,500.00"
+Group row: "Oct 26 – Nov 1, 2026 · 3 entries · J$4,340.00"
+6. "Nov 1, 2026 | Oct 26 – Nov 1, 2026 | Cash handed in at the office | Cash | Checked | +J$1,800.00"
+7. "Oct 30, 2026 | Oct 26 – Nov 1, 2026 | Cash handed in at Half Way Tree | Cash | Checked | +J$1,540.00"
+8. "Oct 28, 2026 | Oct 26 – Nov 1, 2026 | Cash handed in at the depot | Cash | Checked | +J$1,000.00"
+Group row: "Oct 19 – Oct 25, 2026 · 2 entries · J$2,570.00"
+9. "Oct 25, 2026 | Oct 19 – Oct 25, 2026 | Cash handed in at the office | Cash | Checked | +J$1,290.00"
+10. "Oct 22, 2026 | Oct 19 – Oct 25, 2026 | Cash handed in at the depot | Cash | Checked | +J$1,280.00"
+Last row, not in a group: "Nov 4, 2026 | Cash handed in at the office | Cash | Waiting to check | +J$2,000.00" — and in the Settlement week cell, under a quiet 11px word "Untagged", a real small secondary button "Choose settlement week".
+Every amount is right-aligned and never clipped. Each ordinary cash row ends with a quiet ⋮ button named "More actions for this payment"; the pending row shows, before it, a small secondary "Verify this payment" button with a tick icon.
+Under the table, one quiet line: "Only cash, write-offs and payouts appear here. Bank money is on the Bank transfers tab."
+
+SCREEN 32: CASH DETAIL SHEET (desktop side panel 480 × 900 from the right)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Opened by "Details" on a week card, with the week card dimmed behind.
+Header: "Cash detail", the week "Nov 2 – Nov 8, 2026" under it in quiet text, the indigo "Fleet owes" chip beside the title, × at the right.
+Hero block on a light lavender strip: the label "Cash still held", the amount "J$3,780.00" in 28px, and the sentence "Cash from trips, minus what came back, minus fuel and tolls."
+Section "How this week adds up" (16px semibold), a signed waterfall, label left with a one-line quiet explanation under each, amount right:
+"Cash from trips +J$21,480.00 — what passengers paid in cash"; "Tolls charged to driver +J$1,240.00 — tolls billed to the driver"; "Cash returned −J$12,400.00 — handed in and checked"; "Fuel credit −J$3,900.00 — the fleet's share of fuel"; "Toll credit −J$640.00 — cash tolls already covered"; "Written off −J$2,000.00 — a company loss"; then bold on a white strip "Cash still held J$3,780.00"; then "Fleet owes −J$30,000.00 — still to pay, after J$26,902.40 paid on 9 Nov 2026"; then the final box in soft indigo: "Who owes whom −J$26,220.00" with the plain sub-line "Fleet pays the driver".
+Section "Cash returned" with the header button "Log cash" (secondary): four rows, each the description, the date and method in 13px, and the amount "+J$4,000.00" right: "Cash handed in at the office · Nov 8, 2026 · Cash", "Cash handed in at Half Way Tree · Nov 7, 2026 · Cash", "Cash handed in at the depot · Nov 6, 2026 · Cash", "Cash handed in at the office · Nov 4, 2026 · Cash".
+Section "Write-offs" with the header button "Write off cash" (rose outline, rose text): one row "Damaged notes written off · Nov 6, 2026 · Company loss" with "−J$2,000.00" and a rose bin button named "Undo this write-off".
+Section "Paid to driver" with the header button "Pay driver" (primary): one row "Payout to driver · Nov 9, 2026 · Bank transfer" with "−J$26,902.40" and a rose bin button named "Undo this payout".
+Footer: one secondary "Close" button.
+
+SCREEN 33: CASH WALLET — LOADING, FAILED AND EMPTY (three desktop frames, each 1440 × 900, drawn smaller side by side)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Three labelled frames, Settlements selected in each.
+Left, "Loading": the four money cards keep their shape with a grey label bar and a grey 24px number bar; the heading and switch are real; three week-card skeletons, each with the correct height, showing grey bars for the week label, the chip, the money block and the four money lines, all on light lavender. One quiet line at the top of the week column reads "Loading cash…" with three indigo dots.
+Middle, "Couldn't load": the four money cards show "—" with their labels; the first week card is a rose block reading "Couldn't load this week — Try again" with a secondary "Try again" button inside it; the second week card loads normally behind it, proving one block fails alone.
+Right, "No cash activity": the four money cards show "—"; one week card shows the week label, its "No activity" chip, and one centred quiet line "No cash activity in this period." with a small banknote icon.
+
+SCREEN 34: PROFILE TAB — DOCUMENTS (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Andre Campbell's Profile tab, Documents open.
+Toolbar with the paused platform and time filters and their note; the week picker "Nov 2 – Nov 8, 2026"; the tab strip with "Profile" selected.
+Card 1 — "Home", full width, two columns. Left: the title "Home" and one sentence "Used for commute. Until this is set, those kilometres stay unexplained." Right: a search field 44px tall with a pin icon and the placeholder "Search a home address", its visible label "Home address" above it, and under the field one quiet line in grey: "No home address saved yet."
+Card 2 — "Licence", full width, two columns. Left: the title "Licence", then the emerald chip "Can drive" with a tick, then the line "Licence TC000107919", then "Expires 30 Mar 2027" (the date in semibold), and one quiet sentence: "A future expiry unblocks dispatch as soon as it is saved." Right: a secondary button "Update licence" with a small pencil icon, 44px.
+Then the sub-tab strip, 44px text tabs with a 2px gradient underline on the selected one: "Documents" (selected), "Personal information", "Notes".
+Card 3 — "Documents", full width, a real table with five columns: "Document", "Type", "Status", "Expiry", "Actions". Four rows, the actions in the last column as an eye icon button and a "Verify" button:
+1. "Licence front | Licence | Verified | 30 Mar 2027 | Preview · Verify disabled with the word Verified under it"
+2. "Licence back | Licence | Verified | 30 Mar 2027 | Preview · Verify disabled"
+3. "NWC bill — March | Proof of address | Waiting to check | — | Preview · Verify (enabled)"
+4. "Police record | Police record | Verified | 4 Aug 2027 | Preview · Verify disabled"
+The eye buttons are named "Preview licence front", "Preview licence back", "Preview NWC bill", "Preview police record"; the live Verify button is named "Verify NWC bill".
+Card 4 — "Audit trail", full width, a light lavender card with a vertical faint lines timeline, four entries, newest first, each a dot on the line, the words, and the date on the right:
+"Marcia Bennett checked a cash payment of J$4,000.00 · 9 Nov 2026", "Marcia Bennett logged a note · 6 Nov 2026", "Sandra Blake verified the licence front · 4 Nov 2026", "Marcia Bennett raised a payout of J$40,426.00 · 2 Nov 2026".
+
+SCREEN 35: PROFILE TAB — PERSONAL INFORMATION (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The same Profile tab with "Personal information" selected. The Home card (home address search, "No home address saved yet.") and the Licence card ("Can drive", "Licence TC000107919", "Expires 30 Mar 2027", "Update licence") stay at the top, unchanged.
+Card "Personal information", full width. Six rows, each a plain read-only row on a faint lines: a quiet label on the left (140px wide) and the value in normal text on the right — never a greyed-out input box:
+"Full name — Andre Omar Campbell", "Email — andre.campbell@gmail.com", "Phone — +1 876 555 0148", "Driver ID — …900003", "Licence number — TC000107919", "Licence expiry — 30 Mar 2027".
+A small quiet line under the card's title: "Read-only. The licence is changed with Update licence."
+Card "Bank account", full width, the same read-only row shape: "Name on account — Andre O. Campbell", "Bank — National Commercial Bank", "Branch — Half Way Tree", "Account number — •••• 4821", "Type — Savings".
+No Save button anywhere on this tab; nothing looks editable.
+
+SCREEN 36: PROFILE TAB — NOTES (1440 × 900)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The same Profile tab with "Notes" selected; Home and Licence cards above, unchanged.
+Card "Driver notes", full width, 24px padding.
+The composer at the top, on a light lavender panel, three controls:
+- a textarea 96px tall, label "Note" above it, placeholder "Add a note…" inside, with the cursor drawn in the first line and the focus ring on the box;
+- a date field beside the textarea on its right, label "Follow-up date (optional)", holding "12 Nov 2026";
+- under the textarea, a person picker full width, label "Assign to", showing a selected person with a small avatar and the words "Sandra Blake · sandra.blake@roamjm.com" and a caret.
+Under the composer, right-aligned, one button: "Add note", disabled (soft grey with grey text) because the box is empty, with a quiet 13px line under it: "Write something to save."
+Then the note list, three entries, each a card on a faint lines, 16px apart:
+1. "Marcia Bennett · 9 Nov 2026" in semibold, the note text "Called about the InDrive cash. He will hand in J$3,780.00 at the office on Thursday.", and a soft amber line "Follow-up 12 Nov 2026" with a clock icon, plus a quiet "Assigned to Sandra Blake".
+2. "Sandra Blake · 2 Nov 2026", text "New fuel card issued. Old card cancelled.", no follow-up.
+3. "Marcia Bennett · 26 Oct 2026", text "Long tail on the Probox — booked for service on 30 Oct.", and "Follow-up 30 Oct 2026" as the neutral chip because it is past.
+Under the list, nothing else.
+
+SCREEN 37: DOCUMENT PREVIEW (three frames: desktop dialog 900 × 700 loaded, the same dialog loading, and the same dialog failed)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The Profile tab dimmed behind a large dialog with a fixed size, 900 × 700, 24px corners.
+Loaded frame: the title is the document's name, "Licence front", with the type under it in quiet 13px ("Licence · Verified · 30 Mar 2027") and an × at the right. The body is the document itself — a photo of a Jamaican driver's licence in landscape, filling the frame with a light lavender backdrop and 16px inset. Footer: a secondary "Open in new tab" button with an external-link icon and a secondary "Close" button, on the right.
+Loading frame: the same dialog shape, and in the body a light lavender area with a centred indigo spinner and the words "Loading document…" under it, plus the two footer buttons.
+Failed frame: the same dialog, the body a soft rose soft rose area with a document icon and the words "Couldn't load this document — Open in new tab" in rose rose, with an "Open in new tab" secondary button under the words, and the same footer.
+PDF variant, drawn as a small fourth frame labelled "A PDF document": the title reads "Police record", and the body shows the first page of a PDF inside a white page-shaped frame with a slim page bar under it reading "Page 1 of 2" and two small 44px arrow buttons either side. The same two footer buttons sit under it.
+
+SCREEN 38: UPDATE LICENCE POP-UP (desktop dialog 520 × 620)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The Profile tab dimmed behind a centred dialog.
+- Title "Update licence", × at the right.
+- One sentence: "Change the number, expiry or photo. Dispatch unblocks as soon as a future expiry is saved."
+- Field 1: label "Licence number", the box holding "TC000107919", 44px,.
+- Field 2: label "Expiry date", a date box with a calendar icon holding "30 Mar 2027".
+- Field 3: label "Photo", a 120 × 80 rounded thumbnail of the current licence front with a small secondary "Change photo" button beside it and a quiet line "JPG or PNG, up to 5 MB."
+- A soft amber inline note under the date field, with a warning triangle: "This date is already past — dispatch will stay blocked" — drawn here as the example of the date rule.
+- Footer: "Cancel" (secondary, left) and "Save licence" (primary, right).
+
+SCREEN 39: LOG CASH — DESKTOP (dialog 560 × 780, page dimmed behind)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Opened from a week card, so the week is already chosen.
+- Title "Log cash", × at the right.
+- One sentence under it: "Record cash the driver handed in. Pick the settlement week it counts against."
+- Context card on a soft rose soft rose strip: the label "Cash still held", the amount "J$3,780.00" in 24px, and the quiet line "on Nov 2 – Nov 8, 2026".
+- Field "Amount" — label above, a "J$" prefix inside the box on the left, the value "3,780.00" right-aligned, the box 44px with the focus ring on it and the cursor drawn after the last zero. A quiet helper under it: "What the driver handed over."
+- Field "Date received" — a date box with a calendar icon, holding "9 Nov 2026".
+- Field "Type" — a select reading "Receive payment" with a caret.
+- Field "Settlement week" — a select reading "Nov 2 – Nov 8, 2026" with a second quiet line inside it: "J$3,780.00 still held" and a caret.
+- Under it, the selected-week panel on a light lavender strip: three small columns "Cash from trips J$21,480.00", "Returned J$12,400.00", "Still held J$3,780.00", and under them a thin bar filled to 55% with the visible name "55% of the week's cash returned".
+- Field "Method" — a select reading "Cash".
+- Field "Reference" — a text box with the placeholder "Optional for cash".
+- Field "Notes" — a textarea with the placeholder "e.g. Handed over at the office".
+- Footer: "Cancel" (secondary, left) and "Confirm receipt" (primary, right).
+No second primary anywhere in the dialog.
+
+SCREEN 40: WRITE OFF CASH (dialog 560 × 700, page dimmed behind)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project.
+- Title "Write off cash", × at the right.
+- Sentence: "Forgive cash the driver still owes. This is a company loss and does not count as cash returned."
+- Week card on a light lavender strip: "Nov 2 – Nov 8, 2026" in semibold, under it "Most you can write off: J$3,780.00" with the amount.
+- Field "Amount" — a "J$" prefix, the value "3,780.00" right-aligned.
+- Field "Effective date" — a date box holding "9 Nov 2026".
+- Field "Reason (required)" — a text box with the typed value "Driver had an accident — balance waived by the owner", and a small red-rose line under it drawn as the example of a missing reason: "Enter a reason for this write-off" with the field's border in rose.
+- Field "Notes (optional)" — a textarea with the placeholder "Anything else worth keeping."
+- Footer: "Cancel" (secondary, left) and "Write off cash" (solid danger rose with white text, right).
+
+SCREEN 41: PAY DRIVER — STEP 1 (dialog 560 × 760, page dimmed behind)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project.
+- Title "Pay driver", × at the right.
+- Sentence: "Pay money the fleet owes the driver for one settlement week."
+- Week card on a soft indigo soft indigo strip: "Nov 2 – Nov 8, 2026" in semibold, then "Fleet owes: J$30,000.00" with the amount, then one quiet line: "J$26,902.40 of J$56,902.40 was already paid on 9 Nov 2026."
+- Field "Amount" — a "J$" prefix, "30,000.00" right-aligned, with the focus ring.
+- Field "Method" — a select reading "Bank transfer" (the options are Cash, Bank transfer, Mobile money, Check).
+- Field "Reference" — a text box with "NCB-9114772" typed in it and a quiet helper: "Needed for anything that is not cash."
+- Field "Effective date" — a date box holding "9 Nov 2026".
+- Field "Notes" — a textarea with the placeholder "e.g. October settlement, second half".
+- A soft grey note with a small info icon, the sentence kept as it is: "This is a payout. It does not count as cash returned from the driver."
+- Footer: "Cancel" (secondary, left) and "Continue" (primary, right).
+
+SCREEN 42: PAY DRIVER — STEP 2, THE FINAL CHECK (dialog 480 × 420, page dimmed behind)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The same flow, second step, a smaller confirm dialog.
+- A small quiet step line above the title: "Step 2 of 2".
+- Title in one sentence, bold, wrapping onto two lines: "Pay Andre Campbell J$30,000.00 by bank transfer for Nov 2 – Nov 8, 2026?"
+- Under it, three quiet rows to check: "To Andre Campbell", "From Roam Jamaica Ltd", "Reference NCB-9114772".
+- One quiet line under the rows: "This moves money now. It cannot be undone from here."
+- Footer: "Not now" (secondary, on the left, with the focus ring) and "Pay driver" (primary, on the right).
+- A quiet text button "Back" sits above the footer on the left, to return to step 1 with everything kept.
+
+SCREEN 43: UNDO AND DELETE CONFIRMS (three small dialogs side by side, each 440 × 330)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Three centred dialogs, each labelled above in quiet 13px text.
+Frame 1, "Undo a payout": title "Undo this payout?", body "J$26,902.40 goes back onto what the fleet owes for Nov 2 – Nov 8, 2026.", footer "Not now" (secondary, focused, left) and "Undo payout" (rose outline, rose text, right).
+Frame 2, "Undo a write-off": title "Undo this write-off?", body "J$2,000.00 goes back onto cash still held for Nov 2 – Nov 8, 2026.", footer "Not now" (focused) and "Undo write-off" (rose outline).
+Frame 3, "Delete an entry": title "Delete this entry?", body "The J$4,000.00 cash entry for Nov 2 – Nov 8, 2026 will be removed. This can't be undone.", footer "Not now" (focused) and "Delete entry" (solid danger rose, white text).
+Each dialog names the amount and the week, and the confirm button repeats the title's verb.
+
+SCREEN 44: ADD NOTE (dialog 500 × 520)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The list dimmed behind.
+- Title "Add note for Andre Campbell", × at the right.
+- Field "Note" — a textarea 88px tall with the typed words "Called about the InDrive cash. He will hand in J$3,780.00 at the office on Thursday." and the cursor at the end, the focus ring on the box, and a quiet helper "Only your fleet can see this."
+- Field "Follow-up date (optional)" — a date box holding "12 Nov 2026".
+- Field "Assign to (optional)" — a person picker with a selected person row: a small round avatar "SB", "Sandra Blake", the email "sandra.blake@roamjm.com" under the name, and a caret.
+- Footer: "Cancel" (secondary, left) and "Save note" (primary, right, enabled because there is text).
+
+SCREEN 45: ASSIGN CAR (two dialogs side by side: the picker 560 × 700, and the nothing-available message 480 × 330)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project.
+Left dialog, "Choose a car": title "Assign car", × at the right; one sentence "Choose a car for Andre Campbell."; a search field with the placeholder "Search plate, make or model…" and a magnifier; then five selectable rows, each 64px with a 48 × 36 car picture on the left, then the car's name and plate, then the status word on the right:
+1. "Toyota Roomy 2019 · 5179KZ" — "Currently assigned" as the neutral chip, greyed, not selectable
+2. "Nissan Note 2018 · 2841GH" — "Available", selected (indigo radio dot, soft indigo row)
+3. "Toyota Axio 2019 · 4023CD" — "Available"
+4. "Toyota Probox 2020 · 1505LM" — "Currently: Samuel Reid", greyed
+5. "Toyota Voxy 2017 · 6218FY" — "Approval pending", greyed with a small clock icon
+Footer: "Cancel" (secondary, left) and "Assign" (primary, right, enabled for the selected car).
+Right dialog, "Nothing can be picked yet": title "Assign car"; one centred message with a car icon in a soft circle: "No car can be assigned yet. Cars need their catalogue approval first." and an indigo text button "Open Vehicles" under it; footer: "Cancel" and "Assign" (disabled, with the quiet reason "Pick a car first" under the button).
+
+SCREEN 46: REMOVE FROM FLEET (two dialogs side by side, each 520 × 620)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project.
+Left, "Clean": title "Remove Andre Campbell from your fleet?", body "Their Roam login stays. Past weeks stay in your history.", one quiet emerald line with a tick: "Nothing is open for this driver." Footer: "Cancel" (secondary, focused, left) and "Remove from fleet" (solid danger, right).
+Right, "Something still open": title the same; body "Their Roam login stays. Past weeks stay in your history."; then a soft white-inside-a-card blocker list with one row: a rose dot, "Cash is still held — J$3,780.00"; then the sentence "This driver still has things open. To confirm, type their name."; then the label "Type Andre Campbell to confirm" above a text box with "Andre Campb" typed in it; then a rose strip at the bottom with a warning icon and "We couldn't check what's still open — Try again." with a secondary "Try again" button. Footer: "Cancel" (secondary, focused, left) and "Remove from fleet" (solid danger, disabled, right).
+
+SCREEN 47: ADD DRIVER — STEP 1, UPLOAD THE LICENCE (dialog 760 × 820, page dimmed behind)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project.
+- Title "Add driver", × at the right.
+- A real progress bar across the top with its visible name: "Step 1 of 3, Licence" on the left and "1 of 3" on the right, filled to a third.
+- Section heading "Front of the licence (required)".
+- A large upload tile, 100% wide and 180px tall, dashed 2px border light grey, 24px corners, light lavender, with a camera icon, the words "Take a photo or upload the front" and, under them, two 44px buttons: "Take photo" (secondary) and "Upload file" (secondary).
+- Under the tile, a small quiet green line with a tick: "Photo added — details read from it." and a small thumbnail of the front at its left.
+- Section heading "Back of the licence (required)" with the same tile shape, still empty, its two buttons under it and the quiet line "Needs a photo before you can continue."
+- Section heading "Read from the photo" with a quiet line "Check these before you continue."
+- Six read-only rows in two columns, three rows each, label above value where it is a number: "First name — Shanice", "Last name — Wallace", "Date of birth — 14 Jun 1996", "Licence number — TC000129408", "Expiry date — 12 Sep 2028", "Class — C".
+- One amber strip with a warning triangle over the read values: "This licence expires in 22 months. Check the date is right."
+- Footer: "Cancel" (secondary, left) and "Continue to details" (primary, right).
+
+SCREEN 48: ADD DRIVER — STEP 1, CHECK THE DETAILS (dialog 760 × 820, page dimmed behind)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The same wizard, same step, after both photos were added.
+- Title "Add driver", × at the right, the progress bar readable as "Step 1 of 3, Licence".
+- Two thumbnails side by side on soft tiles, each 180 × 110, 24px corners: "Front" labelled under the first, "Back" under the second. The front carries a small secondary "Back to front photo" text button under it (the kept Back behaviour).
+- Section heading "Read from the photos", quiet line "Check every value. Fix anything the photo got wrong."
+- Six read-only rows in two columns ("First name", "Last name — Wallace", "Date of birth", "Licence number — TC000129408", "Expiry date", "Class — C"), but three of them are now marked and one is wrong on purpose:
+ a rose border and a red-rose sentence under "First name": "Enter the driver's first name" (the value is empty),
+ a rose border and the sentence "Pick a date of birth" under "Date of birth" (the value is empty),
+ a rose border and the sentence "Use a date that matches the licence" under "Expiry date" (the value reads "12 Sep 2019").
+ All three errors are on screen at the same time; focus is drawn on the First name box.
+- The two good rows sit normally: "Last name — Wallace", "Licence number — TC000129408", "Class — C".
+- Footer: "Cancel" (secondary, left) and "Continue to details" (primary, right).
+
+SCREEN 49: ADD DRIVER — STEP 2, DETAILS (dialog 860 × 860, page dimmed behind)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The same wizard on step 2.
+- Title "Add driver", × at the right, the progress bar reading "Step 2 of 3, Details" filled to two-thirds.
+- Section heading "Personal information", fields in two columns, every label above its box, every required label ending in the words "(required)":
+ "First name (required)" (empty, rose border, the sentence "Enter the driver's first name" under it),
+ "Middle name 1" (empty), "Middle name 2" (empty), "Last name (required)" ("Wallace"),
+ "Date of birth (required)" (empty, rose border, "Pick a date of birth" under it),
+ "Sex" (a select reading "Female"),
+ "Phone (required)" (a country-code select reading "+1 876" beside the number "555 0173"),
+ "Email (required)" ("shanice.wallacegmail.com" with the rose border and the sentence "Enter an email address"),
+ "Nationality" ("Jamaican").
+- Section heading "Licence details", a second two-column block:
+ "Licence number (required)" ("TC000129408"), "Class (required)" ("C"),
+ "Licence to drive" ("Motor Car, Motorcycle"), "Control number" ("8842-1173"),
+ "Collectorate (required)" ("Spanish Town"), "Expiry date (required)" ("12 Sep 2028"),
+ "Issue date" ("12 Sep 2024").
+- All three missing-field messages are visible at once next to their own fields, and focus is drawn on the First name box.
+- Footer: "Back" (secondary, left) and "Confirm details" (primary, right).
+
+SCREEN 50: ADD DRIVER — STEP 3, PROOF OF ADDRESS AND HOME (dialog 760 × 820, page dimmed behind)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The same wizard on step 3.
+- Title "Add driver", × at the right, the progress bar reading "Step 3 of 3, Proof of address" filled to the end.
+- Section heading "Proof of address".
+- Field "Document type" — a select reading "Water Bill".
+- A dashed upload tile like the one on step 1, 100% wide and 140px tall, with a document icon, the words "Upload the bill" and two 44px secondary buttons "Take photo" and "Upload file"; a small green line under it with a tick: "NWC bill — March 2026 added".
+- Field "Address on the bill" — a text box with "14 Old Hope Road, Kingston 6".
+- Field "Home address" — the same search field as Profile, 44px, with a pin icon and the placeholder "Search a home address", the visible label "Home address", and under it one quiet line "Used for commute. Until this is set, those kilometres stay unexplained."
+- Footer: "Back" (secondary, left) and "Create profile" (primary, right).
+
+SCREEN 51: INVITE DRIVER (three frames side by side: a 480 × 460 dialog twice, and the same dialog with the code)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Three states, labelled above each in quiet 13px text.
+Frame 1, "Empty": title "Invite driver"; description "Create a code for your driver to enter in the Roam Driver app during onboarding."; two fields, "Email (optional)" with the placeholder "driver@example.com" and "Phone (optional)" with the placeholder "555 0123" and a "+1 876" prefix; footer "Cancel" (secondary, left) and "Create invite code" (primary, right).
+Frame 2, "Bad email": the same dialog with "not-an-email" typed in the email box, the box's border in rose, and the sentence "Enter a valid email address" under it; Create invite code is still enabled and nothing was created.
+Frame 3, "Code made": the same dialog where the body has been replaced by: the words "Share this code" in semibold, a light lavender box holding the code "ROAM-7F2K-9XQD" in 20px, a secondary "Copy code" button under it (drawn as pressed, with the words "Code copied" beside it), and one quiet line "The code works once. It expires in 7 days." Footer: a single primary "Done" button on the right.
+
+SCREEN 52: PENDING INVITES (two frames: the list, 520 × 480, and the empty state, 460 × 330)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project.
+Frame 1, "With invites": title "Pending invites", description "Waiting for the driver to accept." Two rows, 64px tall, a faint lines between them, each with the code on the left, the date under it in quiet 13px, and on the right a small secondary "Copy code" button and a rose text button "Cancel invite":
+"ROAM-4M8Q-2TVD · Created 8 Nov 2026", "ROAM-9K3P-6HWE · Created 6 Nov 2026". Footer: exactly one secondary "Close" button on the right.
+Frame 2, "Empty": the same title; a light lavender circle with a user-plus icon, "No pending invites", one sentence "Codes you make appear here until a driver accepts one.", and a full-width primary "Invite driver" button, with one secondary "Close" under it.
+
+SCREEN 53: SETTLEMENT WEEK PICKER (desktop panel 360 × 520 under the toolbar button)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The week picker open under its button on the driver page toolbar.
+Desktop panel: white, 24px corners, soft shadow, 8px padding, a quiet heading "Settlement week" at the top. A scrollable list inside the panel, each row 44px tall, with a small dot on the left and the week on the right; the selected week is tinted soft indigo with an indigo tick, and the current week carries a small indigo "This week" chip. The first rows read:
+"Nov 9 – Nov 15, 2026 · This week" (dot indigo, chip),
+"Nov 2 – Nov 8, 2026 ✓" (selected, tinted),
+"Oct 26 – Nov 1, 2026",
+"Oct 19 – Oct 25, 2026",
+"Oct 12 – Oct 18, 2026",
+"Oct 5 – Oct 11, 2026",
+"Sep 28 – Oct 4, 2026",
+"Sep 21 – Sep 27, 2026"
+and the list continues to the twenty-fourth week, "Jun 1 – Jun 7, 2026", at the bottom. A faint lines above the last row, then a full-width secondary "Custom range…" button with a calendar icon, 44px.
+
+SCREEN 54: CHECK TRIPS AND MONEY MATCH (two small dialogs: 560 × 520 while working, and 560 × 620 with the result)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project.
+Frame 1, "While it checks": title "Check trips and money match", × at the right; in the body a light lavender block 120px tall with a centred indigo spinner and the word "Checking…"; footer a single secondary "Close".
+Frame 2, "The result": the same title; then one sentence in plain words, 16px semibold: "8 trips have no money recorded (missing J$8,128.00)."; then three quiet per-platform lines with their dots: "Uber — all 54 trips have a fare entry", "InDrive — 8 trips missing J$8,128.00", "Roam — all 10 trips have a fare entry"; then a soft amber strip with a warning icon and one sentence: "Repair on Overview adds the missing money. The totals change once it finishes."; footer, left to right: "Try again" (secondary), "Copy" (secondary with a copy icon) and, at the right end, a quiet text button "Show raw data".
+
+SCREEN 55: SHARED STATES — REFERENCE SHEET (a 1440 × 1100 sheet of six small frames, each labelled)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. One reference sheet holding the states every screen in this section shares. Six frames, 2 × 3, each labelled above in quiet 13px text.
+Frame 1, "Offline": a full-width calm banner under the toolbar, light lavender with a small cloud-off icon, the words "You're offline. Showing what was last loaded." and no button. Behind it, the driver page with its numbers still shown.
+Frame 2, "Back online": the same banner, now with a tick icon and the words "Back online. Try again" and a secondary "Try again" button at its right end.
+Frame 3, "Changing the week": the Overview cards at 60% opacity with their old numbers still in place, and beside the week label in the toolbar a small indigo line "Updating…" with three dots. No placeholders anywhere.
+Frame 4, "Loading a block": one card, correct height, with grey shapes exactly where its title, number and sentence go, and the words "Loading…" in quiet text at the card's top left.
+Frame 5, "A block that failed": one card, correct height, showing "Couldn't load this week — Try again" with a secondary "Try again" button, and dashes where the numbers go. The cards beside it are drawn complete and normal.
+Frame 6, "A block that is really empty": one card showing a green tick in a soft emerald circle, the words "No cancelled trips in this period." and nothing else — no advice, no exclamation mark.
+
+SCREEN 56: DRIVER PAGE — HEADER, TOOLBAR AND OVERVIEW, TABLET (768 × 1024)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project, at 768px wide: the left menu is a narrow 72px icon rail with the Drivers icon in indigo, and the content has 24px padding. Andre Campbell's driver page, Overview tab.
+- Toolbar, two rows, every control 48px tall. Row one: "← Back to drivers" as a quiet secondary button on the left and "Add note" as a secondary button with a note icon on the right. Row two, three filters of equal width side by side, each with its small 13px label above: "Platform — All platforms" (funnel icon, caret), "Time — All day" (clock icon, caret), "Settlement week — Nov 2 – Nov 8, 2026" (calendar icon, caret). Every filter keeps its words; none shrinks to an icon.
+- The driver header card, full width, 24px padding, two columns. Left column: a 64px round avatar tile in soft indigo with "AC", the name "Andre Campbell" (24px bold), the green "Active" chip beside it, then "Account ID …900003" with a small copy icon button, then three lines with small grey icons: "Vehicle 5179KZ" (the plate a secondary button) with "Toyota Roomy 2019" in quiet text; "Member since 12 Mar 2024" on one line; "Licence TC000107919 · Expires 30 Mar 2027". Right column, at least 280px wide, a light lavender inset panel with five rows, label left and value right: "Fuel policy" with a small select "Fuel paid by fleet card"; "Tier" with the Gold chip (soft amber fill, amber text); "Total trips 1,486"; "Trips this period 92"; "Rating 4.7" in amber amber with a bright amber star. A 40px three-dot button sits at the top right of the card.
+- The tab strip: "Overview" (selected, indigo fill, white text), "Financials", "Activity", "Service Quality", "Cash Wallet", "Profile" as 44px pills. All six fit on one row at this width; if they do not, the strip scrolls inside its own box with a soft fade at the right, and the page never scrolls sideways.
+- A soft amber banner, full width, with a warning triangle: "8 completed trips have no money recorded", a secondary "Details" button and an primary "Repair" button on its right.
+- The five cards on a two-column grid, 16px apart, no empty cell: "Period earnings" spans both columns (title with a small ⓘ button at its right end, "J$93,462.40" right-aligned in 28px, the green chip "+6.1% vs the week before", the sentence "Fare from completed trips in this period." and a quiet link "Open breakdown"); then "Cash collected J$21,480.00" with "Cash the passengers paid on these trips." and "Open cash detail"; "Km driven 412.6 km" with "Distance on this driver's trips."; "Time metrics" with a 110px donut showing "68.50" and "Hours online", and four legend rows "Waiting 21.25", "To pickup 14.75", "On trip 27.50", "Unavailable 5.00"; "Tolls J$1,240.00" with "Tolls charged to the driver this settlement week." and four quiet rows "Toll paid by tag J$600.00", "Toll credited J$640.00", "Toll paid in cash J$640.00", "Driver's own tolls J$0.00". The Tolls card spans both columns so the grid has no hole.
+- "Distance by platform", full width, total "412.6 km" at the right of the title, one platform per row ("Uber 286.4 km" blue, "InDrive 96.8 km" green, "Roam 29.4 km" indigo) each with its stacked bar under it, then one legend row wrapping onto two lines: "Waiting", "To pickup", "On trip", "Unavailable", "Passenger cancelled", "Driver cancelled", "Failed delivery".
+
+SCREEN 57: FINANCIALS — SETTLEMENT, TABLET (768 × 1024)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project, at 768px wide with the 72px icon rail. Andre Campbell's Financials tab, Settlement open.
+- Toolbar, two rows as on the tablet driver page: "← Back to drivers" and "Add note" on row one; the three labelled filters on row two, where "Platform — All platforms" and "Time — All day" are drawn at 50% strength with a small pause dot, and one quiet 13px line under them reads "Applies to Overview and Service Quality only". "Settlement week — Nov 2 – Nov 8, 2026" stays fully usable.
+- The tab strip with "Financials" selected (indigo fill, white text).
+- The sub-tab strip: five text tabs 44px tall on a faint lines rule, the selected one indigo with a 2px underline: "Earnings", "Expenses", "Settlement" (selected), "Payout", "Reconciliation". All five fit on one row.
+- Three figures in one row of three equal soft cards, 16px apart: "Fleet owes J$30,000.00" in indigo indigo with "Money the fleet must pay after fuel."; "Cash still held J$3,780.00" with "Cash the driver still has."; "Who owes whom −J$26,220.00" with "A minus means the fleet pays the driver."
+- The "Settlements" card: title on the left; on the right a quiet line with a small spinner "Updating fuel…" and a secondary "Export CSV" button. Inside, the table keeps all thirteen columns with one sticky header: "Settlement week", "Driver's share", "Fuel", "Tolls charged to driver", "Fleet owes", "Cash from trips", "Bank paid", "Cash returned", "Fuel credit", "Toll credit", "Cash still held", "Who owes whom", "Status". The first column ("Settlement week") is pinned on the left and the table scrolls sideways inside its own card, with a soft fade and a slim scroll bar at the bottom edge showing there is more to the right. At this scroll position the visible columns are "Settlement week", "Driver's share", "Fuel", "Tolls charged to driver", "Fleet owes", and half of "Cash from trips".
+- Rows, newest first: "Nov 2 – Nov 8, 2026 | J$65,042.40 | −J$8,140.00 | J$1,240.00 | J$30,000.00" (selected, tinted soft indigo); "Oct 26 – Nov 1, 2026 | J$48,076.00 | −J$7,650.00 | J$140.00 | J$0.00"; "Oct 19 – Oct 25, 2026 | J$38,180.00 | −J$6,900.00 | J$240.00 | J$0.00"; "Oct 12 – Oct 18, 2026 | J$43,848.00 | −J$7,300.00 | J$120.00 | J$0.00"; "Oct 5 – Oct 11, 2026 | J$40,998.00 | −J$7,050.00 | J$90.00 | J$0.00"; "Sep 28 – Oct 4, 2026 | J$42,424.00 | −J$7,200.00 | J$130.00 | J$0.00". Money right-aligned.
+- Under the table, one quiet line: "Every row opens its own detail. Money moves the day after a settlement week ends."
+- The page itself never scrolls sideways; only the table moves inside its card.
+
+SCREEN 58: ACTIVITY TAB — TABLET (768 × 1024)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project, at 768px wide with the 72px icon rail. Andre Campbell's Activity tab.
+- Toolbar, two rows: "← Back to drivers" and "Add note" on row one; the three labelled filters on row two, with "Platform — All platforms" and "Time — All day" drawn paused at 50% strength with a pause dot and the quiet line "Applies to Overview and Service Quality only"; "Settlement week — Nov 2 – Nov 8, 2026" fully usable.
+- The tab strip with "Activity" selected.
+- The summary as a grid of four columns and two rows, 16px apart, each small card a quiet 13px label above a number: "Online hours 68h 30m", "Offers accepted 100", "Trips completed 92", "Driver cancelled 3", "Rider cancelled 5", "Online sessions 14", "Offline sessions 13", and the eighth cell holds the footer words "Data as of Nov 9, 2026, 8:02 AM EST" in quiet text so the grid has no hole.
+- Filter row on two lines, every control 40px: line one "Service line — All lines" and "Status — All statuses"; line two "Event type — All events", "Sort — Newest first" and, at the right, a secondary "Export CSV" button with a download icon.
+- The timeline card, full width, a vertical faint lines 24px from the left where the markers sit. Day header strip "November 8, 2026", then rows 44px tall, each with its marker, the event words in 14px semibold, the time, and the service chip at the far right: "Went online · 9:04 PM" with the small emerald "still online" chip and "Rides"; "Went offline · 8:47 PM · 6h 12m" with "Rides"; "Job completed · 8:12 PM" with "Rides"; "Arrived at pickup · 7:41 PM" with "Rides"; "On trip started · 7:33 PM" with "Rides"; "Offer accepted · 7:06 PM" with "Rides"; "Offer declined · 6:58 PM" with the quiet word "(passenger not ready)" and "Rides". Then the day header "November 7, 2026" with "Went offline · 8:31 PM · 7h 45m" and "Rides", and a cluster row that is a real button with a caret, "Accepted 5 trips · 8:26 PM", with "Tap to see the 5 trips" under it.
+- Centred under the timeline, a secondary "Load more" button, then the quiet line "Showing 214 events".
+
+SCREEN 59: SERVICE QUALITY TAB — TABLET (768 × 1024)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project, at 768px wide with the 72px icon rail. Andre Campbell's Service Quality tab.
+- Toolbar, two rows: "← Back to drivers" and "Add note" on row one; on row two the three labelled filters, all fully usable here because this tab uses them: "Platform — All platforms", "Time — All day", "Settlement week — Nov 2 – Nov 8, 2026".
+- The tab strip with "Service Quality" selected.
+- Four cards on a two-by-two grid, 16px apart, equal height, no empty cell: "Rating" — "4.7" in amber amber at 32px with a bright amber star, "Last 4 weeks", then "Uber 4.8", "InDrive 4.6", "Roam 4.4" with brand dots; "Trips completed" — "92", "92% of trips accepted", an emerald bar filled to 92% with its label "92% of trips accepted", and "Target 95%"; "Trips accepted" — "100", "Accepted 88% of offers", "114 offers came in this week"; "Cancellations" — "8", "8% of trips accepted", an amber bar filled to 8% with its label, and "Target under 5%".
+- "Recent trip issues", full width, sub-line "8 cancelled trips this week", eight rows 52px tall, each the date in semibold, the time, the platform with its dot, the pickup place, and the rose "Cancelled" chip at the right: "Nov 8, 2026 · 7:06 PM · Uber · Half Way Tree"; "Nov 7, 2026 · 3:22 PM · InDrive · Papine"; "Nov 6, 2026 · 9:14 AM · Uber · Constant Spring"; "Nov 5, 2026 · 6:48 PM · Roam · New Kingston"; "Nov 4, 2026 · 12:36 PM · Uber · Portmore"; "Nov 3, 2026 · 8:05 AM · InDrive · Mona"; "Nov 2, 2026 · 5:52 PM · Uber · Cross Roads"; "Nov 2, 2026 · 7:18 AM · Roam · Duhaney Park".
+
+SCREEN 60: CASH WALLET — SETTLEMENTS, TABLET (768 × 1024)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project, at 768px wide with the 72px icon rail. Andre Campbell's Cash Wallet tab, Settlements view.
+- Toolbar, two rows: "← Back to drivers" and "Add note" on row one; on row two the three labelled filters, with "Platform" and "Time" drawn paused with a pause dot and the quiet line "Applies to Overview and Service Quality only", and "Settlement week — Nov 2 – Nov 8, 2026" fully usable.
+- The tab strip with "Cash Wallet" selected.
+- Four money cards on a two-by-two grid, 16px apart, each a quiet label, the amount right-aligned in 24px and a 13px sentence: "Driver owes J$5,350.00" in rose rose, "Cash still held on the open weeks."; "Fleet owes J$30,000.00" in indigo indigo, "Money to pay the driver for the open weeks."; "Cash returned J$156,200.00", "Cash the driver has handed in and we have checked."; "Awaiting bank clear J$43,696.00", "Bank and mobile transfers we haven't checked yet."
+- "Cash records" heading on its own line, then a full-width two-option switch 44px tall: "Settlements" (selected, indigo fill, white text) and "Payments log".
+- One column of week cards, full width (the two summary cards move under them at this width):
+ Week card "Nov 2 – Nov 8, 2026" with the indigo "Fleet owes" chip; quiet line "24 cash trips · 92 trips"; a light lavender money block: "Fleet owes", "J$30,000.00" in 24px, "Money to pay the driver"; the heading "Cash this week" with four money lines in two columns of two: "Cash from trips J$21,480.00", "Cash returned −J$12,400.00", "Written off −J$2,000.00", "Paid to driver −J$26,902.40"; the progress block "Payout progress" and "J$30,000.00 still to pay" above a bar filled to 47% labelled "47% of this week settled"; then one row of four buttons, 44px tall: "Details" (quiet outline), "Log cash" (secondary), "Write off cash" (rose outline, rose text) and "Pay driver" (primary) at the right end.
+ Week card "Oct 19 – Oct 25, 2026" with the rose "Driver owes" chip; "5 cash trips · 54 trips"; money block "Cash still held J$1,570.00" with "Cash the driver still has"; progress "Cash cleared" and "62% · J$1,570.00 still to collect" with its bar; buttons "Details", "Write off cash" (rose outline) and "Log cash" (primary) at the right end.
+- Then the two summary cards side by side, equal width: "Collect cash" — soft rose panel, "Cash still held on open weeks J$5,350.00", a full-width secondary "Log cash" button; "Pay driver" — soft indigo panel, "Fleet owes on open weeks J$30,000.00", "After cash still held, fuel and tolls", a full-width secondary "Pay driver" button and the 13px note "Each week card pays one week at a time."
+- Nothing scrolls sideways.
+
+SCREEN 61: CASH WALLET — PAYMENTS LOG, TABLET (768 × 1024)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project, at 768px wide with the 72px icon rail. Andre Campbell's Cash Wallet tab with "Payments log" selected.
+- The same two-row toolbar with "Platform" and "Time" paused, the tab strip with "Cash Wallet" selected, the four money cards on a two-by-two grid ("Driver owes J$5,350.00", "Fleet owes J$30,000.00", "Cash returned J$156,200.00", "Awaiting bank clear J$43,696.00"), and the full-width switch with "Payments log" selected in indigo.
+- The "Payments log" card, full width: title, the sentence "Cash the driver handed in, write-offs, and money we paid out — by settlement week.", and on the title row at the right an primary "Log cash" button with a plus icon. Under it two counted tabs with an indigo underline: "Cash returned (11)" (selected) and "Bank transfers (6)".
+- At this width the table shows five columns, and the settlement week moves into the group row: "Date", "Description", "Method", "Status", "Amount", with the actions pinned at the right edge. Amounts right-aligned, never clipped.
+- Group row on a light lavender strip: "Nov 2 – Nov 8, 2026 · 5 entries · J$10,400.00". Rows: "Nov 8, 2026 | Cash handed in at the office | Cash | Checked | +J$4,000.00"; "Nov 7, 2026 | Cash handed in at Half Way Tree | Cash | Checked | +J$3,400.00"; "Nov 6, 2026 | Cash handed in at the depot | Cash | Checked | +J$2,500.00"; "Nov 6, 2026 | Damaged notes written off (a small slate Write-off chip under it) | Company loss | Checked | −J$2,000.00" with a rose bin button named "Undo this write-off"; "Nov 4, 2026 | Cash handed in at the office | Cash | Checked | +J$2,500.00".
+- Group row "Oct 26 – Nov 1, 2026 · 3 entries · J$4,340.00" with "Nov 1, 2026 | Cash handed in at the office | Cash | Checked | +J$1,800.00", "Oct 30, 2026 | Cash handed in at Half Way Tree | Cash | Checked | +J$1,540.00", "Oct 28, 2026 | Cash handed in at the depot | Cash | Checked | +J$1,000.00".
+- Group row "Untagged · 1 entry · J$2,000.00" with "Nov 4, 2026 | Cash handed in at the office | Cash | Waiting to check | +J$2,000.00", and under its description a small secondary button "Choose settlement week"; before its ⋮ button, a small secondary "Verify this payment" button with a tick.
+- Each ordinary row ends with a 44px ⋮ button named "More actions for this payment".
+- Under the table: "Only cash, write-offs and payouts appear here. Bank money is on the Bank transfers tab."
+
+SCREEN 62: PROFILE TAB — DOCUMENTS, TABLET (768 × 1024)
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project, at 768px wide with the 72px icon rail. Andre Campbell's Profile tab, Documents open.
+- The same two-row toolbar ("Platform" and "Time" paused with their note, the week picker usable) and the tab strip with "Profile" selected.
+- "Home" and "Licence" cards side by side, equal width, 16px apart. Home: title, sentence "Used for commute. Until this is set, those kilometres stay unexplained.", the label "Home address" above a 44px search field with a pin icon and the placeholder "Search a home address", and the quiet line "No home address saved yet." Licence: title, the emerald "Can drive" chip with a tick, "Licence TC000107919", "Expires 30 Mar 2027" with the date in semibold, the sentence "A future expiry unblocks dispatch as soon as it is saved.", and a full-width secondary "Update licence" button with a pencil icon, 44px.
+- The sub-tab strip, 44px text tabs with a 2px gradient underline: "Documents" (selected), "Personal information", "Notes".
+- "Documents" card, a real table with four columns: "Document", "Status", "Expiry", "Actions" — the document type sits as a quiet second line under each name. Rows: "Licence front / Licence | Verified | 30 Mar 2027"; "Licence back / Licence | Verified | 30 Mar 2027"; "NWC bill — March / Proof of address | Waiting to check | —"; "Police record / Police record | Verified | 4 Aug 2027". Actions in each row: a 44px eye button ("Preview licence front" and so on) and a "Verify" button — enabled only on the NWC bill, disabled with the word "Verified" on the others.
+- "Audit trail" card, light lavender, a vertical faint lines timeline with four entries, newest first, the date on the right: "Marcia Bennett checked a cash payment of J$4,000.00 · 9 Nov 2026", "Marcia Bennett logged a note · 6 Nov 2026", "Sandra Blake verified the licence front · 4 Nov 2026", "Marcia Bennett raised a payout of J$40,426.00 · 2 Nov 2026".
+
+
+==================================== FOR CLAUDE — DO NOT PASTE ====================================
+
+This is the desktop + tablet (Stitch "Web") half of the Drivers section design. The other half is driver-section-fleet-phone-prompt.txt. Plan: docs/driver-section-redesign-plan.md.
+NEW LOOK (13 Dec): the owner asked for a brand-new Roam Fleet design system; the brand block replaces apps/fleet/DESIGN.md and globals.css colours for this section. When building, scope the new tokens to the Drivers section until the owner redesigns the rest. Web Screen 1 adds a "Needs you today" card and four stat tiles: all counts come from the roster data already loaded (no new server work).
+
+| Screen here | Old combined screen | Area |
+|---|---|---|
+| 1 | 1 | DRIVERS LIST — LOADED |
+| 2 | 2 | DRIVERS LIST — FILTERED, WITH THE SAVED-VIEWS MENU OPEN |
+| 3 | 3 | DRIVERS LIST — BULK SELECTED, WITH THE "SET INACTIVE" CONFIRM ON TOP |
+| 4 | 4 | DRIVERS LIST — SAVE VIEW DIALOG |
+| 5 | 5 | DRIVERS LIST — EMPTY FLEET |
+| 6 | 6 | DRIVERS LIST — NO MATCH |
+| 7 | 7 | DRIVERS LIST — LOADING |
+| 8 | 8 | DRIVERS LIST — FAILED |
+| 9 | 9 | DRIVERS LIST — TABLET, LOADED |
+| 10 | 13 | DRIVER NOT FOUND |
+| 11 | 14 | DRIVER PAGE — HEADER AND TOOLBAR |
+| 12 | 16 | DRIVER HEADER — INACTIVE AND LICENCE-EXPIRED VARIANTS |
+| 13 | 17 | DRIVER PAGE — THE ACTIONS MENU OPEN |
+| 14 | 18 | OVERVIEW TAB |
+| 15 | 20 | PERIOD EARNINGS — BREAKDOWN POP-UP |
+| 16 | 21 | CASH COLLECTED — DETAIL POP-UP |
+| 17 | 22 | "HOW IS THIS WORKED OUT?" PANEL |
+| 18 | 23 | OVERVIEW — LOADING, FAILED AND EMPTY |
+| 19 | 24 | FINANCIALS — EARNINGS |
+| 20 | 25 | FINANCIALS — EXPENSES |
+| 21 | 26 | FINANCIALS — SETTLEMENT |
+| 22 | 27 | FINANCIALS — PAYOUT |
+| 23 | 28 | FINANCIALS — RECONCILIATION |
+| 24 | 30 | SETTLEMENT DETAIL SHEET |
+| 25 | 31 | PAYOUT DETAIL SHEET |
+| 26 | 32 | FINANCIALS — LOADING, FAILED AND EMPTY |
+| 27 | 33 | ACTIVITY TAB |
+| 28 | 35 | ACTIVITY — FAILED, PARTLY FAILED AND NOT RECORDED |
+| 29 | 36 | SERVICE QUALITY TAB |
+| 30 | 38 | CASH WALLET — SETTLEMENTS |
+| 31 | 39 | CASH WALLET — PAYMENTS LOG |
+| 32 | 42 | CASH DETAIL SHEET |
+| 33 | 43 | CASH WALLET — LOADING, FAILED AND EMPTY |
+| 34 | 44 | PROFILE TAB — DOCUMENTS |
+| 35 | 45 | PROFILE TAB — PERSONAL INFORMATION |
+| 36 | 46 | PROFILE TAB — NOTES |
+| 37 | 48 | DOCUMENT PREVIEW |
+| 38 | 49 | UPDATE LICENCE POP-UP |
+| 39 | 50 | LOG CASH |
+| 40 | 52 | WRITE OFF CASH |
+| 41 | 53 | PAY DRIVER — STEP 1 |
+| 42 | 54 | PAY DRIVER — STEP 2, THE FINAL CHECK |
+| 43 | 55 | UNDO AND DELETE CONFIRMS |
+| 44 | 56 | ADD NOTE |
+| 45 | 57 | ASSIGN CAR |
+| 46 | 58 | REMOVE FROM FLEET |
+| 47 | 59 | ADD DRIVER — STEP 1, UPLOAD THE LICENCE |
+| 48 | 60 | ADD DRIVER — STEP 1, CHECK THE DETAILS |
+| 49 | 61 | ADD DRIVER — STEP 2, DETAILS |
+| 50 | 62 | ADD DRIVER — STEP 3, PROOF OF ADDRESS AND HOME |
+| 51 | 64 | INVITE DRIVER |
+| 52 | 65 | PENDING INVITES |
+| 53 | 66 | SETTLEMENT WEEK PICKER |
+| 54 | 67 | CHECK TRIPS AND MONEY MATCH |
+| 55 | 68 | SHARED STATES — REFERENCE SHEET |
+| 56 | 69 | DRIVER PAGE — HEADER, TOOLBAR AND OVERVIEW, TABLET |
+| 57 | 70 | FINANCIALS — SETTLEMENT, TABLET |
+| 58 | 71 | ACTIVITY TAB — TABLET |
+| 59 | 72 | SERVICE QUALITY TAB — TABLET |
+| 60 | 73 | CASH WALLET — SETTLEMENTS, TABLET |
+| 61 | 74 | CASH WALLET — PAYMENTS LOG, TABLET |
+| 62 | 75 | PROFILE TAB — DOCUMENTS, TABLET |
+
+
+What this file is: the desktop + tablet half (62 screens) of the Roam Fleet Drivers section, drawn from the closed plan `docs/driver-section-redesign-plan.md`. Screens 1–13 are list `A-01…A-13`, 14–17 shell `B-01…B-04`, 18–23 Overview `C-01…C-06`, 24–32 Financials `D-01…D-09`, 33–35 Activity `E-01…E-03`, 36–37 Service Quality `F-01…F-02`, 38–43 Cash Wallet `G-01…G-06`, 44–49 Profile `H-01…H-06`, 50–68 pop-ups `I-01…I-19`. All 68 are drawn here; none is skipped.
+
+EXTRA COMPONENTS THE PROMPTS ASSUME
+1. Tier chip — one component, five tiers plus "Tier not set", normal case, colours in the brand block. Used in the list, the header and every tab. One colour per tier in both themes.
+2. Status chip — word always inside: Active, Needs attention, Inactive, Can't take trips — licence expired, Follow-ups due, Settled, Fleet owes, Driver owes, With driver, With bank, Pending, No activity, Overpaid.
+3. Inter-state chip — word always inside: Checked, Waiting to check, Failed.
+4. Money text — JetBrains Mono, tabular, always `J$` and two decimals, true minus `−J$`, right-aligned under its heading.
+5. Week label — always `Nov 2 – Nov 8, 2026` with an en dash and the year.
+6. Pager — `Showing 1–10 of 42 drivers`, `Rows per page` 10/20/50, `Page 1 of 5`, `Previous`, `Next`.
+7. Metric card — quiet title, big right-aligned number, one plain sentence, an ⓘ button outside the clickable area.
+8. Sub-tab strip — 44 px text tabs, 2 px indigo underline on the selected one, scrolls on its own on phones (`Tabs`/`TabsList` shared pieces).
+9. Segmented control — 44 px, two to three options, selected one in indigo.
+10. Table pattern — one real `<table>` per list with one `<thead>`, sticky header, fixed column widths, numbers right-aligned, actions pinned right, horizontal scroll inside its own box on tablets, cards on phones.
+11. Week card — week label + status chip, cash-trip line, money block, four money lines, progress, then the week's buttons in the plan's order.
+12. Person picker — replacing the free-text "Assign to (user id)" box (name + email rows).
+13. Empty/loading/failed block — the four states of §4.1 of the plan.
+14. Offline banner — one per screen, under the toolbar.
+15. Toast — bottom-left on desktop, above the section bar on phones; used only for undo/confirmation, never as the only place a failure is shown.
+
+ROUTES, DATA AND PERMISSIONS (never shown on screen)
+- List: `/drivers`. Query keys the screen must keep in the address: `?search=`, `?status=`, `?tier=`, `?performance=`, `?followUps=1`, `?page=`, `?pageSize=`, `?view=<saved view id>`; `?workforce=couriers` keeps working.
+- Driver page: `/drivers/<id>` is Overview; `/drivers/<id>/financial`, `/…/activity`, `/…/quality`, `/…/wallet`, `/…/profile`.
+- Sub-tabs: `/financial/earnings|expenses|settlement|payout|reconciliation`; `/profile/documents|personal|notes`; Cash Wallet view is `?view=settlements` (default) and `?view=ledger`.
+- Period stays `?from=&to=`; the Activity tab keeps `actLine`, `actEvent`, `actStatus`, `actSort`; the driver desk hand-off is `/drivers/<id>/wallet?from=…&to=…&view=settlements`.
+- Reads today's data from: `GET /drivers/roster` + driver enrichment, `GET/PUT /drivers/saved-views`, ledger driver overview, weekly period rows, financial periods, earnings history paging, `GET /drivers/:id/reconciliation`, wallet weeks, transactions, bank confirms, notes, audit, documents, compliance, offboarding check, vehicle list.
+- Writes: `POST /financial/transactions` (log cash, write off, pay driver, verify, delete/undo), `POST /drivers` (add), driver save + file upload (licence), vehicle save, notes, invite.
+- Permissions: page `nav.drivers`; `drivers.create` for Invite/Add; `drivers.edit` for bulk status, note composer, document verify, home address, licence update, Assign car; `transactions.edit` for Log cash / Write off cash / Pay driver / verify / edit / delete; `transactions.export` or `drivers.view` for Export; `workforce.remove` for Remove from fleet; `data.backfill` for Repair and Check trips and money match.
+- Actions a role may not use are absent, never shown-and-dead. The single exception: a disabled money button always shows its reason (`Nothing owed this week`).
+- Activity tab: module `driver_activity`, fail-closed (on only when exactly `true`). Deep-linking `/activity` with the module off rewrites to `/drivers/<id>`.
+
+SAMPLE DATA — THE ONE SET EVERY SCREEN DRAWS (Nov 2 – Nov 8, 2026, today Monday 9 Nov 2026)
+- Fleet: Roam Jamaica Ltd, 42 drivers, 5 pages at 10 rows. Signed-in person: Marcia Bennett, fleet owner. Managers: Sandra Blake.
+- Driver: Andre Campbell, phone +1 876 555 0148, andre.campbell@gmail.com, account …900003, member since 12 Mar 2024, licence TC000107919 expiring 30 Mar 2027, tier Gold, rating 4.7, car 5179KZ (Toyota Roomy 2019), lifetime trips 1,486.
+- Week Nov 2 – Nov 8, 2026: 92 completed trips, 100 accepted, 8 cancelled, 114 offers (88% acceptance, 92% completion, 8% cancellations), 24 cash trips, 412.6 km, 68.50 hours online (21.25 waiting + 14.75 to pickup + 27.50 on trip + 5.00 unavailable).
+- Money: fare 93,462.40 + tips 2,180.00 = 95,642.40. Driver's share 65,042.40, fleet's share 30,600.00. Fuel 8,140.00. Gross claim 56,902.40, paid 26,902.40 on 9 Nov, so **Fleet owes 30,000.00**. Cash from trips 21,480.00 + tolls charged 1,240.00 − cash returned 12,400.00 − fuel credit 3,900.00 − toll credit 640.00 − written off 2,000.00 = **Cash still held 3,780.00**. **Who owes whom −26,220.00** (fleet pays the driver). Payout progress 47% (26,902.40 ÷ 56,902.40).
+- Platforms: Uber fare 58,227.00 (62.3%), InDrive 25,141.40 (26.9%), Roam 10,094.00 (10.8%); fees 7,940 / 3,410 / 1,400 = 12,750.00; tips 1,420 / 640 / 120; adjustments 420 / 160 / 60 = 640.00; breakdown total 83,532.40. Cash by platform 13,120.00 / 6,760.00 / 1,600.00. Trips 54 / 28 / 10. Total km 286.4 + 96.8 + 29.4 = 412.6.
+- Wallet totals on open weeks: Driver owes 3,780.00 + 1,570.00 = 5,350.00. Fleet owes 30,000.00. Awaiting bank clear 6,000.00 + 37,696.00 = 43,696.00. Cash returned card 156,200.00 (all checked cash since Mar 2024).
+- Ledger gap: 8 InDrive trips have no fare entry, missing J$8,128.00 — this is the Overview Repair banner, the Check trips result and the InDrive reconciliation mismatch (import 33,269.40 vs our records 25,141.40).
+- Weeks used in tables: Nov 2 – Nov 8 (Fleet owes), Oct 26 – Nov 1 (Settled), Oct 19 – Oct 25 (Driver owes, 62% cash cleared), Oct 12 – Oct 18, Oct 5 – Oct 11, Sep 28 – Oct 4 (all Settled), Sep 21 – Sep 27 (With bank), Sep 7 – Sep 13 (No activity). Every week's figures are in screens 24–31 and must be reused, not re-invented.
+- Payments log, `Bank transfers (6)` tab, six rows: "Nov 9, 2026 · Nov 2 – Nov 8, 2026 · Payout to driver · Bank transfer · Checked · −J$26,902.40 (Ref NCB-9114772)", "Nov 5, 2026 · Nov 2 – Nov 8, 2026 · Bank transfer from driver · Bank transfer · Waiting to check · +J$6,000.00 (Ref NCB-8842137)", "Nov 2, 2026 · Oct 26 – Nov 1, 2026 · Payout to driver · Bank transfer · Checked · −J$40,426.00", "Oct 26, 2026 · Oct 19 – Oct 25, 2026 · Payout to driver · Bank transfer · Checked · −J$31,280.00", "Oct 19, 2026 · Oct 12 – Oct 18, 2026 · Payout to driver · Bank transfer · Checked · −J$36,548.00", "Sep 28, 2026 · Sep 21 – Sep 27, 2026 · Payout to driver · Bank transfer · Waiting to check · −J$37,696.00". The two waiting rows are exactly the J$43,696.00 on the Awaiting bank clear card.
+- Licence states: Andre can drive (30 Mar 2027). Everton Grant expired 1 Nov 2026 ("Expired 8 days ago", dispatch blocked). Taneisha Scott expired 5 Nov 2026 ("Expired 4 days ago") and is Inactive. Oshane Thomas expires 27 Nov 2026 (cue "Renew within 21 days").
+
+WHAT EACH CONTROL DOES (builder notes)
+List
+- `Add driver` opens the three-step dialog (screens 59–63); `Invite driver` opens screen 64; `Pending invites (2)` opens screen 65. Both `Add driver` and `Invite driver` sit behind `drivers.create`.
+- Filters write their parameter and go to page 1. Any filter, search, saved-view or page-size change goes back to page 1 (fixes the old false "no match"). A bad `?page=99` clamps to the last page with a one-line note.
+- Search is debounced 250 ms and matches name, phone, email **and** licence number.
+- `Follow-ups due (3)` shows only when the count is above 0.
+- `Saved views` menu: apply, delete (instant, then `View deleted · Undo` for 6 s), `Save current filters…` opens screen 4. The saved payload keeps status, tier, performance, follow-ups due and search; old views without the new fields still work (missing field = no filter). Empty menu says `No saved views yet`. Empty name is refused with `Enter a name for this view`.
+- `Export` downloads the filtered list as CSV with plain column names and shows `Exported 42 drivers to drivers-2026-12-09.csv`.
+- Row: whole row links to the driver; the eye is `Open Andre Campbell`, the note icon is `Add a note for Andre Campbell` (opens screen 56 without leaving the list), the ⋮ is `More actions for Andre Campbell` (screen 12).
+- Row menu: `Open driver` → Overview; `This week` → `/drivers/<id>/wallet?from=…&to=…&view=settlements` on the driver's current week; `Log cash` → screen 50 with week filled; `Pay driver` → screen 53 with week filled (disabled with `Nothing owed this week` when below J$0.01); `Add note` → screen 56; `Remove from fleet` → screen 58, only with `workforce.remove`.
+- Vehicle dropdown keeps its existing actions: `Assign vehicle` / `Assign another vehicle`, `Unassign vehicle`, opening the existing vehicle dialog.
+- Bulk bar: `3 selected`, `Export selected`, `Set active`, `Set inactive`, `Clear`. A status change asks first (screen 3). While it runs the bar says `Updating 12 of 40…` with a progress bar; when it ends, `Updated 31, 9 failed — Try again` and only the failed rows stay ticked and retried. Keyboard reachable, buttons 44 px.
+- Pager: `Rows per page` really changes the page size (10/20/50) and is kept in `?pageSize=`. At 200% text the footer wraps to two lines.
+- Empty fleet: `No drivers yet` + `Invite driver` + `Add driver`, headers stay. No match: `No drivers match "zzz"` + `Clear search` + `Clear all filters`; when a filter is the cause the words in quotes are the filter, e.g. `No drivers match "status = Inactive"`.
+- Loading: header, filters and table frame stay; ten grey rows; `aria-live="polite"` announces `Loading drivers…`; pager shows `Loading…`. Failed: `Couldn't load drivers — Try again` with the filter bar still usable and dashes. If only the numbers fail, the rows stay and one line above the table reads `Some numbers didn't load — Try again`.
+- Phone list shows the same chips as desktop (Dispatch blocked, follow-ups due); the amount is the link to that week.
+- `Tier not set` is shown in the Silver style and the raw value is logged for clean-up; it never masquerades as Bronze.
+
+Driver page shell
+- `← Back to drivers` uses history back when the previous entry is the list, otherwise replaces to `/drivers`, so the browser Back button never bounces back into the driver.
+- The platform filter is paused (with `Applies to Overview and Service Quality only`) on tabs where it changes nothing; the time filter is paused off Overview with the same note. Paused means 50% opacity, still focusable, and it says why. Choosing a custom time range previews only and applies on `Apply`.
+- One settlement week picker for the whole page on every tab; it writes `?from=&to=` and replaces the per-tab pickers.
+- Header: `Account ID …900003` copies the full id; the uuid lines, `Uber UUID` and `InDrive UUID` are gone from the screen and stay in the data and exports. The plate links to that vehicle's page. The tier is computed once per page and passed to header, list and Financials; while it loads it is a grey bar and never falls back to Bronze.
+- Page actions menu: `Assign car` (`drivers.edit`), `Remove from fleet` (`workforce.remove`), `Add note` (`drivers.edit`), then the `Support tools` group with `Check trips and money match` (`data.backfill` only).
+- Tabs: pills; 44 px; the strip scrolls on its own and scrolls the selected tab into view; the page never scrolls sideways. The Activity tab is absent when the module is off and its link rewrites to Overview.
+- Browser titles: `Drivers · Roam Fleet`, `Andre Campbell · Drivers · Roam Fleet`, `Financials · Andre Campbell · Roam Fleet`. `Skip to content` is the first keyboard stop on every page. The two navs are named `Main` and `Section`. The Drivers/Couriers switch is a proper tab list in a labelled group.
+- Inactive banner (rose, calm): `This driver is inactive. Collect and switch off their fuel card. Any cash they still hold can still be logged and settled here.` It never claims money is locked — it isn't.
+
+Overview
+- The integrity banner shows only when the ledger is incomplete: sentence, `Details`, and `Repair` for people who may repair. After a repair the banner becomes one line: `Repaired 8 trips. Money now matches.` or `Couldn't repair — Try again.`
+- Cards are clickable except their ⓘ. Screen readers hear `Period earnings: J$93,462.40. Open breakdown.`; the ⓘ is a real button named `How this is worked out` and sits outside the clickable area.
+- Period earnings and Today's earnings are the same card, titled by the period. Cash collected opens screen 21. Tolls has no pop-up. Time metrics and Km driven have no pop-up.
+- Distance card keeps a text version for screen readers and the `Table` toggle; an empty platform says `No trips for this platform`.
+- Numbers come from the ledger when the ledger has them; when it doesn't, the trip-based number is shown and `How is this worked out?` says so. Never a silent J$0.00.
+
+Financials
+- One week picker only (the toolbar's). Sub-tabs each have their address. Settlement and Payout keep `Updating fuel…` / `Updating fuel estimates…` while they refresh; the daily hint stays in plain words.
+- Settlement and Payout are one real table each with one header and fixed widths; on phones each week becomes a card with the money lines in the same order. Rows open the detail sheets (screens 30 and 31).
+- `Export history`, `Export expenses`, `Export CSV` keep their CSVs; each success message names the file with plain column names.
+- The `~J$` estimate marker stays and is explained by one line: `Estimated until the week's fuel is confirmed.`
+- Zero shows J$0.00 when the entry exists and `—` when it doesn't.
+- Earnings history rows stay selectable and drive the quota line; `Show more history` pages it; `Daily / Weekly / Monthly` switch the row period; a too-wide range says `This range is too large — narrow the dates`.
+- Reconciliation: one scope control governs both cards (`This week` / `All time`); the status words are `Match`, `Doesn't match — difference J$8,128.00`, `Nothing to compare yet`; `Where this comes from` opens the technical note.
+
+Activity
+- The tab's own period control is removed; the toolbar's picker drives it and keeps `?from=&to=`. Feed filters stay in the address.
+- `Export CSV` shows `Exporting…` while it works, then `Exported 214 events to activity-2026-11-09.csv`, and on failure `Couldn't export — Try again` under the filter bar (controls never hide).
+- Errors keep the existing `Failed to load activity. {reason}` + `Try again`, the partial-lane message (`Some lanes failed to load: … Summary tiles show — not 0.`) and the not-recorded band.
+- Summary cards: loading shows `…`, a null shows `—`, never 0 for unknown. Timeline keeps day headers, marker shapes, `still online`, `app stopped reporting`, durations, `Location hidden`, cluster buttons, keyboard j/k and the row labels. No pulsing; 0.2 s fade; nothing animates with reduced motion.
+
+Service Quality
+- `Trips completed` carries the completion rate; `Trips accepted` carries the acceptance count and only shows acceptance when an import provides it, otherwise `Acceptance not imported yet`. The old mislabelled "Acceptance Rate" card is gone.
+- Progress bars get their value and a name (`92% of trips accepted`); targets read `Target 95%` and `Target under 5%`.
+- `Recent trip issues` starts with the date, not a trip id; empty is `No cancelled trips in this period.` with the green tick and no "Great job".
+
+Cash Wallet
+- Cards: `Driver owes`, `Fleet owes`, `Cash returned` (was "Cash logged"), `Awaiting bank clear`.
+- `Cash records` heading on its own line and the full-width switch under it on phones; the selected option is in indigo; the view is in the address (`?view=settlements`, `?view=ledger`).
+- Week card buttons in the plan's order and styles: `Details` (quiet outline), then the one primary `Pay driver` or `Log cash`, then `Write off cash` (rose outline, only when something is held), then `Log cash` as secondary. Green is used only for settled.
+- Progress: `Payout progress` for a week the fleet owes, `Cash cleared` for a week the driver owes; the bar is named (`47% of this week settled`) and the sentence says what is left (`J$30,000.00 still to pay` / `62% · J$1,570.00 still to collect`).
+- Payments log: one real table, six aligned columns, group rows spanning all six; phone shows one card per entry (date + week, description, method + status, amount right, ⋮ reachable). Untagged ordinary entries get a real `Choose settlement week` button that opens Log cash in edit mode with the week picker shown and focused; write-offs and payouts show plain `Untagged`.
+- Row actions: `Verify this payment` (pending only, disabled while saving, the row stays until the server confirms), and ⋮ `More actions for this payment` with `Edit`, `Undo write-off`, `Undo payout`, `Delete` (rose).
+- `Log cash` in the header only with `transactions.edit`. The old amber "server update is deployed" note is gone.
+- Changing the week keeps the old numbers at 60% with `Updating…`. While saving, the button says `Saving…` and cannot be pressed twice; a failed save says exactly `We couldn't save this cash. Try again. If it keeps failing, contact support.` and keeps everything typed.
+
+Profile
+- Home search waits 250 ms, shows a spinner, ignores out-of-order answers, and shows `No addresses match`; picking one saves and confirms `Home saved`, a failure says `Couldn't save the home address — Try again.` Read-only without `drivers.edit`.
+- Licence card: `Can drive` or `Can't take trips — licence expired`; `Expires <date>`; the cue `Expired 4 days ago` / `Expires today` / `Renew within 21 days`; when expired, `This driver's licence has expired. They can't take trips until it's renewed.` and the primary `Update licence`. Without `drivers.edit` the status and dates show and the button does not.
+- Documents: `Preview` is named per document (`Preview licence front`); `Verify` is disabled once verified with `Verified` as the reason. Empty `No documents on file for this driver.` Audit trail empty `No audit events yet.`
+- Personal information: plain read-only rows, never greyed inputs; the account number stays masked without `drivers.edit`; empty values read `Not set`; no Save button.
+- Notes: the composer's cursor is already in the box; `Add note` stays disabled until there is text; the person picker replaces the id box; entries keep date, author and follow-up (`Follow-up 18 Dec 2026`); empty `No notes yet.`; loading skeleton; failed `Couldn't load notes — Try again.` Without `drivers.edit` the composer is replaced by `You can read notes but not add them. Ask an owner or manager.`
+
+Pop-ups (all of them)
+- Open focused on the first sensible control; Escape and the X close; focus returns to the button that opened it; Tab is trapped inside; a stray outside click never throws away typed work (ask `Keep this draft?` with `Keep draft` default, `Discard`, `Close`).
+- On phones every pop-up is a bottom drawer (the delete confirm stays centred) with 44 px controls and the keyboard never covering the field being typed in.
+- Log cash fields: Amount (focused, `0.00`), Date received, Type (`Receive payment`, `Issue float`, `Adjustment` when more than one is allowed), Settlement week (required for payments, with its per-week status word `Fully returned` / `J$3,780.00 still held` / `No cash held` and the blocked line `This week is still open — settle it after it ends.`), the selected-week panel, Method (`Cash`, `Bank transfer`, `Mobile money`, `Check`, `Other` for float/adjustment), Reference (required for non-cash, placeholder `Optional for cash`), Notes. Buttons `Cancel` / `Confirm receipt` (create) or `Update` (edit). Validation sits next to the field: `Enter an amount`, `Pick a settlement week`, `A reference is needed for a non-cash payment`.
+- Write off cash: cap shown, `Amount`, `Effective date`, `Reason (required)`, `Notes (optional)`; `Cancel` / `Write off cash` (danger), disabled with a written reason when there is nothing to write off. Success `Cash written off.`
+- Pay driver: step 1 (`Amount` prefilled with what is still owed, `Method`, `Reference` for non-cash, `Effective date`, `Notes`, the kept payout sentence, `Continue`), step 2 the final check with `Not now` / `Pay driver`; `Back` returns with everything kept. Success `Payout recorded` or `Payout recorded — waiting for the bank to clear`. Validation: above zero, not above Fleet owes, a reference, and the open-week rule `This week is still open. Money can move from the next day.`
+- Undo/delete: names the amount, the week and the effect; the button matches the title's verb; `Not now` holds focus; while working the button says `Working…` and cannot fire twice. Success `Payout undone` / `Write-off undone` / `Entry deleted`; failure `Couldn't do that — Try again.`
+- Add note: `Add note for Andre Campbell`, `Note` focused and required, `Follow-up date (optional)`, `Assign to (optional)` person picker, `Cancel` / `Save note`. Success `Note saved.`; failure keeps the text and says `Couldn't save the note — Try again.` The same pop-up opens from the row, the toolbar and the page menu.
+- Update licence: `Licence number`, `Expiry date`, `Photo` (upload or camera, `Change photo`), `Cancel` / `Save licence`. A past date warns `This date is already past — dispatch will stay blocked`. Success `Licence updated. Andre can take trips again.` when the date is in the future; failure keeps the photo and says `Couldn't save the licence — Try again.`
+- Document preview: fixed size, spinner first, images as images, PDFs as PDFs, failure `Couldn't load this document — Open in new tab`, buttons `Close` and `Open in new tab`, focus returns to the eye button.
+- Remove from fleet: `Cancel` first and focused, `Remove from fleet` disabled until the name matches and the check passed, blockers in glossary words (`Cash is still held — J$3,780.00`), a failed check gets `Try again`, the typed name clears every time it opens. Success `Removed from your fleet. Their Roam login is unchanged.`
+- Add driver: three steps `Licence`, `Details`, `Proof of address`; a real progress bar with `aria-live` ("Step 2 of 3, Details"); every label attached; `(required)` in words; every missing field marked at once with focus on the first; `Back` returns to the front-photo check; the draft survives closing and photos last while the dialog is open (`Photos need adding again` after a reopen). Failure shows the server's real reason with `Try again` and keeps every value. Success `Driver added.` and the new row is highlighted for a moment. Escape or an outside click asks `Keep this draft?`.
+- Invite driver: `Email (optional)`, `Phone (optional)`, `Cancel` / `Create invite code`; a bad address is caught with `Enter a valid email address`; success replaces the body with `Share this code`, the code, `Copy code` (`Code copied`) and `Done`. Never says "Roam Tag" for a driver.
+- Pending invites: rows with `Copy code` and `Cancel invite`; cancelling asks `Cancel this invite?` (or offers `Invite cancelled · Undo`); exactly one `Close`; empty `No pending invites` + `Invite driver`.
+- Summary strip on Activity keeps 7 cards; on phones they wrap to 2 columns.
+- Claim Existing Driver is deleted: it was unreachable dead code. Nothing else is removed.
+
+MOTION, FOCUS AND TEXT SIZE (all screens)
+- One 0.2 s fade when a screen loads; nothing pulses for ever; with reduced motion nothing animates.
+- 2 px indigo focus ring with a 2 px offset on every control in both themes, never removed, never hidden behind a sticky bar.
+- 200% text: phone cards and the pager wrap and grow, nothing overlaps or is cut, every control stays 44 px.
+- Placeholders match the real content's size and shape so the first load never jumps; a loader is delayed ~150 ms and kept at least ~300 ms.
+- Screen readers: loading regions are `aria-busy` with a polite label; placeholder shapes are `aria-hidden`; charts keep a text version; avatar photos are decoration (`alt=""`) because the name is written next to them.
+
+WORDS — USE / NEVER (glossary, from plan §4.3; this section is the only place these appear)
+- Driver / asset, resource, profile
+- Licence (one spelling) / License
+- Cash still held / outstanding cash, cash collected, cash with driver
+- Cash returned / cash logged, cash received
+- Pay driver (the record is a payout) / Record Payout, Net Take-Home
+- Write off cash (record: write-off) / Write Off
+- Fleet owes / net payout owed
+- Driver owes / fleet cash cut
+- Settlement week / pay week, financials period
+- Week label `Nov 2 – Nov 8, 2026` / ISO dates, hyphen
+- Dispatch blocked / Licence expired / TERMINATED, blocker
+- Unassigned / no vehicle
+- Follow-ups due / overdue notes
+- Saved views / views, filter views, segments
+- Gold / Silver / Bronze / Diamond / Platinum / GOLD, SILVER
+- Money with `J$` and two decimals, e.g. `J$93,462.40` / `$93,462.40`, `93462.4`
+- Log cash / Log Cash Payment, Log New Payment
+- Fare / Ledger Gross, Gross fare, trip revenue
+- Driver's share / Driver Share, Net Payout
+- Fuel / Fuel Deduction
+- Who owes whom / True Settlement, Settlement, Amount Due, Open Balance
+- Payments log / Transaction Ledger, Financial Records
+- Settlements / Weekly Settlements
+- Bank paid / Bank Settled, Transfers to Bank
+- Audit trail / activity log, ops events
+- Match / Doesn't match / SSOT, ledger gross, period projection
+- Update licence / edit compliance
+Rules that follow: sentence case on every button; money with `J$`, two decimals, a true minus `−J$`; en dash in week ranges; `…` not `...`; paging reads `Page 1 of 1` with `Previous` and `Next`; every error says what to do next; no internal codes on screen (`ledger_event:*`, `payments_driver.csv`, `payout_cash`, `fare_earning`, `driver_financial_periods`, `data drift`).
+
+SCREENS → PLAN ITEMS
+(Original screen table: the "Old combined screen" numbers above match the plan items in section 15 of the plan.)

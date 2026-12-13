@@ -34,6 +34,7 @@ import { NavSection } from './nav/NavSection';
 import { NavFlyout } from './nav/NavFlyout';
 import { MobileNavFlyoutPanel } from './nav/MobileNavFlyoutPanel';
 import { fleetOpsActive } from './fleetNavModel';
+import { useAccountIdentity } from './useAccountIdentity';
 import { useFleetNavModel, withNavBadge } from './useFleetNavModel';
 import { cn } from '../ui/utils';
 import type { NavLeaf } from './nav/types';
@@ -61,6 +62,7 @@ export function AppSidebar({
   onLogout,
 }: AppSidebarProps) {
   const nav = useFleetNavModel();
+  const account = useAccountIdentity();
   const { isMobile, openMobile, setOpenMobile, setMobileNavPush } = useSidebar();
 
   const [openSection, setOpenSection] = useState<SectionId | null>(() =>
@@ -376,8 +378,8 @@ export function AppSidebar({
             {pushOpen ? (
               <div className="flex flex-col items-center gap-1">
                 <Avatar className="h-8 w-8 ring-2 ring-slate-100 dark:ring-slate-800">
-                  <AvatarImage src="https://images.unsplash.com/photo-1701463387028-3947648f1337?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBwcm9maWxlJTIwcGhvdG8lMjBhdmF0YXJ8ZW58MXx8fHwxNzY5MTM2NTYzfDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral" />
-                  <AvatarFallback>JD</AvatarFallback>
+                  {account.avatarUrl ? <AvatarImage src={account.avatarUrl} alt="" /> : null}
+                  <AvatarFallback>{account.initials}</AvatarFallback>
                 </Avatar>
                 <Button
                   variant="ghost"
@@ -393,15 +395,15 @@ export function AppSidebar({
             ) : (
               <div className="flex items-center gap-3 rounded-lg px-1 py-0.5">
                 <Avatar className="h-9 w-9 ring-2 ring-slate-100 dark:ring-slate-800">
-                  <AvatarImage src="https://images.unsplash.com/photo-1701463387028-3947648f1337?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBwcm9maWxlJTIwcGhvdG8lMjBhdmF0YXJ8ZW58MXx8fHwxNzY5MTM2NTYzfDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral" />
-                  <AvatarFallback>JD</AvatarFallback>
+                  {account.avatarUrl ? <AvatarImage src={account.avatarUrl} alt="" /> : null}
+                  <AvatarFallback>{account.initials}</AvatarFallback>
                 </Avatar>
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
-                    John Doe
+                    {account.name}
                   </span>
                   <span className="truncate text-xs text-slate-500 dark:text-slate-400">
-                    Fleet Manager
+                    {account.roleLabel}
                   </span>
                 </div>
                 <Button

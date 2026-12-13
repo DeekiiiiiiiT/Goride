@@ -15,6 +15,8 @@ import type {
   Trip,
 } from '../../types/data';
 import { useFeatureFlags } from '../auth/FeatureFlagContext';
+import { DriverLoadError } from './DriverLoadError';
+import type { DriverLoadErrorGroup } from './useDriverLoadErrors';
 const DriverProfileTab = React.lazy(() =>
   import('./tabs/DriverProfileTab').then((m) => ({ default: m.DriverProfileTab })),
 );
@@ -92,11 +94,29 @@ export type DriverDetailTabsProps = {
   handleEditTransaction: (tx: FinancialTransaction) => void;
   periodCompletedFromOps: number | null;
   operationalTotals: { cancelledCount: number; tripCount: number };
+  /** B-04: data groups whose load failed — the tab shows an error instead of zeros. */
+  loadErrors?: Set<DriverLoadErrorGroup>;
+  onRetryLoad?: (groups: DriverLoadErrorGroup[]) => void;
+  retryingLoad?: boolean;
 };
 
 export function DriverDetailTabs(p: DriverDetailTabsProps) {
   const { isModuleEnabled } = useFeatureFlags();
   const activityEnabled = isModuleEnabled('driver_activity');
+  const loadError = (groups: DriverLoadErrorGroup[], what: string) => {
+    const failed = groups.filter((g) => p.loadErrors?.has(g));
+    if (!failed.length) return null;
+    return (
+      <DriverLoadError
+        what={what}
+        retrying={p.retryingLoad}
+        onRetry={() => p.onRetryLoad?.(failed)}
+      />
+    );
+  };
+  const overviewError = loadError(['trips', 'overview'], "this driver's overview");
+  const qualityError = loadError(['trips'], "this driver's trips");
+  const moneyError = loadError(['money'], "this driver's money records");
 
   return (
     <Tabs value={p.activeTab} className="space-y-4" onValueChange={p.onTabChange}>
@@ -112,7 +132,9 @@ export function DriverDetailTabs(p: DriverDetailTabsProps) {
       </TabsList>
 
       <TabsContent value="overview" className="space-y-6">
-        {p.performanceLoading ? (
+        {overviewError ? (
+          overviewError
+        ) : p.performanceLoading ? (
           <div className="space-y-3" aria-busy="true">
             <TabLoadingSkeleton />
           </div>
@@ -141,6 +163,7 @@ export function DriverDetailTabs(p: DriverDetailTabsProps) {
       </TabsContent>
 
       <TabsContent value="financial" className="space-y-6">
+        {moneyError ?? (
         <Suspense fallback={SpinFallback}>
           <DriverFinancialsTab
             driverId={p.driverId}
@@ -158,9 +181,11 @@ export function DriverDetailTabs(p: DriverDetailTabsProps) {
             weeklyCashWeeks={p.walletCashWeeks}
           />
         </Suspense>
+        )}
       </TabsContent>
 
       <TabsContent value="wallet" className="space-y-6">
+        {moneyError ?? (
         <Suspense fallback={SpinFallback}>
           <DriverCashWalletTab
             financialDateRange={p.financialDateRange}
@@ -230,6 +255,7 @@ export function DriverDetailTabs(p: DriverDetailTabsProps) {
             onDeleteTransaction={p.handleDeleteTransaction}
           />
         </Suspense>
+        )}
       </TabsContent>
 
       {activityEnabled && (
@@ -244,7 +270,9 @@ export function DriverDetailTabs(p: DriverDetailTabsProps) {
       )}
 
       <TabsContent value="quality" className="space-y-6">
-        {p.performanceLoading ? (
+        {qualityError ? (
+          qualityError
+        ) : p.performanceLoading ? (
           <div className="space-y-3" aria-busy="true">
             <TabLoadingSkeleton />
           </div>

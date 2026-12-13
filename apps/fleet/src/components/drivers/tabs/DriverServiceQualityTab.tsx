@@ -98,7 +98,9 @@ export function DriverServiceQualityTab({
     };
   });
 
-  const acceptanceBreakdown = platforms.map((key, i) => {
+  // B-07: completed ÷ trips is the completion rate, so it belongs under "Completion Rate".
+  // Trips carry no offered/accepted counts, so the per-platform acceptance rate can't be shown.
+  const completionBreakdown = platforms.map((key, i) => {
     const s = metrics.platformStats[key] || { trips: 0, completed: 0 };
     return {
       label: key,
@@ -152,6 +154,7 @@ export function DriverServiceQualityTab({
           progressColor="bg-emerald-500"
           target="Target: 95%"
           loading={!serverTripsLoaded}
+          breakdown={completionBreakdown.length ? completionBreakdown : undefined}
         />
         <MetricCard
           title="Cancelled Trips"
@@ -163,6 +166,9 @@ export function DriverServiceQualityTab({
         <MetricCard
           title="Acceptance Rate"
           value={metrics.acceptanceRate !== null ? `${metrics.acceptanceRate}%` : '-'}
+          subtext={
+            metrics.acceptanceRate !== null ? 'From platform imports' : 'Not in imported data yet'
+          }
           target="Target: >85%"
           progress={metrics.acceptanceRate || 0}
           progressColor={
@@ -182,7 +188,6 @@ export function DriverServiceQualityTab({
             )
           }
           loading={!serverTripsLoaded}
-          breakdown={acceptanceBreakdown.length ? acceptanceBreakdown : undefined}
         />
         <MetricCard
           title="Cancellation Rate"

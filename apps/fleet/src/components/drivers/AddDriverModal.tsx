@@ -21,6 +21,7 @@ import {
   type LicenseSubStep,
   clearAddDriverDraft,
   defaultAddDriverValues,
+  isBlankAddDriverValues,
   loadAddDriverDraft,
   saveAddDriverDraft,
 } from './addDriverForm';
@@ -54,6 +55,7 @@ export function AddDriverModal({
   const [licenseFront, setLicenseFront] = useState<File | null>(null);
   const [licenseBack, setLicenseBack] = useState<File | null>(null);
   const [proofFile, setProofFile] = useState<File | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const { data: existingDrivers = [] } = useQuery({
     queryKey: ['drivers'],
@@ -99,13 +101,14 @@ export function AddDriverModal({
   // Restore draft when opening
   useEffect(() => {
     if (!isOpen) return;
+    // Only restore into an empty form: work kept in memory after a close is newer (B-15).
     const draft = loadAddDriverDraft();
-    if (draft) {
+    if (draft && isBlankAddDriverValues(getValues())) {
       reset(draft.values);
       setStep(draft.step);
       setLicenseStep(draft.licenseStep);
     }
-  }, [isOpen, reset]);
+  }, [isOpen, reset, getValues]);
 
   // Persist text fields (files stay in memory only)
   useEffect(() => {
@@ -306,9 +309,15 @@ export function AddDriverModal({
     }
   };
 
+  /** Wipe the wizard and its saved draft (after create, or when the user chooses Discard). */
   const handleClose = (clearDraft = false) => {
-    if (clearDraft) clearAddDriverDraft();
+    if (!clearDraft) {
+      closeKeepingDraft();
+      return;
+    }
     reset(defaultAddDriverValues);
+    // Clear after reset: reset fires the draft watcher (B-15).
+    clearAddDriverDraft();
     setLicenseFront(null);
     setLicenseBack(null);
     setProofFile(null);
@@ -317,11 +326,35 @@ export function AddDriverModal({
     setAddMode('new_profile');
     setRoamTag('');
     setTagInviteSent(null);
+    setConfirmDiscard(false);
     onClose();
   };
 
+  /**
+   * B-15: Escape, a click outside, the X and Cancel keep the typed details, the saved draft
+   * and the licence / bill photos (this component stays mounted on the Drivers page).
+   */
+  const closeKeepingDraft = () => {
+    if (tagInviteSent) {
+      setTagInviteSent(null);
+      setRoamTag('');
+      setAddMode('new_profile');
+    }
+    setConfirmDiscard(false);
+    onClose();
+  };
+
+  const allValues = watch();
+  const hasTypedWork =
+    !isBlankAddDriverValues(allValues) || Boolean(licenseFront || licenseBack || proofFile);
+
   return (
-    <ResponsiveDialog open={isOpen} onOpenChange={() => handleClose(false)}>
+    <ResponsiveDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) closeKeepingDraft();
+      }}
+    >
       <ResponsiveDialogContent className="sm:max-w-[600px] overflow-hidden max-h-[90vh] overflow-y-auto">
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>
@@ -422,6 +455,31 @@ export function AddDriverModal({
               <span className={cn(step === 2 && 'text-slate-900')}>Details</span>
               <span className={cn(step === 3 && 'text-slate-900')}>Proof of Address</span>
             </div>
+
+            {hasTypedWork ? (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                {confirmDiscard ? (
+                  <>
+                    <span>Discard this driver? Typed details and photos will be lost.</span>
+                    <span className="flex gap-2">
+                      <Button type="button" size="sm" variant="outline" onClick={() => setConfirmDiscard(false)}>
+                        Keep
+                      </Button>
+                      <Button type="button" size="sm" variant="destructive" onClick={() => handleClose(true)}>
+                        Discard
+                      </Button>
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span>Your progress is kept if you close this.</span>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmDiscard(true)}>
+                      Start over
+                    </Button>
+                  </>
+                )}
+              </div>
+            ) : null}
 
             <FormProvider {...methods}>
               <form onSubmit={handleSubmit(onCreate)}>

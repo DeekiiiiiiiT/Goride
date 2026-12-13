@@ -17,6 +17,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { toast } from 'sonner';
 import { formatCourierRoamTagDisplay, normalizeCourierRoamTagName } from '@roam/types';
 
+/** Loose email shape check for the optional invite email (B-16). */
+export function isValidInviteEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
+
 export type WorkforceInviteServiceLine = 'rideshare' | 'rush_delivery';
 
 type Props = {
@@ -39,8 +44,18 @@ type InviteRow = {
 };
 
 export function WorkforcePendingInvites({ serviceLine }: { serviceLine: WorkforceInviteServiceLine }) {
-  const { pendingInvites, cancelInvite, copyCode } = usePendingInvites(serviceLine);
+  const { pendingInvites, cancelInvite, copyCode, invitesError, invitesRetrying, retryInvites } =
+    usePendingInvites(serviceLine);
 
+  if (invitesError) {
+    return (
+      <Card>
+        <CardContent className="py-4">
+          <InvitesLoadError retrying={invitesRetrying} onRetry={retryInvites} />
+        </CardContent>
+      </Card>
+    );
+  }
   if (pendingInvites.length === 0) return null;
 
   return (
@@ -68,7 +83,8 @@ export function WorkforcePendingInvitesButton({
   serviceLine: WorkforceInviteServiceLine;
 }) {
   const [open, setOpen] = useState(false);
-  const { pendingInvites, cancelInvite, copyCode } = usePendingInvites(serviceLine);
+  const { pendingInvites, cancelInvite, copyCode, invitesError, invitesRetrying, retryInvites } =
+    usePendingInvites(serviceLine);
   const count = pendingInvites.length;
   const who = serviceLine === 'rideshare' ? 'driver' : 'courier';
 
@@ -85,16 +101,22 @@ export function WorkforcePendingInvitesButton({
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md" hideCloseButton>
           <DialogHeader>
             <DialogTitle>Pending invites</DialogTitle>
             <DialogDescription>
-              {count === 0
+              {invitesError
+                ? `Could not load your ${who} invites.`
+                : count === 0
                 ? `No pending ${who} invites right now.`
                 : `Waiting for ${who}${count === 1 ? '' : 's'} to accept.`}
             </DialogDescription>
           </DialogHeader>
-          {count === 0 ? (
+          {invitesError ? (
+            <div className="py-6">
+              <InvitesLoadError retrying={invitesRetrying} onRetry={retryInvites} />
+            </div>
+          ) : count === 0 ? (
             <p className="py-6 text-center text-sm text-slate-500">
               Invite a {who} by Roam Tag or code and it will show up here.
             </p>
@@ -121,10 +143,18 @@ export function WorkforcePendingInvitesButton({
 
 function usePendingInvites(serviceLine: WorkforceInviteServiceLine) {
   const queryClient = useQueryClient();
-  const { data: invitesData } = useQuery({
+  const {
+    data: invitesData,
+    isError: invitesError,
+    isFetching: invitesRetrying,
+    refetch,
+  } = useQuery({
     queryKey: ['workforce-invites'],
     queryFn: () => api.getWorkforceInvites(),
   });
+  const retryInvites = () => {
+    void refetch();
+  };
 
   const cancelInvite = useMutation({
     mutationFn: (inviteId: string) => api.cancelWorkforceInvite(inviteId),
@@ -147,7 +177,29 @@ function usePendingInvites(serviceLine: WorkforceInviteServiceLine) {
     toast.success('Code copied');
   };
 
-  return { pendingInvites, cancelInvite, copyCode };
+  // Only an error when there is nothing to show: a failed background refresh keeps the list.
+  return {
+    pendingInvites,
+    cancelInvite,
+    copyCode,
+    invitesError: invitesError && invitesData === undefined,
+    invitesRetrying,
+    retryInvites,
+  };
+}
+
+/** B-04: failed invites load is an error with Try again, never "no invites". */
+function InvitesLoadError({ retrying, onRetry }: { retrying: boolean; onRetry: () => void }) {
+  return (
+    <div role="alert" className="flex flex-col items-center gap-3 text-center">
+      <p className="text-sm text-slate-700 dark:text-slate-300">
+        We couldn't load pending invites. Check your connection and try again.
+      </p>
+      <Button type="button" variant="outline" size="sm" disabled={retrying} onClick={onRetry}>
+        {retrying ? 'Trying…' : 'Try again'}
+      </Button>
+    </div>
+  );
 }
 
 function PendingInviteList({
@@ -227,6 +279,10 @@ export function WorkforceInvitePanel({
   const [lastCode, setLastCode] = useState<string | null>(null);
   const [tagInviteSent, setTagInviteSent] = useState<{ tag: string; name?: string | null } | null>(null);
   const queryClient = useQueryClient();
+  const emailTrimmed = invitedEmail.trim();
+  const emailInvalid = emailTrimmed.length > 0 && !isValidInviteEmail(emailTrimmed);
+  const [emailTouched, setEmailTouched] = useState(false);
+  const showEmailError = emailInvalid && emailTouched;
 
   const createInvite = useMutation({
     mutationFn: () =>
@@ -272,6 +328,7 @@ export function WorkforceInvitePanel({
     setLastCode(null);
     setTagInviteSent(null);
     setInvitedEmail('');
+    setEmailTouched(false);
     setInvitedPhone('');
     setRoamTag('');
     setInviteMode(isCourier ? 'roam_tag' : 'code');
@@ -372,8 +429,16 @@ export function WorkforceInvitePanel({
                       type="email"
                       value={invitedEmail}
                       onChange={(e) => setInvitedEmail(e.target.value)}
+                      onBlur={() => setEmailTouched(true)}
                       placeholder={isCourier ? 'courier@example.com' : 'driver@example.com'}
+                      aria-invalid={showEmailError || undefined}
+                      aria-describedby={showEmailError ? 'invite-email-error' : undefined}
                     />
+                    {showEmailError ? (
+                      <p id="invite-email-error" className="text-xs text-rose-600">
+                        Enter a full email, like name@example.com, or leave it blank.
+                      </p>
+                    ) : null}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="invite-phone">Phone (optional)</Label>
@@ -406,7 +471,13 @@ export function WorkforceInvitePanel({
                   <Button
                     className="bg-indigo-600 hover:bg-indigo-700"
                     disabled={createInvite.isPending}
-                    onClick={() => createInvite.mutate()}
+                    onClick={() => {
+                      if (emailInvalid) {
+                        setEmailTouched(true);
+                        return;
+                      }
+                      createInvite.mutate();
+                    }}
                   >
                     {createInvite.isPending ? 'Creating…' : 'Generate code'}
                   </Button>

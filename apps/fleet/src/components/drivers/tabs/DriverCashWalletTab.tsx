@@ -381,17 +381,21 @@ export function DriverCashWalletTab({
                                   )}
                                   {group.label}
                                 </span>
-                                <span className="col-span-2 py-0.5 text-xs text-slate-400">
-                                  {group.rows.length} entr{group.rows.length !== 1 ? 'ies' : 'y'}
-                                  {group.writeOffTotal > 0.005
-                                    ? ` · write-offs −${formatJMD(group.writeOffTotal, 2)}`
-                                    : ''}
-                                  {group.payoutTotal > 0.005
-                                    ? ` · paid −${formatJMD(group.payoutTotal, 2)}`
-                                    : ''}
-                                </span>
-                                <span className="py-0.5 text-right text-xs text-slate-500">
-                                  {paymentsLogTab === 'bank' ? 'Bank received' : 'Cash returned'}
+                                {/* B-23: one cell across Description · Method · Status so the
+                                    total label sits next to Amount, not under Method. */}
+                                <span className="col-span-3 py-0.5 text-xs text-slate-400 flex flex-wrap items-center justify-between gap-x-2">
+                                  <span>
+                                    {group.rows.length} entr{group.rows.length !== 1 ? 'ies' : 'y'}
+                                    {group.writeOffTotal > 0.005
+                                      ? ` · write-offs −${formatJMD(group.writeOffTotal, 2)}`
+                                      : ''}
+                                    {group.payoutTotal > 0.005
+                                      ? ` · paid −${formatJMD(group.payoutTotal, 2)}`
+                                      : ''}
+                                  </span>
+                                  <span className="text-slate-500">
+                                    {paymentsLogTab === 'bank' ? 'Bank received' : 'Cash returned'}
+                                  </span>
                                 </span>
                                 <span className="py-0.5 text-right font-bold font-mono text-emerald-700 text-sm">
                                   {formatJMD(group.total, 2)}
@@ -451,7 +455,7 @@ export function DriverCashWalletTab({
                                       </span>
                                       <div className="flex flex-col gap-1 min-w-0 pr-2">
                                         <span className="font-medium text-slate-900 text-sm truncate">
-                                          {tx.description}
+                                          {tx.description || '—'}
                                         </span>
                                         {isWriteOff && (
                                           <Badge
@@ -509,7 +513,7 @@ export function DriverCashWalletTab({
                                             tx.status === 'Failed' && 'bg-red-100 text-red-700',
                                           )}
                                         >
-                                          {tx.status}
+                                          {tx.status || '—'}
                                         </Badge>
                                       </div>
                                       <span

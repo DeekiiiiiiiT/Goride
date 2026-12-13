@@ -22,8 +22,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useDriverPeriod } from './context/DriverPeriodContext';
 import {
   isDriverDetailTab,
+  pathForDriverDetail,
   type DriverDetailTab,
 } from '../../navigation/pageRegistry';
+import { useFeatureFlags } from '../auth/FeatureFlagContext';
+import { Button } from '../ui/button';
+import { useDriverLoadErrors } from './useDriverLoadErrors';
+import { backToDriversList, invalidDriverTabInPath } from './driverDetailNav';
 import { DriverDetailHeader } from './DriverDetailHeader';
 import { DriverDetailTabs } from './DriverDetailTabs';
 import { useDriverDetailMutations } from './useDriverDetailMutations';
@@ -50,9 +55,12 @@ interface DriverDetailProps {
   /** Deep-link tab from `/drivers/:id/:tab` */
   initialTab?: DriverDetailTab | string;
   onTabChange?: (tab: DriverDetailTab) => void;
+  /** B-10: a still-loading or failed roster shows its own state instead of "Driver not found". */
+  rosterState?: 'loading' | 'error' | 'ready';
+  onRetryRoster?: () => void;
 }
 
-export function DriverDetail({
+function DriverDetailBody({
   driverId,
   driverName,
   driver,
@@ -61,6 +69,8 @@ export function DriverDetail({
   onBack,
   initialTab,
   onTabChange,
+  rosterState = 'ready',
+  onRetryRoster,
 }: DriverDetailProps) {
   const { serviceLineParam } = useServiceLineScopeParam();
   const { v } = useVocab();
@@ -84,6 +94,26 @@ export function DriverDetail({
     if (tab !== 'profile') setProfileSubTab('documents');
     if (isDriverDetailTab(tab)) onTabChange?.(tab);
   };
+
+  // B-11: Activity switched off for the company → Overview, not a blank page.
+  // B-27: an unknown tab in the address bar → replace it with the tab really shown.
+  const { isModuleEnabled, loading: flagsLoading } = useFeatureFlags();
+  const activityOff = !flagsLoading && !isModuleEnabled('driver_activity');
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const bad = invalidDriverTabInPath(window.location.pathname, { activityOff });
+    if (!bad) return;
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${pathForDriverDetail(bad.driverId, 'overview')}${window.location.search}`,
+    );
+    if (activeTab !== 'overview') handleTabChange('overview');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activityOff, activeTab, initialTab]);
+
+  // B-09: browser Back must not return to the driver after "Back to Drivers".
+  const handleBack = () => backToDriversList(driverId, onBack);
 
   const {
     paymentModalState,
@@ -138,6 +168,8 @@ export function DriverDetail({
     ledgerOverviewLoaded: data.ledgerOverviewLoaded,
   });
 
+  const loadErrors = useDriverLoadErrors(driverId, data.txQueryKey);
+
   const handlePeriodWeekSelect = (p: PeriodWeekOption) => {
     if (!p.startDate || !p.endDate) return;
     const [y1, m1, d1] = p.startDate.split('-').map(Number);
@@ -162,7 +194,7 @@ export function DriverDetail({
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <DriverDetailToolbar
-        onBack={onBack}
+        onBack={handleBack}
         selectedPlatforms={selectedPlatforms}
         setSelectedPlatforms={setSelectedPlatforms}
         timeFilter={timeFilter}
@@ -184,7 +216,9 @@ export function DriverDetail({
         driverId={driverId}
         driverName={driverName}
         driver={driver}
-        tierName={data.currentTier?.name}
+        /* B-05: same tier as the Drivers list row; trip-based tier only when the list has none. */
+        tierName={driver?.tier || data.currentTier?.name || null}
+        tierLoading={data.performanceLoading || !data.serverTripsLoaded}
         lifetimeTrips={data.resolvedFinancials.lifetimeTrips}
         performanceLoading={data.performanceLoading}
         currentRating={data.metrics.currentRating}
@@ -249,6 +283,9 @@ export function DriverDetail({
         handleEditTransaction={mutations.handleEditTransaction}
         periodCompletedFromOps={data.periodCompletedFromOps}
         operationalTotals={data.operationalTotals}
+        loadErrors={loadErrors.failed}
+        onRetryLoad={(groups) => void loadErrors.retry(groups)}
+        retryingLoad={loadErrors.retrying}
       />
 
       <DriverDetailModals
@@ -268,10 +305,63 @@ export function DriverDetail({
         onSaveCashWriteOff={mutations.handleSaveCashWriteOff}
         onSaveDriverPayout={mutations.handleSaveDriverPayout}
         onConfirmDeleteTransaction={mutations.confirmDeleteTransaction}
+        deleteInProgress={mutations.deleteInProgress}
         tripGapDiagOpen={mutations.tripGapDiagOpen}
         setTripGapDiagOpen={mutations.setTripGapDiagOpen}
         tripGapDiagResult={mutations.tripGapDiagResult}
       />
     </div>
   );
+}
+
+/**
+ * B-10: settle "loading / couldn't load / not found" before the page mounts, so its data
+ * hooks never fetch for a driver who isn't there (no stray "Couldn't load" toasts).
+ */
+export function DriverDetail(props: DriverDetailProps) {
+  const { driver, driverId, onBack, rosterState = 'ready', onRetryRoster } = props;
+  const handleBack = () => backToDriversList(driverId, onBack);
+
+  // B-10: a wrong id used to show a fake "Unknown · ACTIVE" driver with every tab.
+  if (!driver && rosterState === 'loading') {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center" data-testid="driver-loading" aria-busy="true">
+        <p className="text-sm text-slate-500">Loading driver…</p>
+      </div>
+    );
+  }
+  if (!driver && rosterState === 'error') {
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 text-center" data-testid="driver-load-failed">
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">We couldn't load this driver</h1>
+          <p className="text-sm text-slate-500">Check your connection and try again.</p>
+        </div>
+        <div className="flex gap-3">
+          <Button variant="outline" onClick={handleBack} className="min-h-[44px]">Back to Drivers</Button>
+          {onRetryRoster ? <Button onClick={onRetryRoster} className="min-h-[44px]">Try again</Button> : null}
+        </div>
+      </div>
+    );
+  }
+  if (!driver) {
+    return (
+      <div
+        className="flex min-h-[50vh] flex-col items-center justify-center gap-4 text-center"
+        data-testid="driver-not-found"
+      >
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Driver not found</h1>
+          <p className="text-sm text-slate-500">
+            This link may be wrong, or the driver was removed from your fleet.
+          </p>
+        </div>
+        <Button onClick={handleBack} className="min-h-[44px]">
+          Back to Drivers
+        </Button>
+      </div>
+    );
+  }
+
+  return <DriverDetailBody {...props} />;
 }

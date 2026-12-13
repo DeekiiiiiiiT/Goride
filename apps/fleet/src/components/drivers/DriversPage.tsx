@@ -163,7 +163,7 @@ function normalizeDriverProfile(driver: Partial<DriverProfile> & { id: string })
     todaysTrips: asNumber(driver.todaysTrips),
     monthlyEarnings: asNumber(driver.monthlyEarnings),
     acceptanceRate: asNumber(driver.acceptanceRate, 100),
-    tier: driver.tier ?? 'Bronze',
+    tier: driver.tier,
     licenseFrontUrl: driver.licenseFrontUrl,
     licenseBackUrl: driver.licenseBackUrl,
     proofOfAddressUrl: driver.proofOfAddressUrl,
@@ -207,7 +207,7 @@ interface DriverProfile {
   todaysTrips: number;
   monthlyEarnings: number; // New for correct Tier Calc
   acceptanceRate: number;
-  tier: string;
+  tier?: string;
   
   // Document URLs (Optional)
   licenseFrontUrl?: string;
@@ -283,26 +283,34 @@ export function DriversPage({
     setWorkforceTab(next);
     try {
       const url = new URL(window.location.href);
+      const before = url.searchParams.get('workforce');
       if (showWorkforceTabs) {
         url.searchParams.set('workforce', next);
       } else {
         url.searchParams.delete('workforce');
       }
-      window.history.replaceState(
-        { page: 'drivers' },
-        '',
-        `${url.pathname}${url.search}${url.hash}`,
-      );
+      // B-26: a real history entry so browser Back returns to the other tab.
+      if (url.searchParams.get('workforce') !== before) {
+        window.history.pushState(
+          { page: 'drivers' },
+          '',
+          `${url.pathname}${url.search}${url.hash}`,
+        );
+      }
     } catch {
       /* ignore */
     }
   };
-  
-  // Phase 10: Claim Driver state
-  const [isClaimOpen, setIsClaimOpen] = useState(false);
-  const [claimEmail, setClaimEmail] = useState('');
-  const [claimLoading, setClaimLoading] = useState(false);
 
+  // B-26: Back/Forward between Drivers and Couriers re-reads the URL (never pushes).
+  useEffect(() => {
+    const onPopState = () => setWorkforceTab(readWorkforceTab());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+    // readWorkforceTab only depends on these two flags.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showCourierTab, showDriversTab]);
+  
   // Navigation State
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(initialDriverId || null);
   const [detailTab, setDetailTab] = useState<DriverDetailTab>(initialTab || 'overview');
@@ -348,7 +356,7 @@ export function DriversPage({
   const [performanceFilter, setPerformanceFilter] = useState<string>('all');
   const [overdueFollowUpsOnly, setOverdueFollowUpsOnly] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const rowsPerPage = 10;
+  const [rowsPerPage, setRowsPerPage] = useState(10);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const { data: savedViews = [], refetch: refetchSavedViews } = useQuery({
     queryKey: ['driverSavedViews'],
@@ -375,7 +383,14 @@ export function DriversPage({
   const earningsServiceLine = serviceLineParam;
 
   // Primary list source — server-aggregated roster (no client trip sample)
-  const { data: rosterPayload, isLoading: rosterLoading, isError: rosterError, error: rosterErr } = useQuery({
+  const {
+    data: rosterPayload,
+    isLoading: rosterLoading,
+    isError: rosterError,
+    error: rosterErr,
+    refetch: refetchRoster,
+    isFetching: rosterFetching,
+  } = useQuery({
     queryKey: ['driversRoster'],
     queryFn: () => api.getDriversRoster(),
     staleTime: 2 * 60 * 1000,
@@ -410,7 +425,12 @@ export function DriversPage({
 
   // Keep getDrivers for mutations / detail profile merge (bankInfo, etc.).
   // Skip while money deep-link is loading so ledger APIs own the HTTP/1.1 slots.
-  const { data: manualDrivers = [], isError: driversLoadError, error: driversError } = useQuery({
+  const {
+    data: manualDrivers = [],
+    isError: driversLoadError,
+    error: driversError,
+    isLoading: manualDriversLoading,
+  } = useQuery({
     queryKey: ['drivers'],
     queryFn: () => api.getDrivers(),
     enabled: listEnrichOk,
@@ -495,7 +515,7 @@ export function DriversPage({
         : 'Could not load driver metrics — list enrichment may be incomplete.',
     );
   }, [metricsEnrichError, metricsEnrichErr]);
-  const { data: earningsPolicyCtx } = useQuery({
+  const { data: earningsPolicyCtx, isPending: earningsPolicyPending } = useQuery({
     queryKey: ['earningsPolicyRuntimeContext'],
     queryFn: () => loadEarningsPolicyRuntimeContext(),
     enabled: listEnrichOk,
@@ -504,6 +524,11 @@ export function DriversPage({
     refetchOnWindowFocus: false,
     refetchOnMount: false,
   });
+
+  // The list tier comes from the earnings policy, which loads after the roster. Until it
+  // arrives the stored tier can be stale (Diamond, then Bronze), so show a placeholder.
+  // A money deep-link never loads it, and a failed load falls back to the stored tier.
+  const earningsPolicyLoading = !onMoneyDeepLink && earningsPolicyPending && !earningsPolicyCtx;
 
   const safeManualDrivers = asArray<DriverProfile>(manualDrivers);
   const safeImportedMetrics = asArray<import('../../types/data').DriverMetrics>(importedMetrics);
@@ -594,7 +619,7 @@ export function DriversPage({
         }
 
         const monthlyEarnings = asNumber(row.monthlyEarnings);
-        let tier = row.tier || profile?.tier || 'Bronze';
+        let tier = row.tier || profile?.tier || undefined;
         if (earningsPolicyCtx) {
           const serviceLineForBundle =
             earningsServiceLine === 'rideshare' || earningsServiceLine === 'rush_delivery'
@@ -607,7 +632,7 @@ export function DriversPage({
             serviceLineForBundle,
           );
           const t = TierCalculations.getTierForEarnings(monthlyEarnings, bundle.tiers);
-          tier = t?.name ?? 'Bronze';
+          tier = t?.name ?? tier;
         } else if (metric?.tier) {
           tier = metric.tier;
         }
@@ -656,18 +681,24 @@ export function DriversPage({
   // Apply Filters
   const filteredDrivers = useMemo(() => {
       return orgValidatedDrivers.filter(driver => {
-          const q = searchQuery.toLowerCase();
-          const matchesSearch = 
-            (driver.name ?? '').toLowerCase().includes(q) || 
+          const q = searchQuery.trim().toLowerCase();
+          const qDigits = q.replace(/\D/g, '');
+          const phone = driver.phone && driver.phone !== '—' ? driver.phone : '';
+          const matchesSearch =
+            !q ||
+            (driver.name ?? '').toLowerCase().includes(q) ||
             (driver.id ?? '').toLowerCase().includes(q) ||
-            (driver.email ?? '').toLowerCase().includes(q);
+            (driver.email ?? '').toLowerCase().includes(q) ||
+            phone.toLowerCase().includes(q) ||
+            (qDigits.length >= 3 && phone.replace(/\D/g, '').includes(qDigits)) ||
+            (driver.licenseNumber ?? '').toLowerCase().includes(q);
           
           const matchesStatus = statusFilter === 'all' || (driver.status ?? '').toLowerCase() === statusFilter.toLowerCase();
-          const matchesTier = tierFilter === 'all' || (driver.tier ?? 'Bronze').toLowerCase() === tierFilter.toLowerCase();
+          const matchesTier = tierFilter === 'all' || (driver.tier ?? '').toLowerCase() === tierFilter.toLowerCase();
           
           let matchesPerformance = true;
           if (performanceFilter === 'high') {
-             matchesPerformance = driver.acceptanceRate >= 90 && (driver.tier === 'Gold' || driver.tier === 'Platinum');
+             matchesPerformance = driver.acceptanceRate >= 90 && (driver.tier === 'Gold' || driver.tier === 'Platinum' || driver.tier === 'Diamond');
           } else if (performanceFilter === 'risk') {
              matchesPerformance = driver.acceptanceRate < 80;
           }
@@ -759,7 +790,8 @@ export function DriversPage({
     setStatusFilter(view.filters.status || 'all');
     setPerformanceFilter(view.filters.atRiskOnly ? 'risk' : 'all');
     setOverdueFollowUpsOnly(Boolean(view.filters.overdueFollowUpsOnly));
-    setTierFilter('all');
+    setTierFilter(view.filters.tier || 'all');
+    setSearchQuery(view.filters.search || '');
     setCurrentPage(1);
     setSelectedIds(new Set());
     toast.success(`Applied view “${view.name}”`);
@@ -778,6 +810,8 @@ export function DriversPage({
         status: statusFilter === 'all' ? undefined : statusFilter,
         atRiskOnly: performanceFilter === 'risk',
         overdueFollowUpsOnly: overdueFollowUpsOnly || undefined,
+        tier: tierFilter === 'all' ? undefined : tierFilter,
+        search: searchQuery.trim() || undefined,
       },
     };
     await saveDriverSavedView(view);
@@ -791,6 +825,11 @@ export function DriversPage({
     await deleteDriverSavedView(id);
     await refetchSavedViews();
   };
+
+  // Back to page 1 whenever the search, filters or page size change (B-03).
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, statusFilter, tierFilter, performanceFilter, overdueFollowUpsOnly, rowsPerPage]);
 
   // Clear selection when filters change page contents
   useEffect(() => {
@@ -949,6 +988,25 @@ export function DriversPage({
       if (currentPage > 1) setCurrentPage(prev => prev - 1);
   };
 
+  // B-04: a failed roster load is an error with Try again, never "No drivers".
+  const rosterErrorBlock = (
+    <div role="alert" className="flex flex-col items-center gap-3 text-center">
+      <AlertCircle className="h-6 w-6 text-rose-500" />
+      <p className="text-sm text-slate-700 dark:text-slate-300">
+        We couldn't load your drivers. Check your connection and try again.
+      </p>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={rosterFetching}
+        onClick={() => void refetchRoster()}
+      >
+        {rosterFetching ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : null}
+        Try again
+      </Button>
+    </div>
+  );
+
   const handleDriverAdded = (driver: any) => {
     queryClient.invalidateQueries({ queryKey: ['drivers'] });
     queryClient.invalidateQueries({ queryKey: ['driversRoster'] });
@@ -994,7 +1052,8 @@ export function DriversPage({
             const search = window.location.search;
             const next = `${nextPath}${search}`;
             if (`${window.location.pathname}${window.location.search}` !== next) {
-              window.history.pushState(
+              // B-09: tab switches replace the entry, so browser Back leaves the driver in one step.
+              window.history.replaceState(
                 { page: 'drivers', driverId: selectedDriverId, tab },
                 '',
                 next,
@@ -1003,6 +1062,8 @@ export function DriversPage({
           }
         }}
         onBack={backToList}
+        rosterState={selectedDriver ? 'ready' : rosterLoading || manualDriversLoading ? 'loading' : rosterError ? 'error' : 'ready'}
+        onRetryRoster={() => { void refetchRoster(); }}
       />
     );
   }
@@ -1100,6 +1161,7 @@ export function DriversPage({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Tier</SelectItem>
+                    <SelectItem value="diamond">Diamond</SelectItem>
                     <SelectItem value="platinum">Platinum</SelectItem>
                     <SelectItem value="gold">Gold</SelectItem>
                     <SelectItem value="silver">Silver</SelectItem>
@@ -1279,6 +1341,12 @@ export function DriversPage({
                 <TableBody>
                     {loading && paginatedDrivers.length === 0 ? (
                         <TableSkeletonRows rows={8} colSpan={8} />
+                    ) : rosterError && safeRoster.length === 0 ? (
+                        <TableRow>
+                            <TableCell colSpan={8} className="py-8">
+                                {rosterErrorBlock}
+                            </TableCell>
+                        </TableRow>
                     ) : paginatedDrivers.length > 0 ? (
                         paginatedDrivers.map((driver) => (
                             <TableRow
@@ -1370,7 +1438,7 @@ export function DriversPage({
                                     </div>
                                 </TableCell>
                                 <TableCell>
-                                    <TierBadge tier={driver.tier} />
+                                    <TierBadge tier={driver.tier} loading={earningsPolicyLoading} />
                                 </TableCell>
                                 <TableCell onClick={(e) => e.stopPropagation()}>
                                   {(() => {
@@ -1471,7 +1539,7 @@ export function DriversPage({
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuItem onClick={() => openDriver(driver.id)}>View Analysis</DropdownMenuItem>
-                                                <DropdownMenuItem>View History</DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => openDriver(driver.id, 'activity')}>View History</DropdownMenuItem>
                                                 {can('workforce.remove') && (
                                                   <>
                                                     <DropdownMenuSeparator />
@@ -1508,6 +1576,10 @@ export function DriversPage({
       <div className="space-y-3 md:hidden">
         {loading && paginatedDrivers.length === 0 ? (
           <ListSkeleton rows={5} itemClassName="h-28" />
+        ) : rosterError && safeRoster.length === 0 ? (
+          <div className="rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
+            {rosterErrorBlock}
+          </div>
         ) : paginatedDrivers.length > 0 ? (
           paginatedDrivers.map((driver) => (
             <div
@@ -1540,7 +1612,7 @@ export function DriversPage({
                 </div>
                 <div className="mt-3 flex items-center gap-2 text-sm">
                   <p className="text-xs text-slate-500">Tier</p>
-                  <TierBadge tier={driver.tier} />
+                  <TierBadge tier={driver.tier} loading={earningsPolicyLoading} />
                 </div>
               </button>
               <div className="mt-3">
@@ -1633,7 +1705,13 @@ export function DriversPage({
       {/* --- FOOTER --- */}
       <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-             <Select defaultValue="10">
+             <Select
+                value={String(rowsPerPage)}
+                onValueChange={(v) => {
+                  const n = Number(v);
+                  if (Number.isFinite(n) && n > 0) setRowsPerPage(n);
+                }}
+             >
                 <SelectTrigger className="h-8 w-[100px] border-none shadow-none bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800">
                     <SelectValue placeholder="10 rows" />
                 </SelectTrigger>
@@ -1695,7 +1773,7 @@ export function DriversPage({
           <DialogHeader>
             <DialogTitle>Save filter view</DialogTitle>
             <DialogDescription>
-              Save the current status and performance filters as a named view on this device.
+              Save the current search, status, tier and performance filters as a named view.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 py-2">
@@ -1719,56 +1797,6 @@ export function DriversPage({
             </Button>
             <Button onClick={handleSaveCurrentView}>Save view</Button>
           </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Phase 10: Claim Driver Dialog */}
-      <Dialog open={isClaimOpen} onOpenChange={setIsClaimOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Claim Existing Driver</DialogTitle>
-            <DialogDescription>
-              Link a driver who registered independently to your organization. Enter their email address.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={async (e) => {
-            e.preventDefault();
-            setClaimLoading(true);
-            try {
-              await api.claimDriver(claimEmail);
-              toast.success(`Driver ${claimEmail} has been linked to your organization`);
-              setIsClaimOpen(false);
-              setClaimEmail('');
-              queryClient.invalidateQueries({ queryKey: ['drivers'] });
-              queryClient.invalidateQueries({ queryKey: ['driversRoster'] });
-            } catch (error: any) {
-              toast.error(error.message || "Failed to claim driver");
-            } finally {
-              setClaimLoading(false);
-            }
-          }} className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="claim-email">Driver's Email</Label>
-              <Input
-                id="claim-email"
-                type="email"
-                placeholder="driver@example.com"
-                required
-                value={claimEmail}
-                onChange={(e) => setClaimEmail(e.target.value)}
-              />
-              <p className="text-xs text-slate-500">
-                The driver must have an existing account and not already be linked to another organization.
-              </p>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" type="button" onClick={() => setIsClaimOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={claimLoading}>
-                {claimLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Claim Driver
-              </Button>
-            </DialogFooter>
-          </form>
         </DialogContent>
       </Dialog>
 
@@ -1849,14 +1877,27 @@ function StatusBadge({ status }: { status: string }) {
    );
 }
 
-function TierBadge({ tier }: { tier: string }) {
+/** `loading`: the earnings policy that decides the tier hasn't arrived yet, so the stored
+ *  tier may be out of date — show a placeholder instead of flashing it. */
+function TierBadge({ tier, loading = false }: { tier?: string; loading?: boolean }) {
+    if (loading) {
+        return <span className="inline-block h-5 w-14 animate-pulse rounded-full bg-slate-100 dark:bg-slate-800" aria-label="Loading tier" />;
+    }
+    if (!tier) {
+        return (
+            <Badge variant="outline" className="bg-slate-50 text-slate-600 border-slate-200 font-medium whitespace-nowrap">
+                Tier not set
+            </Badge>
+        );
+    }
     const colors = {
+        Diamond: "bg-cyan-50 text-cyan-800 border-cyan-200",
         Platinum: "bg-slate-800 text-slate-100 border-slate-700",
         Gold: "bg-amber-100 text-amber-800 border-amber-200",
         Silver: "bg-slate-100 text-slate-700 border-slate-200",
         Bronze: "bg-orange-50 text-orange-800 border-orange-200"
     };
-    const colorClass = colors[tier as keyof typeof colors] || colors.Bronze;
+    const colorClass = colors[tier as keyof typeof colors] || "bg-slate-50 text-slate-700 border-slate-200";
 
     return (
         <Badge variant="outline" className={`${colorClass} font-medium`}>

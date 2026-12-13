@@ -119,6 +119,8 @@ export type DriverDetailModalsProps = {
   onSaveCashWriteOff: (payload: CashWriteOffSavePayload) => Promise<void>;
   onSaveDriverPayout: (payload: RecordPayoutSavePayload) => Promise<void>;
   onConfirmDeleteTransaction: () => Promise<void>;
+  /** A delete is in flight: confirm button disabled, dialog stays open. */
+  deleteInProgress?: boolean;
   tripGapDiagOpen: boolean;
   setTripGapDiagOpen: (open: boolean) => void;
   tripGapDiagResult: unknown;
@@ -141,6 +143,7 @@ export function DriverDetailModals({
   onSaveCashWriteOff,
   onSaveDriverPayout,
   onConfirmDeleteTransaction,
+  deleteInProgress = false,
   tripGapDiagOpen,
   setTripGapDiagOpen,
   tripGapDiagResult,
@@ -249,7 +252,7 @@ export function DriverDetailModals({
       <PermissionGate permission="transactions.edit" fallback={null}>
         <AlertDialog
           open={!!transactionToDelete}
-          onOpenChange={(open) => !open && setTransactionToDelete(null)}
+          onOpenChange={(open) => !open && !deleteInProgress && setTransactionToDelete(null)}
         >
           <AlertDialogContent>
             <AlertDialogHeader>
@@ -269,12 +272,25 @@ export function DriverDetailModals({
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel disabled={deleteInProgress}>Cancel</AlertDialogCancel>
               <AlertDialogAction
-                onClick={onConfirmDeleteTransaction}
+                onClick={(e) => {
+                  // Keep the dialog open until the server answers; the hook closes it.
+                  e.preventDefault();
+                  if (deleteInProgress) return;
+                  void onConfirmDeleteTransaction();
+                }}
+                disabled={deleteInProgress}
+                aria-busy={deleteInProgress || undefined}
                 className="bg-red-600 hover:bg-red-700"
               >
-                {deletingWriteOff ? 'Undo write-off' : 'Delete'}
+                {deleteInProgress
+                  ? deletingWriteOff
+                    ? 'Undoing…'
+                    : 'Deleting…'
+                  : deletingWriteOff
+                    ? 'Undo write-off'
+                    : 'Delete'}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

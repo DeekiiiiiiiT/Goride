@@ -200,15 +200,24 @@ export function useDriverDetailMutations({
     }
   };
 
+  /** True while a delete is in flight — the confirm button is disabled (B-12). */
+  const [deleteInProgress, setDeleteInProgress] = React.useState(false);
+  const deleteInFlightRef = React.useRef(false);
+
   const confirmDeleteTransaction = async () => {
     if (!transactionToDelete) return;
+    // Guard against a double click firing two deletes.
+    if (deleteInFlightRef.current) return;
+    deleteInFlightRef.current = true;
+    setDeleteInProgress(true);
 
-    const deletedTx = transactions.find((t) => t.id === transactionToDelete);
-    const originalRqSlice = transactions.filter((t) => t?.id);
-    patchTransactionsCache((prev) => prev.filter((t) => t.id !== transactionToDelete));
+    const idToDelete = transactionToDelete;
+    const deletedTx = transactions.find((t) => t.id === idToDelete);
 
     try {
-      await api.deleteTransaction(transactionToDelete);
+      await api.deleteTransaction(idToDelete);
+      // Remove the row only after the server confirms the delete.
+      patchTransactionsCache((prev) => prev.filter((t) => t.id !== idToDelete));
       void queryClient.invalidateQueries({ queryKey: txQueryKey });
       void invalidateFinancialPeriods(driverId);
       void api
@@ -221,9 +230,10 @@ export function useDriverDetailMutations({
         isCashWriteOffTransaction(deletedTx) ? 'Write-off undone' : 'Transaction deleted',
       );
     } catch (e) {
-      queryClient.setQueryData(txQueryKey, originalRqSlice);
       toast.error('Failed to delete transaction');
     } finally {
+      deleteInFlightRef.current = false;
+      setDeleteInProgress(false);
       setTransactionToDelete(null);
     }
   };
@@ -335,6 +345,7 @@ export function useDriverDetailMutations({
     handleEditTransaction,
     handleVerifyTransaction,
     confirmDeleteTransaction,
+    deleteInProgress,
     handleDeleteTransaction,
     handleRepairLedger,
     handleTripLedgerGapDiagnostic,
