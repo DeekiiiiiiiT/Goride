@@ -16,15 +16,25 @@ export function OwnerSecurityCard() {
   const [toUserId, setToUserId] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // Depend on the yes/no answer, not on `can` itself: `can` is a new function on every render, so
+  // the list was fetched again after each answer (an endless loop of team/staff calls on Settings).
+  const canEditSettings = can('settings.edit');
   useEffect(() => {
-    if (!can('settings.edit')) return;
+    if (!canEditSettings) return;
+    let live = true;
     void api.getTeamDirectory()
       .then((res) => {
+        if (!live) return;
         const seats = (res.seats || []) as StaffOption[];
         setStaff(seats.filter((seat) => seat.status === 'active' && !seat.isOwner && seat.role !== 'fleet_owner'));
       })
-      .catch(() => setStaff([]));
-  }, [can]);
+      .catch(() => {
+        if (live) setStaff([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, [canEditSettings]);
 
   if (!can('settings.edit')) return null;
 

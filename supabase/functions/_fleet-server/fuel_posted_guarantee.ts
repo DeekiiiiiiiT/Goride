@@ -543,6 +543,25 @@ export async function healApprovedFuelEntriesMissingLog(
     .order("value->>date", { ascending: false })
     .limit(limit * 3);
 
+  // Almost every row is already linked and only needs its fuel line checked. Read the linked
+  // lines up front, 20 at a time, instead of one database trip after another (that loop was
+  // ~3 s of every Fuel page open). kv.get itself, not kv.mget: mget falls back to the old KV
+  // copy when the fleet table has no row, and get does not, so a different answer could skip a heal.
+  const linkedKeys: string[] = [
+    ...new Set<string>(
+      (data || [])
+        .map((row: { value?: { metadata?: { fuelEntryId?: string } } }) => row.value?.metadata?.fuelEntryId)
+        .filter(Boolean)
+        .map((id: string) => `fuel_entry:${id}`),
+    ),
+  ];
+  const linkedByKey = new Map<string, Record<string, unknown> | null | undefined>();
+  for (let i = 0; i < linkedKeys.length; i += 20) {
+    const chunk = linkedKeys.slice(i, i + 20);
+    const values = await Promise.all(chunk.map((k) => kv.get(k)));
+    chunk.forEach((k, j) => linkedByKey.set(k, values[j]));
+  }
+
   let healed = 0;
   let blocked = 0;
   for (const row of data || []) {
@@ -551,7 +570,7 @@ export async function healApprovedFuelEntriesMissingLog(
     // Undo records cancel money; they never get a fuel log line of their own.
     if (isFuelReversalTx(tx)) continue;
     if (tx.metadata?.fuelEntryId) {
-      const exists = await kv.get(`fuel_entry:${tx.metadata.fuelEntryId}`);
+      const exists = linkedByKey.get(`fuel_entry:${tx.metadata.fuelEntryId}`);
       if (canReuseLinkedFuelEntry(exists, tx.id)) continue;
       // Phantom or wrong-owner — clear so ensureFuelEntry creates a real row
       const nextMeta = { ...(tx.metadata || {}) };

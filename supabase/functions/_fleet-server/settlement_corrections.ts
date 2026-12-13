@@ -14,6 +14,7 @@ import {
   carriedBalanceCorrectionAmount,
   carriedBalanceSentence,
   correctionLinesForSourceWeek,
+  fuelShareCorrectionDelta,
   fuelShareCorrectionSentence,
   FUEL_SHARE_TOOL_POSTED_ON,
   resolveSealedResidualSettlement,

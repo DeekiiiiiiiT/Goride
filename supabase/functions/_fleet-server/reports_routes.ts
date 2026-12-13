@@ -139,7 +139,12 @@ export async function loadBusinessSlice(
   to: string,
   serviceLine: string | null,
 ): Promise<SliceWithCategories> {
-  const weekRead = await loadBusinessFinanceWeekRead(orgId, from, to);
+  // The toll cost does not need the week read: start both together (one round trip less per slice,
+  // and the Reports screen reads up to 7 slices). Totals still waits for the week read's covered ids.
+  const [weekRead, tollFleetCost] = await Promise.all([
+    loadBusinessFinanceWeekRead(orgId, from, to),
+    loadTollFleetCost(orgId, from, to, serviceLine),
+  ]);
   const { data, error } = await getServiceClient().rpc("svc_business_finance_totals", {
     p_org: orgId,
     p_from: from,
@@ -149,7 +154,6 @@ export async function loadBusinessSlice(
   });
   if (error) throw new Error(`business totals failed: ${error.message}`);
   const totals = data as FinanceTotals & { categories?: Array<{ kind: string; category: string; amount: number }> };
-  const tollFleetCost = await loadTollFleetCost(orgId, from, to, serviceLine);
   const s = buildBusinessFinanceSummary({ from, to, totals, weekRead, tollFleetCost });
   return {
     from,

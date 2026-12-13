@@ -483,9 +483,10 @@ export function requireAuth(options?: RequireAuthOptions) {
       path.includes("/signup") ||
       path.includes("/platform-status") ||
       (path.includes("/platform-feature-flags") && !path.includes("/admin/")) ||
-      // Uptime checks only. The manuals health card is a signed-in staff screen, so it keeps the login gate.
+      // Uptime checks only. The manuals health card and the settlement health alert are signed-in
+      // staff screens, so they keep the login gate (without it requirePermission answered 401 every time).
       (path.endsWith("/health") && !path.includes("/admin/") && !path.includes("/odometer/") &&
-        !path.includes("/maintenance-manuals/")) ||
+        !path.includes("/maintenance-manuals/") && !path.includes("/settlements/")) ||
       // Week seals are service-role calls. The kernel checks that key first;
       // a user session is not one, and the login gate must not answer first.
       path.includes("/internal/seal-") ||

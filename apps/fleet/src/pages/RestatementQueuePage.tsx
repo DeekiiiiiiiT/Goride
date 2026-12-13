@@ -30,7 +30,8 @@ export const RESTATEMENT_QUEUE_QUERY_KEY = ['week-statement-restatements'] as co
 
 export async function listWeekStatementRestatements(): Promise<RestatementRow[]> {
   const response = await fetchWithRetry(
-    `${API_ENDPOINTS.fleetPay}/settlements/week-close/restatements?pageSize=100`,
+    // Week close (and its restatements) lives in fleet-core; fleet-pay has no such route (404).
+    `${API_ENDPOINTS.fleetCore}/settlements/week-close/restatements?pageSize=100`,
     { headers: await requireAuthHeaders(null) },
   );
   if (!response.ok) {
