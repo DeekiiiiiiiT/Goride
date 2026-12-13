@@ -33,6 +33,7 @@ import { resolveApproveVehicleClass } from "../../../packages/types/src/vehicleC
 import { isEnforcementEnabled, listRecentCatalogGateEvents } from "./vehicle_catalog_gate.ts";
 import { resolveDriverVehicleAssignment } from "./driver_vehicle_assignment.ts";
 import { resolveMyPendingCatalogScope } from "./pending_catalog_my_scope.ts";
+import { linkMatchingFleetVehicles as linkMatchingFleetVehiclesShared } from "./pending_catalog_link.ts";
 
 /** Approve insert/update allowlist — keep in sync with packages/types VEHICLE_CATALOG_WRITABLE_KEYS. */
 const KEYS = VEHICLE_CATALOG_WRITABLE_KEYS;
@@ -675,39 +676,9 @@ export function registerPendingVehicleCatalogRoutes(
     },
   );
 
-  async function linkMatchingFleetVehicles(
-    lead: Record<string, unknown>,
-    catalogId: string,
-    actor: string | null,
-  ) {
-    const { data: siblings } = await supabase
-      .from("vehicle_catalog_pending_requests")
-      .select("id, fleet_vehicle_id")
-      .eq("proposed_make", lead.proposed_make)
-      .eq("proposed_model", lead.proposed_model)
-      .eq("proposed_production_start_year", lead.proposed_production_start_year)
-      .in("status", [...OPEN_STATUSES])
-      .neq("id", String(lead.id));
-    for (const sibling of siblings ?? []) {
-      const fleetId = String((sibling as { fleet_vehicle_id?: string }).fleet_vehicle_id ?? "");
-      if (!fleetId) continue;
-      const raw = await kv.get(`vehicle:${fleetId}`);
-      if (raw && typeof raw === "object") {
-        await kv.set(`vehicle:${fleetId}`, {
-          ...(raw as Record<string, unknown>),
-          vehicle_catalog_id: catalogId,
-          catalogStatus: "matched",
-        });
-      }
-      await supabase.from("vehicle_catalog_pending_requests").update({
-        status: "approved",
-        resolved_vehicle_catalog_id: catalogId,
-        resolved_at: new Date().toISOString(),
-        resolved_by: actor,
-        updated_at: new Date().toISOString(),
-      }).eq("id", (sibling as { id: string }).id);
-    }
-  }
+  /** Shared with the research engine's approve (pending_catalog_link.ts). */
+  const linkMatchingFleetVehicles = (lead: Record<string, unknown>, catalogId: string, actor: string | null) =>
+    linkMatchingFleetVehiclesShared(supabase, lead, catalogId, actor);
 
   route.post(
     "/make-server-37f42386/admin/vehicle-catalog-pending-requests/:id/approve-existing",
