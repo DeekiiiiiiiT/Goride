@@ -3,6 +3,11 @@ import { api } from '../../services/api';
 import type { DriverCarService } from '../../types/maintenance';
 import { CarServiceSection } from './service/CarServiceSection';
 import { ReportProblemSheet } from './service/ReportProblemSheet';
+import { ScanServicePapers } from './service/ScanServicePapers';
+import { MyServicePapers } from './service/MyServicePapers';
+import { asMyPaper, type MyPaper } from './service/servicePapersModel';
+import { servicePapersApi } from '../../services/servicePapersApi';
+import { useOffline } from '../providers/OfflineProvider';
 import './car-kit.css';
 import { CarKitNavHost } from './CarKitNavHost';
 import { type CarKitNavAction } from './carKitNavigation';
@@ -29,6 +34,28 @@ export function CarKitPage({
   const [service, setService] = useState<DriverCarService | null>(null);
   const [serviceLoading, setServiceLoading] = useState(true);
   const [reportOpen, setReportOpen] = useState(false);
+  // Scan service papers (D1–D5).
+  const [papersView, setPapersView] = useState<null | 'scan' | 'mine'>(null);
+  const [latestPaper, setLatestPaper] = useState<MyPaper | null>(null);
+  const { queue } = useOffline();
+  const loadLatestPaper = useCallback(async () => {
+    try {
+      const rows = await servicePapersApi.mine();
+      setLatestPaper(rows.length ? asMyPaper(rows[0]) : null);
+    } catch {
+      // The card keeps whatever it showed; the status row is a hint, not a gate.
+    }
+  }, []);
+  useEffect(() => {
+    void loadLatestPaper();
+  }, [loadLatestPaper]);
+  const waitingPaper = queue
+    .filter((q) => q.type === 'SUBMIT_SERVICE_PAPER')
+    .sort((a, b) => b.timestamp - a.timestamp)[0];
+  const newestPaper: Pick<MyPaper, 'sentAt' | 'chip'> | null =
+    waitingPaper && (!latestPaper || new Date(waitingPaper.timestamp).toISOString() > latestPaper.sentAt)
+      ? { sentAt: new Date(waitingPaper.timestamp).toISOString(), chip: 'waiting_signal' }
+      : latestPaper;
 
   const loadService = useCallback(async () => {
     setServiceLoading(true);
@@ -148,6 +175,19 @@ export function CarKitPage({
     }
   })();
 
+  const papersScreen =
+    papersView === 'scan' ? (
+      <ScanServicePapers
+        plate={service?.vehicle?.plate ?? null}
+        vehicleId={serviceVehicleId}
+        onBack={() => setPapersView(null)}
+        onSeePapers={() => setPapersView('mine')}
+        onSent={() => void loadLatestPaper()}
+      />
+    ) : papersView === 'mine' ? (
+      <MyServicePapers onBack={() => setPapersView(null)} onGoToKit={() => setPapersView(null)} />
+    ) : null;
+
   return (
     <div className="relative">
       <div className="driver-car-kit-stitch sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-surface-container-high bg-surface/95 px-margin py-2 backdrop-blur-md">
@@ -164,23 +204,31 @@ export function CarKitPage({
           type="button"
           className="font-body-sm text-body-sm font-semibold text-secondary hover:text-primary"
           data-car-kit-action="open-reports"
-          onClick={() => flow.setScreen('dk4')}
+          onClick={() => {
+            setPapersView(null);
+            flow.setScreen('dk4');
+          }}
         >
           My reports
         </button>
       </div>
 
+      {papersScreen}
+
       {/* Maintenance step 13: shown on My car kit whatever state the kit is in (also "Kit not configured"). */}
-      {flow.screen === 'dk1' || flow.showDk6 ? (
+      {!papersScreen && (flow.screen === 'dk1' || flow.showDk6) ? (
         <CarServiceSection
           service={service}
           loading={serviceLoading}
           fleetSupportPhone={flow.kit?.fleetSupportPhone}
           onReport={() => setReportOpen(true)}
+          onScanPapers={() => setPapersView('scan')}
+          onOpenPapers={() => setPapersView('mine')}
+          latestPaper={newestPaper}
         />
       ) : null}
 
-      <CarKitNavHost onAction={handleNav}>{mainScreen}</CarKitNavHost>
+      {papersScreen ? null : <CarKitNavHost onAction={handleNav}>{mainScreen}</CarKitNavHost>}
 
       {flow.screen === 'dk2' && !flow.showDk6 ? (
         <div className="fixed inset-0 z-50 flex flex-col justify-end bg-inverse-surface/65 backdrop-blur-[2px]">

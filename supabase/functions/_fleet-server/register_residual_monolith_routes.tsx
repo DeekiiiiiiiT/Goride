@@ -55,6 +55,7 @@ import { findMatchingStationSmart } from "./geo_matcher.ts";
 import * as fuelLogic from "./fuel_logic.ts";
 import { recalculateVehicleFuelEntries } from "./fuel_cycle_stamp.ts";
 import { Buffer } from "node:buffer";
+import { legacyInvoiceFields, linesSum, readFlags, readPaperPages } from "./service_paper_read.ts";
 import {
   DEFAULT_ENTERPRISE_MODULES,
   resolveEffectiveModules,
@@ -6968,91 +6969,31 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
   });
 
-  // Parse Invoice Endpoint
-  app.post("/make-server-37f42386/parse-invoice", async (c) => {
+  // Parse Invoice Endpoint — Log service "Scan invoice / receipt". One photo, read with the service paper reader
+  // (service_paper_read.ts): shop, total payable, lines and a read mark per field. The old date/type/cost/odometer/
+  // notes/vendor fields stay in "data" for older callers; the full read is in "read".
+  app.post("/make-server-37f42386/parse-invoice", requireAuth(), async (c) => {
       try {
           const body = await c.req.parseBody();
           const file = body['file'];
-
           if (!file || !(file instanceof File)) {
               return c.json({ error: "No file uploaded" }, 400);
           }
-
-          const apiKey = Deno.env.get("GEMINI_API_KEY");
-          if (!apiKey) return c.json({ error: "Gemini API Key not configured" }, 500);
-
-          const genAI = new GoogleGenerativeAI(apiKey);
-          
-          // Robust model selection
-          const modelCandidates = [GEMINI_TEXT_MODEL];
-          
-          const arrayBuffer = await file.arrayBuffer();
-          const base64Data = Buffer.from(arrayBuffer).toString('base64');
-          const mimeType = file.type;
-
-          const prompt = `Analyze this vehicle service invoice or receipt. This is from Jamaica, which EXCLUSIVELY uses DD/MM/YYYY date format. Extract the following information in strict JSON format:
-          - date (YYYY-MM-DD. The receipt uses DD/MM/YYYY. The FIRST number is the day, SECOND is the month. Example: "01/12/2025" = 1st Dec 2025 = "2025-12-01".)
-          - type (Choose the best fit: 'oil', 'tires', 'brake', 'inspection', 'repair', 'maintenance' (for multi-service visits), or 'other')
-          - cost (number, total numeric amount. Ignore currency symbols like JMD or $)
-          - odometer (number, if present)
-          - notes (Create a clean, detailed summary. List every service performed and part replaced. Include customer complaints if visible (e.g. 'Customer reported soft brakes'). Format as a readable string.)
-          
-          If a field is missing, use null. Return ONLY the JSON object, no markdown code blocks.`;
-
-          let result = null;
-          let lastError = null;
-
-          for (const modelName of modelCandidates) {
-              try {
-                  console.log(`Attempting invoice analysis with model: ${modelName}`);
-                  const model = genAI.getGenerativeModel({ model: modelName });
-                  result = await trackedProviderCall({
-                      provider: "gemini",
-                      service: "vision",
-                      route: "/make-server-37f42386/parse-invoice",
-                      model: modelName,
-                      run: () => model.generateContent([
-                          prompt,
-                          {
-                              inlineData: {
-                                  data: base64Data,
-                                  mimeType: mimeType
-                              }
-                          }
-                      ]),
-                      extractUsage: (r: any) => ({
-                          inputTokens: r?.response?.usageMetadata?.promptTokenCount,
-                          outputTokens: r?.response?.usageMetadata?.candidatesTokenCount,
-                      }),
-                  });
-                  if (result) break;
-              } catch (e: any) {
-                  if (e instanceof ProviderBlockedError) return c.json({ error: e.message, code: e.code }, e.httpStatus);
-                  console.warn(`Model ${modelName} failed:`, e.message);
-                  lastError = e;
-              }
+          if (file.size > 8 * 1024 * 1024) return c.json({ error: "The photo is too big. Take it again a little further away." }, 413);
+          const mime = file.type || "image/jpeg";
+          if (!mime.startsWith("image/") && mime !== "application/pdf") {
+              return c.json({ error: "Pick a photo of the bill." }, 400);
           }
-
-          if (!result) {
-               throw new Error(`All Gemini models failed. Last Error: ${lastError?.message}`);
-          }
-
-          const response = result.response;
-          const text = response.text();
-          
-          // Clean markdown code blocks if present
-          const jsonStr = text.replace(/```json/g, '').replace(/```/g, '').trim();
-          
-          let data;
+          const base64 = Buffer.from(await file.arrayBuffer()).toString('base64');
+          let read;
           try {
-              data = JSON.parse(jsonStr);
-          } catch (e) {
-              console.error("Failed to parse JSON from Gemini:", text);
-              return c.json({ error: "Failed to parse invoice data" }, 500);
+              read = await readPaperPages([{ base64, mime }], "/make-server-37f42386/parse-invoice");
+          } catch (e: any) {
+              if (e instanceof ProviderBlockedError) return c.json({ error: e.message, code: e.code }, e.httpStatus);
+              console.warn("[parse-invoice] read failed:", e?.message ?? e);
+              return c.json({ error: "Couldn't read the bill. Type it in instead." }, 502);
           }
-
-          return c.json({ success: true, data });
-
+          return c.json({ success: true, data: legacyInvoiceFields(read), read, flags: readFlags(read), linesSum: linesSum(read) });
       } catch (e: any) {
           console.error("Error parsing invoice:", e);
           return c.json({ error: e.message }, 500);

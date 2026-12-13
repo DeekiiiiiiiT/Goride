@@ -63,6 +63,24 @@ import {
 } from "./maintenance-logging/log-service/systemSections";
 import { logServiceOemMatchSummary } from "./maintenance-logging/log-service/logServiceOemMatchSummary";
 import { ItemsUsedSection } from "./maintenance-logging/log-service/ItemsUsedSection";
+import { applyInvoiceRead, billCheckLines, type InvoiceRead } from "./maintenance-logging/log-service/invoiceScan";
+import { LogServiceStartChoice } from "./maintenance-logging/log-service/LogServiceStartChoice";
+import {
+  billBanner,
+  moneyBlockProblem,
+  redLines as paperRedLines,
+  splitPart,
+  startingWhoPaid,
+  type WhoPaid,
+} from "./maintenance-logging/papers/paperCheck";
+import {
+  PaperBillBanner,
+  PaperMoneyBlock,
+  PaperRedBox,
+  PaperRejectBox,
+  PaperSidePanel,
+  PaperTwinBanner,
+} from "./maintenance-logging/papers/PaperCheckParts";
 import { PickPartDialog } from "./maintenance-logging/log-service/PickPartDialog";
 import { useJobItems } from "./maintenance-logging/log-service/useJobItems";
 import {
@@ -218,7 +236,12 @@ export function LogMaintenanceServiceDialog({
   startOnPart = null,
   addToInspection = null,
   editService = null,
+  paperCheck = null,
+  onPaperClosed,
+  onPickPaperCar,
 }: LogMaintenanceServiceDialogProps) {
+  /** Check one paper (F3): the paper's pages and read on the left, this wizard on the right. */
+  const paperMode = Boolean(paperCheck);
   const addMode = Boolean(addToInspection);
   /** Edit a finished service: Save changes replaces it (the old one is voided). */
   const editMode = Boolean(editService);
@@ -266,6 +289,17 @@ export function LogMaintenanceServiceDialog({
   const sentDiscountRef = useRef<number | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [scanLoading, setScanLoading] = useState(false);
+  /** The scanned bill (Step 1): its total is shown next to the jobs total on Review. */
+  const [invoiceRead, setInvoiceRead] = useState<InvoiceRead | null>(null);
+  /** The date the form opened with: the scan may replace it until the manager picks another. */
+  const formMetaStartDate = useRef<string>("");
+  // Check one paper (F3): who paid, the one expense question, the inline reject box.
+  const [paperWho, setPaperWho] = useState<WhoPaid>("fleet");
+  const [paperAmount, setPaperAmount] = useState("");
+  const [paperExpense, setPaperExpense] = useState<"same" | "different" | null>(null);
+  const [paperBusy, setPaperBusy] = useState(false);
+  const [paperRejectOpen, setPaperRejectOpen] = useState(false);
+  const [paperTwinAnswered, setPaperTwinAnswered] = useState(false);
   const [quickJobsLoading, setQuickJobsLoading] = useState(false);
   const [quickJobs, setQuickJobs] = useState<MaintenanceServiceCategory[]>([]);
   const [allSystems, setAllSystems] = useState<MaintenanceServiceCategory[]>([]);
@@ -553,7 +587,8 @@ export function LogMaintenanceServiceDialog({
   }, [open, vehicleId]);
 
   const persistDraft = useCallback(() => {
-    if (!draftUserId || !open || addMode || editMode) return;
+    // A paper being checked is never a draft: the paper itself keeps what was read.
+    if (!draftUserId || !open || addMode || editMode || paperMode) return;
     writeLogServiceDraft(draftUserId, vehicleId, {
       version: 1,
       savedAt: new Date().toISOString(),
@@ -585,6 +620,8 @@ export function LogMaintenanceServiceDialog({
     discountAmount,
     discountRowOpen,
     addMode,
+    editMode,
+    paperMode,
   ]);
 
   useEffect(() => {
@@ -618,8 +655,11 @@ export function LogMaintenanceServiceDialog({
       initialLog?.odo ??
       (defaultOdo != null && Number.isFinite(defaultOdo) ? defaultOdo : 0);
 
+    const startDate = initialLog?.date || new Date().toISOString().split("T")[0];
+    formMetaStartDate.current = startDate;
+    setInvoiceRead(null);
     setFormMeta({
-      date: initialLog?.date || new Date().toISOString().split("T")[0],
+      date: startDate,
       type: initialLog?.type || "Regular Maintenance",
       currency: initialLog?.currency || "JMD",
       odo: odoPrefill,
@@ -659,7 +699,7 @@ export function LogMaintenanceServiceDialog({
 
     // "Log it now" always starts fresh on step 1 for that job; an unrelated saved draft is left alone.
     const savedDraft =
-      draftUserId && !initialLog?.id && !fromFoundWork && !startOnPart && !addToInspection && !editService
+      draftUserId && !initialLog?.id && !fromFoundWork && !startOnPart && !addToInspection && !editService && !paperCheck
         ? readLogServiceDraft(draftUserId, vehicleId)
         : null;
     // Only a draft with jobs in it is worth keeping. It reopens on Review (jobs listed,
@@ -797,6 +837,106 @@ export function LogMaintenanceServiceDialog({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset when dialog opens
   }, [open, vehicleId, defaultOdo, catalogTemplates, initialLog, fromFoundWork, startOnPart, editService]);
+
+  // Check one paper (F3): fill the wizard from what was read, after the reset above (same deps + the paper).
+  useEffect(() => {
+    if (!open || !paperCheck) return;
+    const read = (paperCheck.read ?? null) as InvoiceRead | null;
+    const firstPage = paperCheck.pages.find((p) => p.kind === "page")?.file_url ?? "";
+    setFormMeta((prev) => ({
+      ...prev,
+      date: paperCheck.serviceDate || prev.date,
+      // A split paper's one mileage can't be told apart per car: each car starts on its own last reading.
+      odo: !paperCheck.split && paperCheck.odo && paperCheck.odo > 0 ? paperCheck.odo : prev.odo,
+      provider: paperCheck.shop || "",
+      currency: paperCheck.currency === "USD" ? "USD" : prev.currency || "JMD",
+      notes: typeof read?.notes === "string" ? read.notes : "",
+      invoiceUrl: firstPage,
+    }));
+    setInvoiceRead(read);
+    setPaperWho(startingWhoPaid(paperCheck));
+    setPaperAmount(paperCheck.driverAnswer === "part" && paperCheck.driverPaid != null ? String(paperCheck.driverPaid) : "");
+    setPaperExpense(paperCheck.expenseAnswer);
+    setPaperRejectOpen(false);
+    setPaperBusy(false);
+    setPaperTwinAnswered(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opened paper, after the reset
+  }, [open, vehicleId, defaultOdo, catalogTemplates, initialLog, paperCheck?.id]);
+
+  /** "Not right? Type it in instead": drop what was read; the pages stay on the left to look at. */
+  const typePaperInstead = () => {
+    setInvoiceRead(null);
+    setFormMeta((prev) => ({
+      ...prev,
+      date: formMetaStartDate.current || prev.date,
+      odo: defaultOdo && defaultOdo > 0 ? defaultOdo : 0,
+      provider: "",
+      notes: "",
+    }));
+    setStep("dateMileage");
+  };
+
+  const paperPart = useMemo(() => (paperCheck ? splitPart(paperCheck) : null), [paperCheck]);
+  /** A saved service whose paper link failed: the only way on is to link that same service again. */
+  const [paperLinkRetry, setPaperLinkRetry] = useState<string | null>(null);
+  useEffect(() => setPaperLinkRetry(null), [paperCheck?.id, open]);
+  const paperRed = useMemo(
+    () => (paperCheck ? paperRedLines(paperCheck, { jobsTotal: netTotal, odometer: Number(formMeta.odo) || 0 }) : []),
+    [paperCheck, netTotal, formMeta.odo],
+  );
+  const paperSaveProblem = useMemo(() => {
+    if (!paperCheck) return null;
+    if (paperRed.length) return paperRed[0];
+    // A quote has no money block: nothing was paid, so there is no who-paid or same-expense question.
+    if (paperCheck.paperKind === "quote") return null;
+    // A split paper asks who paid once, on its last car.
+    if (paperPart && !paperPart.last) return null;
+    return moneyBlockProblem(paperWho, paperAmount, paperCheck.expenses.length > 0, paperExpense, netTotal);
+  }, [paperCheck, paperRed, paperWho, paperAmount, paperExpense, netTotal, paperPart]);
+
+  const paperAction = async (action: "reject" | "join" | "expense-match", body: Record<string, unknown>) => {
+    if (!paperCheck) return false;
+    setPaperBusy(true);
+    try {
+      await api.servicePaperAction(paperCheck.id, action, body);
+      return true;
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't save. Try again.");
+      return false;
+    } finally {
+      setPaperBusy(false);
+    }
+  };
+
+  /** After the service is saved: link it to the paper and record who paid (the pay-back follows from this). */
+  const markPaperLogged = async (workOrderId: string) => {
+    if (!paperCheck) return;
+    try {
+      const res = await api.servicePaperAction(paperCheck.id, "log", {
+        workOrderId,
+        answer: paperCheck.paperKind === "quote" ? "fleet" : paperWho,
+        amount: paperWho === "part" ? Number(paperAmount.replace(/[^0-9.]/g, "")) : null,
+      });
+      setPaperLinkRetry(null);
+      if (typeof res.nextVehicleId === "string") {
+        toast.success(`Car ${paperPart?.index ?? 1} of ${paperPart?.of ?? 2} logged. Now the next car.`);
+        onPaperClosed?.("next");
+        return;
+      }
+      if (res.paybackError) {
+        toast.error("Service saved. Not paid back yet — use Retry pay-back in Papers to check.");
+      } else if (res.paybackState === "manual_task") {
+        toast.warning("Service saved. The driver has no open settlement week — pay them directly.");
+      } else if (res.paybackState === "owed") {
+        toast.success("Service saved. The driver is paid back in their next settlement.");
+      }
+      onPaperClosed?.("logged");
+    } catch (e) {
+      // The service is saved: never let a second Save make a second service. Retry the link only.
+      setPaperLinkRetry(workOrderId);
+      toast.error(`The service is saved, but the paper isn't marked done: ${e instanceof Error ? e.message : "try again"}`);
+    }
+  };
 
   // Load compatible parts when editing a component form
   useEffect(() => {
@@ -1402,25 +1542,27 @@ export function LogMaintenanceServiceDialog({
         body: scanFormData,
       });
 
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
 
-      if (result.success && result.data) {
-        setFormMeta((prev) => ({
-          ...prev,
-          date: result.data.date || prev.date,
-          type: result.data.type || prev.type,
-          odo: result.data.odometer ? Number(result.data.odometer) : prev.odo,
-          notes: result.data.notes || prev.notes,
-          provider: result.data.vendor || prev.provider,
-          invoiceUrl: URL.createObjectURL(file),
-        }));
-        toast.success("Invoice scanned successfully!");
+      if (result.success && result.read) {
+        const read = result.read as InvoiceRead;
+        setInvoiceRead(read);
+        setFormMeta((prev) => {
+          const next = applyInvoiceRead(prev, read, prev.date === formMetaStartDate.current);
+          // The bill's mileage beats the last known reading the window started with (not one the manager typed).
+          if (read.odometer && read.odometer > 0 && !odoTyped) next.odo = read.odometer;
+          return { ...next, invoiceUrl: URL.createObjectURL(file) };
+        });
+        toast.success("Bill read. Check what it filled in.");
       } else {
-        toast.error("Failed to extract data from invoice");
+        // The photo stays attached to the service; the manager types the rest.
+        setFormMeta((prev) => ({ ...prev, invoiceUrl: URL.createObjectURL(file) }));
+        toast.error(typeof result.error === "string" ? result.error : "Couldn't read the bill. Type it in instead.");
       }
     } catch (err) {
       console.error(err);
-      toast.error("Error scanning invoice");
+      setFormMeta((prev) => ({ ...prev, invoiceUrl: URL.createObjectURL(file) }));
+      toast.error("Couldn't read the bill. Type it in instead.");
     } finally {
       setScanLoading(false);
     }
@@ -1467,6 +1609,15 @@ export function LogMaintenanceServiceDialog({
       toast.error(blocked);
       return;
     }
+    if (paperCheck && paperLinkRetry) {
+      await markPaperLogged(paperLinkRetry);
+      return;
+    }
+    if (paperCheck && paperSaveProblem) {
+      toast.error(paperSaveProblem);
+      return;
+    }
+    let savedWorkOrderId: string | null = null;
     const odoNum = Number(formMeta.odo);
 
     const retryingFinish = saveProblem?.kind === "notFinished";
@@ -1480,7 +1631,8 @@ export function LogMaintenanceServiceDialog({
           evidenceType: "maintenance_invoice",
           sourceType: "maintenance_log",
           sourceId: logId,
-          retentionClass: "ephemeral",
+          // A saved service's invoice is a financial record: never on the 14-day evidence clock.
+          retentionClass: "permanent",
           parentStatus: "Pending",
         });
         invoiceUrl = uploadRes.url;
@@ -1533,6 +1685,7 @@ export function LogMaintenanceServiceDialog({
           ledgerWarning: woRes.ledgerWarning,
         };
         const woId = woRes.item?.id;
+        savedWorkOrderId = woId ?? null;
         // IF-12 / IF-21: an inspection job's found jobs (tagged found_by_job) are already saved as lines,
         // so the old DVI route skips them. Lines from the old Digital inspection step still get their record.
         if (woId) {
@@ -1563,7 +1716,9 @@ export function LogMaintenanceServiceDialog({
         );
       }
       onSaved?.();
-      if (draftUserId) clearLogServiceDraft(draftUserId, vehicleId);
+      // A checked paper never wrote a draft, so the car's own draft (if any) is left alone.
+      if (draftUserId && !paperMode) clearLogServiceDraft(draftUserId, vehicleId);
+      if (paperCheck && savedWorkOrderId) await markPaperLogged(savedWorkOrderId);
       const saved = result as {
         warrantyPrompts?: Array<{ partId?: string; supplierId?: string | null; workOrderLineId?: string }>;
         stockWarnings?: Array<{ partName?: string; shortBy?: number }>;
@@ -2309,6 +2464,45 @@ export function LogMaintenanceServiceDialog({
     }
   };
 
+  /** Check one paper (F3): banner on top, pages + what was read on the left, the wizard on the right. */
+  const paperFrame = (wizard: React.ReactNode) =>
+    !paperCheck ? (
+      wizard
+    ) : (
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-surface-container-low p-4 lg:overflow-hidden" data-testid="paper-check">
+        <PaperBillBanner
+          text={billBanner(paperCheck)}
+          onTypeInstead={typePaperInstead}
+          partLabel={paperPart ? `Car ${paperPart.index} of ${paperPart.of}` : null}
+          onPickCar={onPickPaperCar && !paperCheck.split?.some((g) => g.loggedWorkOrderId) ? onPickPaperCar : undefined}
+        />
+        <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[380px_minmax(0,1fr)]">
+          <div className="min-h-0 lg:overflow-y-auto">
+            <PaperSidePanel paper={paperCheck} jobNames={allComponents.map((c) => c.name)} />
+          </div>
+          <div className="flex min-h-[70vh] flex-col overflow-hidden rounded-2xl border border-outline-variant/60 bg-surface-container-lowest lg:min-h-0">
+            {!paperTwinAnswered ? (
+              <div className="px-4 pt-4 empty:hidden">
+                <PaperTwinBanner
+                  paper={paperCheck}
+                  busy={paperBusy}
+                  onJoin={async () => {
+                    if (!paperCheck.twin) return;
+                    if (await paperAction("join", { intoId: paperCheck.twin.id })) {
+                      toast.success("Joined to the earlier paper.");
+                      onPaperClosed?.("joined");
+                    }
+                  }}
+                  onDifferent={() => setPaperTwinAnswered(true)}
+                />
+              </div>
+            ) : null}
+            {wizard}
+          </div>
+        </div>
+      </div>
+    );
+
   if (followUp) {
     return (
       <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
@@ -2357,8 +2551,11 @@ export function LogMaintenanceServiceDialog({
 
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent hideCloseButton className="sm:max-w-[760px] max-h-[90vh] flex flex-col p-0 overflow-hidden gap-0 sm:rounded-2xl">
-        <LogServiceWizardChrome
+      <ResponsiveDialogContent
+        hideCloseButton
+        className={`${paperMode ? "sm:max-w-[1240px] max-h-[94vh]" : "sm:max-w-[760px] max-h-[90vh]"} flex flex-col p-0 overflow-hidden gap-0 sm:rounded-2xl`}
+      >
+        {paperFrame(<LogServiceWizardChrome
           activeStep={dialogWizardStep(step)}
           vehicle={strip}
           onClose={() => onOpenChange(false)}
@@ -2485,17 +2682,30 @@ export function LogMaintenanceServiceDialog({
                         onClick={() => void addJobsToInspection()}
                       />
                     ) : (
+                    <>
+                    {paperMode ? (
+                      <button
+                        type="button"
+                        data-testid="paper-reject"
+                        onClick={() => setPaperRejectOpen(true)}
+                        className={`h-10 px-4 max-sm:h-12 rounded-lg border border-red-600 text-red-700 hover:bg-red-50 dark:border-red-400 dark:text-red-300 dark:hover:bg-red-950/40 ${LT.titleSm}`}
+                      >
+                        Reject papers
+                      </button>
+                    ) : null}
                     <LogServiceWizardContinueButton
-                      label={editMode ? SERVICE_EDIT_COPY.save : LOG_SERVICE_COPY.logServiceLabel}
+                      label={editMode ? SERVICE_EDIT_COPY.save : paperMode ? (paperLinkRetry ? "Mark the paper done" : paperCheck?.paperKind === "quote" ? "Add as work to do" : "Save service") : LOG_SERVICE_COPY.logServiceLabel}
                       disabled={
                         isLoading
                         || lines.length < 1
                         || Number(formMeta.odo) <= 0
                         || discountTooLarge
+                        || (paperMode && !paperLinkRetry && Boolean(paperSaveProblem))
                       }
                       loading={isLoading}
                       onClick={() => void handleSave()}
                     />
+                    </>
                     )}
                   </>
                 ) : null}
@@ -2519,6 +2729,9 @@ export function LogMaintenanceServiceDialog({
                 <span className="text-[12px] text-[#312e81]/80 dark:text-[#c7d2fe]/80">{ADD_TO_INSPECTION_COPY.bannerHelper}</span>
               </div>
             </div>
+          ) : null}
+          {step === "dateMileage" && !paperMode && !addMode && !editMode && !initialLog?.id ? (
+            <LogServiceStartChoice scanning={scanLoading} scanned={Boolean(pendingInvoiceFile)} onScanFile={handleServiceScan} />
           ) : null}
           {step === "dateMileage" && (
             <LogServiceDateMileageStep
@@ -2979,6 +3192,7 @@ export function LogMaintenanceServiceDialog({
               notes={formMeta.notes}
               invoiceUrl={formMeta.invoiceUrl}
               scanLoading={scanLoading}
+              billCheck={invoiceRead ? billCheckLines(invoiceRead, netTotal, formMeta.currency || "JMD") : undefined}
               onDateChange={(date) => setFormMeta({ ...formMeta, date })}
               onOdometerChange={(odo) => setFormMeta({ ...formMeta, odo })}
               onProviderChange={(provider) => setFormMeta({ ...formMeta, provider })}
@@ -3051,7 +3265,42 @@ export function LogMaintenanceServiceDialog({
               }
             />
           )}
-        </LogServiceWizardChrome>
+          {step === "review" && paperCheck ? (
+            <>
+              <PaperRedBox lines={paperRed} />
+              {paperCheck.paperKind !== "quote" && paperCheck.twin?.status !== "logged" && (!paperPart || paperPart.last) ? (
+                <PaperMoneyBlock
+                  paper={paperCheck}
+                  who={paperWho}
+                  amountText={paperAmount}
+                  onWho={setPaperWho}
+                  onAmount={setPaperAmount}
+                  expenseAnswer={paperExpense}
+                  busy={paperBusy}
+                  onExpenseAnswer={async (answer) => {
+                    const tx = paperCheck.expenses[0];
+                    if (!tx) return;
+                    if (await paperAction("expense-match", { answer, transactionId: tx.id })) setPaperExpense(answer);
+                  }}
+                />
+              ) : null}
+              {paperRejectOpen ? (
+                <div className="mt-4">
+                  <PaperRejectBox
+                    busy={paperBusy}
+                    onKeep={() => setPaperRejectOpen(false)}
+                    onReject={async (reason) => {
+                      if (await paperAction("reject", { reason })) {
+                        toast.success("Papers rejected. The driver sees why.");
+                        onPaperClosed?.("rejected");
+                      }
+                    }}
+                  />
+                </div>
+              ) : null}
+            </>
+          ) : null}
+        </LogServiceWizardChrome>)}
       </ResponsiveDialogContent>
       <PickPartDialog
         gapsEnabled={jobItems.gapsEnabled}

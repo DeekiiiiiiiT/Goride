@@ -145,6 +145,10 @@ function describe(item: OfflineAction): { icon: string; iconCls: string; title: 
     const data = item.payload.formData as { startLocation?: string; endLocation?: string };
     return { icon: 'route', iconCls: 'bg-[#eaedff] text-[#3d4a42]', title: `Trip · ${data.startLocation || 'Start'} → ${data.endLocation || 'End'}` };
   }
+  if (item.type === 'SUBMIT_SERVICE_PAPER') {
+    const n = item.payload.pages.filter((p) => p.kind === 'page').length;
+    return { icon: 'receipt_long', iconCls: 'bg-[#eaedff] text-[#3d4a42]', title: `Service papers · ${n === 1 ? '1 page' : `${n} pages`}` };
+  }
   if (item.type === 'SUBMIT_DRIVER_REPORT_UPDATE') {
     return { icon: 'build', iconCls: 'bg-[#eaedff] text-[#3d4a42]', title: item.payload.label || 'Car kit update' };
   }

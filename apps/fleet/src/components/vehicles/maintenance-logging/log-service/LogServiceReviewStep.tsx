@@ -24,6 +24,7 @@ import { FOUND_COPY, isFoundLine, isFoundToday } from "./foundWork";
 import { linePositionsText } from "./positionChips";
 import { isUnknownPart, RoamLooksItUpLine } from "./unknownParts";
 import { partPickFromValues, shownItems } from "./partPick";
+import type { BillCheck } from "./invoiceScan";
 import { PartPickLines } from "./PartPickLines";
 import { warrantyFromValues, warrantyText } from "./warrantyPeriod";
 import { FromInspectionChip, ReviewFoundGroup } from "./FoundWorkSection";
@@ -37,6 +38,8 @@ export type LogServiceReviewStepProps = {
   notes: string;
   invoiceUrl: string;
   scanLoading: boolean;
+  /** What the scanned bill says, next to the jobs total (Step 1: the scan no longer throws the total away). */
+  billCheck?: BillCheck[];
   onDateChange: (v: string) => void;
   onOdometerChange: (v: number) => void;
   onProviderChange: (v: string) => void;
@@ -86,6 +89,7 @@ export function LogServiceReviewStep({
   notes,
   invoiceUrl,
   scanLoading,
+  billCheck,
   onDateChange,
   onOdometerChange,
   onProviderChange,
@@ -447,6 +451,23 @@ export function LogServiceReviewStep({
             </div>
           ) : null}
         </div>
+        {billCheck?.length ? (
+          <ul className="flex flex-col gap-1.5" data-testid="log-service-bill-check">
+            {billCheck.map((b) => (
+              <li
+                key={b.text}
+                className={`flex items-start gap-2 rounded-lg px-3 py-2 text-sm ${
+                  b.tone === "ok"
+                    ? "bg-[#ecfdf5] text-[#047857] dark:bg-[#064e3b] dark:text-[#34d399]"
+                    : "bg-[#fffbeb] text-[#b45309] dark:bg-[#451a03] dark:text-[#fbbf24]"
+                }`}
+              >
+                <span className="material-symbols-outlined text-[18px] leading-5">{b.tone === "ok" ? "check_circle" : "warning"}</span>
+                {b.text}
+              </li>
+            ))}
+          </ul>
+        ) : null}
   
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
