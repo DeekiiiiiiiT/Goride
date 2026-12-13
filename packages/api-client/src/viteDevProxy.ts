@@ -66,6 +66,11 @@ function assertTestcopySafe(mode: string, root: string): void {
   // What the mode files alone set: `.env.testcopy` (+ `.env.testcopy.local`), without `.env.local`.
   const own = readModeOnlyEnv(mode, root);
   const problems = testcopyEnvProblems(merged);
+  // Roam Driver and Roam Plug also merge Fleet's env files in their vite config, so check those too.
+  const fleetDir = path.resolve(root, '../fleet');
+  if (path.basename(root) !== 'fleet' && fs.existsSync(path.join(fleetDir, 'package.json'))) {
+    for (const p of testcopyEnvProblems(loadEnv(mode, fleetDir, ''))) problems.push(`apps/fleet: ${p}`);
+  }
   for (const k of TESTCOPY_REQUIRED_OWN_KEYS) {
     if (!own[k]?.trim()) problems.push(`${k} must be set in .env.testcopy itself (it would come from .env.local = live)`);
   }

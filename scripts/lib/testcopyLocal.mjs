@@ -109,14 +109,34 @@ export function totpCode(secret, counter = Math.floor(Date.now() / 1000 / 30)) {
   return String((hmac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
 }
 
+let cachedCli = null;
+
 /**
  * The Supabase CLI to use. The repo's pinned `supabase` npm package (3.0.0) crashes on Windows
- * (pnpm EPERM / bundled runtime error), so prefer the CLI installed on this computer.
+ * (pnpm EPERM / bundled runtime error), and `pnpm run` puts `node_modules/.bin` first on PATH, so a
+ * plain `supabase` would find that broken copy. Look for the CLI installed on this computer in the
+ * PATH folders outside any node_modules, and use it by full path.
  */
 export function supabaseCli() {
-  const probe = spawnSync('supabase', ['--version'], { encoding: 'utf8', shell: isWin });
-  if (probe.status === 0 && /^\d+\.\d+/.test((probe.stdout || '').trim())) return { cmd: 'supabase', pre: [] };
-  return { cmd: isWin ? 'npx.cmd' : 'npx', pre: ['supabase'] };
+  if (cachedCli) return cachedCli;
+  const names = isWin ? ['supabase.exe', 'supabase.cmd'] : ['supabase'];
+  const dirs = (process.env.PATH || process.env.Path || '')
+    .split(isWin ? ';' : ':')
+    .filter((d) => d && !/node_modules/i.test(d));
+  for (const dir of dirs) {
+    for (const name of names) {
+      const full = join(dir, name);
+      if (!existsSync(full)) continue;
+      const cmd = /\s/.test(full) ? `"${full}"` : full;
+      const probe = spawnSync(cmd, ['--version'], { encoding: 'utf8', shell: isWin });
+      if (probe.status === 0 && /^\d+\.\d+/.test((probe.stdout || '').trim())) {
+        cachedCli = { cmd, pre: [] };
+        return cachedCli;
+      }
+    }
+  }
+  cachedCli = { cmd: isWin ? 'npx.cmd' : 'npx', pre: ['supabase'] };
+  return cachedCli;
 }
 
 /** Local stack status (`supabase status -o json`), or null when it is not running. */

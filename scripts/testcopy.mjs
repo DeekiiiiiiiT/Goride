@@ -44,12 +44,22 @@ const only = onlyArg ? onlyArg.slice('--only='.length).split(',').map((s) => s.t
 const SUPABASE_START_EXCLUDE =
   'realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor';
 
-/** Edge functions the four focus apps call. Bundled first (their index.ts is built, not committed). */
-const EDGE_FUNCTIONS = [
-  'fleet-core', 'fleet-ops', 'fleet-fuel', 'fleet-toll', 'fleet-pay', 'fleet-claims',
-  'driver', 'explorer', 'platform-catalog', 'parts-sourcing-drain', 'identity', 'notifications',
-  'fuel-brain', 'toll-brain',
-];
+/** Fleet edge functions whose index.ts is a prebuilt bundle (scripts/build-edge-bundle.mjs). */
+const BUNDLE_TARGETS = ['fleet-core', 'fleet-fuel', 'fleet-toll', 'fleet-ops', 'fleet-claims', 'fleet-pay'];
+
+/**
+ * Bundles to build before serving: only those git does not track (or that are missing). Tracked
+ * bundles are the committed, deployed ones; rebuilding them would leave changed files in the
+ * checkout (and block the main folder's `git pull --ff-only`). Every other function is served as is.
+ */
+function bundlesToBuild() {
+  return BUNDLE_TARGETS.filter((name) => {
+    const rel = `supabase/functions/${name}/index.ts`;
+    if (!existsSync(join(root, rel))) return true;
+    const tracked = spawnSync('git', ['ls-files', '--error-unmatch', rel], { cwd: root, stdio: 'ignore' });
+    return tracked.status !== 0;
+  });
+}
 
 /**
  * Real outside-service keys (AI pictures, Cloudflare R2 storage). OFF by default: R2 is the LIVE
@@ -173,8 +183,9 @@ async function main() {
   let accounts = 0;
   try {
     accounts = applyLogins(data);
-  } catch {
+  } catch (err) {
     accounts = 0;
+    console.error(`Could not set the test logins: ${err instanceof Error ? err.message : String(err)}`);
   }
 
   killFunctionsServe();
@@ -200,9 +211,12 @@ async function main() {
     console.error(`TESTCOPY_REAL_KEYS=1: using ${ownerKeys.map((l) => l.split('=')[0]).join(', ')} from .env.local (live services!).`);
   }
 
-  console.error('Building edge function bundles…');
-  const bundle = spawnSync(process.execPath, [join(root, 'scripts', 'build-edge-bundle.mjs'), '--all'], { cwd: root, stdio: 'inherit' });
-  if (bundle.status !== 0) fail('testcopy failed while building the edge function bundles.');
+  const toBuild = bundlesToBuild();
+  if (toBuild.length) {
+    console.error(`Building edge function bundles (${toBuild.join(', ')})…`);
+    const bundle = spawnSync(process.execPath, [join(root, 'scripts', 'build-edge-bundle.mjs'), ...toBuild], { cwd: root, stdio: 'inherit' });
+    if (bundle.status !== 0) fail('testcopy failed while building the edge function bundles.');
+  }
 
   console.error('Serving edge functions…');
   spawnBg('functions', cli.cmd, [...cli.pre, 'functions', 'serve', '--no-verify-jwt', '--env-file', functionsEnvFile]);

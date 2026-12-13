@@ -149,7 +149,8 @@ BEGIN
       'firstName', split_part(d.name, ' ', 1), 'lastName', split_part(d.name, ' ', 2),
       'email', lower(replace(d.name, ' ', '.')) || '@example.test', 'phone', d.phone,
       'status', d.status, 'licenseNumber', 'TC' || lpad((100000 + d.n * 7919)::text, 9, '0'),
-      'licenseExpiry', (v_today + (d.n * 47 - 60))::text,
+      -- Shanice Grant (6, no login) has an expired licence to test "Dispatch blocked"; the rest are valid.
+      'licenseExpiry', (v_today + CASE WHEN d.n = 6 THEN -10 ELSE 60 + d.n * 47 END)::text,
       'uberDriverId', 'UBR-TC-' || lpad(d.n::text, 4, '0'),
       'inDriveDriverId', 'IND-TC-' || lpad(d.n::text, 4, '0'),
       'assignedVehicleId', c.id, 'assignedVehiclePlate', c.plate,
@@ -337,9 +338,10 @@ BEGIN
     CASE WHEN w.age >= 2 THEN 'closed' ELSE 'open' END,
     w.gross, w.trips, 45, w.share, w.gross - w.share,
     w.cash,
-    CASE WHEN w.age >= 4 AND w.net < 0 THEN w.cash ELSE 0 END,
-    CASE WHEN w.age < 2 THEN w.cash ELSE 0 END,
-    CASE WHEN w.age < 2 THEN (w.cash * 100)::bigint ELSE 0 END,
+    -- Cash accounting (collected = applied to the driver's share + returned + still held), as the
+    -- period projector does it: at close the driver's share is paid from the cash in hand first.
+    CASE WHEN w.age >= 4 AND w.net < 0 THEN abs(w.net) ELSE 0 END,
+    w.held, (w.held * 100)::bigint,
     abs(w.net), (abs(w.net) * 100)::bigint, w.net, (w.net * 100)::bigint,
     CASE WHEN w.age >= 4 THEN 'settled'
          WHEN w.age >= 2 AND w.net > 0 THEN 'company_owes'
@@ -351,12 +353,19 @@ BEGIN
     CASE WHEN w.age >= 2 THEN 'reconciled' ELSE 'in_progress' END,
     CASE WHEN w.age >= 4 THEN 'cleared' ELSE 'open' END,
     CASE WHEN w.age >= 2 THEN (w.anchor + 8)::timestamptz END,
-    jsonb_build_object('source', 'testcopy_seed')
+    jsonb_build_object('source', 'testcopy_seed',
+      'cashAppliedToShare', CASE WHEN w.age >= 2 THEN least(w.cash, w.share) ELSE 0 END)
   FROM (
-    SELECT tw.*, round(tw.gross * 0.45, 2) AS share,
-      round(tw.gross * 0.45, 2) - tw.cash AS net,
-      ((v_week0 - tw.anchor) / 7) AS age
-    FROM tc_weeks tw
+    SELECT x.*,
+      CASE WHEN x.age < 2 THEN x.cash                      -- open: all passenger cash still in hand
+           WHEN x.age < 4 AND x.net < 0 THEN abs(x.net)    -- closed, driver still owes the rest
+           ELSE 0 END AS held                              -- applied to share, or handed back
+    FROM (
+      SELECT tw.*, round(tw.gross * 0.45, 2) AS share,
+        round(tw.gross * 0.45, 2) - tw.cash AS net,
+        ((v_week0 - tw.anchor) / 7) AS age
+      FROM tc_weeks tw
+    ) x
   ) w
   ON CONFLICT (driver_id, period_anchor) DO NOTHING;
 
