@@ -11,29 +11,6 @@ import { runPictureLookupAfterCatalogLink } from "./vehicle_picture_catalog_hook
 
 const OPEN_STATUSES = ["pending", "needs_info"] as const;
 
-/**
- * Flip the car out of the parked state (vehicle_catalog_id + catalogStatus "matched") and run the
- * picture lookup. Operational `status` is left to the operator. Returns the saved car, or null when
- * the car does not exist.
- */
-export async function linkFleetVehicleToCatalog(
-  supabase: SupabaseClient,
-  fleetId: string,
-  catalogId: string,
-): Promise<Record<string, unknown> | null> {
-  const raw = await kv.get(`vehicle:${fleetId}`);
-  if (!raw || typeof raw !== "object") return null;
-  const prevCatalogId = String((raw as { vehicle_catalog_id?: string }).vehicle_catalog_id ?? "").trim() || null;
-  const vehicle = {
-    ...(raw as Record<string, unknown>),
-    vehicle_catalog_id: catalogId,
-    catalogStatus: "matched",
-  };
-  await kv.set(`vehicle:${fleetId}`, vehicle);
-  await runPictureLookupAfterCatalogLink(supabase, fleetId, catalogId, prevCatalogId, "matched");
-  return vehicle;
-}
-
 /** Seed the car's maintenance schedule from its newly linked catalog row. */
 export async function bootstrapMaintenanceAfterLink(
   supabase: SupabaseClient,
@@ -121,14 +98,21 @@ export async function linkFleetVehicleAfterProposalApprove(
   const raw = await kv.get(`vehicle:${fleetId}`);
   const car = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
   if (car && !(car.vehicle_catalog_id === catalogId && car.catalogStatus === "matched")) {
-    const vehicle = await linkFleetVehicleToCatalog(supabase, fleetId, catalogId);
-    if (vehicle) {
-      linked = true;
-      try {
-        await bootstrapMaintenanceAfterLink(supabase, c, fleetId, vehicle, catalogId);
-      } catch (e) {
-        console.warn("[research-approve] maintenance bootstrap failed", e);
-      }
+    // The car is saved first; the picture lookup and maintenance setup are extras and must not fail the
+    // approve, because the proposal is already approved and the owner has no button to retry it.
+    const prevCatalogId = String(car.vehicle_catalog_id ?? "").trim() || null;
+    const vehicle = { ...car, vehicle_catalog_id: catalogId, catalogStatus: "matched" };
+    await kv.set(`vehicle:${fleetId}`, vehicle);
+    linked = true;
+    try {
+      await runPictureLookupAfterCatalogLink(supabase, fleetId, catalogId, prevCatalogId, "matched");
+    } catch (e) {
+      console.warn("[research-approve] picture lookup failed", e);
+    }
+    try {
+      await bootstrapMaintenanceAfterLink(supabase, c, fleetId, vehicle, catalogId);
+    } catch (e) {
+      console.warn("[research-approve] maintenance bootstrap failed", e);
     }
   }
   await linkMatchingFleetVehicles(supabase, lead, catalogId, actor);

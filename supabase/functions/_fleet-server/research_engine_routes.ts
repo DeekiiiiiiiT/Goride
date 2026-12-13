@@ -192,7 +192,7 @@ export function registerResearchEngineRoutes(
         fleetLink = await linkFleetVehicleAfterProposalApprove(supabase, c, proposalId, catalogId, actorOf(c));
       } catch (e) {
         console.error("[research-approve] linking the Fleet car failed", e);
-        return c.json({ error: "Approved, but the car could not be linked. Try again." }, 500);
+        return c.json({ error: "The car was added to Vehicles, but the company's car could not be unlocked. Please report this." }, 500);
       }
     }
     return c.json({ result: data, fleetLink });
