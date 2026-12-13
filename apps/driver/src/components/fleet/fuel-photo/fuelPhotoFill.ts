@@ -127,12 +127,26 @@ export function canLeaveOdometerStep(d: FuelPhotoDraft): boolean {
   return d.hasOdometerPhoto;
 }
 
+/**
+ * Drivers never type fuel numbers (owner, 12 Dec 2026). Only readings taken from the photos are
+ * kept; anything else (e.g. a draft typed into before this change) is dropped, and the server
+ * reads the photos instead.
+ */
+export function photoNumbersOnly(d: FuelPhotoDraft): FuelPhotoDraft {
+  return {
+    ...d,
+    odometerKm: d.odometerSource === 'photo' ? d.odometerKm : undefined,
+    ...(d.totalSource === 'photo' ? {} : { total: undefined, liters: undefined }),
+  };
+}
+
 /** "Save": Cash needs the pump photo; Gas Card needs nothing more. */
-export function canSave(d: FuelPhotoDraft): boolean {
+export function canSave(draft: FuelPhotoDraft): boolean {
+  const d = photoNumbersOnly(draft);
   if (!d.hasOdometerPhoto || !d.payment) return false;
   if (d.payment === 'rideshare_cash') return d.hasPumpPhoto;
   // Gas Card + Cash: the cash part is worked out from the card statement, which needs the
-  // pump total and litres (read from the photo or typed). The one fill where numbers are needed.
+  // pump total and litres read from the photo. The one fill where the phone must read them first.
   if (d.payment === 'gas_card_and_cash') return d.hasPumpPhoto && !!positive(d.total) && !!positive(d.liters);
   return d.payment === 'gas_card';
 }
@@ -185,7 +199,8 @@ type NewAction = Omit<OfflineAction, 'id' | 'timestamp' | 'retryCount'>;
  * FO-05: Save → one waiting-list item. The item owns the draft's photos (they are deleted from the
  * phone only after the server confirms the item arrived).
  */
-export function buildFuelPhotoQueueAction(d: FuelPhotoDraft, ctx: FuelPhotoContext): NewAction {
+export function buildFuelPhotoQueueAction(draft: FuelPhotoDraft, ctx: FuelPhotoContext): NewAction {
+  const d = photoNumbersOnly(draft);
   const date = ymd(d.capturedAt);
   const time = hms(d.capturedAt);
   const odometer = positive(d.odometerKm);

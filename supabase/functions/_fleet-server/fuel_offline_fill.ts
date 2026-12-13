@@ -14,7 +14,7 @@
  * - S6: the photo reader writes what it read onto the fill (or marks it Needs a look).
  * - S7: a fill saved later keeps the age of its GPS fix relative to the photo, not arrival.
  * - S9: a phone fill the server would refuse for good is stored for review instead.
- * - S10: the driver adds missing numbers to their own waiting / Needs a look fill.
+ * - S10: the driver sends a new pump photo for their own waiting / Needs a look fill (never typed numbers).
  *
  * Fills finished here (S6, S10) go to the Review Queue as ready to approve; approval there
  * is the one step that posts a fill (ensureFuelEntryForApprovedTx).
@@ -387,33 +387,25 @@ export function canDriverAddNumbers(tx: Rec | null | undefined, callerIds: strin
   return owner !== "" && callerIds.map(str).includes(owner);
 }
 
-/** S10: typed total + litres (and an optional new pump photo) → ready for review. */
+/**
+ * S10: the driver sends a new pump photo → back to the reader.
+ * Drivers never type fuel numbers (owner, 12 Dec 2026): a typed total or litres is refused,
+ * even from an older app that still offers the boxes. The fleet types numbers in the Review Queue.
+ */
+export const DRIVER_NUMBERS_REFUSED = "Drivers can't type fuel numbers. Retake the pump photo instead.";
+
 export function applyDriverNumbers(
   tx: Rec,
   input: { total?: unknown; liters?: unknown; pumpPhotoUrl?: unknown },
   nowIso: string,
 ): Rec | { error: string } {
-  const total = positive(input.total);
-  const liters = positive(input.liters);
+  if (input.total != null || input.liters != null) return { error: DRIVER_NUMBERS_REFUSED };
   const photo = str(input.pumpPhotoUrl);
-  const m = meta(tx);
-  if (total == null && liters == null) {
-    if (!photo) return { error: "Add the total and litres, or a new pump photo" };
-    // New pump photo only: back to the reader.
-    const rest: Rec = { ...m };
-    delete rest.needsLookReason;
-    delete rest.priceOutOfLine; // the new photo is checked again when it is read
-    return markWaitingForPhotoRead({ ...tx, receiptUrl: photo, metadata: rest }, nowIso);
-  }
-  if (total == null || liters == null) return { error: "Add both the total and the litres" };
-  const next: Rec = { ...tx, amount: -total, ...(photo ? { receiptUrl: photo } : {}) };
-  return markReadyForReview(next, {
-    ...withoutPhotoNumbers(m),
-    fuelVolume: round(liters, 3),
-    pricePerLiter: round(total / liters, 2),
-    typedByDriver: ["amount", "liters"],
-    typedByDriverAt: nowIso,
-  }, "driver", nowIso);
+  if (!photo) return { error: "Send a new pump photo" };
+  const rest: Rec = { ...meta(tx) };
+  delete rest.needsLookReason;
+  delete rest.priceOutOfLine; // the new photo is checked again when it is read
+  return markWaitingForPhotoRead({ ...tx, receiptUrl: photo, metadata: rest }, nowIso);
 }
 
 // ---------------------------------------------------------------------------

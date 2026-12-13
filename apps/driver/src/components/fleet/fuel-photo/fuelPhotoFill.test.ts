@@ -21,14 +21,16 @@ function draft(extra: Partial<FuelPhotoDraft> = {}): FuelPhotoDraft {
 }
 
 describe('Gas Card + Cash in the new flow', () => {
-  it('needs the pump total and litres (the cash part comes from the statement)', () => {
+  it('needs the pump total and litres read from the photo (the cash part comes from the statement)', () => {
     expect(canSave(draft({ payment: 'gas_card_and_cash', hasPumpPhoto: true }))).toBe(false);
-    expect(canSave(draft({ payment: 'gas_card_and_cash', hasPumpPhoto: true, total: 6000, liters: 28.05 }))).toBe(true);
+    expect(canSave(draft({ payment: 'gas_card_and_cash', hasPumpPhoto: true, total: 6000, liters: 28.05, totalSource: 'photo' }))).toBe(true);
+    // Drivers never type numbers (12 Dec owner): typed ones don't count.
+    expect(canSave(draft({ payment: 'gas_card_and_cash', hasPumpPhoto: true, total: 6000, liters: 28.05, totalSource: 'typed' }))).toBe(false);
   });
 
   it('builds one split item: cash half J$0 waiting for the statement, card half anchored', () => {
     const action = buildFuelPhotoQueueAction(
-      draft({ payment: 'gas_card_and_cash', hasPumpPhoto: true, total: 6000, liters: 28.05, splitCardEntryId: 'card-half-1' }),
+      draft({ payment: 'gas_card_and_cash', hasPumpPhoto: true, total: 6000, liters: 28.05, totalSource: 'photo', splitCardEntryId: 'card-half-1' }),
       ctx,
     );
     expect(action.type).toBe('SUBMIT_SPLIT_FUEL_FILL');
@@ -136,10 +138,15 @@ describe('Save → one waiting item (FO-05)', () => {
     expect(tx.metadata.needsLogReview).toBeUndefined();
   });
 
-  it('a typed odometer goes to review like today', () => {
-    const tx = (buildFuelPhotoQueueAction(draft({ payment: 'rideshare_cash', hasPumpPhoto: true, odometerKm: 200412, odometerSource: 'typed' }), ctx).payload as any).transaction;
-    expect(tx.metadata.odometerMethod).toBe('manual_override');
-    expect(tx.metadata.needsLogReview).toBe(true);
+  it('typed numbers (an older draft) are never sent: the server reads the photos', () => {
+    const tx = (buildFuelPhotoQueueAction(
+      draft({ payment: 'rideshare_cash', hasPumpPhoto: true, odometerKm: 200412, odometerSource: 'typed', total: 300, liters: 14.293, totalSource: 'typed' }),
+      ctx,
+    ).payload as any).transaction;
+    expect(tx.odometer).toBeUndefined();
+    expect(tx.metadata.odometerMethod).toBeUndefined();
+    expect(tx.metadata.fuelVolume).toBeUndefined();
+    expect(Math.abs(Number(tx.amount) || 0)).not.toBe(300);
   });
 
   it('Gas Card without a known card: sent without one, the server attaches it (FO-12)', () => {
