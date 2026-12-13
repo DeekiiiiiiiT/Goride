@@ -24,7 +24,8 @@ export default defineConfig(({ mode }) => {
       'import.meta.env.VITE_PLUG_FLAGS_OPEN': JSON.stringify(env.VITE_PLUG_FLAGS_OPEN || process.env.VITE_PLUG_FLAGS_OPEN || ''),
     },
     resolve: { alias: { '@': path.resolve(__dirname, './src') } },
-    build: { target: 'esnext', outDir: 'dist' },
+    // terser like Driver/Fleet: esbuild's minify leaves a locked temp file on Windows ("Access is denied").
+    build: { target: 'esnext', outDir: 'dist', minify: 'terser' },
     server: {
       port: 3016,
       host: 'localhost',

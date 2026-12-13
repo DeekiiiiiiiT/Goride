@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { createClient } from '@supabase/supabase-js';
 import { projectId, publicAnonKey, supabaseUrl } from '@roam/api-client';
 
@@ -28,8 +29,23 @@ export const supabasePlugApp = createClient(supabaseUrl, publicAnonKey, {
 
 const RECOVERY_KEY = 'plug-set-password';
 
+/** Android app return link. Must be in AndroidManifest and the Supabase redirect allow list. */
+export const PLUG_NATIVE_AUTH_CALLBACK = 'co.roam.plug://login';
+
+/** Capacitor serves the app at https://localhost, so the phone app returns through its own link. */
 export function plugRedirectTo(): string {
+  if (Capacitor.isNativePlatform()) return PLUG_NATIVE_AUTH_CALLBACK;
   return `${window.location.origin}/`;
+}
+
+/** Open the Google/Apple page in a browser window over the app (Google blocks sign-in inside the app's own WebView). Web: same tab. */
+export async function openPlugOAuthPage(url: string): Promise<void> {
+  if (!Capacitor.isNativePlatform()) {
+    window.location.assign(url);
+    return;
+  }
+  const { Browser } = await import('@capacitor/browser');
+  await Browser.open({ url });
 }
 
 export function wantsNewPassword(): boolean {
@@ -49,20 +65,55 @@ export async function settlePlugAuth(): Promise<void> {
       await supabasePlugApp.auth.getSession();
       return;
     }
-    let recovery = false;
-    const { data: { subscription } } = supabasePlugApp.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') recovery = true;
-    });
-    const { error } = await supabasePlugApp.auth.exchangeCodeForSession(code);
-    subscription.unsubscribe();
     const url = new URL(window.location.href);
     url.searchParams.delete('code');
     const next = `${url.pathname}${url.search}${url.hash}`;
     window.history.replaceState({}, '', next || '/');
-    if (error) sessionStorage.setItem(LINK_KEY, 'wrong-browser');
-    else if (recovery) sessionStorage.setItem(RECOVERY_KEY, '1');
+    await swapPlugCode(code);
   } catch {
     /* Auth warm-up must not block Plug from opening. */
+  }
+}
+
+async function swapPlugCode(code: string): Promise<void> {
+  let recovery = false;
+  const { data: { subscription } } = supabasePlugApp.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') recovery = true;
+  });
+  try {
+    const { error } = await supabasePlugApp.auth.exchangeCodeForSession(code);
+    if (error) sessionStorage.setItem(LINK_KEY, 'wrong-browser');
+    else if (recovery) sessionStorage.setItem(RECOVERY_KEY, '1');
+  } finally {
+    subscription.unsubscribe();
+  }
+}
+
+async function finishNativeAuthLink(link: string): Promise<void> {
+  if (!link.startsWith(PLUG_NATIVE_AUTH_CALLBACK)) return;
+  try {
+    const parsed = new URL(link.replace(/^[^:]+:\/\//, 'https://plug-callback/'));
+    const code = parsed.searchParams.get('code') ?? new URLSearchParams(parsed.hash.replace(/^#/, '')).get('code');
+    if (code) await swapPlugCode(code);
+    const { Browser } = await import('@capacitor/browser');
+    await Browser.close().catch(() => undefined);
+  } catch {
+    /* A bad return link must not crash the app. */
+  }
+}
+
+/** Android app: finish sign-in when Google/Apple/email links come back through co.roam.plug://login. No-op on web. */
+export async function initPlugNative(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  try {
+    const { App } = await import('@capacitor/app');
+    await App.addListener('appUrlOpen', ({ url }) => {
+      void finishNativeAuthLink(url);
+    });
+    const launch = await App.getLaunchUrl();
+    if (launch?.url) await finishNativeAuthLink(launch.url);
+  } catch {
+    /* Native warm-up must not block Plug from opening. */
   }
 }
 
