@@ -4,9 +4,14 @@
  * Usage: node scripts/verify-testcopy-auth.mjs
  */
 import crypto from 'node:crypto';
-import { execSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  DOMINION_TOTP_FACTOR_ID,
+  TESTCOPY_ACCOUNTS,
+  ensureLogins,
+  localStatus,
+} from './lib/testcopyLocal.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -25,6 +30,21 @@ const ACCOUNTS = [
   { email: 'testcopy-driver@local.test', password: 'TestCopyDriver2026!', role: 'driver', mfa: false, app: 'driver' },
   { email: 'testcopy-customer@local.test', password: 'TestCopyPlug2026!', role: 'explorer_user', mfa: false, app: 'plug' },
 ];
+
+// Agent logins from supabase/seeds/testcopy_fleet_company.sql; passwords + authenticator key from
+// the private file (%USERPROFILE%\\.roam-testcopy\\logins.json), never from the repo.
+const { data: privateLogins } = ensureLogins();
+for (const a of TESTCOPY_ACCOUNTS) {
+  const { role, check: app } = a;
+  ACCOUNTS.push({
+    email: a.email,
+    password: privateLogins.accounts[a.key].password,
+    role,
+    mfa: Boolean(a.totp),
+    app,
+    ...(a.totp ? { factorId: DOMINION_TOTP_FACTOR_ID, totpSecret: privateLogins.dominionTotpSecret } : {}),
+  });
+}
 
 async function postJson(url, headers, body) {
   const res = await fetch(url, {
@@ -103,22 +123,14 @@ function jwtPayload(token) {
   return JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
 }
 
-function parseStatusJson(raw) {
-  const start = raw.indexOf('{');
-  const end = raw.lastIndexOf('}');
-  if (start < 0 || end <= start) throw new Error('Could not parse supabase status JSON');
-  return JSON.parse(raw.slice(start, end + 1));
-}
-
 function localKeys() {
-  const out = execSync('npx supabase status -o json', {
-    cwd: ROOT,
-    encoding: 'utf8',
-    env: { ...process.env, CI: '1', NO_COLOR: '1' },
-    shell: process.platform === 'win32',
-  });
-  const st = parseStatusJson(out);
-  return { base: (st.API_URL || 'http://127.0.0.1:54321').replace(/\/$/, ''), anonKey: st.ANON_KEY };
+  // The installed CLI (the repo's pinned npx copy crashes on Windows), see scripts/lib/testcopyLocal.mjs.
+  const st = localStatus(ROOT);
+  if (!st) throw new Error('The local test copy is not running. Start it first: pnpm testcopy');
+  return {
+    base: (st.API_URL || 'http://127.0.0.1:54321').replace(/\/$/, ''),
+    anonKey: st.PUBLISHABLE_KEY || st.ANON_KEY,
+  };
 }
 
 async function signInPassword(base, anonKey, email, password) {
@@ -132,9 +144,9 @@ async function signInPassword(base, anonKey, email, password) {
   return body;
 }
 
-async function signInWithMfa(base, anonKey, email, password) {
+async function signInWithMfa(base, anonKey, email, password, acct = {}) {
   const login = await signInPassword(base, anonKey, email, password);
-  const factorId = MFA_FACTOR_BY_EMAIL[email];
+  const factorId = acct.factorId || MFA_FACTOR_BY_EMAIL[email];
   if (!factorId) return login.access_token;
   const payload = jwtPayload(login.access_token);
   if (payload.aal === 'aal2') return login.access_token;
@@ -150,7 +162,7 @@ async function signInWithMfa(base, anonKey, email, password) {
   const verifyRes = await fetch(`${base}/auth/v1/factors/${factorId}/verify`, {
     method: 'POST',
     headers: { apikey: anonKey, Authorization: `Bearer ${login.access_token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ challenge_id: challenge.id, code: totpCode(TOTP_SECRET) }),
+    body: JSON.stringify({ challenge_id: challenge.id, code: totpCode(acct.totpSecret || TOTP_SECRET) }),
   });
   const verified = await verifyRes.json();
   if (!verifyRes.ok) throw new Error(JSON.stringify(verified));
@@ -207,7 +219,7 @@ async function main() {
   for (const acct of ACCOUNTS) {
     try {
       const token = acct.mfa
-        ? await signInWithMfa(base, anonKey, acct.email, acct.password)
+        ? await signInWithMfa(base, anonKey, acct.email, acct.password, acct)
         : (await signInPassword(base, anonKey, acct.email, acct.password)).access_token;
       const meta = jwtPayload(token).app_metadata || {};
       const role = meta.role || meta.roles?.[0];
