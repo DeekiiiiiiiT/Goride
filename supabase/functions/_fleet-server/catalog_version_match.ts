@@ -24,6 +24,13 @@ const first = (...vals: unknown[]): string => {
   return "";
 };
 
+/** Gearbox family: research writes "Automatic" where papers say CVT / AT / DCT; only manual vs automatic differs. */
+const gearbox = (s: string): string => {
+  if (!s) return "";
+  if (s === "manual" || s === "mt" || s.startsWith("manual")) return "manual";
+  return "automatic";
+};
+
 /** Engine sizes within this many cc are the same engine (1496 vs 1497, rounding on papers). */
 const CC_TOLERANCE = 60;
 
@@ -43,7 +50,7 @@ export function catalogVersionConflict(catalog: Row, request: Row, car: Row | nu
       [norm(catalog.generation), norm(catalog.generation_code), norm(catalog.chassis_code)],
     ],
     ["fuel", first(c.vehicle_catalog_fuel_type_hint), [norm(catalog.fuel_type)]],
-    ["transmission", first(c.vehicle_catalog_transmission_hint), [norm(catalog.transmission)]],
+    ["transmission", gearbox(first(c.vehicle_catalog_transmission_hint)), [gearbox(norm(catalog.transmission))]],
     ["drivetrain", first(c.vehicle_catalog_drivetrain_hint), [norm(catalog.drivetrain)]],
   ];
   for (const [label, mine, theirs] of textChecks) {

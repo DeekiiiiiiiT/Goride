@@ -30,6 +30,12 @@ Deno.test("small engine-size differences and spelling are the same version", () 
   assertEquals(catalogVersionConflict(demio, {}, { ccRating: 1300, vehicle_catalog_chassis_hint: "DJ3-FS" }), null);
 });
 
+Deno.test("CVT and Automatic are the same gearbox family; manual is not", () => {
+  const auto = { ...demio, transmission: "Automatic" };
+  assertEquals(catalogVersionConflict(auto, {}, { vehicle_catalog_transmission_hint: "CVT" }), null);
+  assertMatch(catalogVersionConflict(auto, {}, { vehicle_catalog_transmission_hint: "Manual" }) ?? "", /transmission/);
+});
+
 Deno.test("a year outside the version's production years stays waiting", () => {
   assertMatch(catalogVersionConflict(demio, { proposed_year: 2021 }, null) ?? "", /year/);
   assertEquals(catalogVersionConflict(demio, { proposed_year: 2019 }, null), null);
