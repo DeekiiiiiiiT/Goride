@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { CircleHelp, Loader2, MoreHorizontal, X } from "lucide-react";
+import { CircleHelp, MoreHorizontal, X } from "lucide-react";
 import { api } from "../../../services/api";
 import { Button } from "../../ui/button";
 import { Sheet, SheetContent } from "../../ui/sheet";
@@ -22,6 +22,7 @@ import { MmWhySchedulePopover } from "./MmWhySchedulePopover";
 import { MmFillHistoryDialog } from "./MmFillHistoryDialog";
 import { formatMaintenanceDisplayDate } from "../../../utils/maintenanceDisplayFormat";
 import type { FoundWorkItem } from "../../../types/maintenance";
+import { ListSkeleton } from "../../ui/LoadingSkeletons";
 import { FoundByInspectionSection, type AddToInspectionRequest } from "./FoundByInspection";
 
 function vehicleLabel(row: {
@@ -314,9 +315,7 @@ export function MaintenanceDueItemsDrawer({
               phone={mobileCompact}
             />
           {loading ? (
-            <div className="flex justify-center py-16">
-              <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
-            </div>
+            <ListSkeleton rows={4} itemClassName="h-16 rounded-2xl" />
           ) : (
             <>
               {historyUnknown.length ? (

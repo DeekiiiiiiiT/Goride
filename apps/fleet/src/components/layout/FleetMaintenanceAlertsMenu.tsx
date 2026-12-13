@@ -13,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
+import { ListSkeleton } from "../ui/LoadingSkeletons";
 
 /** "Toyota Roomy 2019" → "Toyota Roomy". */
 function carName(label: string | null): string {
@@ -158,7 +159,7 @@ export function FleetMaintenanceAlertsMenu({
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {isLoading ? (
-          <DropdownMenuItem disabled>Loading…</DropdownMenuItem>
+          <ListSkeleton rows={3} itemClassName="h-10" className="space-y-2 p-2" />
         ) : items.length === 0 ? (
           <DropdownMenuItem disabled>No {tab} alerts</DropdownMenuItem>
         ) : (

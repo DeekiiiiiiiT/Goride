@@ -33,6 +33,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../ui/dialog';
 import { toast } from 'sonner';
 import { api } from '../../../services/api';
+import { ListSkeleton } from '../../ui/LoadingSkeletons';
 import { getPlaceDetails, searchAddress, type AddressResult } from '../../../utils/locationService';
 import {
   useDriverAudit,
@@ -565,9 +566,7 @@ export function DriverProfileTab({
             </CardHeader>
             <CardContent>
               {auditLoading ? (
-                <div className="flex justify-center py-8 text-slate-500">
-                  <Loader2 className="h-6 w-6 animate-spin" />
-                </div>
+                <ListSkeleton rows={3} itemClassName="h-10" />
               ) : auditEvents.length === 0 ? (
                 <p className="text-sm text-slate-500 text-center py-8" data-testid="profile-audit-empty">
                   No audit events yet.
@@ -777,9 +776,7 @@ export function DriverProfileTab({
                 </div>
               )}
               {notesLoading ? (
-                <div className="flex justify-center py-8 text-slate-500">
-                  <Loader2 className="h-6 w-6 animate-spin" />
-                </div>
+                <ListSkeleton rows={3} itemClassName="h-10" />
               ) : notes.length === 0 ? (
                 <p className="text-sm text-slate-500 text-center py-8" data-testid="profile-notes-empty">
                   No notes yet.

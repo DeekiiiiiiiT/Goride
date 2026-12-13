@@ -13,6 +13,8 @@ import { api } from "../../../../services/api";
 import { bankCardsService, type MoneyAccount } from "../../../../services/bankCardsService";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../../ui/dialog";
 import { StageChip } from "./ServiceWorkOrdersTab";
+import { Skeleton } from "../../../ui/skeleton";
+import { ListSkeleton } from "../../../ui/LoadingSkeletons";
 import { jmd, whenText } from "./serviceWorkOrders";
 import { amountOf, billBanner, billMoneySentence, fleetPaySentence, priceLine, startLines, sums, tickLine, type PayMethod, type PriceLine, type WoDetail } from "./workOrderScreen";
 
@@ -180,8 +182,18 @@ export function ServiceWorkOrderScreen({
   }
   if (!d) {
     return (
-      <div className="flex min-h-[300px] items-center justify-center" aria-busy="true">
-        <Loader2 className="h-6 w-6 animate-spin text-on-surface-variant" />
+      <div className="space-y-6" aria-busy="true" data-testid="swo-screen-loading">
+        <header className="space-y-2">
+          <div className="flex flex-wrap items-center gap-4">
+            <button type="button" className={`${SECONDARY} flex items-center gap-2`} onClick={onBack}>
+              <ArrowLeft className="h-4 w-4" /> Work orders
+            </button>
+            <Skeleton className="h-8 w-56" />
+            <Skeleton className="h-7 w-24" />
+          </div>
+          <Skeleton className="h-4 w-72 max-w-full" />
+        </header>
+        <ListSkeleton rows={4} itemClassName="h-24 rounded-2xl" />
       </div>
     );
   }

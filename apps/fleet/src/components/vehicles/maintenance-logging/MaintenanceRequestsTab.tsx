@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { ListSkeleton } from "../../ui/LoadingSkeletons";
 import { api } from "../../../services/api";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
@@ -86,18 +86,12 @@ export function MaintenanceRequestsTab({
     await load();
   };
 
-  if (loading) {
-    return (
-      <div className="flex justify-center py-16">
-        <Loader2 className="w-8 h-8 animate-spin text-stitch-secondary" />
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-4">
       <h2 className="font-semibold">Driver requests</h2>
-      {rows.length === 0 ? (
+      {loading ? (
+        <ListSkeleton rows={3} itemClassName="h-20 rounded-xl" />
+      ) : rows.length === 0 ? (
         <p className="text-sm text-stitch-secondary py-8 text-center">No open requests.</p>
       ) : (
         <div className="space-y-3">

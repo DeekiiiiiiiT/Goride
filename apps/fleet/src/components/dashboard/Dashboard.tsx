@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { CourierComplianceBlocker } from '@roam/types/courier';
-import { Car, ChevronFirst, ChevronLeft, ChevronRight, Loader2, Plus, Search, SlidersHorizontal, UserPlus } from 'lucide-react';
+import { Car, ChevronFirst, ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal, UserPlus } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '../../services/api';
@@ -543,19 +543,10 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
   const pagerBtnClass =
     'h-9 rounded-md border-none bg-slate-100 px-3 text-slate-600 shadow-none hover:bg-slate-200 hover:text-slate-900 disabled:opacity-40 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700';
 
-  const loading =
-    ((showRideshare || showDelivery) && vehiclesLoading) ||
-    (showRideshare && rosterLoading) ||
-    // Delivery list needs getDrivers; rideshare filters from roster.serviceLines.
-    (showDelivery && driversLoading);
-
-  if (loading && rows.length === 0 && courierRows.length === 0) {
-    return (
-      <div className="flex h-[50vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
-      </div>
-    );
-  }
+  // First load only: the tables show placeholder rows while their lists load.
+  const rideshareLoading = Boolean(showRideshare && (vehiclesLoading || rosterLoading));
+  // Delivery list needs getDrivers; rideshare filters from roster.serviceLines.
+  const deliveryLoading = Boolean(showDelivery && (vehiclesLoading || driversLoading));
 
   const headerActions = showDelivery ? (
     <WorkforceInvitePanel
@@ -683,6 +674,7 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
         assignmentBusyDriverId={busyDriverId}
         onLogCash={canLogCash ? requestLogCashForDriver : undefined}
         logCashGateByDriver={logCashGateByDriver}
+        loading={rideshareLoading}
       />
     </>
   );
@@ -707,6 +699,7 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
       <DashboardCourierTable
         rows={paginatedCouriers}
         emptyMessage="No couriers yet. Invite your first courier."
+        loading={deliveryLoading}
         onOpenCourier={(row) =>
           setSelectedCourier({
             id: row.id,

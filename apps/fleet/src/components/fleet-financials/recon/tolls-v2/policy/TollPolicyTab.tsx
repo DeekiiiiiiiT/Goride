@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Info } from 'lucide-react';
 import { supabase } from '../../../../../utils/supabase/client';
 import { useTollV2Commands } from '../useTollV2Commands';
+import { Skeleton } from '../../../../ui/skeleton';
 import { TollV2ApprovalReasonDialog } from '../dialogs/TollV2DisputeDialogs';
 import { TollV2PrimaryButton, TollV2SecondaryButton } from '../TollV2Buttons';
 import {
@@ -52,7 +53,22 @@ export function TollPolicyTab() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: TOLL_SETTINGS_KEY });
 
   if (query.isLoading || !s || !draft) {
-    return <p className="py-10 text-center text-sm text-[#47464c]">{query.isError ? 'Toll settings could not be loaded.' : 'Loading toll settings…'}</p>;
+    if (query.isError) {
+      return <p className="py-10 text-center text-sm text-[#47464c]">Toll settings could not be loaded.</p>;
+    }
+    // First load: placeholders shaped like the settings sections.
+    return (
+      <div className="flex flex-col gap-6" aria-busy="true">
+        <section className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
+          <h3 className="text-lg font-semibold text-[#0b1c30]">When a dispute doesn&apos;t work out</h3>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <Skeleton className="h-28 w-full rounded-xl" />
+            <Skeleton className="h-28 w-full rounded-xl" />
+          </div>
+        </section>
+        <Skeleton className="h-32 w-full rounded-2xl" />
+      </div>
+    );
   }
 
   // Owner 21 Nov: toll settings save straight away; no reason, no second manager.

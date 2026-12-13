@@ -6,6 +6,7 @@ import { formatMovementWhen, movementTypeIcon, numField, strField } from '../inv
 import { formatJmd } from '../inventoryFormat';
 import { InventoryPagination } from '../InventoryPagination';
 import { InventoryPrimaryTabs } from '../InventoryPrimaryTabs';
+import { PlainTableSkeletonRows, ValueSkeleton } from '../../ui/LoadingSkeletons';
 
 const TYPES = ['receive', 'issue', 'transfer', 'adjust', 'reverse'];
 
@@ -14,6 +15,8 @@ export function In10Movements() {
   const shell = useInventoryShell();
   const live = useInventoryLive(shell);
   const movementCount = form.total;
+  /** Nothing loaded yet: rows and totals wait as placeholders. */
+  const pending = form.loadingData && shell.movements.length === 0;
   const pageSize = 25;
   const rangeStart = form.paged.length ? form.page * pageSize + 1 : 0;
   const rangeEnd = form.page * pageSize + form.paged.length;
@@ -53,7 +56,7 @@ export function In10Movements() {
       </div>
       <div>
       <div className="font-caption text-caption uppercase text-on-surface-variant">Movements</div>
-      <div className="font-label-price text-label-price text-on-surface font-bold">{live.movementsTotal} total</div>
+      <div className="font-label-price text-label-price text-on-surface font-bold">{pending ? <ValueSkeleton className="h-5 w-20" /> : <>{live.movementsTotal} total</>}</div>
       </div>
       </div>
       </div>
@@ -136,7 +139,9 @@ export function In10Movements() {
       </tr>
       </thead>
       <tbody className="divide-y divide-surface-container font-body-sm text-body-sm">
-      {form.paged.length === 0 ? (
+      {pending ? (
+      <PlainTableSkeletonRows rows={6} colSpan={9} />
+      ) : form.paged.length === 0 ? (
       <tr>
       <td colSpan={9} className="py-space-xl px-space-lg font-body-sm text-body-sm text-on-surface-variant text-center">
                       No movements match.
@@ -239,7 +244,7 @@ export function In10Movements() {
       ) : null}
 
       <div className="px-space-lg py-space-md bg-surface-container-low flex flex-col sm:flex-row items-center justify-between gap-space-md">
-      <span className="font-body-sm text-body-sm text-on-surface-variant">Showing <strong className="text-on-surface">{rangeStart ? `${rangeStart}–${rangeEnd}` : '0'}</strong> of <strong className="text-on-surface">{movementCount}</strong> movements</span>
+      <span className="font-body-sm text-body-sm text-on-surface-variant" hidden={pending}>Showing <strong className="text-on-surface">{rangeStart ? `${rangeStart}–${rangeEnd}` : '0'}</strong> of <strong className="text-on-surface">{movementCount}</strong> movements</span>
       <InventoryPagination page={form.page} pageCount={form.pageCount} setPage={form.setPage} />
       </div>
       </div>

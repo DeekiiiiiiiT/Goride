@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { api } from "../../../../services/api";
 import type { WorkOrderBoardCard } from "../../../../types/maintenance";
 import { Button } from "../../../ui/button";
+import { ListSkeleton, ValueSkeleton } from "../../../ui/LoadingSkeletons";
 import { Sheet, SheetContent } from "../../../ui/sheet";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../../ui/dialog";
 import {
@@ -177,14 +178,9 @@ export function WorkOrdersTab({
     );
   };
 
-  if (loading && !board) {
-    return (
-      <div className="flex justify-center py-16">
-        <Loader2 className="h-8 w-8 animate-spin text-stitch-secondary" />
-      </div>
-    );
-  }
-  if (error && !board) {
+  /** First load: keep tiles, filters and search on screen; only the numbers and lists wait. */
+  const firstLoad = loading && !board;
+  if (!firstLoad && error && !board) {
     return (
       <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
         {error}{" "}
@@ -205,7 +201,11 @@ export function WorkOrdersTab({
         ].map((t) => (
           <div key={t.label} className={`rounded-xl p-4 ${t.cls}`}>
             <p className="text-[11px] font-semibold tracking-wider">{t.label}</p>
-            <p className="mt-1 font-mono text-[28px] font-bold leading-none">{t.n}</p>
+            {firstLoad ? (
+              <ValueSkeleton className="mt-1 block h-7 w-12" />
+            ) : (
+              <p className="mt-1 font-mono text-[28px] font-bold leading-none">{t.n}</p>
+            )}
           </div>
         ))}
       </div>
@@ -237,7 +237,11 @@ export function WorkOrdersTab({
         </label>
       </div>
 
-      {filter === "open" || filter === "all" ? (
+      {firstLoad ? (
+        <ListSkeleton rows={3} itemClassName="h-28 rounded-xl" />
+      ) : null}
+
+      {!firstLoad && (filter === "open" || filter === "all") ? (
         <section>
           <h3 className="mb-2 text-[12px] font-semibold tracking-wider text-slate-600">OPEN · {sections.open.length}</h3>
           {sections.open.length ? (
@@ -281,7 +285,7 @@ export function WorkOrdersTab({
         </section>
       ) : null}
 
-      {(filter === "done" || filter === "all") && (
+      {!firstLoad && (filter === "done" || filter === "all") && (
         <section>
           <h3 className="mb-2 text-[12px] font-semibold tracking-wider text-slate-600">DONE RECENTLY</h3>
           {sections.done.length ? (
@@ -308,7 +312,7 @@ export function WorkOrdersTab({
         </section>
       )}
 
-      {(filter === "cancelled" || filter === "all") && (
+      {!firstLoad && (filter === "cancelled" || filter === "all") && (
         <section>
           <h3 className="mb-2 text-[12px] font-semibold tracking-wider text-slate-600">CANCELLED</h3>
           {sections.cancelled.length ? (

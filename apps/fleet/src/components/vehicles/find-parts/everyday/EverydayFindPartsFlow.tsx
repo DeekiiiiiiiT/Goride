@@ -43,6 +43,7 @@ import {
 } from "./everydayCaptureConstants";
 
 import { formatEverydayCarLabel } from "./everydayCarLabel";
+import { ListSkeleton } from "../../../ui/LoadingSkeletons";
 import { popularChips, requestStatusLabel } from "./everydayLabels";
 type Props = {
   cars: FleetCar[];
@@ -279,7 +280,9 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
           </div>
           <Icon name="assignment" className={`text-[22px] ${MUTED}`} />
         </div>
-        {requestItems.length ? (
+        {activityQ.isLoading ? (
+          <ListSkeleton rows={3} itemClassName="h-12" />
+        ) : requestItems.length ? (
           <ul className="flex flex-col gap-3">
             {requestItems.slice(0, 3).map((row) => {
               const st = requestStatusLabel(String(row.status || "looking"));
@@ -511,7 +514,17 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
           subtitle="Parts our team is finding for your cars."
           right={<SBtn kind="primary" size="lg" icon="add" onClick={openRequest}>Request another part</SBtn>}
         />
-        {requestItems.length ? (
+        {activityQ.isLoading ? (
+          <>
+            <div className="mb-6 flex flex-wrap gap-2">
+              <SChip selected={requestFilter === "all"} onClick={() => setRequestFilter("all")}>All requests</SChip>
+              <SChip selected={requestFilter === "looking"} onClick={() => setRequestFilter("looking")}>We&apos;re looking</SChip>
+              <SChip selected={requestFilter === "added"} onClick={() => setRequestFilter("added")}>Added</SChip>
+              <SChip selected={requestFilter === "cant_find"} onClick={() => setRequestFilter("cant_find")}>We couldn&apos;t find it</SChip>
+            </div>
+            <ListSkeleton rows={3} itemClassName="h-28 rounded-2xl" className="space-y-4" />
+          </>
+        ) : requestItems.length ? (
           <>
             <div className="mb-6 flex flex-wrap gap-2">
               <SChip selected={requestFilter === "all"} count={counts.all} onClick={() => setRequestFilter("all")}>All requests</SChip>

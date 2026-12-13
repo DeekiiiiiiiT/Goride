@@ -1,7 +1,8 @@
 import React from 'react';
-import { CheckCircle2, Circle, Loader2 } from 'lucide-react';
+import { CheckCircle2, Circle } from 'lucide-react';
 import type { DeliveryReconReadinessItem } from '@roam/finance-core';
 import { cn } from '../../ui/utils';
+import { ListSkeleton } from '../../ui/LoadingSkeletons';
 
 export function ReconDeliveryReadinessCard({
   weekKey,
@@ -16,9 +17,12 @@ export function ReconDeliveryReadinessCard({
 }) {
   if (loading) {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Checking delivery readiness…
+      <div className="space-y-4 rounded-xl border border-amber-100 bg-amber-50/40 p-4 sm:p-6" aria-busy="true">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900">Delivery reconciliation</h2>
+          <p className="mt-1 text-sm text-slate-600">Week of {weekKey}.</p>
+        </div>
+        <ListSkeleton rows={3} itemClassName="h-14" />
       </div>
     );
   }

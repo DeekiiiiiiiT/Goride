@@ -9,6 +9,7 @@ import {
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Badge } from "../ui/badge";
+import { Skeleton } from "../ui/skeleton";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -185,9 +186,15 @@ export function BatchDeleteModal({ isOpen, batchId, onClose, onSuccess }: BatchD
 
         {/* ─── Loading ─── */}
         {loading && (
-          <div className="text-center py-8 text-slate-400">
-            <Loader2 className="h-8 w-8 mx-auto mb-2 animate-spin opacity-60" />
-            <p className="text-sm">Analyzing cascade impact…</p>
+          // Placeholders where the batch header and the impact counts go.
+          <div className="space-y-4" aria-busy="true" aria-live="polite">
+            <Skeleton className="h-16 w-full rounded-lg" />
+            <div className="grid grid-cols-2 gap-2">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Skeleton key={i} className="h-8 w-full rounded-md" />
+              ))}
+            </div>
+            <span className="sr-only">Analyzing cascade impact…</span>
           </div>
         )}
 

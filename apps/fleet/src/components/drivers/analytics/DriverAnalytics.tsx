@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Users, Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '../../ui/button';
+import { TabLoadingSkeleton } from '../../ui/TabLoadingSkeleton';
 import { useDriverAnalytics } from '../../../hooks/useDriverAnalytics';
 import { DriverAnalyticsToolbar } from './DriverAnalyticsToolbar';
 import { DriverAnalyticsKpiGrid } from './DriverAnalyticsKpiGrid';
@@ -100,16 +101,7 @@ export function DriverAnalytics({
     onNavigate?.('drivers');
   };
 
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
-        <p className="text-sm text-slate-500">Loading driver analytics…</p>
-      </div>
-    );
-  }
-
-  if (!hasData) {
+  if (!loading && !hasData) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] gap-4 text-center px-4">
         <div className="p-4 bg-slate-100 dark:bg-slate-800 rounded-full">
@@ -180,6 +172,10 @@ export function DriverAnalytics({
         }}
       />
 
+      {loading ? (
+        <TabLoadingSkeleton />
+      ) : (
+      <>
       <DriverAnalyticsKpiGrid kpis={kpis} />
 
       <DriverAnalyticsLeaderboard
@@ -198,6 +194,8 @@ export function DriverAnalytics({
         tenure={tenure}
         onSelectDriver={openDriver}
       />
+      </>
+      )}
     </div>
   );
 }

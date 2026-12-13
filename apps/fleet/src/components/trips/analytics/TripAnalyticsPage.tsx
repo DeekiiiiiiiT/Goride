@@ -27,6 +27,32 @@ import { TripAnalyticsAnomalies } from './TripAnalyticsAnomalies';
 import { TripAnalyticsTable } from './TripAnalyticsTable';
 import { RoamRideFunnel } from './RoamRideFunnel';
 import { TripAnalyticsCost } from './TripAnalyticsCost';
+import { Skeleton } from '../../ui/skeleton';
+import { CardSkeleton } from '../../reports/reportsUi';
+
+/** Placeholder for one chart / map / list card while the period's numbers load. */
+function SectionSkeleton() {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-4">
+      <CardSkeleton tall lines={2} />
+    </div>
+  );
+}
+
+/** Placeholder for the 8 summary cards, in the same grid. */
+function KpiGridSkeleton() {
+  return (
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-busy="true">
+      {Array.from({ length: 8 }).map((_, i) => (
+        <div key={i} className="rounded-xl border border-slate-200 bg-white p-4">
+          <Skeleton className="mb-3 h-3 w-24" />
+          <Skeleton className="mb-2 h-7 w-28" />
+          <Skeleton className="h-3 w-32" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function TripAnalyticsPage({ onNavigate }: { onNavigate?: (page: string) => void }) {
   const [state, setState] = useState<TripAnalyticsState>(() => readAnalyticsState());
@@ -136,7 +162,6 @@ export function TripAnalyticsPage({ onNavigate }: { onNavigate?: (page: string) 
         zones={zones}
         onChange={update}
       />
-      {analytics.isLoading ? <p className="text-sm text-slate-500">Loading this period…</p> : null}
       {failedAll ? (
         <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
           <p className="font-semibold">Trip Analytics could not load.</p>
@@ -154,7 +179,17 @@ export function TripAnalyticsPage({ onNavigate }: { onNavigate?: (page: string) 
       ) : null}
       {!failedAll && !empty ? (
         <>
-          {errors.coverage ? <SectionError title="Coverage" body={errors.coverage} onRetry={() => refresh()} /> : (
+          {analytics.isLoading ? (
+            <>
+              <Skeleton className="h-9 w-full max-w-xl rounded-lg" />
+              <KpiGridSkeleton />
+              {Array.from({ length: 8 }).map((_, i) => (
+                <SectionSkeleton key={i} />
+              ))}
+            </>
+          ) : (
+          <>
+          {errors.coverage ?<SectionError title="Coverage" body={errors.coverage} onRetry={() => refresh()} /> : (
             <TripAnalyticsCoverageStrip coverage={coverage} open={coverageOpen} onToggle={() => setCoverageOpen((v) => !v)} />
           )}
           {errors.kpis ? <SectionError title="Summary cards" body={errors.kpis} onRetry={() => refresh()} /> : (
@@ -219,6 +254,8 @@ export function TripAnalyticsPage({ onNavigate }: { onNavigate?: (page: string) 
           {errors.funnel ? <SectionError title="Roam rider app" body={errors.funnel} onRetry={() => refresh()} /> : (
             <RoamRideFunnel funnel={payload.funnel} />
           )}
+          </>
+          )}
           <TripAnalyticsTable
             trips={trips}
             total={total}
@@ -234,7 +271,9 @@ export function TripAnalyticsPage({ onNavigate }: { onNavigate?: (page: string) 
           {table.isError ? <SectionError title="Trip list" body={table.error instanceof Error ? table.error.message : 'The list failed. The cards above are unchanged.'} onRetry={() => table.refetch()} /> : null}
           <p className="text-sm text-slate-500">
             Ledger net for this period:{' '}
-            {ledger.isError || ledger.data?.summary?.netBalance == null
+            {ledger.isLoading ? (
+              <span aria-hidden className="inline-block h-4 w-20 animate-pulse rounded-md bg-accent align-middle" />
+            ) : ledger.isError || ledger.data?.summary?.netBalance == null
               ? '—'
               : formatJMD(Number(ledger.data.summary.netBalance), 0)}
             . This is the books, not the platform fare.

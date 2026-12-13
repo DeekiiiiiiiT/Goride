@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { api } from '../../../services/api';
+import { ListSkeleton } from '../../ui/LoadingSkeletons';
 
 interface AuditTrailModalProps {
     isOpen: boolean;
@@ -63,9 +64,7 @@ export function AuditTrailModal({ isOpen, onClose, entityId }: AuditTrailModalPr
 
                 <div className="py-4 max-h-[400px] overflow-y-auto">
                     {loading ? (
-                        <div className="flex justify-center p-8">
-                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
-                        </div>
+                        <ListSkeleton rows={3} itemClassName="h-20" />
                     ) : logs.length > 0 ? (
                         <div className="space-y-4">
                             {logs.map((log) => (

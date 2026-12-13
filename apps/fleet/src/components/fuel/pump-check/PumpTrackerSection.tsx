@@ -3,8 +3,9 @@
  * the pump chip, the one-line reason, and See on map. Only rendered for a car with a tracker.
  */
 import React, { useState } from 'react';
-import { Loader2, Map as MapIcon } from 'lucide-react';
+import { Map as MapIcon } from 'lucide-react';
 import { Button } from '../../ui/button';
+import { Skeleton } from '../../ui/skeleton';
 import { PumpChip } from './PumpChip';
 import { PumpMapOverlay } from './PumpMapOverlay';
 import { pumpHasMap, pumpSentence, type PumpCheck, usePumpChecks } from './pumpCheck';
@@ -35,10 +36,12 @@ export function PumpTrackerView({ check, loading, error, onRetry, onSeeMap }: Pu
     );
   }
   if (loading) {
+    // Placeholder in the shape of the pump chip + its one-line reason.
     return (
-      <p className="flex items-center gap-2 py-3 text-[15px] text-[#47464c] dark:text-zinc-400">
-        <Loader2 className="h-4 w-4 animate-spin" /> Checking the tracker…
-      </p>
+      <div className="flex flex-wrap items-center gap-3 py-3" aria-busy="true" aria-label="Checking the tracker">
+        <Skeleton className="h-7 w-24 rounded-full" />
+        <Skeleton className="h-4 w-64 max-w-full" />
+      </div>
     );
   }
   if (error) {

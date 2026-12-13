@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { PlainTableSkeletonRows } from "../../ui/LoadingSkeletons";
 import { api } from "../../../services/api";
 import { Button } from "../../ui/button";
 import { toast } from "sonner";
@@ -83,11 +83,7 @@ export function MaintenanceScheduleTab({
           Create work order ({selected.size})
         </Button>
       </div>
-      {loading ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="w-6 h-6 animate-spin" />
-        </div>
-      ) : (
+      {(
         <div className="overflow-x-auto rounded-xl border">
           <table className="w-full text-sm">
             <thead className="bg-surface-container-low text-left text-[11px] uppercase">
@@ -99,7 +95,7 @@ export function MaintenanceScheduleTab({
               </tr>
             </thead>
             <tbody>
-              {rows.map((r, idx) => {
+              {loading ? <PlainTableSkeletonRows rows={5} colSpan={4} /> : rows.map((r, idx) => {
                 const cid = String(r.category_id ?? r.categoryId ?? idx);
                 const status = String(r.due_status ?? r.dueStatus ?? "—");
                 return (

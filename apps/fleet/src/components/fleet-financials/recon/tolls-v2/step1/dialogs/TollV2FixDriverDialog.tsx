@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { ListSkeleton } from '../../../../../ui/LoadingSkeletons';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -103,9 +103,7 @@ export function TollV2FixDriverDialog({
         <p className="text-xs text-[#47464c]">Roam will remember this Uber driver for the driver you pick.</p>
         <div className="max-h-56 space-y-2 overflow-y-auto">
           {loading ? (
-            <div className="flex justify-center py-6 text-[#47464c]">
-              <Loader2 className="h-5 w-5 animate-spin" />
-            </div>
+            <ListSkeleton rows={4} itemClassName="h-12 rounded-xl" className="space-y-2" />
           ) : (
             filtered.map((d) => (
               <label

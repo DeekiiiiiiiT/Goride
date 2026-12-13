@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { inventoryApi } from '../inventoryApi';
 import { useInventoryShell } from '../InventoryShellContext';
+import { ListSkeleton } from '../../ui/LoadingSkeletons';
 
 type KitRow = {
   id: string;
@@ -142,7 +143,7 @@ export function InKitListPanel() {
       ) : null}
 
       {loading ? (
-        <p className="font-body-sm text-body-sm text-on-surface-variant">Loading kits…</p>
+        <ListSkeleton rows={2} itemClassName="h-14" />
       ) : kits.length === 0 ? (
         <div className="flex flex-col items-center gap-space-xs py-space-lg text-center" data-testid="kit-list-empty">
           <span aria-hidden="true" className="material-symbols-outlined text-[32px] text-secondary">cases</span>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Flag, Loader2 } from 'lucide-react';
+import { Check, Flag } from 'lucide-react';
+import { Skeleton } from '../../ui/skeleton';
 import { Card, CardContent } from '../../ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs';
 import { Button } from '../../ui/button';
@@ -476,15 +477,6 @@ export function FuelPeriodLandingPage({
     };
   }, [outstanding, inProgress]);
 
-  if (loading) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
-        <span className="ml-2 text-slate-500">Loading fuel periods…</span>
-      </div>
-    );
-  }
-
   const isEmpty = openWorkCount === 0 && completed.length === 0;
 
   return (
@@ -563,7 +555,22 @@ export function FuelPeriodLandingPage({
           )}
       </div>
 
-      {isEmpty ? (
+      {loading ? (
+        <div className="space-y-4" aria-busy="true" aria-live="polite">
+          <Skeleton className="h-11 w-full rounded-md sm:h-9 sm:max-w-lg" />
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="rounded-xl border border-slate-200 bg-white p-4">
+              <Skeleton className="mb-3 h-5 w-48" />
+              <Skeleton className="mb-4 h-4 w-72 max-w-full" />
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {Array.from({ length: 4 }).map((__, j) => (
+                  <Skeleton key={j} className="h-12 w-full rounded-lg" />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : isEmpty ? (
         <div className="rounded-md border border-dashed border-slate-200 py-12 text-center text-slate-500">
           No fuel activity in recent weeks yet.
         </div>

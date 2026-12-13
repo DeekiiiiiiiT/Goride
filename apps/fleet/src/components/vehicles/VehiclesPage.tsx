@@ -51,6 +51,8 @@ import {
   TableHeader, 
   TableRow 
 } from "../ui/table";
+import { Skeleton } from "../ui/skeleton";
+import { ListSkeleton } from "../ui/LoadingSkeletons";
 import {
   Select,
   SelectContent,
@@ -178,6 +180,7 @@ export function VehiclesPage({
   // Phase 8: React Query for vehicles (meta keeps 20k truncation honesty)
   const {
     data: vehiclesMeta,
+    isLoading: vehiclesLoading,
     isError: vehiclesLoadError,
     refetch: refetchVehiclesMeta,
   } = useQuery({
@@ -229,8 +232,6 @@ export function VehiclesPage({
     }
     return m;
   }, [myCatalogPending]);
-
-  const loading = tripsLoading;
 
   // Transform Trips into Rich Vehicle Objects
   const vehicles: Vehicle[] = useMemo(() => {
@@ -651,14 +652,6 @@ export function VehiclesPage({
     queryClient.invalidateQueries({ queryKey: ['vehicles'] });
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-[50vh]">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
-      </div>
-    );
-  }
-
   // Add a vehicle opens as a focused page in place of the list (Stitch F1–F11).
   if (isAddModalOpen) {
     return (
@@ -896,7 +889,17 @@ export function VehiclesPage({
           )}
 
           {/* --- CONTENT --- */}
-          {filteredVehicles.length > 0 ? (
+          {tripsLoading || (vehiclesLoading && filteredVehicles.length === 0) ? (
+              viewMode === 'grid' ? (
+                <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <Skeleton key={i} className="h-64 w-full rounded-xl" />
+                  ))}
+                </div>
+              ) : (
+                <ListSkeleton rows={6} itemClassName="h-16" />
+              )
+          ) : filteredVehicles.length > 0 ? (
               viewMode === 'grid' ? (
                 <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" data-testid="vehicle-grid">
                     {filteredVehicles.map(vehicle => (

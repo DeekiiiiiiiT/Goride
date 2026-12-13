@@ -3,6 +3,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { BucketReconciliationView } from '../BucketReconciliationView';
+import { KpiRowSkeleton, ListSkeleton } from '../../ui/LoadingSkeletons';
 import type { FuelEntry, MileageAdjustment } from '../../../types/fuel';
 import type { Trip, FinancialTransaction } from '../../../types/data';
 import type { Vehicle } from '../../../types/vehicle';
@@ -88,16 +89,13 @@ export function FuelStopToStopPanel({
         </p>
       </div>
 
-      {tripsLoading && (
-        <div
-          role="status"
-          className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"
-        >
-          Loading trips for this week…
+      {tripsLoading ? (
+        // Trips still loading: placeholders where the tank/odometer windows go, not an empty view.
+        <div className="space-y-3" aria-busy="true" aria-live="polite">
+          <KpiRowSkeleton count={4} />
+          <ListSkeleton rows={4} itemClassName="h-16" />
         </div>
-      )}
-
-      {vehicle ? (
+      ) : vehicle ? (
         <BucketReconciliationView
           vehicle={vehicle}
           fuelEntries={fuelEntries}

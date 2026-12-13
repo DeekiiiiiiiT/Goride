@@ -3,7 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button } from "../ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Badge } from "../ui/badge";
-import { Loader2, Plus, Trash2, Edit2, Star, AlertTriangle, Users, Copy, CalendarRange } from 'lucide-react';
+import { Plus, Trash2, Edit2, Star, AlertTriangle, Users, Copy, CalendarRange } from 'lucide-react';
+import { ListSkeleton } from '../ui/LoadingSkeletons';
 import { toast } from 'sonner';
 import { fuelService } from '../../services/fuelService';
 import { api } from '../../services/api';
@@ -323,13 +324,9 @@ export function ScenarioList({
     const isBlocked = deleteGuard && !deleteGuard.canHardDelete;
     const isWarnOnly = deleteGuard?.warnOnly;
 
-    if (loading) {
-        return (
-            <div className="flex justify-center p-12">
-                <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
-            </div>
-        );
-    }
+    // While loading: heading + New Policy stay; placeholder cards where the policy list goes
+    // (driver counts on each card come from the same load, so cards wait for it).
+    const firstLoad = loading;
 
     return (
         <div className="space-y-6">
@@ -374,7 +371,9 @@ export function ScenarioList({
                 </div>
             )}
 
-            {policyRows.length === 0 ? (
+            {firstLoad ? (
+                <ListSkeleton rows={3} itemClassName="h-40 rounded-xl" className="space-y-6" />
+            ) : policyRows.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-slate-200 py-12 text-center text-sm text-slate-400">
                     No fuel policies yet. Create a Default policy to get started.
                 </div>

@@ -6,10 +6,13 @@ import { InventoryPrimaryTabs } from '../InventoryPrimaryTabs';
 import { InventoryOverflowMenu } from '../InventoryOverflowMenu';
 import { strField } from '../inventoryData';
 import { isStoredAlert } from './hooks/useIn13AlertsForm';
+import { ListSkeleton, ValueSkeleton } from '../../ui/LoadingSkeletons';
 export function In13Alerts() {
   const form = useIn13AlertsForm();
   const shell = useInventoryShell();
   const live = useInventoryLive(shell);
+  /** Nothing loaded yet: numbers and the list wait as placeholders. */
+  const pending = form.firstLoading || (form.loadingData && shell.alerts.length === 0);
   const alertRecord = (id: string) => form.filtered.find((a) => strField(a, 'id', '') === id) ?? {};
   const alertMenu = (id: string) => {
     const a = alertRecord(id);
@@ -82,8 +85,8 @@ export function In13Alerts() {
       <div className="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex items-center justify-between">
       <div>
       <span className="font-caption text-caption text-on-surface-variant uppercase tracking-wider font-semibold">Open alerts</span>
-      <div className="font-headline-lg text-headline-lg font-bold text-on-surface mt-1">{form.counts.open}</div>
-      <span className="font-caption text-caption text-error font-medium">{form.counts.critical} critical</span>
+      <div className="font-headline-lg text-headline-lg font-bold text-on-surface mt-1">{pending ? <ValueSkeleton className="h-8 w-12" /> : form.counts.open}</div>
+      <span className="font-caption text-caption text-error font-medium">{pending ? null : <>{form.counts.critical} critical</>}</span>
       </div>
       <div className="w-10 h-10 rounded-lg bg-error-container text-on-error-container flex items-center justify-center">
       <span aria-hidden="true" className="material-symbols-outlined text-[20px]">warning</span>
@@ -92,7 +95,7 @@ export function In13Alerts() {
       <div className="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex items-center justify-between">
       <div>
       <span className="font-caption text-caption text-on-surface-variant uppercase tracking-wider font-semibold">Driver reports open</span>
-      <div className="font-headline-lg text-headline-lg font-bold text-on-surface mt-1">{form.counts.driverReports}</div>
+      <div className="font-headline-lg text-headline-lg font-bold text-on-surface mt-1">{pending ? <ValueSkeleton className="h-8 w-12" /> : form.counts.driverReports}</div>
       <span className="font-caption text-caption text-on-surface-variant">From the driver app</span>
       </div>
       <div className="w-10 h-10 rounded-lg bg-surface-container text-primary flex items-center justify-center">
@@ -102,8 +105,8 @@ export function In13Alerts() {
       <div className="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex items-center justify-between">
       <div>
       <span className="font-caption text-caption text-on-surface-variant uppercase tracking-wider font-semibold">Equipment needing attention</span>
-      <div className="font-headline-lg text-headline-lg font-bold text-on-surface mt-1">{live.assetsFaulty + live.assetsLost + live.assetsInRepair}</div>
-      <span className="font-caption text-caption text-on-surface-variant">{live.assetsFaulty} faulty · {live.assetsLost} lost · {live.assetsInRepair} in repair</span>
+      <div className="font-headline-lg text-headline-lg font-bold text-on-surface mt-1">{pending ? <ValueSkeleton className="h-8 w-12" /> : live.assetsFaulty + live.assetsLost + live.assetsInRepair}</div>
+      <span className="font-caption text-caption text-on-surface-variant" hidden={pending}>{live.assetsFaulty} faulty · {live.assetsLost} lost · {live.assetsInRepair} in repair</span>
       </div>
       <div className="w-10 h-10 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center">
       <span aria-hidden="true" className="material-symbols-outlined text-[20px]">build</span>
@@ -112,8 +115,8 @@ export function In13Alerts() {
       <div className="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex items-center justify-between">
       <div>
       <span className="font-caption text-caption text-on-surface-variant uppercase tracking-wider font-semibold">Low or out</span>
-      <div className="font-headline-lg text-headline-lg font-bold text-on-surface mt-1">{live.lowStockCount}</div>
-      <span className="font-caption text-caption text-on-surface-variant">{live.lowStockCount ? live.lowStockLabel : 'The store covers the cars'}</span>
+      <div className="font-headline-lg text-headline-lg font-bold text-on-surface mt-1">{pending ? <ValueSkeleton className="h-8 w-12" /> : live.lowStockCount}</div>
+      <span className="font-caption text-caption text-on-surface-variant" hidden={pending}>{live.lowStockCount ? live.lowStockLabel : 'The store covers the cars'}</span>
       </div>
       <div className="w-10 h-10 rounded-lg bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center">
       <span aria-hidden="true" className="material-symbols-outlined text-[20px]">inventory</span>
@@ -125,22 +128,24 @@ export function In13Alerts() {
       <div className="flex items-center gap-space-xs bg-surface-container p-1 rounded-lg">
       <button type="button" className={`flex items-center gap-space-xs px-space-md py-1.5 rounded font-body-sm text-body-sm transition-all ${form.tab === 'open' ? 'bg-surface-container-lowest text-on-surface font-semibold shadow-sm' : 'text-on-surface-variant hover:text-on-surface font-medium'}`} onClick={() => form.setTab('open')}>
       <span>Open</span>
-      <span className="bg-primary text-on-primary font-label-code text-[11px] px-1.5 py-0.2 rounded-full">{form.tabCounts.open}</span>
+      <span className="bg-primary text-on-primary font-label-code text-[11px] px-1.5 py-0.2 rounded-full" hidden={pending}>{form.tabCounts.open}</span>
       </button>
       <button type="button" className={`flex items-center gap-space-xs px-space-md py-1.5 rounded font-body-sm text-body-sm transition-colors ${form.tab === 'snoozed' ? 'bg-surface-container-lowest text-on-surface font-semibold shadow-sm' : 'text-on-surface-variant hover:text-on-surface font-medium'}`} onClick={() => form.setTab('snoozed')}>
       <span>Snoozed</span>
-      <span className="bg-surface-container-high text-on-surface-variant font-label-code text-[11px] px-1.5 py-0.2 rounded-full">{form.tabCounts.snoozed}</span>
+      <span className="bg-surface-container-high text-on-surface-variant font-label-code text-[11px] px-1.5 py-0.2 rounded-full" hidden={pending}>{form.tabCounts.snoozed}</span>
       </button>
       <button type="button" className={`flex items-center gap-space-xs px-space-md py-1.5 rounded font-body-sm text-body-sm transition-colors ${form.tab === 'done' ? 'bg-surface-container-lowest text-on-surface font-semibold shadow-sm' : 'text-on-surface-variant hover:text-on-surface font-medium'}`} onClick={() => form.setTab('done')}>
       <span>Done</span>
-      <span className="bg-surface-container-high text-on-surface-variant font-label-code text-[11px] px-1.5 py-0.2 rounded-full">{form.tabCounts.done}</span>
+      <span className="bg-surface-container-high text-on-surface-variant font-label-code text-[11px] px-1.5 py-0.2 rounded-full" hidden={pending}>{form.tabCounts.done}</span>
       </button>
       </div>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-space-lg">
       <div className="flex flex-col gap-space-md flex-1 min-w-0">
-      {form.alertRows.length === 0 ? (
+      {pending ? (
+      <ListSkeleton rows={3} itemClassName="h-24 rounded-xl" />
+      ) : form.alertRows.length === 0 ? (
       <div className="bg-surface-container-lowest p-space-xl rounded-xl shadow-sm text-center text-on-surface-variant font-body-md">
       No alerts in this view. Try another tab or clear your search.
       </div>
@@ -230,7 +235,9 @@ export function In13Alerts() {
       </div>
       </div>
       <div className="space-y-space-sm">
-      {form.resolvedAlertRows.length === 0 ? (
+      {pending ? (
+      <ListSkeleton rows={2} itemClassName="h-10" />
+      ) : form.resolvedAlertRows.length === 0 ? (
       <p className="font-body-sm text-on-surface-variant p-space-sm">No recently resolved alerts.</p>
       ) : (
       form.resolvedAlertRows.map((row) => (

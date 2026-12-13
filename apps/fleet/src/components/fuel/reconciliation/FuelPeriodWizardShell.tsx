@@ -5,6 +5,7 @@ import React from 'react';
 import { ArrowLeft, ArrowRight, RotateCcw, ShieldCheck, StickyNote } from 'lucide-react';
 import { Button } from '../../ui/button';
 import { Badge } from '../../ui/badge';
+import { KpiRowSkeleton, ListSkeleton } from '../../ui/LoadingSkeletons';
 import type { FuelReconciliationPeriod } from '../../../utils/fuelPeriodStatus';
 import type { FuelStepId } from '../../../utils/fuelPeriodGating';
 import { fuelPeriodLockBadge } from '../../../utils/fuelReconGlossary';
@@ -88,15 +89,14 @@ export function FuelPeriodWizardBodyGate({
   children: React.ReactNode;
 }) {
   if (loading) {
+    // Placeholders where the step's figures and rows go; the wizard header stays above.
     return (
-      <div
-        className="rounded-xl border border-slate-200 bg-white px-4 py-16 text-center shadow-sm"
-        role="status"
-        aria-live="polite"
-      >
-        <div className="mx-auto mb-3 h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-[#3525cd]" />
-        <p className="text-sm font-medium text-slate-700">Loading week data…</p>
-        <p className="mt-1 text-xs text-slate-500">Hang tight — figures appear when ready.</p>
+      <div className="space-y-4" role="status" aria-busy="true" aria-live="polite">
+        <span className="sr-only">Loading week data…</span>
+        <KpiRowSkeleton count={4} />
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <ListSkeleton rows={5} itemClassName="h-10" />
+        </div>
       </div>
     );
   }

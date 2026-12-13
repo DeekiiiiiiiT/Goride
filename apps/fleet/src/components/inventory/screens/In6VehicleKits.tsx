@@ -3,6 +3,7 @@ import { useIn6VehicleKitsForm } from './hooks/useIn6VehicleKitsForm';
 import { InventoryPrimaryTabs } from '../InventoryPrimaryTabs';
 import { InKitAssignPanel } from './InKitAssignPanel';
 import { InKitListPanel } from './InKitListPanel';
+import { ListSkeleton, PlainTableSkeletonRows, ValueSkeleton } from '../../ui/LoadingSkeletons';
 import type { KitCell, KitColumn } from '../inventoryData';
 
 /** Icon for a kit column, picked from its name (look only). */
@@ -90,14 +91,14 @@ export function In6VehicleKits() {
       <div className={`w-2.5 h-2.5 rounded-full ${live.missingRequiredTotal > 0 ? 'bg-error animate-pulse' : 'bg-primary'}`}></div>
       <div className="flex flex-col">
       <span className="font-caption text-caption text-on-surface-variant uppercase">Missing items</span>
-      <span className="font-headline-sm text-headline-sm text-on-surface" data-testid="kits-missing-total">{live.missingRequiredTotal}</span>
+      <span className="font-headline-sm text-headline-sm text-on-surface" data-testid="kits-missing-total">{(form.loadingData && live.kitVehicles.length === 0) ? <ValueSkeleton className="h-6 w-10" /> : live.missingRequiredTotal}</span>
       </div>
       </div>
       <div className="bg-surface-container-lowest px-space-md py-space-sm rounded-lg shadow-sm flex items-center gap-space-md">
       <div className="w-2.5 h-2.5 rounded-full bg-secondary"></div>
       <div className="flex flex-col">
       <span className="font-caption text-caption text-on-surface-variant uppercase">Cars with a full kit</span>
-      <span className="font-headline-sm text-headline-sm text-on-surface">{live.kitFullCount} of {live.kitVehicles.length}</span>
+      <span className="font-headline-sm text-headline-sm text-on-surface">{(form.loadingData && live.kitVehicles.length === 0) ? <ValueSkeleton className="h-6 w-16" /> : <>{live.kitFullCount} of {live.kitVehicles.length}</>}</span>
       </div>
       </div>
       </div>
@@ -185,7 +186,9 @@ export function In6VehicleKits() {
       </thead>
       <tbody className="divide-y divide-surface-container">
 
-      {live.kitVehicles.length === 0 ? (
+      {form.loadingData && live.kitVehicles.length === 0 ? (
+      <PlainTableSkeletonRows rows={4} colSpan={columns.length + 1} />
+      ) : live.kitVehicles.length === 0 ? (
       <tr>
       <td colSpan={columns.length + 1} className="p-space-lg font-body-sm text-body-sm text-on-surface-variant">No cars are on a kit yet.</td>
       </tr>
@@ -265,7 +268,9 @@ export function In6VehicleKits() {
       <span className="font-caption text-caption text-on-surface-variant uppercase tracking-wider bg-surface-container px-2.5 py-1 rounded">{live.kitVehicles.length} cars</span>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-space-lg">
-      {live.kitVehicles.length === 0 ? (
+      {form.loadingData && live.kitVehicles.length === 0 ? (
+      <ListSkeleton rows={2} itemClassName="h-40 rounded-xl" className="md:col-span-2" />
+      ) : live.kitVehicles.length === 0 ? (
       <p className="font-body-sm text-body-sm text-on-surface-variant md:col-span-2">No vehicle kits configured yet.</p>
       ) : (
       live.kitVehicles.map((vehicle) => (
@@ -336,7 +341,9 @@ export function In6VehicleKits() {
       <p className="font-body-sm text-body-sm text-on-surface-variant">{live.hubName}</p>
       </div>
       <div className="grid grid-cols-3 gap-space-sm py-space-md">
-      {live.storeNeeds.length === 0 ? (
+      {form.loadingData && live.storeNeeds.length === 0 ? (
+      <ListSkeleton rows={2} itemClassName="h-12" className="col-span-3" />
+      ) : live.storeNeeds.length === 0 ? (
       <p className="col-span-3 font-body-sm text-body-sm text-on-surface-variant">No kit items yet.</p>
       ) : (
         live.storeNeeds.map((n) => (

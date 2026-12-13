@@ -50,8 +50,9 @@ import {
   TableCell, 
   TableHead, 
   TableHeader, 
-  TableRow 
+  TableRow
 } from "../ui/table";
+import { ListSkeleton, PageSkeleton, TableSkeletonRows } from "../ui/LoadingSkeletons";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Badge } from "../ui/badge";
@@ -954,12 +955,9 @@ export function DriversPage({
     queryClient.invalidateQueries({ queryKey: ['couriers'] });
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-[50vh]">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
-      </div>
-    );
+  // A deep-linked driver needs the roster to find its name; only that view waits as a whole.
+  if (loading && selectedDriverId) {
+    return <PageSkeleton />;
   }
 
   // If a driver is selected, show the detail view (detail fetches its own trips)
@@ -1279,7 +1277,9 @@ export function DriversPage({
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {paginatedDrivers.length > 0 ? (
+                    {loading && paginatedDrivers.length === 0 ? (
+                        <TableSkeletonRows rows={8} colSpan={8} />
+                    ) : paginatedDrivers.length > 0 ? (
                         paginatedDrivers.map((driver) => (
                             <TableRow
                               key={driver.id}
@@ -1506,7 +1506,9 @@ export function DriversPage({
 
       {/* Mobile card list */}
       <div className="space-y-3 md:hidden">
-        {paginatedDrivers.length > 0 ? (
+        {loading && paginatedDrivers.length === 0 ? (
+          <ListSkeleton rows={5} itemClassName="h-28" />
+        ) : paginatedDrivers.length > 0 ? (
           paginatedDrivers.map((driver) => (
             <div
               key={driver.id}

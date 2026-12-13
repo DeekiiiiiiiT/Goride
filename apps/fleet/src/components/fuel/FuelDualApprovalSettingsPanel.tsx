@@ -4,6 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
+import { Skeleton } from '../ui/skeleton';
 import { API_ENDPOINTS } from '../../services/apiConfig';
 import { fetchWithRetry } from '../../services/api';
 import { requireAuthHeaders } from '../../utils/authHeaders';
@@ -77,22 +78,36 @@ export function FuelDualApprovalSettingsPanel() {
     }
   };
 
+  const panelHeading = (
+    <div>
+      <h4 className="text-sm font-semibold text-slate-900">Dual approval (this organization)</h4>
+      <p className="text-xs text-slate-500 mt-0.5">Applies to both service lines.</p>
+      <p className="text-xs text-slate-500 mt-0.5">
+        Weeks with total spend above this amount need a second identity before Finalize can lock.
+        Set to 0 to disable. Settings apply only to your organization.
+      </p>
+    </div>
+  );
+
   if (loading) {
-    return <p className="text-sm text-slate-500">Loading dual-approval settings…</p>;
+    // Heading stays; placeholders where the threshold box and options go.
+    return (
+      <div className="rounded-lg border border-slate-200 p-4 space-y-4" aria-busy="true">
+        {panelHeading}
+        <div className="space-y-1">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-11 w-40" />
+        </div>
+        <Skeleton className="h-16 w-full" />
+      </div>
+    );
   }
 
   const thrOn = Number(threshold) > 0;
 
   return (
     <div className="rounded-lg border border-slate-200 p-4 space-y-4">
-      <div>
-        <h4 className="text-sm font-semibold text-slate-900">Dual approval (this organization)</h4>
-        <p className="text-xs text-slate-500 mt-0.5">Applies to both service lines.</p>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Weeks with total spend above this amount need a second identity before Finalize can lock.
-          Set to 0 to disable. Settings apply only to your organization.
-        </p>
-      </div>
+      {panelHeading}
       <div className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
           <label className="text-xs text-slate-600" htmlFor="fuel-second-threshold">

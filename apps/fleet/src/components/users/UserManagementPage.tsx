@@ -10,6 +10,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Badge } from '../ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Loader2, MoreHorizontal, Shield, UserPlus } from 'lucide-react';
+import { Skeleton } from '../ui/skeleton';
+import { ListSkeleton, TableSkeletonRows } from '../ui/LoadingSkeletons';
 import { toast } from 'sonner';
 import { api } from '../../services/api';
 import { usePermissions } from '../../hooks/usePermissions';
@@ -199,8 +201,8 @@ export function UserManagementPage({ productLine = 'fleet' }: { productLine?: 'f
       <Tabs defaultValue="staff">
         <div className="overflow-x-auto">
           <TabsList>
-            <TabsTrigger value="staff">Staff ({seats.length + invites.length})</TabsTrigger>
-            {productLine === 'fleet' && <TabsTrigger value="workforce">Drivers & Couriers ({workers.length})</TabsTrigger>}
+            <TabsTrigger value="staff">{fetchLoading ? 'Staff' : `Staff (${seats.length + invites.length})`}</TabsTrigger>
+            {productLine === 'fleet' && <TabsTrigger value="workforce">{fetchLoading ? 'Drivers & Couriers' : `Drivers & Couriers (${workers.length})`}</TabsTrigger>}
             {productLine === 'fleet' && <TabsTrigger value="requests">{pendingJoinsLabel}</TabsTrigger>}
             {productLine === 'fleet' && <TabsTrigger value="activity">Activity</TabsTrigger>}
           </TabsList>
@@ -228,7 +230,22 @@ export function UserManagementPage({ productLine = 'fleet' }: { productLine?: 'f
               </div>
             </CardHeader>
             <CardContent>
-              {fetchLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : staffRows.length === 0 ? (
+              {fetchLoading ? (
+                <Table aria-busy="true">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Person</TableHead>
+                      <TableHead>Role</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Last active</TableHead>
+                      <TableHead />
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    <TableSkeletonRows rows={4} colSpan={5} rowClassName="h-12" />
+                  </TableBody>
+                </Table>
+              ) : staffRows.length === 0 ? (
                 <p className="py-8 text-center text-sm text-slate-500">No staff yet. Invite someone who works for your company. Drivers join with your Fleet Tag.</p>
               ) : (
                 <Table>
@@ -320,7 +337,13 @@ export function UserManagementPage({ productLine = 'fleet' }: { productLine?: 'f
                 <CardDescription>Roam accounts working with your fleet. Actions here end or pause the relationship. They do not change the login.</CardDescription>
               </CardHeader>
               <CardContent>
-                {workers.length === 0 ? <p className="py-8 text-center text-sm text-slate-500">No drivers or couriers yet. Share your Fleet Tag.</p> : (
+                {fetchLoading ? (
+                  <div className="grid gap-3 md:grid-cols-2" aria-busy="true" aria-live="polite">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                      <Skeleton key={i} className="h-36 w-full rounded-lg" />
+                    ))}
+                  </div>
+                ) : workers.length === 0 ? <p className="py-8 text-center text-sm text-slate-500">No drivers or couriers yet. Share your Fleet Tag.</p> : (
                   <div className="grid gap-3 md:grid-cols-2">
                     {workers.map((worker) => (
                       <div key={`${worker.userId}-${worker.serviceLine}`} className="rounded-lg border p-4">
@@ -362,7 +385,9 @@ export function UserManagementPage({ productLine = 'fleet' }: { productLine?: 'f
             <Card>
               <CardHeader><CardTitle>Activity</CardTitle></CardHeader>
               <CardContent className="space-y-2">
-                {events.length === 0 ? <p className="text-sm text-slate-500">No team activity yet.</p> : events.map((event) => (
+                {fetchLoading ? (
+                  <ListSkeleton rows={5} itemClassName="h-9 rounded" className="space-y-2" />
+                ) : events.length === 0 ? <p className="text-sm text-slate-500">No team activity yet.</p> : events.map((event) => (
                   <div key={String(event.id)} className="rounded border px-3 py-2 text-sm">
                     <span className="font-medium">{activitySentence(event, seats)}</span>
                     <span className="ml-2 text-slate-500">{event.created_at ? new Date(String(event.created_at)).toLocaleString() : ''}</span>

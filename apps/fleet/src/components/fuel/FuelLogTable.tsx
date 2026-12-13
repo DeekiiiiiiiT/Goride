@@ -864,20 +864,6 @@ export function FuelLogTable({
         </div>
       )}
 
-      {isLoading && (
-        <div className="space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-20 rounded-lg" />
-            ))}
-          </div>
-          <Skeleton className="h-9 w-full rounded-md" />
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full rounded-md" />
-          ))}
-        </div>
-      )}
-
       <FuelLogToolbar
         activeView={activeView}
         awaitingCount={awaitingCount}
@@ -963,7 +949,8 @@ export function FuelLogTable({
                 </div>
               </div>
             ) : null}
-            {activeView === 'transactions' && summaryLoading && !hasExtraTxnFilters && !serverSummary ? (
+            {(activeView === 'transactions' && summaryLoading && !hasExtraTxnFilters && !serverSummary) ||
+            (activeView === 'cycles' && isLoading) ? (
               <div
                 className={
                   activeView === 'transactions'
@@ -1076,7 +1063,15 @@ export function FuelLogTable({
             onUnlinkedChargeAction={(entry, action) =>
               setUnlinkedAction({ entry, action })
             }
+            isLoading={isLoading}
           />
+        ) : isLoading ? (
+          // Full Tanks while fills load: placeholders where the list goes, not an empty list.
+          <div className="space-y-3 p-4" aria-busy="true">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-14 w-full rounded-lg" />
+            ))}
+          </div>
         ) : (
           <FuelCyclesPanel
             trustedCycles={trustedCycles}

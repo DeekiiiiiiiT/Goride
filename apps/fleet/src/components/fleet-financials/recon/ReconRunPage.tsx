@@ -39,6 +39,8 @@ import { useAuth } from '../../auth/AuthContext';
 import { hasAnyJwtRole } from '@roam/auth-client';
 import { Button } from '../../ui/button';
 import { cn } from '../../ui/utils';
+import { Skeleton } from '../../ui/skeleton';
+import { ListSkeleton } from '../../ui/LoadingSkeletons';
 import { toast } from 'sonner';
 import { useTollV2Desk } from './tolls-v2/useTollV2Desk';
 import { TOLL_V2_WEEKS_KEY } from './tolls-v2/useTollV2Weeks';
@@ -564,10 +566,65 @@ export function ReconRunPage({
   ]);
 
   if (runQuery.isLoading) {
+    // First load: keep the back link, step rail and header; only the step body and summary wait.
+    const loadingLineLabel = line === 'rideshare' ? 'Rideshare' : 'Delivery';
     return (
-      <div className="flex h-48 items-center justify-center text-sm text-slate-500">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        Loading week run…
+      <div className="space-y-4" data-testid="recon-week-desk-loading" aria-busy="true">
+        <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)_280px]">
+          <nav className="space-y-4" aria-label="Steps">
+            <PastWeeksReturnLink onReturn={() => onNavigate?.('driver-settlements')} />
+            <button
+              type="button"
+              onClick={onBack}
+              className="flex h-10 w-full items-center gap-2 rounded-xl border border-[#cbd5e1] bg-white px-3 text-sm font-semibold text-[#0b1c30] hover:bg-[#eff4ff]"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden /> All weeks
+            </button>
+            <div className="flex flex-col gap-1 rounded-[20px] bg-white p-4 shadow-sm">
+              <div className="flex items-center justify-between pb-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#47464c]">Week steps</span>
+              </div>
+              {RECON_STEP_ORDER.map((stepId, i) => (
+                <div
+                  key={stepId}
+                  className={cn(
+                    'flex w-full items-center gap-3 rounded-lg p-2',
+                    stepId === activeStep && 'border-l-4 border-[#030213] bg-[#e5eeff]',
+                  )}
+                >
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#d3e4fe] text-[11px] font-bold text-[#47464c]">
+                    {i + 1}
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="truncate text-sm text-[#0b1c30]">
+                      {i + 1}. {RECON_STEP_LABELS[stepId]}
+                    </span>
+                    <Skeleton className="h-3 w-20" />
+                  </span>
+                </div>
+              ))}
+            </div>
+          </nav>
+
+          <section className="min-w-0 rounded-[20px] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)]">
+            <header className="mb-6 space-y-3">
+              <p className="text-sm text-[#0b1c30]">
+                <span className="font-semibold">{formatWeekTitle(weekKey)}</span>
+                <span className="text-[#47464c]"> · {loadingLineLabel} · {formatWeekRange(weekKey)}</span>
+              </p>
+              <h2 className="text-[28px] font-semibold tracking-tight text-[#0b1c30]">{RECON_STEP_LABELS[activeStep]}</h2>
+            </header>
+            <ListSkeleton rows={3} itemClassName="h-28 rounded-2xl" />
+          </section>
+
+          <aside className="space-y-4">
+            <div className="rounded-[20px] bg-white p-5 shadow-sm">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#47464c]">Sources</p>
+              <Skeleton className="mt-2 h-7 w-20" />
+              <Skeleton className="mt-2 h-3 w-32" />
+            </div>
+          </aside>
+        </div>
       </div>
     );
   }
@@ -860,7 +917,7 @@ export function ReconRunPage({
 
               {activeStep === 'tolls' ? (
                 <>
-                  <Suspense fallback={<Loader2 className="mx-auto h-6 w-6 animate-spin" />}>
+                  <Suspense fallback={<ListSkeleton rows={3} itemClassName="h-24 rounded-2xl" />}>
                     {tollsStepVariant === 'delivery' ? (
                       <ReconTollsV2DeliveryCardLazy
                         weekKey={weekKey}
@@ -878,7 +935,7 @@ export function ReconRunPage({
               ) : null}
 
               {activeStep === 'fuel' ? (
-                <Suspense fallback={<Loader2 className="mx-auto h-6 w-6 animate-spin" />}>
+                <Suspense fallback={<ListSkeleton rows={3} itemClassName="h-24 rounded-2xl" />}>
                   <FuelManagementLazy
                     embedded
                     hideReconLanding

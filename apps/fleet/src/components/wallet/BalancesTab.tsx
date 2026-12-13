@@ -10,6 +10,7 @@ import type { FleetWalletSnapshot } from '../../types/fleetWallet';
 import { emptyFleetWalletSnapshot } from '../../types/fleetWallet';
 import { cn } from '../ui/utils';
 import { Button } from '../ui/button';
+import { ListSkeleton } from '../ui/LoadingSkeletons';
 
 type Props = {
   period: EarningsPeriodValue;
@@ -39,7 +40,8 @@ export function BalancesTab({ period, onPeriodChange, onNavigate, onOpenDriver }
 
   const snapshot: FleetWalletSnapshot =
     walletQuery.data?.snapshot ?? emptyFleetWalletSnapshot(startDate, endDate);
-  const loading = walletQuery.isLoading || walletQuery.isFetching;
+  // First load only: a refresh keeps the numbers on screen.
+  const loading = walletQuery.isLoading;
 
   const outstanding =
     snapshot.balance.outstanding ?? snapshot.balance.amount ?? 0;
@@ -146,6 +148,17 @@ export function BalancesTab({ period, onPeriodChange, onNavigate, onOpenDriver }
   );
 }
 
+/** Inline (span) placeholder so it can sit inside <p> while the first load runs. */
+function InlineSkeleton({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden
+      data-loading-row
+      className={cn('inline-block animate-pulse rounded-md bg-accent align-middle', className)}
+    />
+  );
+}
+
 function SummaryTile({
   label,
   subtitle,
@@ -174,9 +187,11 @@ function SummaryTile({
         <div>
           <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{label}</p>
           <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-50">
-            {comingSoon ? '—' : loading ? '—' : formatJmd(amount ?? 0)}
+            {comingSoon ? '—' : loading ? <InlineSkeleton className="h-8 w-44" /> : formatJmd(amount ?? 0)}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+            {loading && !comingSoon ? <InlineSkeleton className="h-3 w-56 max-w-full" /> : subtitle}
+          </p>
         </div>
         <div className="rounded-lg bg-white p-2 shadow-sm dark:bg-slate-800">{icon}</div>
       </div>
@@ -245,11 +260,11 @@ function ActionTile({
         <div>
           <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{label}</p>
           <p className={cn('mt-1 text-2xl font-semibold tracking-tight', accentCls)}>
-            {loading ? '—' : formatJmd(amount)}
+            {loading ? <InlineSkeleton className="h-7 w-36" /> : formatJmd(amount)}
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             {subtitle}
-            {meta ? ` · ${meta}` : ''}
+            {meta && !loading ? ` · ${meta}` : ''}
           </p>
         </div>
         <div className={cn('rounded-lg p-2', iconWrap)}>{icon}</div>
@@ -286,9 +301,13 @@ function ActionTile({
             );
           })}
         </ul>
+      ) : loading ? (
+        <div className="border-t border-slate-100 px-5 py-3 dark:border-slate-800">
+          <ListSkeleton rows={3} itemClassName="h-6" className="space-y-2" />
+        </div>
       ) : (
         <p className="border-t border-slate-100 px-5 py-3 text-xs text-slate-400 dark:border-slate-800">
-          {loading ? 'Loading…' : 'Nothing outstanding'}
+          Nothing outstanding
         </p>
       )}
 

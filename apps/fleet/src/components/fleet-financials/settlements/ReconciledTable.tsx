@@ -1,6 +1,6 @@
 import React from 'react';
 import { format, parseISO } from 'date-fns';
-import { Loader2, PenLine } from 'lucide-react';
+import { PenLine } from 'lucide-react';
 import { MONEY_EPS } from '@roam/finance-core';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
@@ -15,6 +15,7 @@ import {
 import { OVERPAID_BADGE_TOOLTIP, overpaidBadgeLabel, SETTLED_NOT_SIGNED_TOOLTIP, settledSignedLabel } from '../../../utils/settlementDeskUx';
 import { useWindowedRows } from './useWindowedRows';
 import { cn } from '../../ui/utils';
+import { TableSkeletonRows } from '../../ui/LoadingSkeletons';
 
 const MONEY = (n: number | null | undefined) => {
   if (n == null || !Number.isFinite(n)) return '—';
@@ -126,12 +127,7 @@ export function ReconciledTable({
         </TableHeader>
         <TableBody>
           {loading ? (
-            <TableRow>
-              <TableCell colSpan={COL_SPAN} className="h-24 text-center text-slate-500">
-                <Loader2 className="h-4 w-4 animate-spin inline mr-2" />
-                Loading…
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={5} colSpan={COL_SPAN} />
           ) : rows.length === 0 ? (
             <TableRow>
               <TableCell colSpan={COL_SPAN} className="h-24 text-center text-slate-500">

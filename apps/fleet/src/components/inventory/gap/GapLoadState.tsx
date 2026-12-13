@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ListSkeleton } from '../../ui/LoadingSkeletons';
 
 export function GapLoadState({
   loading,
@@ -12,12 +13,8 @@ export function GapLoadState({
   children: ReactNode;
 }) {
   if (loading) {
-    return (
-      <div className="flex min-h-[120px] items-center justify-center gap-space-sm text-on-surface-variant">
-        <span aria-hidden="true" className="material-symbols-outlined animate-spin text-[22px]">progress_activity</span>
-        <span className="font-body-sm text-body-sm">Loading…</span>
-      </div>
-    );
+    // Placeholder lines where the dialog body will appear (no centred spinner).
+    return <ListSkeleton rows={3} itemClassName="h-12" className="min-h-[120px]" />;
   }
   if (error) {
     return (

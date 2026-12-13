@@ -1,5 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Eye, Loader2 } from 'lucide-react';
+import { Eye } from 'lucide-react';
+import { ListSkeleton } from '../ui/LoadingSkeletons';
+
+/** Inline number placeholder that is valid inside a <p>. */
+const tileValueSkeleton = (
+  <span aria-hidden className="inline-block h-5 w-12 animate-pulse rounded-md bg-accent align-middle" />
+);
 import {
   Sheet,
   SheetContent,
@@ -353,11 +359,12 @@ export function FuelCardTransactionsSheet({
                 <div className="grid min-w-0 flex-1 grid-cols-3 gap-2 text-center">
                   <div className="rounded-lg border bg-slate-50 px-2 py-1.5">
                     <p className="text-[10px] font-bold uppercase text-slate-400">Rows</p>
-                    <p className="text-base font-bold text-slate-800">{totals.count}</p>
+                    <p className="text-base font-bold text-slate-800">{loading ? tileValueSkeleton : totals.count}</p>
                   </div>
                   <div className="rounded-lg border bg-slate-50 px-2 py-1.5">
                     <p className="text-[10px] font-bold uppercase text-slate-400">Fuel spend</p>
-                    <p className="text-base font-bold text-slate-800">${totals.spend.toFixed(0)}</p>
+                    <p className="text-base font-bold text-slate-800">{loading ? tileValueSkeleton : `$${totals.spend.toFixed(0)}`}</p>
+                    {!loading && (
                     <p className="mt-0.5 text-[10px] leading-tight text-slate-500">
                       ${totals.statementFuelTotal.toFixed(0)} statement · $
                       {totals.opsGasCardTotal.toFixed(0)} in logs
@@ -368,10 +375,11 @@ export function FuelCardTransactionsSheet({
                         </span>
                       ) : null}
                     </p>
+                    )}
                   </div>
                   <div className="rounded-lg border bg-slate-50 px-2 py-1.5">
                     <p className="text-[10px] font-bold uppercase text-slate-400">Liters</p>
-                    <p className="text-base font-bold text-slate-800">{totals.liters.toFixed(1)}</p>
+                    <p className="text-base font-bold text-slate-800">{loading ? tileValueSkeleton : totals.liters.toFixed(1)}</p>
                   </div>
                 </div>
               </div>
@@ -379,9 +387,7 @@ export function FuelCardTransactionsSheet({
 
             <div className={cn('min-h-0 flex-1 overflow-auto py-3', isMobile ? 'px-4' : 'px-6 py-4')}>
               {loading ? (
-                <div className="flex items-center justify-center py-16 text-slate-500">
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading…
-                </div>
+                <ListSkeleton rows={6} itemClassName="h-10 rounded-md" />
               ) : filteredEntries.length === 0 ? (
                 <div className="rounded-md border py-16 text-center text-sm text-slate-500">
                   {entries.length === 0

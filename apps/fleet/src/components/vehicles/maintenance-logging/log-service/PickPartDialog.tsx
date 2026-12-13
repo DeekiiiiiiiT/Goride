@@ -4,7 +4,7 @@
  * brand and part number. No part numbers are shown (plan 6a).
  */
 import React, { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+
 import { api } from "../../../../services/api";
 import {
   ResponsiveDialog,
@@ -15,6 +15,7 @@ import {
 } from "../../../ui/responsive-dialog";
 import type { CompatiblePartsResponse } from "../../../../types/partSourcing";
 import type { LineItemDraft } from "../../../../types/maintenance";
+import { ListSkeleton } from "../../../ui/LoadingSkeletons";
 import { ACCENT } from "./ItemsUsedSection";
 import { RoamLooksItUpLine } from "./unknownParts";
 
@@ -201,9 +202,7 @@ export function PickPartDialog({
 
         <div className="flex flex-col gap-2 max-h-[55vh] overflow-y-auto" role="radiogroup">
           {loading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="w-6 h-6 animate-spin text-stitch-secondary" />
-            </div>
+            <ListSkeleton rows={3} itemClassName="h-16 rounded-xl" />
           ) : failed ? (
             <div className="rounded-xl bg-error-container/60 p-3 flex items-center justify-between gap-2">
               <span className="text-sm text-on-surface">{COPY.loadFail}</span>

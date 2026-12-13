@@ -1,6 +1,6 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { DollarSign, Loader2, AlertCircle } from 'lucide-react';
+import { DollarSign, AlertCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import {
   Table,
@@ -11,6 +11,7 @@ import {
   TableRow,
 } from '../ui/table';
 import { Badge } from '../ui/badge';
+import { TableSkeletonRows, ValueSkeleton } from '../ui/LoadingSkeletons';
 import { api } from '../../services/api';
 import { useFeatureFlags } from '../auth/FeatureFlagContext';
 
@@ -74,16 +75,20 @@ export function CourierSettlementsPage() {
 
       <div className="grid gap-4 sm:grid-cols-3">
         {[
-          { label: 'Period start', value: summary?.since ?? 'Current week' },
-          { label: 'Delivery gross', value: summaryLoading ? '…' : fmtMoney(totalGross) },
-          { label: 'Owed to Roam (COD)', value: codLoading ? '…' : fmtMoney(totalOwed) },
+          { label: 'Period start', value: summary?.since ?? 'Current week', loading: summaryLoading },
+          { label: 'Delivery gross', value: fmtMoney(totalGross), loading: summaryLoading },
+          { label: 'Owed to Roam (COD)', value: fmtMoney(totalOwed), loading: codLoading },
         ].map((kpi) => (
           <Card key={kpi.label}>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-slate-500">{kpi.label}</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-lg font-semibold text-slate-900 dark:text-slate-50">{kpi.value}</p>
+              {kpi.loading ? (
+                <ValueSkeleton className="h-6" />
+              ) : (
+                <p className="text-lg font-semibold text-slate-900 dark:text-slate-50">{kpi.value}</p>
+              )}
             </CardContent>
           </Card>
         ))}
@@ -94,12 +99,7 @@ export function CourierSettlementsPage() {
           <CardTitle className="text-base">Delivery earnings by courier</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          {summaryLoading ? (
-            <div className="flex h-32 items-center justify-center">
-              <Loader2 className="h-6 w-6 animate-spin text-indigo-500" />
-            </div>
-          ) : (
-            <Table>
+          <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Courier ID</TableHead>
@@ -108,7 +108,9 @@ export function CourierSettlementsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rows.length === 0 ? (
+                {summaryLoading ? (
+                  <TableSkeletonRows rows={4} colSpan={3} />
+                ) : rows.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={3} className="h-24 text-center text-slate-500">
                       No Rush delivery trips in this period yet.
@@ -125,7 +127,6 @@ export function CourierSettlementsPage() {
                 )}
               </TableBody>
             </Table>
-          )}
         </CardContent>
       </Card>
 
@@ -134,12 +135,7 @@ export function CourierSettlementsPage() {
           <CardTitle className="text-base">Owed to Roam (read-only)</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          {codLoading ? (
-            <div className="flex h-32 items-center justify-center">
-              <Loader2 className="h-6 w-6 animate-spin text-indigo-500" />
-            </div>
-          ) : (
-            <Table>
+          <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Courier</TableHead>
@@ -148,7 +144,9 @@ export function CourierSettlementsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {codRows.length === 0 ? (
+                {codLoading ? (
+                  <TableSkeletonRows rows={4} colSpan={3} />
+                ) : codRows.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={3} className="h-24 text-center text-slate-500">
                       <div className="flex flex-col items-center gap-2">
@@ -172,7 +170,6 @@ export function CourierSettlementsPage() {
                 )}
               </TableBody>
             </Table>
-          )}
         </CardContent>
       </Card>
     </div>

@@ -1,6 +1,7 @@
 import React from 'react';
-import { Fuel, Loader2, RefreshCw } from 'lucide-react';
+import { Fuel, RefreshCw } from 'lucide-react';
 import { Button } from '../../ui/button';
+import { TabLoadingSkeleton } from '../../ui/TabLoadingSkeleton';
 import { useFuelAnalytics } from '../../../hooks/useFuelAnalytics';
 import { FuelAnalyticsToolbar } from './FuelAnalyticsToolbar';
 import { FuelAnalyticsKpiGrid } from './FuelAnalyticsKpiGrid';
@@ -47,16 +48,7 @@ export function FuelAnalytics({ onNavigate }: { onNavigate?: (page: string) => v
     exportCsv,
   } = analytics;
 
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
-        <p className="text-sm text-slate-500">Loading fuel analytics…</p>
-      </div>
-    );
-  }
-
-  if (loadError) {
+  if (!loading && loadError) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] gap-4 text-center px-4">
         <div className="space-y-1">
@@ -73,7 +65,7 @@ export function FuelAnalytics({ onNavigate }: { onNavigate?: (page: string) => v
     );
   }
 
-  if (!hasData) {
+  if (!loading && !hasData) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] gap-4 text-center px-4">
         <div className="p-4 bg-slate-100 dark:bg-slate-800 rounded-full">
@@ -135,6 +127,10 @@ export function FuelAnalytics({ onNavigate }: { onNavigate?: (page: string) => v
         }}
       />
 
+      {loading ? (
+        <TabLoadingSkeleton />
+      ) : (
+      <>
       <FuelAnalyticsKpiGrid kpis={kpis} />
 
       <FuelAnalyticsTrends
@@ -159,6 +155,8 @@ export function FuelAnalytics({ onNavigate }: { onNavigate?: (page: string) => v
         onSearch={setTableSearch}
         onViewAllLogs={() => onNavigate?.('fuel-logs')}
       />
+      </>
+      )}
     </div>
   );
 }

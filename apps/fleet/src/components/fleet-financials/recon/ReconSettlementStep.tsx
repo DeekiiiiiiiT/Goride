@@ -5,7 +5,6 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { addDays, format, parseISO } from 'date-fns';
-import { Loader2 } from 'lucide-react';
 import { MONEY_EPS, periodEndForAnchor } from '@roam/finance-core';
 import type { ReconRunPayload } from '../../../services/reconApi';
 import { useSettlementQueue } from '../../../hooks/useSettlementQueue';
@@ -21,6 +20,7 @@ import { LogCashPaymentModal } from '../../drivers/LogCashPaymentModal';
 import { RecordPayoutModal, type RecordPayoutSavePayload } from '../../drivers/RecordPayoutModal';
 import { formatWeekRange } from './weekListFormat';
 import { Button } from '../../ui/button';
+import { ListSkeleton, ValueSkeleton } from '../../ui/LoadingSkeletons';
 import { toast } from 'sonner';
 import {
   reconDriverSettlementBreakdown,
@@ -198,10 +198,37 @@ export function ReconSettlementStep({
   const loading = collectQuery.isLoading || payQuery.isLoading;
 
   if (loading) {
+    // First load: keep the intro and button; the three totals and the driver rows wait.
     return (
-      <div className="flex h-32 items-center justify-center text-sm text-slate-500">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        Loading settlement amounts…
+      <div className="space-y-4" aria-busy="true">
+        <p className="text-sm text-slate-600">
+          Who owes whom for the week of {formatWeekRange(weekKey)}. Pay or collect here. A bank payout stays open until
+          it clears. Closing is the next step.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            onNavigate?.('driver-settlements', {
+              startYmd: weekKey,
+              endYmd: periodEndForAnchor(weekKey),
+            })
+          }
+        >
+          Open in Driver Settlements
+        </Button>
+        <dl className="grid gap-2 sm:grid-cols-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-sm">
+          {['Fleet owes', 'Drivers owe', 'Cash held'].map((label) => (
+            <div key={label}>
+              <dt className="text-xs text-slate-500">{label}</dt>
+              <dd>
+                <ValueSkeleton className="h-5 w-24" />
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <ListSkeleton rows={4} itemClassName="h-12" />
       </div>
     );
   }

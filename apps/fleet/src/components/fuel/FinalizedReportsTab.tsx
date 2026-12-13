@@ -16,11 +16,12 @@ import {
   FileCheck,
   ChevronDown,
   ChevronRight,
-  Loader2,
   CheckCircle2,
   RefreshCw,
   Download,
 } from 'lucide-react';
+import { Skeleton } from '../ui/skeleton';
+import { ListSkeleton } from '../ui/LoadingSkeletons';
 import { format, parseISO } from 'date-fns';
 import { reportWeekYmdBounds } from '../../utils/fuelWeekPeriod';
 import { api } from '../../services/api';
@@ -143,18 +144,11 @@ export function FinalizedReportsTab() {
     toast.success('CSV exported');
   };
 
-  // --- Loading State ---
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20 gap-3 text-slate-400">
-        <Loader2 className="h-8 w-8 animate-spin" />
-        <p className="text-sm font-medium">Loading finalized reports...</p>
-      </div>
-    );
-  }
+  // --- Loading State --- (first load: placeholders where the week rows go; heading stays)
+  const firstLoad = loading && reports.length === 0;
 
   // --- Error State ---
-  if (error && reports.length === 0) {
+  if (!loading && error && reports.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-3 text-red-400">
         <p className="text-sm font-medium">{error}</p>
@@ -169,9 +163,13 @@ export function FinalizedReportsTab() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-slate-500">
-          {weekGroups.length} finalized week{weekGroups.length !== 1 ? 's' : ''}
-        </p>
+        {firstLoad ? (
+          <Skeleton className="h-4 w-32" />
+        ) : (
+          <p className="text-sm text-slate-500">
+            {weekGroups.length} finalized week{weekGroups.length !== 1 ? 's' : ''}
+          </p>
+        )}
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={loadReports} disabled={loading}>
             <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
@@ -180,7 +178,9 @@ export function FinalizedReportsTab() {
         </div>
       </div>
 
-      {weekGroups.length === 0 ? (
+      {firstLoad ? (
+        <ListSkeleton rows={4} itemClassName="h-16 rounded-xl" />
+      ) : weekGroups.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 gap-4 text-slate-400">
           <FileCheck className="h-12 w-12 opacity-40" />
           <div className="text-center space-y-1">

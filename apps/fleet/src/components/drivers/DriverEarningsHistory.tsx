@@ -13,6 +13,7 @@ import { ScrollArea } from "../ui/scroll-area";
 import { useDriverEarningsHistory } from "../../hooks/useDriverEarningsHistory";
 import { lastNStatementWeeks } from "../../contexts/LedgerPeriodContext";
 import { ledgerFetchErrorCopy } from "../../utils/ledgerRangeError";
+import { ListSkeleton } from "../ui/LoadingSkeletons";
 
 interface DriverEarningsHistoryProps {
   driverId: string;
@@ -225,9 +226,7 @@ export function DriverEarningsHistory({
 
   if (dataSource === 'loading') {
     return (
-      <div className="text-center p-8 border border-dashed rounded-lg text-slate-400">
-        <div className="animate-pulse">Loading earnings history...</div>
-      </div>
+      <ListSkeleton rows={6} itemClassName="h-10" />
     );
   }
 

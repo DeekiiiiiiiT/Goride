@@ -20,6 +20,7 @@ import {
   ResponsiveDialogTitle,
 } from '../../../ui/responsive-dialog';
 import { AllDoneStep } from './AllDoneStep';
+import { ListSkeleton } from '../../../ui/LoadingSkeletons';
 import { CloseWeeksStep } from './CloseWeeksStep';
 import { FuelCorrectionsStep } from './FuelCorrectionsStep';
 import { MissingPaymentsStep } from './MissingPaymentsStep';
@@ -263,7 +264,7 @@ export function PastWeeksCleanupDialog({
           {!loading && !serverLive ? (
             <p className="mb-3 text-sm text-amber-900">This update isn't live yet. Nothing was posted.</p>
           ) : null}
-          {loading ? <p className="text-sm text-slate-500">Loading…</p> : null}
+          {loading ? <ListSkeleton rows={4} itemClassName="h-16 rounded-xl" /> : null}
           {failed ? (
             <p className="text-sm text-amber-900">Past-week clean-up couldn't load. Close this and try again.</p>
           ) : null}

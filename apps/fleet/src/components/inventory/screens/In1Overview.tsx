@@ -7,6 +7,7 @@ import { chainCheckLine, storeNeedLabel, strField } from '../inventoryData';
 import { buildAlertRow } from '../inventoryViewRows';
 import { useInventoryShell } from '../InventoryShellContext';
 import { useFleetTimezone } from '../../../utils/timezoneDisplay';
+import { ListSkeleton, ValueSkeleton } from '../../ui/LoadingSkeletons';
 import { isSnoozed, isStoredAlert, useIn13AlertsForm } from './hooks/useIn13AlertsForm';
 
 /** Asset alerts already summed in the faulty / lost / in-repair rows below. */
@@ -29,6 +30,8 @@ export function In1Overview() {
     return !SUMMED_ALERT_TYPES.has(strField(a, 'type', ''));
   });
   const snoozedCount = live.alerts.filter((a) => isSnoozed(a)).length;
+  /** First visit: tiles and lists wait as placeholders instead of showing J$0 / 0 / empty messages. */
+  const firstLoading = shell.loading && !shell.overview;
   return (
     <div className="fleet-inventory-stitch inventory-stitch-root">
       <div className="inventory-stitch-main"><div className="flex flex-col w-full">
@@ -93,16 +96,18 @@ export function In1Overview() {
       <div className="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between gap-space-md">
       <span className="font-body-sm text-body-sm text-on-surface-variant font-medium">Stock value</span>
       <div className="flex flex-col gap-1">
-      <span className="font-label-price text-headline-sm text-on-surface tracking-tight">{live.totalStockValue}</span>
-      <span className="font-label-code text-caption text-on-surface-variant">{live.inStoreValue} in store · {live.onCarsValue} on cars</span>
+      <span className="font-label-price text-headline-sm text-on-surface tracking-tight">{firstLoading ? <ValueSkeleton /> : live.totalStockValue}</span>
+      <span className="font-label-code text-caption text-on-surface-variant">{firstLoading ? <ValueSkeleton className="h-3 w-40" /> : <>{live.inStoreValue} in store · {live.onCarsValue} on cars</>}</span>
       </div>
       </div>
 
       <div className="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between gap-space-md">
       <span className="font-body-sm text-body-sm text-on-surface-variant font-medium">Low or out of stock</span>
       <div className="flex flex-col gap-1">
-      <span className="font-label-code text-headline-sm text-on-surface tracking-tight font-bold" data-testid="low-or-out-count">{live.lowStockCount}</span>
-      {live.lowOrOut.length ? (
+      <span className="font-label-code text-headline-sm text-on-surface tracking-tight font-bold" data-testid="low-or-out-count">{firstLoading ? <ValueSkeleton className="h-7 w-12" /> : live.lowStockCount}</span>
+      {firstLoading ? (
+      <ValueSkeleton className="h-3 w-40" />
+      ) : live.lowOrOut.length ? (
       <ul className="font-body-sm text-body-sm text-tertiary font-medium" data-testid="low-or-out-list">
       {live.lowOrOut.map((n) => <li key={n.itemId}>{storeNeedLabel(n)}</li>)}
       </ul>
@@ -115,8 +120,12 @@ export function In1Overview() {
       <div className="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between gap-space-md">
       <span className="font-body-sm text-body-sm text-on-surface-variant font-medium">Cars with a full kit</span>
       <div className="flex flex-col gap-1">
-      <span className="font-label-code text-headline-sm text-on-surface tracking-tight font-bold">{live.kitFullCount} of {live.kitVehicleCount}</span>
+      <span className="font-label-code text-headline-sm text-on-surface tracking-tight font-bold">{firstLoading ? <ValueSkeleton className="h-7 w-20" /> : <>{live.kitFullCount} of {live.kitVehicleCount}</>}</span>
+      {firstLoading ? (
+      <ValueSkeleton className="h-3 w-32" />
+      ) : (
       <span className="font-body-sm text-body-sm text-error font-medium">{Math.max(0, live.kitVehicleCount - live.kitFullCount)} cars missing items</span>
+      )}
       </div>
       </div>
 
@@ -124,10 +133,10 @@ export function In1Overview() {
       <span className="font-body-sm text-body-sm text-on-surface-variant font-medium">Equipment needing attention</span>
       <div className="flex flex-col gap-1">
       <span className="font-label-code text-headline-sm text-on-surface tracking-tight font-bold">
-                  {live.assetsFaulty + live.assetsLost + live.assetsInRepair}
+                  {firstLoading ? <ValueSkeleton className="h-7 w-12" /> : live.assetsFaulty + live.assetsLost + live.assetsInRepair}
                 </span>
       <span className="font-body-sm text-body-sm text-on-surface-variant font-medium">
-                  {live.assetsFaulty} faulty · {live.assetsLost} lost · {live.assetsInRepair} in repair
+                  {firstLoading ? <ValueSkeleton className="h-3 w-40" /> : <>{live.assetsFaulty} faulty · {live.assetsLost} lost · {live.assetsInRepair} in repair</>}
                 </span>
       </div>
       </div>
@@ -148,6 +157,8 @@ export function In1Overview() {
       </div>
 
       <div className="flex flex-col">
+
+      {firstLoading ? <ListSkeleton rows={3} itemClassName="h-12" className="p-space-lg" /> : null}
 
       {openAlerts.map((a, idx) => {
         const row = buildAlertRow(a);
@@ -328,7 +339,8 @@ export function In1Overview() {
         </>
       ) : null}
 
-      {driverReports.length === 0 &&
+      {!firstLoading &&
+      driverReports.length === 0 &&
       openAlerts.length === 0 &&
       live.kitVehicles.every((v) => v.missingLines + v.shortLines === 0) &&
       live.lowStockCount === 0 &&
@@ -343,11 +355,13 @@ export function In1Overview() {
       <div className="p-space-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col gap-space-lg">
       <div className="flex items-center justify-between">
       <h3 className="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">Kit completeness</h3>
-      <span className="font-label-code text-caption text-secondary">{live.kitVehicleCount} cars</span>
+      <span className="font-label-code text-caption text-secondary">{firstLoading ? null : <>{live.kitVehicleCount} cars</>}</span>
       </div>
 
       <div className="flex flex-col gap-space-lg">
-      {live.kitVehicles.length === 0 ? (
+      {firstLoading ? (
+        <ListSkeleton rows={3} itemClassName="h-8" />
+      ) : live.kitVehicles.length === 0 ? (
         <p className="font-body-sm text-body-sm text-on-surface-variant">No vehicle kits configured yet.</p>
       ) : (
         live.kitVehicles.map((vehicle) => (

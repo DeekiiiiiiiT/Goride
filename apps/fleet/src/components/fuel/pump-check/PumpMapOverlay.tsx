@@ -5,8 +5,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Loader2, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Button } from '../../ui/button';
+import { Skeleton } from '../../ui/skeleton';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../ui/dialog';
 import { api } from '../../../services/api';
 import { PumpChip } from './PumpChip';
@@ -193,13 +194,12 @@ export function PumpMapOverlay({
         <div className="border-y border-slate-200 dark:border-zinc-800">
           {path ? (
             <PumpPathMap path={path} stationLabel={stationName.split(' ')[0] || stationName} />
+          ) : loading ? (
+            // Map-shaped placeholder where the map will draw.
+            <Skeleton className="h-[480px] w-full rounded-none" aria-busy="true" aria-label="Loading the map" />
           ) : (
             <div className="flex h-[480px] flex-col items-center justify-center gap-3 bg-slate-50 text-sm text-slate-600 dark:bg-zinc-900">
-              {loading ? (
-                <span className="flex items-center gap-2">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Loading the map…
-                </span>
-              ) : error ? (
+              {error ? (
                 <>
                   <span className="text-red-700 dark:text-red-300">{error}</span>
                   <Button type="button" variant="outline" className="min-h-11 rounded-xl" onClick={() => void load()}>

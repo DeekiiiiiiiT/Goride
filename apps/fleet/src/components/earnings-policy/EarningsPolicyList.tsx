@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Button } from "../ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Badge } from "../ui/badge";
-import { Loader2, Plus, Trash2, Edit2, Star, Users, Copy, CalendarRange } from 'lucide-react';
+import { Plus, Trash2, Edit2, Star, Users, Copy, CalendarRange } from 'lucide-react';
+import { Skeleton } from "../ui/skeleton";
 import { toast } from 'sonner';
 import { earningsPolicyService } from '../../services/earningsPolicyService';
 import { api } from '../../services/api';
@@ -168,14 +169,8 @@ export function EarningsPolicyList({
   const deletePolicyName = policies.find((p) => p.id === deleteId)?.name || 'this policy';
   const isBlocked = deleteGuard && !deleteGuard.canHardDelete;
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
-      </div>
-    );
-  }
-
+  // While loading: heading + New Policy stay; placeholder cards where the policy list goes
+  // (driver counts on each card come from the same load).
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -191,7 +186,13 @@ export function EarningsPolicyList({
         </Button>
       </div>
 
-      {policies.length === 0 ? (
+      {loading ? (
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2" aria-busy="true" aria-live="polite">
+          {Array.from({ length: 2 }).map((_, i) => (
+            <Skeleton key={i} className="h-56 w-full rounded-xl" />
+          ))}
+        </div>
+      ) : policies.length === 0 ? (
         <div className="rounded-lg border border-dashed border-slate-200 py-12 text-center space-y-4">
           <p className="text-sm text-slate-400">No earnings policies yet.</p>
           <Button variant="outline" onClick={handleCreateDefault}>

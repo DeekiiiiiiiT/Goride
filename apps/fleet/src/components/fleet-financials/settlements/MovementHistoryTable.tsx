@@ -25,6 +25,7 @@ import { useWindowedRows } from './useWindowedRows';
 import { periodEndForAnchor } from '@roam/finance-core';
 import type { WeekCashSummary } from '../../../utils/settlementWeekCashSummary';
 import { WeekCashStatsLine } from './WeekCashStatsLine';
+import { TableSkeletonRows } from '../../ui/LoadingSkeletons';
 
 const MONEY = (n: number | null | undefined) => {
   if (n == null || !Number.isFinite(n)) return '—';
@@ -78,6 +79,8 @@ export type MovementHistoryTableProps = {
   onRequestUndo?: (row: SettlementMovementRow) => void;
   /** Collect: passenger / returned / still held by week (Cash logged tab). */
   weekCashByAnchor?: Record<string, WeekCashSummary>;
+  /** First load still running: placeholder rows instead of the empty message. */
+  loading?: boolean;
 };
 
 function groupByPeriod(rows: SettlementMovementRow[]) {
@@ -114,6 +117,7 @@ export function MovementHistoryTable({
   onUndo,
   onRequestUndo,
   weekCashByAnchor,
+  loading = false,
 }: MovementHistoryTableProps) {
   const groups = useMemo(() => groupByPeriod(rows), [rows]);
   const amountColLabel = mode === 'pay' ? 'Paid' : mode === 'collect' ? 'Logged' : 'Amount';
@@ -194,8 +198,10 @@ export function MovementHistoryTable({
               <TableHead className="w-[160px]">Actions</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {groups.length === 0 ? (
+          <TableBody aria-busy={loading && groups.length === 0 ? true : undefined}>
+            {loading && groups.length === 0 ? (
+              <TableSkeletonRows rows={5} colSpan={7} />
+            ) : groups.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="h-24 text-center text-slate-500">
                   {emptyCopy}

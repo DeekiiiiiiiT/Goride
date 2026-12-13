@@ -7,6 +7,7 @@ import { addDays, format, parseISO } from 'date-fns';
 import { ArrowRight, Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { cn } from '../components/ui/utils';
+import { PlainTableSkeletonRows } from '../components/ui/LoadingSkeletons';
 import { DesktopRecommendedBanner } from '../components/layout/DesktopRecommendedBanner';
 import { requireAuthHeaders } from '../utils/authHeaders';
 import { fetchWithRetry } from '../services/api';
@@ -30,7 +31,8 @@ export const RESTATEMENT_QUEUE_QUERY_KEY = ['week-statement-restatements'] as co
 
 export async function listWeekStatementRestatements(): Promise<RestatementRow[]> {
   const response = await fetchWithRetry(
-    `${API_ENDPOINTS.fleetPay}/settlements/week-close/restatements?pageSize=100`,
+    // Week close (and its restatements) lives in fleet-core; fleet-pay has no such route (404).
+    `${API_ENDPOINTS.fleetCore}/settlements/week-close/restatements?pageSize=100`,
     { headers: await requireAuthHeaders(null) },
   );
   if (!response.ok) {
@@ -104,16 +106,11 @@ export function RestatementQueuePage({
         </Button>
       </div>
 
-      {q.isLoading ? (
-        <div className="flex h-40 items-center justify-center text-slate-500">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          Loading restatements…
-        </div>
-      ) : q.isError ? (
+      {q.isError ? (
         <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {(q.error as Error)?.message || 'Failed to load restatements'}
         </div>
-      ) : (q.data || []).length === 0 ? (
+      ) : !q.isLoading && (q.data || []).length === 0 ? (
         <div className="rounded-lg border border-dashed border-slate-200 px-4 py-12 text-center text-sm text-slate-500">
           <p className="font-medium text-slate-700">No pending restatements</p>
           <p className="mt-1">
@@ -133,7 +130,8 @@ export function RestatementQueuePage({
                 <th className="px-3 py-2 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100" aria-busy={q.isLoading ? true : undefined}>
+              {q.isLoading ? <PlainTableSkeletonRows rows={5} colSpan={6} /> : null}
               {(q.data || []).map((row) => (
                 <tr key={row.id || `${row.driverId}|${row.weekKey}|${row.kind}|${row.version}`}>
                   <td className="px-3 py-2 font-medium text-slate-800">

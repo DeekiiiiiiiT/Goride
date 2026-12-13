@@ -28,6 +28,7 @@ import { useDriverFuelEntries } from '../../hooks/useDriverFuelEntries';
 import { useFuelScenarios } from '../../hooks/useFuelScenarios';
 import { useMileageAdjustments } from '../../hooks/useMileageAdjustments';
 import { ContentVisibilityList } from './ContentVisibilityList';
+import { ListSkeleton } from '../ui/LoadingSkeletons';
 
 type PeriodType = 'daily' | 'weekly' | 'monthly';
 
@@ -726,14 +727,11 @@ export function DriverExpensesHistory({
             </div>
           </div>
 
-          {periodData.length === 0 ? (
+          {periodData.length === 0 && weeklySsotPending ? (
+            <ListSkeleton rows={6} itemClassName="h-10" className="py-2" />
+          ) : periodData.length === 0 ? (
             <div className="text-center py-12 text-slate-400 text-sm">
-              {weeklySsotPending ? (
-                <span className="inline-flex items-center gap-2">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Loading weekly expenses…
-                </span>
-              ) : weeklySsotFailed ? (
+              {weeklySsotFailed ? (
                 'Could not load weekly expenses — refresh and try again.'
               ) : (
                 'No expense transactions found.'

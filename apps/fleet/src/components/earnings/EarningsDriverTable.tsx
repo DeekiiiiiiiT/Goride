@@ -13,6 +13,8 @@ import {
 } from '../ui/table';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
+import { Skeleton } from '../ui/skeleton';
+import { TableSkeletonRows } from '../ui/LoadingSkeletons';
 import type { EarningsPlatformTab } from './EarningsSummaryCard';
 import { EarningsDriverOverlay } from './EarningsDriverOverlay';
 import {
@@ -57,11 +59,18 @@ function metricsFromSummaries(
   };
 }
 
+/** Placeholder for one amount cell while the statement loads (never J$0.00). */
+function AmountSkeleton() {
+  return <Skeleton className="ml-auto h-4 w-20" aria-hidden />;
+}
+
 type Props = {
   startDate: string;
   endDate: string;
   platformTab: EarningsPlatformTab;
   driverSummaries?: StatementSummary[];
+  /** Statement amounts still on their first load (roster may already be here). */
+  loading?: boolean;
 };
 
 export function EarningsDriverTable({
@@ -69,6 +78,7 @@ export function EarningsDriverTable({
   endDate,
   platformTab,
   driverSummaries = [],
+  loading = false,
 }: Props) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
@@ -170,7 +180,9 @@ export function EarningsDriverTable({
                   Could not load drivers.
                 </TableCell>
               </TableRow>
-            ) : pageDrivers.length === 0 && !rosterQuery.isLoading ? (
+            ) : rosterQuery.isLoading ? (
+              <TableSkeletonRows rows={8} colSpan={7} />
+            ) : pageDrivers.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="h-24 text-center text-slate-500">
                   No drivers match this search.
@@ -183,7 +195,7 @@ export function EarningsDriverTable({
                   byDriver.get(driver.id) ?? (uberId ? byDriver.get(uberId) ?? [] : []),
                   platformTab,
                 );
-                const busy = rosterQuery.isLoading;
+                const busy = rosterQuery.isLoading || loading;
 
                 return (
                   <TableRow
@@ -201,19 +213,19 @@ export function EarningsDriverTable({
                       {driver.name?.trim() || 'Unknown driver'}
                     </TableCell>
                     <TableCell className="text-right tabular-nums text-slate-800 dark:text-slate-200">
-                      {busy ? '—' : formatMoney(metrics!.totalEarnings)}
+                      {busy ? <AmountSkeleton /> : formatMoney(metrics!.totalEarnings)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums text-slate-800 dark:text-slate-200">
-                      {busy ? '—' : formatMoney(metrics!.refundsExpenses)}
+                      {busy ? <AmountSkeleton /> : formatMoney(metrics!.refundsExpenses)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums text-slate-800 dark:text-slate-200">
-                      {busy ? '—' : formatMoney(metrics!.adjustments)}
+                      {busy ? <AmountSkeleton /> : formatMoney(metrics!.adjustments)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums text-slate-800 dark:text-slate-200">
-                      {busy ? '—' : formatMoney(metrics!.payout)}
+                      {busy ? <AmountSkeleton /> : formatMoney(metrics!.payout)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums font-medium text-slate-900 dark:text-slate-100">
-                      {busy ? '—' : formatMoney(metrics!.netEarnings)}
+                      {busy ? <AmountSkeleton /> : formatMoney(metrics!.netEarnings)}
                     </TableCell>
                     <TableCell className="pr-0 text-right">
                       <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-500 dark:border-slate-700">

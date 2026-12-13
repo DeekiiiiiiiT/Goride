@@ -21,6 +21,7 @@ import {
 import { Progress } from '../ui/progress';
 import { FACTORY_RESET_PREFIXES } from '../../constants/factoryResetPrefixes';
 import { PermissionGate } from '../auth/PermissionGate';
+import { ListSkeleton } from '../ui/LoadingSkeletons';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Record count interface
@@ -996,12 +997,8 @@ function DeleteCenterInner() {
     if (deleteGroup === 'importHistory') {
       // Loading state
       if (batchesLoading) {
-        return (
-          <div className="text-center py-10 text-slate-400">
-            <Loader2 className="h-8 w-8 mx-auto mb-2 animate-spin opacity-60" />
-            <p className="text-sm font-medium">Loading import batches…</p>
-          </div>
-        );
+        // Placeholder batch rows where the list will appear (no full-section spinner).
+        return <ListSkeleton rows={4} itemClassName="h-16" />;
       }
 
       // Error state

@@ -8,7 +8,7 @@
 // VehicleDetail (replaces the bespoke alignSearch* state) so behaviour stays
 // identical across the app.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, Loader2, AlertTriangle } from "lucide-react";
+import { CheckCircle2, AlertTriangle } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { listVehicleCatalogMatchesWithCount } from "../../services/pendingVehicleCatalogService";
 import {
@@ -16,6 +16,7 @@ import {
   type VehicleCatalogRecord,
 } from "../../types/vehicleCatalog";
 import { cn } from "../ui/utils";
+import { ListSkeleton } from "../ui/LoadingSkeletons";
 
 export type CatalogVariantPickerSource = "auto" | "manual" | "none" | "pending";
 
@@ -226,9 +227,9 @@ export function CatalogVariantPicker(props: CatalogVariantPickerProps) {
 
   if (loading) {
     return (
-      <div className={cn("flex items-center gap-2 rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-500", className)}>
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Looking up the official motor catalog...
+      <div className={cn("rounded-md border border-slate-200 bg-white p-4", className)}>
+        <span className="sr-only">Looking up the official motor catalog...</span>
+        <ListSkeleton rows={2} itemClassName="h-10" />
       </div>
     );
   }

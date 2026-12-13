@@ -38,6 +38,7 @@ import {
   TableRow,
 } from '../ui/table';
 import { cn } from '../ui/utils';
+import { ListSkeleton, TableSkeletonRows } from '../ui/LoadingSkeletons';
 import type { DocumentFilterOption, StatusFilterOption } from './dashboardFilters';
 
 export type DashboardDriverRow = {
@@ -66,6 +67,8 @@ type Props = {
   onLogCash?: (driverId: string, driverName: string) => void;
   /** After queue loads: disable + tooltip when not collectable. */
   logCashGateByDriver?: Record<string, { collectable: boolean; reason?: string }>;
+  /** First load still running: show placeholder rows, never the empty message. */
+  loading?: boolean;
 };
 
 function initials(name: string): string {
@@ -118,6 +121,7 @@ export function DashboardDriverTable({
   assignmentBusyDriverId,
   onLogCash,
   logCashGateByDriver,
+  loading = false,
 }: Props) {
   const [contactRow, setContactRow] = useState<DashboardDriverRow | null>(null);
   const [actionsRowId, setActionsRowId] = useState<string | null>(null);
@@ -147,7 +151,9 @@ export function DashboardDriverTable({
     <>
       {/* Mobile: vehicle-centric flat list */}
       <div className="md:hidden">
-        {rows.length === 0 ? (
+        {loading && rows.length === 0 ? (
+          <ListSkeleton rows={5} itemClassName="h-16" />
+        ) : rows.length === 0 ? (
           <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-slate-500 dark:border-slate-700 dark:bg-slate-900">
             No drivers in this fleet yet.
           </div>
@@ -366,7 +372,9 @@ export function DashboardDriverTable({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.length === 0 ? (
+              {loading && rows.length === 0 ? (
+                <TableSkeletonRows rows={6} colSpan={5} />
+              ) : rows.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={5} className="h-32 text-center text-slate-500">
                     No drivers in this fleet yet.

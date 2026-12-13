@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { inventoryApi } from '../inventoryApi';
 import { useInventoryShell } from '../InventoryShellContext';
+import { ListSkeleton } from '../../ui/LoadingSkeletons';
 
 type CarRow = {
   vehicle_id: string;
@@ -81,7 +82,7 @@ export function InKitAssignPanel() {
       ) : null}
 
       {loading ? (
-        <p className="font-body-sm text-body-sm text-on-surface-variant">Loading cars…</p>
+        <ListSkeleton rows={3} itemClassName="h-12" />
       ) : error && cars.length === 0 ? null : cars.length === 0 ? (
         <p className="font-body-sm text-body-sm text-on-surface-variant">No cars yet. Add a car under Fleet first.</p>
       ) : kits.length === 0 ? (

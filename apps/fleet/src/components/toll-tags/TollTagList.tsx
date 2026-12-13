@@ -23,6 +23,7 @@ import { TollTag } from "../../types/vehicle";
 import { formatJMD } from "../../utils/formatJMD";
 import { classifyTagBalance, isLowBalance, resolveLowBalanceThreshold } from "../../utils/tollTagBurnRate";
 import { useIsMobile } from "../ui/use-mobile";
+import { ListSkeleton, TableSkeletonRows } from "../ui/LoadingSkeletons";
 
 interface TollTagListProps {
   tags: TollTag[];
@@ -115,8 +116,34 @@ function TagRowActions({
 export function TollTagList({ tags, isLoading, onDelete, onAssign, onUnassign, onViewHistory, onEdit, emptyTitle = 'No tags found', emptyDescription = 'Get started by adding your first toll tag.' }: TollTagListProps) {
   const isMobile = useIsMobile();
 
+  const tableHeader = (
+    <TableHeader>
+      <TableRow>
+        <TableHead>Provider</TableHead>
+        <TableHead>Tag Number</TableHead>
+        <TableHead>Status</TableHead>
+        <TableHead>Assigned Vehicle</TableHead>
+        <TableHead>Added On</TableHead>
+        <TableHead className="text-right">Actions</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+
   if (isLoading) {
-    return <div className="p-8 text-center text-slate-500">Loading inventory...</div>;
+    // Placeholder rows where the tags go; table headings stay.
+    if (isMobile) {
+      return <ListSkeleton rows={5} itemClassName="h-20" />;
+    }
+    return (
+      <div className="border rounded-md" aria-busy="true">
+        <Table>
+          {tableHeader}
+          <TableBody>
+            <TableSkeletonRows rows={6} colSpan={6} />
+          </TableBody>
+        </Table>
+      </div>
+    );
   }
 
   if (tags.length === 0) {
@@ -176,16 +203,7 @@ export function TollTagList({ tags, isLoading, onDelete, onAssign, onUnassign, o
   return (
     <div className="border rounded-md">
       <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Provider</TableHead>
-            <TableHead>Tag Number</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Assigned Vehicle</TableHead>
-            <TableHead>Added On</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
-          </TableRow>
-        </TableHeader>
+        {tableHeader}
         <TableBody>
           {tags.map((tag) => (
             <TableRow key={tag.id}>

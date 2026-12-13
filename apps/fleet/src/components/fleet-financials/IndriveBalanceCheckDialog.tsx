@@ -8,6 +8,7 @@ import React, { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
 import { ArrowRight, Check, Loader2, Smartphone } from 'lucide-react';
+import { ListSkeleton } from '../ui/LoadingSkeletons';
 import { toast } from 'sonner';
 import { api } from '../../services/api';
 import type { IndriveWalletCheck } from '../../types/data';
@@ -281,9 +282,7 @@ export function IndriveBalanceCheckDialog({
         <div>
           <p className={w.label}>Earlier checks</p>
           {checksQuery.isLoading ? (
-            <p className={cx(r.body, r.muted, 'flex items-center gap-2')}>
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-            </p>
+            <ListSkeleton rows={3} itemClassName="h-10" className="space-y-2" />
           ) : checksQuery.isError ? (
             <div className="flex items-center gap-3">
               <p className={cx(r.body, r.red)}>Could not load earlier checks.</p>
