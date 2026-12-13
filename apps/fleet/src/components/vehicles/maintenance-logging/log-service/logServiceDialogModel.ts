@@ -8,6 +8,7 @@ import type { LogServiceVehicleStrip, LogServiceWizardStep } from "./index";
 import { isServiceJob, serviceJobAmount, serviceJobCost } from "./logServiceJobCost";
 import { positionsForWire } from "./positionChips";
 import type { ServiceEditTarget } from "../serviceEdit";
+import type { PaperCheck } from "../papers/paperCheck";
 import type {
   CatalogMaintenanceTaskOption,
   FoundWorkItem,
@@ -82,6 +83,15 @@ export interface LogMaintenanceServiceDialogProps {
    * corrected copy and voids this service in one server step.
    */
   editService?: ServiceEditTarget | null;
+  /**
+   * Check one paper (docs/service-papers-scan-plan.md F3): the window opens wide with the paper's pages and what was
+   * read on the left, pre-filled from the read. Saving links the service to the paper.
+   */
+  paperCheck?: PaperCheck | null;
+  /** The paper was logged, rejected or joined: the host closes the window and reloads Papers to check. */
+  onPaperClosed?: (result: "logged" | "rejected" | "joined" | "next") => void;
+  /** F5: close Check one paper and open "Which car is this for?". */
+  onPickPaperCar?: () => void;
 }
 
 export type AddToInspectionTarget = {

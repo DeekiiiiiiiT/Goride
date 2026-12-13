@@ -78,6 +78,7 @@ import { fleetDb, fleetTable } from "./repos/baseRepo.ts";
 import { registerMaintenanceMasterRoutes } from "./maintenance_master_routes.ts";
 import { registerMaintenanceHistoryFillRoutes } from "./maintenance_history_fill_routes.ts";
 import { attachWarrantyClaims, registerMaintenanceLineWarrantyRoutes } from "./maintenance_line_warranty_routes.ts";
+import { registerServicePaperRoutes } from "./service_papers_routes.ts";
 import { registerMaintenanceWorkOrderBoardRoutes } from "./maintenance_work_order_board_routes.ts";
 import { registerMaintenanceDriverCarRoutes } from "./maintenance_driver_car_routes.ts";
 import { buildLogServiceContext } from "./maintenance_log_service_context.ts";
@@ -5174,6 +5175,8 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
   registerMaintenanceMasterRoutes(route, supabase);
   registerMaintenanceHistoryFillRoutes(route, supabase);
   registerMaintenanceLineWarrantyRoutes(route, supabase);
+  // Scan service papers (docs/service-papers-scan-plan.md).
+  registerServicePaperRoutes(route, supabase);
   registerMaintenanceWorkOrderBoardRoutes(route, supabase);
   registerMaintenanceDriverCarRoutes(route, supabase);
 

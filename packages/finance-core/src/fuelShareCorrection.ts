@@ -84,8 +84,8 @@ export type CorrectionLine = {
   sourceWeek: string;
   amount: number;
   sentence: string;
-  kind: 'fuel_share' | 'legacy_balance' | 'settle_from_balance' | 'carried_balance';
-  /** Shared id for linked settle-from-balance pairs. */
+  kind: 'fuel_share' | 'legacy_balance' | 'settle_from_balance' | 'carried_balance' | 'maintenance_payback';
+  /** Shared id for linked settle-from-balance pairs; for maintenance_payback the service paper id (a label, not the guard). */
   offsetId?: string;
 };
 

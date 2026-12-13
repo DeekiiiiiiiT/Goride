@@ -8,6 +8,7 @@
  */
 import type { DriverCarService } from "../../../types/maintenance";
 import { CHIP_LABEL, stoppedAtText, telHref } from "./carServiceModel";
+import { DOT_CLASS, statusRow, type MyPaper } from "./servicePapersModel";
 
 const CHIP_CLASS = {
   overdue: "bg-red-100 text-red-800",
@@ -20,11 +21,19 @@ export function CarServiceSection({
   loading,
   fleetSupportPhone,
   onReport,
+  onScanPapers,
+  onOpenPapers,
+  latestPaper,
 }: {
   service: DriverCarService | null;
   loading: boolean;
   fleetSupportPhone?: string | null;
   onReport: () => void;
+  /** Scan service papers (D1): both added lines sit above "Report a car problem". */
+  onScanPapers?: () => void;
+  onOpenPapers?: () => void;
+  /** The newest paper sent; nothing sent → no status row at all. */
+  latestPaper?: Pick<MyPaper, "sentAt" | "chip"> | null;
 }) {
   const stopped = service?.doNotDrive === true;
   const tel = telHref(fleetSupportPhone);
@@ -89,6 +98,35 @@ export function CarServiceSection({
             <span className="material-symbols-outlined text-[18px]">event</span>
             {service.workOrder.stage === "garage" ? `At ${service.workOrder.garage}` : `Booked: ${service.workOrder.garage}`}
           </div>
+        ) : null}
+        {onScanPapers ? (
+          <>
+            <button
+              type="button"
+              onClick={onScanPapers}
+              className="mt-3 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#006948] text-[16px] font-semibold text-white"
+              data-testid="scan-papers"
+            >
+              <span className="material-symbols-outlined text-[20px]">photo_camera</span>
+              Scan service papers
+            </button>
+            <p className="mt-2 text-center text-[14px] text-slate-600">Paid for a repair? Photograph the bill and send it to the fleet.</p>
+            {latestPaper ? (
+              <button
+                type="button"
+                onClick={onOpenPapers}
+                className="mt-3 flex min-h-[52px] w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 text-left"
+                data-testid="paper-status-row"
+              >
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#eaedff]">
+                  <span className="material-symbols-outlined text-[20px]">description</span>
+                </span>
+                <span className={`h-2 w-2 rounded-full ${DOT_CLASS[latestPaper.chip]}`} aria-hidden />
+                <span className="flex-1 text-[14px] text-slate-800">{statusRow(latestPaper)}</span>
+                <span className="material-symbols-outlined text-[20px] text-slate-600">chevron_right</span>
+              </button>
+            ) : null}
+          </>
         ) : null}
         <button
           type="button"

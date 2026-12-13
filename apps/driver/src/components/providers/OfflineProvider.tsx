@@ -7,6 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../services/api';
 import { driverInventoryApi } from '../../services/driverInventoryApi';
 import { uploadEvidenceFile } from '../../services/uploadEvidence';
+import { servicePapersApi, type PaperPageFile } from '../../services/servicePapersApi';
 import { createManualTrip } from '../../utils/tripFactory';
 import { mapMatchService } from '../../services/mapMatchService';
 import { toast } from 'sonner';
@@ -154,6 +155,35 @@ async function syncDriverReportUpdate(
     `offline-${action.id}`,
   );
   await offlineBlobStore.removeMany([payload.photoBlobKey]);
+}
+
+/** Scan service papers: upload the pages from IndexedDB and send the paper (same capture id = same paper). */
+async function syncServicePaper(action: Extract<OfflineAction, { type: 'SUBMIT_SERVICE_PAPER' }>) {
+  const { payload } = action;
+  const pages: PaperPageFile[] = [];
+  for (const p of payload.pages) {
+    const blob = await offlineBlobStore.get(p.blobKey);
+    // A page whose photo is gone can't be sent; the rest still go (the fleet can ask for another page).
+    if (!blob) continue;
+    pages.push({ file: new File([blob], p.fileName || `${p.kind}.jpg`, { type: p.mimeType || blob.type || 'image/jpeg' }), kind: p.kind, pageNo: p.pageNo });
+  }
+  if (!pages.some((p) => p.kind === 'page')) {
+    // Never drop a paper quietly: the outbox shows this and the driver scans again.
+    throw new Error('The photos were lost on this phone. Scan the bill again.');
+  }
+  await servicePapersApi.send(
+    {
+      captureId: payload.captureId,
+      // The car may have changed while offline: the server uses the driver's car now.
+      vehicleId: null,
+      note: payload.note,
+      answer: payload.answer,
+      paidAmount: payload.paidAmount,
+      paidMethod: payload.paidMethod,
+    },
+    pages,
+  );
+  await offlineBlobStore.removeMany(payload.pages.map((p) => p.blobKey));
 }
 
 async function syncCashTollAction(action: Extract<OfflineAction, { type: 'SUBMIT_CASH_TOLL' }>) {
@@ -345,6 +375,10 @@ async function sendOne(action: OfflineAction, user: NonNullable<ReturnType<typeo
   }
   if (action.type === 'SUBMIT_DRIVER_REPORT_UPDATE') {
     await syncDriverReportUpdate(action);
+    return 'other';
+  }
+  if (action.type === 'SUBMIT_SERVICE_PAPER') {
+    await syncServicePaper(action);
     return 'other';
   }
   return 'other';

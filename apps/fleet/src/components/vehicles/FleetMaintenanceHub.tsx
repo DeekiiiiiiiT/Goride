@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
-import { Loader2, Wrench, Car, History, Package, ClipboardList, CalendarRange, Clock } from "lucide-react";
+import { Loader2, Wrench, Car, History, Package, ClipboardList, CalendarRange, Clock, FileText } from "lucide-react";
 import { api } from "../../services/api";
 import { Button } from "../ui/button";
 import {
@@ -12,6 +12,9 @@ import {
   TableRow,
 } from "../ui/table";
 import { LogMaintenanceServiceDialog, type AddToInspectionTarget } from "./LogMaintenanceServiceDialog";
+import { PapersToCheckTab } from "./maintenance-logging/papers/PapersToCheckTab";
+import { asPaperCheck, type PaperCheck } from "./maintenance-logging/papers/paperCheck";
+import { PaperCarPicker } from "./maintenance-logging/papers/PaperCarPicker";
 import { MaintenanceNightlyStatusLine } from "./maintenance-logging/MaintenanceNightlyStatusLine";
 import { MaintenanceDueItemsDrawer } from "./maintenance-logging/MaintenanceDueItemsDrawer";
 import { MaintenanceOverviewPanel } from "./maintenance-logging/MaintenanceOverviewPanel";
@@ -192,10 +195,19 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
   const [driverRequests, setDriverRequests] = useState<DriverRequestRow[]>([]);
   const [requestsLoading, setRequestsLoading] = useState(false);
 
+  /** Scan service papers: the paper open in Check one paper (F3), the tab's count, and a reload tick. */
+  const [paperCheck, setPaperCheck] = useState<PaperCheck | null>(null);
+  const [paperCount, setPaperCount] = useState(0);
+  const [papersKey, setPapersKey] = useState(0);
+  // F5: "Which car is this for?" before (or instead of) Check one paper.
+  const [pickerPaper, setPickerPaper] = useState<PaperCheck | null>(null);
+  const [pickerBusy, setPickerBusy] = useState(false);
+
   const [hubTab, setHubTab] = useState<
-    "by-vehicle" | "service-ledger" | "work-orders" | "find-parts" | "not-done-yet" | "requests" | "schedule"
+    "by-vehicle" | "service-ledger" | "work-orders" | "find-parts" | "not-done-yet" | "requests" | "schedule" | "papers"
   >(() => {
     const tab = new URLSearchParams(window.location.search).get("tab");
+    if (tab === "papers") return "papers";
     if (tab === "find-parts") return "find-parts";
     if (tab === "service-ledger") return "service-ledger";
     // Step 11 (MER-15): Work orders is its own tab again. Inspections still land on Not done yet (LC-11).
@@ -431,6 +443,58 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
     void load();
     setFoundListKey((k) => k + 1);
   }, [load]);
+
+  useEffect(() => {
+    let live = true;
+    api.countServicePapers().then((n) => live && setPaperCount(n)).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [papersKey]);
+
+  /** "Open" on a paper: mark it as being checked, then open Log service wide with the paper on the left. */
+  const openPaper = useCallback(
+    async (paperId: string) => {
+      try {
+        await api.servicePaperAction(paperId, "open").catch(() => null);
+        const paper = asPaperCheck(await api.getServicePaper(paperId));
+        // No car, the wrong car, or two cars on one paper: pick first (unless a split is already under way).
+        const needsPick =
+          !paper.vehicleId ||
+          (!paper.split && (paper.flagged.includes("two_cars") || paper.flagged.includes("not_drivers_car")));
+        if (needsPick) {
+          setPickerPaper(paper);
+          return;
+        }
+        setPaperCheck(paper);
+        await prepareLogForVehicle(paper.vehicleId as string);
+      } catch (e: unknown) {
+        toast.error(e instanceof Error ? e.message : "Couldn't load this paper.");
+      }
+    },
+    [prepareLogForVehicle],
+  );
+  /** After the picker: reload the paper and open Check one paper on its (first) car. */
+  const pickerDone = useCallback(
+    async (action: "car" | "split", body: Record<string, unknown>) => {
+      if (!pickerPaper) return;
+      setPickerBusy(true);
+      try {
+        await api.servicePaperAction(pickerPaper.id, action, body);
+        const paper = asPaperCheck(await api.getServicePaper(pickerPaper.id));
+        setPickerPaper(null);
+        if (!paper.vehicleId) return;
+        setPaperCheck(paper);
+        await prepareLogForVehicle(paper.vehicleId);
+      } catch (e: unknown) {
+        toast.error(e instanceof Error ? e.message : "Couldn't save. Try again.");
+      } finally {
+        setPickerBusy(false);
+      }
+    },
+    [pickerPaper, prepareLogForVehicle],
+  );
+
   const carLabelOf = useCallback(
     (vehicleId: string) => {
       const v = items.find((i) => i.vehicleId === vehicleId);
@@ -636,6 +700,15 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
                 </span>
               ) : null}
             </TabsTrigger>
+            <TabsTrigger value="papers" className="gap-1.5 px-3" data-maintenance-tab="papers">
+              <FileText className="w-4 h-4" />
+              Papers to check
+              {paperCount > 0 ? (
+                <span className="bg-red-600 text-white font-mono text-[10px] px-1.5 py-0.5 rounded-full ml-0.5" data-testid="papers-count">
+                  {paperCount}
+                </span>
+              ) : null}
+            </TabsTrigger>
             <TabsTrigger value="schedule" className="gap-1.5 px-3" data-maintenance-tab="schedule">
               <CalendarRange className="w-4 h-4" />
               Schedule
@@ -719,6 +792,17 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
           />
         </TabsContent>
 
+
+        <TabsContent value="papers" className="mt-0">
+          {hubTab === "papers" ? (
+            <PapersToCheckTab
+              reloadKey={papersKey}
+              onOpen={(id) => void openPaper(id)}
+              onCountChange={setPaperCount}
+              onLogInstead={handleOpenVehiclePicker}
+            />
+          ) : null}
+        </TabsContent>
 
         <TabsContent value="schedule" className="mt-0">
           <MaintenanceScheduleTab vehicles={items} />
@@ -845,6 +929,8 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
               setStartOnPart(null);
               setAddToInspection(null);
               setEditService(null);
+              setPaperCheck(null);
+              setPapersKey((k) => k + 1);
             }
           }}
           vehicleId={logVehicleId}
@@ -858,6 +944,35 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
           startOnPart={startOnPart}
           addToInspection={addToInspection}
           editService={editService}
+          paperCheck={paperCheck}
+          onPaperClosed={(result) => {
+            const id = paperCheck?.id;
+            setLogDialogOpen(false);
+            setLogVehicleId("");
+            setPaperCheck(null);
+            setPapersKey((k) => k + 1);
+            // A split paper: straight on to the next car's service.
+            if (result === "next" && id) void openPaper(id);
+          }}
+          onPickPaperCar={() => {
+            const p = paperCheck;
+            setLogDialogOpen(false);
+            setLogVehicleId("");
+            setPaperCheck(null);
+            if (p) setPickerPaper(p);
+          }}
+        />
+      ) : null}
+      {pickerPaper ? (
+        <PaperCarPicker
+          paper={pickerPaper}
+          busy={pickerBusy}
+          onCancel={() => {
+            setPickerPaper(null);
+            setPapersKey((k) => k + 1);
+          }}
+          onUseCar={(vehicleId) => void pickerDone("car", { vehicleId })}
+          onSplit={(groups) => void pickerDone("split", { groups })}
         />
       ) : null}
     </div>

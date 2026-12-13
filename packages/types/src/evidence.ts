@@ -63,7 +63,7 @@ export interface UploadEvidenceMeta {
   parentStatus?: 'Pending' | 'Approved' | 'Rejected' | string;
   /** Fuel offline-first S4: the fill's phone id; with photoKind the server keeps one file per photo. */
   captureId?: string;
-  photoKind?: 'odometer' | 'pump' | 'receipt';
+  photoKind?: 'odometer' | 'pump' | 'receipt' | 'mileage' | `page${number}`;
 }
 
 /** Append ephemeral upload fields to FormData (fleet + driver upload endpoints). */

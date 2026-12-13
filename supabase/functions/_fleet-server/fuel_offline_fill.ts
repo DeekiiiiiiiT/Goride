@@ -26,6 +26,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 
 export const FILL_PHOTO_KINDS = ["odometer", "pump", "receipt"] as const;
 export type FillPhotoKind = typeof FILL_PHOTO_KINDS[number];
+/** Photo names of one service paper (docs/service-papers-scan-plan.md): page1…page40, mileage. */
+export const SERVICE_PAPER_PHOTO_KIND_RE = /^(?:page(?:[1-9]|[1-3][0-9]|40)|mileage)$/;
 
 export const PHOTO_READ_WAITING = "waiting";
 export const PHOTO_READ_READ = "read";
@@ -114,9 +116,11 @@ export function fillPhotoKey(
   const id = str(captureId).toLowerCase();
   const kind = str(photoKind).toLowerCase();
   if (!UUID_RE.test(id)) return null;
-  if (!(FILL_PHOTO_KINDS as readonly string[]).includes(kind)) return null;
   const type = safeSegment(str(evidenceType), "");
   if (!type) return null;
+  // Scan service papers: page1…page40 and the mileage photo of one paper (maintenance invoices only).
+  const paperKind = type === "maintenance_invoice" && SERVICE_PAPER_PHOTO_KIND_RE.test(kind);
+  if (!(FILL_PHOTO_KINDS as readonly string[]).includes(kind) && !paperKind) return null;
   const ext = fileExt.replace(/[^a-z0-9]/gi, "").toLowerCase() || "jpg";
   const name = `${id}-${kind}.${ext}`;
   if (layout === "r2") {

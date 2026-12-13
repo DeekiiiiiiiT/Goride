@@ -6,7 +6,20 @@ export type OfflineActionType =
   | 'SUBMIT_GAS_CARD_ANCHOR'
   | 'SUBMIT_SPLIT_FUEL_FILL'
   | 'SUBMIT_CASH_TOLL'
-  | 'SUBMIT_DRIVER_REPORT_UPDATE';
+  | 'SUBMIT_DRIVER_REPORT_UPDATE'
+  | 'SUBMIT_SERVICE_PAPER';
+
+/** Scan service papers: one paper waiting for signal. Pages live in IndexedDB; the capture id makes a re-send the same paper. */
+export interface SubmitServicePaperPayload {
+  captureId: string;
+  vehicleId: string | null;
+  note: string | null;
+  answer: 'fleet' | 'all' | 'part' | 'unsure';
+  paidAmount: number | null;
+  paidMethod: 'cash' | 'card' | 'transfer' | null;
+  pages: Array<{ blobKey: string; fileName: string; mimeType: string; kind: 'page' | 'mileage'; pageNo: number }>;
+  label?: string;
+}
 
 export interface SubmitDriverReportUpdatePayload {
   reportId: string;
@@ -138,6 +151,14 @@ export type OfflineAction = OfflineSendTiming & (
       id: string;
       type: 'SUBMIT_DRIVER_REPORT_UPDATE';
       payload: SubmitDriverReportUpdatePayload;
+      timestamp: number;
+      retryCount: number;
+      lastError?: string;
+    }
+  | {
+      id: string;
+      type: 'SUBMIT_SERVICE_PAPER';
+      payload: SubmitServicePaperPayload;
       timestamp: number;
       retryCount: number;
       lastError?: string;

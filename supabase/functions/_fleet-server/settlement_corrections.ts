@@ -755,3 +755,114 @@ export async function applyCarriedBalanceCorrections(opts: {
 
   return { preview: false, ...preview, applied: true, restored };
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Scan service papers (docs/service-papers-scan-plan.md Step 6): the driver paid some or all of a repair, so the
+// fleet owes it back. One pay-back per paper, ever.
+//
+// Order matters: the settlement movement inserts FIRST. Its UNIQUE (organization_id, idempotency_key) with
+// 'maintenance-payback:<paper id>' is the guard. The correction line follows only once that movement exists, and is
+// itself skipped when the open week already carries a line for this paper — so a retry after a crash between the two
+// writes finishes the job instead of stopping half-way, and pressing Retry five times adds nothing.
+// ---------------------------------------------------------------------------------------------------------------
+
+export type MaintenancePaybackResult =
+  | { state: "owed"; movementId: string | null; week: string; amount: number }
+  | { state: "manual_task"; reason: string }
+  | { state: "none"; reason: string };
+
+export function maintenancePaybackKey(paperId: string): string {
+  return `maintenance-payback:${paperId}`;
+}
+
+/** "Paid back for service — 5179KZ · Big Shop · 3 Dec" (what the driver sees on the week). */
+export function maintenancePaybackSentence(input: { plate?: string | null; shop?: string | null; day?: string | null }): string {
+  const parts = [input.plate, input.shop, input.day].map((s) => String(s ?? "").trim()).filter(Boolean);
+  return parts.length ? `Paid back for service — ${parts.join(" · ")}` : "Paid back for service";
+}
+
+export async function applyMaintenancePaybackCorrections(opts: {
+  organizationId: string;
+  paperId: string;
+  driverId: string | null;
+  amount: number;
+  sentence: string;
+  workOrderId: string | null;
+  actorId?: string | null;
+}): Promise<MaintenancePaybackResult> {
+  const amount = round2(Number(opts.amount) || 0);
+  if (!(amount > 0)) return { state: "none", reason: "Nothing to pay back." };
+  if (!opts.driverId) return { state: "manual_task", reason: "No driver on this paper." };
+
+  let open: PeriodRow;
+  try {
+    open = await openWeek(opts.organizationId, opts.driverId);
+  } catch (e) {
+    if (e instanceof Error && e.message === "NO_OPEN_WEEK") {
+      return { state: "manual_task", reason: "The driver has no open week (left the fleet?)." };
+    }
+    throw e;
+  }
+  const openAnchor = weekOf(open);
+  const idempotencyKey = maintenancePaybackKey(opts.paperId);
+
+  // 1. The movement — the guard.
+  let movementId: string | null = null;
+  const row = buildMovementRow({
+    organizationId: opts.organizationId,
+    driverId: opts.driverId,
+    periodAnchor: openAnchor,
+    kind: "correction",
+    amountMinor: Math.round(amount * 100),
+    reason: opts.sentence,
+    actorId: opts.actorId || null,
+    idempotencyKey,
+    metadata: { paper_id: opts.paperId, work_order_id: opts.workOrderId, kind: "maintenance_payback" },
+  });
+  const ins = await sb().from("settlement_movements").insert(row).select("id, period_anchor").maybeSingle();
+  let landedOn = openAnchor;
+  if (ins.error) {
+    if (!/duplicate|unique/i.test(ins.error.message || "")) throw new Error(ins.error.message);
+    // Already paid back (or half-written before): find where it landed and make sure the line is there.
+    const { data: prior, error: priorErr } = await sb()
+      .from("settlement_movements")
+      .select("id, period_anchor")
+      .eq("organization_id", opts.organizationId)
+      .eq("idempotency_key", idempotencyKey)
+      .maybeSingle();
+    if (priorErr) throw new Error(priorErr.message);
+    movementId = prior ? String(prior.id) : null;
+    landedOn = prior ? String(prior.period_anchor).slice(0, 10) : openAnchor;
+  } else {
+    movementId = ins.data ? String(ins.data.id) : null;
+  }
+
+  // 2. The line, on the week the movement sits on (never a second one for this paper).
+  let week: PeriodRow = open;
+  if (landedOn !== openAnchor) {
+    const { data, error } = await sb()
+      .from("driver_financial_periods")
+      .select("*")
+      .eq("organization_id", opts.organizationId)
+      .eq("driver_id", opts.driverId)
+      .eq("period_anchor", landedOn)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    // The earlier week has closed since: its settlement already carried the movement.
+    if (!data || isPeriodFrozen(periodGateFromRow(data))) {
+      return { state: "owed", movementId, week: landedOn, amount };
+    }
+    week = data;
+  }
+  const fc = fcOf(week);
+  const lines = Array.isArray(fc.correctionLines) ? [...(fc.correctionLines as CorrectionLine[])] : [];
+  if (!lines.some((l) => l.kind === "maintenance_payback" && l.offsetId === opts.paperId)) {
+    lines.push({ kind: "maintenance_payback", sourceWeek: landedOn, amount, sentence: opts.sentence, offsetId: opts.paperId });
+    fc.correctionLines = lines;
+    fc.postedAdjustments = sumCorrectionLines(lines);
+    const meta = { ...((week.metadata as Record<string, unknown>) || {}), financeCore: fc };
+    await persistPeriodRowWithVersion(opts.driverId, landedOn, { metadata: meta, updated_at: new Date().toISOString() });
+    await syncPeriodCashFromTransactions(opts.driverId, landedOn);
+  }
+  return { state: "owed", movementId, week: landedOn, amount };
+}

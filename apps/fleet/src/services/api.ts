@@ -3841,6 +3841,49 @@ export const api = {
       return response.json() as Promise<{ items: Array<Record<string, unknown>> }>;
   },
 
+  /** Scan service papers: Papers to check (docs/service-papers-scan-plan.md F2). */
+  async listServicePapers(view: "open" | "all" = "open") {
+      const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/service-papers?view=${view}`, { headers: await getHeaders(null) });
+      if (!response.ok) throw new Error("Couldn't load the papers.");
+      return response.json() as Promise<{ papers: Array<Record<string, unknown>> }>;
+  },
+
+  async countServicePapers() {
+      const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/service-papers/count`, { headers: await getHeaders(null) });
+      if (!response.ok) return 0;
+      const body = (await response.json()) as { count?: number };
+      return Number(body.count) || 0;
+  },
+
+  /** F3: one paper with its pages, read lines, driver, car, possible expense and twin. */
+  async getServicePaper(id: string) {
+      const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/service-papers/${encodeURIComponent(id)}`, { headers: await getHeaders(null) });
+      if (!response.ok) throw await maintenanceSaveErrorFrom(response, "Couldn't load this paper.");
+      return response.json() as Promise<Record<string, unknown>>;
+  },
+
+  /** F3 actions: open, reject, needs-page, join, expense-match, log. */
+  async servicePaperAction(id: string, action: "open" | "reject" | "needs-page" | "join" | "expense-match" | "log" | "payback-retry" | "payback-paid" | "car" | "split", body: Record<string, unknown> = {}) {
+      const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/service-papers/${encodeURIComponent(id)}/${action}`, {
+        method: "POST",
+        headers: await getHeaders(),
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) throw await maintenanceSaveErrorFrom(response, "Couldn't save. Try again.");
+      return response.json() as Promise<Record<string, unknown>>;
+  },
+
+  /** Fleet scans a paper itself (source 'fleet'); pages are already uploaded with the paper's captureId. */
+  async createServicePaper(body: Record<string, unknown>) {
+      const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/service-papers`, {
+        method: "POST",
+        headers: await getHeaders(),
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) throw await maintenanceSaveErrorFrom(response, "The paper didn't send. Try again.");
+      return response.json() as Promise<{ id: string; resent: boolean }>;
+  },
+
   /** LC-14: add a job an inspection found to that saved inspection (J$ 0, not done yet). */
   async addFoundJobToInspection(workOrderId: string, body: { jobId: string; places: string[]; note: string | null; quote?: number | null; quoteDetail?: unknown }) {
       const response = await fetchWithRetry(
