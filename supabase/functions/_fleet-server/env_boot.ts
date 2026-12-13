@@ -5,6 +5,8 @@
  * missing secrets immediately rather than failing silently mid-request.
  */
 
+import { localStackServiceRoleKey } from "../_shared/serviceKey.ts";
+
 const REQUIRED_SECRETS = ["SUPABASE_URL"] as const;
 /**
  * The rotated secret keys (`SUPABASE_SECRET_KEYS`, JSON, `.default`). Phase 8 revoked the legacy
@@ -31,7 +33,9 @@ export function assertRequiredEnv(): void {
       missing.push(key);
     }
   }
-  const hasServerKey = SERVER_KEY_SOURCES.some((key) => (Deno.env.get(key) || "").trim().length > 0);
+  const hasServerKey = SERVER_KEY_SOURCES.some((key) => (Deno.env.get(key) || "").trim().length > 0) ||
+    // Local test copy only: the CLI cannot pass SUPABASE_SECRET_KEYS (see _shared/serviceKey.ts).
+    localStackServiceRoleKey().length > 0;
   if (!hasServerKey) {
     missing.push("SUPABASE_SECRET_KEYS");
   }

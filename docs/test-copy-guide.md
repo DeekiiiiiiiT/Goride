@@ -1,55 +1,58 @@
 # Test copy (local only)
 
-This is a **separate** Roam stack on your machine: local database at `http://127.0.0.1:54321` and four browser apps on ports **5180–5183**. It does **not** use your normal `.env.local` files and **nothing you do here touches your real production data**.
+A **separate** Roam on your computer: its own database (in Docker) with **fake data only**, and the
+four apps on their own links. It never uses your normal settings or live keys, and **nothing you
+do here touches your real data**. AI agents use it too: see `docs/test-copy-agents.md`.
 
-- **Start:** `pnpm testcopy` (from the repo root)
+## Commands (from the repo folder)
+- **Start:** `pnpm testcopy`
+- **Wipe and rebuild the fake data:** `pnpm testcopy:reset` (do this once the first time)
+- **Dominion 6-digit code:** `pnpm testcopy:code`
 - **Stop:** `pnpm testcopy:stop`
 
-**Rule:** test copy = ports **5180–5183**. Your normal apps = **3000** (RoamFleet), **3001** / **5173** (Dominion), **3002** (Driver), **3016** (Plug). They never share ports.
+Docker Desktop must be open first. In a git worktree use `pnpm testcopy --built` (Fleet's dev
+server cannot start in a worktree).
 
-After a fresh database, run `npx supabase db reset` (local only), then `pnpm testcopy` again.
+## Links
+| App | Link |
+|---|---|
+| Dominion | http://127.0.0.1:5180 |
+| Roam Fleet | http://127.0.0.1:5181 |
+| Roam Driver | http://127.0.0.1:5182 |
+| Roam Plug | http://127.0.0.1:5183 |
 
----
+Your normal apps stay on their own ports (3000 RoamFleet, 3001/5173 Dominion, …). The test copy
+never starts or stops them.
 
-## Dominion (admin)
+## Logins
+The passwords are made on your computer and kept in a private file outside the repo:
+`C:\Users\<you>\.roam-testcopy\logins.json`. Open it to see them. They only work on the test copy.
 
-- **Address:** http://127.0.0.1:5180
-- **Test owner:** `mm-p01-owner@local.test` / `MmP01Local2026!`
-  - **Authenticator (add once in your app):** setup key `JBSWY3DPEHPK3PXP` — use the 6-digit code at login.
-- **Test analyst (look-only):** `mm-p01-analyst@local.test` / `MmP01Local2026!` (same authenticator key)
-- **Test data:** maintenance master fixture org, platform flags including `maintenance_master_governance`.
-- **Won’t start:** run `pnpm testcopy:stop`, then `pnpm testcopy`. If port 5180 is busy, close whatever is using it (not your normal Dominion on 3001/5173).
+| App | Email | Who |
+|---|---|---|
+| Roam Fleet | testfleet-owner@local.test | Owner of "Harbour Test Fleet" |
+| Roam Fleet | testfleet-manager@local.test | Manager |
+| Roam Driver | testfleet-driver@local.test | Andre Campbell (fleet driver) |
+| Roam Driver | testfleet-independent@local.test | Nadia Spence (independent driver) |
+| Roam Plug | testplug-customer@local.test | Jordan Ellis (customer) |
+| Dominion | testdominion-owner@local.test | Platform owner (code: `pnpm testcopy:code`) |
 
----
+Older accounts used by the automated tests (`mm-p01-…`, `mm-f01-…`, `testcopy-driver`,
+`testcopy-customer`) are still there; their details are in the e2e fixture files.
 
-## RoamFleet
+## Fake data
+"Harbour Test Fleet": 10 drivers, 8 cars, about six weeks of Uber / InDrive / Roam trips, fuel,
+tolls, cash held, weekly settlements in every state and payouts. Dates follow today. It is built by
+`supabase/seeds/testcopy_fleet_company.sql`.
 
-- **Address:** http://127.0.0.1:5181
-- **Test fleet owner:** `mm-f01-fleet@local.test` / `MmF01Local2026!`
-- **Test fleet viewer (look-only):** `mm-f01-viewer@local.test` / `MmF01Local2026!`
-- **Test data:** fleet **MM F01** with vehicles **5179KZ** and **1505LM**, maintenance master alerts/schedules.
-- **Won’t start:** same as Dominion; use 5181 only.
+## Safety
+- Every app in test mode refuses to start if any setting points at a live server.
+- Error reports from the test copy are switched off.
+- Real outside services (AI pictures, R2 storage) are off unless you start with
+  `TESTCOPY_REAL_KEYS=1`.
 
----
-
-## Roam Driver
-
-- **Address:** http://127.0.0.1:5182
-- **Test driver:** `testcopy-driver@local.test` / `TestCopyDriver2026!`
-- **Test data:** linked to the MM F01 test fleet, assigned to plate **5179KZ**, onboarding complete.
-- **Won’t start:** same as above; use 5182 only.
-
----
-
-## Roam Plug
-
-- **Address:** http://127.0.0.1:5183
-- **Test customer:** `testcopy-customer@local.test` / `TestCopyPlug2026!`
-- **Test data:** explorer (Plug) customer account on the local stack.
-- **Won’t start:** same as above; use 5183 only.
-
----
-
-## New apps
-
-When another app gets a test copy, add a section here with: test URL (next free 518x port), logins, test data, and troubleshooting — same format as above.
+## Won't start
+- "Docker Desktop is not running": open Docker Desktop and wait until it says running.
+- "Test copy safety lock": run `pnpm testcopy` again from the repo folder; it rewrites the safe settings.
+- A port is busy: `pnpm testcopy:stop`, then `pnpm testcopy`.
+- After pulling new database changes: `pnpm testcopy:reset`.

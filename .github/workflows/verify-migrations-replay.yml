@@ -11,6 +11,8 @@ on:
   pull_request:
     paths:
       - 'supabase/migrations/**'
+      - 'supabase/seeds/**'
+      - 'supabase/seed.sql'
       - '.github/workflows/verify-migrations-replay.yml'
   workflow_dispatch:
 
@@ -75,3 +77,21 @@ jobs:
             echo "select(\"*\") found on a table the plan says to read by column list (D8.9)" >&2
             exit 1
           fi
+
+      - name: Test copy fake data still loads on the new schema
+        run: |
+          set -euo pipefail
+          # The local test copy (pnpm testcopy:reset) loads these seeds after the migrations.
+          # A migration that breaks them would leave agents with an empty or broken test copy.
+          # Same files and order as supabase/config.toml [db.seed].
+          db_container="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -n 1)"
+          test -n "$db_container"
+          for f in supabase/seed.sql e2e/fixtures/mm_p01_http_seed.sql e2e/fixtures/mm_f01_http_seed.sql \
+                   supabase/seeds/testcopy_driver_plug.sql supabase/seeds/testcopy_fleet_company.sql; do
+            echo "Loading ${f}"
+            docker cp "$f" "$db_container":/tmp/seed.sql
+            docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q -f /tmp/seed.sql
+          done
+          drivers="$(docker exec "$db_container" psql -U postgres -d postgres -Atc \
+            "select count(*) from fleet.drivers where organization_id = 'a7e50000-0000-4000-8000-000000000001'")"
+          test "$drivers" = "10" || { echo "Expected 10 test-copy drivers, got ${drivers}" >&2; exit 1; }

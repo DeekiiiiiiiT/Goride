@@ -4,13 +4,14 @@ import { readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { supabaseCli } from './lib/testcopyLocal.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const isWin = process.platform === 'win32';
-const npx = isWin ? 'npx.cmd' : 'npx';
 const stateFile = join(root, '.testcopy', 'pids.json');
 
-const WATCH_PORTS = [3000, 3001, 4173, 5173, 5180, 5181, 5182, 5183];
+// Only the test copy's own ports. The owner's normal apps (3000, 3001, 5173, …) are never touched or checked.
+const WATCH_PORTS = [5180, 5181, 5182, 5183];
 
 function killPid(pid) {
   if (!pid) return;
@@ -40,7 +41,7 @@ function killFunctionsServe() {
       [
         '-NoProfile',
         '-Command',
-        "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | Where-Object { $_.CommandLine -match 'supabase functions serve' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }",
+        "Get-CimInstance Win32_Process -Filter \"Name='node.exe' OR Name='supabase.exe'\" | Where-Object { $_.CommandLine -match 'functions serve' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }",
       ],
       { stdio: 'ignore', shell: true },
     );
@@ -87,7 +88,8 @@ for (const port of [5180, 5181, 5182, 5183]) {
 }
 killFunctionsServe();
 
-spawnSync(npx, ['supabase', 'stop'], { cwd: root, stdio: 'inherit', shell: isWin });
+const cli = supabaseCli();
+spawnSync(cli.cmd, [...cli.pre, 'stop'], { cwd: root, stdio: 'inherit', shell: isWin });
 
 try {
   rmSync(join(root, '.testcopy'), { recursive: true, force: true });
@@ -100,4 +102,4 @@ if (busy.length) {
   console.error(`Ports still listening: ${busy.join(', ')}`);
   process.exit(1);
 }
-console.log('Test copy stopped. Ports 3000, 3001, 4173, 5173, 5180–5183 are free.');
+console.log('Test copy stopped. Ports 5180–5183 are free.');

@@ -50,8 +50,32 @@ export function serviceKey(): string {
     if (def) return def;
     if (keys.length === 1) return keys[0];
   }
-  // Phase 8 disabled the legacy keys, so there is no fallback to read any more.
-  return "";
+  // Phase 8 disabled the legacy keys, so there is no fallback to read any more — except on the
+  // LOCAL test copy, where the Supabase CLI cannot pass SUPABASE_SECRET_KEYS (it drops every
+  // SUPABASE_* name from --env-file) and injects only its own local service-role key.
+  return localStackServiceRoleKey();
+}
+
+/** Hostnames the local Supabase CLI stack uses for SUPABASE_URL inside the edge runtime. */
+const LOCAL_STACK_HOSTS = new Set(["kong", "127.0.0.1", "localhost", "host.docker.internal"]);
+
+/**
+ * True only when this function runs on a local Supabase stack (`supabase functions serve`).
+ * Hosted functions always have SUPABASE_URL = https://<ref>.supabase.co, so this is false there.
+ */
+export function isLocalSupabaseStack(): boolean {
+  const url = (Deno.env.get("SUPABASE_URL") || "").trim();
+  try {
+    return LOCAL_STACK_HOSTS.has(new URL(url).hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+/** The local CLI stack's own service-role key, or "" anywhere else (never used on hosted). */
+export function localStackServiceRoleKey(): string {
+  if (!isLocalSupabaseStack()) return "";
+  return (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim();
 }
 
 /** Same as serviceKey() but throws instead of returning "". Use where a key is mandatory. */
