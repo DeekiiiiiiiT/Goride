@@ -677,8 +677,8 @@ export function registerPendingVehicleCatalogRoutes(
   );
 
   /** Shared with the research engine's approve (pending_catalog_link.ts). */
-  const linkMatchingFleetVehicles = (lead: Record<string, unknown>, catalogId: string, actor: string | null) =>
-    linkMatchingFleetVehiclesShared(supabase, lead, catalogId, actor);
+  const linkMatchingFleetVehicles = (lead: Record<string, unknown>, catalogId: string, actor: string | null, c: Context) =>
+    linkMatchingFleetVehiclesShared(supabase, lead, catalogId, actor, c);
 
   route.post(
     "/make-server-37f42386/admin/vehicle-catalog-pending-requests/:id/approve-existing",
@@ -746,7 +746,7 @@ export function registerPendingVehicleCatalogRoutes(
           catalogId: existingId,
         });
 
-        await linkMatchingFleetVehicles(reqRow as Record<string, unknown>, existingId, rbacUser?.id ?? rbacUser?.userId ?? null);
+        await linkMatchingFleetVehicles(reqRow as Record<string, unknown>, existingId, rbacUser?.id ?? rbacUser?.userId ?? null, c);
 
         return c.json({ success: true, vehicle_catalog_id: existingId, catalogStatus: "matched", bootstrap: run });
       } catch (e: unknown) {
@@ -966,7 +966,7 @@ export function registerPendingVehicleCatalogRoutes(
           catalogId,
         });
 
-        await linkMatchingFleetVehicles(reqRow as Record<string, unknown>, catalogId, rbacUser?.id ?? rbacUser?.userId ?? null);
+        await linkMatchingFleetVehicles(reqRow as Record<string, unknown>, catalogId, rbacUser?.id ?? rbacUser?.userId ?? null, c);
 
         return c.json({
           success: true,

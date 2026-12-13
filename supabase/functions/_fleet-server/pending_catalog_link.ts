@@ -8,6 +8,7 @@ import * as kv from "./kv_store.tsx";
 import { executeMaintenanceBootstrap } from "./maintenance_bootstrap_core.ts";
 import { canonicalOdometerForVehicle } from "./canonical_vehicle_odometer.ts";
 import { runPictureLookupAfterCatalogLink } from "./vehicle_picture_catalog_hook.ts";
+import { catalogVersionConflict } from "./catalog_version_match.ts";
 
 const OPEN_STATUSES = ["pending", "needs_info"] as const;
 
@@ -31,31 +32,68 @@ export async function bootstrapMaintenanceAfterLink(
   });
 }
 
-/** Approve every other open request for the same make + model + start year and link its car too. */
+/**
+ * Approve the other open requests for the same make + model + year and link their cars too,
+ * but only those whose known details fit the approved version (catalog_version_match.ts). A car of
+ * another version (different engine, body, trim…) stays waiting for its own approval.
+ */
 export async function linkMatchingFleetVehicles(
   supabase: SupabaseClient,
   lead: Record<string, unknown>,
   catalogId: string,
   actor: string | null,
+  c: Context,
 ) {
-  const { data: siblings } = await supabase
+  const make = String(lead.proposed_make ?? "").trim();
+  const model = String(lead.proposed_model ?? "").trim();
+  const year = Number(lead.proposed_year);
+  if (!make || !model || !Number.isFinite(year)) return;
+  // The table has proposed_year (the car's year); there is no proposed_production_start_year column,
+  // so filtering on that failed and no other car was ever linked.
+  const { data: siblings, error } = await supabase
     .from("vehicle_catalog_pending_requests")
-    .select("id, fleet_vehicle_id")
-    .eq("proposed_make", lead.proposed_make)
-    .eq("proposed_model", lead.proposed_model)
-    .eq("proposed_production_start_year", lead.proposed_production_start_year)
+    .select("*")
+    .eq("proposed_make", make)
+    .eq("proposed_model", model)
+    .eq("proposed_year", year)
     .in("status", [...OPEN_STATUSES])
     .neq("id", String(lead.id));
-  for (const sibling of siblings ?? []) {
+  if (error) {
+    console.warn("[catalog-link] could not look up other waiting cars", error.message);
+    return;
+  }
+  if (!siblings?.length) return;
+  const { data: catalog } = await supabase.from("vehicle_catalog").select("*").eq("id", catalogId).maybeSingle();
+  // Without the approved row we can't tell versions apart: link nothing rather than guess.
+  if (!catalog) return;
+  const leftWaiting: string[] = [];
+  for (const sibling of siblings) {
+    const requestId = String((sibling as { id: string }).id);
     const fleetId = String((sibling as { fleet_vehicle_id?: string }).fleet_vehicle_id ?? "");
     if (!fleetId) continue;
     const raw = await kv.get(`vehicle:${fleetId}`);
-    if (raw && typeof raw === "object") {
-      await kv.set(`vehicle:${fleetId}`, {
-        ...(raw as Record<string, unknown>),
-        vehicle_catalog_id: catalogId,
-        catalogStatus: "matched",
-      });
+    const car = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
+    const conflict = catalogVersionConflict(catalog as Record<string, unknown>, sibling as Record<string, unknown>, car);
+    if (conflict) {
+      console.info(`[catalog-link] ${fleetId} left waiting: ${conflict}`);
+      leftWaiting.push(requestId);
+      continue;
+    }
+    if (car) {
+      const prevCatalogId = String(car.vehicle_catalog_id ?? "").trim() || null;
+      const vehicle = { ...car, vehicle_catalog_id: catalogId, catalogStatus: "matched" };
+      await kv.set(`vehicle:${fleetId}`, vehicle);
+      // Same extras as the approved car; best-effort, they must not stop the other cars.
+      try {
+        await runPictureLookupAfterCatalogLink(supabase, fleetId, catalogId, prevCatalogId, "matched");
+      } catch (e) {
+        console.warn("[catalog-link] picture lookup failed", fleetId, e);
+      }
+      try {
+        await bootstrapMaintenanceAfterLink(supabase, c, fleetId, vehicle, catalogId);
+      } catch (e) {
+        console.warn("[catalog-link] maintenance bootstrap failed", fleetId, e);
+      }
     }
     await supabase.from("vehicle_catalog_pending_requests").update({
       status: "approved",
@@ -63,8 +101,76 @@ export async function linkMatchingFleetVehicles(
       resolved_at: new Date().toISOString(),
       resolved_by: actor,
       updated_at: new Date().toISOString(),
-    }).eq("id", (sibling as { id: string }).id);
+    }).eq("id", requestId);
   }
+  if (leftWaiting.length) {
+    try {
+      await queueResearchForWaitingRequests(supabase, `vehicle:${make}:${model}:${year}`, leftWaiting, actor);
+    } catch (e) {
+      console.warn("[catalog-link] could not queue research for cars left waiting", e);
+    }
+  }
+}
+
+/** Job states that count as "still open" (the same list as the catalog_research_job_open_group_key index). */
+const OPEN_JOB_STATES = ["queued", "researching", "checking", "needs_review", "auto_added", "browser_check", "browser_check_queued"];
+
+/**
+ * Cars left waiting share one research job per make:model:year (catalog_research_enqueue_vehicle_job),
+ * and that job was just approved for another version. Give them an open job of their own so they show in
+ * Dominion's Pending catalog: point an open job for the group at them, or start a new one.
+ */
+async function queueResearchForWaitingRequests(
+  supabase: SupabaseClient,
+  groupKey: string,
+  requestIds: string[],
+  actor: string | null,
+) {
+  const { data: open } = await supabase
+    .from("catalog_research_job")
+    .select("id, pending_request_id, fleet_count")
+    .eq("group_key", groupKey)
+    .eq("job_type", "vehicle")
+    .in("state", OPEN_JOB_STATES)
+    .limit(1)
+    .maybeSingle();
+  const openJob = open as { id: string; pending_request_id: string | null; fleet_count: number | null } | null;
+  if (openJob) {
+    // An open job already stands for this group. If it points at a request that is now approved,
+    // repoint it at a car that still needs a version.
+    const { data: target } = openJob.pending_request_id
+      ? await supabase.from("vehicle_catalog_pending_requests").select("status").eq("id", openJob.pending_request_id).maybeSingle()
+      : { data: null };
+    const stillOpen = OPEN_STATUSES.includes(String((target as { status?: string } | null)?.status ?? "") as typeof OPEN_STATUSES[number]);
+    if (!stillOpen) {
+      await supabase.from("catalog_research_job").update({
+        pending_request_id: requestIds[0],
+        fleet_count: requestIds.length,
+        updated_at: new Date().toISOString(),
+      }).eq("id", openJob.id);
+    }
+    return;
+  }
+  const { data: created, error } = await supabase.from("catalog_research_job").insert({
+    job_type: "vehicle",
+    group_key: groupKey,
+    fleet_count: requestIds.length,
+    state: "queued",
+    market: "JM",
+    origin: "fleet",
+    browser_check_allowed: true,
+    pending_request_id: requestIds[0],
+  }).select("id").single();
+  if (error || !created) throw error ?? new Error("job insert returned nothing");
+  const jobId = (created as { id: string }).id;
+  await supabase.rpc("catalog_research_enqueue_job", { p_job_id: jobId });
+  await supabase.rpc("catalog_research_log_event", {
+    p_job_id: jobId,
+    p_step: "enqueue",
+    p_outcome: "queued",
+    p_detail: { reason: "left waiting after another version was approved", requests: requestIds.length },
+    p_actor: actor,
+  });
 }
 
 /**
@@ -115,6 +221,6 @@ export async function linkFleetVehicleAfterProposalApprove(
       console.warn("[research-approve] maintenance bootstrap failed", e);
     }
   }
-  await linkMatchingFleetVehicles(supabase, lead, catalogId, actor);
+  await linkMatchingFleetVehicles(supabase, lead, catalogId, actor, c);
   return { fleetVehicleId: fleetId, linked };
 }
