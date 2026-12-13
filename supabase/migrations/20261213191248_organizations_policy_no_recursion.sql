@@ -25,7 +25,7 @@ AS $$
 $$;
 
 ALTER FUNCTION public.user_owns_org(uuid) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.user_owns_org(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.user_owns_org(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.user_owns_org(uuid) TO authenticated, service_role;
 
 DROP POLICY IF EXISTS "Creators can view their external organizations" ON public.organizations;
