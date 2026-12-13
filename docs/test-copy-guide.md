@@ -7,6 +7,7 @@ do here touches your real data**. AI agents use it too: see `docs/test-copy-agen
 ## Commands (from the repo folder)
 - **Start:** `pnpm testcopy`
 - **Wipe and rebuild the fake data:** `pnpm testcopy:reset` (do this once the first time)
+- **Check the fake data still follows live's rules:** `pnpm testcopy:check` (runs on its own after every reset)
 - **Dominion 6-digit code:** `pnpm testcopy:code`
 - **Stop:** `pnpm testcopy:stop`
 
@@ -33,6 +34,7 @@ The passwords are made on your computer and kept in a private file outside the r
 | Roam Fleet | testfleet-owner@local.test | Owner of "Harbour Test Fleet" |
 | Roam Fleet | testfleet-manager@local.test | Manager |
 | Roam Driver | testfleet-driver@local.test | Andre Campbell (fleet driver) |
+| Roam Driver | testfleet-keisha@local.test, testfleet-devon@local.test, … | The other 9 fleet drivers: testfleet- plus their first name (Keisha, Devon, Tanya, Omar, Shanice, Marlon, Rohan, Kemar, Latoya) |
 | Roam Driver | testfleet-independent@local.test | Nadia Spence (independent driver) |
 | Roam Plug | testplug-customer@local.test | Jordan Ellis (customer) |
 | Dominion | testdominion-owner@local.test | Platform owner (code: `pnpm testcopy:code`) |
@@ -41,9 +43,11 @@ Older accounts used by the automated tests (`mm-p01-…`, `mm-f01-…`, `testcop
 `testcopy-customer`) are still there; their details are in the e2e fixture files.
 
 ## Fake data
-"Harbour Test Fleet": 10 drivers, 8 cars, about six weeks of Uber / InDrive / Roam trips, fuel,
-tolls, cash held, weekly settlements in every state and payouts. Dates follow today. It is built by
-`supabase/seeds/testcopy_fleet_company.sql`.
+"Harbour Test Fleet": 10 drivers (each can sign in to Roam Driver), 9 cars, about six weeks of
+Uber / InDrive / Roam trips, fuel, tolls, cash held, weekly settlements in every state and payouts.
+Dates follow today. One car (4109TC, Mazda Demio) is parked, waiting for Dominion to approve it.
+It is built by `supabase/seeds/testcopy_fleet_company.sql`. Ready-made tests that cross apps are
+listed in `docs/test-copy-agents.md`.
 
 ## Safety
 - Every app in test mode refuses to start if any setting points at a live server.
@@ -56,3 +60,7 @@ tolls, cash held, weekly settlements in every state and payouts. Dates follow to
 - "Test copy safety lock": run `pnpm testcopy` again from the repo folder; it rewrites the safe settings.
 - A port is busy: `pnpm testcopy:stop`, then `pnpm testcopy`.
 - After pulling new database changes: `pnpm testcopy:reset`.
+- Reset ends with "health check failed": the fake data broke one of live's rules. The message names
+  the rule and the fix.
+- An app build stops with esbuild "Access is denied": run it again. Test builds already use the
+  slower terser minifier to avoid this.

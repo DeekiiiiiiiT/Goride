@@ -24,13 +24,31 @@ export const APP_LINKS = [
 ];
 
 /** Agent logins made by supabase/seeds/testcopy_fleet_company.sql. Passwords are set by testcopy-reset. */
+/** Other drivers of Harbour Test Fleet (supabase/seeds/testcopy_fleet_company.sql), all able to sign in. */
+const MORE_FLEET_DRIVERS = [
+  ['Keisha', 'Keisha Brown'],
+  ['Devon', 'Devon Williams'],
+  ['Tanya', 'Tanya Reid'],
+  ['Omar', 'Omar Thompson'],
+  ['Shanice', 'Shanice Grant, licence expired (Dispatch blocked)'],
+  ['Marlon', 'Marlon Clarke'],
+  ['Rohan', 'Rohan Bailey, paused / Inactive, no car'],
+  ['Kemar', 'Kemar Francis'],
+  ['Latoya', 'Latoya Morgan, no car'],
+];
+
+/** `check` = which app's login step scripts/verify-testcopy-auth.mjs walks; `role` = expected app role. */
 export const TESTCOPY_ACCOUNTS = [
-  { key: 'fleetOwner', app: 'Roam Fleet', email: 'testfleet-owner@local.test', what: 'Owner of the fake company "Harbour Test Fleet"' },
-  { key: 'fleetManager', app: 'Roam Fleet', email: 'testfleet-manager@local.test', what: 'Manager in the same company' },
-  { key: 'fleetDriver', app: 'Roam Driver', email: 'testfleet-driver@local.test', what: 'Andre Campbell, driver in Harbour Test Fleet' },
-  { key: 'independentDriver', app: 'Roam Driver', email: 'testfleet-independent@local.test', what: 'Nadia Spence, independent driver (no company)' },
-  { key: 'plugCustomer', app: 'Roam Plug', email: 'testplug-customer@local.test', what: 'Jordan Ellis, Plug customer' },
-  { key: 'dominionOwner', app: 'Dominion', email: 'testdominion-owner@local.test', what: 'Platform owner (needs the 6-digit code: pnpm testcopy:code)', totp: true },
+  { key: 'fleetOwner', app: 'Roam Fleet', check: 'fleet', role: 'fleet_owner', email: 'testfleet-owner@local.test', what: 'Owner of the fake company "Harbour Test Fleet"' },
+  { key: 'fleetManager', app: 'Roam Fleet', check: 'fleet', role: 'fleet_manager', email: 'testfleet-manager@local.test', what: 'Manager in the same company' },
+  { key: 'fleetDriver', app: 'Roam Driver', check: 'driver', role: 'driver', email: 'testfleet-driver@local.test', what: 'Andre Campbell, driver in Harbour Test Fleet' },
+  ...MORE_FLEET_DRIVERS.map(([first, what]) => ({
+    key: `fleetDriver${first}`, app: 'Roam Driver', check: 'driver', role: 'driver',
+    email: `testfleet-${first.toLowerCase()}@local.test`, what: `${what}, driver in Harbour Test Fleet`,
+  })),
+  { key: 'independentDriver', app: 'Roam Driver', check: 'driver', role: 'driver', email: 'testfleet-independent@local.test', what: 'Nadia Spence, independent driver (no company; invite her from Fleet)' },
+  { key: 'plugCustomer', app: 'Roam Plug', check: 'plug', role: 'explorer_user', email: 'testplug-customer@local.test', what: 'Jordan Ellis, Plug customer' },
+  { key: 'dominionOwner', app: 'Dominion', check: 'dominion', role: 'platform_owner', email: 'testdominion-owner@local.test', what: 'Platform owner (needs the 6-digit code: pnpm testcopy:code)', totp: true },
 ];
 export const DOMINION_TOTP_FACTOR_ID = 'a7e50003-0000-4000-8000-000000000005';
 export const DOMINION_OWNER_ID = 'a7e50001-0000-4000-8000-000000000005';

@@ -92,6 +92,12 @@ jobs:
             docker cp "$f" "$db_container":/tmp/seed.sql
             docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q -f /tmp/seed.sql
           done
-          drivers="$(docker exec "$db_container" psql -U postgres -d postgres -Atc \
-            "select count(*) from fleet.drivers where organization_id = 'a7e50000-0000-4000-8000-000000000001'")"
-          test "$drivers" = "10" || { echo "Expected 10 test-copy drivers, got ${drivers}" >&2; exit 1; }
+          # Same health check as pnpm testcopy:check: every rule must report 0 problems.
+          docker cp supabase/tests/testcopy_fleet_company_checks.sql "$db_container":/tmp/tc_checks.sql
+          results="$(docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -At -f /tmp/tc_checks.sql)"
+          echo "$results"
+          test -n "$results"
+          if echo "$results" | awk -F'|' '$2 != "0" { bad = 1 } END { exit bad ? 0 : 1 }'; then
+            echo "Test copy fake data breaks a live rule (see the lines above)." >&2
+            exit 1
+          fi

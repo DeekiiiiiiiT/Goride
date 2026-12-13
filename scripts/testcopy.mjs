@@ -22,6 +22,7 @@ import {
   APP_LINKS,
   DB_CONTAINER,
   LOCAL_API_URL,
+  TESTCOPY_ACCOUNTS,
   applyLogins,
   ensureLogins,
   isWin,
@@ -105,9 +106,15 @@ function fail(message) {
   process.exit(1);
 }
 
-function run(cmd, cmdArgs, label = `${cmd} ${cmdArgs.join(' ')}`) {
-  const r = spawnSync(cmd, cmdArgs, { cwd: root, stdio: 'inherit', shell: isWin });
-  if (r.status !== 0) fail(`testcopy failed while running ${label}.`);
+function run(cmd, cmdArgs, label = `${cmd} ${cmdArgs.join(' ')}`, tries = 1) {
+  for (let i = 1; i <= tries; i++) {
+    const r = spawnSync(cmd, cmdArgs, { cwd: root, stdio: 'inherit', shell: isWin });
+    if (r.status === 0) return;
+    // Windows sometimes blocks esbuild's temp files ("Access is denied"). Test builds minify with terser
+    // (esbuild's minify step hits it on Dominion's big files); a second try covers the rest.
+    if (i < tries) console.error(`${label} failed; trying once more…`);
+  }
+  fail(`testcopy failed while running ${label}.`);
 }
 
 function spawnBg(label, cmd, cmdArgs, cwd = root) {
@@ -198,6 +205,8 @@ async function main() {
       // Local-only values the edge functions refuse to start without (test values, never real ones).
       'PLUG_USER_HASH_PEPPER=testcopy-local-only-pepper',
       'PARTS_SOURCING_DRAIN_SECRET=testcopy-local-drain-secret',
+      // rides refuses to start without it (Roam Driver home: active ride, earnings, permissions).
+      'ROAM_RIDES_QUOTE_SECRET=testcopy-local-quote-secret',
       // No SUPABASE_* lines: the CLI drops them. Functions find the local server key themselves
       // (supabase/functions/_shared/serviceKey.ts, local stack only); the public key comes from
       // ROAM_PUBLISHABLE_KEY, the LOCAL stack's own publishable key.
@@ -228,7 +237,7 @@ async function main() {
     const appDir = join(root, 'apps', app.folder);
     if (built) {
       console.error(`Building ${app.app} (test mode)…`);
-      run(pnpm, ['--filter', app.filter, 'exec', 'vite', 'build', '--mode', 'testcopy', '--outDir', 'build-testcopy', '--emptyOutDir'], `${app.app} build`);
+      run(pnpm, ['--filter', app.filter, 'exec', 'vite', 'build', '--mode', 'testcopy', '--outDir', 'build-testcopy', '--emptyOutDir', '--minify', 'terser'], `${app.app} build`, 2);
       console.error(`Serving ${app.app} on http://127.0.0.1:${app.port}…`);
       spawnBg(app.folder, pnpm, ['exec', 'vite', 'preview', '--mode', 'testcopy', '--outDir', 'build-testcopy', '--host', '127.0.0.1', '--port', String(app.port), '--strictPort'], appDir);
     } else {
@@ -244,7 +253,7 @@ async function main() {
   }
 
   console.log('\nTest copy is running (database container: ' + DB_CONTAINER + ').');
-  if (accounts < 6) {
+  if (accounts < TESTCOPY_ACCOUNTS.length) {
     console.log('The fake company is not loaded yet. Run once: pnpm testcopy:reset');
   }
   printLogins(file, data);

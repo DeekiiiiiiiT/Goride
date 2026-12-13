@@ -11,7 +11,8 @@
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { applyLogins, ensureLogins, isWin, localStatus, printLogins, supabaseCli } from './lib/testcopyLocal.mjs';
+import { TESTCOPY_ACCOUNTS, applyLogins, ensureLogins, isWin, localStatus, printLogins, supabaseCli } from './lib/testcopyLocal.mjs';
+import { runTestcopyChecks } from './testcopy-check.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -31,9 +32,15 @@ if (r.status !== 0) {
 
 const { file, data } = ensureLogins();
 const found = applyLogins(data);
-if (found < 6) {
-  console.error(`Only ${found} of 6 test accounts exist after the reset; check supabase/seeds/testcopy_fleet_company.sql.`);
+if (found < TESTCOPY_ACCOUNTS.length) {
+  console.error(`Only ${found} of ${TESTCOPY_ACCOUNTS.length} test accounts exist after the reset; check supabase/seeds/testcopy_fleet_company.sql.`);
   process.exit(1);
 }
-console.log('Test copy database rebuilt with fresh fake data.');
+const broken = runTestcopyChecks().filter((r) => r.problems !== 0);
+if (broken.length) {
+  for (const r of broken) console.error(`FAIL  ${r.rule}  (${r.problems} wrong: ${r.fix})`);
+  console.error('The fake data no longer matches live. Fix supabase/seeds/testcopy_fleet_company.sql.');
+  process.exit(1);
+}
+console.log('Test copy database rebuilt with fresh fake data (health check passed).');
 printLogins(file, data);

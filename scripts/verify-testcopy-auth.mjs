@@ -33,17 +33,9 @@ const ACCOUNTS = [
 
 // Agent logins from supabase/seeds/testcopy_fleet_company.sql; passwords + authenticator key from
 // the private file (%USERPROFILE%\\.roam-testcopy\\logins.json), never from the repo.
-const AGENT_ROLE = {
-  fleetOwner: ['fleet_owner', 'fleet'],
-  fleetManager: ['fleet_manager', 'fleet'],
-  fleetDriver: ['driver', 'driver'],
-  independentDriver: ['driver', 'driver'],
-  plugCustomer: ['explorer_user', 'plug'],
-  dominionOwner: ['platform_owner', 'dominion'],
-};
 const { data: privateLogins } = ensureLogins();
 for (const a of TESTCOPY_ACCOUNTS) {
-  const [role, app] = AGENT_ROLE[a.key];
+  const { role, check: app } = a;
   ACCOUNTS.push({
     email: a.email,
     password: privateLogins.accounts[a.key].password,

@@ -6,15 +6,19 @@ data only. Nothing you do here can reach live data or real money.
 
 ## Start it
 1. Docker Desktop must be running.
-2. From the repo root: `pnpm testcopy` (in a git worktree: `pnpm testcopy --built`).
+2. From the repo root: `pnpm testcopy` (in a git worktree: `pnpm testcopy --built`). This starts
+   all 4 apps on one shared fake database, so a change made in one app shows up in the others.
 3. First time on a computer, or to wipe and start fresh: `pnpm testcopy:reset`.
-4. When you are done: `pnpm testcopy:stop`.
+4. Before testing, `pnpm testcopy:check` must say "healthy". If a rule fails, the fake data is
+   wrong, not the app: fix the seed first.
+5. When you are done: `pnpm testcopy:stop`.
 
 ## Links
 | App | Link |
 |---|---|
 | Dominion | http://127.0.0.1:5180 |
 | Roam Fleet | http://127.0.0.1:5181 |
+| Roam Fleet Admin | http://127.0.0.1:5181/admin |
 | Roam Driver | http://127.0.0.1:5182 |
 | Roam Plug | http://127.0.0.1:5183 |
 
@@ -27,15 +31,45 @@ Never copy a password from that file into the repo, a doc, a commit, an issue or
 | Roam Fleet | testfleet-owner@local.test | Owner of the fake company "Harbour Test Fleet" |
 | Roam Fleet | testfleet-manager@local.test | Manager in the same company |
 | Roam Driver | testfleet-driver@local.test | Andre Campbell, driver in Harbour Test Fleet |
-| Roam Driver | testfleet-independent@local.test | Nadia Spence, independent driver |
+| Roam Driver | testfleet-keisha@local.test (also devon, tanya, omar, marlon, kemar) | Other drivers in Harbour Test Fleet |
+| Roam Driver | testfleet-shanice@local.test | Driver whose licence has expired ("Dispatch blocked") |
+| Roam Driver | testfleet-rohan@local.test | Paused driver, Inactive, no car |
+| Roam Driver | testfleet-latoya@local.test | Active driver with no car |
+| Roam Driver | testfleet-independent@local.test | Nadia Spence, independent driver, no company |
 | Roam Plug | testplug-customer@local.test | Jordan Ellis, customer |
 | Dominion | testdominion-owner@local.test | Platform owner; 6-digit code from `pnpm testcopy:code` |
 
 ## Fake data you will find
-Harbour Test Fleet: 10 drivers (one inactive), 8 cars, about six weeks of Uber, InDrive and Roam
-trips up to yesterday, fare earnings, gas-card fuel twice a week per car, highway tolls (tag and
-cash), weekly driver money in every state (settled, company owes, driver owes, cash still held)
-and the payouts and cash collections for settled weeks. Dates move with today.
+Harbour Test Fleet, built to follow the same rules as live:
+- **10 drivers.** Each driver's id is their sign-in id, and each has a fleet membership and a Roam Driver profile. One is paused (Rohan).
+- **9 cars.** 8 are approved in Dominion's car catalogue and handed over to their driver. 1 (4109TC) is parked, waiting for Dominion's approval.
+- **About six weeks of trips** (Uber, InDrive and Roam) up to yesterday, with fare earnings.
+- **Fuel and tolls:** gas-card fuel twice a week per car, and highway tolls (tag and cash).
+- **Weekly driver money in every state:** settled, company owes, driver owes, cash still held.
+- **Payments:** payouts and cash collections for settled weeks, each tagged to its week, plus 2 cash hand-ins with no week yet.
+
+Dates move with today.
+
+## Ready-made tests across apps
+Each starts from the fake data as it is after `pnpm testcopy:reset`.
+
+| # | Test | Steps |
+|---|---|---|
+| 1 | Car approval | Fleet → Vehicles: 4109TC is parked ("pending catalog approval"). Dominion → Vehicles → Pending catalog → Vehicles tab: the Mazda Demio is at "Needs review" → Open → "Approve — add this car". Then Fleet: 4109TC should unlock. **Known app gap (13 Dec):** Dominion marks the request approved, but Fleet keeps the car parked. Report it if you still see it; don't work around it. |
+| 2 | Driver joins a fleet | Fleet (owner) → Drivers → Invite driver: invite Nadia (testfleet-independent@local.test). Driver app as Nadia: accept. Fleet: Nadia is on the roster. |
+| 3 | Cash hand-in | Fleet → Drivers list → click Andre or Keisha → Cash Wallet → Transaction Ledger → open "Untagged" → the tag button. The week picker lists their settlement weeks. Tag the entry to a week; that week's cash returned goes up. Open the driver from the Drivers list: a direct link to the Cash Wallet shows no weeks (app gap, 13 Dec). Or log new cash from the Driver app as Andre, then tag it in Fleet. |
+| 4 | Remove from fleet | Fleet → Drivers → Rohan → Remove from Fleet: the check opens (no "not in your fleet" error). Confirm, then sign in to the Driver app as Rohan: he has no company. |
+| 5 | Settle a week | Fleet → Driver Settlements: settle a "company owes" or "driver owes" week; the Driver app shows the payment for that driver. |
+| 6 | Plug | Plug as Jordan: add a car and use the service flow. |
+
+After tests 1, 2, 3 and 4 the data has changed. Run `pnpm testcopy:reset` before repeating them.
+
+## Known app gaps (found in the test copy, also on live, 13 Dec)
+Report these if you hit them, but don't count them as new findings and don't work around them.
+- Approving a car in Dominion's Pending catalog doesn't unlock the car in Fleet.
+- The Cash Wallet opened by a direct link shows no weeks. Open the driver from the Drivers list.
+- Roam Driver can't read the company name: the database says "infinite recursion" on `organizations`.
+- The Fleet Vehicles list fails if a car's catalogue model has no generation or body type.
 
 ## Rules
 - **Only ever use the 127.0.0.1:5180–5183 links.** If a page or a sign-in goes anywhere else
@@ -53,3 +87,8 @@ and the payouts and cash collections for settled weeks. Dates move with today.
 A screen that is empty on the test copy may just need fake data. Add it to
 `supabase/seeds/testcopy_fleet_company.sql` (fake names only, no passwords), run
 `pnpm testcopy:reset`, and check the screen again.
+
+**Copy live's rules, not just its looks.** Before adding rows, look at how the real server writes
+them (for example `linkDriverToFleet` in `supabase/functions/_fleet-server/workforce_link.ts`). If
+the new data must follow a rule, add that rule to `supabase/tests/testcopy_fleet_company_checks.sql`
+so `pnpm testcopy:check` (and CI) catch it if it breaks.

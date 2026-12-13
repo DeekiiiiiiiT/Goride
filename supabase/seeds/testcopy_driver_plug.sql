@@ -85,4 +85,11 @@ BEGIN
     assigned_vehicle_id = EXCLUDED.assigned_vehicle_id;
 END $$;
 
+-- Roam Plug sections: all 7 are switched on on live (13 Dec 2026). With no rows every section
+-- shows "Paused for now", so copy live's switches.
+INSERT INTO public.platform_feature_flags (name, enabled)
+VALUES ('plug.documents', true), ('plug.explore', true), ('plug.fuel_log', true), ('plug.garage', true),
+       ('plug.map_it', true), ('plug.parts', true), ('plug.tolls', true)
+ON CONFLICT (name) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = now();
+
 COMMIT;

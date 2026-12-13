@@ -94,85 +94,224 @@ BEGIN
   );
 
   ---------------------------------------------------------------------------
-  -- Cars
+  -- Cars. Cars 1-8 are linked to a Dominion catalogue model (as every live car in use is).
+  -- Car 9 (4109TC) is parked on purpose: its model is waiting for Dominion's approval, so agents can
+  -- test Fleet -> Dominion -> Fleet. A parked car can't have a driver, so it has none.
   ---------------------------------------------------------------------------
   CREATE TEMP TABLE tc_cars ON COMMIT DROP AS
-  SELECT * FROM (VALUES
-    (1, 'tc_car_01', '4101TC', 'Toyota', 'Roomy', 2019, 'white'),
-    (2, 'tc_car_02', '4102TC', 'Toyota', 'Axio', 2018, 'silver'),
-    (3, 'tc_car_03', '4103TC', 'Nissan', 'Note', 2019, 'blue'),
-    (4, 'tc_car_04', '4104TC', 'Honda', 'Fit', 2017, 'grey'),
-    (5, 'tc_car_05', '4105TC', 'Toyota', 'Roomy', 2020, 'black'),
-    (6, 'tc_car_06', '4106TC', 'Suzuki', 'Swift', 2018, 'red'),
-    (7, 'tc_car_07', '4107TC', 'Toyota', 'Sienta', 2019, 'white'),
-    (8, 'tc_car_08', '4108TC', 'Nissan', 'Latio', 2016, 'silver')
-  ) AS t(n, id, plate, make, model, year, colour);
+  SELECT t.*,
+    CASE WHEN t.n <= 8 THEN 'a7e5ca70-0000-4000-8000-0000000000' || lpad(t.n::text, 2, '0') END AS catalog_id
+  FROM (VALUES
+    -- n, id, plate, make, model, year, colour, trim, engine cc, body, generation (chassis), built from-to
+    -- (Real catalogue rows carry generation + years; the car-picture lookup needs generation.)
+    (1, 'tc_car_01', '4101TC', 'Toyota', 'Roomy', 2019, 'white', 'G', 996, 'Minivan', 'M900A', 2016, 2020),
+    (2, 'tc_car_02', '4102TC', 'Toyota', 'Axio', 2018, 'silver', 'X', 1496, 'Sedan', 'NZE161', 2012, 2019),
+    (3, 'tc_car_03', '4103TC', 'Nissan', 'Note', 2019, 'blue', 'X', 1198, 'Hatchback', 'E12', 2012, 2020),
+    (4, 'tc_car_04', '4104TC', 'Honda', 'Fit', 2017, 'grey', '13G', 1317, 'Hatchback', 'GK3', 2013, 2020),
+    (5, 'tc_car_05', '4105TC', 'Toyota', 'Roomy', 2020, 'black', 'Custom G', 996, 'Minivan', 'M900A', 2020, 2024),
+    (6, 'tc_car_06', '4106TC', 'Suzuki', 'Swift', 2018, 'red', 'XG', 1242, 'Hatchback', 'ZC83S', 2017, 2023),
+    (7, 'tc_car_07', '4107TC', 'Toyota', 'Sienta', 2019, 'white', 'G', 1496, 'Minivan', 'NSP170G', 2015, 2022),
+    (8, 'tc_car_08', '4108TC', 'Nissan', 'Latio', 2016, 'silver', 'X', 1498, 'Sedan', 'N17', 2012, 2016),
+    (9, 'tc_car_09', '4109TC', 'Mazda', 'Demio', 2017, 'dark blue', '13S', 1298, 'Hatchback', 'DJ3FS', 2014, 2019)
+  ) AS t(n, id, plate, make, model, year, colour, trim, cc, body, gen, from_year, to_year);
 
-  INSERT INTO fleet.vehicles (id, organization_id, license_plate, legacy_kv_id, year, make, model, status, payload_json)
-  SELECT c.id, v_org_t, c.plate, 'vehicle:' || c.id, c.year, c.make, c.model, 'Active',
-    jsonb_build_object(
+  -- Dominion's car catalogue: the 8 approved models (fake test rows, Japanese market).
+  INSERT INTO public.vehicle_catalog (
+    id, make, model, year, trim_series, body_type, generation, chassis_code,
+    production_start_year, production_end_year, engine_displacement_cc, engine_displacement_l,
+    fuel_type, transmission, drivetrain, vehicle_class, source, status, powertrain, fuel,
+    powertrain_status, market, fuel_category, seating_capacity, description
+  )
+  SELECT c.catalog_id::uuid, c.make, c.model, c.year, c.trim, c.body, c.gen, c.gen,
+    c.from_year, c.to_year, c.cc, round(c.cc / 1000.0, 1),
+    'Petrol', 'CVT', 'FWD', 'car', 'manual', 'active', 'ice', 'petrol', 'confirmed', 'JP', 'gasoline',
+    CASE WHEN c.body = 'Minivan' THEN 7 ELSE 5 END, 'Test copy model (fake data)'
+  FROM tc_cars c WHERE c.catalog_id IS NOT NULL
+  ON CONFLICT DO NOTHING;
+
+  INSERT INTO fleet.vehicles (
+    id, organization_id, license_plate, legacy_kv_id, year, make, model, status, color, color_standard,
+    vehicle_catalog_id, custody_status, service_lines, payload_json
+  )
+  SELECT c.id, v_org_t, c.plate, 'vehicle:' || c.id, c.year, c.make, c.model,
+    CASE WHEN c.catalog_id IS NULL THEN 'Inactive' ELSE 'Active' END,
+    initcap(c.colour), c.colour, c.catalog_id, 'none', ARRAY['rideshare'],
+    jsonb_strip_nulls(jsonb_build_object(
       'id', c.id, 'organizationId', v_org_t, 'licensePlate', c.plate, 'make', c.make,
-      'model', c.model, 'year', c.year, 'status', 'Active', 'color', initcap(c.colour)
-    )
+      'model', c.model, 'year', c.year,
+      'status', CASE WHEN c.catalog_id IS NULL THEN 'Inactive' ELSE 'Active' END,
+      'color', initcap(c.colour), 'color_standard', c.colour, 'bodyType', c.body, 'ccRating', c.cc,
+      'vin', 'TCVIN' || lpad((c.n * 104729)::text, 12, '0'),
+      'engineNumber', 'TCENG' || lpad((c.n * 7907)::text, 7, '0'),
+      'mvid', 'TC' || lpad((c.n * 3313)::text, 8, '0'),
+      'controlNumber', 'TCC' || lpad(c.n::text, 6, '0'),
+      'plateClass', 'PP', 'usageCategory', 'rideshare', 'serviceLines', jsonb_build_array('rideshare'),
+      'registrationIssueDate', (v_today - 200 - c.n * 11)::text,
+      'registrationExpiry', (v_today + 165 - c.n * 11)::text,
+      'fitnessIssueDate', (v_today - 120 - c.n * 7)::text,
+      'fitnessExpiry', (v_today + 245 - c.n * 7)::text,
+      'insuranceExpiry', (v_today + 90 + c.n * 13)::text,
+      'currentOdometer', 60000 + c.n * 9000 + 42 * 160,
+      'serviceStatus', 'OK',
+      'vehicle_catalog_id', c.catalog_id,
+      'catalogStatus', CASE WHEN c.catalog_id IS NULL THEN 'pending' ELSE 'matched' END,
+      'vehicle_catalog_trim_hint', c.trim,
+      'vehicle_catalog_generation_hint', c.gen, 'vehicle_catalog_chassis_hint', c.gen,
+      'vehicle_catalog_fuel_type_hint', CASE WHEN c.catalog_id IS NOT NULL THEN 'Petrol' END,
+      'vehicle_catalog_transmission_hint', CASE WHEN c.catalog_id IS NOT NULL THEN 'CVT' END,
+      'vehicle_catalog_drivetrain_hint', CASE WHEN c.catalog_id IS NOT NULL THEN 'FWD' END
+    ))
   FROM tc_cars c
   ON CONFLICT (id) DO NOTHING;
 
+  -- Car 9's model waits in Dominion's "pending catalogue requests" queue.
+  INSERT INTO public.vehicle_catalog_pending_requests (
+    organization_id, fleet_vehicle_id, proposed_make, proposed_model, proposed_year,
+    proposed_trim_series, proposed_body_type, source, status, proposed_vehicle_class
+  )
+  SELECT v_org_t, c.id, c.make, c.model, c.year, c.trim, c.body, 'manual', 'pending', 'car'
+  FROM tc_cars c
+  WHERE c.catalog_id IS NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM public.vehicle_catalog_pending_requests q
+      WHERE q.organization_id = v_org_t AND q.fleet_vehicle_id = c.id AND q.status = 'pending'
+    );
+
+  -- The insert trigger queues a research job. Roam's research robot does not run in the test copy,
+  -- so start the job where the robot leaves it on live: "Needs review" with one proposed version,
+  -- ready for Dominion > Vehicles > Pending catalog > Vehicles > Approve.
+  UPDATE public.catalog_research_job j SET state = 'needs_review', updated_at = now()
+  FROM public.vehicle_catalog_pending_requests q
+  WHERE j.pending_request_id = q.id AND q.organization_id = v_org_t AND q.status = 'pending'
+    AND j.state = 'queued';
+  INSERT INTO public.catalog_vehicle_proposal (job_id, make, model, production_start_year, production_end_year,
+    chassis_code, engine_code, drivetrain, transmission, market, action, grade, status)
+  SELECT j.id, c.make, c.model, c.from_year, c.to_year, c.gen, 'P3-VPS', 'FWD', 'Automatic', 'JP', 'new', c.trim, 'open'
+  FROM tc_cars c
+  JOIN public.vehicle_catalog_pending_requests q
+    ON q.organization_id = v_org_t AND q.fleet_vehicle_id = c.id AND q.status = 'pending'
+  JOIN public.catalog_research_job j ON j.pending_request_id = q.id AND j.state = 'needs_review'
+  WHERE c.catalog_id IS NULL
+    AND NOT EXISTS (SELECT 1 FROM public.catalog_vehicle_proposal p WHERE p.job_id = j.id);
+
   ---------------------------------------------------------------------------
-  -- Drivers (uuid ids: ledger.entries.driver_id is a uuid)
+  -- Drivers. As on live, a driver's row id IS their sign-in account id (fleet.drivers.user_id stays
+  -- empty), every fleet driver has a Roam Driver login, a driver profile and an open fleet membership
+  -- (the same rows supabase/functions/_fleet-server/workforce_link.ts linkDriverToFleet writes).
   ---------------------------------------------------------------------------
   CREATE TEMP TABLE tc_drivers ON COMMIT DROP AS
-  SELECT t.*, ('a7e5d000-0000-4000-8000-0000000000' || lpad(t.n::text, 2, '0')) AS id
+  SELECT t.*,
+    CASE WHEN t.n = 1 THEN 'a7e50001-0000-4000-8000-000000000003'
+         ELSE 'a7e50001-0000-4000-8000-0000000001' || lpad(t.n::text, 2, '0') END AS id,
+    CASE WHEN t.n = 1 THEN 'testfleet-driver@local.test'
+         ELSE 'testfleet-' || lower(split_part(t.name, ' ', 1)) || '@local.test' END AS email
   FROM (VALUES
-    -- n, name, phone, status, car, uber share %, indrive share %, user id (Driver app login)
-    (1, 'Andre Campbell', '876-555-0101', 'Active', 1, 60, 30, 'a7e50001-0000-4000-8000-000000000003'),
-    (2, 'Keisha Brown', '876-555-0102', 'Active', 2, 70, 20, NULL),
-    (3, 'Devon Williams', '876-555-0103', 'Active', 3, 40, 50, NULL),
-    (4, 'Tanya Reid', '876-555-0104', 'Active', 4, 80, 10, NULL),
-    (5, 'Omar Thompson', '876-555-0105', 'Active', 5, 50, 40, NULL),
-    (6, 'Shanice Grant', '876-555-0106', 'Active', 6, 30, 60, NULL),
-    (7, 'Marlon Clarke', '876-555-0107', 'Active', 7, 65, 25, NULL),
-    (8, 'Rohan Bailey', '876-555-0108', 'Inactive', NULL, 55, 35, NULL),
-    (9, 'Kemar Francis', '876-555-0109', 'Active', 8, 45, 45, NULL),
-    (10, 'Latoya Morgan', '876-555-0110', 'Active', NULL, 70, 20, NULL)
-  ) AS t(n, name, phone, status, car, uber_pct, indrive_pct, user_id);
+    -- n, name, phone, status, car, uber share %, indrive share %
+    (1, 'Andre Campbell', '876-555-0101', 'Active', 1, 60, 30),
+    (2, 'Keisha Brown', '876-555-0102', 'Active', 2, 70, 20),
+    (3, 'Devon Williams', '876-555-0103', 'Active', 3, 40, 50),
+    (4, 'Tanya Reid', '876-555-0104', 'Active', 4, 80, 10),
+    (5, 'Omar Thompson', '876-555-0105', 'Active', 5, 50, 40),
+    (6, 'Shanice Grant', '876-555-0106', 'Active', 6, 30, 60),
+    (7, 'Marlon Clarke', '876-555-0107', 'Active', 7, 65, 25),
+    (8, 'Rohan Bailey', '876-555-0108', 'Inactive', NULL, 55, 35),
+    (9, 'Kemar Francis', '876-555-0109', 'Active', 8, 45, 45),
+    (10, 'Latoya Morgan', '876-555-0110', 'Active', NULL, 70, 20)
+  ) AS t(n, name, phone, status, car, uber_pct, indrive_pct);
+
+  -- Sign-in accounts for drivers 2-10 (Andre's is in the list above). Passwords: testcopy-reset.mjs.
+  INSERT INTO auth.users (
+    instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+    confirmation_token, recovery_token, email_change_token_new, email_change_token_current,
+    email_change, raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+  )
+  SELECT '00000000-0000-0000-0000-000000000000', d.id::uuid, 'authenticated', 'authenticated',
+    d.email, crypt(gen_random_uuid()::text, gen_salt('bf')), now(), '', '', '', '', '',
+    jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'),
+      'role', 'driver', 'roles', jsonb_build_array('driver'), 'organizationId', v_org_t, 'productLine', 'fleet'),
+    jsonb_build_object('full_name', d.name, 'name', d.name, 'productLine', 'fleet', 'organizationId', v_org_t),
+    now(), now()
+  FROM tc_drivers d WHERE d.n > 1
+  ON CONFLICT (id) DO UPDATE SET
+    raw_app_meta_data = EXCLUDED.raw_app_meta_data,
+    raw_user_meta_data = EXCLUDED.raw_user_meta_data,
+    email_confirmed_at = now();
+
+  INSERT INTO auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
+  SELECT gen_random_uuid(), d.id::uuid, jsonb_build_object('sub', d.id, 'email', d.email),
+    'email', d.email, now(), now(), now()
+  FROM tc_drivers d
+  WHERE d.n > 1 AND NOT EXISTS (SELECT 1 FROM auth.identities i WHERE i.user_id = d.id::uuid AND i.provider = 'email');
 
   INSERT INTO fleet.drivers (
     id, legacy_kv_id, organization_id, user_id, name, email, phone, status,
     assigned_vehicle_id, uber_driver_id, indrive_driver_id, service_lines, payload_json
   )
-  SELECT d.id, 'driver:' || d.id, v_org_t, d.user_id, d.name,
-    lower(replace(d.name, ' ', '.')) || '@example.test', d.phone, d.status,
-    c.id, 'UBR-TC-' || lpad(d.n::text, 4, '0'), 'IND-TC-' || lpad(d.n::text, 4, '0'),
+  SELECT d.id, 'driver:' || d.id, v_org_t, NULL, d.name,
+    d.email, d.phone, d.status,
+    -- Uber driver ids are UUIDs (the ledger reads them as driver aliases); InDrive ids stay empty, as on live.
+    c.id, 'a7e5ab00-0000-4000-8000-0000000000' || lpad(d.n::text, 2, '0'), NULL,
     ARRAY['rideshare'],
     jsonb_strip_nulls(jsonb_build_object(
-      'id', d.id, 'organizationId', v_org_t, 'name', d.name,
+      'id', d.id, 'driverId', d.id, 'organizationId', v_org_t, 'name', d.name, 'driverName', d.name,
       'firstName', split_part(d.name, ' ', 1), 'lastName', split_part(d.name, ' ', 2),
-      'email', lower(replace(d.name, ' ', '.')) || '@example.test', 'phone', d.phone,
+      'email', d.email, 'phone', d.phone, 'productLine', 'fleet',
       'status', d.status, 'licenseNumber', 'TC' || lpad((100000 + d.n * 7919)::text, 9, '0'),
       -- Shanice Grant (6, no login) has an expired licence to test "Dispatch blocked"; the rest are valid.
       'licenseExpiry', (v_today + CASE WHEN d.n = 6 THEN -10 ELSE 60 + d.n * 47 END)::text,
-      'uberDriverId', 'UBR-TC-' || lpad(d.n::text, 4, '0'),
-      'inDriveDriverId', 'IND-TC-' || lpad(d.n::text, 4, '0'),
+      'uberDriverId', 'a7e5ab00-0000-4000-8000-0000000000' || lpad(d.n::text, 2, '0'),
       'assignedVehicleId', c.id, 'assignedVehiclePlate', c.plate,
       'assignedVehicleName', CASE WHEN c.id IS NULL THEN NULL ELSE c.make || ' ' || c.model END,
-      'serviceLines', jsonb_build_array('rideshare'), 'userId', d.user_id,
+      'serviceLines', jsonb_build_array('rideshare'),
       'joinedAt', (v_start - d.n * 30)::text
     ))
   FROM tc_drivers d LEFT JOIN tc_cars c ON c.n = d.car
   ON CONFLICT (id) DO NOTHING;
 
-  -- Each car points back at its driver (the Dashboard reads the car's currentDriverId).
+  -- Each car points back at its driver, handed over and confirmed by the driver ("in custody"),
+  -- as on live (the Dashboard reads the car's currentDriverId).
   UPDATE fleet.vehicles v
-  SET payload_json = v.payload_json || jsonb_build_object('currentDriverId', d.id, 'currentDriverName', d.name)
+  SET current_driver_id = d.id,
+      custody_status = 'in_custody',
+      handed_over_at = (v_start - 7)::timestamptz,
+      handed_over_by = v_owner::text,
+      custody_confirmed_at = (v_start - 7)::timestamptz + interval '2 hours',
+      custody_confirmed_by = d.id,
+      payload_json = v.payload_json || jsonb_build_object(
+        'currentDriverId', d.id, 'currentDriverName', d.name,
+        'custodyStatus', 'in_custody',
+        'handedOverAt', ((v_start - 7)::timestamptz)::text, 'handedOverBy', v_owner::text,
+        'custodyConfirmedAt', ((v_start - 7)::timestamptz + interval '2 hours')::text,
+        'custodyConfirmedBy', d.id)
   FROM tc_drivers d JOIN tc_cars c ON c.n = d.car
   WHERE v.id = c.id;
 
-  -- Roam Driver app profiles: Andre is a fleet driver; Nadia drives independently (no company).
+  -- The driver row points back at the car, as on live (Roam Driver's profile finds the car this way).
+  UPDATE fleet.drivers fd SET
+    payload_json = fd.payload_json || jsonb_build_object('vehicle', c.id, 'assignedVehicleId', c.id)
+  FROM tc_drivers d JOIN tc_cars c ON c.n = d.car
+  WHERE fd.id = d.id;
+
+  -- Roam Driver app profiles: every fleet driver; Nadia drives independently (no company, so a
+  -- Fleet can invite her in a cross-app test).
   INSERT INTO public.driver_profiles (id, user_id, mode, fleet_id, fleet_joined_at, fleet_role, status, onboarding_complete, display_name)
-  VALUES
-    ('a7e50002-0000-4000-8000-000000000003', 'a7e50001-0000-4000-8000-000000000003', 'fleet', v_org, now() - interval '200 days', 'driver', 'active', true, 'Andre Campbell'),
-    ('a7e50002-0000-4000-8000-000000000004', 'a7e50001-0000-4000-8000-000000000004', 'independent', NULL, NULL, NULL, 'active', true, 'Nadia Spence')
+  SELECT ('a7e50002' || substr(d.id, 9))::uuid, d.id::uuid, 'fleet', v_org, (v_start - d.n * 30)::timestamptz,
+    'driver', 'active', true, d.name
+  FROM tc_drivers d
+  UNION ALL
+  SELECT 'a7e50002-0000-4000-8000-000000000004', 'a7e50001-0000-4000-8000-000000000004', 'independent',
+    NULL, NULL, NULL, 'active', true, 'Nadia Spence'
   ON CONFLICT (user_id) DO NOTHING;
+
+  -- Fleet memberships (Remove from Fleet / pause check these). Rohan is paused.
+  INSERT INTO fleet.workforce_memberships (organization_id, user_id, service_line, status, joined_at, joined_via, updated_at)
+  SELECT v_org, d.id::uuid, 'rideshare', CASE WHEN d.status = 'Active' THEN 'active' ELSE 'paused' END,
+    (v_start - d.n * 30)::timestamptz, 'fleet_tag', now()
+  FROM tc_drivers d
+  WHERE NOT EXISTS (
+    SELECT 1 FROM fleet.workforce_memberships m
+    WHERE m.user_id = d.id::uuid AND m.service_line = 'rideshare' AND m.ended_at IS NULL
+  );
 
   ---------------------------------------------------------------------------
   -- Trips: every day from six weeks back to yesterday (Rohan stopped 3 weeks ago)
@@ -369,15 +508,42 @@ BEGIN
   ) w
   ON CONFLICT (driver_id, period_anchor) DO NOTHING;
 
+  -- Weekly platform import rows (fleet.driver_metrics), one per driver per finished week, as the
+  -- weekly Uber CSV upload makes on live. The Cash Wallet tab loads no trips, so it builds its
+  -- settlement weeks (and the "Edit to tag" / Log Cash week picker) from these rows.
+  INSERT INTO fleet.driver_metrics (id, legacy_kv_id, organization_id, driver_id, payload_json)
+  SELECT m.id, 'driver_metric:' || m.id, v_org_t, tw.driver_id,
+    jsonb_build_object('id', m.id, 'organizationId', v_org_t, 'driverId', tw.driver_id,
+      'driverName', (SELECT d.name FROM tc_drivers d WHERE d.id = tw.driver_id::text),
+      'name', (SELECT d.name FROM tc_drivers d WHERE d.id = tw.driver_id::text),
+      'periodStart', tw.anchor::text, 'periodEnd', (tw.anchor + 6)::text,
+      'tripsCompleted', tw.trips, 'totalEarnings', tw.gross, 'netEarnings', round(tw.gross * 0.75, 2),
+      'cashCollected', tw.cash, 'bankTransferred', 0, 'refundsAndExpenses', 0,
+      'acceptanceRate', 0.92, 'cancellationRate', 0.04, 'completionRate', 0.96,
+      'ratingLast500', 4.9, 'ratingLast4Weeks', 4.9, 'onlineHours', 40, 'onTripHours', 26,
+      'score', 88, 'tier', 'Bronze', 'isFleetOwner', false, 'dataSources', jsonb_build_array('uber_csv'),
+      'source', 'testcopy_seed')
+  FROM tc_weeks tw
+  CROSS JOIN LATERAL (SELECT 'tc-metric-' || tw.driver_id || '-' || tw.anchor AS id) m
+  WHERE tw.anchor + 6 < v_week0
+  ON CONFLICT (id) DO NOTHING;
+
   -- Settled weeks: the payout or the cash collection that settled them.
   INSERT INTO fleet.transactions (id, legacy_kv_id, organization_id, date, driver_id, type, category, amount, status, payload_json)
   SELECT x.id, 'transaction:' || x.id, v_org_t, x.paid_on, x.driver_id, x.type, x.category, x.amount, 'Completed',
     jsonb_build_object('id', x.id, 'organizationId', v_org_t, 'date', x.paid_on::text, 'driverId', x.driver_id,
       'type', x.type, 'category', x.category, 'amount', x.amount, 'status', 'Completed',
       'paymentMethod', x.method, 'description', x.category || ' for week of ' || x.period_anchor::text,
+      'driverName', x.driver_name, 'isReconciled', true, 'productLine', 'fleet',
+      'time', '10:00', 'timestamp', (x.paid_on + time '10:00')::text,
+      -- Tagged to its settlement week, as every live Cash Collection is.
+      'metadata', jsonb_build_object(
+        'workPeriodStart', x.period_anchor::text || 'T12:00:00.000Z',
+        'workPeriodEnd', (x.period_anchor + 6)::text || 'T12:00:00.000Z'),
       'source', 'testcopy_seed')
   FROM (
     SELECT 'tc-tx-' || p.driver_id || '-' || p.period_anchor AS id, p.driver_id, p.period_anchor,
+      (SELECT d.name FROM tc_drivers d WHERE d.id = p.driver_id::text) AS driver_name,
       p.period_anchor + 9 AS paid_on,
       CASE WHEN p.payout_net > 0 THEN 'Payout' ELSE 'Payment_Received' END AS type,
       CASE WHEN p.payout_net > 0 THEN 'Driver Payouts' ELSE 'Cash Collection' END AS category,
@@ -386,6 +552,21 @@ BEGIN
     FROM ledger.driver_financial_periods p
     WHERE p.organization_id = v_org AND p.settlement_status = 'settled' AND p.settlement_amount > 0
   ) x
+  ON CONFLICT (id) DO NOTHING;
+
+  -- Two cash hand-ins logged without a week ("Untagged — Edit to tag" on the Cash Wallet tab):
+  -- Andre and Keisha handed in part of last week's cash; the owner still has to tag the week.
+  INSERT INTO fleet.transactions (id, legacy_kv_id, organization_id, date, driver_id, type, category, amount, status, payload_json)
+  SELECT 'tc-tx-untagged-' || d.n, 'transaction:tc-tx-untagged-' || d.n, v_org_t, v_week0 + 0, d.id,
+    'Payment_Received', 'Cash Collection', a.amount, 'Completed',
+    jsonb_build_object('id', 'tc-tx-untagged-' || d.n, 'organizationId', v_org_t, 'date', (v_week0 + 0)::text,
+      'driverId', d.id, 'driverName', d.name, 'type', 'Payment_Received', 'category', 'Cash Collection',
+      'amount', a.amount, 'status', 'Completed', 'paymentMethod', 'Cash', 'isReconciled', false,
+      'description', 'Cash handed in (no week picked yet)', 'productLine', 'fleet',
+      'time', '09:30', 'timestamp', (v_week0 + time '09:30')::text,
+      'metadata', '{}'::jsonb, 'source', 'testcopy_seed')
+  FROM tc_drivers d
+  JOIN (VALUES (1, 5000), (2, 8000)) AS a(n, amount) ON a.n = d.n
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO ledger.settlement_movements (
