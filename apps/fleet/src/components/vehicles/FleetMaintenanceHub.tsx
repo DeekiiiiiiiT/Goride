@@ -223,6 +223,20 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
     return "by-vehicle";
   });
 
+  /**
+   * Read-only tabs stay mounted (hidden) once opened, so switching back does not refetch.
+   * Both only change through a full page load: Service history remounts behind the loading state,
+   * Schedule takes the fresh car list as a prop. Every other tab still mounts fresh on each visit,
+   * as before, because it can be changed from elsewhere on the page.
+   */
+  const KEEP_ALIVE_TABS = ["service-ledger", "schedule"] as const;
+  const [visitedTabs, setVisitedTabs] = useState<Set<string>>(() => new Set([hubTab]));
+  useEffect(() => {
+    setVisitedTabs((prev) => (prev.has(hubTab) ? prev : new Set(prev).add(hubTab)));
+  }, [hubTab]);
+  const keepAliveProps = (tab: (typeof KEEP_ALIVE_TABS)[number]) =>
+    visitedTabs.has(tab) ? { forceMount: true as const, hidden: hubTab !== tab } : {};
+
   const overviewAttentionCount = useMemo(
     () =>
       items.filter((i) => {
@@ -262,10 +276,31 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
     }
   }, []);
 
+  /** Monthly cost / on-time numbers for the cards; filled in when they arrive, never holding the page back. */
+  const loadKpiMonth = useCallback(async () => {
+    try {
+      const kpiRes = await api.getMaintenanceKpiMonthly();
+      const first = (kpiRes.items || [])[0] as Record<string, unknown> | undefined;
+      if (first) {
+        setKpiMonth({
+          costPerKmApprox: Number(first.cost_per_km_approx ?? first.costPerKmApprox ?? 0),
+          pmOnTimePct: Number(first.pm_on_time_pct ?? first.pmOnTimePct ?? 0),
+        });
+      } else {
+        setKpiMonth(null);
+      }
+    } catch {
+      setKpiMonth(null);
+    }
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
+    // Everything the page needs starts at once. Only the fleet summary holds back the cards and the
+    // ledger; the monthly numbers, driver requests and found-job counts fill in as they arrive.
     void loadFoundCounts();
+    const side = Promise.all([loadKpiMonth(), loadRequests()]);
     try {
       const res = await api.getMaintenanceFleetSummary();
       setNightlyRun((res as { nightlyRun?: Record<string, unknown> }).nightlyRun ?? null);
@@ -287,20 +322,6 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
             : null,
         );
       }
-      try {
-        const kpiRes = await api.getMaintenanceKpiMonthly();
-        const first = (kpiRes.items || [])[0] as Record<string, unknown> | undefined;
-        if (first) {
-          setKpiMonth({
-            costPerKmApprox: Number(first.cost_per_km_approx ?? first.costPerKmApprox ?? 0),
-            pmOnTimePct: Number(first.pm_on_time_pct ?? first.pmOnTimePct ?? 0),
-          });
-        } else {
-          setKpiMonth(null);
-        }
-      } catch {
-        setKpiMonth(null);
-      }
       setItems(
         ((res.items || []) as FleetHubVehicleRow[]).map((row) => ({
           ...row,
@@ -316,13 +337,14 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
         const fresh = ((res.items || []) as FleetHubVehicleRow[]).find((r) => r.vehicleId === prev.vehicleId);
         return fresh ? { ...fresh, dominionScheduleStatus: fresh.dominionScheduleStatus ?? "roam_policy" } : prev;
       });
-      await loadRequests();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Failed to load");
     } finally {
       setLoading(false);
     }
-  }, [loadRequests, loadFoundCounts]);
+    // Callers that await load() (Clear do not drive) still get the requests and numbers too.
+    await side;
+  }, [loadRequests, loadFoundCounts, loadKpiMonth]);
 
   useEffect(() => {
     load();
@@ -721,7 +743,7 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
           </TabsList>
         </div>
 
-        <TabsContent value="service-ledger" className="mt-0 space-y-4">
+        <TabsContent value="service-ledger" className="mt-0 space-y-4" {...keepAliveProps("service-ledger")}>
           {loading ? <MaintenanceHubLoadingState /> : <MaintenanceServiceHistoryPanel vehicles={items} onAddToInspection={openAddToInspection} onEditService={(id) => void openEditService(id)} />}
         </TabsContent>
 
@@ -825,7 +847,7 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
           ) : null}
         </TabsContent>
 
-        <TabsContent value="schedule" className="mt-0">
+        <TabsContent value="schedule" className="mt-0" {...keepAliveProps("schedule")}>
           <MaintenanceScheduleTab vehicles={items} />
         </TabsContent>
 

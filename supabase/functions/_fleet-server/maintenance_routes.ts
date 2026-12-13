@@ -3393,11 +3393,53 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
         const orgId = getOrgId(c);
         if (!orgId) return c.json({ error: "Organization required" }, 400);
 
-        const vehicles = await loadFleetVehiclesForOrg(orgId);
-        const { data: dndVehicleRows } = await fleetDb()
-          .from("fleet_vehicles")
-          .select("id, do_not_drive, do_not_drive_reason, do_not_drive_set_at")
-          .eq("organization_id", orgId);
+        // These reads do not depend on each other: run them together instead of one after another
+        // (ten round trips in a row were most of this call's time).
+        const [
+          vehicles,
+          { data: dndVehicleRows },
+          trustedOdo,
+          dueSoonSettings,
+          nightlyRun,
+          { data: dueData, error: dueErr },
+          { data: lastServices },
+          odoMaps,
+          { data: schedules },
+          { data: componentSchedules },
+        ] = await Promise.all([
+          loadFleetVehiclesForOrg(orgId),
+          fleetDb()
+            .from("fleet_vehicles")
+            .select("id, do_not_drive, do_not_drive_reason, do_not_drive_set_at")
+            .eq("organization_id", orgId),
+          loadTrustedOdometerMap(orgId),
+          loadOrgDueSoonSettings(orgId),
+          loadLatestMaintenanceJobRun(orgId),
+          fleetDb()
+            .from("fleet_maintenance_due_v")
+            .select("*")
+            .eq("organization_id", orgId)
+            .limit(5000),
+          supabase
+            .from("maintenance_work_orders")
+            .select("vehicle_id, performed_at_date, odometer")
+            .eq("organization_id", orgId)
+            .eq("status", "completed")
+            .is("voided_at", null)
+            .order("performed_at_date", { ascending: false })
+            .limit(500),
+          loadOdometerSupplementMaps(supabase, c),
+          supabase
+            .from("vehicle_maintenance_schedule")
+            .select("vehicle_id, next_due_miles, next_due_miles_max, next_due_date, template_id, schedule_status")
+            .eq("organization_id", orgId),
+          supabase
+            .from("vehicle_component_schedule")
+            .select(
+              "vehicle_id, position, next_due_km, next_due_km_max, next_due_date, schedule_status, rule_id, last_performed_km, last_performed_date, category:maintenance_service_categories(id, code, name)",
+            )
+            .eq("organization_id", orgId),
+        ]);
         const doNotDriveByVehicle = new Map<string, {
           doNotDrive: boolean;
           doNotDriveReason?: string | null;
@@ -3412,26 +3454,8 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
             doNotDriveSetAt: (row as { do_not_drive_set_at?: string | null }).do_not_drive_set_at ?? null,
           });
         }
-        const trustedOdo = await loadTrustedOdometerMap(orgId);
-        const dueSoonSettings = await loadOrgDueSoonSettings(orgId);
-        const nightlyRun = await loadLatestMaintenanceJobRun(orgId);
-
         let dueRows: Record<string, unknown>[] = [];
-        const { data: dueData, error: dueErr } = await fleetDb()
-          .from("fleet_maintenance_due_v")
-          .select("*")
-          .eq("organization_id", orgId)
-          .limit(5000);
         if (!dueErr && dueData) dueRows = dueData as Record<string, unknown>[];
-
-        const { data: lastServices } = await supabase
-          .from("maintenance_work_orders")
-          .select("vehicle_id, performed_at_date, odometer")
-          .eq("organization_id", orgId)
-          .eq("status", "completed")
-          .is("voided_at", null)
-          .order("performed_at_date", { ascending: false })
-          .limit(500);
 
         const lastServiceByVehicle = new Map<string, { date: string; miles: number | null }>();
         for (const row of lastServices || []) {
@@ -3443,32 +3467,29 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
           });
         }
 
-        const odoMaps = await loadOdometerSupplementMaps(supabase, c);
-
-        const { data: schedules } = await supabase
-          .from("vehicle_maintenance_schedule")
-          .select("vehicle_id, next_due_miles, next_due_miles_max, next_due_date, template_id, schedule_status")
-          .eq("organization_id", orgId);
-
-        const { data: componentSchedules } = await supabase
-          .from("vehicle_component_schedule")
-          .select(
-            "vehicle_id, position, next_due_km, next_due_km_max, next_due_date, schedule_status, rule_id, last_performed_km, last_performed_date, category:maintenance_service_categories(id, code, name)",
-          )
-          .eq("organization_id", orgId);
-
         const compRuleIds = [
           ...new Set((componentSchedules || []).map((s) => s.rule_id).filter(Boolean)),
         ] as string[];
+        const templateIds = [...new Set((schedules || []).map((s) => s.template_id).filter(Boolean))] as string[];
+        // Second round: the two template lookups and the helper import also run together.
+        const [{ data: compRules }, { data: fleetTplRows }, { computeDominionScheduleStatus }] = await Promise.all([
+          compRuleIds.length
+            ? supabase
+              .from("maintenance_task_templates")
+              .select("id, source_type, status")
+              .in("id", compRuleIds)
+            : Promise.resolve({ data: [] as Record<string, unknown>[] }),
+          templateIds.length
+            ? supabase
+              .from("maintenance_task_templates")
+              .select("id, task_name")
+              .in("id", templateIds)
+              .is("component_id", null)
+            : Promise.resolve({ data: [] as { id: string; task_name?: string | null }[] }),
+          import("./maintenance_master_fleet_enrich.ts"),
+        ]);
         const compRulesById = new Map<string, Record<string, unknown>>();
-        if (compRuleIds.length) {
-          const { data: compRules } = await supabase
-            .from("maintenance_task_templates")
-            .select("id, source_type, status")
-            .in("id", compRuleIds);
-          for (const r of compRules || []) compRulesById.set(String(r.id), r as Record<string, unknown>);
-        }
-        const { computeDominionScheduleStatus } = await import("./maintenance_master_fleet_enrich.ts");
+        for (const r of compRules || []) compRulesById.set(String(r.id), r as Record<string, unknown>);
 
         const byVehicle: Record<string, Record<string, unknown>[]> = {};
         for (const s of schedules || []) {
@@ -3485,14 +3506,6 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
           componentsByVehicle[vid].push(s as Record<string, unknown>);
         }
 
-        const templateIds = [...new Set((schedules || []).map((s) => s.template_id).filter(Boolean))] as string[];
-        const { data: fleetTplRows } = templateIds.length
-          ? await supabase
-            .from("maintenance_task_templates")
-            .select("id, task_name")
-            .in("id", templateIds)
-            .is("component_id", null)
-          : { data: [] as { id: string; task_name?: string | null }[] };
         const fleetTplById: Record<string, string> = {};
         for (const t of fleetTplRows || []) {
           const id = String((t as { id: string }).id);
