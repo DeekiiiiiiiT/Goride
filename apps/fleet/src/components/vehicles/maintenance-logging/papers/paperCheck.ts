@@ -30,6 +30,8 @@ export type PaperExpense = { id: string; date: string; amount: number; descripti
 export type PaperCheck = {
   id: string;
   vehicleId: string | null;
+  /** The service work order this final bill belongs to (docs/service-work-orders-plan.md), if any. */
+  workOrderId: string | null;
   status: string;
   source: string;
   paperKind: string | null;
@@ -73,6 +75,7 @@ export function asPaperCheck(body: Rec): PaperCheck {
   return {
     id: String(p.id),
     vehicleId: (p.vehicle_id as string | null) ?? null,
+    workOrderId: (p.work_order_id as string | null) ?? null,
     status: String(p.status ?? ""),
     source: String(p.source ?? "driver"),
     paperKind: (p.paper_kind as string | null) ?? null,

@@ -21,6 +21,9 @@ export type PaperDraft = {
   answer: PaidAnswer;
   paidAmount: number | null;
   paidMethod: PaidMethod | null;
+  /** Service work orders: the shop's prices ("quote") or the final bill for this work order. */
+  workOrderId?: string | null;
+  paperRole?: 'quote' | 'final' | null;
 };
 
 async function errorOf(res: Response, fallback: string): Promise<Error> {

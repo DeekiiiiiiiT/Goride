@@ -45,8 +45,8 @@ function Chip({ chip }: { chip: MyPaper['chip'] }) {
 
 function Thumb({ url }: { url?: string | null }) {
   return (
-    <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100">
-      {url ? <img src={url} alt="" className="h-full w-full object-cover" /> : <span className="material-symbols-outlined text-[26px] text-slate-500">receipt_long</span>}
+    <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800">
+      {url ? <img src={url} alt="" className="h-full w-full object-cover" /> : <span className="material-symbols-outlined text-[26px] text-slate-500 dark:text-slate-400">receipt_long</span>}
     </span>
   );
 }
@@ -109,16 +109,16 @@ export function MyServicePapers({ onBack, onGoToKit, onOpenSettlement }: { onBac
   if (open) return <PaperOpen paper={open} onBack={() => setOpenId(null)} onChanged={load} onOpenSettlement={onOpenSettlement} />;
 
   return (
-    <div className="mx-auto w-full max-w-lg px-4 pb-6 pt-4 text-slate-900" data-testid="my-service-papers">
+    <div className="mx-auto w-full max-w-lg px-4 pb-6 pt-4 text-slate-900 dark:text-white" data-testid="my-service-papers">
       <button type="button" onClick={onBack} aria-label="Back" className="flex h-11 w-11 items-center justify-center">
         <span className="material-symbols-outlined text-[24px]">arrow_back</span>
       </button>
       <h1 className="mt-1 text-[30px] font-bold leading-tight">My service papers</h1>
-      <p className="mt-1 text-[16px] text-slate-600">What you sent and where it got to.</p>
+      <p className="mt-1 text-[16px] text-slate-600 dark:text-slate-300">What you sent and where it got to.</p>
 
       {error && !papers ? (
         <div className="mt-10 flex flex-col items-center gap-4 text-center">
-          <span className="material-symbols-outlined text-[40px] text-red-700">cloud_off</span>
+          <span className="material-symbols-outlined text-[40px] text-red-700 dark:text-red-300">cloud_off</span>
           <p className="text-[16px] font-semibold">Couldn't load your papers.</p>
           <button type="button" onClick={() => void load()} className="min-h-[48px] rounded-xl bg-[#006948] px-6 text-[16px] font-semibold text-white">
             Try again
@@ -127,15 +127,15 @@ export function MyServicePapers({ onBack, onGoToKit, onOpenSettlement }: { onBac
       ) : papers === null ? (
         <div className="mt-5 flex flex-col gap-4" aria-busy="true">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-[120px] animate-pulse rounded-2xl bg-white shadow-sm" />
+            <div key={i} className="h-[120px] animate-pulse rounded-2xl bg-white dark:bg-slate-900 shadow-sm" />
           ))}
         </div>
       ) : all.length === 0 ? (
         <div className="mt-12 flex flex-col items-center gap-4 text-center">
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#eaedff]">
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#eaedff] dark:bg-slate-800">
             <span className="material-symbols-outlined text-[30px]">receipt_long</span>
           </span>
-          <p className="text-[16px] text-slate-700">Nothing sent yet. Scan a bill from My car kit.</p>
+          <p className="text-[16px] text-slate-700 dark:text-slate-200">Nothing sent yet. Scan a bill from My car kit.</p>
           <button type="button" onClick={onGoToKit} className="min-h-[48px] rounded-xl bg-[#006948] px-6 text-[16px] font-semibold text-white">
             Go to My car kit
           </button>
@@ -148,28 +148,28 @@ export function MyServicePapers({ onBack, onGoToKit, onOpenSettlement }: { onBac
                 type="button"
                 disabled={p.local}
                 onClick={() => setOpenId(p.id)}
-                className="flex w-full items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm"
+                className="flex w-full items-center gap-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 text-left shadow-sm"
                 data-testid="my-paper-row"
               >
                 <Thumb url={p.firstPageUrl} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className="text-[14px] text-slate-700">{longDay(p.serviceDate ?? p.sentAt)}</span>
+                    <span className="text-[14px] text-slate-700 dark:text-slate-200">{longDay(p.serviceDate ?? p.sentAt)}</span>
                     {money(p.total) ? <span className="text-[16px] font-semibold">{money(p.total)}</span> : null}
                   </span>
                   {p.shop ? <span className="mt-0.5 block truncate text-[18px] font-semibold">{p.shop}</span> : null}
-                  <span className="mt-1 flex items-center gap-2 text-[14px] text-slate-600">
+                  <span className="mt-1 flex items-center gap-2 text-[14px] text-slate-600 dark:text-slate-300">
                     {pagesWord(p.pages)}
-                    {p.plate ? <span className="rounded-md bg-[#eaedff] px-2 py-0.5 font-mono text-[13px] text-slate-900">{p.plate}</span> : null}
+                    {p.plate ? <span className="rounded-md bg-[#eaedff] dark:bg-slate-800 px-2 py-0.5 font-mono text-[13px] text-slate-900 dark:text-white">{p.plate}</span> : null}
                   </span>
                   <span className="mt-2 block">
                     <Chip chip={p.chip} />
                   </span>
                   {p.reason ? (
-                    <span className={`mt-2 block text-[14px] ${p.chip === 'rejected' || p.chip === 'needs_page' ? 'text-red-800' : 'text-slate-600'}`}>{p.reason}</span>
+                    <span className={`mt-2 block text-[14px] ${p.chip === 'rejected' || p.chip === 'needs_page' ? 'text-red-800 dark:text-red-300' : 'text-slate-600 dark:text-slate-300'}`}>{p.reason}</span>
                   ) : null}
                 </span>
-                {p.local ? null : <span className="material-symbols-outlined text-[22px] text-slate-500">chevron_right</span>}
+                {p.local ? null : <span className="material-symbols-outlined text-[22px] text-slate-500 dark:text-slate-400">chevron_right</span>}
               </button>
             </li>
           ))}
@@ -249,7 +249,7 @@ function PaperOpen({
   const payback = paybackLine(paper);
   const logged = paper.chip === 'logged';
   return (
-    <div className="mx-auto w-full max-w-lg px-4 pb-6 pt-4 text-slate-900" data-testid="my-paper-open">
+    <div className="mx-auto w-full max-w-lg px-4 pb-6 pt-4 text-slate-900 dark:text-white" data-testid="my-paper-open">
       <div className="flex items-center gap-3">
         <button type="button" onClick={onBack} aria-label="Back" className="flex h-11 w-11 items-center justify-center">
           <span className="material-symbols-outlined text-[24px]">arrow_back</span>
@@ -257,48 +257,48 @@ function PaperOpen({
         <h1 className="text-[28px] font-bold leading-tight">My service papers</h1>
       </div>
 
-      <div className="mt-4 flex gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="mt-4 flex gap-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm">
         <Thumb url={paper.firstPageUrl} />
         <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-2 text-[14px] text-slate-600">
+          <p className="flex flex-wrap items-center gap-2 text-[14px] text-slate-600 dark:text-slate-300">
             {longDay(paper.serviceDate ?? paper.sentAt)} · {pagesWord(paper.pages)}
-            {paper.plate ? <span className="rounded-md bg-[#eaedff] px-2 py-0.5 font-mono text-[13px] text-slate-900">{paper.plate}</span> : null}
+            {paper.plate ? <span className="rounded-md bg-[#eaedff] dark:bg-slate-800 px-2 py-0.5 font-mono text-[13px] text-slate-900 dark:text-white">{paper.plate}</span> : null}
           </p>
           {paper.shop ? <p className="mt-1 text-[18px] font-semibold">{paper.shop}</p> : null}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             {money(paper.total) ? <span className="text-[24px] font-bold">{money(paper.total)}</span> : <span />}
             <Chip chip={paper.chip} />
           </div>
-          {paper.reason ? <p className="mt-2 text-[14px] text-slate-700">{paper.reason}</p> : null}
+          {paper.reason ? <p className="mt-2 text-[14px] text-slate-700 dark:text-slate-200">{paper.reason}</p> : null}
         </div>
       </div>
 
       {paper.chip === 'needs_page' || paper.chip === 'rejected' ? (
-        <div className={`mt-4 flex gap-3 rounded-2xl p-4 text-[15px] ${paper.chip === 'rejected' ? 'bg-red-50 text-red-900' : 'bg-amber-50 text-amber-900'}`}>
+        <div className={`mt-4 flex gap-3 rounded-2xl p-4 text-[15px] ${paper.chip === 'rejected' ? 'bg-red-50 dark:bg-red-950/40 text-red-900 dark:text-red-200' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-100'}`}>
           <span className="material-symbols-outlined text-[22px]">{paper.chip === 'rejected' ? 'block' : 'photo_camera'}</span>
           <p>{paper.reason}</p>
         </div>
       ) : null}
 
       {logged ? (
-        <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="mt-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm">
           <h2 className="text-[20px] font-semibold">What the fleet found</h2>
-          <dl className="mt-2 divide-y divide-slate-100 text-[15px]">
+          <dl className="mt-2 divide-y divide-slate-100 dark:divide-slate-800 text-[15px]">
             {paper.serviceDate ? (
               <div className="flex justify-between gap-4 py-3">
-                <dt className="text-slate-600">Date</dt>
+                <dt className="text-slate-600 dark:text-slate-300">Date</dt>
                 <dd>{longDay(paper.serviceDate)}</dd>
               </div>
             ) : null}
             {paper.shop ? (
               <div className="flex justify-between gap-4 py-3">
-                <dt className="text-slate-600">Shop</dt>
+                <dt className="text-slate-600 dark:text-slate-300">Shop</dt>
                 <dd className="text-right">{paper.shop}</dd>
               </div>
             ) : null}
             {paper.jobs?.length ? (
               <div className="flex justify-between gap-4 py-3">
-                <dt className="text-slate-600">Jobs</dt>
+                <dt className="text-slate-600 dark:text-slate-300">Jobs</dt>
                 <dd className="text-right">
                   {paper.jobs.map((j) => (
                     <span key={j} className="block">
@@ -310,7 +310,7 @@ function PaperOpen({
             ) : null}
             {money(paper.total) ? (
               <div className="flex justify-between gap-4 py-3">
-                <dt className="text-slate-600">Total</dt>
+                <dt className="text-slate-600 dark:text-slate-300">Total</dt>
                 <dd className="font-semibold">{money(paper.total)}</dd>
               </div>
             ) : null}
@@ -319,12 +319,12 @@ function PaperOpen({
       ) : null}
 
       {payback ? (
-        <div className="mt-4 flex gap-3 rounded-2xl bg-[#d9f5e8] p-4 text-[15px] text-slate-900">
-          <span className="material-symbols-outlined text-[22px] text-[#006948]">account_balance_wallet</span>
+        <div className="mt-4 flex gap-3 rounded-2xl bg-[#d9f5e8] p-4 text-[15px] text-slate-900 dark:text-white">
+          <span className="material-symbols-outlined text-[22px] text-[#006948] dark:text-emerald-400">account_balance_wallet</span>
           <div>
             <p>{payback}</p>
             {onOpenSettlement ? (
-              <button type="button" onClick={onOpenSettlement} className="mt-2 min-h-[44px] font-semibold text-[#006948]">
+              <button type="button" onClick={onOpenSettlement} className="mt-2 min-h-[44px] font-semibold text-[#006948] dark:text-emerald-400">
                 Open my settlement
               </button>
             ) : null}
@@ -332,8 +332,8 @@ function PaperOpen({
         </div>
       ) : null}
 
-      {added ? <p className="mt-4 text-[14px] text-emerald-800">Page sent. The fleet will look again.</p> : null}
-      {err ? <p className="mt-4 text-[14px] text-red-700">{err}</p> : null}
+      {added ? <p className="mt-4 text-[14px] text-emerald-800 dark:text-emerald-200">Page sent. The fleet will look again.</p> : null}
+      {err ? <p className="mt-4 text-[14px] text-red-700 dark:text-red-300">{err}</p> : null}
       <div className="mt-5 flex flex-col gap-3">
         {paper.canAddPage ? (
           <button
@@ -351,7 +351,7 @@ function PaperOpen({
             type="button"
             disabled={busy}
             onClick={() => setFixing(true)}
-            className="min-h-[52px] rounded-xl border border-slate-200 bg-white text-[16px] font-semibold"
+            className="min-h-[52px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[16px] font-semibold"
           >
             Fix what I paid
           </button>

@@ -5,6 +5,8 @@ import { CarServiceSection } from './service/CarServiceSection';
 import { ReportProblemSheet } from './service/ReportProblemSheet';
 import { ScanServicePapers } from './service/ScanServicePapers';
 import { MyServicePapers } from './service/MyServicePapers';
+import { DriverWorkOrderScreen } from './service/DriverWorkOrderScreen';
+import { driverPays, serviceWorkOrdersApi, type DriverWorkOrder } from '../../services/serviceWorkOrdersApi';
 import { asMyPaper, type MyPaper } from './service/servicePapersModel';
 import { servicePapersApi } from '../../services/servicePapersApi';
 import { useOffline } from '../providers/OfflineProvider';
@@ -35,7 +37,34 @@ export function CarKitPage({
   const [serviceLoading, setServiceLoading] = useState(true);
   const [reportOpen, setReportOpen] = useState(false);
   // Scan service papers (D1–D5).
-  const [papersView, setPapersView] = useState<null | 'scan' | 'mine'>(null);
+  const [papersView, setPapersView] = useState<null | 'scan' | 'mine' | 'wo' | 'wo-quote' | 'wo-final'>(null);
+  // Service work orders (D1–D10): the open work order for this car.
+  const [workOrder, setWorkOrder] = useState<DriverWorkOrder | null>(null);
+  const loadWorkOrder = useCallback(async () => {
+    try {
+      setWorkOrder(await serviceWorkOrdersApi.mine(vehicleId));
+    } catch {
+      // The card keeps what it showed; the next open tries again.
+    }
+  }, [vehicleId]);
+  useEffect(() => {
+    void loadWorkOrder();
+  }, [loadWorkOrder]);
+  // Keep the work order fresh while the driver has the app open: the fleet sends it, approves the prices
+  // or asks about the bill while he waits. Check again on coming back to the app and every 30 seconds.
+  useEffect(() => {
+    const onShow = () => {
+      if (document.visibilityState === 'visible') void loadWorkOrder();
+    };
+    document.addEventListener('visibilitychange', onShow);
+    window.addEventListener('focus', onShow);
+    const t = window.setInterval(onShow, 30_000);
+    return () => {
+      document.removeEventListener('visibilitychange', onShow);
+      window.removeEventListener('focus', onShow);
+      window.clearInterval(t);
+    };
+  }, [loadWorkOrder]);
   const [latestPaper, setLatestPaper] = useState<MyPaper | null>(null);
   const { queue } = useOffline();
   const loadLatestPaper = useCallback(async () => {
@@ -182,7 +211,29 @@ export function CarKitPage({
         vehicleId={serviceVehicleId}
         onBack={() => setPapersView(null)}
         onSeePapers={() => setPapersView('mine')}
-        onSent={() => void loadLatestPaper()}
+        onSent={() => {
+          void loadLatestPaper();
+          void loadWorkOrder();
+        }}
+      />
+    ) : (papersView === 'wo-quote' || papersView === 'wo-final') && workOrder ? (
+      <ScanServicePapers
+        plate={service?.vehicle?.plate ?? workOrder.plate ?? null}
+        vehicleId={serviceVehicleId}
+        workOrder={{ id: workOrder.id, role: papersView === 'wo-quote' ? 'quote' : 'final', youPay: papersView === 'wo-final' ? driverPays(workOrder) : null }}
+        onBack={() => {
+          setPapersView('wo');
+          void loadWorkOrder();
+        }}
+        onSeePapers={() => setPapersView('wo')}
+        onSent={() => void loadWorkOrder()}
+      />
+    ) : papersView === 'wo' && workOrder ? (
+      <DriverWorkOrderScreen
+        workOrder={workOrder}
+        onBack={() => setPapersView(null)}
+        onChanged={(w) => setWorkOrder(w)}
+        onSendPaper={(role) => setPapersView(role === 'quote' ? 'wo-quote' : 'wo-final')}
       />
     ) : papersView === 'mine' ? (
       <MyServicePapers onBack={() => setPapersView(null)} onGoToKit={() => setPapersView(null)} />
@@ -225,6 +276,11 @@ export function CarKitPage({
           onScanPapers={() => setPapersView('scan')}
           onOpenPapers={() => setPapersView('mine')}
           latestPaper={newestPaper}
+          workOrder={workOrder}
+          onOpenWorkOrder={() => {
+            setPapersView('wo');
+            void loadWorkOrder();
+          }}
         />
       ) : null}
 

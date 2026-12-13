@@ -180,6 +180,8 @@ async function syncServicePaper(action: Extract<OfflineAction, { type: 'SUBMIT_S
       answer: payload.answer,
       paidAmount: payload.paidAmount,
       paidMethod: payload.paidMethod,
+      workOrderId: payload.workOrderId ?? null,
+      paperRole: payload.paperRole ?? null,
     },
     pages,
   );

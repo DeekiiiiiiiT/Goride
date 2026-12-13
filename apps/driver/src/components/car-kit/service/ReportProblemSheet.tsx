@@ -60,19 +60,19 @@ export function ReportProblemSheet({
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/40" onClick={onClose}>
       <div
-        className="mx-auto w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 text-slate-900"
+        className="mx-auto w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl bg-white dark:bg-slate-900 p-5 pb-8 text-slate-900 dark:text-white"
         onClick={(e) => e.stopPropagation()}
         data-testid="report-sheet"
       >
-        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-300" />
+        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-300 dark:bg-slate-600" />
         {sent ? (
           <div className="flex flex-col items-center gap-3 py-4 text-center" data-testid="report-sent">
-            <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+            <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300">
               <span className="material-symbols-outlined text-[36px]">check</span>
             </span>
-            <h2 className="text-[22px] font-semibold text-slate-900">Sent to the fleet</h2>
-            <p className="text-[15px] text-slate-700">{reportSummary(draft)}</p>
-            <div className="w-full rounded-xl bg-[#eff6ff] px-4 py-3 text-[14px] text-[#1d4ed8]">
+            <h2 className="text-[22px] font-semibold text-slate-900 dark:text-white">Sent to the fleet</h2>
+            <p className="text-[15px] text-slate-700 dark:text-slate-200">{reportSummary(draft)}</p>
+            <div className="w-full rounded-xl bg-[#eff6ff] dark:bg-blue-950/50 px-4 py-3 text-[14px] text-[#1d4ed8] dark:text-blue-300">
               The fleet will reply here. You'll get a notification.
             </div>
             <button type="button" onClick={onClose} className="mt-2 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-emerald-600 text-[16px] font-semibold text-white">
@@ -82,8 +82,8 @@ export function ReportProblemSheet({
         ) : (
           <>
             <div className="flex items-center justify-between">
-              <h2 className="text-[20px] font-semibold text-slate-900">Report a car problem</h2>
-              <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[13px] font-semibold">{plate}</span>
+              <h2 className="text-[20px] font-semibold text-slate-900 dark:text-white">Report a car problem</h2>
+              <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-[13px] font-semibold">{plate}</span>
             </div>
 
             <p className="mt-4 text-[15px] font-medium">What's wrong?</p>
@@ -95,7 +95,7 @@ export function ReportProblemSheet({
                   aria-pressed={draft.category === c}
                   onClick={() => setDraft((d) => ({ ...d, category: c }))}
                   className={`min-h-[44px] rounded-full border px-4 text-[15px] ${
-                    draft.category === c ? "border-emerald-600 bg-emerald-50 font-semibold text-emerald-800" : "border-slate-300 bg-white text-slate-800"
+                    draft.category === c ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 font-semibold text-emerald-800 dark:text-emerald-200" : "border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
                   }`}
                 >
                   {draft.category === c ? "✓ " : ""}
@@ -113,7 +113,7 @@ export function ReportProblemSheet({
                   aria-pressed={draft.urgency === u.label}
                   onClick={() => setDraft((d) => ({ ...d, urgency: u.label }))}
                   className={`min-h-[48px] rounded-xl border text-[14px] font-semibold ${
-                    draft.urgency === u.label ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-800"
+                    draft.urgency === u.label ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
                   }`}
                 >
                   {u.label}
@@ -124,7 +124,7 @@ export function ReportProblemSheet({
             <label className="mt-4 block">
               <span className="text-[15px] font-medium">Tell the fleet more (optional)</span>
               <textarea
-                className="mt-1 min-h-[88px] w-full rounded-xl border border-slate-300 p-3 text-[15px]"
+                className="mt-1 min-h-[88px] w-full rounded-xl border border-slate-300 dark:border-slate-600 p-3 text-[15px]"
                 placeholder="For example: squeak from the front when braking"
                 value={draft.text}
                 onChange={(e) => setDraft((d) => ({ ...d, text: e.target.value }))}
@@ -132,7 +132,7 @@ export function ReportProblemSheet({
             </label>
 
             <div className="mt-3 flex items-center gap-3">
-              <label className="flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-[15px] font-medium">
+              <label className="flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-4 text-[15px] font-medium">
                 <span className="material-symbols-outlined text-[20px]">photo_camera</span>
                 {uploading ? "Uploading…" : draft.photoUrl ? "Change photo" : "Add a photo"}
                 <input
@@ -150,7 +150,7 @@ export function ReportProblemSheet({
               {draft.photoUrl ? <img src={draft.photoUrl} alt="Your photo" className="h-12 w-12 rounded-lg object-cover" /> : null}
             </div>
 
-            {error ? <p className="mt-3 text-[14px] text-red-700">{error}</p> : null}
+            {error ? <p className="mt-3 text-[14px] text-red-700 dark:text-red-300">{error}</p> : null}
 
             <button
               type="button"
@@ -161,7 +161,7 @@ export function ReportProblemSheet({
             >
               {sending ? "Sending…" : "Send to the fleet"}
             </button>
-            {problem && draft.category === "" ? <p className="mt-2 text-center text-[13px] text-slate-500">{problem}</p> : null}
+            {problem && draft.category === "" ? <p className="mt-2 text-center text-[13px] text-slate-500 dark:text-slate-400">{problem}</p> : null}
           </>
         )}
       </div>

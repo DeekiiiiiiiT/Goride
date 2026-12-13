@@ -1,0 +1,247 @@
+ROAM DRIVER — SERVICE WORK ORDERS — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- First paste: everything from "FIRST PASTE" down to the end of SCREEN 2.
+- Then paste one SCREEN block at a time (SCREEN 3, SCREEN 4, …). Each block is complete on its own.
+- Never paste the section "FOR CLAUDE — DO NOT PASTE" at the bottom.
+- Plan: docs/service-work-orders-plan.md (Rev 1), section 3, screens D1–D8.
+- Use the same Stitch project as the Scan service papers driver screens. If its saved design system is "Precision Utilitarianism", "Technical Corporate Minimal" or a "logbook" style, start a fresh Stitch project for this file.
+
+
+
+==================== FIRST PASTE ====================
+
+Roam Driver - Service work orders (Phone App, 390px, for drivers of fleet cars):
+
+Design high-fidelity phone screens for a new driver feature in the Roam Driver app. The fleet decides when a car needs a service and sends the driver a work order: the jobs to be done and, sometimes, a full inspection. The driver takes the car to the mechanic and shows him the work order on his phone. The mechanic prices the work; the driver photographs the quote and sends it. The fleet approves the prices line by line and decides how the shop gets paid: the fleet pays the shop, the fleet sends the money to the driver, or the driver pays now and the fleet pays him back on a set date. The driver's phone then shows exactly which jobs to do, which not to do, the approved total, and how it is being paid, so he can tell the shop with confidence. When the work is done he photographs the final bill. The tone is calm, plain and short, like a trusted message from his boss. The driver should always know three things at a glance: what to ask the shop for, whether he is allowed to go ahead, and whether he is owed money. The design must feel modern, calm and effortless, like the best consumer banking apps. Every screen is tall enough to show everything, with no inner scrolling. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY:
+- Match the existing My car kit part of the Roam Driver app (do not redesign it):
+  - a light lavender-white page, white cards with 16px corners, generous spacing, large touch targets (at least 44px, prefer 48px)
+  - top bar, all three items on one row: "← Vehicle" in plain words on the left, "My car kit" centred, "My reports" on the right
+  - a bottom tab bar: Home, Earnings, Trips, Profile
+  - a page header under the top bar: back arrow, the page title in 30px, and one muted line under it when the screen has one
+- LIGHT MODE (default):
+  - Page: #faf8ff
+  - Cards: #ffffff, hairline border #e2e7ff, soft shadow 0 1px 2px rgba(15,23,42,0.04), 0 8px 24px rgba(15,23,42,0.05)
+  - Soft fills: #eaedff (low), #e2e7ff (high), #dae2fd (highest)
+  - Text: #131b2e; muted text: #3d4a42
+  - Primary: deep emerald #006948 — primary buttons, the active tab, ticks on approved jobs
+  - Mint accent: #85f8c4 — the thin progress line and a small tick glow
+  - Approved / owed to you / done: emerald #059669 on #ecfdf5
+  - Waiting / at the shop: amber #b45309 on #fffbeb
+  - Sent by the fleet / with the fleet: blue #1d4ed8 on #eff6ff
+  - Not this time / left out: slate #475569 on #eaedff
+  - Cancelled / a problem: red #ba1a1a on #ffdad6
+  - Overdue: red #ba1a1a on #ffdad6. Soon: amber #b45309 on #fffbeb. At this service: #475569 on #eaedff
+- DARK MODE:
+  - Page #0f172a, cards #1e293b, border #334155, text #f8fafc, muted #cbd5e1, primary #10b981
+  - Amber #fbbf24 on #451a03; blue #60a5fa on #172554; green #34d399 on #064e3b; red #f87171 on #450a0a; slate #94a3b8 on #1e293b
+- Shapes: cards 16px corner radius, buttons 12px, photo tiles 12px, chips fully rounded, inputs 12px.
+- Typography: Inter throughout. Page title 30px/600. Card title 18px/600. Body 14px. Helper text 13px. Small labels 11px/500 with slight letter spacing. The approved total is 32px/600.
+- Money and mileage use tabular figures: "J$19,300.00", "J$6,800.00", "201,480 km".
+- The car plate is always in a small grey rounded box in the mono face: "5179KZ".
+- Dates and times in plain words: "Mon 14 Dec", "Tue 15 Dec · 10:42 AM", "Fri 18 Dec". Never "2026-12-14", never codes, ids or work order numbers.
+- Work order step chips (small, fully rounded, icon + words, never colour alone):
+  - "Sent by the fleet" — blue, a paper-plane icon
+  - "At the shop" — amber, a wrench icon
+  - "Waiting for the fleet" — amber, an hourglass icon
+  - "Approved" — green, a tick
+  - "Money received" — green, a wallet icon
+  - "Done" — green, a double tick
+  - "Cancelled by the fleet" — red, a block icon
+- Buttons always look like buttons:
+  - Primary = solid deep emerald, white text, full width, 52px tall.
+  - Secondary = white with a visible #bccac0 border and dark text. "Cancel", "Back" and "Not received yet" are always secondary, never red.
+  - A disabled primary is the same emerald at 40% with white text.
+  - Danger is red border and red text, and in this whole design it is used on one control only: "Remove", on a photo tile before the photos are sent.
+  - There is exactly one plain-word text link in this whole design and no other: "Open my settlement". Draw it as plain words with a thin underline — never as a button.
+  - Confirms are in-app bottom sheets, never browser pop-ups.
+- Touch targets: a job row is 56px tall, a chip is 44px tall when it can be tapped, a photo tile is at least 96px.
+- The pieces used across these screens (draw them the same way every time):
+  - Work order card: a white card with a blue left edge 4px wide, a small clipboard icon in a blue soft square, the bold title "Work order from the fleet", the muted line "Sent Mon 14 Dec", the step chip at the top-right, then up to three job names as short rows with a small dot, then the card's button.
+  - Job row: a 56px white row, a small round icon on the left (oil drop, brake, filter, magnifier for the inspection), the job name in 16px/500, a muted reason line under it ("Overdue — maker's book", "Due in about 600 km", "At this service"), and the reason as a small chip on the right.
+  - Inspection row: the same row on a soft blue tint #eff6ff with a magnifier icon, the bold name "Full inspection", and the line "Ask the mechanic to check the whole car and price anything he finds."
+  - Approved line: a green tick in a small round mint tile, the job name, the amount right-aligned in tabular figures.
+  - Left-out line: a grey dash in a small round grey tile, the job name in muted text, no amount, and the muted words "Planned for later" on the right.
+  - Payment card: a white card with a wallet icon in a soft square, a small uppercase label "HOW IT'S PAID", then one bold sentence and one muted line.
+  - Page tile: the photo filling the tile with 12px corners, the page number in a small dark pill in the top-left corner, and two small buttons in the bottom row of the tile: a secondary "Retake" and a red "Remove".
+  - Empty photo tile: dashed #bccac0 border, a camera icon, and the tile's own words in the middle.
+  - Soft warning strip: amber, no border, a warning triangle, one line of words.
+  - Green strip: emerald on #ecfdf5, no border, a tick in a circle, one bold line.
+- No gradients, glassmorphism or 3D. No AI badges, no sparkles, no confidence percentages. The driver never types a price, except "I paid a different amount" on the final bill.
+- Sample data (the same driver, car, shop and work order throughout):
+  - Driver Kenny Gregory Rattray. Car Toyota Roomy 2018, plate 5179KZ, last reading 200,932 km on Thu 26 Nov 2026.
+  - Work order sent by the fleet on Mon 14 Dec 2026. Shop named by the fleet: Whol-Hearted Car Service Ltd, Kingston.
+  - Jobs on the work order: Engine oil and filter (Overdue — maker's book) · Front brake pads (Due in about 600 km) · Air filter (At this service) · Full inspection.
+  - Fleet's note to the mechanic: "Please check the rear — the driver says it knocks over bumps."
+  - Driver at the shop Tue 15 Dec 9:10 AM; prices sent 10:42 AM; the fleet answered 11:05 AM.
+  - The fleet approved: Engine oil 5W-30 (4 L) J$6,800.00 · Oil filter J$1,200.00 · Front brake pads J$4,500.00 · Air filter J$2,200.00 · Wiper blades (pair) J$1,600.00 · Labour J$3,000.00 = J$19,300.00.
+  - Left out, planned for later: Rear shock absorbers (pair).
+  - The driver's next settlement is Fri 18 Dec.
+
+
+DESIGN PRINCIPLES:
+- The phone is what the driver shows the mechanic. Job names are big, plain and readable across a counter.
+- Never let the driver guess whether he may go ahead. Before the fleet answers, every screen says "don't start work yet"; after, it says exactly what to do and how it is paid.
+- The driver only ever sees the approved jobs and the approved total — never the shop's full quote, never prices before the fleet answers.
+- Money he is owed is always shown with its date.
+- Short plain words, and only what the driver sees. Never explain how Roam works inside the app.
+- One primary button per screen, and it sits at the bottom where the eye ends.
+- One view per screen.
+
+
+SCREEN 1: MY CAR KIT — A WORK ORDER FROM THE FLEET (CHANGES)
+Draw the My car kit screen tall enough to show everything, no inner scrolling.
+- Top bar: "← Vehicle" left, "My car kit" centred, "My reports" right.
+- ADDED at the top of the page, above the service card: the work order card.
+  - Blue left edge, clipboard icon in a blue soft square, bold "Work order from the fleet", muted "Sent Mon 14 Dec", blue chip "Sent by the fleet" at the top-right.
+  - Three short rows with a dot: "Engine oil and filter", "Front brake pads", "Air filter".
+  - A muted line: "+ Full inspection".
+  - Primary emerald button, full width: "Open work order".
+- Card "Service coming up" with a wrench icon in its heading:
+  - Row: oil-drop icon · "Engine oil and filter" · muted "The fleet has been told" · red chip "Overdue".
+  - Row: brake icon · "Front brake pads" · muted "in about 600 km" · amber chip "Soon".
+  - Row: filter icon · "Air filter" · muted "at the next service" · grey chip "Next visit".
+  - Secondary full-width button with a camera icon: "Scan service papers".
+  - A muted helper line directly under it: "A repair that couldn't wait? Photograph the bill."
+  - Secondary full-width button: "Report a car problem".
+- Under the card, the car kit exactly as it is today: the "← Back to Vehicle" link, "My car kit" in 26px and the plate box "5179KZ"; a white card with an 80px progress ring "10/10" and the line "All kit items are in the car"; a soft grey row with a green verified icon and "Weekly check-in completed 26 Nov 2026"; a card headed "REQUIRED INVENTORY" with "10/10 present" in emerald and two item rows ("Spare tire" and "Jack", each with a green "In the car" pill and a red plain "Report a problem" action); a full-width white button with a plus icon "Report something else"; a centred footer line "Need depot assistance? Call Fleet Support 24/7".
+- KEPT: everything the screen shows today. CHANGED: "Scan service papers" is now a secondary button and its helper line is new words. ADDED: the work order card.
+
+SCREEN 2: WORK ORDER — BEFORE THE SHOP (NEW)
+Same Roam Driver app frame and style. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+- Page header: back arrow, title "Work order", the plate box "5179KZ" beside the title, muted line "Sent by the fleet · Mon 14 Dec". Blue chip "Sent by the fleet" under the line.
+- Card "SHOW THE MECHANIC" (small uppercase label), holding the job rows:
+  - oil-drop icon · "Engine oil and filter" · muted "Overdue — maker's book" · red chip "Overdue".
+  - brake icon · "Front brake pads" · muted "Due in about 600 km" · amber chip "Soon".
+  - filter icon · "Air filter" · muted "At this service" · grey chip "At this service".
+  - The inspection row on its blue tint: magnifier icon · bold "Full inspection" · "Ask the mechanic to check the whole car and price anything he finds."
+- Card "NOTE FOR THE MECHANIC": a quote mark icon and "Please check the rear — the driver says it knocks over bumps."
+- Card "SHOP": a store icon, bold "Whol-Hearted Car Service Ltd", muted "Kingston".
+- A soft warning strip: "Don't start any work until the fleet approves the prices."
+- Primary emerald button at the bottom: "I'm at the shop".
+
+==================== END OF FIRST PASTE ====================
+
+
+
+SCREEN 3: WORK ORDER — AT THE SHOP
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+- Page header: back arrow, title "Work order", the plate box "5179KZ", muted line "At the shop since 9:10 AM". Amber chip "At the shop" with a wrench icon.
+- A thin progress line across the top of the content in mint, about one third filled, with four tiny labels under it: "At the shop" (bold), "Prices", "Approved", "Done".
+- Card "SHOW THE MECHANIC" with the same four rows: "Engine oil and filter" (red "Overdue"), "Front brake pads" (amber "Soon"), "Air filter" (grey "At this service"), and the blue-tinted "Full inspection" row with "Ask the mechanic to check the whole car and price anything he finds."
+- Card "NOTE FOR THE MECHANIC": "Please check the rear — the driver says it knocks over bumps."
+- A blue info card, no border: a numbered list in plain words — "1. Ask the mechanic for his prices." "2. Photograph the quote." "3. Wait for the fleet's answer before any work starts."
+- Primary emerald button at the bottom with a camera icon: "Scan the shop's prices".
+
+SCREEN 4: SCAN THE SHOP'S PRICES — TWO PAGES READY
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+- Page header: back arrow, title "Scan the shop's prices", the plate box "5179KZ", muted line "Photograph the quote before any work starts."
+- Page tile 1: a photo of a printed quote on white paper headed "Whol-Hearted Car Service Ltd — ESTIMATE", the dark pill "1" top-left, buttons "Retake" (secondary) and "Remove" (red) in the tile's bottom row.
+- Page tile 2: a photo of a handwritten inspection sheet, the pill "2", the same two buttons. Under this tile, inside the tile, an amber strip: "This page looks blurry — retake it?" and on this tile the "Retake" button is solid emerald with white text instead of secondary.
+- Dashed empty tile, full width: camera icon, "＋ Take a photo of another page".
+- Card "Add a note for the fleet": a 3-line box holding "He says the rear shocks are worn." and a small muted counter "33/300".
+- There is no "who paid" question on this screen. Nothing is paid yet.
+- Primary emerald button at the bottom with a paper-plane icon: "Send to the fleet".
+
+SCREEN 5: WAITING FOR THE FLEET
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+- Page header: back arrow, title "Work order", the plate box "5179KZ", muted line "Prices sent · Tue 15 Dec · 10:42 AM". Amber chip "Waiting for the fleet" with an hourglass icon.
+- The mint progress line about half filled, labels "At the shop", "Prices" (bold), "Approved", "Done".
+- A large calm centre block: a soft amber circle with an hourglass icon, the bold line "The fleet is looking at the prices", and the muted line "You'll get a message here as soon as they answer. It usually takes a few minutes."
+- A soft warning strip under it: "Ask the shop to wait. Don't start any work yet."
+- Card "WHAT YOU SENT": two small photo thumbnails side by side with the pills "1" and "2", and the line "2 pages · sent 10:42 AM". The note "He says the rear shocks are worn." in muted italics.
+- Secondary button, full width, with a camera icon: "Add another page".
+- No primary button on this screen.
+
+SCREEN 6: APPROVED — TELL THE SHOP (DRIVER PAYS, FLEET PAYS BACK)
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+- Page header: back arrow, title "Work order", the plate box "5179KZ", muted line "Answered · Tue 15 Dec · 11:05 AM". Green chip "Approved" with a tick.
+- The mint progress line three quarters filled, labels "At the shop", "Prices", "Approved" (bold), "Done".
+- Green strip at the top: "The fleet approved the work".
+- Card "DO THESE" (small uppercase label) with approved lines, each a green tick in a mint tile, the job name and the amount right-aligned:
+  - "Engine oil 5W-30 (4 L)" J$6,800.00
+  - "Oil filter" J$1,200.00
+  - "Front brake pads" J$4,500.00
+  - "Air filter" J$2,200.00
+  - "Wiper blades (pair)" J$1,600.00
+  - "Labour" J$3,000.00
+  - A divider, then "Approved total" on the left and "J$19,300.00" in 32px/600 on the right.
+- Card "NOT THIS TIME": one left-out line — grey dash tile, "Rear shock absorbers (pair)" in muted text, "Planned for later" on the right. Muted line under it: "Tell the shop not to do this today."
+- Payment card: wallet icon, label "HOW IT'S PAID", bold sentence "You pay the shop J$19,300.00.", muted line "The fleet pays you back on your settlement of Fri 18 Dec."
+- Primary emerald button at the bottom: "Work is done — scan the final bill".
+
+SCREEN 7: APPROVED — MONEY IS COMING TO YOU
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+- Page header: back arrow, title "Work order", the plate box "5179KZ", muted line "Answered · Tue 15 Dec · 11:05 AM". Green chip "Approved".
+- Green strip: "The fleet approved the work".
+- A big centred money block on a white card: a wallet icon in a mint circle, the small label "COMING TO YOU", the amount "J$19,300.00" in 32px/600, and the muted line "Sent to your bank by the fleet · Tue 15 Dec · 11:20 AM".
+- A muted helper under the block: "When it's in your account, tap Money received, then pay the shop."
+- Card "DO THESE": a compact list without amounts — six rows each with a small green tick: "Engine oil 5W-30 (4 L)", "Oil filter", "Front brake pads", "Air filter", "Wiper blades (pair)", "Labour"; and under a divider "Approved total J$19,300.00".
+- Card "NOT THIS TIME": "Rear shock absorbers (pair)" · "Planned for later".
+- Two buttons at the bottom, stacked: primary emerald "Money received", secondary "Not received yet".
+
+SCREEN 8: SCAN THE FINAL BILL
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+- Page header: back arrow, title "Scan the final bill", the plate box "5179KZ", muted line "Work order from Mon 14 Dec · Approved J$19,300.00".
+- Page tile 1: a photo of a printed invoice headed "Whol-Hearted Car Service Ltd — INVOICE", the pill "1", "Retake" (secondary) and "Remove" (red).
+- Dashed empty tile: camera icon, "＋ Take a photo of another page".
+- A second dashed tile: speedometer icon, "Photo of the mileage", muted helper "The number on the dashboard. It keeps the service history right."
+- Card with one question, label "DID YOU PAY J$19,300.00?":
+  - Choice row 56px, selected with a filled emerald radio: "Yes, I paid J$19,300.00".
+  - Choice row 56px, empty radio: "I paid a different amount".
+- Primary emerald button at the bottom with a paper-plane icon: "Send to the fleet".
+
+SCREEN 9: WORK ORDER DONE
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+- Page header: back arrow, title "Work order", the plate box "5179KZ", muted line "Done · Tue 15 Dec". Green chip "Done" with a double tick.
+- The mint progress line fully filled, all four labels with small ticks: "At the shop", "Prices", "Approved", "Done".
+- A calm centre block: a mint circle with a large tick, bold "Logged by the fleet", muted "Thanks — the car's service history is up to date."
+- Card "WHAT WAS DONE": six compact rows with small green ticks ("Engine oil 5W-30 (4 L)", "Oil filter", "Front brake pads", "Air filter", "Wiper blades (pair)", "Labour") and "Total J$19,300.00" under a divider. Muted line "Mileage 201,480 km".
+- Card "OWED TO YOU", green-tinted: wallet icon, bold "J$19,300.00", muted "Paid back on your settlement of Fri 18 Dec", and under it the plain text link "Open my settlement".
+- Primary emerald button at the bottom: "Back to my car kit".
+
+SCREEN 10: WORK ORDER CANCELLED BY THE FLEET
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+- Page header: back arrow, title "Work order", the plate box "5179KZ", muted line "Cancelled · Tue 15 Dec · 11:05 AM". Red chip "Cancelled by the fleet".
+- A calm centre block: a soft red circle with a block icon, bold "The fleet cancelled this work order", and the fleet's reason in a quote card: "We'll book the car at the dealer next week instead."
+- A soft warning strip: "Don't have any work done on this work order."
+- Card "WHAT IT WAS FOR": three compact rows "Engine oil and filter", "Front brake pads", "Air filter", and "+ Full inspection".
+- Primary emerald button at the bottom: "Back to my car kit".
+
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+SCREEN → PLAN AREA
+| Screen | Plan area |
+| 1 | D1 My car kit — work order card added (CHANGES) |
+| 2 | D2 Work order — before the shop |
+| 3 | D2 Work order — at the shop |
+| 4 | D3 Scan the shop's prices (reuses the scan screen, no who-paid) |
+| 5 | D4 Waiting for the fleet |
+| 6 | D5 Approved — driver pays, fleet pays back |
+| 7 | D5 + D6 Approved — money sent to the driver |
+| 8 | D7 Scan the final bill |
+| 9 | D8 Done |
+| 10 | Cancelled by the fleet (scenario table) |
+
+NOT DRAWN (built from these screens' pieces):
+- D5 with "The fleet is paying the shop. You pay nothing." and with the split sentence — same as SCREEN 6, payment card words change.
+- D4 with the optional "Approve it myself" (spending limit on) — a secondary button under the warning strip on SCREEN 5, with the line "You may approve up to J$5,000.00 yourself."
+- "Scan more prices" on an approved work order — a secondary button on SCREEN 6 under the payment card.
+
+ADDITIONAL UI COMPONENTS
+- WorkOrderCard (car kit), JobRow, InspectionRow, ApprovedLine, LeftOutLine, PaymentCard, StepProgress (4 steps), MoneyComingBlock.
+- Scan screens reuse ScanServicePapers (tiles, blur warning, offline queue) with a mode: 'quote' | 'final'. Quote mode hides the who-paid screen; final mode asks "Did you pay J$X?" only when pay_method needs it.
+
+INTERACTIONS
+- "I'm at the shop" → POST work order at-shop (sets at_shop_at, status in_shop).
+- "Send to the fleet" (quote) → service paper with work_order_id + paper_role 'quote'; status quote_in.
+- Waiting screen refreshes on focus and on the push/poll the car kit already uses.
+- "Money received" / "Not received yet" → POST money-received (sets money_received_at) / a note to the fleet.
+- Final bill send → paper_role 'final'; status final_in; driver_paid_amount from the yes/different answer.
+- "Open my settlement" → the existing settlement screen.
+- Driver never sees non-approved lines or prices before approval (server returns only approved lines to the driver).

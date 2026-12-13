@@ -80,6 +80,7 @@ import { registerMaintenanceHistoryFillRoutes } from "./maintenance_history_fill
 import { attachWarrantyClaims, registerMaintenanceLineWarrantyRoutes } from "./maintenance_line_warranty_routes.ts";
 import { registerServicePaperRoutes } from "./service_papers_routes.ts";
 import { registerMaintenanceWorkOrderBoardRoutes } from "./maintenance_work_order_board_routes.ts";
+import { registerServiceWorkOrderRoutes } from "./service_work_orders_routes.ts";
 import { registerMaintenanceDriverCarRoutes } from "./maintenance_driver_car_routes.ts";
 import { buildLogServiceContext } from "./maintenance_log_service_context.ts";
 import { buildSystemSections } from "./maintenance_system_sections.ts";
@@ -5179,6 +5180,8 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
   registerServicePaperRoutes(route, supabase);
   registerMaintenanceWorkOrderBoardRoutes(route, supabase);
   registerMaintenanceDriverCarRoutes(route, supabase);
+  // Service work orders (docs/service-work-orders-plan.md).
+  registerServiceWorkOrderRoutes(route, supabase);
 
   /**
    * Legacy cron path — forwards to nightly SQL job.

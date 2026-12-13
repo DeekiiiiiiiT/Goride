@@ -17,6 +17,9 @@ export interface SubmitServicePaperPayload {
   answer: 'fleet' | 'all' | 'part' | 'unsure';
   paidAmount: number | null;
   paidMethod: 'cash' | 'card' | 'transfer' | null;
+  /** Service work orders: the shop's prices ("quote") or the final bill for this work order. */
+  workOrderId?: string | null;
+  paperRole?: 'quote' | 'final' | null;
   pages: Array<{ blobKey: string; fileName: string; mimeType: string; kind: 'page' | 'mileage'; pageNo: number }>;
   label?: string;
 }
