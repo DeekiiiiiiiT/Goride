@@ -74,3 +74,25 @@ Deno.test("Japanese-script model → NON_LATIN_CATALOG_VALUE", () => {
 Deno.test("normalizeLookPart collapses spaces and strips case", () => {
   assertEquals(normalizeLookPart("  Pre-Facelift  "), "pre facelift");
 });
+
+Deno.test("null generation / body_type → no crash, no look (no picture)", () => {
+  const row = {
+    make: "Toyota",
+    model: "Axio",
+    generation: null,
+    body_type: null,
+    trim_series: null,
+    start_year: null,
+    end_year: null,
+  };
+  assertEquals(buildLook(row, "white"), { error: "MISSING_CATALOG_VALUE" });
+  assertEquals(buildLook({ ...row, generation: "NZE161" }, "white"), { error: "MISSING_CATALOG_VALUE" });
+  const ok = buildLook({ ...row, generation: "NZE161", body_type: "Sedan" }, "white");
+  assert(!("error" in ok));
+  assertEquals(ok.key, "toyota|axio|nze161|sedan|standard|white");
+});
+
+Deno.test("normalizeLookPart handles null and undefined", () => {
+  assertEquals(normalizeLookPart(null), "");
+  assertEquals(normalizeLookPart(undefined), "");
+});

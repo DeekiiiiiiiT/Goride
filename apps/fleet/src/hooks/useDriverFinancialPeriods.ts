@@ -3,12 +3,14 @@
  * Expenses / Settlement / Payout / Reconciliation invalidation.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { parseISO } from 'date-fns';
+import { endOfWeek, parseISO } from 'date-fns';
+import type { CashWeekData } from '../utils/cashSettlementCalc';
+import { ymdToLocalDate } from '../utils/timezoneDisplay';
 import { api } from '../services/api';
 import type { PayoutPeriodRow, PayoutStatus } from '../types/driverPayoutPeriod';
 import { DRIVER_FINANCIAL_STALE_MS } from './useDriverFinancialBundle';
 import { resolvePeriodTollCashWash } from '../utils/periodTollCashSpend';
-import { STATUS_CASH_HELD_EPS } from '@roam/finance-core';
+import { STATUS_CASH_HELD_EPS, STATUS_SETTLED_EPS } from '@roam/finance-core';
 
 export const DRIVER_FINANCIAL_PERIODS_KEY = 'driverFinancialPeriods';
 
@@ -283,6 +285,62 @@ export function overlaySharedPeriodsOntoPayoutRows<T extends {
       tierName: p.tierName || row.tierName,
     };
   });
+}
+
+/**
+ * Cash Wallet weeks built straight from the shared period projection.
+ * Used when trips / CSV metrics are not loaded (e.g. a direct /drivers/<id>/wallet
+ * link), so the wallet still lists every settlement week instead of J$0 / no weeks.
+ * Most recent week first, same as computeWeeklyCashSettlement.
+ */
+export function cashWeeksFromPeriods(
+  periods: DriverFinancialPeriodClient[] | undefined | null,
+): CashWeekData[] {
+  if (!periods?.length) return [];
+  const seen = new Set<string>();
+  const weeks: CashWeekData[] = [];
+  for (const p of periods) {
+    const anchor = String(p.periodAnchor || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(anchor) || seen.has(anchor)) continue;
+    seen.add(anchor);
+    const start = ymdToLocalDate(anchor);
+    if (Number.isNaN(start.getTime())) continue;
+    const end = endOfWeek(start, { weekStartsOn: 1 });
+    const amountOwed = Number(p.cashCollected) || 0;
+    const amountPaid = Number(p.cashReturned) || 0;
+    let status: CashWeekData['status'] = 'Unpaid';
+    if (amountOwed === 0 && amountPaid === 0) status = 'No Activity';
+    else if (amountPaid >= amountOwed - STATUS_SETTLED_EPS) status = 'Paid';
+    else if (amountPaid > 0) status = 'Partial';
+    if (amountPaid > amountOwed + STATUS_SETTLED_EPS) status = 'Over-collected';
+    weeks.push({
+      start,
+      end,
+      amountOwed,
+      amountPaid,
+      balance: Math.round((amountOwed - amountPaid) * 100) / 100,
+      bankSettled: 0,
+      status,
+      tripCount: Number(p.tripCount) || 0,
+      cashTripCount: 0,
+      isFromCsv: false,
+      weeklyFuelCredits: 0,
+      breakdown: {
+        cashCollected: amountOwed,
+        floatIssued: 0,
+        allocatedPayments: amountPaid,
+        fifoPayments: 0,
+        surplusPayments: 0,
+        tollExpenses: 0,
+        fuelCredits: 0,
+        tollCharges: 0,
+        bankSettled: 0,
+        uberCash: 0,
+        nonUberTripCash: 0,
+      },
+    });
+  }
+  return weeks.sort((a, b) => b.start.getTime() - a.start.getTime());
 }
 
 /** Overlay Cash Wallet weeks with persisted projection passenger cash (Phase 4). */

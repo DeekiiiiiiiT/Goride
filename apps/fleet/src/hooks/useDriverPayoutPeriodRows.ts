@@ -17,6 +17,7 @@ import {
 } from './useDriverFinancialBundle';
 import {
   overlaySharedPeriodsOntoPayoutRows,
+  cashWeeksFromPeriods,
   overlayCashWeeksFromPeriods,
   periodsToPayoutPeriodRows,
   useDriverFinancialPeriods,
@@ -229,7 +230,10 @@ export function useDriverPayoutPeriodRows(opts: {
 
   const cashWeeks: CashWeekData[] = useMemo(() => {
     if (useSharedWeekly) {
-      return overlayCashWeeksFromPeriods(sharedWeekly?.cashWeeks ?? [], sharedPeriodsQuery.data);
+      const shared = sharedWeekly?.cashWeeks ?? [];
+      // No trips/CSV loaded (direct wallet link) → weeks come from the server periods.
+      if (!shared.length) return cashWeeksFromPeriods(sharedPeriodsQuery.data);
+      return overlayCashWeeksFromPeriods(shared, sharedPeriodsQuery.data);
     }
     const overviewMap = overviewCashBankByWeekQuery.data || {};
     const overviewUberCashByWeek: Record<string, number> = {};
@@ -245,6 +249,8 @@ export function useDriverPayoutPeriodRows(opts: {
       payoutBankEvents,
       overviewUberCashByWeek: hasPayoutCashEvents ? undefined : overviewUberCashByWeek,
     });
+    // No trips/CSV loaded (direct wallet link) → weeks come from the server periods.
+    if (!base.length) return cashWeeksFromPeriods(sharedPeriodsQuery.data);
     if (!Object.keys(overviewMap).length) {
       return overlayCashWeeksFromPeriods(base, sharedPeriodsQuery.data);
     }

@@ -74,7 +74,7 @@ export async function runPictureLookup(
 
   const built = buildLookFromCatalog(catalog, color);
   if ("error" in built) {
-    console.error("[vehicle_picture_lookup] NON_LATIN_CATALOG_VALUE", input.vehicleId);
+    console.error(`[vehicle_picture_lookup] ${built.error}`, input.vehicleId);
     return { status: "none", url: null };
   }
 
