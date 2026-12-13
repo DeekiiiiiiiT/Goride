@@ -55,29 +55,26 @@ Each starts from the fake data as it is after `pnpm testcopy:reset`.
 
 | # | Test | Steps |
 |---|---|---|
-| 1 | Car approval | Fleet → Vehicles: 4109TC is parked ("pending catalog approval"). Dominion → Vehicles → Pending catalog → Vehicles tab: the Mazda Demio is at "Needs review" → Open → "Approve — add this car". Then Fleet: 4109TC should unlock. Until PR #111 is on main, Fleet keeps the car parked (see Known app gaps). |
+| 1 | Car approval | Fleet → Vehicles: 4109TC is parked ("pending catalog approval"). Dominion → Vehicles → Pending catalog → Vehicles tab: the Mazda Demio is at "Needs review" → Open → "Approve — add this car". Then Fleet: 4109TC should unlock. |
 | 2 | Driver joins a fleet | Fleet (owner) → Drivers → Invite driver: invite Nadia (testfleet-independent@local.test). Driver app as Nadia: accept. Fleet: Nadia is on the roster. |
-| 3 | Cash hand-in | Fleet → Drivers list → click Andre or Keisha → Cash Wallet → Transaction Ledger → open "Untagged" → the tag button. The week picker lists their settlement weeks. Tag the entry to a week; that week's cash returned goes up. Open the driver from the Drivers list: a direct link to the Cash Wallet shows no weeks (app gap, 13 Dec). Or log new cash from the Driver app as Andre, then tag it in Fleet. |
+| 3 | Cash hand-in | Fleet → Drivers list → click Andre or Keisha → Cash Wallet → Transaction Ledger → open "Untagged" → the tag button. The week picker lists their settlement weeks. Tag the entry to a week; that week's cash returned goes up. Or log new cash from the Driver app as Andre, then tag it in Fleet. |
 | 4 | Remove from fleet | Fleet → Drivers → Rohan → Remove from Fleet: the check opens (no "not in your fleet" error). Confirm, then sign in to the Driver app as Rohan: he has no company. |
 | 5 | Settle a week | Fleet → Driver Settlements: settle a "company owes" or "driver owes" week; the Driver app shows the payment for that driver. |
 | 6 | Plug | Plug as Jordan: add a car and use the service flow. |
 
 After tests 1, 2, 3 and 4 the data has changed. Run `pnpm testcopy:reset` before repeating them.
 
-## Known app gaps (found in the test copy, 13 Dec)
-Each has a fix on the way. Until that fix is on main, a gap is not a new finding: don't work
-around it. Once the fix is on main (check `git log origin/main`), seeing it again is a regression:
-report it.
-- Approving a car in Dominion's Pending catalog doesn't unlock the car in Fleet. Fix: PR #111
-  (branch `fix-research-approve-link`).
-- The Cash Wallet opened by a direct link shows no weeks; open the driver from the Drivers list.
-  Fix: branch `fleet-null-trim-wallet`.
-- The Fleet Vehicles list fails if a car's catalogue model has no generation or body type.
-  Fix: branch `fleet-null-trim-wallet`.
-- Roam Driver can't read the company name ("infinite recursion" on `organizations`). Fixed on
-  live 13 Dec; the test copy gets it once branch `fix-org-policy-recursion` is on main.
-- Cash entries show one day early (Dec 6 for a Dec 7 entry). Live stores dates the same way, so
-  live shows it too. Not fixed yet.
+## Fixed app gaps (found in the test copy, fixed 13 Dec)
+These were fixed on main (PR #111, #112, #113). If you see one again, report it as a regression.
+- Approving a car in Dominion's Pending catalog didn't unlock the car in Fleet.
+- The Cash Wallet opened by a direct link showed no weeks.
+- The Fleet Vehicles list failed if a car's catalogue model had no generation or body type.
+- Roam Driver couldn't read the company name ("infinite recursion" on `organizations`).
+
+## Known app gaps (still open)
+Report these if you hit them, but don't count them as new findings.
+- Cash entries show one day early (Dec 6 for a Dec 7 entry). Live stores dates the same way.
+- A week whose cash was fully written off still shows as Unpaid on the Cash Wallet.
 
 ## Rules
 - **Only ever use the 127.0.0.1:5180–5183 links.** If a page or a sign-in goes anywhere else
