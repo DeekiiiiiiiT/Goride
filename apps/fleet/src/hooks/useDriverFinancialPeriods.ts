@@ -288,6 +288,30 @@ export function overlaySharedPeriodsOntoPayoutRows<T extends {
 }
 
 /**
+ * Cash Wallet week status from passenger cash, cash returned and cash written off.
+ * A write-off settles the week (nothing left to collect) but is never counted as cash returned.
+ */
+export function cashWeekStatus(
+  amountOwed: number,
+  amountPaid: number,
+  writtenOff = 0,
+): CashWeekData['status'] {
+  const settled = amountPaid + Math.max(0, writtenOff);
+  if (amountOwed === 0 && settled === 0) return 'No Activity';
+  if (amountPaid > amountOwed + STATUS_SETTLED_EPS) return 'Over-collected';
+  if (settled >= amountOwed - STATUS_SETTLED_EPS) return 'Paid';
+  if (settled > 0) return 'Partial';
+  return 'Unpaid';
+}
+
+/** Cash still with the driver after returns and write-offs (never below zero from a write-off). */
+function cashWeekBalance(amountOwed: number, amountPaid: number, writtenOff: number): number {
+  const afterReturns = amountOwed - amountPaid;
+  const afterWriteOff = afterReturns > 0 ? Math.max(0, afterReturns - Math.max(0, writtenOff)) : afterReturns;
+  return Math.round(afterWriteOff * 100) / 100;
+}
+
+/**
  * Cash Wallet weeks built straight from the shared period projection.
  * Used when trips / CSV metrics are not loaded (e.g. a direct /drivers/<id>/wallet
  * link), so the wallet still lists every settlement week instead of J$0 / no weeks.
@@ -308,19 +332,15 @@ export function cashWeeksFromPeriods(
     const end = endOfWeek(start, { weekStartsOn: 1 });
     const amountOwed = Number(p.cashCollected) || 0;
     const amountPaid = Number(p.cashReturned) || 0;
-    let status: CashWeekData['status'] = 'Unpaid';
-    if (amountOwed === 0 && amountPaid === 0) status = 'No Activity';
-    else if (amountPaid >= amountOwed - STATUS_SETTLED_EPS) status = 'Paid';
-    else if (amountPaid > 0) status = 'Partial';
-    if (amountPaid > amountOwed + STATUS_SETTLED_EPS) status = 'Over-collected';
+    const writtenOff = Number(p.cashWrittenOff) || 0;
     weeks.push({
       start,
       end,
       amountOwed,
       amountPaid,
-      balance: Math.round((amountOwed - amountPaid) * 100) / 100,
+      balance: cashWeekBalance(amountOwed, amountPaid, writtenOff),
       bankSettled: 0,
-      status,
+      status: cashWeekStatus(amountOwed, amountPaid, writtenOff),
       tripCount: Number(p.tripCount) || 0,
       cashTripCount: 0,
       isFromCsv: false,
@@ -349,6 +369,7 @@ export function overlayCashWeeksFromPeriods<T extends {
   amountOwed: number;
   amountPaid: number;
   balance: number;
+  status?: CashWeekData['status'];
   breakdown: { cashCollected: number };
 }>(weeks: T[], periods: DriverFinancialPeriodClient[] | undefined | null): T[] {
   if (!periods?.length || !weeks.length) return weeks;
@@ -367,11 +388,14 @@ export function overlayCashWeeksFromPeriods<T extends {
     if (!p) return week;
     const amountOwed = Number(p.cashCollected) || 0;
     const amountPaid = Number(p.cashReturned) || 0;
+    const writtenOff = Number(p.cashWrittenOff) || 0;
     return {
       ...week,
       amountOwed,
       amountPaid,
-      balance: Math.round((amountOwed - amountPaid) * 100) / 100,
+      balance: cashWeekBalance(amountOwed, amountPaid, writtenOff),
+      // Status follows the overlaid numbers (the trip-built status can disagree with them).
+      ...('status' in week ? { status: cashWeekStatus(amountOwed, amountPaid, writtenOff) } : {}),
       breakdown: { ...week.breakdown, cashCollected: amountOwed },
     };
   });
