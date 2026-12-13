@@ -272,8 +272,9 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
   const photoFirstOn = useFuelPhotoFirstEnabled();
   const cameraBoot = initialViewForCameraResume(cameraResume);
   // After the app was closed mid-fill, the photos-first flow picks the fill back up (FO-01).
+  // Any fuel resume goes there too: the older fuel form (typed numbers) never opens (12 Dec owner).
   const resumeBoot =
-    photoFirstOn && cameraBoot?.viewState === 'odometer_scan' && loadFuelPhotoDraft()
+    photoFirstOn && cameraBoot?.category === 'Fuel'
       ? { ...cameraBoot, viewState: 'photo_first' as ViewState }
       : cameraBoot;
   const pendingFuelOffline = queue.filter(

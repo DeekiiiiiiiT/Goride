@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { driverNoteOf, isDriverPhoneFill, phoneStationOf } from './fuelReviewPhoneStation';
+import { FixNumbersForm, PriceWarning, WhyWaiting } from './phone-fills/FillNumbersCheck';
 import { 
     Table, 
     TableBody, 
@@ -205,6 +206,8 @@ interface FuelReimbursementTableProps {
     /** Set by the page's All / Rideshare / Delivery tabs. */
     lineFilter?: 'all' | 'rideshare' | 'rush_delivery';
     onBulkSetServiceLine?: (fuelEntryIds: string[], line: 'rideshare' | 'rush_delivery') => Promise<void> | void;
+    /** A phone fill's total / litres were corrected here ("Fix numbers"). Omit to hide the button. */
+    onNumbersSaved?: (updated: FinancialTransaction) => void;
 }
 
 export function FuelReimbursementTable({ 
@@ -224,8 +227,10 @@ export function FuelReimbursementTable({
     showServiceLineControls = false,
     lineFilter = 'all',
     onBulkSetServiceLine,
+    onNumbersSaved,
 }: FuelReimbursementTableProps) {
     const { can } = usePermissions();
+    const [fixingId, setFixingId] = useState<string | null>(null);
     const [selectedTx, setSelectedTx] = useState<FinancialTransaction | null>(null);
     const [isDetailsOpen, setIsDetailsOpen] = useState(false);
     const [notes, setNotes] = useState('');
@@ -576,6 +581,10 @@ export function FuelReimbursementTable({
                     const canEditRow =
                         Boolean(onEdit) && rowActions && !phoneFill && (source === 'Manual' || source === 'Bulk Manual' || source === 'Manual Request' || !source);
                     const canDeleteRow = Boolean(onDelete) && rowActions && !phoneFill && tx.status === 'Pending' && (source === 'Manual' || !source);
+                    // The one change allowed on a phone fill: correct a misread total / litres (12 Dec owner).
+                    const canFixNumbers =
+                        Boolean(onNumbersSaved) && rowActions && can('fuel.edit_entry') && tx.status === 'Pending' &&
+                        typeof m.captureId === 'string' && m.photoReadStatus === 'read';
                     const entryId = bulkSelectEnabled ? resolveFuelEntryIdForTx(tx, logs) : null;
                     const selected = selectedTxIds.has(tx.id);
                     const open = (a: 'approve' | 'reject' | null) => {
@@ -640,6 +649,7 @@ export function FuelReimbursementTable({
                                         <div>
                                             <div className={label}>Rate</div>
                                             <div className="text-[15px] tabular-nums text-[#47464c] dark:text-zinc-400">{formatFuelMoney(ppl)} a litre</div>
+                                            {tx.status === 'Pending' ? <PriceWarning rate={ppl} /> : null}
                                         </div>
                                     ) : null}
                                 </div>
@@ -719,6 +729,11 @@ export function FuelReimbursementTable({
                                             <span className="material-symbols-outlined text-[16px]">edit</span> Edit
                                         </button>
                                     ) : null}
+                                    {canFixNumbers && fixingId !== tx.id ? (
+                                        <button type="button" className={`${btn} flex items-center gap-1.5 text-[#0d1c2e] hover:bg-[#e6eeff] dark:text-zinc-100`} onClick={() => setFixingId(tx.id)}>
+                                            <span className="material-symbols-outlined text-[16px]">edit</span> Fix numbers
+                                        </button>
+                                    ) : null}
                                     {canDeleteRow && onDelete ? (
                                         <button type="button" className={`${btn} flex items-center gap-1.5 text-[#ba1a1a] hover:bg-[#ffdad6]`} onClick={() => onDelete(tx.id)}>
                                             <span className="material-symbols-outlined text-[16px]">delete</span> Delete
@@ -738,6 +753,17 @@ export function FuelReimbursementTable({
                                     ) : null}
                                 </div>
                             </div>
+                            {tx.status === 'Pending' ? <WhyWaiting t={tx} /> : null}
+                            {canFixNumbers && fixingId === tx.id && onNumbersSaved ? (
+                                <FixNumbersForm
+                                    t={tx}
+                                    onCancel={() => setFixingId(null)}
+                                    onSaved={(updated) => {
+                                        setFixingId(null);
+                                        onNumbersSaved(updated);
+                                    }}
+                                />
+                            ) : null}
                         </div>
                     );
                 })}

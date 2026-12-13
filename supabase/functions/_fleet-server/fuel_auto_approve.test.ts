@@ -2,6 +2,8 @@ import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.t
 import {
   cleanFillProblems,
   odometerOutOfLine,
+  priceOutOfLine,
+  usualPricePerLitre,
   tryAutoApproveCleanFill,
   type AutoApproveDeps,
   type CleanCheckContext,
@@ -255,4 +257,25 @@ Deno.test("auto: other failed checks leave the odometer alone", async () => {
   const m = store["zz-fill-1"].metadata as Record<string, unknown>;
   assertEquals(m.needsLogReview, undefined);
   assertEquals(m.odometerOutOfLine, undefined);
+});
+
+Deno.test("price check: misread total against the car's usual price", () => {
+  const usual: RecentFill[] = [
+    { date: "2026-12-11", amount: 3000, liters: 14.48, odometer: 202487 },
+    { date: "2026-12-12", amount: 3000, liters: 14.225, odometer: 202697 },
+    { date: "2026-12-09", amount: 3000, liters: 13.9, odometer: 202300 },
+  ];
+  const why = priceOutOfLine(300, 14.293, usual);
+  assert(why != null && why.startsWith("J$20.99 a litre"), String(why));
+  assertEquals(priceOutOfLine(3000, 14.293, usual), null);
+  // 25% band: a real price rise still passes
+  assertEquals(priceOutOfLine(3400, 14.293, usual), null);
+});
+
+Deno.test("price check: no history -> fixed J$150–300 range", () => {
+  assertEquals(priceOutOfLine(3000, 14.293, []), null);
+  assert(priceOutOfLine(300, 14.293, [])?.includes("J$150.00 to J$300.00"));
+  assert(priceOutOfLine(30000, 14.293, []) != null);
+  assertEquals(priceOutOfLine(null, 14.293, []), null);
+  assertEquals(usualPricePerLitre([{ date: "2026-12-11", amount: 3000, liters: 14.48, odometer: null }]), null);
 });

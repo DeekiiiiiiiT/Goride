@@ -12,6 +12,7 @@ import { isLogReviewEligible } from '@roam/fuel-core';
 import type { FinancialTransaction } from '../../../types/data';
 import { fuelService } from '../../../services/fuelService';
 import { FuelPhotoTile, type PhotoNote } from './FuelPhotoViewer';
+import { PriceWarning, WhyWaiting } from './FillNumbersCheck';
 
 type Meta = Record<string, unknown>;
 type StationLite = { id: string; name: string; address?: string };
@@ -211,6 +212,8 @@ function FillCard({
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const [open, setOpen] = useState(false);
+  // Edit: the owner corrects a total / litres the photo reader got wrong (12 Dec: J$300 for J$3,000).
+  const [editing, setEditing] = useState(false);
   const tot = parseNumber(total);
   const lit = parseNumber(liters);
   const odoTyped = parseNumber(odoInput);
@@ -230,9 +233,21 @@ function FillCard({
   const plate = vehicle?.plate || (t as { vehiclePlate?: string }).vehiclePlate || '';
   const rate = tot && lit ? tot / lit : amount && vol ? amount / vol : 0;
   // Pump photo unread → type total + litres. Odometer not confirmed (old Log Review) → type the reading.
-  const numbersNeeded = isPhoneFillNeedingLook(t);
+  // Phone fills only: the numbers route takes fills from drivers' phones (captureId).
+  // Same rule as the server's canFleetAddNumbers, so Save never comes back refused.
+  const canEditNumbers =
+    typeof m.captureId === 'string' &&
+    String(t.status) === 'Pending' &&
+    ['waiting', 'needs_look', 'read'].includes(String(m.photoReadStatus || ''));
+  const numbersNeeded = isPhoneFillNeedingLook(t) || (editing && canEditNumbers);
+  const priceFlagged = m.priceOutOfLine === true || m.priceOutOfLine === 'true';
   const odoNeeded = isOdometerCheckFill(t) || !odo;
   const canApprove = (!numbersNeeded || Boolean(tot && lit)) && (!odoNeeded || Boolean(odoTyped));
+  const startEditing = () => {
+    setTotal(amount ? String(amount) : '');
+    setLiters(vol ? String(vol) : '');
+    setEditing(true);
+  };
   const odoReason = String(m.logReviewReason || m.odometerManualReason || '');
   const reasonChip = m.needsLookReason ? String(m.needsLookReason) : odoNeeded ? odoReason || 'Odometer not confirmed' : '';
 
@@ -244,7 +259,11 @@ function FillCard({
       : { tone: 'plain', text: `Typed by driver (${odo.toLocaleString('en-US')} km)` }
     : { tone: 'bad', text: "Couldn't read" };
   const pumpMissing = !amount && !vol ? 'Total & litres' : !amount ? 'Total' : !vol ? 'Litres' : '';
-  const pumpNote: PhotoNote = pumpMissing ? { tone: 'bad', text: `${pumpMissing} couldn't be read` } : { tone: 'good', text: 'Read clearly' };
+  const pumpNote: PhotoNote = pumpMissing
+    ? { tone: 'bad', text: `${pumpMissing} couldn't be read` }
+    : priceFlagged
+      ? { tone: 'bad', text: 'Price looks wrong' }
+      : { tone: 'good', text: 'Read clearly' };
 
   const save = async (andApprove: boolean) => {
     if (andApprove ? !canApprove : !(tot && lit)) return;
@@ -253,6 +272,7 @@ function FillCard({
       if (numbersNeeded && tot && lit) {
         const updated = await fuelService.saveFillNumbers(t.id, { total: tot, liters: lit });
         onSaved(updated);
+        setEditing(false);
       }
       if (!andApprove) {
         toast.success('Numbers saved — ready to approve');
@@ -374,10 +394,11 @@ function FillCard({
                 label="Pump"
                 icon="local_gas_station"
                 overlayValue={amount ? money(amount) : "Couldn't read"}
-                overlayBad={!amount}
+                overlayBad={!amount || priceFlagged}
                 note={pumpNote}
               />
             </div>
+            <WhyWaiting t={t} />
             {refused ? (
               <div className="mt-1 flex items-start gap-3 rounded-xl bg-[#eff4ff] p-3.5 dark:bg-zinc-900/50">
                 <span className="material-symbols-outlined mt-0.5 text-[18px] text-[#47464c]">info</span>
@@ -447,6 +468,7 @@ function FillCard({
                 )}
 
                 {!numbersNeeded ? (
+                  <div className="flex flex-col gap-2">
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className={box}>
                       <span className={`${label} block`}>2. Total amount</span>
@@ -456,6 +478,16 @@ function FillCard({
                       <span className={`${label} block`}>3. Volume (litres)</span>
                       <span className="mt-0.5 block text-[20px] font-bold tabular-nums text-[#0d1c2e] dark:text-zinc-50">{vol ? `${vol} L` : '—'}</span>
                     </div>
+                  </div>
+                  {canEditNumbers ? (
+                    <button
+                      type="button"
+                      onClick={startEditing}
+                      className="flex h-11 items-center justify-center gap-1.5 self-start rounded-xl bg-white px-4 text-[13px] font-medium text-[#0d1c2e] shadow-sm ring-1 ring-[#c9c5cd] hover:bg-[#e6eeff] dark:bg-zinc-800 dark:text-zinc-100"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">edit</span> Edit total and litres
+                    </button>
+                  ) : null}
                   </div>
                 ) : null}
 
@@ -503,6 +535,19 @@ function FillCard({
                   ) : vol ? (
                     <p className="text-[12px] font-semibold text-[#47464c] dark:text-zinc-400">Read from the photo: {vol} L</p>
                   ) : null}
+                  {editing && !isPhoneFillNeedingLook(t) ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditing(false);
+                        setTotal('');
+                        setLiters('');
+                      }}
+                      className="mt-1 h-11 self-start rounded-xl bg-white px-4 text-[13px] font-medium text-[#0d1c2e] shadow-sm ring-1 ring-[#c9c5cd] hover:bg-[#e6eeff]"
+                    >
+                      Keep the photo&apos;s numbers
+                    </button>
+                  ) : null}
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -542,6 +587,7 @@ function FillCard({
                 <span>
                   Rate: <span className="text-[15px] font-semibold tabular-nums text-[#0d1c2e] dark:text-zinc-100">{money(rate)} a litre</span>
                 </span>
+                <PriceWarning rate={rate} />
               </div>
             ) : null}
           </div>

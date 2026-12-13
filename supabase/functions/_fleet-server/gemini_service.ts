@@ -34,6 +34,12 @@ export async function processFuelReceiptVision(imageBase64: string): Promise<OCR
         - date: purchase date YYYY-MM-DD or null
         - stationName: station name or null
 
+        Money is Jamaican dollars (J$). Fuel costs about J$150 to J$300 a litre, so amount divided by
+        liters should land in that range. Pump displays often show the decimal point faintly or not at
+        all (e.g. "300000" can be 3000.00): read every digit, then place the decimal point so the price
+        per litre makes sense. Never drop a digit to make the numbers fit — if they still don't fit,
+        give exactly what the display shows.
+
         Return ONLY a JSON object with those fields plus confidence_score (0.0-1.0).
         Missing values must be null.
     `;

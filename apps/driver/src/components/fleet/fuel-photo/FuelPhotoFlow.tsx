@@ -6,7 +6,8 @@
  * - Each photo is stored on the phone the moment it is taken (FO-01); a screen kill loses nothing.
  * - Photos come from the camera already shrunk (FO-02); previews are file links, not text copies.
  * - Location starts when the flow opens and never blocks (FO-03).
- * - Readings run in the background with a time limit; typing is optional (FO-04, FO-13).
+ * - Readings run in the background with a time limit (FO-04). Drivers never type numbers
+ *   (owner, 12 Dec 2026): what the phone reads is shown; the server reads the rest.
  * - Save puts the fill on the waiting list, the one path to the server (FO-05).
  * - Gas Card needs no lookup to save (FO-12). Gas Card + Cash needs the pump total and litres.
  */
@@ -74,6 +75,10 @@ function formatMoney(n: number) {
   return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function positiveNumber(n: unknown): boolean {
+  return Number.isFinite(Number(n)) && Number(n) > 0;
+}
+
 function parseNumber(v: string): number | undefined {
   const n = Number(v.replace(/,/g, ''));
   return Number.isFinite(n) && n > 0 ? n : undefined;
@@ -116,6 +121,10 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
   const [kmText, setKmText] = useState(formatKm(draft.odometerKm));
   const [totalText, setTotalText] = useState(draft.total ? formatMoney(draft.total) : '');
   const [litersText, setLitersText] = useState(draft.liters ? String(draft.liters) : '');
+  /** The phone tried the pump photo and got no total + litres (or no answer). */
+  const [pumpReadFailed, setPumpReadFailed] = useState(false);
+  /** Which pump photo was last sent to the reader, so a photo is read once per signal. */
+  const pumpReadFor = useRef<Blob | null>(null);
   const [cardId, setCardId] = useState<string | undefined>(() => {
     try {
       return localStorage.getItem(CARD_CACHE_KEY) || undefined;
@@ -171,6 +180,16 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Drivers never type numbers: a pump photo that wasn't read (no signal, resumed draft) is read
+  // once signal is there, so Gas Card + Cash can be saved without retaking it.
+  useEffect(() => {
+    if (!isOnline || !pumpPhoto || pumpReadFor.current === pumpPhoto) return;
+    const d = draftRef.current;
+    if (d.totalSource === 'photo' && positiveNumber(d.total) && positiveNumber(d.liters)) return;
+    void readPump(pumpPhoto);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOnline, pumpPhoto]);
 
   // A photo taken just before Android closed the app (camera process death).
   useEffect(() => {
@@ -279,7 +298,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
         'Odometer reading',
       );
       const reading = Number(res?.data?.reading);
-      if (Number.isFinite(reading) && reading > 0 && draftRef.current.odometerSource !== 'typed') {
+      if (Number.isFinite(reading) && reading > 0) {
         setKmText(formatKm(reading));
         update({ odometerKm: reading, odometerSource: 'photo' });
       }
@@ -289,14 +308,14 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
   };
 
   const readPump = async (file: Blob) => {
+    pumpReadFor.current = file;
+    setPumpReadFailed(false);
     try {
       const res = await withTimeout(
         api.processFuelReceipt(file instanceof File ? file : new File([file], 'pump.jpg', { type: 'image/jpeg' })),
         PUMP_READ_LIMIT_MS,
         'Pump reading',
       );
-      const d = draftRef.current;
-      if (d.totalSource === 'typed') return;
       const patch: Partial<FuelPhotoDraft> = {};
       if (res.amount && res.amount > 0) {
         patch.total = res.amount;
@@ -307,7 +326,11 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
         setLitersText(String(res.liters));
       }
       if (Object.keys(patch).length) update({ ...patch, totalSource: 'photo' });
+      if (!patch.total || !patch.liters) setPumpReadFailed(true);
     } catch (e) {
+      setPumpReadFailed(true);
+      // No signal: let the read run again once signal is back.
+      if (typeof navigator !== 'undefined' && !navigator.onLine) pumpReadFor.current = null;
       if (isOnline) reportFuelStep('pump_read', e instanceof Error ? e.message : String(e));
     }
   };
@@ -412,10 +435,10 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
   const plate = driverRecord?.assignedVehiclePlate || resolveVehicleIdForDriver(driverRecord, [], user?.id) || '';
   const carName = driverRecord?.assignedVehicleName || '';
   const kmDelta = useMemo(() => {
-    const km = parseNumber(kmText);
+    const km = draft.odometerSource === 'photo' ? parseNumber(kmText) : undefined;
     return km && lastOdometer && lastOdometer > 0 ? km - lastOdometer : undefined;
-  }, [kmText, lastOdometer]);
-  const price = pricePerLitre(parseNumber(totalText), parseNumber(litersText));
+  }, [kmText, lastOdometer, draft.odometerSource]);
+  const price = draft.totalSource === 'photo' ? pricePerLitre(parseNumber(totalText), parseNumber(litersText)) : undefined;
 
   // ---------------------------------------------------------------- screens
   // Look: Stitch driver screens (docs/fuel-log-offline-first-audit.md section 9 Keep/Drop).
@@ -526,62 +549,34 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
     </span>
   );
 
-  /** Small white box (pump screen, two side by side). */
-  const numberBox = (
-    label: string,
-    value: string,
-    onChange: (v: string) => void,
-    placeholder: string,
-    unit: string,
-    readFromPhoto: boolean,
-    optional = true,
-  ) => (
-    <label className="flex flex-col justify-between rounded-xl bg-white p-3 shadow-sm dark:bg-slate-900">
-      <span className="mb-1.5 flex items-center justify-between gap-2">
-        <span className={`text-[13px] font-medium ${C.soft}`}>{label}</span>
-        {optional ? <span className={C.tag}>Optional</span> : null}
-      </span>
+  /** Small white box (pump screen, two side by side). Shows what was read; never typed. */
+  const numberBox = (label: string, value: string, unit: string, readFromPhoto: boolean) => (
+    <div className="flex flex-col justify-between rounded-xl bg-white p-3 shadow-sm dark:bg-slate-900">
+      <span className={`mb-1.5 text-[13px] font-medium ${C.soft}`}>{label}</span>
       <span className="flex items-center gap-2 pt-1">
-        <input
-          inputMode="decimal"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          className={`min-w-0 flex-1 bg-transparent text-[26px] font-semibold leading-8 tracking-[-0.02em] tabular-nums outline-none placeholder:text-[20px] placeholder:font-normal placeholder:text-slate-400 ${C.ink}`}
-        />
-        {readFromPhoto && value ? tick : unit ? <span className={`text-[15px] ${C.soft}`}>{unit}</span> : null}
+        <span
+          className={`min-w-0 flex-1 tabular-nums ${value ? `text-[26px] font-semibold leading-8 tracking-[-0.02em] ${C.ink}` : 'text-[16px] font-normal text-slate-400'}`}
+        >
+          {value || 'From the photo'}
+        </span>
+        {readFromPhoto && value ? tick : unit && value ? <span className={`text-[15px] ${C.soft}`}>{unit}</span> : null}
       </span>
-    </label>
+    </div>
   );
 
-  /** Wide box inside a white card (odometer, Gas Card litres). */
-  const wideBox = (
-    label: string,
-    value: string,
-    onChange: (v: string) => void,
-    placeholder: string,
-    unit: string,
-    readFromPhoto: boolean,
-    helper: React.ReactNode,
-  ) => (
+  /** Wide box inside a white card (odometer). Shows what was read; never typed. */
+  const wideBox = (label: string, value: string, unit: string, readFromPhoto: boolean, helper: React.ReactNode) => (
     <div className={C.card}>
-      <label className="block">
-        <span className="mb-3 flex items-center justify-between">
-          <span className={`text-[16px] font-semibold ${C.ink}`}>{label}</span>
-          <span className={C.tag}>Optional</span>
+      <span className={`mb-3 block text-[16px] font-semibold ${C.ink}`}>{label}</span>
+      <span className="flex h-[72px] items-center gap-3 rounded-xl bg-[#f2f3ff] px-5 dark:bg-slate-800">
+        <span
+          className={`min-w-0 flex-1 tabular-nums ${value ? `text-[30px] font-bold leading-9 tracking-[-0.02em] ${C.ink}` : 'text-[18px] font-medium text-slate-400'}`}
+        >
+          {value || 'From the photo'}
         </span>
-        <span className="flex h-[72px] items-center gap-3 rounded-xl bg-[#f2f3ff] px-5 shadow-inner dark:bg-slate-800">
-          <input
-            inputMode="decimal"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder={placeholder}
-            className={`min-w-0 flex-1 bg-transparent text-[30px] font-bold leading-9 tracking-[-0.02em] tabular-nums outline-none placeholder:text-[22px] placeholder:font-medium placeholder:text-slate-400 ${C.ink}`}
-          />
-          {readFromPhoto && value ? tick : null}
-          <span className={`text-[16px] ${C.soft}`}>{unit}</span>
-        </span>
-      </label>
+        {readFromPhoto && value ? tick : null}
+        {value ? <span className={`text-[16px] ${C.soft}`}>{unit}</span> : null}
+      </span>
       {helper}
     </div>
   );
@@ -738,21 +733,18 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
         <div className="mt-4">
           {wideBox(
             'Kilometres',
-            kmText,
-            (v) => {
-              setKmText(v);
-              update({ odometerKm: parseNumber(v), odometerSource: v ? 'typed' : undefined });
-            },
-            'e.g. 200,412',
+            readFromPhoto ? kmText : '',
             'km',
             readFromPhoto,
             <>
               {helperLine(
                 readFromPhoto && kmText
-                  ? "Read from your photo. Change it if it's wrong."
-                  : !isOnline && draft.hasOdometerPhoto
-                    ? "You can leave it blank. We'll read it from the photo when you're back online."
-                    : "Leave it blank and we'll read it from the photo.",
+                  ? 'Read from your photo.'
+                  : !draft.hasOdometerPhoto
+                    ? 'Take the photo. We read the kilometres from it.'
+                    : !isOnline
+                      ? "We'll read it from the photo when you're back online."
+                      : "We'll read it from the photo.",
                 readFromPhoto && kmText ? 'auto_fix_high' : 'info',
               )}
               {lastOdometer && lastOdometer > 0 ? (
@@ -863,18 +855,6 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
             <p className={`text-[14px] ${C.soft}`}>The amount comes from the card statement.</p>
           </div>
         </div>
-        {wideBox(
-          'Litres',
-          litersText,
-          (v) => {
-            setLitersText(v);
-            update({ liters: parseNumber(v) });
-          },
-          'e.g. 23.69',
-          'L',
-          false,
-          null,
-        )}
         {primary(saving ? 'Saving…' : 'Save', () => void save(), canSave(draft) && !saving, 'check_circle')}
         {secondary('Change how I paid', () => update({ step: 'pay' }))}
         {cancelButton}
@@ -891,21 +871,23 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
       {signalPill}
       {draft.hasPumpPhoto ? photoTile(pumpUrl, 'pump', 'Pump or receipt') : photoButton('pump', 'The pump screen or the receipt. Total and litres must show.')}
       <div className="mt-4 grid grid-cols-2 gap-3">
-        {numberBox('Total (J$)', totalText, (v) => {
-          setTotalText(v);
-          update({ total: parseNumber(v), totalSource: 'typed' });
-        }, '4,000.00', '', readFromPhoto, !isSplit)}
-        {numberBox('Litres', litersText, (v) => {
-          setLitersText(v);
-          update({ liters: parseNumber(v), totalSource: 'typed' });
-        }, '18.70', 'L', readFromPhoto, !isSplit)}
+        {numberBox('Total (J$)', readFromPhoto ? totalText : '', '', readFromPhoto)}
+        {numberBox('Litres', readFromPhoto ? litersText : '', 'L', readFromPhoto)}
       </div>
       {helperLine(
         readFromPhoto && (totalText || litersText)
-          ? "Read from your photo. Change them if they're wrong."
+          ? isSplit && !canSave(draft)
+            ? "We couldn't read both numbers. Retake the photo so the total and litres show clearly."
+            : 'Read from your photo.'
           : isSplit
-            ? 'For Gas Card + Cash we need the pump total and litres.'
-            : "Leave them blank and we'll read them from the photo.",
+            ? !isOnline
+              ? 'Gas Card + Cash needs signal to read the total and litres. Save when you have signal.'
+              : draft.hasPumpPhoto
+                ? pumpReadFailed
+                  ? "We couldn't read the total and litres. Retake the photo so the pump screen is clear."
+                  : 'Reading the total and litres…'
+                : 'Gas Card + Cash needs the total and litres read from the pump photo.'
+            : "We'll read them from the photo.",
         readFromPhoto && (totalText || litersText) ? 'auto_fix_high' : 'info',
       )}
       {isSplit ? (

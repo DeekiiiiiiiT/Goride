@@ -1,6 +1,7 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
   applyDriverNumbers,
+  DRIVER_NUMBERS_REFUSED,
   applyFleetNumbers,
   canFleetAddNumbers,
   applyPhotoRead,
@@ -246,18 +247,17 @@ Deno.test("S10: only the fill's own driver, only while waiting or Needs a look",
   );
 });
 
-Deno.test("S10: typed numbers -> ready for review, labelled typed by driver", () => {
-  const out = applyDriverNumbers(waitingFill, { total: "1000", liters: 4.593 }, NOW) as Record<string, unknown>;
-  const m = out.metadata as Record<string, unknown>;
-  assertEquals(out.amount, -1000);
-  assertEquals(m.pricePerLiter, 217.72);
-  assertEquals(m.typedByDriver, ["amount", "liters"]);
-  assertEquals(m.decisionReason, "DRIVER_NUMBERS_REVIEW");
+Deno.test("S10: drivers can't type numbers (12 Dec owner), not even with a photo", () => {
+  assertEquals(applyDriverNumbers(waitingFill, { total: "1000", liters: 4.593 }, NOW), { error: DRIVER_NUMBERS_REFUSED });
+  assertEquals(applyDriverNumbers(waitingFill, { total: 1000 }, NOW), { error: DRIVER_NUMBERS_REFUSED });
+  assertEquals(
+    applyDriverNumbers(waitingFill, { liters: 4.5, pumpPhotoUrl: "https://example.test/pump2.jpg" }, NOW),
+    { error: DRIVER_NUMBERS_REFUSED },
+  );
 });
 
-Deno.test("S10: one number alone is refused; a new photo alone goes back to the reader", () => {
-  assertEquals(applyDriverNumbers(waitingFill, { total: 1000 }, NOW), { error: "Add both the total and the litres" });
-  assertEquals(applyDriverNumbers(waitingFill, {}, NOW), { error: "Add the total and litres, or a new pump photo" });
+Deno.test("S10: a new photo alone goes back to the reader", () => {
+  assertEquals(applyDriverNumbers(waitingFill, {}, NOW), { error: "Send a new pump photo" });
   const back = applyDriverNumbers(waitingFill, { pumpPhotoUrl: "https://example.test/pump2.jpg" }, NOW) as Record<string, unknown>;
   assertEquals(back.receiptUrl, "https://example.test/pump2.jpg");
   assertEquals((back.metadata as Record<string, unknown>).photoReadStatus, "waiting");
@@ -288,4 +288,27 @@ Deno.test("Fleet numbers: owner's total + litres → ready to approve, labelled"
   assertEquals(m.typedByFleet, ["amount", "liters"]);
   assertEquals(m.decisionReason, "FLEET_NUMBERS_REVIEW");
   assertEquals(applyFleetNumbers(needsLook, { total: 1000 }, "zz-owner", NOW), { error: "Add both the total and the litres" });
+});
+
+Deno.test("Fleet numbers: correcting a misread total drops From photo, the price flag and old check", () => {
+  const read = {
+    ...waitingFill,
+    amount: -300,
+    metadata: {
+      ...waitingFill.metadata,
+      photoReadStatus: "needs_look",
+      readFromPhoto: ["amount", "liters", "odometer"],
+      priceOutOfLine: true,
+      autoApproveCheck: { passed: false, problems: ["Price J$20.99/L is far from the usual J$215.80/L"] },
+      needsLookReason: "J$20.99 a litre",
+    },
+  };
+  const out = applyFleetNumbers(read, { total: 3000, liters: 14.293 }, "zz-owner", NOW) as Record<string, unknown>;
+  const m = out.metadata as Record<string, unknown>;
+  assertEquals(out.amount, -3000);
+  assertEquals(m.readFromPhoto, ["odometer"]);
+  assertEquals(m.priceOutOfLine, undefined);
+  assertEquals(m.autoApproveCheck, undefined);
+  assertEquals(m.needsLookReason, undefined);
+  assertEquals(m.pricePerLiter, 209.89);
 });
