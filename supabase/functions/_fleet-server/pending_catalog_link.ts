@@ -8,6 +8,7 @@ import * as kv from "./kv_store.tsx";
 import { executeMaintenanceBootstrap } from "./maintenance_bootstrap_core.ts";
 import { canonicalOdometerForVehicle } from "./canonical_vehicle_odometer.ts";
 import { runPictureLookupAfterCatalogLink } from "./vehicle_picture_catalog_hook.ts";
+import { catalogVersionConflict } from "./catalog_version_match.ts";
 
 const OPEN_STATUSES = ["pending", "needs_info"] as const;
 
@@ -31,25 +32,49 @@ export async function bootstrapMaintenanceAfterLink(
   });
 }
 
-/** Approve every other open request for the same make + model + start year and link its car too. */
+/**
+ * Approve the other open requests for the same make + model + year and link their cars too,
+ * but only those whose known details fit the approved version (catalog_version_match.ts). A car of
+ * another version (different engine, body, trim…) stays waiting for its own approval.
+ */
 export async function linkMatchingFleetVehicles(
   supabase: SupabaseClient,
   lead: Record<string, unknown>,
   catalogId: string,
   actor: string | null,
 ) {
-  const { data: siblings } = await supabase
+  const make = String(lead.proposed_make ?? "").trim();
+  const model = String(lead.proposed_model ?? "").trim();
+  const year = Number(lead.proposed_year);
+  if (!make || !model || !Number.isFinite(year)) return;
+  // The table has proposed_year (the car's year); there is no proposed_production_start_year column,
+  // so filtering on that failed and no other car was ever linked.
+  const { data: siblings, error } = await supabase
     .from("vehicle_catalog_pending_requests")
-    .select("id, fleet_vehicle_id")
-    .eq("proposed_make", lead.proposed_make)
-    .eq("proposed_model", lead.proposed_model)
-    .eq("proposed_production_start_year", lead.proposed_production_start_year)
+    .select("*")
+    .eq("proposed_make", make)
+    .eq("proposed_model", model)
+    .eq("proposed_year", year)
     .in("status", [...OPEN_STATUSES])
     .neq("id", String(lead.id));
-  for (const sibling of siblings ?? []) {
+  if (error) {
+    console.warn("[catalog-link] could not look up other waiting cars", error.message);
+    return;
+  }
+  if (!siblings?.length) return;
+  const { data: catalog } = await supabase.from("vehicle_catalog").select("*").eq("id", catalogId).maybeSingle();
+  // Without the approved row we can't tell versions apart: link nothing rather than guess.
+  if (!catalog) return;
+  for (const sibling of siblings) {
     const fleetId = String((sibling as { fleet_vehicle_id?: string }).fleet_vehicle_id ?? "");
     if (!fleetId) continue;
     const raw = await kv.get(`vehicle:${fleetId}`);
+    const car = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
+    const conflict = catalogVersionConflict(catalog as Record<string, unknown>, sibling as Record<string, unknown>, car);
+    if (conflict) {
+      console.info(`[catalog-link] ${fleetId} left waiting: ${conflict}`);
+      continue;
+    }
     if (raw && typeof raw === "object") {
       await kv.set(`vehicle:${fleetId}`, {
         ...(raw as Record<string, unknown>),
