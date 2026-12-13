@@ -31,7 +31,8 @@ if (!javaHome) {
   process.exit(1);
 }
 
-const gradlew = process.platform === 'win32' ? 'gradlew.bat' : './gradlew';
+// Full path: some Windows shells (NoDefaultCurrentDirectoryInExePath=1) never look in the current folder.
+const gradlew = process.platform === 'win32' ? `"${join(androidDir, 'gradlew.bat')}"` : join(androidDir, 'gradlew');
 const result = spawnSync(gradlew, [':app:bundleRelease', '--no-daemon'], {
   cwd: androidDir,
   stdio: 'inherit',
