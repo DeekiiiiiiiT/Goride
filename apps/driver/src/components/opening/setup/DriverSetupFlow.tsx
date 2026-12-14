@@ -278,7 +278,10 @@ export function DriverSetupFlow() {
                   autoComplete="given-name"
                   placeholder="First name"
                   value={firstName}
-                  onChange={e => setFirstName(e.target.value)}
+                  onChange={e => {
+                    setFirstName(e.target.value);
+                    setAboutErrors(errs => ({ ...errs, first: undefined }));
+                  }}
                 />
               )}
             </Field>
@@ -289,7 +292,10 @@ export function DriverSetupFlow() {
                   autoComplete="family-name"
                   placeholder="Last name"
                   value={lastName}
-                  onChange={e => setLastName(e.target.value)}
+                  onChange={e => {
+                    setLastName(e.target.value);
+                    setAboutErrors(errs => ({ ...errs, last: undefined }));
+                  }}
                 />
               )}
             </Field>
@@ -326,7 +332,10 @@ export function DriverSetupFlow() {
                   aria-checked={gender === g}
                   aria-invalid={aboutErrors.gender && !gender ? true : undefined}
                   className="ro-choice"
-                  onClick={() => setGender(g)}
+                  onClick={() => {
+                    setGender(g);
+                    setAboutErrors(errs => ({ ...errs, gender: undefined }));
+                  }}
                 >
                   {gender === g && <Check size={18} aria-hidden />}
                   {g === 'male' ? 'Male' : 'Female'}
@@ -338,7 +347,10 @@ export function DriverSetupFlow() {
           <div>
             <CheckRow
               checked={certified}
-              onChange={setCertified}
+              onChange={v => {
+                setCertified(v);
+                if (v) setAboutErrors(errs => ({ ...errs, certify: undefined }));
+              }}
               invalid={Boolean(aboutErrors.certify)}
               describedBy={aboutErrors.certify ? 'about-certify-error' : undefined}
             >
@@ -403,7 +415,10 @@ export function DriverSetupFlow() {
               autoComplete="tel-national"
               placeholder={formatNational(country.placeholder)}
               value={formatNational(digits)}
-              onChange={e => setDigits(e.target.value.replace(/\D/g, '').slice(0, country.nationalMaxLen))}
+              onChange={e => {
+                setDigits(e.target.value.replace(/\D/g, '').slice(0, country.nationalMaxLen));
+                setPhoneError(null);
+              }}
               aria-invalid={phoneError ? true : undefined}
               aria-describedby={phoneError ? 'driver-phone-error' : 'driver-phone-help'}
               style={{ minWidth: 0, flex: 1 }}
@@ -705,7 +720,10 @@ function JoinFleetScreen({
                 maxLength={8}
                 placeholder="8-character code"
                 value={code}
-                onChange={e => setCode(e.target.value.toUpperCase())}
+                onChange={e => {
+                  setCode(e.target.value.toUpperCase());
+                  setFieldError(null);
+                }}
               />
             )}
           </Field>
@@ -725,7 +743,10 @@ function JoinFleetScreen({
                   maxLength={24}
                   placeholder="fleet_tag"
                   value={tag}
-                  onChange={e => setTag(normalizeFleetTagName(e.target.value))}
+                  onChange={e => {
+                    setTag(normalizeFleetTagName(e.target.value));
+                    setFieldError(null);
+                  }}
                 />
               </div>
             )}

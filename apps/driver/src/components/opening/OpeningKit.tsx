@@ -4,7 +4,8 @@ import { AlertCircle, ArrowLeft, Check, Eye, EyeOff, LogOut, Moon, Sun, X } from
 import { useTheme } from '../../contexts/ThemeContext';
 import './opening.css';
 
-export const SPLASH_PHOTO = '/images/splash-driver.png';
+/** Welcome background: an empty island road at dawn. No people (owner rule, 14 Dec). */
+export const SPLASH_PHOTO = '/images/welcome-road.svg';
 
 /* ── Brand ─────────────────────────────────────────────────────────────── */
 
