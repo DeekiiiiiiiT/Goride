@@ -267,7 +267,13 @@ export function DriverCashWalletTab({
                   Pay driver
                 </button>
               ) : null}
-              <p className="text-[13px] text-[var(--rfd-muted)]">Each week card pays one week at a time.</p>
+              <p className="text-[13px] text-[var(--rfd-muted)]">
+                {fleetOwes < 0.005
+                  ? driverOwes > 0.005
+                    ? 'Nothing to pay: the driver still holds cash for these weeks.'
+                    : 'Nothing to pay on open weeks.'
+                  : 'Each week card pays one week at a time.'}
+              </p>
             </section>
           </aside>
         </div>

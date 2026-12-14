@@ -721,7 +721,18 @@ export function DriverProfileTab({
         </TabsContent>
       </Tabs>
 
-      <DocumentPreview doc={selectedDocument} onClose={() => setSelectedDocument(null)} />
+      <DocumentPreview
+        doc={selectedDocument}
+        onClose={() => setSelectedDocument(null)}
+        onReupload={
+          canEditDrivers && selectedDocument?.type === 'License'
+            ? () => {
+                setSelectedDocument(null);
+                setLicenceOpen(true);
+              }
+            : undefined
+        }
+      />
 
       {canEditDrivers && (
         <UpdateLicenceDialog open={licenceOpen} onOpenChange={closeLicence} driverId={driverId} driver={driver} />
@@ -762,7 +773,16 @@ export function DriverProfileTab({
 }
 
 /** Document pop-up: picture, PDF, loading and couldn't-load states (Stitch Document Preview). */
-function DocumentPreview({ doc, onClose }: { doc: DriverDocument | null; onClose: () => void }) {
+function DocumentPreview({
+  doc,
+  onClose,
+  onReupload,
+}: {
+  doc: DriverDocument | null;
+  onClose: () => void;
+  /** Licence pictures: opens Update licence so a missing picture can be sent again. */
+  onReupload?: () => void;
+}) {
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const url = doc?.url || '';
   const isPdf = /\.pdf($|\?)/i.test(url) || url.startsWith('data:application/pdf');
@@ -801,11 +821,15 @@ function DocumentPreview({ doc, onClose }: { doc: DriverDocument | null; onClose
               <span className="flex h-11 w-11 items-center justify-center rounded-full bg-rose-50 text-rose-600" aria-hidden="true">
                 <FileText className="h-5 w-5" />
               </span>
-              <p className="text-[15px] font-semibold text-[var(--rfd-ink)]">Couldn&apos;t load this document</p>
-              <a className="rfd-btn rfd-btn-secondary rfd-btn-sm" href={url} target="_blank" rel="noopener noreferrer">
-                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                Open in new tab
-              </a>
+              <p className="text-[15px] font-semibold text-[var(--rfd-ink)]">This picture is missing</p>
+              <p className="max-w-[320px] text-[14px] text-[var(--rfd-body)]">
+                The file can&apos;t be found any more.{onReupload ? ' Upload the licence again to replace it.' : ' Ask for a new copy and upload it again.'}
+              </p>
+              {onReupload && (
+                <button type="button" className="rfd-btn rfd-btn-primary rfd-btn-sm" onClick={onReupload}>
+                  Upload again
+                </button>
+              )}
             </div>
           ) : (
             <div className="relative w-full overflow-hidden rounded-2xl border border-[var(--rfd-line)] bg-[var(--rfd-card)]">
@@ -835,7 +859,7 @@ function DocumentPreview({ doc, onClose }: { doc: DriverDocument | null; onClose
           )}
         </div>
         <div className="flex flex-col gap-2 px-4 pb-5 pt-4 sm:flex-row sm:justify-end sm:border-t sm:border-[var(--rfd-line)] sm:px-6 sm:py-4">
-          {url && (
+          {url && state !== 'failed' && (
             <a className="rfd-btn rfd-btn-secondary" href={url} target="_blank" rel="noopener noreferrer">
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
               Open in new tab
