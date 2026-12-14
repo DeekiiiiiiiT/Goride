@@ -1,5 +1,6 @@
 import { Hono } from "npm:hono@4.3.11";
 import type { Context } from "npm:hono@4.3.11";
+import { releaseBankLinks } from "./bank_line_release.ts";
 import {
   requireAuth,
   requirePermission,
@@ -5821,6 +5822,12 @@ app.delete(`${BASE_PATH}/fuel-entries/:id`, requirePermission("fuel.delete_entry
       console.warn("[plug-price] delete did not update the price report", priceErr);
     }
     await kv.del(`fuel_entry:${id}`);
+    await releaseBankLinks({
+      orgId: String((existing as Record<string, unknown>).organizationId || ""),
+      linkType: "fuel_entry",
+      linkIds: [id],
+      note: `The fuel fill was deleted${deleteReason ? `: ${deleteReason}` : "."}`,
+    });
     try {
       const user = (c as unknown as Context).get("rbacUser") as RbacUser | undefined;
       await logAdminAction({

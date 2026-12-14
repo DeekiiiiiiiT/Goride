@@ -11,6 +11,7 @@
  * Live tenant isolation is the organizationId threaded into every list/mutate.
  */
 import { Hono, type Context, type Next } from "npm:hono@4.3.11";
+import { releaseBankLinks } from "./bank_line_release.ts";
 import * as kv from "./kv_store.tsx";
 import {
   requireAuth,
@@ -1158,6 +1159,15 @@ app.post(`${BASE}/reverse`, requireSettlementPerm("settlements.reverse"), async 
       sourceTransactionId: sourceTxId,
       metadata: { reversedKind: original.kind },
     });
+    if (String(original.kind) === "collect") {
+      await releaseBankLinks({
+        orgId: organizationId,
+        linkType: "driver_payment",
+        linkIds: [movementId],
+        note: `The driver payment was reversed: ${reason}`,
+        actorId: user.userId,
+      });
+    }
 
     const { data: inserted, error: insErr } = await sb()
       .from("settlement_movements")

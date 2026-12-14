@@ -31,6 +31,24 @@ function weekRange(mondayYmd: string): string {
   return `${dayLabel(mondayYmd)} – ${dayLabel(end)}`;
 }
 
+/** How long a payout has waited since its week ended, flagged at 30 / 60 / 90 days (RECON-05, RECON-08). */
+function WaitAge({ weekStartYmd }: { weekStartYmd: string }) {
+  const end = addDays(parseISO(weekStartYmd), 6);
+  const days = Math.floor((parseISO(todayYmd()).getTime() - end.getTime()) / 86_400_000);
+  if (days < 1) return null;
+  const tone =
+    days >= 90
+      ? 'bg-[#ffdad6] text-[#93000a] dark:bg-[#3b0a0a] dark:text-[#ffb4ab]'
+      : days >= 30
+        ? 'bg-[#fef3c7] text-[#92400e] dark:bg-[#3a2a0a] dark:text-[#fcd34d]'
+        : 'bg-[#e6e8ea] text-[#464555] dark:bg-[#2a2a35] dark:text-[#a1a1aa]';
+  return (
+    <span className={`ml-2 inline-flex px-2 py-0.5 rounded-full text-[12px] font-medium ${tone}`} data-testid="deposit-wait-age">
+      {days >= 90 ? 'Over 90 days' : days >= 60 ? 'Over 60 days' : days >= 30 ? 'Over 30 days' : `${days} day${days === 1 ? '' : 's'}`}
+    </span>
+  );
+}
+
 export function DepositsTab({
   canEdit,
   initialWeekFrom,
@@ -200,7 +218,10 @@ export function DepositsTab({
                   const focus = focusWeek && row.weekStartYmd === focusWeek;
                   return (
                     <tr key={key} className={focus ? 'bg-[#e2dfff]/40 dark:bg-[#1e1b4b]/60' : ''}>
-                      <td className={`px-4 sm:px-6 py-3 whitespace-nowrap ${bf.text}`}>{weekRange(row.weekStartYmd)}</td>
+                      <td className={`px-4 sm:px-6 py-3 whitespace-nowrap ${bf.text}`}>
+                        {weekRange(row.weekStartYmd)}
+                        {row.status !== 'confirmed' ? <WaitAge weekStartYmd={row.weekStartYmd} /> : null}
+                      </td>
                       <td className={`px-3 py-3 ${bf.text}`}>{fleetBankPlatformLabel(row.platform)}</td>
                       <td className={`px-3 py-3 text-right tabular-nums ${bf.text}`}>{jmd(row.expected, true)}</td>
                       <td className={`px-3 py-3 text-right tabular-nums ${bf.text}`}>{row.amountReceived == null ? '—' : jmd(row.amountReceived, true)}</td>
@@ -219,7 +240,11 @@ export function DepositsTab({
                           }`}
                           title={row.statementFileName || undefined}
                         >
-                          {display === 'needs_statement' ? 'Waiting for statement' : display === 'statement_matched' ? 'From statement' : 'Entered by hand'}
+                          {display === 'needs_statement'
+                            ? 'Waiting for statement'
+                            : display === 'statement_matched'
+                              ? 'From statement'
+                              : 'Entered by hand · not proven yet'}
                         </span>
                       </td>
                       <td className="px-4 sm:px-6 py-3">

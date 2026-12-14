@@ -22,7 +22,17 @@ export type LineStatus = 'to_review' | 'suggested' | 'linked' | 'recorded' | 'tr
 export type LineKind = 'payout' | 'spending' | 'bank_fee' | 'transfer' | 'card_payment' | 'refund' | 'other_in';
 
 export type LineSuggestion =
-  | { type: 'link'; linkType: string; linkId: string; title: string; detail: string; reasons: string[] }
+  | {
+      type: 'link';
+      linkType: string;
+      linkId: string;
+      title: string;
+      detail: string;
+      reasons: string[];
+      /** More than one record fits: pick one (RECON-01). */
+      ambiguous?: boolean;
+      others?: Array<{ linkId: string; title: string; detail: string }>;
+    }
   | {
       type: 'record';
       source: 'rule' | 'bank_fee';
@@ -57,6 +67,12 @@ export type StatementLine = {
   ignoreReason: string | null;
   decidedBy: string | null;
   decidedAt: string | null;
+  /** Why the line came back to To review (its record was undone). */
+  reviewNote?: string | null;
+  /** A manual link where the amounts differ: why (RECON-06). */
+  differenceLabel?: 'timing' | 'correction' | 'look_into' | null;
+  differenceAmount?: number | null;
+  differenceNote?: string | null;
 };
 
 export type BankCardsSummary = {
@@ -67,6 +83,8 @@ export type BankCardsSummary = {
   toReviewAmount: number;
   total: number;
   counts: Record<LineStatus, number>;
+  /** Open lines (To review + Suggested) by age, over every open line (RECON-05). */
+  openAge?: { over30: number; over60: number; over90: number; oldest: string | null };
 };
 
 export type StatementPreview = {
@@ -215,8 +233,8 @@ export const bankCardsService = {
       remember?: boolean;
     },
   ) => post<{ success: true; docId: string; billStatus: string; alsoSuggested: number }>(`/lines/${encodeURIComponent(id)}/record`, body),
-  link: (id: string, linkType: string, linkId: string) =>
-    post<{ success: true }>(`/lines/${encodeURIComponent(id)}/link`, { linkType, linkId }),
+  link: (id: string, linkType: string, linkId: string, diff?: { differenceLabel: string; differenceNote: string }) =>
+    post<{ success: true }>(`/lines/${encodeURIComponent(id)}/link`, { linkType, linkId, ...(diff || {}) }),
   transfer: (id: string, remember = false, otherAccountId?: string | null) =>
     post<{ success: true; alsoChanged: number }>(`/lines/${encodeURIComponent(id)}/transfer`, { remember, otherAccountId: otherAccountId || null }),
   ignore: (id: string, reason: string, remember = false) =>

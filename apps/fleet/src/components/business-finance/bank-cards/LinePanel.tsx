@@ -5,7 +5,7 @@
 import React from 'react';
 import { toast } from 'sonner';
 import { AlertCircle, Check, ChevronDown, Info } from 'lucide-react';
-import { bankCardsService, type MoneyAccount, type StatementLine } from '../../../services/bankCardsService';
+import { BankCardsError, bankCardsService, type MoneyAccount, type StatementLine } from '../../../services/bankCardsService';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { useExpenseHubCategories } from '../../../hooks/useExpenseHub';
 import { bf, dayLabel, jmd } from '../simple/bfUi';
@@ -45,6 +45,27 @@ export function LinePanel({
   const account = accounts.find((a) => a.id === line?.accountId);
   const [busy, setBusy] = React.useState(false);
   const [ask, setAsk] = React.useState<null | 'ignore' | 'transfer' | 'driver'>(null);
+  /** The amounts differ: ask why before linking (RECON-06). */
+  const [diffAsk, setDiffAsk] = React.useState<null | { linkType: string; linkId: string; difference: number }>(null);
+  const linkWithCheck = async (linkType: string, linkId: string, diff?: { differenceLabel: string; differenceNote: string }) => {
+    if (!line) return;
+    setBusy(true);
+    try {
+      await bankCardsService.link(line.id, linkType, linkId, diff);
+      toast.success('Linked');
+      setDiffAsk(null);
+      onChanged();
+      onClose();
+    } catch (e) {
+      if (e instanceof BankCardsError && e.payload?.code === 'DIFFERENCE_REASON_REQUIRED') {
+        setDiffAsk({ linkType, linkId, difference: Number(e.payload.difference) || 0 });
+      } else {
+        toast.error(errText(e, 'That did not work. Try again.'));
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const run = async (what: () => Promise<unknown>, ok: string, close = true) => {
     setBusy(true);
@@ -104,7 +125,31 @@ export function LinePanel({
             {line.description !== line.displayText ? (
               <p className={`mt-2 ${bf.small} ${bf.muted}`}>On the statement: {line.description}</p>
             ) : null}
+            {line.reviewNote && (line.status === 'to_review' || line.status === 'suggested') ? (
+              <p
+                className="mt-3 flex items-start gap-2 rounded-xl px-3 py-2 text-[14px] bg-[#fef3c7] text-[#92400e] dark:bg-[#3a2a0a] dark:text-[#fcd34d]"
+                data-testid="bank-line-review-note"
+              >
+                <Info className="w-4 h-4 mt-0.5 shrink-0" aria-hidden />
+                <span>Back to review: {line.reviewNote}</span>
+              </p>
+            ) : null}
+            {line.differenceLabel && line.differenceAmount ? (
+              <p className={`mt-2 ${bf.small} ${bf.muted}`} data-testid="bank-line-difference">
+                {jmd(Math.abs(line.differenceAmount), true)} different from the record ·{' '}
+                {line.differenceLabel === 'timing' ? 'Timing' : line.differenceLabel === 'correction' ? 'Correction' : 'Look into it'}
+                {line.differenceNote ? ` · ${line.differenceNote}` : ''}
+              </p>
+            ) : null}
           </header>
+          {diffAsk ? (
+            <DifferenceForm
+              difference={diffAsk.difference}
+              busy={busy}
+              onCancel={() => setDiffAsk(null)}
+              onSave={(label, note) => void linkWithCheck(diffAsk.linkType, diffAsk.linkId, { differenceLabel: label, differenceNote: note })}
+            />
+          ) : null}
 
           <div className="px-6 sm:px-8 py-6 flex-1">
             {line.status === 'suggested' && line.suggestion?.type === 'link' ? (
@@ -112,9 +157,9 @@ export function LinePanel({
                 line={line}
                 busy={busy}
                 canEdit={canEdit}
-                onLink={() => {
+                onLink={(linkId) => {
                   const sg = line.suggestion;
-                  if (sg?.type === 'link') void run(() => bankCardsService.link(line.id, sg.linkType, sg.linkId), 'Linked');
+                  if (sg?.type === 'link') void linkWithCheck(sg.linkType, linkId ?? sg.linkId);
                 }}
                 onNotThis={() => run(() => bankCardsService.restore(line.id), 'Moved to To review', false)}
               />
@@ -430,6 +475,61 @@ function RecordForm({
   );
 }
 
+/* ───────────────────────────── amounts differ (RECON-06) ───────────────────────────── */
+
+function DifferenceForm({
+  difference,
+  busy,
+  onCancel,
+  onSave,
+}: {
+  difference: number;
+  busy: boolean;
+  onCancel: () => void;
+  onSave: (label: string, note: string) => void;
+}) {
+  const [label, setLabel] = React.useState('');
+  const [note, setNote] = React.useState('');
+  const ready = Boolean(label) && note.trim().length >= 3;
+  return (
+    <div className={`mx-6 sm:mx-8 mt-6 ${bf.card} p-5 space-y-4`} data-testid="bank-difference-form">
+      <p className={`${bf.body} ${bf.text} font-semibold`}>
+        The amounts are {jmd(Math.abs(difference), true)} apart. Why?
+      </p>
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Why the amounts differ">
+        {[
+          ['timing', 'Timing'],
+          ['correction', 'Correction'],
+          ['look_into', 'Look into it'],
+        ].map(([v, l]) => (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={label === v}
+            className={`${label === v ? bf.btnPrimary : bf.btn} min-h-[44px]`}
+            onClick={() => setLabel(v)}
+          >
+            {l}
+          </button>
+        ))}
+      </div>
+      <label className="block">
+        <span className={`${bf.small} ${bf.muted}`}>A few words</span>
+        <input className={`${hub.input} mt-1`} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
+      </label>
+      <div className="flex flex-col sm:flex-row gap-3">
+        <button type="button" className={`${bf.btnPrimary} sm:flex-1`} disabled={busy || !ready} onClick={() => onSave(label, note.trim())}>
+          Link with this reason
+        </button>
+        <button type="button" className={bf.btn} disabled={busy} onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /* ───────────────────────────── suggested link (screen 3) ───────────────────────────── */
 
 function SuggestedLink({
@@ -442,7 +542,7 @@ function SuggestedLink({
   line: StatementLine;
   busy: boolean;
   canEdit: boolean;
-  onLink: () => void;
+  onLink: (linkId?: string) => void;
   onNotThis: () => void;
 }) {
   const s = line.suggestion?.type === 'link' ? line.suggestion : null;
@@ -463,9 +563,29 @@ function SuggestedLink({
           ))}
         </ul>
       </div>
+      {s.ambiguous && (s.others || []).length ? (
+        <div className={`${bf.card} p-5`} data-testid="bank-suggest-others">
+          <p className={`${bf.body} ${bf.text} font-semibold`}>These also match. Pick the right one.</p>
+          <ul className="mt-3 space-y-2">
+            {(s.others || []).map((o) => (
+              <li key={o.linkId} className="flex items-center justify-between gap-3">
+                <span className="min-w-0">
+                  <span className={`${bf.body} ${bf.text} block truncate`}>{o.title}</span>
+                  {o.detail ? <span className={`${bf.small} ${bf.muted} block`}>{o.detail}</span> : null}
+                </span>
+                {canEdit ? (
+                  <button type="button" className={`${bf.btn} min-h-[44px]`} disabled={busy} onClick={() => onLink(o.linkId)}>
+                    Link to this one
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {canEdit ? (
         <div className="flex flex-col sm:flex-row gap-3">
-          <button type="button" className={`${bf.btnPrimary} sm:flex-1`} disabled={busy} onClick={onLink}>
+          <button type="button" className={`${bf.btnPrimary} sm:flex-1`} disabled={busy} onClick={() => onLink()}>
             {isBill ? 'Link to this bill' : 'Link to this'}
           </button>
           <button type="button" className={bf.btn} disabled={busy} onClick={onNotThis}>

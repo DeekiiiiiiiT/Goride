@@ -119,6 +119,32 @@ describe('gas card (JAA) top-ups', () => {
     expect(r.get('j')).toMatchObject({ status: 'linked', linkType: 'fuel_topup', linkId: 'g1', decidedByRoam: true });
   });
 
+  it('two fills with the same money: suggest the nearest, list the other, link nothing (RECON-01)', () => {
+    const r = sortStatementLines([line('f', 'visa', '2026-12-09', -8200, 'TOTAL')], {
+      ...empty,
+      fuel: [
+        { id: 'fuel-far', date: '2026-12-10', amount: 8200, plate: '1111AA' },
+        { id: 'fuel-near', date: '2026-12-09', amount: 8200, plate: '5404LK' },
+      ],
+    });
+    expect(r.get('f')).toMatchObject({
+      status: 'suggested',
+      linkType: null,
+      suggestion: { type: 'link', linkType: 'fuel_entry', linkId: 'fuel-near', ambiguous: true, others: [{ linkId: 'fuel-far' }] },
+    });
+  });
+
+  it('two confirmed weeks with the same money: the payout is suggested, not linked', () => {
+    const r = sortStatementLines([line('p', 'bank', '2026-12-09', 50000, 'U BER BV CREDIT')], {
+      ...empty,
+      confirmedWeeks: [
+        { weekStartYmd: '2026-11-30', platform: 'uber', amountReceived: 50000, bankDateYmd: null },
+        { weekStartYmd: '2026-12-07', platform: 'uber', amountReceived: 50000, bankDateYmd: null },
+      ],
+    });
+    expect(r.get('p')).toMatchObject({ status: 'suggested', suggestion: { ambiguous: true } });
+  });
+
   it('one top-up links only one payment', () => {
     const r = sortStatementLines(
       [line('a', 'bank', '2026-11-03', -20000, jaa), line('b', 'bank', '2026-11-04', -20000, jaa)],

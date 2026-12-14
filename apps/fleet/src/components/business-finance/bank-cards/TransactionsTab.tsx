@@ -154,7 +154,19 @@ export function TransactionsTab({
           label="To review"
           icon={<ClipboardList className="w-5 h-5" aria-hidden />}
           value={counts ? String(counts.to_review) : null}
-          hint={s ? `${jmd(s.toReviewAmount)} not in your books yet` : ''}
+          hint={
+            s
+              ? `${jmd(s.toReviewAmount)} not in your books yet${
+                  s.openAge?.over90
+                    ? ` · ${s.openAge.over90} over 90 days old`
+                    : s.openAge?.over60
+                      ? ` · ${s.openAge.over60} over 60 days old`
+                      : s.openAge?.over30
+                        ? ` · ${s.openAge.over30} over 30 days old`
+                        : ''
+                }`
+              : ''
+          }
           loading={summary.isLoading}
           error={summary.isError}
           onRetry={() => void summary.refetch()}

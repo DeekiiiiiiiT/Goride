@@ -9,6 +9,7 @@ import { requireAuth, requirePermission } from "./rbac_middleware.ts";
 import { filterByOrg, stampOrg, getOrgId } from "./org_scope.ts";
 import { isFeatureEnabled, FEATURE_FLAGS } from "./feature_flags.ts";
 import { appendCanonicalFixedExpenseIfEligible } from "./canonical_from_ops.ts";
+import { releaseBankLinks } from "./bank_line_release.ts";
 import { renewalCoverage } from "../../../packages/finance-core/src/fixedExpenseOccurrences.ts";
 import {
   appendCanonicalLedgerEvents,
@@ -744,6 +745,13 @@ export function registerExpenseHubRoutes(app: {
       }
     }
     if (to === "voided") {
+      await releaseBankLinks({
+        orgId: getOrgId(c) || "",
+        linkType: "expense_doc",
+        linkIds: [doc.id],
+        note: `The bill "${String(doc.description || doc.category || "").slice(0, 80)}" was voided.`,
+        actorId: actorId(c),
+      });
       try {
         await statementRpc("void_expense_bill", {
           p_org: getOrgId(c) || "",

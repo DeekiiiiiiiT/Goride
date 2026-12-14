@@ -19,6 +19,7 @@ import type { RbacUser } from "./rbac_middleware.ts";
 import { requirePermission, requirePlatformStaff } from "./rbac_middleware.ts";
 import { getOrgId } from "./org_scope.ts";
 import { logAdminAction } from "./audit_log.ts";
+import { releaseBankLinks } from "./bank_line_release.ts";
 import {
   buildFleetBalances,
   buildFleetCardAccount,
@@ -300,6 +301,14 @@ export function registerFuelJaaAccountRoutes(app: Hono, basePath: string): void 
       const who = actor(c);
       const next: FleetTopup = { ...topup, reversed: { reason, by: who.name || who.id, at: new Date().toISOString() } };
       await kv.set(`fleet_fuel_topup:${id}`, next);
+      await releaseBankLinks({
+        orgId: topup.organizationId,
+        linkType: "fuel_topup",
+        linkIds: [id],
+        note: `The gas card top-up was reversed: ${reason}`,
+        actorId: who.id,
+        actorName: who.name,
+      });
       await logAdminAction({
         actorId: who.id,
         actorName: who.name,

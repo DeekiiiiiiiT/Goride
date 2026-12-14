@@ -54,7 +54,7 @@ const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_LINES = 5000;
 const LINE_COLUMNS =
-  "id, account_id, upload_id, posted_on, description, display_text, amount, running_balance, kind, status, link_type, link_id, rule_id, suggestion, ignore_reason, decided_by, decided_at";
+  "id, account_id, upload_id, posted_on, description, display_text, amount, running_balance, kind, status, link_type, link_id, rule_id, suggestion, ignore_reason, decided_by, decided_at, review_note, difference_label, difference_amount, difference_note";
 
 type Row = Record<string, unknown>;
 
@@ -315,8 +315,33 @@ async function setLine(orgId: string, id: string, patch: Row, onlyIf?: { statuse
   if (onlyIf?.statuses) q = q.in("status", onlyIf.statuses);
   if (onlyIf?.noLink) q = q.is("link_id", null);
   const { data, error } = await q.select("id");
-  if (error) throw new Error(error.message);
+  if (error) {
+    // RECON-03: one bank line per record (unique index statement_lines_one_line_per_link).
+    if ((error as { code?: string }).code === "23505") throw new AlreadyLinkedError();
+    throw new Error(error.message);
+  }
   return (data || []).length > 0;
+}
+
+class AlreadyLinkedError extends Error {
+  constructor() {
+    super("That is already linked to another bank line.");
+  }
+}
+
+const DIFF_LABELS = new Set(["timing", "correction", "look_into"]);
+
+/** Write who unlinked or put back a bank line, when, what it pointed at, and why (RECON-07). */
+async function logLineChange(c: Context, orgId: string, line: Row, what: string, why: string) {
+  const u = c.get("rbacUser") as RbacUser | undefined;
+  await logAdminAction({
+    actorId: String(u?.userId || "unknown"),
+    actorName: String(u?.email || u?.userId || "unknown"),
+    action: what,
+    targetId: orgId,
+    targetEmail: "N/A",
+    details: `Bank line ${line.id} (${String(line.posted_on || "").slice(0, 10)}, ${line.amount}) was ${line.status}${line.link_type ? ` to ${line.link_type} ${line.link_id}` : ""}. ${why}`.slice(0, 1000),
+  }).catch(() => {});
 }
 
 /** Ledger id for a bank line marked as other business income (LEDGER-01). */
@@ -553,28 +578,76 @@ async function recordLine(app: Hono, c: Context, orgId: string, line: Row, input
   }
 }
 
-async function linkLine(orgId: string, c: Context, line: Row, linkType: string, linkId: string) {
+type LinkDifference = { label?: string; note?: string };
+
+async function linkLine(orgId: string, c: Context, line: Row, linkType: string, linkId: string, diff?: LinkDifference) {
+  // The record's own amount, to compare with the bank line (RECON-06).
+  let recordAmount: number | null = null;
   if (linkType === "deposit_week") {
     const [week, platform] = linkId.split("|");
     if (!YMD.test(week || "") || !platform) return { ok: false as const, error: "Pick a week." };
     const key = `fleet_bank_confirm:org:${orgId}:${week}:${platform}`;
     const confirm = (await kv.get(key)) as Row | null;
     if (!confirm || confirm.status !== "confirmed") return { ok: false as const, error: "Confirm that week first." };
+    recordAmount = Number(confirm.amountReceived);
   } else if (linkType === "expense_doc") {
     const doc = (await kv.get(`expense_doc:${linkId}`)) as Row | null;
     if (!doc || String(doc.organizationId || "") !== orgId) return { ok: false as const, error: "That bill was not found." };
     if (["voided", "rejected"].includes(String(doc.status))) return { ok: false as const, error: "That bill was voided." };
+    recordAmount = Number(doc.amount);
+  } else if (linkType === "fuel_entry") {
+    const f = (await kv.get(`fuel_entry:${linkId}`)) as Row | null;
+    if (!f || String(f.organizationId || "") !== orgId) return { ok: false as const, error: "That fuel fill was not found." };
+    recordAmount = Number(f.amount);
+  } else if (linkType === "fuel_topup") {
+    const g = (await kv.get(`fleet_fuel_topup:${linkId}`)) as FleetTopup | null;
+    if (!g || g.organizationId !== orgId) return { ok: false as const, error: "That gas card top-up was not found." };
+    if (g.reversed) return { ok: false as const, error: "That gas card top-up was reversed." };
+    recordAmount = Number(g.amount);
+  } else if (linkType === "toll_topup") {
+    if (!UUID.test(linkId)) return { ok: false as const, error: "Pick the toll top-up." };
+    const { data } = await getServiceClient().schema("toll").from("tag_topups").select("id, amount_minor").eq("organization_id", orgId).eq("id", linkId).maybeSingle();
+    if (!data) return { ok: false as const, error: "That toll top-up was not found." };
+    recordAmount = Number((data as Row).amount_minor) / 100;
   } else {
     return { ok: false as const, error: "Unknown link." };
   }
+  const gap = Number.isFinite(recordAmount) ? Math.round((Math.abs(Number(line.amount)) - Math.abs(Number(recordAmount))) * 100) / 100 : 0;
+  const label = String(diff?.label || "");
+  const note = String(diff?.note || "").trim().slice(0, 300);
+  if (Math.abs(gap) >= 0.01 && (!DIFF_LABELS.has(label) || note.length < 3)) {
+    return {
+      ok: false as const,
+      error: `The amounts are ${Math.abs(gap).toFixed(2)} apart. Pick why (timing, correction or look into) and say a few words.`,
+      code: "DIFFERENCE_REASON_REQUIRED",
+      difference: gap,
+    };
+  }
   const used = await loadUsedLinks(orgId);
   if (used.has(`${linkType}:${linkId}`)) return { ok: false as const, error: "That is already linked to another payment." };
-  const ok = await setLine(
-    orgId,
-    String(line.id),
-    { status: "linked", link_type: linkType, link_id: linkId, suggestion: null, decided_by: actor(c), decided_at: new Date().toISOString() },
-    { statuses: ["to_review", "suggested"] },
-  );
+  let ok = false;
+  try {
+    ok = await setLine(
+      orgId,
+      String(line.id),
+      {
+        status: "linked",
+        link_type: linkType,
+        link_id: linkId,
+        suggestion: null,
+        review_note: null,
+        difference_label: Math.abs(gap) >= 0.01 ? label : null,
+        difference_amount: Math.abs(gap) >= 0.01 ? gap : null,
+        difference_note: Math.abs(gap) >= 0.01 ? note : null,
+        decided_by: actor(c),
+        decided_at: new Date().toISOString(),
+      },
+      { statuses: ["to_review", "suggested"] },
+    );
+  } catch (e) {
+    if (e instanceof AlreadyLinkedError) return { ok: false as const, error: e.message };
+    throw e;
+  }
   return ok ? { ok: true as const } : { ok: false as const, error: "This payment was already handled." };
 }
 
@@ -703,6 +776,10 @@ function toClientLine(r: Row, label?: { label: string; billStatus?: string }) {
     ignoreReason: r.ignore_reason ?? null,
     decidedBy: r.decided_by ?? null,
     decidedAt: r.decided_at ?? null,
+    reviewNote: r.review_note ?? null,
+    differenceLabel: r.difference_label ?? null,
+    differenceAmount: r.difference_amount == null ? null : Number(r.difference_amount),
+    differenceNote: r.difference_note ?? null,
   };
 }
 
@@ -1113,8 +1190,14 @@ export function registerBankCardsRoutes(app: Hono) {
   }));
 
   app.post(`${PREFIX}/lines/:id/link`, ...edit, lineAction(async (c, orgId, line, b) => {
-    const r = await linkLine(orgId, c, line, String(b.linkType || ""), String(b.linkId || ""));
-    return r.ok ? c.json({ success: true }) : bad(c, r.error);
+    const r = await linkLine(orgId, c, line, String(b.linkType || ""), String(b.linkId || ""), {
+      label: b.differenceLabel ? String(b.differenceLabel) : undefined,
+      note: b.differenceNote ? String(b.differenceNote) : undefined,
+    });
+    if (r.ok) return c.json({ success: true });
+    return "code" in r && r.code
+      ? c.json({ error: r.error, code: r.code, difference: r.difference }, 400)
+      : bad(c, r.error);
   }));
 
   app.post(`${PREFIX}/lines/:id/transfer`, ...edit, lineAction(async (c, orgId, line, b) => {
@@ -1304,6 +1387,7 @@ export function registerBankCardsRoutes(app: Hono) {
     if (line.link_type === "transfer_line" && line.link_id) {
       await setLine(orgId, String(line.link_id), { status: "to_review", link_type: null, link_id: null, decided_by: null, decided_at: null }, { statuses: ["transfer"] });
     }
+    await logLineChange(c, orgId, line, "bank_line_restored", "Put back to To review by hand.");
     if (line.status === "income") {
       // Take the income back out of the books before the line goes back to review (LEDGER-01).
       await deleteCanonicalLedgerBySource("statement", [incomeLedgerSourceId(String(line.id))]);
@@ -1314,6 +1398,10 @@ export function registerBankCardsRoutes(app: Hono) {
       link_id: null,
       suggestion: null,
       ignore_reason: null,
+      review_note: null,
+      difference_label: null,
+      difference_amount: null,
+      difference_note: null,
       decided_by: actor(c),
       decided_at: new Date().toISOString(),
     });
@@ -1332,6 +1420,11 @@ export function registerBankCardsRoutes(app: Hono) {
       const s = line?.suggestion as Suggestion | null;
       if (!line || line.status !== "suggested" || !s) {
         failed.push({ id, error: "Not a suggestion any more." });
+        continue;
+      }
+      if (s.type === "link" && s.ambiguous) {
+        // More than one record fits: the owner picks in the line, never in bulk (RECON-01).
+        failed.push({ id, error: "More than one record matches. Open the line and pick one." });
         continue;
       }
       try {
@@ -1385,6 +1478,17 @@ export function registerBankCardsRoutes(app: Hono) {
     const ruleId = c.req.param("id");
     const { data: rule } = await fleet().from("fleet_statement_rules").select("id").eq("organization_id", orgId).eq("id", ruleId).maybeSingle();
     if (!rule) return bad(c, "Rule not found", 404);
+    {
+      const u = c.get("rbacUser") as RbacUser | undefined;
+      await logAdminAction({
+        actorId: String(u?.userId || "unknown"),
+        actorName: String(u?.email || u?.userId || "unknown"),
+        action: "bank_rule_deleted",
+        targetId: orgId,
+        targetEmail: "N/A",
+        details: `Bank rule ${ruleId} deleted; its waiting suggestions went back to To review.`,
+      }).catch(() => {});
+    }
     // Suggestions that came only from this rule go back to To review (before the rule goes).
     const { error: lineErr } = await fleet()
       .from("fleet_statement_lines")
