@@ -21,6 +21,7 @@ import {
 import {
   commitUberCashRefresh,
   isUberImportFileType,
+  movedForwardMessage,
   previewUberCashRefresh,
   type UberCashRefreshPreview,
 } from '../../utils/commitUberImportFromFiles';
@@ -130,6 +131,10 @@ export async function saveUberFilesForWeek(
       toast.success(
         `Cash refresh saved · ${result.tripCount} trip(s) · statement ${MONEY(result.statementCashTotal)}`,
       );
+      // Late rows go forward: Uber money dated in a closed week was added to an open week instead.
+      for (const m of result.movedForward) {
+        toast.info(movedForwardMessage(m), { duration: 15000 });
+      }
     } catch (e) {
       // P3-R4: the same files again (e.g. after "Fix driver" / "Which car?"). Cash is not posted twice, but the
       // toll import still runs: it changes nothing on a repeat and reads the rows that were just fixed.
