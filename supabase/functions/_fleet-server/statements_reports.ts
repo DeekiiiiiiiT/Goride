@@ -472,8 +472,51 @@ async function loadBills(orgId: string): Promise<ScheduledBill[]> {
 
 // ── Export ──────────────────────────────────────────────────────────────
 
-export type ExportPart = "pl" | "bs" | "cf" | "notes" | "proj";
-export const EXPORT_PARTS: ExportPart[] = ["pl", "bs", "cf", "notes", "proj"];
+export type ExportPart = "pl" | "bs" | "cf" | "notes" | "proj" | "acct";
+export const EXPORT_PARTS: ExportPart[] = ["pl", "bs", "cf", "notes", "proj", "acct"];
+
+/** TAX-03 / TAX-05: what an accountant asks for (svc_fs_accountant_pack). */
+export type AccountantPack = {
+  driverPay: Array<{ driverId: string; name: string; pay: number; weeks: number }>;
+  costs: Array<{ category: string; count: number; missingReceipt: number; amount: number }>;
+  cars: Array<{
+    plate: string | null;
+    make: string | null;
+    model: string | null;
+    year: number | null;
+    vin: string | null;
+    status: string | null;
+    addedOn: string | null;
+    purchasePrice: string | null;
+    purchaseDate: string | null;
+    purchasePapers: boolean;
+  }>;
+  notBusiness: Array<{ postedOn: string; text: string; amount: number; reason: string | null }>;
+  notBusinessTotal: number;
+};
+
+export async function loadAccountantPack(orgId: string, from: string, to: string): Promise<AccountantPack> {
+  const { data, error } = await getServiceClient().rpc("svc_fs_accountant_pack", { p_org: orgId, p_from: from, p_to: to });
+  if (error) throw new Error(`accountant pack: ${error.message}`);
+  const j = (data || {}) as Partial<AccountantPack>;
+  return {
+    driverPay: (j.driverPay || []).map((d) => ({ ...d, pay: Number(d.pay) || 0, weeks: Number(d.weeks) || 0 })),
+    costs: (j.costs || []).map((x) => ({ ...x, count: Number(x.count) || 0, missingReceipt: Number(x.missingReceipt) || 0, amount: Number(x.amount) || 0 })),
+    cars: j.cars || [],
+    notBusiness: (j.notBusiness || []).map((x) => ({ ...x, amount: Number(x.amount) || 0 })),
+    notBusinessTotal: Number(j.notBusinessTotal) || 0,
+  };
+}
+
+/** TAX-06: the first line of every file says whether the numbers are final. */
+export function draftFinalMark(status: { state: string; openWeeks: string[] }): string {
+  if (status.state === "draft" || status.state === "in_progress") {
+    const n = status.openWeeks.length;
+    return `DRAFT: ${n} week${n === 1 ? "" : "s"} not closed yet (${status.openWeeks.join(", ")}). Numbers can still change.`;
+  }
+  if (status.state === "empty") return "No data for this period.";
+  return "FINAL: every week in this period is closed.";
+}
 
 /** "pl,bs" → the parts asked for, in the fixed order; nothing valid → the four statements. */
 export function exportParts(raw: string | undefined): ExportPart[] {
@@ -488,6 +531,7 @@ type Bundle = {
   bs: Awaited<ReturnType<typeof buildBalanceSheetReport>> | null;
   cf: Awaited<ReturnType<typeof buildCashFlowReport>> | null;
   proj: Projection | null;
+  acct?: AccountantPack | null;
   parts: ExportPart[];
   /** false = no compare column. */
   compare: boolean;
@@ -505,6 +549,9 @@ const has = (b: Bundle, k: ExportPart) => b.parts.includes(k);
 
 export function buildStatementsCsv(b: Bundle): string {
   const rows: Array<Array<string | number | null>> = [];
+  // TAX-06: draft or final, always the first row.
+  rows.push(["Status", draftFinalMark(b.pl.status), `${b.pl.period.from} to ${b.pl.period.to}`, b.pl.fleetName, `Made ${b.today}`]);
+  rows.push([]);
   if (has(b, "pl")) {
     rows.push(["Statement", "Section", "Line", b.pl.title, b.compare ? b.pl.compare.title : ""]);
     for (const s of b.pl.statement.sections) {
@@ -545,6 +592,28 @@ export function buildStatementsCsv(b: Bundle): string {
     if (rows.length) rows.push([]);
     rows.push(["Notes", "", "", "", ""]);
     for (const note of b.pl.notes) rows.push(["Notes", String(note.n), note.title, note.text, null]);
+  }
+  if (b.acct && has(b, "acct")) {
+    const a = b.acct;
+    rows.push([]);
+    rows.push(["Accountant's pack", "Costs by category", "Category", "Amount", "Count", "Missing a receipt"]);
+    for (const x of a.costs) rows.push(["Accountant's pack", "Costs by category", x.category, x.amount, x.count, x.missingReceipt]);
+    rows.push([]);
+    rows.push(["Accountant's pack", "Pay per driver (contractors)", "Driver", "Pay in this period", "Weeks"]);
+    for (const d of a.driverPay) rows.push(["Accountant's pack", "Pay per driver (contractors)", d.name, d.pay, d.weeks]);
+    rows.push(["Accountant's pack", "Pay per driver (contractors)", "Total", a.driverPay.reduce((s, d) => s + d.pay, 0), null]);
+    rows.push([]);
+    rows.push(["Accountant's pack", "Cars", "Plate", "Make / model / year", "VIN", "Added on", "Purchase price", "Purchase date", "Purchase papers"]);
+    for (const c of a.cars) {
+      rows.push([
+        "Accountant's pack", "Cars", c.plate || "", [c.make, c.model, c.year].filter(Boolean).join(" "), c.vin || "",
+        c.addedOn || "", c.purchasePrice || "", c.purchaseDate || "", c.purchasePapers ? "Yes" : "Not uploaded",
+      ]);
+    }
+    rows.push([]);
+    rows.push(["Accountant's pack", "Not business (left out of the books)", "Day", "Bank line", "Amount", "Why"]);
+    for (const n of a.notBusiness) rows.push(["Accountant's pack", "Not business (left out of the books)", n.postedOn, n.text, n.amount, n.reason || ""]);
+    rows.push(["Accountant's pack", "Not business (left out of the books)", "Total", "", a.notBusinessTotal, ""]);
   }
   return rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
@@ -637,6 +706,35 @@ export async function buildStatementsPdf(b: Bundle): Promise<Uint8Array> {
     d.title("Notes");
     d.table([{ label: "", width: 0.3 }, { label: "Note", width: 4.6 }], b.pl.notes.map((x) => [String(x.n), `${x.title}. ${x.text}`]));
   }
+  if (b.acct && has(b, "acct")) {
+    const a = b.acct;
+    d.title("Accountant's pack", draftFinalMark(b.pl.status));
+    d.table(
+      [{ label: "Cost category", width: 2.2 }, { label: "Amount", width: 1, align: "right" }, { label: "Count", width: 0.7, align: "right" }, { label: "No receipt", width: 0.9, align: "right" }],
+      [
+        ...a.costs.map((x) => [x.category, money(x.amount), String(x.count), String(x.missingReceipt)]),
+        ["Total", money(a.costs.reduce((s, x) => s + x.amount, 0)), String(a.costs.reduce((s, x) => s + x.count, 0)), String(a.costs.reduce((s, x) => s + x.missingReceipt, 0))],
+      ],
+      true,
+    );
+    d.title("Pay per driver", "Drivers are contractors. Pay is the driver's share for the days in this period.");
+    d.table(
+      [{ label: "Driver", width: 2.8 }, { label: "Weeks", width: 0.8, align: "right" }, { label: "Pay", width: 1.2, align: "right" }],
+      [...a.driverPay.map((x) => [x.name, String(x.weeks), money(x.pay)]), ["Total", "", money(a.driverPay.reduce((s, x) => s + x.pay, 0))]],
+      true,
+    );
+    d.title("Cars");
+    d.table(
+      [{ label: "Plate", width: 0.9 }, { label: "Car", width: 1.8 }, { label: "Added", width: 0.9 }, { label: "Price", width: 0.8, align: "right" }, { label: "Papers", width: 0.8 }],
+      a.cars.map((c) => [c.plate || "", [c.make, c.model, c.year].filter(Boolean).join(" "), c.addedOn || "", c.purchasePrice || "-", c.purchasePapers ? "Yes" : "Missing"]),
+    );
+    d.title("Not business", "Bank lines left out of the books, with the reason given.");
+    d.table(
+      [{ label: "Day", width: 0.8 }, { label: "Bank line", width: 2.2 }, { label: "Why", width: 1.2 }, { label: "Amount", width: 0.9, align: "right" }],
+      [...a.notBusiness.map((n) => [n.postedOn, n.text, n.reason || "", money(n.amount)]), ["Total", "", "", money(a.notBusinessTotal)]],
+      true,
+    );
+  }
   return await d.finish();
 }
 
@@ -722,14 +820,15 @@ export function registerStatementsReportRoutes(app: Hono) {
     const parts = exportParts(c.req.query("parts"));
     try {
       const asAt = p.to > today ? today : p.to;
-      const [pl, bs, cf, base0] = await Promise.all([
+      const [pl, bs, cf, base0, acct] = await Promise.all([
         buildProfitLossReport(orgId, p, today, cmpRaw === "last_year" ? "last_year" : "before"),
         parts.includes("bs") ? buildBalanceSheetReport(orgId, asAt, today) : Promise.resolve(null),
         parts.includes("cf") ? buildCashFlowReport(orgId, p, today) : Promise.resolve(null),
         parts.includes("proj") ? buildProjectionBase(orgId, today) : Promise.resolve(null),
+        parts.includes("acct") ? loadAccountantPack(orgId, p.from, p.to) : Promise.resolve(null),
       ]);
       const proj = base0 ? buildProjection(base0, { cars: base0.carsNow, tripsPercent: 0, purchase: null }) : null;
-      const bundle: Bundle = { pl, bs, cf, proj, parts, compare, today };
+      const bundle: Bundle = { pl, bs, cf, proj, acct, parts, compare, today };
       const base = `Roam Fleet statements ${p.from} to ${p.to}`;
       if (format === "csv") {
         return new Response(buildStatementsCsv(bundle), {

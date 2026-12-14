@@ -6,7 +6,7 @@ import { cx, r } from '../../reports/reportsUi';
 import { Dialog } from '../../reports/Overlay';
 import { downloadStatements, type ExportCompare } from './statementsApi';
 
-type Part = 'pl' | 'bs' | 'cf' | 'notes' | 'proj';
+type Part = 'pl' | 'bs' | 'cf' | 'notes' | 'proj' | 'acct';
 
 function lastYear(p: ReportPeriod): string {
   const y = (d: string) => `${Number(d.slice(0, 4)) - 1}${d.slice(4)}`;
@@ -40,6 +40,7 @@ export function ExportDialog({ period, today, onClose }: { period: ReportPeriod;
     { k: 'cf', title: 'Cash Flow', sub: 'From your bank statements' },
     { k: 'notes', title: 'Notes', sub: 'What the numbers mean' },
     { k: 'proj', title: 'Projection (next 12 months)', sub: 'If the next 12 months are like the last 12 weeks' },
+    { k: 'acct', title: "Accountant's pack", sub: 'Costs by category, pay per driver, cars, Not business lines' },
   ];
   const compares: Array<{ k: ExportCompare; title: string; sub: string }> = [
     { k: 'before', title: 'The period before', sub: periodTitle(before).replace(' so far', '') },

@@ -562,7 +562,7 @@ function CheckStep({
     [`${f.toReview} to review`, 'Needs category'],
   ];
   if (f.notBusiness) rows.push([`${f.notBusiness} not business`, 'From your rules']);
-  if (f.income) rows.push([`${f.income} interest`, 'Business income']);
+  if (f.income) rows.push([`${f.income} other business income`, 'Marked by you (bank interest is not business)']);
   return (
     <div className="mt-6 space-y-5">
       <dl className="grid grid-cols-2 sm:grid-cols-3 gap-4">

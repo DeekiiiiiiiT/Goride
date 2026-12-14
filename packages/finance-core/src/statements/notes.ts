@@ -18,7 +18,32 @@ export type StatementNotesInput = {
   dayLabel: (ymd: string) => string;
   cars: Array<{ plate: string; price: number; bought: string }>;
   loans: Array<{ lender: string; owed: number }>;
+  /** FS-07: P&L lines and the period they are compared with. */
+  lines?: Array<{ label: string; amount: number | null; compare: number | null }>;
+  compareTitle?: string;
 };
+
+/** FS-07: a line moved by more than this share and this many J$ needs a reason. */
+export const BIG_CHANGE_RATIO = 0.15;
+export const BIG_CHANGE_MIN = 50_000;
+
+export function bigChanges(
+  lines: Array<{ label: string; amount: number | null; compare: number | null }>,
+): Array<{ label: string; amount: number; compare: number; percent: number }> {
+  const out: Array<{ label: string; amount: number; compare: number; percent: number }> = [];
+  for (const l of lines) {
+    if (l.amount == null || l.compare == null) continue;
+    const now = Math.abs(l.amount);
+    const before = Math.abs(l.compare);
+    const gap = now - before;
+    // Nothing to compare with (no data before) is not a change worth explaining.
+    if (!(before > 0)) continue;
+    if (Math.abs(gap) < BIG_CHANGE_MIN) continue;
+    if (Math.abs(gap) / before <= BIG_CHANGE_RATIO) continue;
+    out.push({ label: l.label, amount: now, compare: before, percent: Math.round((gap / before) * 100) });
+  }
+  return out;
+}
 
 function jmd(v: number): string {
   return `J$${Math.round(v).toLocaleString('en-US')}`;
@@ -79,5 +104,14 @@ export function buildStatementNotes(i: StatementNotesInput): StatementNote[] {
         : `Every week in ${i.periodLabel} is closed. These statements are final.`,
     },
   ];
+  const changes = bigChanges(i.lines || []);
+  if (changes.length) {
+    notes.push({
+      title: 'Big changes',
+      text: `Compared with ${i.compareTitle || 'the period before'}: ${changes
+        .map((c) => `${c.label} ${c.percent >= 0 ? 'up' : 'down'} ${Math.abs(c.percent)}% (${jmd(c.compare)} to ${jmd(c.amount)})`)
+        .join('; ')}. Say why in your note below, so your accountant has the reason.`,
+    });
+  }
   return notes.map((x, idx) => ({ n: idx + 1, ...x }));
 }

@@ -14,6 +14,7 @@
  * whole close was a single transaction.
  */
 import { getServiceClient } from "./service_client.ts";
+import { payOddResults, type OddPayResult } from "../../../packages/finance-core/src/payOddResults.ts";
 import {
   clearPeriodFreeze,
   isPeriodFrozen,
@@ -508,6 +509,43 @@ function sb() {
   return getServiceClient();
 }
 
+/** PAY-06: odd results for the week (warnings only). This week plus the 4 before, one org. */
+export async function loadOddPayResults(orgId: string, week: string): Promise<Array<OddPayResult & { driverName?: string }>> {
+  try {
+    const from = new Date(Date.parse(`${week}T12:00:00Z`) - 28 * 86_400_000).toISOString().slice(0, 10);
+    const { data, error } = await sb()
+      .from("driver_financial_periods")
+      .select("driver_id, period_anchor, driver_share, driver_share_percent, trip_count, settlement_amount, cash_collected, earnings_gross")
+      .eq("organization_id", orgId)
+      .gte("period_anchor", from)
+      .lte("period_anchor", week)
+      .limit(2000);
+    if (error) throw new Error(error.message);
+    const rows = ((data || []) as Array<Record<string, unknown>>).map((r) => ({
+      driverId: String(r.driver_id),
+      weekKey: String(r.period_anchor).slice(0, 10),
+      driverShare: Number(r.driver_share) || 0,
+      driverSharePercent: r.driver_share_percent == null ? null : Number(r.driver_share_percent),
+      tripCount: Number(r.trip_count) || 0,
+      settlementAmount: Number(r.settlement_amount) || 0,
+      cashCollected: Number(r.cash_collected) || 0,
+      earningsGross: Number(r.earnings_gross) || 0,
+    }));
+    const odd = payOddResults(rows.filter((r) => r.weekKey === week), rows.filter((r) => r.weekKey < week));
+    if (!odd.length) return [];
+    const { data: names } = await sb()
+      .from("fleet_drivers")
+      .select("id, name")
+      .eq("organization_id", orgId)
+      .in("id", [...new Set(odd.map((o) => o.driverId))]);
+    const nameOf = new Map(((names || []) as Array<{ id: string; name: string | null }>).map((n) => [String(n.id), String(n.name || "")]));
+    return odd.map((o) => ({ ...o, driverName: nameOf.get(o.driverId) || undefined }));
+  } catch (e) {
+    console.warn("[week_close] odd results not checked (non-fatal)", week, e);
+    return [];
+  }
+}
+
 /** Same rule as the rest of Fleet's approvals: a reason of at least 8 characters. */
 const REOPEN_MIN_REASON = 8;
 /** Written by week_close_controller when the company owner reopens with one tap (WRA-46). */
@@ -862,6 +900,8 @@ export type WeekClosePreview = {
   weekKey: string;
   driversTotal: number;
   driversReady: number;
+  /** PAY-06: odd results to look at before closing (warnings only). */
+  oddResults?: Array<{ driverId: string; kind: string; message: string }>;
   driversBlocked: number;
   /** Drivers whose period is already frozen / signed (week close done). */
   driversFrozen: number;
@@ -1576,9 +1616,11 @@ export async function previewWeekClose(
   const openEngineDriftCount = await countOpenFinanceReconDrifts(orgId, week);
   const earlier = await earlierOpenWeek(orgId, week);
   if (earlier) weekBlockers.push(earlierWeekBlocker(week, earlier));
+  const oddResults = serviceLine === "rideshare" ? await loadOddPayResults(orgId, week) : [];
 
   return {
     weekKey: week,
+    oddResults,
     driversTotal: rows.length,
     driversReady,
     driversBlocked: Math.max(0, rows.length - driversReady - driversFrozenIdle),

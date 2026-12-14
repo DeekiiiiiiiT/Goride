@@ -92,6 +92,8 @@ export async function buildProfitLossReport(orgId: string, p: ReportPeriod, toda
     loans: setup.loans
       .filter((l) => l.startOn <= p.to)
       .map((l) => ({ lender: l.lender, owed: loanBalance(l, p.to) })),
+    lines: statement.sections.flatMap((s) => s.lines.map((l) => ({ label: l.label, amount: l.amount, compare: l.compare }))),
+    compareTitle: cmp.kind === "custom" ? `${dayLabel(cmp.from)} ${cmp.from.slice(0, 4)} to ${dayLabel(cmp.to)} ${cmp.to.slice(0, 4)}` : periodTitle(cmp),
   });
   return {
     fleetName,

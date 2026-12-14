@@ -32,6 +32,8 @@ export type WeekClosePreview = {
   driversTotal: number;
   driversReady: number;
   driversBlocked: number;
+  /** PAY-06: odd results to look at before closing. Warnings only. */
+  oddResults?: Array<{ driverId: string; kind: string; message: string }>;
   /** Drivers already frozen for this week. */
   driversFrozen?: number;
   /** True when every driver-period is frozen. */
@@ -192,6 +194,16 @@ async function parseErrorPayload(
 }
 
 export const weekCloseApi = {
+  /** PAY-06: odd results to look at before closing. Warnings only. */
+  async oddResults(weekKey: string): Promise<Array<{ driverId: string; driverName?: string; kind: string; message: string }>> {
+    const response = await fetchWithRetry(`${BASE}/odd-results?${new URLSearchParams({ weekKey }).toString()}`, {
+      headers: await requireAuthHeaders(null),
+    });
+    if (!response.ok) return [];
+    const body = (await response.json().catch(() => ({}))) as { items?: Array<{ driverId: string; driverName?: string; kind: string; message: string }> };
+    return body.items || [];
+  },
+
   async preview(
     weekKey: string,
     serviceLine: 'rideshare' | 'rush_delivery' = 'rideshare',

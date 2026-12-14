@@ -158,6 +158,15 @@ export function ReconCloseStep({
     }
     return byId;
   }, [collectQuery.data?.rows, payQuery.data?.rows]);
+  // PAY-06: odd results to look at before closing. Warnings only; they never block the close.
+  const oddQuery = useQuery({
+    queryKey: ['week-close-odd-results', weekKey],
+    queryFn: () => weekCloseApi.oddResults(weekKey),
+    enabled: line === 'rideshare' && !state.closed,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const oddResults = oddQuery.data ?? [];
   const fleetOwes = [...drivers.values()].reduce((n, d) => n + d.fleet, 0);
   const driversOwe = [...drivers.values()].reduce((n, d) => n + d.owed, 0);
 
@@ -398,6 +407,19 @@ export function ReconCloseStep({
             </section>
           ) : null}
         </>
+      ) : null}
+
+      {oddResults.length > 0 ? (
+        <section className="space-y-2 rounded-2xl border border-[#fde68a] bg-[#fffbeb] p-4" data-testid="recon-close-odd-results">
+          <p className="font-semibold text-[#92400e]">Odd results this week (does not stop Close)</p>
+          <ul className="space-y-2">
+            {oddResults.map((o, i) => (
+              <li key={`${o.driverId}-${o.kind}-${i}`} className="text-sm text-[#0b1c30]">
+                <span className="font-semibold">{o.driverName || drivers.get(o.driverId)?.name || 'A driver'}:</span> {o.message}
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {resultView ? <ReconWeekResult weekKey={weekKey} version={version} /> : null}

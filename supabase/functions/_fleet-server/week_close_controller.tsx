@@ -29,7 +29,7 @@ async function logDirectSafely(input: Parameters<typeof logDirectApproverAction>
     console.warn("[week-close] history row failed", e instanceof Error ? e.message : e);
   }
 }
-import { previewWeekClose, prepareWeekClose, reopenWeek, retryFreezeWeek, listClosedWeeks, listOpenWeeks, acknowledgeCashSourceMismatch, WeekCloseError } from "./week_close.ts";
+import { loadOddPayResults, previewWeekClose, prepareWeekClose, reopenWeek, retryFreezeWeek, listClosedWeeks, listOpenWeeks, acknowledgeCashSourceMismatch, WeekCloseError } from "./week_close.ts";
 import { loadWorkflow, startWeekWorkflow } from "./recon_close_workflow.ts";
 import { sealFuelWeekViaHttp } from "./fuel_seal_http.ts";
 import {
@@ -106,6 +106,21 @@ app.get(`${BASE}/preview`, requirePermission("transactions.view"), async (c) => 
     const serviceLine = normalizeWeekCloseServiceLine(c.req.query("serviceLine"));
     const preview = await previewWeekClose(org, weekKey, { serviceLine, skipEngineProbe: true });
     return c.json(preview);
+  } catch (e) {
+    return safeErrorResponse(c, e, "week-close");
+  }
+});
+
+/** PAY-06: odd results for one week (warnings only, light read). */
+app.get(`${BASE}/odd-results`, requirePermission("transactions.view"), async (c) => {
+  try {
+    const org = requireOrg(c);
+    if (typeof org !== "string") return org;
+    const weekKey = String(c.req.query("weekKey") || "").slice(0, 10);
+    if (!WEEK_RE.test(weekKey)) {
+      return c.json({ error: "weekKey (YYYY-MM-DD) is required" }, 400);
+    }
+    return c.json({ items: await loadOddPayResults(org, weekKey) });
   } catch (e) {
     return safeErrorResponse(c, e, "week-close");
   }

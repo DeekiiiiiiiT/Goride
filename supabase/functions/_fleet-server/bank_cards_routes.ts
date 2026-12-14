@@ -606,9 +606,13 @@ async function linkLine(orgId: string, c: Context, line: Row, linkType: string, 
     recordAmount = Number(g.amount);
   } else if (linkType === "toll_topup") {
     if (!UUID.test(linkId)) return { ok: false as const, error: "Pick the toll top-up." };
-    const { data } = await getServiceClient().schema("toll").from("tag_topups").select("id, amount_minor").eq("organization_id", orgId).eq("id", linkId).maybeSingle();
-    if (!data) return { ok: false as const, error: "That toll top-up was not found." };
-    recordAmount = Number((data as Row).amount_minor) / 100;
+    // The toll area is not on the API; read it the way the matcher does (svc_bank_cards_match_pool).
+    const day = String(line.posted_on || "").slice(0, 10);
+    const { data, error } = await getServiceClient().rpc("svc_bank_cards_match_pool", { p_org: orgId, p_from: addDays(day, -30), p_to: addDays(day, 30) });
+    if (error) throw new Error(`match pool: ${error.message}`);
+    const toll = (((data || {}) as { tolls?: Row[] }).tolls || []).find((x) => String(x.id) === linkId);
+    if (!toll) return { ok: false as const, error: "That toll top-up was not found within a month of this payment." };
+    recordAmount = Number(toll.amount);
   } else {
     return { ok: false as const, error: "Unknown link." };
   }
