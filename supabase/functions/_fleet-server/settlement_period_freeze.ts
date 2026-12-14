@@ -63,9 +63,8 @@ export async function assertFinancePeriodNotLocked(
     .eq("week_start", week)
     .maybeSingle();
   if (error) {
-    const msg = String(error.message || "");
-    if (/does not exist|schema cache|Could not find/i.test(msg)) return;
-    throw new Error(msg);
+    // CLOSE-05: never let a write through because the lock couldn't be read.
+    throw new Error("Couldn't check whether this week is closed. Nothing was saved. Try again.");
   }
   if (data) {
     throw new SettlementCommandError(

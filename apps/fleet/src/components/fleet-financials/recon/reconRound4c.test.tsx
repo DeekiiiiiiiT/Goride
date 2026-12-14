@@ -16,7 +16,8 @@ describe('approval dialog rules (WRA-32)', () => {
     expect(approvalSubmitError('self', 'ok')).toMatch(/at least 8/);
     expect(approvalSubmitError('self', 'Checked every driver')).toBeNull();
     expect(approvalSubmitError('send', '  ')).toMatch(/note/);
-    expect(approvalSubmitError('send', 'please')).toBeNull();
+    expect(approvalSubmitError('send', 'please')).toMatch(/at least 8/);
+    expect(approvalSubmitError('send', 'please check this')).toBeNull();
   });
 
   const base = {

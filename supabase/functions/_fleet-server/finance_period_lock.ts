@@ -1,7 +1,10 @@
 import { getServiceClient } from "./service_client.ts";
 import { periodKeyFor } from "../../../packages/finance-core/src/periodKey.ts";
 
-/** True when the week containing this date is locked. A missing table does not block. */
+/**
+ * True when the week containing this date is locked. If the lock can't be read, the write is
+ * refused (CLOSE-05): a closed week must never change because a lookup failed.
+ */
 export async function financeWeekIsLocked(orgId: string, dateYmd: string): Promise<boolean> {
   const week = periodKeyFor(dateYmd);
   if (!orgId || !week) return false;
@@ -16,7 +19,7 @@ export async function financeWeekIsLocked(orgId: string, dateYmd: string): Promi
       week,
       error: error.message,
     }));
-    return false;
+    throw new Error("Couldn't check whether this week is closed. Nothing was saved. Try again.");
   }
   return Boolean(data);
 }

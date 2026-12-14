@@ -131,3 +131,32 @@ export async function appLoggedWriteBlock(
   }
   return writeBlockedReason(pairs, gates);
 }
+
+/**
+ * CLOSE-01: uploaded (not app-logged) trips whose driver's pay week is closed.
+ * App-logged trips are refused earlier by appLoggedWriteBlock.
+ */
+export async function heldForClosedWeeks(
+  trips: Record<string, unknown>[],
+): Promise<{ tripIds: Set<string>; weeks: Array<{ week: string; trips: number }> }> {
+  const gates = new Map<string, WeekGate>();
+  const tripIds = new Set<string>();
+  const perWeek = new Map<string, number>();
+  for (const trip of trips) {
+    if (isAppLoggedTrip(trip)) continue;
+    const driverId = String(trip.driverId ?? "").trim();
+    const anchor = tripPayAnchor(trip);
+    const id = String(trip.id || "");
+    if (!driverId || !anchor || !id) continue;
+    const key = `${driverId}|${anchor}`;
+    if (!gates.has(key)) gates.set(key, await weekGateForAnchor(driverId, anchor));
+    if (gates.get(key) === "frozen") {
+      tripIds.add(id);
+      perWeek.set(anchor, (perWeek.get(anchor) || 0) + 1);
+    }
+  }
+  return {
+    tripIds,
+    weeks: [...perWeek.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([week, n]) => ({ week, trips: n })),
+  };
+}

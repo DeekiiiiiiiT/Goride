@@ -493,7 +493,14 @@ export const api = {
       }
       throw new Error(`Failed to save trips: ${errorMessage}`);
     }
-    return response.json();
+    return response.json() as Promise<{
+      success?: boolean;
+      count?: number;
+      duplicatesKept?: number;
+      /** CLOSE-01: uploaded trips held back because their pay week is closed. */
+      heldTripIds?: string[];
+      closedWeeks?: Array<{ week: string; trips: number }>;
+    }>;
   },
 
   async deleteTrip(id: string): Promise<{ success?: boolean; weekRebuilt?: boolean; weekMissing?: boolean }> {
