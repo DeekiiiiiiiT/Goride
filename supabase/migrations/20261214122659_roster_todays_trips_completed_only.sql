@@ -24,3 +24,7 @@ AS $function$
     )
   GROUP BY NULLIF(trim(t.driver_id), '');
 $function$;
+
+-- Server only (same as production since r5_02): signed-out and signed-in app users cannot call it.
+REVOKE ALL ON FUNCTION public.fleet_trip_status_buckets_by_driver(text, date) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.fleet_trip_status_buckets_by_driver(text, date) TO service_role;
