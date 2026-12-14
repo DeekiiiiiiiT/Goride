@@ -788,7 +788,21 @@ function DocumentPreview({
   const isPdf = /\.pdf($|\?)/i.test(url) || url.startsWith('data:application/pdf');
   useEffect(() => {
     setState('loading');
-  }, [url]);
+    // A PDF frame loads even when the file is gone (it shows the store's error page), so check the
+    // link first and show the missing state instead. Pictures use the <img> error event below.
+    if (!isPdf || !url || url.startsWith('data:')) return;
+    let cancelled = false;
+    fetch(url, { method: 'GET', headers: { Range: 'bytes=0-0' } })
+      .then((res) => {
+        if (!cancelled && !res.ok) setState('failed');
+      })
+      .catch(() => {
+        // Network or cross-site block: can't tell, so leave the frame to try.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [url, isPdf]);
   const meta = [
     isPdf ? 'PDF' : doc?.type,
     doc?.status,
@@ -841,6 +855,7 @@ function DocumentPreview({
               )}
               {isPdf ? (
                 <iframe
+                  key={url}
                   src={url}
                   title={doc?.name || 'Document'}
                   className="h-[65vh] w-full"

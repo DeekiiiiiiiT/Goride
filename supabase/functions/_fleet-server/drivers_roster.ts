@@ -265,7 +265,8 @@ async function loadTripBuckets(
       bucket.total += 1;
       if (slim.status === "Completed") bucket.completed += 1;
       else if (slim.status === "Cancelled") bucket.cancelled += 1;
-      if (slim.date === today) bucket.todaysTrips += 1;
+      // Completed only, same rule as total trips (and the SQL aggregate above).
+      if (slim.date === today && slim.status === "Completed") bucket.todaysTrips += 1;
     }
 
     if (page.length < PAGE) break;

@@ -39,20 +39,19 @@ export function AppLayout({ children, currentPage, onNavigate, onLogout }: AppLa
 
   return (
     <SidebarProvider
-      /* Desktop: the left menu always stays open (Stitch frame; Ctrl+B can't hide it, there is no button to bring it back).
-         Phone and tablet use the drawer (openMobile), which this doesn't touch. */
-      open
-      onOpenChange={() => {}}
+      defaultOpen={false}
       // Lock shell to the viewport so chrome stays put and only the content pane scrolls.
       className="h-dvh max-h-dvh min-h-0 overflow-hidden"
     >
       <div className="flex h-full min-h-0 w-full overflow-hidden bg-slate-50 dark:bg-slate-900">
-        {/* Phone/tablet: drawer. Desktop (1024px+): the floating left menu from the Stitch frame. */}
-        <AppSidebar
-          currentPage={currentPage}
-          onNavigate={onNavigate}
-          onLogout={onLogout}
-        />
+        {/* Mobile drawer only — desktop peer sidebar stays unmounted via md:hidden */}
+        <div className="lg:hidden">
+          <AppSidebar
+            currentPage={currentPage}
+            onNavigate={onNavigate}
+            onLogout={onLogout}
+          />
+        </div>
 
         <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <AnnouncementBanner />
@@ -63,7 +62,6 @@ export function AppLayout({ children, currentPage, onNavigate, onLogout }: AppLa
               currentPage={currentPage}
               onNavigate={onNavigate}
               onLogout={onLogout}
-              menu={false}
             />
           </div>
 

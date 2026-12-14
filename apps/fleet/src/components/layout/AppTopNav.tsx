@@ -28,8 +28,6 @@ type Props = {
   currentPage?: string;
   onNavigate?: (page: string) => void;
   onLogout?: () => void;
-  /** false: the left menu has the pages, so this bar keeps only its tools (alerts, theme, account). */
-  menu?: boolean;
 };
 
 function TopLink({
@@ -139,7 +137,6 @@ export function AppTopNav({
   currentPage = 'dashboard',
   onNavigate,
   onLogout,
-  menu = true,
 }: Props) {
   const nav = useFleetNavModel();
   const account = useAccountIdentity();
@@ -166,16 +163,9 @@ export function AppTopNav({
     navDeskHasActivePage(nav.fleetOps.toll, currentPage);
 
   return (
-    <header
-      className={cn(
-        'sticky top-0 z-40',
-        menu
-          ? 'border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950'
-          : 'bg-transparent',
-      )}
-    >
-      <div className={cn('flex h-14 items-center gap-3 px-4 lg:px-6', !menu && 'lg:px-8')}>
-        <div className={cn('min-w-0 shrink-0 items-center gap-2.5', menu ? 'flex' : 'hidden')}>
+    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
+      <div className="flex h-14 items-center gap-3 px-4 lg:px-6">
+        <div className="flex min-w-0 shrink-0 items-center gap-2.5">
           <img
             src="/icons/mark-128.png"
             alt="Roam Fleet"
@@ -190,19 +180,9 @@ export function AppTopNav({
           ) : null}
         </div>
 
-        {!menu ? (
-          <div className="flex min-w-0 flex-1 items-center">
-            {fleetName ? (
-              <div className="flex max-w-[220px] items-center truncate rounded-full border border-indigo-100 bg-indigo-50 px-3 py-1 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-900/20 dark:text-indigo-300">
-                <span className="truncate text-xs font-medium uppercase tracking-wide">{fleetName}</span>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
         <nav
           aria-label="Main navigation"
-          hidden={!menu}
-          className="min-w-0 flex-1 items-center [&:not([hidden])]:flex gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {nav.dashboard ? (
             <TopLink

@@ -151,12 +151,7 @@ export function AppSidebar({
   const panelForMobile = activeFlyout ?? flyoutPanelRef.current;
 
   return (
-    <Sidebar
-      variant={isMobile ? 'sidebar' : 'floating'}
-      className={cn(
-        isMobile ? 'border-r border-slate-200/80 dark:border-slate-800' : 'p-4 [&_[data-sidebar=sidebar]]:rounded-[24px] [&_[data-sidebar=sidebar]]:border-[#e9ecf5] [&_[data-sidebar=sidebar]]:shadow-[0_8px_30px_rgba(15,23,42,0.06)] dark:[&_[data-sidebar=sidebar]]:border-slate-800',
-      )}
-    >
+    <Sidebar className="border-r border-slate-200/80 dark:border-slate-800">
       <div className="relative flex h-full min-h-0 w-full flex-1 overflow-visible">
         <div
           className={cn(

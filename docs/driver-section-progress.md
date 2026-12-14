@@ -145,7 +145,7 @@ Only when the owner says so: save to GitHub, run a code review, put it live, the
 2. **Total trips** now means completed trips on both the list and the driver page (Kenny: 3,529 completed; the list said 4,230 because it counted 697 cancelled + 4 processing). Server file `_fleet-server/drivers_roster.ts` changed; **fleet-core deployed 14 Dec (owner yes) from this branch with latest main merged — deployed but NOT on main**. List and driver page both show 3,529.
 3. **Licence picture:** the files were lost in the August bulk import (they never reached the new file store; see `docs/cloudflare-r2-storage-migration-audit.md` "Dead links"). Can't be recovered. The pop-up now says "This picture is missing" with **Upload again** (opens Update licence).
 4. **Pay driver:** greyed out correctly when the fleet owes nothing (Kenny holds J$5,800 cash). Added a line saying why.
-5. **Desktop left menu** (Stitch frame): floating left menu from the same menu list on 1024px+; top bar keeps only alerts, theme, account and fleet name. Ctrl+B can't hide it. Phone/tablet drawer unchanged.
-6. **Code review:** 4 findings, 2 fixed (Ctrl+B, fleet name); skipped: today's trips still counts cancelled (needs a DB function change), PDF missing-file state (pre-existing).
+5. ~~Desktop left menu~~ **dropped (owner: the desktop top bar stays as it is).** Layout files back to main.
+6. **Code review:** done. Today's trips now counts completed trips only (DB function changed on prod 14 Dec + migration 20261214122659, server fallback same rule). A missing PDF now shows the missing-file state (link checked first).
 
 Checks: tsc 203 (unchanged), vitest 12 files / 41 tests pass, build OK. Branch `driver-redesign` has latest main merged; commits are local only.
