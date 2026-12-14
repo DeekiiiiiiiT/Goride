@@ -232,6 +232,26 @@ export function parseTopupBody(
   };
 }
 
+/**
+ * The same gas card top-up saved twice (Bank & Cards, then Dominion, or the other way) is one
+ * payment (LEDGER-05): same fleet, same amount, within 3 days, and no two different references.
+ */
+export function findSameTopup(existing: FleetTopup[], next: FleetTopup): FleetTopup | null {
+  const day = Date.parse(next.date);
+  const ref = (next.reference || "").trim().toLowerCase();
+  const hits = existing
+    .filter((t) =>
+      t.id !== next.id &&
+      !t.reversed &&
+      t.organizationId === next.organizationId &&
+      Math.abs(Number(t.amount) - Number(next.amount)) < 0.01 &&
+      Math.abs(Date.parse(t.date) - day) <= 3 * 86_400_000 &&
+      (!ref || !(t.reference || "").trim() || (t.reference || "").trim().toLowerCase() === ref)
+    )
+    .sort((a, b) => Math.abs(Date.parse(a.date) - day) - Math.abs(Date.parse(b.date) - day));
+  return hits[0] ?? null;
+}
+
 export type FleetBalance = {
   organizationId: string;
   prepaid: number;

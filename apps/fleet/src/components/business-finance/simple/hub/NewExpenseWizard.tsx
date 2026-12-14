@@ -65,7 +65,8 @@ export function NewExpenseWizard({ onClose, onCreated }: { onClose: () => void; 
 
   const gross = Number(amount || 0);
   const taxN = Number(tax || 0);
-  const net = round2(gross - taxN);
+  // Not GCT-registered: the whole bill is the cost; the GCT figure is a note only (TAX-02).
+  const net = round2(gross);
   const uploading = receipts.some((r) => r.status === 'uploading');
   const detailsProblem = !description.trim()
     ? 'Say what it was for.'
@@ -75,7 +76,7 @@ export function NewExpenseWizard({ onClose, onCreated }: { onClose: () => void; 
         ? 'Pick the date of the bill.'
         : !(gross > 0)
           ? 'Enter the amount.'
-          : taxN < 0 || !(net > 0)
+          : taxN < 0 || !(taxN < gross)
             ? 'GCT must be less than the amount.'
             : uploading
               ? 'Wait for the receipt to finish uploading.'

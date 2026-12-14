@@ -11,6 +11,7 @@ function fakeSupabase(rows: Record<string, unknown>[]) {
     select: () => select,
     eq: () => select,
     lte: () => select,
+    not: () => select,
     is: () => select,
     limit: () => Promise.resolve({ data: rows, error: null }),
   };
@@ -111,4 +112,13 @@ Deno.test("evidence purge: a row on a deleted old bucket (M7) is marked deleted 
   } finally {
     Deno.env.delete("EVIDENCE_TTL_ENABLED");
   }
+});
+
+Deno.test("TAX-01: receipts and invoices are always kept; other photos may expire", async () => {
+  const { evidenceRetentionFor } = await import("./evidence_storage.ts");
+  assertEquals(evidenceRetentionFor("fuel_receipt", "ephemeral"), "permanent");
+  assertEquals(evidenceRetentionFor("toll_receipt", "ephemeral"), "permanent");
+  assertEquals(evidenceRetentionFor("maintenance_invoice", undefined), "permanent");
+  assertEquals(evidenceRetentionFor("odometer_proof", "ephemeral"), "ephemeral");
+  assertEquals(evidenceRetentionFor("odometer_proof", "permanent"), "permanent");
 });

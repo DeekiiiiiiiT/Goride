@@ -120,6 +120,16 @@ export function LogBusinessExpenseDialog({
                   Prefer Fleet Maintenance → Log service for shop jobs so vehicle history and books stay in sync.
                 </p>
               ) : null}
+              {category === 'Vehicle Payment' ? (
+                <p className="text-xs text-slate-500">
+                  Not counted as a cost in profit: a car loan payment pays down the loan. Add the loan under Statements → Loans.
+                </p>
+              ) : null}
+              {category === 'Tax Payment' ? (
+                <p className="text-xs text-slate-500">
+                  Not counted as a cost in profit: tax paid is kept apart for your accountant.
+                </p>
+              ) : null}
             </div>
             <div className="space-y-2">
               <Label htmlFor="business-expense-date">Date incurred / paid</Label>

@@ -359,7 +359,9 @@ export const fleetCustomerOpsApi = {
     method: string;
     reference?: string;
     note?: string;
-  }): Promise<FleetFuelTopup> {
+    /** Save as a new top-up even if one with the same amount was saved within 3 days. */
+    separate?: boolean;
+  }): Promise<FleetFuelTopup & { linked?: boolean }> {
     const response = await fetch(`${API_ENDPOINTS.fuel}/fleet-fuel-topups`, {
       method: 'POST',
       headers: await authHeaders(),
@@ -367,7 +369,7 @@ export const fleetCustomerOpsApi = {
     });
     if (!response.ok) throw new Error(await readError(response, 'Failed to record the top-up'));
     const result = await response.json();
-    return result.data;
+    return { ...result.data, linked: result.linked === true };
   },
 
   async reverseFleetTopup(id: string, reason: string): Promise<FleetFuelTopup> {

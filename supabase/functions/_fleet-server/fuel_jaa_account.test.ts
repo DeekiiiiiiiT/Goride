@@ -124,3 +124,18 @@ Deno.test("no statement yet: this month only", () => {
   assertEquals(acct.statements.length, 1);
   assertEquals(liveMonthAfter([], "2026-12-06"), "2026-12");
 });
+
+Deno.test("LEDGER-05: the same top-up saved twice is found; a different reference is not", async () => {
+  const { findSameTopup } = await import("./fuel_jaa_account.ts");
+  const base = {
+    id: "a", organizationId: "org1", date: "2026-12-01", amount: 20000, method: "Bank transfer",
+    reference: "", note: "", recordedBy: "x", recordedAt: "2026-12-01T00:00:00Z", reversed: null,
+  };
+  const again = { ...base, id: "b", date: "2026-12-03", reference: "FT123" };
+  if (findSameTopup([base], again)?.id !== "a") throw new Error("should link to the first save");
+  const otherRef = { ...again, id: "c" };
+  if (findSameTopup([{ ...base, reference: "FT999" }], otherRef) !== null) throw new Error("different refs are separate");
+  if (findSameTopup([base], { ...again, date: "2026-12-09" }) !== null) throw new Error("a week apart is separate");
+  if (findSameTopup([{ ...base, reversed: { reason: "x", by: "y", at: "z" } }], again) !== null) throw new Error("reversed is ignored");
+  if (findSameTopup([base], { ...again, organizationId: "org2" }) !== null) throw new Error("other fleet is separate");
+});

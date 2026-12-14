@@ -31,6 +31,7 @@ import {
   type FleetTopup,
   mergeStatementMonth,
   parseTopupBody,
+  findSameTopup,
   type Rec,
   statementMonthAgrees,
   type StatementMonth,
@@ -255,6 +256,23 @@ export function registerFuelJaaAccountRoutes(app: Hono, basePath: string): void 
       const who = actor(c);
       const topup = parseTopupBody(body, who, new Date().toISOString());
       if ("error" in topup) return c.json({ error: topup.error }, 400);
+      // A top-up already saved (e.g. from the fleet's Bank & Cards) is linked, not saved again (LEDGER-05).
+      if (body.separate !== true) {
+        const all = ((await kv.getByPrefix("fleet_fuel_topup:")) || []) as FleetTopup[];
+        const same = findSameTopup(all, topup);
+        if (same) {
+          const filled: FleetTopup = {
+            ...same,
+            reference: same.reference || topup.reference,
+            method: same.reference ? same.method : topup.method,
+            note: same.note || topup.note,
+          };
+          if (filled.reference !== same.reference || filled.note !== same.note) {
+            await kv.set(`fleet_fuel_topup:${same.id}`, filled);
+          }
+          return c.json({ success: true, linked: true, data: filled });
+        }
+      }
       await kv.set(`fleet_fuel_topup:${topup.id}`, topup);
       await logAdminAction({
         actorId: who.id,

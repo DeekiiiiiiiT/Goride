@@ -21,6 +21,7 @@ import {
 import { OPS_HTTP_PREFIX } from "./ops_http_prefix.ts";
 import { mergeCategoryCatalog } from "./platform_vendor_routes.ts";
 import { logAdminAction } from "./audit_log.ts";
+import { appendCanonicalLedgerEvents, deleteCanonicalLedgerBySource } from "./ledger_canonical.ts";
 import type { FleetTopup } from "./fuel_jaa_account.ts";
 import {
   checkBalance,
@@ -316,6 +317,36 @@ async function setLine(orgId: string, id: string, patch: Row, onlyIf?: { statuse
   const { data, error } = await q.select("id");
   if (error) throw new Error(error.message);
   return (data || []).length > 0;
+}
+
+/** Ledger id for a bank line marked as other business income (LEDGER-01). */
+function incomeLedgerSourceId(lineId: string): string {
+  return `bank_line:${lineId}`;
+}
+
+/** Post a bank line marked as other business income to the profit ledger, once. */
+async function postIncomeLine(c: Context, orgId: string, line: Row): Promise<void> {
+  const id = String(line.id);
+  const amount = Math.abs(Number(line.amount) || 0);
+  const date = String(line.posted_on || "").slice(0, 10);
+  if (!(amount > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+  const r = await appendCanonicalLedgerEvents([{
+    idempotencyKey: `${incomeLedgerSourceId(id)}|other_income`,
+    date,
+    driverId: "fleet",
+    eventType: "other_income",
+    direction: "inflow",
+    netAmount: amount,
+    grossAmount: amount,
+    currency: "JMD",
+    sourceType: "statement",
+    sourceId: incomeLedgerSourceId(id),
+    category: "Other Income",
+    description: String(line.display_text || line.description || "Other business income").slice(0, 200),
+    metadata: { bankLineId: id, accountId: line.account_id ?? null, recognitionBasis: "bank_posted_date" },
+    organizationId: orgId,
+  }], c);
+  if (r.failed > 0) throw new Error("Could not add this income to your books. Try again.");
 }
 
 async function saveRule(orgId: string, c: Context, description: string, rule: Partial<SortRule> & { action: SortRule["action"] }) {
@@ -1184,7 +1215,15 @@ export function registerBankCardsRoutes(app: Hono) {
       { status: "income", suggestion: null, decided_by: actor(c), decided_at: new Date().toISOString() },
       { statuses: ["to_review", "suggested"] },
     );
-    return ok ? c.json({ success: true }) : bad(c, "This payment was already handled.", 409);
+    if (!ok) return bad(c, "This payment was already handled.", 409);
+    try {
+      await postIncomeLine(c, orgId, line);
+    } catch (e) {
+      // Put the line back so the screen and the books never disagree.
+      await setLine(orgId, String(line.id), { status: "to_review", decided_by: null, decided_at: null }, { statuses: ["income"] });
+      throw e;
+    }
+    return c.json({ success: true });
   }));
 
   /** Driver payments already logged in Roam that this money could be: same amount, logged near the bank date. */
@@ -1264,6 +1303,10 @@ export function registerBankCardsRoutes(app: Hono) {
     }
     if (line.link_type === "transfer_line" && line.link_id) {
       await setLine(orgId, String(line.link_id), { status: "to_review", link_type: null, link_id: null, decided_by: null, decided_at: null }, { statuses: ["transfer"] });
+    }
+    if (line.status === "income") {
+      // Take the income back out of the books before the line goes back to review (LEDGER-01).
+      await deleteCanonicalLedgerBySource("statement", [incomeLedgerSourceId(String(line.id))]);
     }
     await setLine(orgId, String(line.id), {
       status: "to_review",
