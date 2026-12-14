@@ -64,28 +64,11 @@ export function ThemeIconButton({ glass = false }: { glass?: boolean }) {
 
 /* ── Page shells ───────────────────────────────────────────────────────── */
 
-export function BrandPanel() {
-  return (
-    <aside className="ro-brand" aria-hidden>
-      <img className="ro-brand__photo" src={SPLASH_PHOTO} alt="" decoding="async" />
-      <div className="ro-brand__overlay" />
-      <div className="ro-brand__top" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <RoamDriverMark size={40} />
-        <Wordmark />
-      </div>
-      <div className="ro-brand__bottom">
-        <p className="ro-brand__headline">Your drive, your way.</p>
-        <p className="ro-brand__line">Sign in to see your trips and earnings.</p>
-      </div>
-    </aside>
-  );
-}
-
 type OpeningPageProps = {
-  /** Left side of the nav row (Back, Sign out). Shown in the phone top bar and above the web form column. */
+  /** Left side of the top bar (Back, Sign out). */
   nav?: React.ReactNode;
   children: React.ReactNode;
-  /** Main action(s): sticky bottom bar on phones, bottom of the form column on web. */
+  /** Main action(s): sticky bottom bar. */
   actions?: React.ReactNode;
   /** Hide the phone top bar (screens with their own hero). */
   hidePhoneTopbar?: boolean;
@@ -96,15 +79,11 @@ type OpeningPageProps = {
   busy?: boolean;
 };
 
-/** Split page: brand panel on tablet/desktop, full-screen step with sticky bottom bar on phones. */
+/** Full-screen phone step with a sticky bottom bar. iPad and the website show it centred (Driver is phone only). */
 export function OpeningPage({ nav, children, actions, hidePhoneTopbar, phoneHero, busy, flush }: OpeningPageProps) {
   return (
     <div className="ro ro-page">
-      <BrandPanel />
       <main className="ro-main" aria-busy={busy || undefined}>
-        <div className="ro-theme-web">
-          <ThemeIconButton />
-        </div>
         {phoneHero}
         {!hidePhoneTopbar && (
           <div className="ro-topbar">
@@ -113,7 +92,6 @@ export function OpeningPage({ nav, children, actions, hidePhoneTopbar, phoneHero
           </div>
         )}
         <div className={`ro-column ${flush ? 'ro-column--flush' : ''}`}>
-          {nav ? <div className="ro-column__nav">{nav}</div> : null}
           {children}
         </div>
         {actions ? <div className="ro-actions">{actions}</div> : null}

@@ -95,18 +95,6 @@
   --ro-scrim: rgba(0, 0, 0, 0.55);
 }
 
-@media (min-width: 768px) {
-  .ro {
-    --ro-control-h: 48px;
-    --ro-title: 30px;
-  }
-}
-@media (min-width: 1280px) {
-  .ro {
-    --ro-title: 36px;
-  }
-}
-
 .ro *,
 .ro *::before,
 .ro *::after {
@@ -121,10 +109,6 @@
   min-height: 100dvh;
   background: linear-gradient(180deg, var(--ro-wash-top) 0%, var(--ro-wash-bottom) 42%, var(--ro-page) 100%);
   background-color: var(--ro-page);
-}
-
-.ro-brand {
-  display: none;
 }
 
 .ro-main {
@@ -151,20 +135,12 @@
   min-width: 0;
 }
 
-.ro-theme-web {
-  display: none;
-}
-
 .ro-column {
   display: flex;
   width: 100%;
   flex: 1;
   flex-direction: column;
   padding: 16px 24px 24px;
-}
-
-.ro-column__nav {
-  display: none;
 }
 
 .ro-actions {
@@ -183,83 +159,7 @@
   display: none;
 }
 
-@media (min-width: 768px) {
-  .ro-page {
-    height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .ro-brand {
-    position: relative;
-    display: flex;
-    width: 248px;
-    flex-shrink: 0;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 24px;
-    overflow: hidden;
-    color: #ffffff;
-  }
-
-  .ro-main {
-    overflow-y: auto;
-  }
-
-  .ro-topbar {
-    display: none;
-  }
-
-  .ro-theme-web {
-    position: absolute;
-    top: 24px;
-    right: 24px;
-    z-index: 6;
-    display: inline-flex;
-  }
-
-  .ro-column {
-    flex: 0 0 auto;
-    width: min(420px, calc(100% - 64px));
-    margin: auto;
-    padding: 72px 0 32px;
-  }
-
-  .ro-column__nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 16px;
-  }
-
-  .ro-actions {
-    position: static;
-    width: min(420px, calc(100% - 64px));
-    margin: 0 auto auto;
-    padding: 0 0 40px;
-    background: none;
-  }
-}
-
-@media (min-width: 1280px) {
-  .ro-brand {
-    width: 42%;
-    padding: 40px 40px 48px 48px;
-  }
-
-  .ro-theme-web {
-    top: 40px;
-    right: 40px;
-  }
-
-  .ro-column,
-  .ro-actions {
-    width: 440px;
-  }
-}
-
-/* Brand panel (photo under emerald) */
+/* Welcome picture under emerald */
 .ro-brand__photo {
   position: absolute;
   inset: 0;
@@ -275,41 +175,7 @@
   background:
     radial-gradient(ellipse 80% 45% at 20% 0%, rgba(133, 248, 196, 0.22), transparent 70%),
     radial-gradient(ellipse 70% 35% at 90% 100%, rgba(255, 180, 92, 0.16), transparent 70%),
-    linear-gradient(180deg, rgba(0, 109, 67, 0.88) 0%, rgba(0, 105, 72, 0.55) 45%, rgba(0, 70, 48, 0.92) 100%);
-}
-
-.ro-brand__top,
-.ro-brand__bottom {
-  position: relative;
-  z-index: 1;
-}
-
-.ro-brand__headline {
-  margin: 0;
-  max-width: 11ch;
-  font-family: var(--ro-font-head);
-  font-size: 26px;
-  font-weight: 800;
-  line-height: 1.12;
-  letter-spacing: -0.01em;
-}
-
-.ro-brand__line {
-  display: none;
-  margin: 12px 0 0;
-  font-size: 18px;
-  line-height: 1.45;
-  color: rgba(255, 255, 255, 0.86);
-}
-
-@media (min-width: 1280px) {
-  .ro-brand__headline {
-    font-size: 44px;
-  }
-
-  .ro-brand__line {
-    display: block;
-  }
+    linear-gradient(180deg, rgba(0, 109, 67, 0.88) 0%, rgba(0, 105, 72, 0.32) 50%, rgba(0, 70, 48, 0.92) 100%);
 }
 
 /* Centred status pages (errors, no connection, done states on web) */
@@ -337,32 +203,6 @@
   align-items: center;
   gap: 10px;
   margin-bottom: 40px;
-}
-
-@media (min-width: 768px) {
-  .ro-status {
-    align-items: center;
-    justify-content: center;
-  }
-
-  .ro-status__column {
-    flex: 0 0 auto;
-    width: 420px;
-    padding: 40px 0 0;
-  }
-
-  .ro-status .ro-actions {
-    width: 420px;
-    margin: 0;
-    padding: 24px 0 40px;
-  }
-}
-
-@media (min-width: 1280px) {
-  .ro-status__column,
-  .ro-status .ro-actions {
-    width: 460px;
-  }
 }
 
 /* Full-bleed emerald (launch / loading / checking link) */
@@ -399,20 +239,6 @@
   margin: 0;
   font-size: 16px;
   font-weight: 500;
-}
-
-@media (min-width: 768px) {
-  .ro-bleed__ring {
-    width: 168px;
-    height: 168px;
-  }
-}
-
-@media (min-width: 1280px) {
-  .ro-bleed__ring {
-    width: 200px;
-    height: 200px;
-  }
 }
 
 @keyframes ro-spin {
@@ -463,19 +289,6 @@
   background: var(--ro-surface);
 }
 
-@media (min-width: 768px) {
-  .ro-welcome__hero {
-    display: none;
-  }
-
-  .ro-welcome__card {
-    margin: 0;
-    padding: 0;
-    border-radius: 0;
-    background: none;
-  }
-}
-
 /* ── Type ────────────────────────────────────────────────────────────── */
 
 .ro-title {
@@ -493,12 +306,6 @@
   font-size: 16px;
   line-height: 1.5;
   color: var(--ro-muted);
-}
-
-@media (min-width: 1280px) {
-  .ro-sub {
-    font-size: 17px;
-  }
 }
 
 .ro-body {
@@ -537,12 +344,6 @@
   letter-spacing: -0.01em;
 }
 
-@media (min-width: 1280px) {
-  .ro-brand .ro-wordmark {
-    font-size: 28px;
-  }
-}
-
 .ro-stack {
   display: flex;
   flex-direction: column;
@@ -578,12 +379,6 @@
   text-decoration: none;
   transition: background-color 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
   -webkit-tap-highlight-color: transparent;
-}
-
-@media (min-width: 768px) {
-  .ro-btn {
-    font-size: 16px;
-  }
 }
 
 .ro-btn:focus-visible,
@@ -1242,25 +1037,6 @@
   padding-top: 16px;
 }
 
-@media (min-width: 768px) {
-  .ro-sheet {
-    top: 50%;
-    right: auto;
-    bottom: auto;
-    left: 50%;
-    width: 420px;
-    max-height: 86dvh;
-    padding: 20px 24px 24px;
-    border-radius: 16px;
-    box-shadow: var(--ro-shadow);
-    transform: translate(-50%, -50%);
-  }
-
-  .ro-sheet__handle {
-    display: none;
-  }
-}
-
 /* Calendar */
 .ro-cal__nav {
   display: flex;
@@ -1412,20 +1188,40 @@
   white-space: nowrap;
 }
 
-@media (max-width: 767px) {
-  .ro-column--flush {
-    padding: 0;
-  }
+.ro-column--flush {
+  padding: 0;
+}
 
-  .ro-column--flush .ro-welcome__card {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-  }
+.ro-column--flush .ro-welcome__card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
 
-  /* Stitch pins Help / Privacy / Terms to the bottom of the welcome card. */
-  .ro-column--flush .ro-welcome__card .ro-footlinks {
-    margin-top: auto;
-    padding-top: 24px;
+/* Stitch pins Help / Privacy / Terms to the bottom of the welcome card. */
+.ro-column--flush .ro-welcome__card .ro-footlinks {
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+
+/* ── iPad and website: the same phone layout, centred (owner: Driver is phone only) ── */
+
+.ro-main,
+.ro-status__column,
+.ro-status .ro-actions {
+  width: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+}
+
+.ro-sheet {
+  max-width: 480px;
+  margin-inline: auto;
+}
+
+@media (min-width: 481px) {
+  .ro-main {
+    border-inline: 1px solid var(--ro-border);
   }
 }

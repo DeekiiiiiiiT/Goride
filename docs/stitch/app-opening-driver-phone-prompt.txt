@@ -21,7 +21,8 @@ BRAND IDENTITY:
 - Product name: "Roam Driver". Brand-new, modern Driver look that keeps the Driver colours: emerald stays the main colour everywhere.
 - Roam Driver mark: a smooth, rounded letter "R" drawn as one flowing road ribbon that finishes in a small forward navigation arrow. Colour version: white R with a mint #85f8c4 highlight on the arrow. Wordmark: "Roam Driver" in Manrope ExtraBold, sentence case (never all uppercase).
 - Brand tile: 40px rounded square (12px corners) with an emerald gradient #006948 to #00a86b and the white mark inside, next to the wordmark. On photo or brand panels, use the white mark and white wordmark directly with no tile.
-- The current splash photo (a driver in a car on a Caribbean street) may stay as a background on the Welcome screen under a deep emerald gradient overlay. It must read as a warm, calm background, not a stock-photo hero. No other stock photos or fake logos.
+- NO PEOPLE ANYWHERE: no humans, faces, hands, drivers or passengers in any photo, illustration or icon. The Welcome background is a soft emerald illustration of an empty Jamaican road at sunrise: layered green hills, a road curving to the horizon with a warm gold dashed centre line, a glowing mint route line and a small mint map pin near the horizon, two palm silhouettes. Nobody visible, no cars up close, no stickers, no signs, no text. It sits under a deep emerald gradient overlay and must read as a calm background.
+- The only logo anywhere is the Roam Driver mark described above (the flowing "R" road ribbon). Never draw a star, circle-with-spokes, steering wheel or anything resembling another company's logo. No other brands, stickers, plates, flags or place names from other countries: Jamaica or neutral only.
 - Look: "fresh Caribbean emerald". Soft mint-washed light canvas, deep emerald brand panels, clean white rounded cards, a soft sunrise glow (mint #85f8c4 plus a whisper of warm gold) only on hero/brand panels, generous spacing, calm type. No glassmorphism, no 3D, no heavy gradients, no outlined boxes inside boxes.
 - Kept Driver colours (use in every screen):
   - deep emerald #006948
@@ -113,8 +114,8 @@ END OF FIRST PASTE
 
 SCREEN 3: WELCOME
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
-- Top half: the current splash photo (driver in a car on a Caribbean street) with a deep emerald gradient overlay (stronger at the top and bottom so white text reads). Top-left over the photo: white Roam Driver mark and white wordmark "Roam Driver". Top-right: a 48x48px translucent dark emerald round button with a white sun/moon icon (accessible name "Change theme").
-- Bottom surface card overlapping the photo, 28px top corners, white in light mode / #0b2019 in dark mode, 24px side padding: heading "Welcome to Roam Driver" 28px ExtraBold; under it 16px muted text "Sign in to see your trips and earnings, or become a driver to get started."
+- Top half: the no-people illustration of an empty Jamaican road at sunrise (hills, curving road, mint route line and map pin, palm silhouettes; nobody visible) with a deep emerald gradient overlay (stronger at the top and bottom so white text reads). Top-left over the picture: white Roam Driver mark and white wordmark "Roam Driver". Top-right: a 48x48px translucent dark emerald round button with a white sun/moon icon (accessible name "Change theme").
+- Bottom surface card overlapping the picture, 28px top corners, white in light mode / #0b2019 in dark mode, 24px side padding: heading "Welcome to Roam Driver" 28px ExtraBold; under it 16px muted text "Sign in to see your trips and earnings, or become a driver to get started."
 - Full-width primary button "Sign in" (52px).
 - Full-width secondary outlined button "Become a driver" (52px), 12px below.
 - Footer row centred near the bottom with outside links, underlined, spaced apart: "Help", "Privacy", "Terms". Each link has at least a 48px tap height. No dots between them.
@@ -363,7 +364,7 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 - Heading "How do you drive?" 28px ExtraBold; subtitle "Choose the one that fits you best."
 - Three large choice cards stacked vertically, 12px gaps, full width, 16px corners, 20px padding, surface white/dark, 1.5px border, whole card tappable with a chevron-right icon:
   1. Icon: car in a mint rounded square. Title "On my own" 18px Bold. Description "I drive with Roam Driver and I'm not part of a fleet."
-  2. Icon: group of people in a mint rounded square. Title "Join a fleet" 18px Bold. Description "I have an invite code or my fleet's tag."
+  2. Icon: two linked chain rings (a "link" icon, no people) in a mint rounded square. Title "Join a fleet" 18px Bold. Description "I have an invite code or my fleet's tag."
   3. Icon: briefcase in a mint rounded square. Title "I own or run a fleet" 18px Bold. Description "I manage drivers and want to set up my fleet."
 - No sticky bottom button (the cards are the actions). No card is preselected. No error shown.
 
@@ -445,8 +446,8 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 
 SCREEN 31: LIGHT MODE — WELCOME
 Same Roam Driver frame, colours, cards and style as the earlier screens in this project, in LIGHT mode. Draw ONE frame in LIGHT mode.
-- Top half: the current splash photo (driver in a car on a Caribbean street) with the deep emerald gradient overlay; top-left white Roam Driver mark and white wordmark "Roam Driver"; top-right 48x48px translucent dark-emerald round theme button with a white sun/moon icon.
-- Bottom surface card overlapping the photo, 28px top corners, white #ffffff, 24px side padding: heading "Welcome to Roam Driver" 28px ExtraBold in #0a2a20; 16px muted #4b665d text "Sign in to see your trips and earnings, or become a driver to get started."
+- Top half: the same no-people illustration of an empty Jamaican road at sunrise (nobody visible) with the deep emerald gradient overlay; top-left white Roam Driver mark and white wordmark "Roam Driver"; top-right 48x48px translucent dark-emerald round theme button with a white sun/moon icon.
+- Bottom surface card overlapping the picture, 28px top corners, white #ffffff, 24px side padding: heading "Welcome to Roam Driver" 28px ExtraBold in #0a2a20; 16px muted #4b665d text "Sign in to see your trips and earnings, or become a driver to get started."
 - Full-width primary button "Sign in" (52px, solid #006948, white text, 14px corners).
 - Full-width secondary outlined button "Become a driver" (52px, #ffffff fill, visible 1.5px #6b8f82 border, #0a2a20 text), 12px below.
 - Footer row centred near the bottom with underlined outside links "Help", "Privacy", "Terms" in #006948, spaced apart, each at least 48px tap height. No dots between them. No version label, no online status, no premium or marketing wording.
@@ -481,6 +482,9 @@ Same Roam Driver frame, colours, cards and style as the earlier screens in this 
 
 
 ==================== FOR CLAUDE — DO NOT PASTE ====================
+
+- PHONE ONLY (owner, 14 Dec): there is no tablet or desktop design. On iPad and on the roamdriver.co website the app shows this same phone layout in a centred phone-width column. The web prompt file is not used.
+- NO PEOPLE (owner, 14 Dec): the app must not use apps/driver/public/images/splash-driver.png (it shows a driver). Welcome uses apps/driver/public/images/welcome-road.svg (empty road, no people). Join a fleet uses a link icon, not a people icon.
 
 This section is for the builder. Do not paste it into Stitch. It lists what each control calls today, what to add, and which current file each designed screen replaces.
 

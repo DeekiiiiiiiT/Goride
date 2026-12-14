@@ -10,7 +10,7 @@ import {
   ChevronRight,
   ExternalLink,
   Send,
-  Users,
+  Link2,
 } from 'lucide-react';
 import { normalizeFleetTagName } from '@roam/types';
 import { supabase } from '../../../utils/supabase/client';
@@ -460,7 +460,7 @@ export function DriverSetupFlow() {
       },
       {
         key: 'join',
-        icon: <Users size={24} />,
+        icon: <Link2 size={24} />,
         title: 'Join a fleet',
         desc: "I have an invite code or my fleet's tag.",
         onClick: () => go('join'),
