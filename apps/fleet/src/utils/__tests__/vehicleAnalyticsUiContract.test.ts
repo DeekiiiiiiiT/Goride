@@ -56,10 +56,10 @@ describe('Vehicle Analytics UI contract', () => {
     expect(src.toLowerCase().includes('live gps')).toBe(true); // in description clarifying it is NOT
   });
 
-  it('period toolbar includes today and custom dates', () => {
+  it('period toolbar uses the Reports date button (week, month, quarter, year, custom)', () => {
     const src = read('analytics/AnalyticsPeriodToolbar.tsx');
-    expect(src.includes("'today'")).toBe(true);
-    expect(src.includes('type="date"')).toBe(true);
+    expect(src.includes('DatesPeriodButton')).toBe(true);
+    expect(src.includes("onPreset('custom')")).toBe(true);
   });
 
   it('shows coverage warning for unattributed costs', () => {
