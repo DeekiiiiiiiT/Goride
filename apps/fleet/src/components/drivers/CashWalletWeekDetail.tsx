@@ -1,18 +1,18 @@
 /**
  * Cash detail overlay — plain add/subtract from passenger cash → cash still owed.
+ * Look: Stitch cash_detail_sheet (web: side panel from the right; phone: bottom sheet).
  */
 import React, { useMemo } from 'react';
 import { format } from 'date-fns';
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetDescription,
 } from '../ui/sheet';
-import { Separator } from '../ui/separator';
-import { Badge } from '../ui/badge';
-import { Calendar, Phone, Ban, Trash2, Banknote } from 'lucide-react';
+import { Trash2, X } from 'lucide-react';
 import type { CashWeekData } from '../../utils/cashSettlementCalc';
 import type { FinancialTransaction } from '../../types/data';
 import { formatJMD } from '../../utils/formatJMD';
@@ -27,7 +27,7 @@ import {
 import type { WalletCallOutstanding } from '../../utils/walletCallOutstanding';
 import { cn } from '../ui/utils';
 import { parseDisplayDate } from '../../utils/displayDate';
-import { Button } from '../ui/button';
+import { useIsMobile } from '../ui/use-mobile';
 
 interface CashWalletWeekDetailProps {
   week: CashWeekData | null;
@@ -39,10 +39,13 @@ interface CashWalletWeekDetailProps {
   onPayDriver?: (periodStart: Date, periodEnd: Date, maxAmount: number) => void;
   onDeleteWriteOff?: (txId: string) => void;
   onDeletePayout?: (txId: string) => void;
+  /** Optional: opens Log cash for this week (Stitch header button on "Cash returned"). */
+  onLogCash?: (periodStart: Date, periodEnd: Date) => void;
 }
 
 const fmt = (n: number) => formatJMD(Math.abs(n), 2);
 
+/** One line of the week's sum: label + quiet explanation on the left, signed amount on the right. */
 function Row({
   label,
   hint,
@@ -56,29 +59,26 @@ function Row({
   amount: number;
   sign?: 'plus' | 'minus' | 'none';
   bold?: boolean;
-  tone?: 'muted' | 'owed' | 'credit' | 'total';
+  tone?: 'muted' | 'owed' | 'credit' | 'total' | 'loss';
 }) {
   const prefix = sign === 'minus' ? '−' : sign === 'plus' ? '+' : '';
   return (
-    <div className="flex items-start justify-between gap-3 py-2">
+    <div className="flex items-start justify-between gap-4 border-b border-[color:var(--rfd-line)] py-3 last:border-b-0">
       <div className="min-w-0">
-        <p className={cn('text-sm', bold ? 'font-semibold text-slate-900' : 'text-slate-600')}>
-          {sign === 'minus' || sign === 'plus' ? (
-            <span className="text-slate-400 mr-1">{prefix}</span>
-          ) : null}
+        <p className={cn('text-[15px]', bold ? 'font-bold text-[color:var(--rfd-ink)]' : 'text-[color:var(--rfd-ink)]')}>
           {label}
         </p>
-        {hint ? <p className="text-[11px] text-slate-400 mt-0.5">{hint}</p> : null}
+        {hint ? <p className="mt-0.5 text-[13px] text-[color:var(--rfd-body)]">{hint}</p> : null}
       </div>
       <span
         className={cn(
-          'text-sm tabular-nums shrink-0',
-          bold && 'font-bold',
-          tone === 'owed' && 'text-rose-700 font-bold',
-          tone === 'credit' && 'text-emerald-700 font-semibold',
-          tone === 'total' && 'text-slate-900 font-bold',
-          tone === 'muted' && 'text-slate-600',
-          !tone && 'text-slate-800 font-medium',
+          'rfd-num shrink-0 text-[15px] tabular-nums',
+          bold ? 'font-bold text-[color:var(--rfd-ink)]' : 'font-medium',
+          tone === 'owed' && 'font-bold text-rose-700 dark:text-rose-300',
+          tone === 'loss' && 'text-rose-700 dark:text-rose-300',
+          (tone === 'credit' || tone === 'muted') && 'text-[color:var(--rfd-body)]',
+          tone === 'total' && 'text-[color:var(--rfd-ink)]',
+          !tone && 'text-[color:var(--rfd-ink)]',
         )}
       >
         {prefix && amount > 0.0005 ? prefix : ''}
@@ -87,6 +87,62 @@ function Row({
     </div>
   );
 }
+
+/** One logged entry (cash returned / write-off / payout). */
+function EntryRow({
+  title,
+  meta,
+  amount,
+  sign,
+  undoLabel,
+  onUndo,
+}: {
+  title: string;
+  meta: string;
+  amount: number;
+  sign: '+' | '−';
+  undoLabel?: string;
+  onUndo?: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-b border-[color:var(--rfd-line)] py-3 last:border-b-0">
+      <p className="min-w-0 text-[15px] text-[color:var(--rfd-ink)]">
+        {title} <span className="text-[13px] text-[color:var(--rfd-body)]">· {meta}</span>
+      </p>
+      <div className="flex shrink-0 items-center gap-1">
+        <span className="rfd-num text-[15px] font-semibold text-[color:var(--rfd-ink)]">
+          {sign}
+          {fmt(amount)}
+        </span>
+        {onUndo ? (
+          <button
+            type="button"
+            aria-label={undoLabel}
+            title={undoLabel}
+            onClick={onUndo}
+            className="rfd-icon-btn !h-11 !w-11 text-rose-600 hover:!bg-rose-50 hover:!text-rose-700 dark:hover:!bg-rose-500/10"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function SectionHead({ title, action }: { title: string; action?: React.ReactNode }) {
+  return (
+    <div className="mb-1 flex min-h-11 items-center justify-between gap-3">
+      <h3 className="font-[family-name:var(--rfd-heading)] text-base font-semibold text-[color:var(--rfd-ink)]">{title}</h3>
+      {action}
+    </div>
+  );
+}
+
+const dateText = (raw: unknown) => {
+  const d = parseDisplayDate(raw as string);
+  return d && !Number.isNaN(d.getTime()) ? format(d, 'MMM d, yyyy') : '—';
+};
 
 export function CashWalletWeekDetail({
   week,
@@ -98,7 +154,9 @@ export function CashWalletWeekDetail({
   onPayDriver,
   onDeleteWriteOff,
   onDeletePayout,
+  onLogCash,
 }: CashWalletWeekDetailProps) {
+  const isMobile = useIsMobile();
   // FinancialTransaction.metadata is a wider shape than CashPaymentLike — cast at the boundary.
   const asCash = (t: FinancialTransaction) => t as Parameters<typeof isCashReturnedForWeek>[0];
 
@@ -146,6 +204,7 @@ export function CashWalletWeekDetail({
   const br = week.breakdown;
   const b = callOutstanding?.breakdown;
   const isSettled = callOutstanding?.callDirection === 'settled';
+  const fleetOwes = callOutstanding?.callDirection === 'fleet_owes';
   const cashOwed =
     callOutstanding &&
     callOutstanding.callDirection !== 'fleet_owes' &&
@@ -153,391 +212,255 @@ export function CashWalletWeekDetail({
       ? callOutstanding.callAmount
       : 0;
 
+  const chip = !callOutstanding
+    ? null
+    : isSettled
+      ? { label: 'Settled', tone: 'good' }
+      : fleetOwes
+        ? { label: 'Fleet owes', tone: 'info' }
+        : callOutstanding.callDirection === 'driver_owes'
+          ? { label: 'Driver owes', tone: 'bad' }
+          : { label: 'Cash with driver', tone: 'warn' };
+
+  // Hero: the cash the driver still has (Stitch). Without the full sum, fall back to who owes whom.
+  const heroLabel = b ? 'Cash still held' : fleetOwes ? 'Fleet owes' : isSettled ? 'Settled' : 'Cash still owed';
+  const heroAmount = b ? b.stillHeld : isSettled ? 0 : callOutstanding?.callAmount ?? 0;
+
+  const whoOwesAmount = isSettled ? 0 : fleetOwes ? callOutstanding!.callAmount : cashOwed;
+  const whoOwesLine = isSettled
+    ? 'Nothing left to collect or pay for this week'
+    : fleetOwes
+      ? 'Fleet pays the driver'
+      : 'Driver pays the fleet';
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
-        <SheetHeader className="pb-2">
-          <SheetTitle className="text-base">Cash detail</SheetTitle>
-          <SheetDescription className="text-xs">{periodLabel}</SheetDescription>
+      <SheetContent
+        side={isMobile ? 'bottom' : 'right'}
+        hideCloseButton
+        className={cn(
+          'rfd rfd-dialog !gap-0 !p-0 flex flex-col border-[color:var(--rfd-line)] bg-[color:var(--rfd-card)]',
+          isMobile ? 'max-h-[92dvh] rounded-t-[24px]' : 'w-full rounded-l-[24px] sm:!max-w-[480px]',
+        )}
+      >
+        {isMobile ? <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-[color:var(--rfd-border)]" aria-hidden /> : null}
+        <SheetHeader className="flex-row items-start justify-between gap-3 border-b border-[color:var(--rfd-line)] !px-6 !py-5 text-left">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-3">
+              <SheetTitle className="!text-[24px] !font-bold tracking-tight">Cash detail</SheetTitle>
+              {chip ? <span className={`rfd-chip rfd-chip-dot rfd-chip-${chip.tone}`}>{chip.label}</span> : null}
+            </div>
+            <SheetDescription className="mt-1 !text-[15px]">{periodLabel}</SheetDescription>
+          </div>
+          <SheetClose className="rfd-icon-btn shrink-0" aria-label="Close">
+            <X className="h-5 w-5" />
+          </SheetClose>
         </SheetHeader>
 
-        {callOutstanding && !isSettled && (
-          <div
-            className={cn(
-              'rounded-lg px-4 py-3 mt-2 border',
-              callOutstanding.callDirection === 'fleet_owes' && 'bg-emerald-50 border-emerald-100',
-              callOutstanding.callDirection === 'driver_owes' && 'bg-rose-50 border-rose-100',
-              callOutstanding.callDirection === 'cash_with_driver' && 'bg-amber-50 border-amber-100',
-            )}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 uppercase tracking-wide">
-                <Phone className="h-3.5 w-3.5" />
-                {callOutstanding.callDirection === 'fleet_owes'
-                  ? 'Fleet owes'
-                  : 'Cash still owed'}
-              </div>
-              <Badge
-                variant="secondary"
-                className={cn(
-                  'font-normal',
-                  callOutstanding.callDirection === 'driver_owes' && 'bg-rose-100 text-rose-700',
-                  callOutstanding.callDirection === 'cash_with_driver' && 'bg-amber-100 text-amber-800',
-                  callOutstanding.callDirection === 'fleet_owes' && 'bg-emerald-100 text-emerald-700',
-                )}
-              >
-                {callOutstanding.callDirection === 'fleet_owes'
-                  ? 'Fleet owes driver'
-                  : callOutstanding.callDirection === 'driver_owes'
-                    ? 'Fleet cash cut'
-                    : 'With driver'}
-              </Badge>
+        <div className="min-h-0 flex-1 space-y-7 overflow-y-auto px-6 py-6">
+          {callOutstanding ? (
+            <div className="rounded-2xl border border-[color:var(--rfd-line)] bg-[color:var(--rfd-panel)] px-5 py-4">
+              <p className="text-sm font-semibold text-[color:var(--rfd-body)]">{heroLabel}</p>
+              <p className="rfd-big mt-1 !text-[28px] !leading-9">{fmt(heroAmount)}</p>
+              <p className="mt-1 text-sm text-[color:var(--rfd-body)]">
+                {b
+                  ? 'Cash from trips, minus what came back, minus fuel and tolls.'
+                  : 'The lines below show how this is worked out.'}
+              </p>
             </div>
-            <p className="text-2xl font-bold mt-1 tabular-nums text-slate-900">
-              {fmt(callOutstanding.callAmount)}
-            </p>
-            <p className="text-[11px] text-slate-500 mt-1">
-              Add and subtract the lines below — same math as Financials → Settlement.
-            </p>
-          </div>
-        )}
+          ) : null}
 
-        {callOutstanding && isSettled && (
-          <div className="rounded-lg px-4 py-3 mt-2 border bg-emerald-50 border-emerald-100">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-800 uppercase tracking-wide">
-                <Phone className="h-3.5 w-3.5" />
-                Reconciled
-              </div>
-              <Badge
-                variant="secondary"
-                className="font-normal bg-emerald-100 text-emerald-700"
-              >
-                Settled
-              </Badge>
-            </div>
-            <p className="text-[11px] text-slate-500 mt-2">
-              Add and subtract the lines below — same math as Financials → Settlement.
-            </p>
-          </div>
-        )}
-
-        {b && (
-          <div className="mt-5 rounded-lg border border-slate-100 px-3">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 pt-3 pb-1">
-              {isSettled ? 'How this week reconciled' : 'Why this cash is owed'}
-            </p>
-
-            <Row
-              label="Passenger cash"
-              hint={
-                br && (br.uberCash > 0.005 || br.nonUberTripCash > 0.005)
-                  ? [
-                      br.uberCash > 0.005 ? `Uber ${fmt(br.uberCash)}` : null,
-                      br.nonUberTripCash > 0.005 ? `InDrive/Roam ${fmt(br.nonUberTripCash)}` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')
-                  : 'Cash taken on trips'
-              }
-              amount={b.passengerCash}
-            />
-
-            {b.personalToll > 0.005 && (
+          {b && (
+            <section>
+              <SectionHead title={isSettled ? 'How this week reconciled' : 'How this week adds up'} />
               <Row
-                label="Personal toll charged"
-                hint="Tag tolls billed to the driver"
-                amount={b.personalToll}
+                label="Cash from trips"
+                hint={
+                  br && (br.uberCash > 0.005 || br.nonUberTripCash > 0.005)
+                    ? [
+                        br.uberCash > 0.005 ? `Uber ${fmt(br.uberCash)}` : null,
+                        br.nonUberTripCash > 0.005 ? `InDrive/Roam ${fmt(br.nonUberTripCash)}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')
+                    : 'what passengers paid in cash'
+                }
+                amount={b.passengerCash}
                 sign="plus"
               />
-            )}
 
-            <Row
-              label="Cash returned"
-              hint="Log Cash tagged to this week"
-              amount={b.cashReturned}
-              sign="minus"
-              tone="credit"
-            />
+              {b.personalToll > 0.005 && (
+                <Row label="Tolls charged to driver" hint="tolls billed to the driver" amount={b.personalToll} sign="plus" />
+              )}
 
-            <Row
-              label="Fleet fuel credit"
-              hint="Company fuel share (Fuel Reconciliation)"
-              amount={b.fuelCredit}
-              sign="minus"
-              tone="credit"
-            />
+              <Row label="Cash returned" hint="handed in and logged for this week" amount={b.cashReturned} sign="minus" tone="credit" />
+              <Row label="Fuel credit" hint="the fleet's share of fuel" amount={b.fuelCredit} sign="minus" tone="credit" />
+              <Row label="Toll credit" hint="toll plaza cash the driver paid" amount={b.cashTollCredit} sign="minus" tone="credit" />
 
-            <Row
-              label="Cash toll credit"
-              hint="Cash plaza tolls (Toll Reconciliation)"
-              amount={b.cashTollCredit}
-              sign="minus"
-              tone="credit"
-            />
+              {(b.cashWrittenOff || 0) > 0.005 && (
+                <Row
+                  label="Written off"
+                  hint="a company loss, not cash received"
+                  amount={b.cashWrittenOff}
+                  sign="minus"
+                  tone="loss"
+                />
+              )}
 
-            {(b.cashWrittenOff || 0) > 0.005 && (
-              <Row
-                label="Written off"
-                hint="Company loss — does not count as cash collected"
-                amount={b.cashWrittenOff}
-                sign="minus"
-                tone="credit"
-              />
-            )}
+              <Row label="Cash still held" hint="cash the driver still has after what came back" amount={b.stillHeld} bold tone="total" />
 
-            <Separator />
+              {callOutstanding?.finalized ? (
+                <Row
+                  label="Driver keeps"
+                  hint="driver's pay after fuel, taken off the cash they have"
+                  amount={b.netPayoutApplied}
+                  sign="minus"
+                  tone="credit"
+                />
+              ) : (
+                <div className="border-b border-[color:var(--rfd-line)] py-3">
+                  <p className="text-[15px] text-[color:var(--rfd-ink)]">Driver keeps</p>
+                  <p className="mt-0.5 text-[13px] text-amber-800 dark:text-amber-300">Not final yet, so this is left out for now.</p>
+                </div>
+              )}
 
-            <Row
-              label="Cash still held"
-              hint="Cash left with driver after returns and expense credits"
-              amount={b.stillHeld}
-              bold
-              tone="total"
-            />
+              {(b.settlementPaid || 0) > 0.005 && (
+                <Row label="Paid to driver" hint="payouts to the driver for this week" amount={b.settlementPaid} sign="minus" tone="credit" />
+              )}
 
-            {callOutstanding?.finalized ? (
-              <Row
-                label="Net payout"
-                hint="Driver share after fuel deduction — applied against cash held"
-                amount={b.netPayoutApplied}
-                sign="minus"
-                tone="credit"
-              />
-            ) : (
-              <div className="py-2">
-                <p className="text-sm text-slate-600">Net payout</p>
-                <p className="text-[11px] text-amber-700 mt-0.5">
-                  Pending — earnings not finalized yet. Cash still owed = cash still held for now.
+              <div className="mt-4 flex items-start justify-between gap-4 rounded-2xl bg-[color:var(--rfd-panel)] px-5 py-4">
+                <div className="min-w-0">
+                  <p className="text-[15px] font-bold text-[color:var(--rfd-primary)]">
+                    {isSettled ? 'Reconciled' : fleetOwes ? 'Who owes whom' : 'Cash still owed'}
+                  </p>
+                  <p className="mt-0.5 text-[13px] text-[color:var(--rfd-body)]">
+                    {whoOwesLine}
+                    {!isSettled && !callOutstanding?.finalized ? ' · same as the cash still held until pay is final' : ''}
+                  </p>
+                </div>
+                <p className={cn('rfd-num shrink-0 text-[17px] font-extrabold', fleetOwes ? 'text-[color:var(--rfd-primary)]' : isSettled ? 'text-[color:var(--rfd-ink)]' : 'text-rose-700 dark:text-rose-300')}>
+                  {fleetOwes && whoOwesAmount > 0.0005 ? '−' : ''}
+                  {fmt(whoOwesAmount)}
                 </p>
               </div>
-            )}
+            </section>
+          )}
 
-            {(b.settlementPaid || 0) > 0.005 && (
-              <Row
-                label="Paid to driver"
-                hint="Cleared Driver Payouts for this Settlement Week"
-                amount={b.settlementPaid}
-                sign="minus"
-                tone="credit"
-              />
-            )}
-
-            <Separator />
-
-            <Row
-              label={
-                isSettled
-                  ? 'Reconciled'
-                  : callOutstanding?.callDirection === 'fleet_owes'
-                    ? 'Fleet owes driver'
-                    : 'Cash still owed'
+          <section>
+            <SectionHead
+              title="Cash returned"
+              action={
+                onLogCash ? (
+                  <button type="button" className="rfd-btn rfd-btn-secondary rfd-btn-sm" onClick={() => onLogCash(week.start, week.end)}>
+                    Log cash
+                  </button>
+                ) : undefined
               }
-              hint={
-                isSettled
-                  ? 'Nothing left to collect or pay for this week'
-                  : callOutstanding?.finalized
-                    ? 'Net payout − cash still held − paid to driver'
-                    : 'Equals cash still held until payout is finalized'
-              }
-              amount={
-                isSettled
-                  ? 0
-                  : callOutstanding?.callDirection === 'fleet_owes'
-                    ? callOutstanding.callAmount
-                    : cashOwed
-              }
-              bold
-              tone={isSettled ? 'total' : 'owed'}
             />
-          </div>
-        )}
-
-        <div className="mt-6">
-          <div className="flex items-center gap-1.5 mb-2">
-            <Calendar className="h-3.5 w-3.5 text-slate-400" />
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Cash Returned lines
-            </p>
-          </div>
-          {payments.length === 0 ? (
-            <p className="text-sm text-slate-500 py-3">
-              No Log Cash payments tagged to this week.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {payments.map((tx) => {
-                const d = parseDisplayDate(tx.date);
-                return (
-                  <div
+            {payments.length === 0 ? (
+              <p className="py-3 text-sm text-[color:var(--rfd-muted)]">No cash logged for this week yet.</p>
+            ) : (
+              <div>
+                {payments.map((tx) => (
+                  <EntryRow
                     key={tx.id}
-                    className="rounded-md border border-slate-100 px-3 py-2.5 flex items-start justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-800 truncate">
-                        {tx.description || 'Cash payment'}
-                      </p>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
-                        Receipt {d && !Number.isNaN(d.getTime()) ? format(d, 'MMM d, yyyy') : '—'}
-                        {tx.paymentMethod ? ` · ${tx.paymentMethod}` : ''}
-                      </p>
-                    </div>
-                    <span className="text-sm font-bold text-emerald-600 tabular-nums shrink-0">
-                      +{fmt(tx.amount || 0)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          {(br?.surplusPayments || 0) > 0.005 && (
-            <p className="text-[11px] text-amber-700 mt-3 bg-amber-50 border border-amber-100 rounded-md px-2 py-1.5">
-              {fmt(br.surplusPayments)} untagged cash dated in this week — tag Settlement Week on Payments Log so it counts as Cash Returned.
-            </p>
-          )}
-          {pendingTagged.length > 0 && (
-            <p className="text-[11px] text-blue-700 mt-2 bg-blue-50 border border-blue-100 rounded-md px-2 py-1.5">
-              {pendingTagged.length} pending transfer
-              {pendingTagged.length !== 1 ? 's' : ''} tagged here — under Unverified until verified.
-            </p>
-          )}
-        </div>
-
-        <div className="mt-6">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <div className="flex items-center gap-1.5">
-              <Ban className="h-3.5 w-3.5 text-slate-400" />
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Write-offs
-              </p>
-            </div>
-            {onWriteOff && cashOwed > 0.005 && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-7 text-xs border-slate-300"
-                onClick={() => onWriteOff(week.start, week.end, cashOwed)}
-              >
-                Write Off
-              </Button>
+                    title={tx.description || 'Cash payment'}
+                    meta={`${dateText(tx.date)}${tx.paymentMethod ? ` · ${tx.paymentMethod}` : ''}`}
+                    amount={tx.amount || 0}
+                    sign="+"
+                  />
+                ))}
+              </div>
             )}
-          </div>
-          {writeOffs.length === 0 ? (
-            <p className="text-sm text-slate-500 py-3">
-              No write-offs tagged to this week.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {writeOffs.map((tx) => {
-                const d = parseDisplayDate(tx.date);
-                return (
-                  <div
-                    key={tx.id}
-                    className="rounded-md border border-slate-100 px-3 py-2.5 flex items-start justify-between gap-3"
+            {(br?.surplusPayments || 0) > 0.005 && (
+              <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[13px] text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+                {fmt(br.surplusPayments)} of cash dated this week has no week picked. Pick its week on the Payments log so it counts.
+              </p>
+            )}
+            {pendingTagged.length > 0 && (
+              <p className="mt-2 rounded-xl bg-sky-50 px-3 py-2 text-[13px] text-sky-900 dark:bg-sky-500/10 dark:text-sky-200">
+                {pendingTagged.length} pending transfer
+                {pendingTagged.length !== 1 ? 's' : ''} for this week — they count once they are checked.
+              </p>
+            )}
+          </section>
+
+          <section>
+            <SectionHead
+              title="Write-offs"
+              action={
+                onWriteOff && cashOwed > 0.005 ? (
+                  <button
+                    type="button"
+                    className="rfd-btn rfd-btn-danger rfd-btn-sm"
+                    onClick={() => onWriteOff(week.start, week.end, cashOwed)}
                   >
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-800 truncate">
-                        {tx.description || 'Cash write-off'}
-                      </p>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
-                        {d && !Number.isNaN(d.getTime()) ? format(d, 'MMM d, yyyy') : '—'}
-                        {tx.metadata?.writeOffReason
-                          ? ` · ${String(tx.metadata.writeOffReason)}`
-                          : ''}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <span className="text-sm font-bold text-slate-700 tabular-nums">
-                        −{fmt(tx.amount || 0)}
-                      </span>
-                      {onDeleteWriteOff && tx.id && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-slate-400 hover:text-red-600"
-                          title="Undo write-off"
-                          onClick={() => onDeleteWriteOff(tx.id!)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+                    Write off cash
+                  </button>
+                ) : undefined
+              }
+            />
+            {writeOffs.length === 0 ? (
+              <p className="py-3 text-sm text-[color:var(--rfd-muted)]">Nothing written off for this week.</p>
+            ) : (
+              <div>
+                {writeOffs.map((tx) => (
+                  <EntryRow
+                    key={tx.id}
+                    title={tx.description || 'Cash write-off'}
+                    meta={`${dateText(tx.date)}${tx.metadata?.writeOffReason ? ` · ${String(tx.metadata.writeOffReason)}` : ' · Company loss'}`}
+                    amount={tx.amount || 0}
+                    sign="−"
+                    undoLabel="Undo this write-off"
+                    onUndo={onDeleteWriteOff && tx.id ? () => onDeleteWriteOff(tx.id!) : undefined}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section>
+            <SectionHead
+              title="Paid to driver"
+              action={
+                onPayDriver && fleetOwes && (callOutstanding!.callAmount || 0) > 0.005 ? (
+                  <button
+                    type="button"
+                    className="rfd-btn rfd-btn-primary rfd-btn-sm"
+                    onClick={() => onPayDriver(week.start, week.end, callOutstanding!.callAmount)}
+                  >
+                    Pay driver
+                  </button>
+                ) : undefined
+              }
+            />
+            {payouts.length === 0 ? (
+              <p className="py-3 text-sm text-[color:var(--rfd-muted)]">Nothing paid to the driver for this week.</p>
+            ) : (
+              <div>
+                {payouts.map((tx) => {
+                  const pending = String(tx.status || '').toLowerCase() === 'pending';
+                  return (
+                    <EntryRow
+                      key={tx.id}
+                      title={tx.description || 'Payout to driver'}
+                      meta={`${dateText(tx.date)}${tx.paymentMethod ? ` · ${tx.paymentMethod}` : ''}${pending ? ' · Waiting for the bank' : ''}`}
+                      amount={tx.amount || 0}
+                      sign="−"
+                      undoLabel="Undo this payout"
+                      onUndo={onDeletePayout && tx.id ? () => onDeletePayout(tx.id!) : undefined}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </section>
         </div>
 
-        <div className="mt-6">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <div className="flex items-center gap-1.5">
-              <Banknote className="h-3.5 w-3.5 text-slate-400" />
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Paid to driver
-              </p>
-            </div>
-            {onPayDriver &&
-              callOutstanding?.callDirection === 'fleet_owes' &&
-              (callOutstanding.callAmount || 0) > 0.005 && (
-                <Button
-                  size="sm"
-                  className="h-7 text-xs bg-emerald-700 hover:bg-emerald-800"
-                  onClick={() =>
-                    onPayDriver(week.start, week.end, callOutstanding.callAmount)
-                  }
-                >
-                  Pay Driver
-                </Button>
-              )}
-          </div>
-          {payouts.length === 0 ? (
-            <p className="text-sm text-slate-500 py-3">
-              No driver payouts tagged to this week.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {payouts.map((tx) => {
-                const d = parseDisplayDate(tx.date);
-                const pending = String(tx.status || '').toLowerCase() === 'pending';
-                return (
-                  <div
-                    key={tx.id}
-                    className="rounded-md border border-slate-100 px-3 py-2.5 flex items-start justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-800 truncate">
-                        {tx.description || 'Driver payout'}
-                      </p>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
-                        {d && !Number.isNaN(d.getTime()) ? format(d, 'MMM d, yyyy') : '—'}
-                        {tx.paymentMethod ? ` · ${tx.paymentMethod}` : ''}
-                        {pending ? ' · Awaiting clear' : ''}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <span className="text-sm font-bold text-emerald-700 tabular-nums">
-                        −{fmt(tx.amount || 0)}
-                      </span>
-                      {onDeletePayout && tx.id && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-slate-400 hover:text-red-600"
-                          title="Undo payout"
-                          onClick={() => onDeletePayout(tx.id!)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+        <div className="flex shrink-0 justify-end border-t border-[color:var(--rfd-line)] px-6 py-4">
+          <SheetClose asChild>
+            <button type="button" className="rfd-btn rfd-btn-secondary w-full md:w-auto">Close</button>
+          </SheetClose>
         </div>
       </SheetContent>
     </Sheet>

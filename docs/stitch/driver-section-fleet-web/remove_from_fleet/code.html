@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Remove Driver Dialogs</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed-dim": "#89ceff",
+            "on-tertiary-container": "#e3d5ff",
+            "inverse-primary": "#c3c0ff",
+            "inverse-on-surface": "#f0efff",
+            "on-primary-container": "#dad7ff",
+            "primary-container": "#4f46e5",
+            "tertiary-container": "#6f3dd9",
+            "secondary": "#006591",
+            "on-error": "#ffffff",
+            "secondary-fixed": "#c9e6ff",
+            "on-secondary-container": "#004666",
+            "on-primary-fixed": "#0f0069",
+            "on-surface-variant": "#464555",
+            "surface-bright": "#fbf8ff",
+            "tertiary": "#571ac0",
+            "inverse-surface": "#2a2f47",
+            "outline": "#777587",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-tint": "#4d44e3",
+            "outline-variant": "#c7c4d8",
+            "primary": "#3525cd",
+            "primary-fixed": "#e2dfff",
+            "error-container": "#ffdad6",
+            "tertiary-fixed": "#e9ddff",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "on-tertiary-fixed": "#23005c",
+            "surface-container-low": "#f3f2ff",
+            "surface-container-high": "#e5e7ff",
+            "secondary-container": "#39b8fd",
+            "surface-dim": "#d4d8f7",
+            "on-surface": "#151a31",
+            "on-secondary-fixed-variant": "#004c6e",
+            "tertiary-fixed-dim": "#d0bcff",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-variant": "#dde1ff",
+            "on-error-container": "#93000a",
+            "surface-container": "#ececff",
+            "on-secondary-fixed": "#001e2f",
+            "surface": "#fbf8ff",
+            "error": "#ba1a1a",
+            "background": "#fbf8ff",
+            "on-tertiary": "#ffffff",
+            "on-background": "#151a31",
+            "surface-container-highest": "#dde1ff",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "1.75rem",
+            "space-xs": "0.25rem",
+            "margin": "1.75rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "title-md": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "label-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "title-md": ["15px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.025em", "fontWeight": "800" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-focus-ring {
+      box-shadow: 0 0 0 3px #e0e7ff;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex items-center justify-center p-8 antialiased relative overflow-x-hidden">
+<div class="pointer-events-none fixed inset-x-0 top-0 h-[360px] bg-gradient-to-b from-surface-container-low/80 via-background/40 to-transparent -z-10"></div>
+<main class="w-full max-w-[1120px] flex flex-col lg:flex-row items-center justify-center gap-10">
+<!-- Left Dialog: Clean -->
+<section class="flex flex-col items-start gap-3">
+<span class="font-body-sm text-body-sm text-on-surface-variant pl-1">Clean</span>
+<div class="w-[520px] h-[620px] bg-surface-container-lowest border border-outline-variant/40 roam-card-shadow p-space-xl flex flex-col justify-between" style="border-radius: 24px;">
+<div class="flex flex-col gap-5">
+<div class="flex flex-col gap-2">
+<h2 class="font-headline-md text-headline-md text-on-surface">Remove Andre Campbell from your fleet?</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Their Roam login stays. Past weeks stay in your history.</p>
+</div>
+<div class="flex items-center gap-2.5 pt-2">
+<span class="material-symbols-outlined text-[20px]" style="color: #059669;">check_circle</span>
+<span class="font-body-md text-body-md" style="color: #059669;">Nothing is open for this driver.</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-6 border-t border-outline-variant/30">
+<button class="h-12 px-5 bg-surface-container-lowest text-on-surface font-label-lg text-label-lg border border-primary-container roam-focus-ring transition-all duration-150 active:scale-95" style="border-radius: 14px;" type="button">
+            Cancel
+          </button>
+<button class="h-12 px-5 text-on-error font-label-lg text-label-lg transition-all duration-150 active:scale-95 shadow-sm" style="background-color: #e11d48; border-radius: 14px;" type="button">
+            Remove from fleet
+          </button>
+</div>
+</div>
+</section>
+<!-- Right Dialog: Something still open -->
+<section class="flex flex-col items-start gap-3">
+<span class="font-body-sm text-body-sm text-on-surface-variant pl-1">Something still open</span>
+<div class="w-[520px] h-[620px] bg-surface-container-lowest border border-outline-variant/40 roam-card-shadow p-space-xl flex flex-col justify-between" style="border-radius: 24px;">
+<div class="flex flex-col gap-5">
+<div class="flex flex-col gap-2">
+<h2 class="font-headline-md text-headline-md text-on-surface">Remove Andre Campbell from your fleet?</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Their Roam login stays. Past weeks stay in your history.</p>
+</div>
+<div class="bg-surface-container-low border border-outline-variant/40 p-space-md" style="border-radius: 16px;">
+<div class="bg-surface-container-lowest border border-outline-variant/30 px-4 py-3 flex items-center gap-3 rounded-xl">
+<span class="w-2 h-2 rounded-full shrink-0" style="background-color: #e11d48;"></span>
+<span class="font-body-md text-body-md text-on-surface tabular-nums">Cash is still held — J$3,780.00</span>
+</div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">This driver still has things open. To confirm, type their name.</p>
+<div class="flex flex-col gap-2">
+<label class="font-label-md text-label-md text-on-surface" for="confirm-driver-name">Type Andre Campbell to confirm</label>
+<input class="h-[44px] px-3.5 bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md text-body-md focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed transition-colors" id="confirm-driver-name" style="border-radius: 14px;" type="text" value="Andre Campb"/>
+</div>
+</div>
+<div class="flex flex-col gap-4">
+<div class="flex items-center justify-between gap-3 px-4 py-3 border" style="background-color: #fff1f2; border-color: #fecdd3; border-radius: 16px;">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="material-symbols-outlined text-[20px] shrink-0" style="color: #e11d48;">warning</span>
+<span class="font-body-sm text-body-sm text-on-surface leading-snug">We couldn't check what's still open — Try again.</span>
+</div>
+<button class="h-9 px-3.5 bg-surface-container-lowest text-on-surface font-label-md text-label-md border border-outline-variant shrink-0 hover:bg-surface-container-low transition-colors" style="border-radius: 10px;" type="button">
+              Try again
+            </button>
+</div>
+<div class="flex items-center justify-between pt-5 border-t border-outline-variant/30">
+<button class="h-12 px-5 bg-surface-container-lowest text-on-surface font-label-lg text-label-lg border border-primary-container roam-focus-ring transition-all duration-150 active:scale-95" style="border-radius: 14px;" type="button">
+              Cancel
+            </button>
+<button class="h-12 px-5 text-on-error font-label-lg text-label-lg opacity-45 cursor-not-allowed" disabled="" style="background-color: #e11d48; border-radius: 14px;" type="button">
+              Remove from fleet
+            </button>
+</div>
+</div>
+</div>
+</section>
+</main>
+</body></html>

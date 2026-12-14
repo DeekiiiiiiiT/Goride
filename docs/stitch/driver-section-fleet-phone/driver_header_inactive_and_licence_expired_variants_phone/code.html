@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Drivers</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface": "#fbf8ff",
+            "on-tertiary-fixed": "#23005c",
+            "surface-container-high": "#e5e7ff",
+            "surface-container": "#ececff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-surface": "#151a31",
+            "inverse-on-surface": "#f0efff",
+            "on-surface-variant": "#464555",
+            "outline-variant": "#c7c4d8",
+            "surface-container-low": "#f3f2ff",
+            "on-error-container": "#93000a",
+            "secondary-fixed-dim": "#89ceff",
+            "on-secondary-fixed": "#001e2f",
+            "surface-variant": "#dde1ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-primary": "#ffffff",
+            "primary-fixed": "#e2dfff",
+            "on-tertiary": "#ffffff",
+            "surface-dim": "#d4d8f7",
+            "secondary": "#006591",
+            "primary-container": "#4f46e5",
+            "primary": "#3525cd",
+            "on-primary-container": "#dad7ff",
+            "tertiary-fixed": "#e9ddff",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-tint": "#4d44e3",
+            "secondary-container": "#39b8fd",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#dde1ff",
+            "tertiary-container": "#6f3dd9",
+            "inverse-primary": "#c3c0ff",
+            "error": "#ba1a1a",
+            "outline": "#777587",
+            "surface-bright": "#fbf8ff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary-container": "#004666",
+            "secondary-fixed": "#c9e6ff",
+            "on-background": "#151a31",
+            "tertiary-fixed-dim": "#d0bcff",
+            "inverse-surface": "#2a2f47",
+            "tertiary": "#571ac0",
+            "background": "#fbf8ff",
+            "error-container": "#ffdad6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.25rem",
+            "space-sm": "0.5rem",
+            "gutter": "1rem",
+            "space-md": "1rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "label-md": ["Inter"],
+            "plate-code": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "plate-code": ["13px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f7f8fc;
+    }
+    .roam-canvas-wash {
+      background:
+        radial-gradient(circle at 12% 0%, rgba(224, 231, 255, 0.85) 0%, transparent 45%),
+        radial-gradient(circle at 55% 0%, rgba(224, 242, 254, 0.85) 0%, transparent 48%),
+        radial-gradient(circle at 92% 4%, rgba(252, 231, 243, 0.8) 0%, transparent 42%),
+        #f7f8fc;
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .roam-card {
+      background: #ffffff;
+      border: 1px solid #eef0f6;
+      border-radius: 24px;
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-inset-panel {
+      background: #f5f6fe;
+      border-radius: 16px;
+    }
+    .roam-rose-surface {
+      background-color: #ffe4e6;
+      color: #be123c;
+    }
+    .roam-rose-text {
+      color: #e11d48;
+    }
+    .roam-amber-surface {
+      background-color: #fef3c7;
+      color: #b45309;
+    }
+    .roam-neutral-surface {
+      background-color: #f1f5f9;
+      color: #334155;
+    }
+    .roam-eg-avatar {
+      background: linear-gradient(135deg, #f97316 0%, #facc15 100%);
+    }
+    .tier-silver {
+      background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
+      color: #0b1026;
+    }
+    .tier-bronze {
+      background: linear-gradient(135deg, #fdba74 0%, #c2410c 100%);
+      color: #ffffff;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="min-h-screen flex justify-center bg-surface-container-low text-on-surface antialiased">
+<!-- Mobile 390x844 Frame -->
+<div class="relative w-full max-w-[390px] min-h-[844px] roam-canvas-wash flex flex-col overflow-x-hidden shadow-2xl">
+<!-- TopAppBar -->
+<header class="bg-surface/80 backdrop-blur-md sticky top-0 z-40">
+<div class="flex justify-between items-center w-full px-4 py-3 max-w-7xl mx-auto">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary shrink-0">
+<span class="material-symbols-outlined text-[22px]" data-icon="directions_car">directions_car</span>
+</div>
+<h1 class="text-headline-md font-headline-md text-on-surface tracking-tight font-extrabold">Drivers</h1>
+</div>
+<button aria-label="User profile MB" class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant/40 flex items-center justify-center text-label-md font-label-md text-on-surface shadow-sm active:scale-95 transition-all duration-200" type="button">
+          MB
+        </button>
+</div>
+</header>
+<!-- Main Content Area (20px side padding, 88px+ bottom clearance) -->
+<main class="flex-1 px-5 pt-3 pb-28 space-y-6">
+<!-- Section 1: Inactive driver -->
+<section aria-labelledby="inactive-driver-label" class="space-y-2.5">
+<p class="font-body-sm text-body-sm text-on-surface-variant font-medium px-1" id="inactive-driver-label">
+          Inactive driver
+        </p>
+<!-- Top Card -->
+<article class="roam-card p-5 space-y-4">
+<!-- Header Row: 72px Avatar + Name + Inactive Chip -->
+<div class="flex items-center gap-4">
+<div class="w-[72px] h-[72px] rounded-2xl roam-rose-surface flex items-center justify-center shrink-0">
+<span class="font-headline-md text-headline-md font-extrabold">TS</span>
+</div>
+<div class="min-w-0 flex-1 space-y-1.5">
+<h2 class="font-headline-md text-headline-md text-on-surface font-bold leading-tight truncate">
+                Taneisha Scott
+              </h2>
+<div>
+<span class="inline-flex items-center px-3 py-1 rounded-full roam-rose-surface font-label-md text-label-md whitespace-nowrap">
+                  Inactive
+                </span>
+</div>
+</div>
+</div>
+<!-- Metadata Rows -->
+<div class="space-y-2.5 pt-1">
+<div class="flex items-center justify-between gap-2">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Account ID …900007</span>
+<button class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface-variant font-label-sm text-label-sm active:scale-95 transition-all duration-200" onclick="copyAccountId(this, '900007')" type="button">
+<span class="material-symbols-outlined text-[15px]" data-icon="content_copy">content_copy</span>
+<span>Copy</span>
+</button>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Vehicle</span>
+<span class="inline-flex items-center px-2.5 py-1 rounded-full roam-neutral-surface font-label-md text-label-md whitespace-nowrap">
+                Unassigned
+              </span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">
+              Member since 3 Jun 2024
+            </div>
+<div class="font-body-sm text-body-sm text-on-surface-variant flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+<span>Licence TC000126035 · Expires 5 Nov 2026</span>
+<span class="roam-rose-text font-semibold whitespace-nowrap">Licence expired</span>
+</div>
+</div>
+<!-- Soft Inset Panel -->
+<div class="roam-inset-panel p-4 space-y-2.5">
+<div class="flex items-center justify-between gap-3">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Fuel policy</span>
+<span class="font-label-md text-label-md text-on-surface text-right">Fuel paid by fleet card</span>
+</div>
+<div class="flex items-center justify-between gap-3">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Tier</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full tier-silver font-label-md text-label-md whitespace-nowrap">
+<span class="material-symbols-outlined text-[14px]" data-icon="military_tech">military_tech</span>
+<span>Silver</span>
+</span>
+</div>
+<div class="flex items-center justify-between gap-3">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Total trips</span>
+<span class="font-label-md text-label-md text-on-surface">604</span>
+</div>
+<div class="flex items-center justify-between gap-3">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Trips this period</span>
+<span class="font-label-md text-label-md text-on-surface-variant">—</span>
+</div>
+<div class="flex items-center justify-between gap-3">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Rating</span>
+<span class="font-label-md text-label-md text-on-surface">4.6</span>
+</div>
+</div>
+</article>
+<!-- Calm Rose Banner Under Card -->
+<div class="roam-rose-surface rounded-2xl p-4 flex items-start gap-3 w-full">
+<span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" data-icon="info">info</span>
+<p class="font-body-sm text-body-sm leading-relaxed">
+            This driver is inactive. Collect and switch off their fuel card. Any cash they still hold can still be logged and settled here.
+          </p>
+</div>
+</section>
+<!-- Section 2: Licence expired, still active -->
+<section aria-labelledby="expired-active-label" class="space-y-2.5">
+<p class="font-body-sm text-body-sm text-on-surface-variant font-medium px-1" id="expired-active-label">
+          Licence expired, still active
+        </p>
+<!-- Bottom Card -->
+<article class="roam-card p-5 space-y-4">
+<!-- Header Row: EG Avatar + Name + Chips -->
+<div class="flex items-start gap-3.5">
+<div class="w-12 h-12 rounded-2xl roam-eg-avatar flex items-center justify-center text-on-primary shrink-0">
+<span class="font-headline-sm text-headline-sm font-extrabold">EG</span>
+</div>
+<div class="min-w-0 flex-1 space-y-2">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold leading-tight">
+                Everton Grant
+              </h2>
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full roam-amber-surface font-label-sm text-label-sm whitespace-nowrap">
+                  Needs attention
+                </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full roam-rose-surface font-label-sm text-label-sm whitespace-nowrap">
+<span class="material-symbols-outlined text-[14px]" data-icon="warning">warning</span>
+<span>Can't take trips — licence expired</span>
+</span>
+</div>
+</div>
+</div>
+<!-- Licence Line -->
+<div class="font-body-sm text-body-sm text-on-surface-variant flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+<span>Licence TC000121774 · Expires 1 Nov 2026</span>
+<span class="roam-rose-text font-semibold whitespace-nowrap">Expired 8 days ago</span>
+</div>
+<!-- Soft Inset Panel -->
+<div class="roam-inset-panel p-4 space-y-2.5">
+<div class="flex items-center justify-between gap-3">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Tier</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full tier-bronze font-label-md text-label-md whitespace-nowrap">
+<span class="material-symbols-outlined text-[14px]" data-icon="military_tech">military_tech</span>
+<span>Bronze</span>
+</span>
+</div>
+<div class="flex items-center justify-between gap-3">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Total trips</span>
+<span class="font-label-md text-label-md text-on-surface">212</span>
+</div>
+<div class="flex items-center justify-between gap-3">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Trips this period</span>
+<span class="font-label-md text-label-md text-on-surface">12</span>
+</div>
+<div class="flex items-center justify-between gap-3">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Rating</span>
+<span class="font-label-md text-label-md text-on-surface">4.2</span>
+</div>
+</div>
+</article>
+</section>
+</main>
+<!-- Floating Bottom Navigation Bar -->
+<nav aria-label="Primary Navigation" class="fixed bottom-0 w-full max-w-[390px] z-50 px-4 mb-3">
+<div class="bg-surface-container-lowest shadow-lg rounded-xl flex justify-around items-center px-2 py-2">
+<!-- Dashboard (Inactive) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="dashboard">dashboard</span>
+<span class="text-label-sm font-label-sm mt-0.5">Dashboard</span>
+</a>
+<!-- Drivers (Active) -->
+<a aria-current="page" class="flex flex-col items-center justify-center bg-primary-container roam-dusk-gradient text-on-primary rounded-xl px-4 py-2 active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="group" data-weight="fill" style="font-variation-settings: 'FILL' 1;">group</span>
+<span class="text-label-sm font-label-sm mt-0.5">Drivers</span>
+</a>
+<!-- Vehicles (Inactive) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="directions_car">directions_car</span>
+<span class="text-label-sm font-label-sm mt-0.5">Vehicles</span>
+</a>
+<!-- More (Inactive) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="more_horiz">more_horiz</span>
+<span class="text-label-sm font-label-sm mt-0.5">More</span>
+</a>
+</div>
+</nav>
+</div>
+<script>
+    function copyAccountId(btn, idText) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(idText).catch(() => {});
+      }
+      const label = btn.querySelector('span:last-child');
+      const original = label.textContent;
+      label.textContent = 'Copied';
+      setTimeout(() => {
+        label.textContent = original;
+      }, 1500);
+    }
+  </script>
+</body></html>

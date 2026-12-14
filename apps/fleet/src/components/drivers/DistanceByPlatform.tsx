@@ -1,14 +1,5 @@
-import React from 'react';
-import { Bar, BarChart, Cell, Tooltip, XAxis, YAxis } from 'recharts';
-import { SafeResponsiveContainer as ResponsiveContainer } from '../ui/SafeResponsiveContainer';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
-import {
-  Tooltip as UiTooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '../ui/tooltip';
-import { BarChart3, Loader2, Navigation } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { cn } from '../ui/utils';
 
 // --- Types ---
 
@@ -30,156 +21,80 @@ interface DistanceByPlatformProps {
 
 // --- Constants ---
 
+/** Stitch order: Uber, InDrive, Roam. Any other platform with distance follows. */
 const PLATFORMS = [
-  { key: 'Roam', label: 'Roam', brandColor: '#6366f1' },
-  { key: 'Uber', label: 'Uber', brandColor: '#3b82f6' },
-  { key: 'InDrive', label: 'InDrive', brandColor: '#10b981' },
+  { key: 'Uber', label: 'Uber', brandColor: '#38bdf8' },
+  { key: 'InDrive', label: 'InDrive', brandColor: '#0e7490' },
+  { key: 'Roam', label: 'Roam', brandColor: '#4f46e5' },
 ] as const;
 
 const SEGMENT_COLORS = {
-  open: '#1e3a8a',
-  enroute: '#fbbf24',
-  onTrip: '#10b981',
-  unavailable: '#94a3b8',
-  riderCancelled: '#f97316',
-  driverCancelled: '#ef4444',
-  deliveryFailed: '#475569',
+  // Same colours as the Time metrics donut on Overview.
+  open: '#38bdf8',
+  enroute: '#8b5cf6',
+  onTrip: '#4f46e5',
+  unavailable: '#cbd5e1',
+  riderCancelled: '#0e7490',
+  driverCancelled: '#7c3aed',
+  deliveryFailed: '#e11d48',
 } as const;
 
 const LEGEND_ITEMS = [
-  { key: 'open' as const, label: 'Open', color: SEGMENT_COLORS.open, tooltip: 'Distance traveled while online and waiting for a request.' },
-  { key: 'enroute' as const, label: 'Enroute', color: SEGMENT_COLORS.enroute, tooltip: 'Distance traveled heading to the pickup location.' },
-  { key: 'onTrip' as const, label: 'On Trip', color: SEGMENT_COLORS.onTrip, tooltip: 'Distance traveled during the actual trip (pickup to destination).' },
-  { key: 'unavailable' as const, label: 'Unavail', color: SEGMENT_COLORS.unavailable, tooltip: 'Distance traveled while in an unavailable or offline-equivalent state.' },
-  { key: 'riderCancelled' as const, label: 'Rider Cx', color: SEGMENT_COLORS.riderCancelled, tooltip: 'Distance traveled on trips cancelled by the rider.' },
-  { key: 'driverCancelled' as const, label: 'Driver Cx', color: SEGMENT_COLORS.driverCancelled, tooltip: 'Distance traveled on trips cancelled by the driver.' },
-  { key: 'deliveryFailed' as const, label: 'Failed', color: SEGMENT_COLORS.deliveryFailed, tooltip: 'Distance traveled on deliveries that failed.' },
+  { key: 'open' as const, label: 'Waiting', color: SEGMENT_COLORS.open, tooltip: 'Distance travelled while online and waiting for a request.' },
+  { key: 'enroute' as const, label: 'To pickup', color: SEGMENT_COLORS.enroute, tooltip: 'Distance travelled heading to the pickup.' },
+  { key: 'onTrip' as const, label: 'On trip', color: SEGMENT_COLORS.onTrip, tooltip: 'Distance travelled during the trip (pickup to drop-off).' },
+  { key: 'unavailable' as const, label: 'Unavailable', color: SEGMENT_COLORS.unavailable, tooltip: 'Distance travelled while marked unavailable.' },
+  { key: 'riderCancelled' as const, label: 'Passenger cancelled', color: SEGMENT_COLORS.riderCancelled, tooltip: 'Distance travelled on trips the passenger cancelled.' },
+  { key: 'driverCancelled' as const, label: 'Driver cancelled', color: SEGMENT_COLORS.driverCancelled, tooltip: 'Distance travelled on trips the driver cancelled.' },
+  { key: 'deliveryFailed' as const, label: 'Failed delivery', color: SEGMENT_COLORS.deliveryFailed, tooltip: 'Distance travelled on deliveries that failed.' },
 ];
+
+const km = (n: number) => `${(Number(n) || 0).toFixed(1)} km`;
+
+type PlatformRow = { key: string; label: string; brandColor: string; data: PlatformDistanceData | undefined };
 
 // --- Sub-components ---
 
-function PlatformBars({
-  platform,
-  data,
-  loading,
-}: {
-  platform: typeof PLATFORMS[number];
-  data: PlatformDistanceData | undefined;
-  loading?: boolean;
-}) {
-  const hasData = data && data.total > 0;
-
-  const barData = !data
-    ? []
-    : LEGEND_ITEMS.map((item) => ({
-        label: item.label,
-        km: Number(data[item.key]) || 0,
-        fill: item.color,
-        tooltip: item.tooltip,
-      }));
+function PlatformBar({ row, loading }: { row: PlatformRow; loading?: boolean }) {
+  const data = row.data;
+  const hasData = !!data && data.total > 0;
+  const segSum = hasData ? LEGEND_ITEMS.reduce((s, it) => s + Math.max(0, Number(data![it.key]) || 0), 0) : 0;
+  const label = hasData
+    ? `${row.label}: ${km(data!.total)}. ${LEGEND_ITEMS.map((it) => `${it.label} ${km(Number(data![it.key]) || 0)}`).join(', ')}.`
+    : `${row.label}: no trips for this platform.`;
 
   return (
-    <div className="flex flex-col min-w-0">
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <div
-            className="w-3 h-3 rounded-full shrink-0"
-            style={{ backgroundColor: platform.brandColor }}
-          />
-          <span className="text-sm font-semibold text-slate-700 truncate">{platform.label}</span>
-        </div>
-        {hasData && (
-          <span className="text-xs font-medium text-slate-500 tabular-nums shrink-0">
-            {data.total.toFixed(1)} km
-          </span>
-        )}
+    <div className="min-w-0">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: row.brandColor }} aria-hidden="true" />
+          <span className="truncate text-[15px] font-semibold text-[var(--rfd-ink)]">{row.label}</span>
+        </span>
+        {hasData ? <span className="rfd-num shrink-0 text-[15px] text-[var(--rfd-ink)]">{km(data!.total)}</span> : null}
       </div>
-
-      {hasData ? (
-        <div className="h-[220px] w-full relative">
-          {loading && (
-            <div className="absolute inset-0 bg-white/50 dark:bg-slate-900/50 flex items-center justify-center z-10 backdrop-blur-[1px]">
-              <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
-            </div>
-          )}
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              layout="vertical"
-              data={barData}
-              margin={{ top: 4, right: 12, left: 4, bottom: 4 }}
-            >
-              <XAxis
-                type="number"
-                axisLine={false}
-                tickLine={false}
-                tick={{ fontSize: 10, fill: '#64748b' }}
-                tickFormatter={(v: number) => (v >= 100 ? v.toFixed(0) : v.toFixed(1))}
+      {loading ? (
+        <span className="rfd-skel block h-3 w-full rounded-full" aria-hidden="true" />
+      ) : hasData && segSum > 0 ? (
+        <div
+          className="flex h-3 w-full overflow-hidden rounded-full bg-[var(--rfd-panel)]"
+          role="img"
+          aria-label={label}
+        >
+          {LEGEND_ITEMS.map((it) => {
+            const v = Math.max(0, Number(data![it.key]) || 0);
+            if (v <= 0) return null;
+            return (
+              <span
+                key={it.key}
+                className="h-full border-r border-white/70 last:border-r-0"
+                style={{ width: `${(v / segSum) * 100}%`, backgroundColor: it.color }}
+                title={`${it.label}: ${v.toFixed(2)} km — ${it.tooltip}`}
               />
-              <YAxis
-                type="category"
-                dataKey="label"
-                width={64}
-                axisLine={false}
-                tickLine={false}
-                tick={{ fontSize: 11, fill: '#475569' }}
-              />
-              <Tooltip
-                cursor={{ fill: '#f1f5f9' }}
-                formatter={(value) => {
-                  const n = typeof value === 'number' ? value : Number(value) || 0;
-                  return [`${n.toFixed(2)} km`, 'Distance'];
-                }}
-                labelFormatter={(label) => String(label)}
-                contentStyle={{
-                  borderRadius: '8px',
-                  border: 'none',
-                  boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
-                }}
-                itemStyle={{ color: '#64748b' }}
-              />
-              <Bar dataKey="km" radius={[0, 4, 4, 0]} barSize={14}>
-                {barData.map((entry) => (
-                  <Cell key={entry.label} fill={entry.fill} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+            );
+          })}
         </div>
       ) : (
-        <div className="h-[220px] w-full flex flex-col items-center justify-center text-slate-400">
-          {loading ? (
-            <Loader2 className="h-6 w-6 animate-spin text-indigo-400" />
-          ) : (
-            <>
-              <BarChart3 className="h-10 w-10 mb-2 text-slate-300" />
-              <span className="text-sm font-medium">No distance data</span>
-              <span className="text-xs text-slate-400 mt-0.5">No trips for this platform</span>
-            </>
-          )}
-        </div>
-      )}
-
-      {hasData && (
-        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 px-1">
-          <TooltipProvider>
-            {LEGEND_ITEMS.map((item) => (
-              <UiTooltip key={item.key}>
-                <TooltipTrigger asChild>
-                  <div className="flex items-center gap-1.5 cursor-help">
-                    <div
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: item.color }}
-                    />
-                    <span className="text-[10px] font-medium text-slate-500">{item.label}</span>
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p className="max-w-xs">{item.tooltip}</p>
-                </TooltipContent>
-              </UiTooltip>
-            ))}
-          </TooltipProvider>
-        </div>
+        <p className="text-[13px] text-[var(--rfd-muted)]">No trips for this platform</p>
       )}
     </div>
   );
@@ -188,28 +103,107 @@ function PlatformBars({
 // --- Main Component ---
 
 export function DistanceByPlatform({ perPlatformDistance, loading }: DistanceByPlatformProps) {
+  const [view, setView] = useState<'chart' | 'table'>('chart');
+
+  const rows: PlatformRow[] = useMemo(() => {
+    const fixed: PlatformRow[] = PLATFORMS.map((p) => ({ ...p, data: perPlatformDistance?.[p.key] }));
+    const known = new Set<string>(PLATFORMS.map((p) => p.key));
+    const extra: PlatformRow[] = Object.entries(perPlatformDistance || {})
+      .filter(([k, d]) => !known.has(k) && (Number(d?.total) || 0) > 0)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, d]) => ({ key: k, label: k, brandColor: '#64748b', data: d }));
+    return [...fixed, ...extra];
+  }, [perPlatformDistance]);
+
+  const totalKm = rows.reduce((s, r) => s + (Number(r.data?.total) || 0), 0);
+
   return (
-    <Card className="mt-6">
-      <CardHeader className="pb-2">
-        <div className="flex items-center gap-2">
-          <Navigation className="h-4 w-4 text-indigo-600" />
-          <CardTitle className="text-sm font-medium text-slate-500">
-            Distance Breakdown by Platform
-          </CardTitle>
+    <section className="rfd rfd-card p-6 md:p-8" aria-label="Distance by platform">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-[15px] font-semibold text-[var(--rfd-ink)] md:text-[17px] md:font-bold md:[font-family:var(--rfd-heading)]">
+          Distance by platform
+        </h3>
+        <div className="flex items-center gap-4">
+          <div className="hidden rounded-[14px] border border-[var(--rfd-line)] bg-[var(--rfd-panel)] p-1 sm:inline-flex" role="group" aria-label="Show as">
+            {(['table', 'chart'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                onClick={() => setView(v)}
+                className={cn(
+                  'min-h-9 rounded-[10px] px-4 text-[15px] font-medium transition-colors',
+                  view === v
+                    ? 'bg-[var(--rfd-card)] font-semibold text-[var(--rfd-primary)] shadow-sm'
+                    : 'text-[var(--rfd-ink)] hover:bg-[var(--rfd-hover)]',
+                )}
+              >
+                {v === 'table' ? 'Table' : 'Chart'}
+              </button>
+            ))}
+          </div>
+          {loading ? (
+            <span className="rfd-skel block h-6 w-20" aria-hidden="true" />
+          ) : (
+            <span className="rfd-num text-[17px] font-bold text-[var(--rfd-ink)]">{km(totalKm)}</span>
+          )}
         </div>
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {PLATFORMS.map((platform) => (
-            <PlatformBars
-              key={platform.key}
-              platform={platform}
-              data={perPlatformDistance?.[platform.key]}
-              loading={loading}
-            />
+      </div>
+
+      {view === 'table' ? (
+        <div className="mt-6 overflow-x-auto rounded-[20px] border border-[var(--rfd-line)]">
+          <table className="w-full min-w-[720px] text-[14px]">
+            <thead>
+              <tr className="bg-[var(--rfd-panel)] text-[13px] font-semibold text-[var(--rfd-muted)]">
+                <th scope="col" className="px-4 py-3 text-left font-semibold">Platform</th>
+                {LEGEND_ITEMS.map((it) => (
+                  <th key={it.key} scope="col" className="px-3 py-3 text-right font-semibold" title={it.tooltip}>
+                    {it.label}
+                  </th>
+                ))}
+                <th scope="col" className="px-4 py-3 text-right font-semibold">Total</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--rfd-line)]">
+              {rows.map((r) => (
+                <tr key={r.key}>
+                  <td className="px-4 py-3">
+                    <span className="flex items-center gap-2 font-semibold text-[var(--rfd-ink)]">
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: r.brandColor }} aria-hidden="true" />
+                      {r.label}
+                    </span>
+                  </td>
+                  {LEGEND_ITEMS.map((it) => (
+                    <td key={it.key} className="rfd-num px-3 py-3 text-right text-[var(--rfd-body)]">
+                      {loading ? '…' : r.data ? (Number(r.data[it.key]) || 0).toFixed(1) : '—'}
+                    </td>
+                  ))}
+                  <td className="rfd-num px-4 py-3 text-right font-semibold text-[var(--rfd-ink)]">
+                    {loading ? '…' : r.data ? km(r.data.total) : '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3 md:gap-6">
+          {rows.map((r) => (
+            <PlatformBar key={r.key} row={r} loading={loading} />
           ))}
         </div>
-      </CardContent>
-    </Card>
+      )}
+
+      {view === 'chart' ? (
+        <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 border-t border-[var(--rfd-line)] pt-5 text-[14px] text-[var(--rfd-body)]">
+          {LEGEND_ITEMS.map((it) => (
+            <li key={it.key} className="flex items-center gap-2" title={it.tooltip}>
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: it.color }} aria-hidden="true" />
+              {it.label}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
   );
 }

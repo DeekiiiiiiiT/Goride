@@ -4,31 +4,16 @@
  * - Detail ops = driverOperationalMetrics; money = ledger overview / financial periods
  * - Analytics should reuse those helpers (see driverAnalyticsAggregates) — not re-derive rates
  */
-import React, { useEffect, useState, useMemo } from 'react';
+import * as React from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
 import { useVocab } from '../../utils/vocabulary';
 import { personMatchesServiceLine } from '../../utils/vehicleServiceLines';
 import { formatJMD } from '../../utils/formatJMD';
+import { DriversListView, type ListCar } from './list/DriversListView';
 import { exportToCSV } from '../../utils/csvHelpers';
-import { format } from 'date-fns';
-import { 
-  Loader2, 
-  Search, 
-  Plus,
-  MoreVertical, 
-  CheckCircle2, 
-  ChevronDown,
-  ChevronLeft, 
-  ChevronRight,
-  Download,
-  Eye,
-  StickyNote,
-  AlertCircle,
-  Bookmark,
-  BookmarkPlus,
-  Trash2,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, Plus, UserPlus } from 'lucide-react';
 import { applyDriverAssignmentChange } from '../../utils/vehicleDriverAssignmentHistory';
 import { isVehicleParked } from '../../utils/vehicleCatalogGate';
 import { showCatalogGateToastIfApplicable } from '../../utils/catalogGateErrors';
@@ -36,7 +21,6 @@ import {
   DashboardAssignVehicleDialog,
   type AssignableVehicleOption,
 } from '../dashboard/DashboardAssignVehicleDialog';
-import { Checkbox } from '../ui/checkbox';
 import {
   loadDriverSavedViews,
   fetchDriverSavedViews,
@@ -44,48 +28,15 @@ import {
   deleteDriverSavedView,
   type DriverSavedView,
 } from './driverSavedViews';
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow
-} from "../ui/table";
-import { ListSkeleton, PageSkeleton, TableSkeletonRows } from "../ui/LoadingSkeletons";
-import { Button } from "../ui/button";
-import { Input } from "../ui/input";
-import { Badge } from "../ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import { PageSkeleton } from "../ui/LoadingSkeletons";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../ui/alert-dialog";
-import { requireAuthHeaders } from '../../utils/authHeaders';
-import { API_ENDPOINTS } from '../../services/apiConfig';
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "../ui/responsive-dialog";
 import { toast } from "sonner";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../ui/select";
-import { Card, CardContent } from "../ui/card";
 import { DriverDetail } from './DriverDetail';
 import { AddDriverModal } from './AddDriverModal';
 import {
@@ -103,7 +54,7 @@ import { useServiceLineScope } from '../../contexts/ServiceLineScopeContext';
 import { TierCalculations } from '../../utils/tierCalculations';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuth } from '../auth/AuthContext';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '../ui/tabs';
 import { CouriersPage } from '../couriers/CouriersPage';
 
 function asArray<T>(value: unknown): T[] {
@@ -128,17 +79,6 @@ function vehicleAssignmentLabel(v: {
 }): string {
   const ym = [v.year, v.make, v.model].filter(Boolean).join(' ').trim();
   return ym || v.licensePlate || '';
-}
-
-function driverInitials(name: unknown): string {
-  const label = driverDisplayName(name);
-  const initials = label
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('')
-    .slice(0, 2);
-  return initials || '??';
 }
 
 function normalizeDriverProfile(driver: Partial<DriverProfile> & { id: string }): DriverProfile {
@@ -180,17 +120,18 @@ function normalizeDriverProfile(driver: Partial<DriverProfile> & { id: string })
     overdueFollowUpCount: asNumber(driver.overdueFollowUpCount),
   };
 }
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../ui/dialog";
-import { Label } from "../ui/label";
 import { WorkforceInvitePanel, WorkforcePendingInvitesButton } from '../workforce/WorkforceInvitePanel';
 import { FuelOnPhoneChip, useFuelPhoneOutbox } from '../fuel/phone-fills/FuelPhoneWaitingCard';
+/* Pop-ups on this page (Stitch drivers_list_* dialogs): a centred card on tablet/desktop,
+   a sheet from the bottom on a phone (ResponsiveDialog switches by itself). */
+const DIALOG_CLS =
+  'rfd rfd-dialog gap-0 bg-[var(--rfd-card)] px-5 pb-6 pt-2 sm:max-w-[600px] md:!rounded-[28px] md:!p-9';
+const DIALOG_TITLE_CLS =
+  'text-left text-[22px] font-bold leading-tight tracking-[-0.01em] text-[var(--rfd-ink)] md:text-[26px]';
+const DIALOG_TITLE_STYLE: React.CSSProperties = { fontFamily: 'var(--rfd-heading)' };
+const DIALOG_FOOTER_CLS =
+  'mt-8 flex flex-col gap-3 border-[var(--rfd-line)] sm:flex-row sm:items-center sm:justify-between md:border-t md:pt-7';
+
 // Interface for our View Model
 interface DriverProfile {
   id: string;
@@ -355,6 +296,8 @@ export function DriversPage({
   const [tierFilter, setTierFilter] = useState<string>('all');
   const [performanceFilter, setPerformanceFilter] = useState<string>('all');
   const [overdueFollowUpsOnly, setOverdueFollowUpsOnly] = useState(false);
+  /** "Show them" on the licence line of the needs-you card. */
+  const [dispatchBlockedOnly, setDispatchBlockedOnly] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -367,6 +310,10 @@ export function DriversPage({
   const [saveViewOpen, setSaveViewOpen] = useState(false);
   const [saveViewName, setSaveViewName] = useState('');
   const [bulkStatusBusy, setBulkStatusBusy] = useState(false);
+  /** "Set N drivers to Inactive?" — asked before the bulk change runs. */
+  const [bulkInactiveOpen, setBulkInactiveOpen] = useState(false);
+  /** Bumped by "Try again" in the remove pop-up to re-run the open-items check. */
+  const [removeCheckRun, setRemoveCheckRun] = useState(0);
 
   const [driverToRemove, setDriverToRemove] = useState<string | null>(null);
   const [removeConfirmName, setRemoveConfirmName] = useState('');
@@ -377,6 +324,8 @@ export function DriversPage({
   >(null);
   const [isRemoving, setIsRemoving] = useState(false);
   const [assignDriverId, setAssignDriverId] = useState<string | null>(null);
+  /** In-app check before unassigning a car the driver was handed (replaces the browser pop-up). */
+  const [unassignAsk, setUnassignAsk] = useState<{ driverId: string; inCustody: boolean } | null>(null);
   const [busyDriverId, setBusyDriverId] = useState<string | null>(null);
 
   const { serviceLineParam } = useServiceLineScopeParam();
@@ -420,8 +369,16 @@ export function DriversPage({
   const onMoneyDeepLink =
     Boolean(selectedDriverId) &&
     (detailTab === 'financial' || detailTab === 'wallet');
+  // On a money tab the extra lookups wait a few seconds (so the money calls go first), then load,
+  // so the header's status and tier are the same on every tab.
+  const [moneyTabSettled, setMoneyTabSettled] = useState(false);
+  useEffect(() => {
+    if (!onMoneyDeepLink || moneyTabSettled) return;
+    const t = window.setTimeout(() => setMoneyTabSettled(true), 4000);
+    return () => window.clearTimeout(t);
+  }, [onMoneyDeepLink, moneyTabSettled]);
   // List enrich only — vehicle-metrics lives in DriverDetail (ops tabs).
-  const listEnrichOk = enrichEnabled && !onMoneyDeepLink;
+  const listEnrichOk = enrichEnabled && (!onMoneyDeepLink || moneyTabSettled);
 
   // Keep getDrivers for mutations / detail profile merge (bankInfo, etc.).
   // Skip while money deep-link is loading so ledger APIs own the HTTP/1.1 slots.
@@ -464,10 +421,16 @@ export function DriversPage({
     }
   }, [rosterTruncated]);
 
-  const { data: importedMetrics = [], isError: metricsEnrichError, error: metricsEnrichErr } = useQuery({
+  const {
+    data: importedMetrics = [],
+    isError: metricsEnrichError,
+    error: metricsEnrichErr,
+    isPending: importedMetricsPending,
+  } = useQuery({
     queryKey: ['driverMetrics'],
     queryFn: () => api.getDriverMetrics(),
-    enabled: listEnrichOk,
+    // Money tabs need these figures for their totals, so they load straight away there too.
+    enabled: enrichEnabled,
     staleTime: 5 * 60 * 1000,
     gcTime: 15 * 60 * 1000,
     refetchOnWindowFocus: false,
@@ -527,8 +490,8 @@ export function DriversPage({
 
   // The list tier comes from the earnings policy, which loads after the roster. Until it
   // arrives the stored tier can be stale (Diamond, then Bronze), so show a placeholder.
-  // A money deep-link never loads it, and a failed load falls back to the stored tier.
-  const earningsPolicyLoading = !onMoneyDeepLink && earningsPolicyPending && !earningsPolicyCtx;
+  // On a money tab it loads a few seconds later; a failed load falls back to the stored tier.
+  const earningsPolicyLoading = earningsPolicyPending && !earningsPolicyCtx;
 
   const safeManualDrivers = asArray<DriverProfile>(manualDrivers);
   const safeImportedMetrics = asArray<import('../../types/data').DriverMetrics>(importedMetrics);
@@ -547,6 +510,7 @@ export function DriversPage({
       queryClient.invalidateQueries({ queryKey: ['drivers'] });
       queryClient.invalidateQueries({ queryKey: ['driversRoster'] });
       toast.success('Driver removed from your fleet');
+      if (selectedDriverId && driverToRemove === selectedDriverId) backToList();
       setDriverToRemove(null);
     } catch (error: unknown) {
       toast.error(error instanceof Error ? error.message : 'Failed to remove driver');
@@ -579,7 +543,7 @@ export function DriversPage({
     return () => {
       cancelled = true;
     };
-  }, [driverToRemove]);
+  }, [driverToRemove, removeCheckRun]);
 
   // Roster is primary list source; merge profile extras from getDrivers + CSV acceptance overlay
   const drivers: DriverProfile[] = useMemo(() => {
@@ -612,10 +576,14 @@ export function DriversPage({
         let metric = metricsMap.get(row.id);
         if (!metric && row.uberDriverId) metric = metricsMap.get(row.uberDriverId);
         if (!metric && row.inDriveDriverId) metric = metricsMap.get(row.inDriveDriverId);
-        if (metric?.acceptanceRate != null) {
-          acceptanceRate = Math.round(Number(metric.acceptanceRate) <= 1
+        // 0 means the import left the column blank — keep the roster rate (see drivers_roster.ts).
+        // A rate that rounds to 0% (e.g. 0.001 from a bad import column) is blank too: a driver with
+        // thousands of trips was flagged Needs Attention with "—" accepted.
+        if (metric?.acceptanceRate != null && Number(metric.acceptanceRate) > 0) {
+          const pct = Math.round(Number(metric.acceptanceRate) <= 1
             ? Number(metric.acceptanceRate) * 100
             : Number(metric.acceptanceRate));
+          if (pct > 0) acceptanceRate = pct;
         }
 
         const monthlyEarnings = asNumber(row.monthlyEarnings);
@@ -706,14 +674,35 @@ export function DriversPage({
           const matchesOverdue =
             !overdueFollowUpsOnly || asNumber(driver.overdueFollowUpCount) > 0;
 
-          return matchesSearch && matchesStatus && matchesTier && matchesPerformance && matchesOverdue;
-      });
-  }, [orgValidatedDrivers, searchQuery, statusFilter, tierFilter, performanceFilter, overdueFollowUpsOnly]);
+          const matchesBlocked = !dispatchBlockedOnly || Boolean(driver.dispatchBlocked);
 
-  const overdueFollowUpDriverCount = useMemo(
-    () => orgValidatedDrivers.filter((d) => asNumber(d.overdueFollowUpCount) > 0).length,
-    [orgValidatedDrivers],
-  );
+          return matchesSearch && matchesStatus && matchesTier && matchesPerformance && matchesOverdue && matchesBlocked;
+      });
+  }, [orgValidatedDrivers, searchQuery, statusFilter, tierFilter, performanceFilter, overdueFollowUpsOnly, dispatchBlockedOnly]);
+
+  /** Whole-roster numbers for the needs-you card and the four tiles (no extra fetch). */
+  const listTotals = useMemo(() => {
+    let active = 0;
+    let needAttention = 0;
+    let licenceBlocked = 0;
+    let earned = 0;
+    for (const d of orgValidatedDrivers) {
+      const st = String(d.status ?? '').toLowerCase();
+      if (st === 'active') active += 1;
+      if (st.includes('attention')) needAttention += 1;
+      if (d.dispatchBlocked) licenceBlocked += 1;
+      earned += asNumber(d.monthlyEarnings);
+    }
+    return {
+      drivers: orgValidatedDrivers.length,
+      active,
+      needAttention,
+      earnedThisMonth: Math.round(earned * 100) / 100,
+      licenceBlocked,
+      followUpsDue: orgValidatedDrivers.filter((d) => asNumber(d.overdueFollowUpCount) > 0).length,
+    };
+  }, [orgValidatedDrivers]);
+
 
   // Export Function — Papa CSV via exportToCSV; gated for export / view roles
   // Formula-injection guard: prefix cells that Excel/Sheets would treat as formulas.
@@ -761,26 +750,37 @@ export function DriversPage({
     toast.success(`Exported ${selected.length} driver${selected.length === 1 ? '' : 's'}`);
   };
 
-  const handleBulkStatusChange = async (nextStatus: 'Active' | 'Inactive') => {
+  const handleBulkStatusChange = async (nextStatus: 'Active' | 'Inactive'): Promise<boolean> => {
     if (!can('drivers.edit')) {
       toast.error('You do not have permission to change driver status');
-      return;
+      return false;
     }
     const selected = filteredDrivers.filter((d) => selectedIds.has(d.id));
-    if (!selected.length) return;
+    if (!selected.length) return false;
     setBulkStatusBusy(true);
     try {
       let ok = 0;
+      // Save onto each stored record, not the list row (the row carries worked-out tier and status).
+      const profiles = await queryClient.fetchQuery({
+        queryKey: ['drivers'],
+        queryFn: () => api.getDrivers(),
+        staleTime: 60 * 1000,
+      });
+      const storedById = new Map((Array.isArray(profiles) ? profiles : []).map((p: any) => [p?.id, p]));
       for (const d of selected) {
-        await api.saveDriver({ ...d, status: nextStatus });
+        const stored = storedById.get(d.id);
+        if (!stored) throw new Error(`Couldn't load ${d.name}'s record. Try again.`);
+        await api.saveDriver({ ...stored, id: d.id, status: nextStatus });
         ok += 1;
       }
       queryClient.invalidateQueries({ queryKey: ['drivers'] });
       queryClient.invalidateQueries({ queryKey: ['driversRoster'] });
       setSelectedIds(new Set());
       toast.success(`Updated ${ok} driver${ok === 1 ? '' : 's'} to ${nextStatus}`);
+      return true;
     } catch (err: any) {
       toast.error(err?.message || 'Bulk status update failed');
+      return false;
     } finally {
       setBulkStatusBusy(false);
     }
@@ -822,19 +822,31 @@ export function DriversPage({
   };
 
   const handleDeleteSavedView = async (id: string) => {
+    const removed = savedViews.find((sv) => sv.id === id);
     await deleteDriverSavedView(id);
     await refetchSavedViews();
+    if (removed) {
+      // Stitch: "View deleted · Undo" — Undo puts the same view back.
+      toast('View deleted', {
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            void saveDriverSavedView(removed).then(() => refetchSavedViews());
+          },
+        },
+      });
+    }
   };
 
   // Back to page 1 whenever the search, filters or page size change (B-03).
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, statusFilter, tierFilter, performanceFilter, overdueFollowUpsOnly, rowsPerPage]);
+  }, [searchQuery, statusFilter, tierFilter, performanceFilter, overdueFollowUpsOnly, dispatchBlockedOnly, rowsPerPage]);
 
   // Clear selection when filters change page contents
   useEffect(() => {
     setSelectedIds(new Set());
-  }, [searchQuery, statusFilter, tierFilter, performanceFilter, overdueFollowUpsOnly, currentPage]);
+  }, [searchQuery, statusFilter, tierFilter, performanceFilter, overdueFollowUpsOnly, dispatchBlockedOnly, currentPage]);
 
   // Pagination Logic
   const totalPages = Math.ceil(filteredDrivers.length / rowsPerPage);
@@ -869,8 +881,11 @@ export function DriversPage({
   };
 
   const assignDriver = useMemo(
-    () => drivers.find((d) => d.id === assignDriverId) ?? null,
-    [drivers, assignDriverId],
+    () =>
+      drivers.find((d) => d.id === assignDriverId) ??
+      safeManualDrivers.find((d) => d.id === assignDriverId) ??
+      null,
+    [drivers, safeManualDrivers, assignDriverId],
   );
 
   const refreshAssignmentCaches = async () => {
@@ -895,20 +910,16 @@ export function DriversPage({
     });
   };
 
-  const handleUnassignVehicle = async (driverId: string) => {
+  const handleUnassignVehicle = async (driverId: string, confirmed = false) => {
     const vehicle = byDriverId.get(driverId);
     if (!vehicle) {
       toast.info('This driver has no vehicle to unassign.');
       return;
     }
     const custody = vehicle.custodyStatus;
-    if (custody === 'handed_over' || custody === 'in_custody') {
-      const ok = window.confirm(
-        custody === 'in_custody'
-          ? 'This vehicle is in the driver’s custody. Unassigning clears custody and they must go through hand-over again. Continue?'
-          : 'This vehicle was marked handed over. Unassigning clears custody. Continue?',
-      );
-      if (!ok) return;
+    if (!confirmed && (custody === 'handed_over' || custody === 'in_custody')) {
+      setUnassignAsk({ driverId, inCustody: custody === 'in_custody' });
+      return;
     }
     setBusyDriverId(driverId);
     try {
@@ -925,8 +936,11 @@ export function DriversPage({
 
   const handleConfirmAssign = async (vehicleId: string) => {
     if (!assignDriverId) return;
-    const driver = drivers.find((d) => d.id === assignDriverId);
-    if (!driver) return;
+    const driver = assignDriver;
+    if (!driver) {
+      toast.error('Driver not found — refresh and try again');
+      return;
+    }
 
     const nextVehicle = vehicleList.find((v: any) => v.id === vehicleId);
     if (!nextVehicle) {
@@ -988,25 +1002,6 @@ export function DriversPage({
       if (currentPage > 1) setCurrentPage(prev => prev - 1);
   };
 
-  // B-04: a failed roster load is an error with Try again, never "No drivers".
-  const rosterErrorBlock = (
-    <div role="alert" className="flex flex-col items-center gap-3 text-center">
-      <AlertCircle className="h-6 w-6 text-rose-500" />
-      <p className="text-sm text-slate-700 dark:text-slate-300">
-        We couldn't load your drivers. Check your connection and try again.
-      </p>
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={rosterFetching}
-        onClick={() => void refetchRoster()}
-      >
-        {rosterFetching ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : null}
-        Try again
-      </Button>
-    </div>
-  );
-
   const handleDriverAdded = (driver: any) => {
     queryClient.invalidateQueries({ queryKey: ['drivers'] });
     queryClient.invalidateQueries({ queryKey: ['driversRoster'] });
@@ -1017,6 +1012,170 @@ export function DriversPage({
   if (loading && selectedDriverId) {
     return <PageSkeleton />;
   }
+
+  const carFor = (driverId: string): ListCar => {
+    const assigned = byDriverId.get(driverId);
+    if (!assigned) return null;
+    const label = [assigned.make, assigned.model, assigned.year].filter(Boolean).join(' ').trim();
+    return {
+      plate: assigned.licensePlate || undefined,
+      label: label || vehicleAssignmentLabel(assigned) || 'Assigned',
+      image: assigned.image || undefined,
+    };
+  };
+
+  const removeName =
+    (removeReport && removeReport.failed === false && removeReport.displayName) ||
+    (driverToRemove ? (drivers.find((d) => d.id === driverToRemove) ?? safeManualDrivers.find((d) => d.id === driverToRemove))?.name : '') ||
+    'this driver';
+
+  /** Car and remove dialogs, used by the list and by the driver page's actions menu. */
+  const sharedDialogs = (
+    <>
+        <DashboardAssignVehicleDialog
+          open={Boolean(assignDriverId)}
+          onOpenChange={(open) => {
+            if (!open && !busyDriverId) setAssignDriverId(null);
+          }}
+          driverName={assignDriver?.name || ''}
+          vehicles={assignableVehicles}
+          currentVehicleId={assignDriverId ? byDriverId.get(assignDriverId)?.id : undefined}
+          busy={Boolean(busyDriverId)}
+          contentClassName="rfd rfd-skin rfd-dialog"
+          onConfirm={handleConfirmAssign}
+          onUnassign={assignDriverId ? () => void handleUnassignVehicle(assignDriverId) : undefined}
+        />
+
+        {/* Unassign a car the driver was handed: in-app check, never a browser pop-up. */}
+        <ResponsiveDialog open={!!unassignAsk} onOpenChange={(open) => !open && setUnassignAsk(null)}>
+          <ResponsiveDialogContent hideCloseButton className={DIALOG_CLS}>
+            <ResponsiveDialogHeader className="gap-2 p-0 text-left">
+              <ResponsiveDialogTitle className={DIALOG_TITLE_CLS} style={DIALOG_TITLE_STYLE}>
+                Unassign this car?
+              </ResponsiveDialogTitle>
+              <ResponsiveDialogDescription className="text-[15px] text-[var(--rfd-body)] md:text-[17px]">
+                {unassignAsk?.inCustody
+                  ? 'The driver has this car now. Unassigning ends that, and they will need to go through hand-over again.'
+                  : 'This car was marked as handed over. Unassigning clears that.'}
+              </ResponsiveDialogDescription>
+            </ResponsiveDialogHeader>
+            <div className={DIALOG_FOOTER_CLS}>
+              <button type="button" className="rfd-btn rfd-btn-secondary w-full sm:w-auto" onClick={() => setUnassignAsk(null)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="rfd-btn w-full bg-rose-600 text-white hover:bg-rose-700 sm:w-auto"
+                onClick={() => {
+                  const id = unassignAsk?.driverId;
+                  setUnassignAsk(null);
+                  if (id) void handleUnassignVehicle(id, true);
+                }}
+              >
+                Unassign car
+              </button>
+            </div>
+          </ResponsiveDialogContent>
+        </ResponsiveDialog>
+
+        {/* Remove from fleet (Stitch remove_from_fleet / remove_from_fleet_phone) */}
+        <ResponsiveDialog open={!!driverToRemove} onOpenChange={(open) => !open && !isRemoving && setDriverToRemove(null)}>
+          <ResponsiveDialogContent hideCloseButton className={DIALOG_CLS}>
+            <ResponsiveDialogHeader className="gap-2 p-0 text-left">
+              <ResponsiveDialogTitle className={DIALOG_TITLE_CLS} style={DIALOG_TITLE_STYLE}>
+                Remove {removeName} from your fleet?
+              </ResponsiveDialogTitle>
+              <ResponsiveDialogDescription className="text-[15px] text-[var(--rfd-body)] md:text-[17px]">
+                Their Roam login stays. Past weeks stay in your history.
+              </ResponsiveDialogDescription>
+            </ResponsiveDialogHeader>
+            <div className="mt-6 space-y-5">
+              {!removeReport ? (
+                <p className="flex items-center gap-3 text-[15px] text-[var(--rfd-body)]" aria-live="polite">
+                  <span className="rfd-skel block h-5 w-5 rounded-full" aria-hidden="true" />
+                  Checking what&apos;s still open…
+                </p>
+              ) : removeReport.failed ? (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[15px] text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200"
+                >
+                  <AlertTriangle className="h-5 w-5 shrink-0 text-rose-600" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">We couldn&apos;t check what&apos;s still open — try again.</span>
+                  <button
+                    type="button"
+                    className="rfd-btn rfd-btn-secondary rfd-btn-sm"
+                    onClick={() => setRemoveCheckRun((n) => n + 1)}
+                  >
+                    Try again
+                  </button>
+                </div>
+              ) : removeReport.blockers.length === 0 ? (
+                <p className="flex items-center gap-2.5 text-[15px] font-medium text-emerald-700 md:text-[17px] dark:text-emerald-300">
+                  <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  Nothing is open for this driver.
+                </p>
+              ) : (
+                <>
+                  <ul className="rfd-panel space-y-2 p-3 md:p-5">
+                    {removeReport.blockers.map((b) => (
+                      <li
+                        key={b.label}
+                        className="flex items-center gap-3 rounded-xl bg-[var(--rfd-card)] px-4 py-3 text-[15px] text-[var(--rfd-ink)] md:text-[17px]"
+                      >
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-rose-600" aria-hidden="true" />
+                        {b.label}
+                        {typeof b.amount === 'number' ? ` — ${formatJMD(b.amount, 2)}` : ''}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="text-[15px] text-[var(--rfd-body)] md:text-[17px]">
+                    This driver still has things open. To confirm, type their name.
+                  </p>
+                  <div className="space-y-2">
+                    <label htmlFor="remove-confirm-name" className="block text-[14px] font-semibold text-[var(--rfd-ink)] md:text-[15px]">
+                      Type {removeReport.displayName} to confirm
+                    </label>
+                    <input
+                      id="remove-confirm-name"
+                      className="rfd-input px-4"
+                      autoComplete="off"
+                      value={removeConfirmName}
+                      onChange={(e) => setRemoveConfirmName(e.target.value)}
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+            <div className={DIALOG_FOOTER_CLS}>
+              <button
+                type="button"
+                className="rfd-btn rfd-btn-secondary w-full sm:w-auto"
+                disabled={isRemoving}
+                onClick={() => setDriverToRemove(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="rfd-btn w-full bg-rose-600 text-white hover:bg-rose-700 sm:w-auto"
+                onClick={() => void handleRemoveFromFleet()}
+                disabled={
+                  isRemoving ||
+                  !removeReport ||
+                  removeReport.failed ||
+                  (removeReport.failed === false &&
+                    removeReport.blockers.length > 0 &&
+                    removeConfirmName.trim().toLowerCase() !== removeReport.displayName.trim().toLowerCase())
+                }
+              >
+                {isRemoving ? 'Removing…' : 'Remove from fleet'}
+              </button>
+            </div>
+          </ResponsiveDialogContent>
+        </ResponsiveDialog>
+    </>
+  );
 
   // If a driver is selected, show the detail view (detail fetches its own trips)
   if (selectedDriverId) {
@@ -1037,12 +1196,14 @@ export function DriversPage({
     );
 
     return (
+      <>
       <DriverDetail 
         driverId={selectedDriverId} 
         driverName={selectedDriver?.name || 'Unknown'} 
         driver={selectedDriver}
         trips={[]}
         metrics={driverMetrics}
+        metricsLoading={importedMetricsPending && !metricsEnrichError}
         initialTab={detailTab}
         onTabChange={(tab) => {
           setDetailTab(tab);
@@ -1064,703 +1225,204 @@ export function DriversPage({
         onBack={backToList}
         rosterState={selectedDriver ? 'ready' : rosterLoading || manualDriversLoading ? 'loading' : rosterError ? 'error' : 'ready'}
         onRetryRoster={() => { void refetchRoster(); }}
+        car={selectedDriver ? carFor(selectedDriver.id) : null}
+        onAssignCar={selectedDriver ? () => setAssignDriverId(selectedDriver.id) : undefined}
+        onUnassignCar={selectedDriver && carFor(selectedDriver.id) ? () => void handleUnassignVehicle(selectedDriver.id) : undefined}
+        onRemove={selectedDriver && can('workforce.remove') ? () => setDriverToRemove(selectedDriver.id) : undefined}
       />
+      {sharedDialogs}
+      </>
     );
   }
 
+  const canExportList = can('transactions.export') || can('drivers.view');
+
+  const headerActions =
+    workforceTab === 'couriers' ? (
+      <WorkforceInvitePanel
+        variant="button"
+        serviceLine="rush_delivery"
+        inviteButtonLabel="Invite courier"
+        buttonClassName="rfd-btn rfd-btn-primary w-full md:w-auto"
+        dialogTitle="Invite a courier"
+        dialogDescription="Invite by the courier’s Roam Tag (in-app Accept/Decline), or generate a shareable code. Roam reviews and approves all couriers before they can go online."
+      />
+    ) : can('drivers.create') ? (
+      <>
+        <WorkforcePendingInvitesButton serviceLine="rideshare" buttonClassName="rfd-btn rfd-btn-secondary" />
+        <WorkforceInvitePanel
+          variant="button"
+          serviceLine="rideshare"
+          inviteButtonLabel="Invite driver"
+          dialogTitle="Invite driver"
+          dialogDescription="Create a code for your driver to enter in the Roam Driver app during onboarding."
+          buttonClassName="rfd-btn rfd-btn-secondary"
+        />
+        <button type="button" className="rfd-btn rfd-btn-primary" onClick={() => setIsAddModalOpen(true)}>
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Add driver
+        </button>
+      </>
+    ) : null;
+
+  /** Phone "⋯" sheet: the invite buttons, drawn as sheet rows (same dialogs as the desktop buttons). */
+  const phoneInviteRow =
+    'h-auto min-h-[60px] flex-1 justify-start rounded-xl bg-transparent px-0 text-left text-[17px] font-normal text-[var(--rfd-ink)] shadow-none hover:bg-[var(--rfd-hover)] [&>svg]:hidden';
+  const phoneMoreActions =
+    workforceTab !== 'couriers' && can('drivers.create') ? (
+      <>
+        <div className="flex items-center gap-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600" aria-hidden="true">
+            <UserPlus className="h-5 w-5" />
+          </span>
+          <WorkforceInvitePanel
+            variant="button"
+            serviceLine="rideshare"
+            inviteButtonLabel="Invite driver"
+            dialogTitle="Invite driver"
+            dialogDescription="Create a code for your driver to enter in the Roam Driver app during onboarding."
+            buttonClassName={phoneInviteRow}
+          />
+        </div>
+        <div className="flex items-center gap-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600" aria-hidden="true">
+            <Clock className="h-5 w-5" />
+          </span>
+          <WorkforcePendingInvitesButton serviceLine="rideshare" buttonClassName={phoneInviteRow} />
+        </div>
+      </>
+    ) : null;
+
+  const workforceSwitch = showWorkforceTabs ? (
+    <Tabs
+      value={workforceTab}
+      onValueChange={(v) => setWorkforceTabAndUrl(v === 'couriers' ? 'couriers' : 'drivers')}
+      className="gap-4"
+    >
+      <TabsList className="h-12 w-full rounded-2xl bg-white/80 p-1 shadow-sm ring-1 ring-[#e9ecf5] dark:bg-slate-800 md:w-auto">
+        <TabsTrigger value="drivers" className="flex-1 rounded-xl px-5 font-semibold text-slate-600 md:flex-none data-[state=active]:bg-indigo-600 data-[state=active]:text-white data-[state=active]:shadow-md dark:text-slate-300">
+          Drivers
+        </TabsTrigger>
+        <TabsTrigger value="couriers" className="flex-1 rounded-xl px-5 font-semibold text-slate-600 md:flex-none data-[state=active]:bg-indigo-600 data-[state=active]:text-white data-[state=active]:shadow-md dark:text-slate-300">
+          Couriers
+        </TabsTrigger>
+      </TabsList>
+    </Tabs>
+  ) : null;
+
+  /** Who the "Set inactive" question lists: the ticked drivers, in list order. */
+  const bulkInactiveDrivers = filteredDrivers.filter((d) => selectedIds.has(d.id));
+
+  const clearAllFilters = () => {
+    setSearchQuery('');
+    setStatusFilter('all');
+    setTierFilter('all');
+    setPerformanceFilter('all');
+    setOverdueFollowUpsOnly(false);
+    setDispatchBlockedOnly(false);
+  };
+
   return (
     <div className="space-y-6">
-      
-      {/* --- HEADER --- */}
-      <div className="flex flex-col gap-4">
-        <div className="flex justify-between items-center">
-           <div className="hidden md:block">
-               <h2 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                 {v('driversPageTitle')}
-               </h2>
-               <p className="text-slate-500 dark:text-slate-400">
-                 {workforceTab === 'couriers'
-                   ? 'Manage fleet couriers for Roam Rush delivery.'
-                   : v('driversPageSubtitle')}
-               </p>
-           </div>
-           {workforceTab === 'couriers' ? (
-             <WorkforceInvitePanel
-               variant="button"
-               serviceLine="rush_delivery"
-               inviteButtonLabel="Invite courier"
-               dialogTitle="Invite a courier"
-               dialogDescription="Invite by the courier’s Roam Tag (in-app Accept/Decline), or generate a shareable code. Roam reviews and approves all couriers before they can go online."
-             />
-           ) : can('drivers.create') ? (
-           <div className="flex items-center gap-2">
-             <WorkforceInvitePanel
-               variant="button"
-               serviceLine="rideshare"
-               inviteButtonLabel="Invite driver"
-               dialogTitle="Invite a driver"
-               dialogDescription="Generate a code for your driver to enter in the Roam Driver app during onboarding."
-             />
-             <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={() => setIsAddModalOpen(true)}>
-               <Plus className="h-4 w-4 mr-2" />
-               Add Driver
-             </Button>
-           </div>
-           ) : null}
-        </div>
-
-        {showWorkforceTabs ? (
-          <Tabs
-            value={workforceTab}
-            onValueChange={(v) => setWorkforceTabAndUrl(v === 'couriers' ? 'couriers' : 'drivers')}
-            className="gap-4"
-          >
-            <TabsList className="h-10 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
-              <TabsTrigger value="drivers" className="rounded-md px-4">
-                Drivers
-              </TabsTrigger>
-              <TabsTrigger value="couriers" className="rounded-md px-4">
-                Couriers
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-        ) : null}
-      </div>
-
       {workforceTab === 'couriers' ? (
-        <CouriersPage embedded />
+        <>
+          {/* Same order as the Drivers tab: the switch first, then the main button for couriers. */}
+          {workforceSwitch}
+          <div className="rfd flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="hidden md:block">
+              <h2 className="rfd-h1">Couriers</h2>
+              <p className="mt-1 text-[15px] text-[var(--rfd-body)]">Your delivery couriers for Roam Rush.</p>
+            </div>
+            <div>{headerActions}</div>
+          </div>
+          <CouriersPage embedded />
+        </>
       ) : (
-      <>
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            
-            {/* Filters (Left) */}
-            <div className="flex flex-wrap items-center gap-2">
-                <Button 
-                  variant={statusFilter === 'all' ? "default" : "outline"} 
-                  className="rounded-full px-4"
-                  onClick={() => setStatusFilter('all')}
-                >
-                    All
-                </Button>
-                
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="w-[110px] rounded-full border-dashed">
-                    <SelectValue placeholder="Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Status</SelectItem>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="needs attention">Needs Attention</SelectItem>
-                    <SelectItem value="inactive">Inactive</SelectItem>
-                  </SelectContent>
-                </Select>
-
-                <Select value={tierFilter} onValueChange={setTierFilter}>
-                  <SelectTrigger className="w-[110px] rounded-full border-dashed">
-                    <SelectValue placeholder="Tier" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Tier</SelectItem>
-                    <SelectItem value="diamond">Diamond</SelectItem>
-                    <SelectItem value="platinum">Platinum</SelectItem>
-                    <SelectItem value="gold">Gold</SelectItem>
-                    <SelectItem value="silver">Silver</SelectItem>
-                    <SelectItem value="bronze">Bronze</SelectItem>
-                  </SelectContent>
-                </Select>
-
-                <Select value={performanceFilter} onValueChange={setPerformanceFilter}>
-                  <SelectTrigger className="w-[140px] rounded-full border-dashed">
-                    <SelectValue placeholder="Performance" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Performance</SelectItem>
-                    <SelectItem value="high">High Performers</SelectItem>
-                    <SelectItem value="risk">At Risk</SelectItem>
-                  </SelectContent>
-                </Select>
-
-                <WorkforcePendingInvitesButton serviceLine="rideshare" />
-
-                {overdueFollowUpDriverCount > 0 && (
-                  <Button
-                    variant={overdueFollowUpsOnly ? 'default' : 'outline'}
-                    size="sm"
-                    className="rounded-full"
-                    onClick={() => {
-                      setOverdueFollowUpsOnly((v) => !v);
-                      setCurrentPage(1);
-                    }}
-                    aria-pressed={overdueFollowUpsOnly}
-                  >
-                    <StickyNote className="h-4 w-4 mr-1.5" />
-                    Overdue notes ({overdueFollowUpDriverCount})
-                  </Button>
-                )}
-
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm" className="rounded-full">
-                      <Bookmark className="h-4 w-4 mr-2" />
-                      Views
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-56">
-                    <DropdownMenuLabel>Saved views</DropdownMenuLabel>
-                    {savedViews.length === 0 ? (
-                      <DropdownMenuItem disabled>No saved views yet</DropdownMenuItem>
-                    ) : (
-                      savedViews.map((view) => (
-                        <DropdownMenuItem
-                          key={view.id}
-                          className="flex items-center justify-between gap-2"
-                          onSelect={(e) => {
-                            e.preventDefault();
-                            applySavedView(view);
-                          }}
-                        >
-                          <span className="truncate">{view.name}</span>
-                          <button
-                            type="button"
-                            className="p-1 text-slate-400 hover:text-rose-600"
-                            aria-label={`Delete ${view.name}`}
-                            onPointerDown={(e) => e.preventDefault()}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void handleDeleteSavedView(view.id);
-                            }}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </DropdownMenuItem>
-                      ))
-                    )}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onSelect={(e) => {
-                        e.preventDefault();
-                        setSaveViewOpen(true);
-                      }}
-                    >
-                      <BookmarkPlus className="h-4 w-4 mr-2" />
-                      Save current filters…
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
-                {(can('transactions.export') || can('drivers.view')) && (
-                <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="ml-auto md:ml-2 rounded-full"
-                    onClick={handleExport}
-                >
-                    <Download className="h-4 w-4 mr-2" />
-                    Export
-                </Button>
-                )}
-            </div>
-
-            {/* Search (Right) */}
-            <div className="relative w-full md:w-[300px]">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <Input 
-                  placeholder="Search Drivers" 
-                  className="pl-9 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-            </div>
-        </div>
-
-      {/* --- BULK ACTIONS --- */}
-      {selectedIds.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/80 px-4 py-2.5 dark:border-indigo-800 dark:bg-indigo-950/40">
-          <span className="text-sm font-medium text-indigo-900 dark:text-indigo-100">
-            {selectedIds.size} selected
-          </span>
-          {(can('transactions.export') || can('drivers.view')) && (
-            <Button variant="outline" size="sm" onClick={handleExportSelected}>
-              <Download className="h-4 w-4 mr-1.5" />
-              Export selected
-            </Button>
-          )}
-          {can('drivers.edit') && (
+        <DriversListView
+          headerActions={headerActions}
+          onAddDriver={can('drivers.create') ? () => setIsAddModalOpen(true) : undefined}
+          phoneMoreActions={phoneMoreActions}
+          workforceSwitch={workforceSwitch}
+          totals={listTotals}
+          numbersLoading={loading && orgValidatedDrivers.length === 0}
+          search={searchQuery}
+          onSearch={setSearchQuery}
+          status={statusFilter}
+          onStatus={setStatusFilter}
+          tier={tierFilter}
+          onTier={setTierFilter}
+          performance={performanceFilter}
+          onPerformance={setPerformanceFilter}
+          followUpsOnly={overdueFollowUpsOnly}
+          onFollowUpsOnly={setOverdueFollowUpsOnly}
+          blockedOnly={dispatchBlockedOnly}
+          onBlockedOnly={setDispatchBlockedOnly}
+          onClearAll={clearAllFilters}
+          canExport={canExportList}
+          onExport={handleExport}
+          savedViews={savedViews}
+          onApplyView={applySavedView}
+          onDeleteView={(id) => void handleDeleteSavedView(id)}
+          onOpenSaveView={() => setSaveViewOpen(true)}
+          selectedIds={selectedIds}
+          allPageSelected={allPageSelected}
+          somePageSelected={somePageSelected}
+          onToggleAll={toggleSelectAllPage}
+          onToggleOne={toggleSelectOne}
+          onClearSelection={() => setSelectedIds(new Set())}
+          canEdit={can('drivers.edit')}
+          bulkBusy={bulkStatusBusy}
+          onBulkStatus={(next) => {
+            if (next === 'Inactive') setBulkInactiveOpen(true);
+            else void handleBulkStatusChange(next);
+          }}
+          onExportSelected={handleExportSelected}
+          rows={paginatedDrivers}
+          loading={loading}
+          failed={rosterError && safeRoster.length === 0}
+          partlyFailed={(rosterError && safeRoster.length > 0) || metricsEnrichError}
+          retrying={rosterFetching}
+          onRetry={() => {
+            void refetchRoster();
+            if (metricsEnrichError) void queryClient.invalidateQueries({ queryKey: ['driverMetrics'] });
+          }}
+          tierLoading={earningsPolicyLoading}
+          carFor={carFor}
+          carBusy={(id) => busyDriverId === id}
+          onAssignCar={(id) => setAssignDriverId(id)}
+          onUnassignCar={(id) => void handleUnassignVehicle(id)}
+          renderFuelChip={(d) => <FuelOnPhoneChip info={onPhoneByDriver[d.id]} name={d.name} />}
+          onOpen={openDriver}
+          canRemove={can('workforce.remove')}
+          onRemove={(id) => setDriverToRemove(id)}
+          canCreate={can('drivers.create')}
+          emptyActions={
             <>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={bulkStatusBusy}
-                onClick={() => handleBulkStatusChange('Active')}
-              >
-                {bulkStatusBusy ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : null}
-                Set Active
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={bulkStatusBusy}
-                onClick={() => handleBulkStatusChange('Inactive')}
-              >
-                Set Inactive
-              </Button>
-            </>
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ml-auto text-slate-600"
-            onClick={() => setSelectedIds(new Set())}
-          >
-            Clear
-          </Button>
-        </div>
-      )}
-
-      {/* --- TABLE --- */}
-      <Card className="hidden border-none shadow-sm ring-1 ring-slate-200 md:block dark:ring-slate-700">
-          <CardContent className="p-0">
-            <Table>
-                <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
-                    <TableRow>
-                        <TableHead className="w-[48px] pl-4">
-                          <Checkbox
-                            checked={allPageSelected ? true : somePageSelected ? 'indeterminate' : false}
-                            onCheckedChange={(v) => toggleSelectAllPage(v === true)}
-                            aria-label="Select all drivers on this page"
-                            onClick={(e) => e.stopPropagation()}
-                          />
-                        </TableHead>
-                        <TableHead className="w-[250px] font-semibold text-slate-700 dark:text-slate-300">Driver</TableHead>
-                        <TableHead className="w-[100px] font-semibold text-slate-700 dark:text-slate-300">Status</TableHead>
-                        <TableHead className="font-semibold text-slate-700 dark:text-slate-300">Tier</TableHead>
-                        <TableHead className="min-w-[180px] font-semibold text-slate-700 dark:text-slate-300">Vehicle</TableHead>
-                        <TableHead className="w-[100px]"></TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {loading && paginatedDrivers.length === 0 ? (
-                        <TableSkeletonRows rows={8} colSpan={8} />
-                    ) : rosterError && safeRoster.length === 0 ? (
-                        <TableRow>
-                            <TableCell colSpan={8} className="py-8">
-                                {rosterErrorBlock}
-                            </TableCell>
-                        </TableRow>
-                    ) : paginatedDrivers.length > 0 ? (
-                        paginatedDrivers.map((driver) => (
-                            <TableRow
-                              key={driver.id}
-                              className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 cursor-pointer"
-                              role="button"
-                              tabIndex={0}
-                              aria-label={`Open driver ${driver.name}`}
-                              onClick={() => openDriver(driver.id)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault();
-                                  openDriver(driver.id);
-                                }
-                              }}
-                            >
-                                <TableCell
-                                  className="pl-4"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  <Checkbox
-                                    checked={selectedIds.has(driver.id)}
-                                    onCheckedChange={(v) => toggleSelectOne(driver.id, v === true)}
-                                    aria-label={`Select ${driver.name}`}
-                                  />
-                                </TableCell>
-                                <TableCell>
-                                    <div className="flex items-center gap-3">
-                                        <Avatar className="h-10 w-10 border border-slate-200 dark:border-slate-700">
-                                            <AvatarImage src={driver.avatarUrl} />
-                                            <AvatarFallback className="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-medium">
-                                                {driverInitials(driver.name)}
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <div>
-                                            <p className="flex items-center gap-2 font-medium text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 transition-colors">
-                                                {driver.name}
-                                                <FuelOnPhoneChip info={onPhoneByDriver[driver.id]} name={driver.name} />
-                                            </p>
-                                            <p className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[160px] font-mono">
-                                                {driver.phone}
-                                            </p>
-                                            {(driver.licenseNumber || driver.licenseExpiry || driver.createdAt) && (
-                                              <p className="text-[10px] text-slate-400 mt-0.5 truncate max-w-[200px]">
-                                                {driver.licenseNumber ? `#${driver.licenseNumber}` : ''}
-                                                {driver.licenseNumber && driver.licenseExpiry ? ' · ' : ''}
-                                                {driver.licenseExpiry
-                                                  ? `Exp ${String(driver.licenseExpiry).slice(0, 10)}`
-                                                  : ''}
-                                                {(driver.licenseNumber || driver.licenseExpiry) && driver.createdAt
-                                                  ? ' · '
-                                                  : ''}
-                                                {driver.createdAt
-                                                  ? `Since ${(() => {
-                                                      try {
-                                                        return format(new Date(driver.createdAt), 'MMM yyyy');
-                                                      } catch {
-                                                        return String(driver.createdAt).slice(0, 10);
-                                                      }
-                                                    })()}`
-                                                  : ''}
-                                              </p>
-                                            )}
-                                        </div>
-                                    </div>
-                                </TableCell>
-                                <TableCell>
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <StatusBadge status={driver.status} />
-                                      {driver.dispatchBlocked && (
-                                        <Badge
-                                          variant="destructive"
-                                          className="text-[10px] px-1.5 py-0"
-                                          title={driver.dispatchBlockReason || 'License expired'}
-                                        >
-                                          Dispatch blocked
-                                        </Badge>
-                                      )}
-                                      {asNumber(driver.overdueFollowUpCount) > 0 && (
-                                        <Badge
-                                          variant="outline"
-                                          className="text-[10px] px-1.5 py-0 gap-1 border-amber-300 text-amber-800 bg-amber-50"
-                                          title={`${driver.overdueFollowUpCount} overdue follow-up note(s)`}
-                                        >
-                                          <StickyNote className="h-3 w-3" />
-                                          {driver.overdueFollowUpCount}
-                                        </Badge>
-                                      )}
-                                    </div>
-                                </TableCell>
-                                <TableCell>
-                                    <TierBadge tier={driver.tier} loading={earningsPolicyLoading} />
-                                </TableCell>
-                                <TableCell onClick={(e) => e.stopPropagation()}>
-                                  {(() => {
-                                    const assigned = byDriverId.get(driver.id);
-                                    const unassigned = !assigned;
-                                    const busy = busyDriverId === driver.id;
-                                    const assignment = assigned
-                                      ? vehicleAssignmentLabel(assigned) || assigned.licensePlate || 'Assigned'
-                                      : 'Unassigned';
-                                    return (
-                                      <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                          <button
-                                            type="button"
-                                            disabled={busy}
-                                            className="group -mx-1.5 flex w-full max-w-[220px] items-center gap-3 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-slate-100 disabled:opacity-60 dark:hover:bg-slate-800"
-                                            aria-label={`Change vehicle for ${driver.name}`}
-                                          >
-                                            {unassigned ? (
-                                              <span className="text-slate-400 group-hover:text-slate-600">
-                                                Unassigned
-                                              </span>
-                                            ) : (
-                                              <>
-                                                {assigned?.image ? (
-                                                  <div className="flex h-10 w-16 flex-shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
-                                                    <img
-                                                      src={assigned.image}
-                                                      alt=""
-                                                      className="h-full w-full object-cover"
-                                                    />
-                                                  </div>
-                                                ) : null}
-                                                <span className="truncate text-slate-800 dark:text-slate-200">
-                                                  {assignment}
-                                                </span>
-                                              </>
-                                            )}
-                                            <ChevronDown className="h-3.5 w-3.5 flex-shrink-0 text-slate-400 opacity-0 group-hover:opacity-100 group-data-[state=open]:opacity-100" />
-                                          </button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="start" className="w-52">
-                                          <DropdownMenuLabel>Vehicle</DropdownMenuLabel>
-                                          <DropdownMenuItem
-                                            disabled={busy}
-                                            onClick={() => setAssignDriverId(driver.id)}
-                                          >
-                                            {unassigned ? 'Assign vehicle' : 'Assign another vehicle'}
-                                          </DropdownMenuItem>
-                                          {!unassigned ? (
-                                            <>
-                                              <DropdownMenuSeparator />
-                                              <DropdownMenuItem
-                                                disabled={busy}
-                                                className="text-rose-600 focus:text-rose-700"
-                                                onClick={() => void handleUnassignVehicle(driver.id)}
-                                              >
-                                                Unassign vehicle
-                                              </DropdownMenuItem>
-                                            </>
-                                          ) : null}
-                                        </DropdownMenuContent>
-                                      </DropdownMenu>
-                                    );
-                                  })()}
-                                </TableCell>
-                                <TableCell onClick={(e) => e.stopPropagation()}>
-                                    <div className="flex items-center justify-end gap-1">
-                                        <Button 
-                                           variant="ghost" 
-                                           size="icon" 
-                                           className="h-8 w-8 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400"
-                                           onClick={(e) => {
-                                             e.stopPropagation();
-                                             openDriver(driver.id);
-                                           }}
-                                        >
-                                            <Eye className="h-4 w-4" />
-                                        </Button>
-                                        <Button
-                                           variant="ghost"
-                                           size="icon"
-                                           className="h-8 w-8 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400"
-                                           title="Add note"
-                                           aria-label="Add note"
-                                           onClick={(e) => {
-                                             e.stopPropagation();
-                                             openDriver(driver.id, 'profile');
-                                           }}
-                                        >
-                                            <StickyNote className="h-4 w-4" />
-                                        </Button>
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
-                                                    <MoreVertical className="h-4 w-4" />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                                <DropdownMenuItem onClick={() => openDriver(driver.id)}>View Analysis</DropdownMenuItem>
-                                                <DropdownMenuItem onClick={() => openDriver(driver.id, 'activity')}>View History</DropdownMenuItem>
-                                                {can('workforce.remove') && (
-                                                  <>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuItem
-                                                        className="cursor-pointer"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            setDriverToRemove(driver.id);
-                                                        }}
-                                                    >
-                                                        Remove from Fleet
-                                                    </DropdownMenuItem>
-                                                  </>
-                                                )}
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </div>
-                                </TableCell>
-                            </TableRow>
-                        ))
-                    ) : (
-                        <TableRow>
-                            <TableCell colSpan={8} className="h-24 text-center text-slate-500 dark:text-slate-400">
-                                No drivers found matching your criteria.
-                            </TableCell>
-                        </TableRow>
-                    )}
-                </TableBody>
-            </Table>
-          </CardContent>
-      </Card>
-
-      {/* Mobile card list */}
-      <div className="space-y-3 md:hidden">
-        {loading && paginatedDrivers.length === 0 ? (
-          <ListSkeleton rows={5} itemClassName="h-28" />
-        ) : rosterError && safeRoster.length === 0 ? (
-          <div className="rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
-            {rosterErrorBlock}
-          </div>
-        ) : paginatedDrivers.length > 0 ? (
-          paginatedDrivers.map((driver) => (
-            <div
-              key={driver.id}
-              className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900"
-            >
-              <button
-                type="button"
-                className="w-full text-left"
-                onClick={() => openDriver(driver.id)}
-                aria-label={`Open driver ${driver.name}`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <Avatar className="h-10 w-10 shrink-0 border border-slate-200 dark:border-slate-700">
-                      <AvatarImage src={driver.avatarUrl} />
-                      <AvatarFallback className="bg-indigo-50 font-medium text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">
-                        {driverInitials(driver.name)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0">
-                      <p className="flex items-center gap-2 truncate font-medium text-slate-900 dark:text-slate-100">
-                        {driver.name}
-                        <FuelOnPhoneChip info={onPhoneByDriver[driver.id]} name={driver.name} />
-                      </p>
-                      <p className="truncate font-mono text-xs text-slate-500">{driver.phone}</p>
-                    </div>
-                  </div>
-                  <StatusBadge status={driver.status} />
-                </div>
-                <div className="mt-3 flex items-center gap-2 text-sm">
-                  <p className="text-xs text-slate-500">Tier</p>
-                  <TierBadge tier={driver.tier} loading={earningsPolicyLoading} />
-                </div>
+              <WorkforceInvitePanel
+                variant="button"
+                serviceLine="rideshare"
+                inviteButtonLabel="Invite driver"
+                dialogTitle="Invite driver"
+                dialogDescription="Create a code for your driver to enter in the Roam Driver app during onboarding."
+                buttonClassName="rfd-btn rfd-btn-secondary w-full md:w-auto"
+              />
+              <button type="button" className="rfd-btn rfd-btn-primary w-full md:w-auto" onClick={() => setIsAddModalOpen(true)}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add driver
               </button>
-              <div className="mt-3">
-                  {(() => {
-                    const assigned = byDriverId.get(driver.id);
-                    const unassigned = !assigned;
-                    const busy = busyDriverId === driver.id;
-                    const assignment = assigned
-                      ? vehicleAssignmentLabel(assigned) || assigned.licensePlate || 'Assigned'
-                      : 'Unassigned';
-                    return (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            className="flex w-full items-center justify-between rounded-md border border-slate-200 px-3 py-2 text-left text-sm dark:border-slate-700"
-                            aria-label={`Change vehicle for ${driver.name}`}
-                          >
-                            <span className={unassigned ? 'text-slate-400' : 'text-slate-800 dark:text-slate-200'}>
-                              {assignment}
-                            </span>
-                            <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start" className="w-52">
-                          <DropdownMenuLabel>Vehicle</DropdownMenuLabel>
-                          <DropdownMenuItem
-                            disabled={busy}
-                            onClick={() => setAssignDriverId(driver.id)}
-                          >
-                            {unassigned ? 'Assign vehicle' : 'Assign another vehicle'}
-                          </DropdownMenuItem>
-                          {!unassigned ? (
-                            <>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                disabled={busy}
-                                className="text-rose-600 focus:text-rose-700"
-                                onClick={() => void handleUnassignVehicle(driver.id)}
-                              >
-                                Unassign vehicle
-                              </DropdownMenuItem>
-                            </>
-                          ) : null}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    );
-                  })()}
-              </div>
-              <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2 dark:border-slate-800">
-                <Checkbox
-                  checked={selectedIds.has(driver.id)}
-                  onCheckedChange={(v) => toggleSelectOne(driver.id, v === true)}
-                  aria-label={`Select ${driver.name}`}
-                  className="min-h-11 min-w-11"
-                />
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="min-h-11 min-w-11 text-slate-400">
-                      <MoreVertical className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => openDriver(driver.id)}>View Analysis</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => openDriver(driver.id, 'profile')}>Add note</DropdownMenuItem>
-                    {can('workforce.remove') && (
-                      <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          className="cursor-pointer"
-                          onClick={() => setDriverToRemove(driver.id)}
-                        >
-                          Remove from Fleet
-                        </DropdownMenuItem>
-                      </>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </div>
-          ))
-        ) : (
-          <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-slate-500 dark:border-slate-700 dark:bg-slate-900">
-            No drivers found matching your criteria.
-          </div>
-        )}
-      </div>
-
-      {/* --- FOOTER --- */}
-      <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-             <Select
-                value={String(rowsPerPage)}
-                onValueChange={(v) => {
-                  const n = Number(v);
-                  if (Number.isFinite(n) && n > 0) setRowsPerPage(n);
-                }}
-             >
-                <SelectTrigger className="h-8 w-[100px] border-none shadow-none bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800">
-                    <SelectValue placeholder="10 rows" />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="10">10 rows</SelectItem>
-                    <SelectItem value="20">20 rows</SelectItem>
-                    <SelectItem value="50">50 rows</SelectItem>
-                </SelectContent>
-             </Select>
-          </div>
-          
-          <div className="flex items-center gap-2">
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={handlePrevPage} 
-                disabled={currentPage === 1}
-                className="bg-slate-50 dark:bg-slate-800 border-none shadow-none text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
-              >
-                  <ChevronLeft className="h-4 w-4 mr-1" /> Prev
-              </Button>
-              <div className="text-sm font-medium text-slate-900 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-md">
-                 {currentPage} / {totalPages || 1}
-              </div>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={handleNextPage} 
-                disabled={currentPage >= totalPages}
-                className="bg-slate-50 dark:bg-slate-800 border-none shadow-none text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
-              >
-                  Next <ChevronRight className="h-4 w-4 ml-1" />
-              </Button>
-          </div>
-      </div>
-      </>
+            </>
+          }
+          total={filteredDrivers.length}
+          page={currentPage}
+          pageCount={totalPages}
+          pageSize={rowsPerPage}
+          onPageSize={(n) => {
+            if (Number.isFinite(n) && n > 0) setRowsPerPage(n);
+          }}
+          onPrev={handlePrevPage}
+          onNext={handleNextPage}
+        />
       )}
-
-      <DashboardAssignVehicleDialog
-        open={Boolean(assignDriverId)}
-        onOpenChange={(open) => {
-          if (!open && !busyDriverId) setAssignDriverId(null);
-        }}
-        driverName={assignDriver?.name || ''}
-        vehicles={assignableVehicles}
-        currentVehicleId={assignDriverId ? byDriverId.get(assignDriverId)?.id : undefined}
-        busy={Boolean(busyDriverId)}
-        onConfirm={handleConfirmAssign}
-      />
 
       <AddDriverModal
         isOpen={isAddModalOpen}
@@ -1768,21 +1430,28 @@ export function DriversPage({
         onDriverAdded={handleDriverAdded}
       />
 
-      <Dialog open={saveViewOpen} onOpenChange={setSaveViewOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Save filter view</DialogTitle>
-            <DialogDescription>
-              Save the current search, status, tier and performance filters as a named view.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2 py-2">
-            <Label htmlFor="save-view-name">View name</Label>
-            <Input
+      {/* Save view (Stitch drivers_list_desktop_save_view_dialog / _phone) */}
+      <ResponsiveDialog open={saveViewOpen} onOpenChange={setSaveViewOpen}>
+        <ResponsiveDialogContent hideCloseButton className={DIALOG_CLS}>
+          <ResponsiveDialogHeader className="gap-2 p-0 text-left">
+            <ResponsiveDialogTitle className={DIALOG_TITLE_CLS} style={DIALOG_TITLE_STYLE}>
+              Save view
+            </ResponsiveDialogTitle>
+            <ResponsiveDialogDescription className="text-[15px] text-[var(--rfd-body)] md:text-[17px]">
+              Saves status, tier, performance, follow-ups due and search.
+            </ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <div className="mt-6 space-y-2">
+            <label htmlFor="save-view-name" className="block text-[14px] font-semibold text-[var(--rfd-ink)] md:text-[15px]">
+              View name
+            </label>
+            <input
               id="save-view-name"
+              className="rfd-input px-4"
               value={saveViewName}
               onChange={(e) => setSaveViewName(e.target.value)}
               placeholder="e.g. At-risk Active"
+              autoComplete="off"
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
@@ -1790,120 +1459,81 @@ export function DriversPage({
                 }
               }}
             />
+            <p className="text-[14px] text-[var(--rfd-body)]">Anyone in your fleet can use this view.</p>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setSaveViewOpen(false)}>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <button type="button" className="rfd-btn rfd-btn-secondary w-full sm:w-auto" onClick={() => setSaveViewOpen(false)}>
               Cancel
-            </Button>
-            <Button onClick={handleSaveCurrentView}>Save view</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </button>
+            <button type="button" className="rfd-btn rfd-btn-primary w-full sm:w-auto" onClick={handleSaveCurrentView}>
+              Save view
+            </button>
+          </div>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
 
-      {/* Remove From Fleet Confirmation Dialog */}
-      <AlertDialog open={!!driverToRemove} onOpenChange={(open) => !open && setDriverToRemove(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove driver from your fleet?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {removeReport?.failed
-                ? "We couldn't confirm what's still open. Try again."
-                : removeReport && removeReport.failed === false && removeReport.blockers.length > 0
-                  ? 'Something is still open. Type their name to remove them. Their Roam login stays. Past weeks stay in your history.'
-                  : 'Remove them from this fleet? Their Roam login stays. Past weeks stay in your history.'}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {removeReport && removeReport.failed === false && removeReport.blockers.length > 0 && (
-            <div className="space-y-2 text-sm">
-              <ul className="space-y-1">
-                {removeReport.blockers.map((b) => (
-                  <li key={b.label}>{b.label}{typeof b.amount === 'number' ? ` — ${formatJMD(b.amount, 2)}` : ''}</li>
-                ))}
-              </ul>
-              <input
-                className="w-full rounded-md border px-3 py-2"
-                placeholder={`Type ${removeReport.displayName}`}
-                value={removeConfirmName}
-                onChange={(e) => setRemoveConfirmName(e.target.value)}
-              />
-            </div>
-          )}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isRemoving}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                void handleRemoveFromFleet();
-              }}
-              disabled={
-                isRemoving ||
-                !removeReport ||
-                removeReport.failed ||
-                (removeReport.failed === false &&
-                  removeReport.blockers.length > 0 &&
-                  removeConfirmName.trim().toLowerCase() !== removeReport.displayName.trim().toLowerCase())
-              }
+      {/* Set inactive — asked first (Stitch drivers_list_desktop_bulk_selected_set_inactive_confirm / _phone) */}
+      <ResponsiveDialog
+        open={bulkInactiveOpen}
+        onOpenChange={(open) => {
+          if (!bulkStatusBusy) setBulkInactiveOpen(open);
+        }}
+      >
+        <ResponsiveDialogContent hideCloseButton className={DIALOG_CLS}>
+          <ResponsiveDialogHeader className="gap-2 p-0 text-left">
+            <ResponsiveDialogTitle className={DIALOG_TITLE_CLS} style={DIALOG_TITLE_STYLE}>
+              {bulkInactiveDrivers.length === 1
+                ? 'Set 1 driver to Inactive?'
+                : `Set ${bulkInactiveDrivers.length} drivers to Inactive?`}
+            </ResponsiveDialogTitle>
+            <ResponsiveDialogDescription className="text-[15px] text-[var(--rfd-body)] md:text-[17px]">
+              They stop getting trips.
+            </ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <ul className="rfd-panel mt-6 max-h-[40vh] divide-y divide-[var(--rfd-line)] overflow-y-auto px-5 py-2 md:divide-y-0 md:py-4">
+            {bulkInactiveDrivers.map((d) => {
+              const plate = carFor(d.id)?.plate;
+              return (
+                <li key={d.id} className="py-2.5 text-[15px] text-[var(--rfd-ink)] md:py-1.5 md:text-[16px]">
+                  {d.name} ·{' '}
+                  {plate ? (
+                    <span className="font-semibold">{plate}</span>
+                  ) : (
+                    <span className="text-[var(--rfd-body)]">Unassigned</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <button
+              type="button"
+              className="rfd-btn rfd-btn-secondary w-full sm:w-auto"
+              disabled={bulkStatusBusy}
+              onClick={() => setBulkInactiveOpen(false)}
             >
-              {isRemoving ? "Removing..." : "Remove from Fleet"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="rfd-btn rfd-btn-danger w-full sm:w-auto"
+              disabled={bulkStatusBusy || bulkInactiveDrivers.length === 0}
+              onClick={() => {
+                void handleBulkStatusChange('Inactive').then((ok) => {
+                  if (ok) setBulkInactiveOpen(false);
+                });
+              }}
+            >
+              {bulkStatusBusy ? 'Setting inactive…' : 'Set inactive'}
+            </button>
+          </div>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+
+      {sharedDialogs}
 
     </div>
   );
-}
-
-function StatusBadge({ status }: { status: string }) {
-   if (status === 'Active') {
-      return (
-        <Badge variant="secondary" className="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border-emerald-100 font-normal">
-            <CheckCircle2 className="h-3 w-3 mr-1.5 fill-emerald-500 text-white" />
-            Active
-        </Badge>
-      );
-   } else if (status === 'Needs Attention') {
-      return (
-        <Badge variant="secondary" className="bg-rose-50 text-rose-700 hover:bg-rose-100 border-rose-100 font-normal">
-            <AlertCircle className="h-3 w-3 mr-1.5 fill-rose-500 text-white" />
-            Needs Attention
-        </Badge>
-      );
-   }
-   return (
-      <Badge variant="secondary" className="bg-slate-100 text-slate-700 hover:bg-slate-200 border-slate-200 font-normal">
-        Inactive
-      </Badge>
-   );
-}
-
-/** `loading`: the earnings policy that decides the tier hasn't arrived yet, so the stored
- *  tier may be out of date — show a placeholder instead of flashing it. */
-function TierBadge({ tier, loading = false }: { tier?: string; loading?: boolean }) {
-    if (loading) {
-        return <span className="inline-block h-5 w-14 animate-pulse rounded-full bg-slate-100 dark:bg-slate-800" aria-label="Loading tier" />;
-    }
-    if (!tier) {
-        return (
-            <Badge variant="outline" className="bg-slate-50 text-slate-600 border-slate-200 font-medium whitespace-nowrap">
-                Tier not set
-            </Badge>
-        );
-    }
-    const colors = {
-        Diamond: "bg-cyan-50 text-cyan-800 border-cyan-200",
-        Platinum: "bg-slate-800 text-slate-100 border-slate-700",
-        Gold: "bg-amber-100 text-amber-800 border-amber-200",
-        Silver: "bg-slate-100 text-slate-700 border-slate-200",
-        Bronze: "bg-orange-50 text-orange-800 border-orange-200"
-    };
-    const colorClass = colors[tier as keyof typeof colors] || "bg-slate-50 text-slate-700 border-slate-200";
-
-    return (
-        <Badge variant="outline" className={`${colorClass} font-medium`}>
-            {tier}
-        </Badge>
-    )
 }
 
 export default DriversPage;

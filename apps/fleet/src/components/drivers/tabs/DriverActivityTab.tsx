@@ -5,22 +5,19 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { AlertTriangle, ChevronDown, ChevronRight, Download, Lock } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Download, Lock, SlidersHorizontal } from 'lucide-react';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../../ui/sheet';
+import { cn } from '../../ui/utils';
 import { api } from '../../../services/api';
-import { Badge } from '../../ui/badge';
-import { Button } from '../../ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select';
 import { TabLoadingSkeleton } from '../../ui/TabLoadingSkeleton';
-import { PeriodWeekDropdown } from '../../ui/PeriodWeekDropdown';
 import { ContentVisibilityList } from '../ContentVisibilityList';
-import { MetricCard } from '../OverviewMetricsGrid';
 import {
   activityServiceLinesForPlatform,
   isUnsupportedActivityPlatform,
   type CoverageHonesty,
   type CoverageWindow,
 } from '../../../utils/driverActivityModel';
-import type { PeriodWeekOption } from '../../../utils/periodWeekOptions';
 import { useDriverPeriod } from '../context/DriverPeriodContext';
 import { formatInFleetTz, fleetCalendarDay, useFleetTimezone } from '../../../utils/timezoneDisplay';
 
@@ -136,6 +133,36 @@ function writeActivityFiltersToUrl(next: {
   window.history.replaceState({}, '', url.toString());
 }
 
+function laneName(line: string): string {
+  if (line === 'roam_rush') return 'Roam Rush';
+  if (line === 'roam_rides') return 'Roam Rides';
+  if (line === 'fleet_ops') return 'Fleet ops';
+  if (line === 'uber') return 'Uber';
+  return line;
+}
+
+/** Small summary card: quiet label, big number, "—" when the number is unknown (never 0). */
+function SummaryTile({
+  label,
+  value,
+  loading,
+}: {
+  label: string;
+  value: React.ReactNode | null | undefined;
+  loading?: boolean;
+}) {
+  return (
+    <div className="rfd-card flex min-h-[104px] flex-col !rounded-[20px] px-4 py-4 md:px-5">
+      <p className="text-[14px] leading-5 text-[var(--rfd-body)]">{label}</p>
+      {loading ? (
+        <div className="rfd-skel mt-2 h-7 w-16 rounded-lg" aria-label="Loading" />
+      ) : (
+        <p className="rfd-num mt-1 text-[24px] font-extrabold leading-8 text-[var(--rfd-ink)]">{value ?? '—'}</p>
+      )}
+    </div>
+  );
+}
+
 function CoverageBanner({
   coverage,
   honesty,
@@ -148,7 +175,7 @@ function CoverageBanner({
   if (honesty?.message) {
     return (
       <div
-        className="rounded-md border border-dashed border-slate-300 bg-[repeating-linear-gradient(135deg,#f1f5f9,#f1f5f9_8px,#e2e8f0_8px,#e2e8f0_16px)] px-3 py-2 text-sm text-slate-700"
+        className="rounded-[20px] border-[1.5px] border-dashed border-[var(--rfd-border)] bg-[var(--rfd-panel)] px-5 py-4 text-[15px] text-[var(--rfd-body)]"
         data-testid="activity-coverage-banner"
         role="status"
       >
@@ -161,13 +188,13 @@ function CoverageBanner({
   const wholly = coverage.every((c) => !c.recorded);
   return (
     <div
-      className="rounded-md border border-dashed border-slate-300 bg-[repeating-linear-gradient(135deg,#f1f5f9,#f1f5f9_8px,#e2e8f0_8px,#e2e8f0_16px)] px-3 py-2 text-sm text-slate-700"
+      className="rounded-[20px] border-[1.5px] border-dashed border-[var(--rfd-border)] bg-[var(--rfd-panel)] px-5 py-4 text-[15px] text-[var(--rfd-body)]"
       data-testid="activity-coverage-banner"
       role="status"
     >
       {wholly
         ? uncovered[0]?.reason || 'Activity was not recorded for this window.'
-        : `Partial coverage — some time in this range was not recorded (from ${formatInFleetTz(uncovered[0].from, tz)}).`}
+        : `Some of this week wasn't recorded (from ${formatInFleetTz(uncovered[0].from, tz)}).`}
     </div>
   );
 }
@@ -175,7 +202,7 @@ function CoverageBanner({
 function UnsupportedPlatformState({ platform }: { platform: string }) {
   return (
     <div
-      className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-6 text-sm text-amber-950"
+      className="rfd rounded-[20px] border border-amber-200 bg-amber-50 px-5 py-6 text-[15px] text-amber-950"
       data-testid="activity-unsupported-platform"
       role="status"
     >
@@ -195,32 +222,31 @@ function emptyIdleCopy(
     return 'No Uber activity timeline imported for this period. Add it in Data Center → Uber → Activity timeline.';
   }
   if (honesty && !honesty.presenceRecorded && honesty.tripsRecorded) {
-    return 'No presence sessions in this period. Trip events may still appear below when filters allow — presence logging was not active for the full window.';
+    return 'Online and offline times were not recorded this week. Trips may still show below.';
   }
   if (honesty?.presenceRecorded) {
-    return 'No activity recorded in this period. Presence logging was active for the covered window.';
+    return 'The driver was not online this week.';
   }
-  return 'No activity recorded in this period.';
+  return 'No activity this week.';
+}
+
+/** 3670 min → "about 2 days"; 95 min → "about 2 hours"; 12 min → "12 minutes". */
+function plainLag(ms: number): string {
+  const min = Math.max(1, Math.round(ms / 60000));
+  if (min < 60) return `${min} minute${min === 1 ? '' : 's'}`;
+  const h = Math.round(min / 60);
+  if (h < 36) return `about ${h} hour${h === 1 ? '' : 's'}`;
+  const d = Math.round(h / 24);
+  return `about ${d} days`;
 }
 
 export function DriverActivityTab({ driverId, selectedPlatforms }: DriverActivityTabProps) {
-  const { period, setPeriod } = useDriverPeriod();
+  const { period } = useDriverPeriod();
   const fleetTimezone = useFleetTimezone() || 'America/Jamaica';
   const from = period.from.toISOString();
   const to = period.to.toISOString();
-  const periodStartYmd = format(period.from, 'yyyy-MM-dd');
-  const periodEndYmd = format(period.to, 'yyyy-MM-dd');
+  const weekLabel = `${format(period.from, 'MMM d')} – ${format(period.to, 'MMM d, yyyy')}`;
   const listRef = useRef<HTMLDivElement>(null);
-
-  const onPeriodSelect = useCallback(
-    (week: PeriodWeekOption) => {
-      setPeriod({
-        from: new Date(`${week.startDate}T12:00:00`),
-        to: new Date(`${week.endDate}T12:00:00`),
-      });
-    },
-    [setPeriod],
-  );
 
   const platformFilter = useMemo(() => {
     if (!selectedPlatforms || selectedPlatforms.has('All') || selectedPlatforms.size === 0) {
@@ -241,6 +267,7 @@ export function DriverActivityTab({ driverId, selectedPlatforms }: DriverActivit
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [exporting, setExporting] = useState(false);
   const [focusedIdx, setFocusedIdx] = useState(0);
+  const [filtersSheetOpen, setFiltersSheetOpen] = useState(false);
 
   const uberPlatform =
     Boolean(platformFilter) && String(platformFilter).trim().toLowerCase() === 'uber';
@@ -372,7 +399,7 @@ export function DriverActivityTab({ driverId, selectedPlatforms }: DriverActivit
 
   if (pageQuery.isLoading && !accumulated.length) {
     return (
-      <div className="space-y-3" data-testid="activity-loading">
+      <div className="rfd space-y-3" data-testid="activity-loading">
         <TabLoadingSkeleton />
       </div>
     );
@@ -380,11 +407,21 @@ export function DriverActivityTab({ driverId, selectedPlatforms }: DriverActivit
 
   if (pageQuery.isError) {
     return (
-      <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-        Failed to load activity. {(pageQuery.error as Error)?.message}
-        <Button variant="outline" size="sm" className="ml-2" onClick={() => void pageQuery.refetch()}>
-          Retry
-        </Button>
+      <div
+        className="rfd flex flex-wrap items-center gap-3 rounded-[20px] border border-rose-200 bg-rose-50 px-5 py-4 text-[15px] text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"
+        role="alert"
+      >
+        <AlertTriangle className="h-5 w-5 shrink-0 text-rose-600" aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          Failed to load activity. {(pageQuery.error as Error)?.message}
+        </span>
+        <button
+          type="button"
+          className="rfd-btn rfd-btn-secondary rfd-btn-sm max-sm:w-full"
+          onClick={() => void pageQuery.refetch()}
+        >
+          Try again
+        </button>
       </div>
     );
   }
@@ -414,115 +451,30 @@ export function DriverActivityTab({ driverId, selectedPlatforms }: DriverActivit
     });
   };
 
-  return (
-    <div className="space-y-4" data-testid="driver-activity-tab">
-      <div className="flex flex-wrap items-center gap-2" data-testid="activity-period-control">
-        <span className="text-xs font-medium text-slate-500 whitespace-nowrap">Period</span>
-        <PeriodWeekDropdown
-          selectedStart={periodStartYmd}
-          selectedEnd={periodEndYmd}
-          onSelect={onPeriodSelect}
-          weekCount={24}
-          allowCustomRange
-          placeholder="Select period"
-          buttonClassName="h-9"
-        />
-      </div>
+  const filtersActive =
+    serviceLine !== 'all' || eventType !== 'all' || statusFilter !== 'all' || sort !== 'desc';
+  const clearFilters = () => {
+    setServiceLine('all');
+    setEventType('all');
+    setStatusFilter('all');
+    setSort('desc');
+  };
 
-      <CoverageBanner coverage={coverage} honesty={honesty} tz={fleetTimezone} />
-
-      {failedLanes.length > 0 && (
-        <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">
-          Some lanes failed to load: {failedLanes.map((l: any) => l.serviceLine).join(', ')}. Summary tiles show — not 0.
-          <Button variant="outline" size="sm" className="ml-2" onClick={() => void pageQuery.refetch()}>
-            Retry
-          </Button>
-        </div>
-      )}
-
-      <div
-        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7"
-        data-testid="activity-summary-strip"
-      >
-        <MetricCard
-          title="Online hours"
-          value={
-            summary?.onlineSeconds != null
-              ? formatDuration(summary.onlineSeconds)
-              : summaryQuery.isLoading
-                ? '…'
-                : '—'
-          }
-        />
-        <MetricCard
-          title="Offers Accepted"
-          value={
-            summaryQuery.isLoading
-              ? '…'
-              : summary?.offersAccepted != null
-                ? summary.offersAccepted
-                : '—'
-          }
-        />
-        <MetricCard
-          title="Trips Completed"
-          value={
-            summaryQuery.isLoading
-              ? '…'
-              : summary?.tripsCompleted != null
-                ? summary.tripsCompleted
-                : '—'
-          }
-        />
-        <MetricCard
-          title="Driver Cancelled"
-          value={
-            summaryQuery.isLoading
-              ? '…'
-              : summary?.driverCancels != null
-                ? summary.driverCancels
-                : '—'
-          }
-        />
-        <MetricCard
-          title="Rider Cancelled"
-          value={
-            summaryQuery.isLoading
-              ? '…'
-              : summary?.riderCancels != null
-                ? summary.riderCancels
-                : '—'
-          }
-        />
-        <MetricCard
-          title="Online Sessions"
-          value={
-            summaryQuery.isLoading
-              ? '…'
-              : summary?.onlineSessions != null
-                ? summary.onlineSessions
-                : '—'
-          }
-        />
-        <MetricCard
-          title="Offline Sessions"
-          value={
-            summaryQuery.isLoading
-              ? '…'
-              : summary?.offlineSessions != null
-                ? summary.offlineSessions
-                : '—'
-          }
-        />
-      </div>
-      {summary?.basis && summary.basis !== 'event' && (
-        <p className="text-xs text-slate-500">Basis: {summary.basis}</p>
-      )}
-
-      <div className="flex flex-wrap items-center gap-2" data-testid="activity-filters">
+  /** The four pickers; a row on desktop, stacked in the phone sheet. */
+  const filterControls = (stacked: boolean) => {
+    const trigger = cn(
+      '!h-12 rounded-[14px] border-[1.5px] border-[var(--rfd-border)] bg-[var(--rfd-card)] px-4 text-[15px] font-medium text-[var(--rfd-ink)]',
+      stacked ? 'w-full !h-14' : 'w-auto min-w-[180px]',
+    );
+    const prefix = (text: string) => <span className="mr-1 text-[var(--rfd-ink)]">{text} —</span>;
+    return (
+      <>
         <Select value={serviceLine} onValueChange={(v) => setServiceLine(v as ServiceLineFilter)}>
-          <SelectTrigger className="w-[160px]">
-            <SelectValue placeholder="Service line" />
+          <SelectTrigger className={trigger} aria-label="Service line">
+            <span className="flex min-w-0 items-center">
+              {prefix('Service line')}
+              <SelectValue placeholder="All lines" />
+            </span>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All lines</SelectItem>
@@ -533,20 +485,30 @@ export function DriverActivityTab({ driverId, selectedPlatforms }: DriverActivit
           </SelectContent>
         </Select>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-[180px]" data-testid="activity-status-filter">
-            <SelectValue placeholder="Status" />
+          <SelectTrigger
+            className={trigger}
+            aria-label="Status"
+            data-testid={stacked ? undefined : 'activity-status-filter'}
+          >
+            <span className="flex min-w-0 items-center">
+              {prefix('Status')}
+              <SelectValue placeholder="All statuses" />
+            </span>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All statuses</SelectItem>
-            <SelectItem value="enroute">Enroute</SelectItem>
+            <SelectItem value="enroute">Going to pickup</SelectItem>
             <SelectItem value="on_trip">On trip</SelectItem>
             <SelectItem value="online">Online / open</SelectItem>
             <SelectItem value="offline">Offline / unavailable</SelectItem>
           </SelectContent>
         </Select>
         <Select value={eventType} onValueChange={setEventType}>
-          <SelectTrigger className="w-[200px]">
-            <SelectValue placeholder="Event type" />
+          <SelectTrigger className={trigger} aria-label="Event type">
+            <span className="flex min-w-0 items-center">
+              {prefix('Event type')}
+              <SelectValue placeholder="All events" />
+            </span>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All events</SelectItem>
@@ -561,213 +523,358 @@ export function DriverActivityTab({ driverId, selectedPlatforms }: DriverActivit
           </SelectContent>
         </Select>
         <Select value={sort} onValueChange={(v) => setSort(v as 'asc' | 'desc')}>
-          <SelectTrigger className="w-[140px]">
-            <SelectValue />
+          <SelectTrigger className={trigger} aria-label="Sort">
+            <span className="flex min-w-0 items-center">
+              {prefix('Sort')}
+              <SelectValue />
+            </span>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="desc">Newest first</SelectItem>
             <SelectItem value="asc">Oldest first</SelectItem>
           </SelectContent>
         </Select>
-        <Button
-          variant="outline"
-          size="sm"
-          className="ml-auto"
-          disabled={exporting}
-          onClick={() => void handleExport()}
+      </>
+    );
+  };
+
+  const exportButton = (
+    <button
+      type="button"
+      className="rfd-btn rfd-btn-secondary max-md:!w-12 max-md:shrink-0 max-md:!px-0"
+      disabled={exporting}
+      onClick={() => void handleExport()}
+      aria-label={exporting ? 'Downloading…' : 'Download list'}
+    >
+      <Download className="h-4 w-4 max-md:h-5 max-md:w-5" aria-hidden="true" />
+      <span className="max-md:sr-only">{exporting ? 'Downloading…' : 'Download list'}</span>
+    </button>
+  );
+
+  return (
+    <div className="rfd space-y-4 md:space-y-5" data-testid="driver-activity-tab">
+      {/* The settlement week picker lives in the driver page toolbar. */}
+      {/* When nothing was recorded the block below says so; no second banner. */}
+      {!whollyUncovered && <CoverageBanner coverage={coverage} honesty={honesty} tz={fleetTimezone} />}
+
+      {failedLanes.length > 0 && (
+        <div
+          className="flex flex-wrap items-center gap-3 rounded-[20px] border border-violet-200 bg-[#f3f0ff] px-5 py-4 text-[15px] text-[var(--rfd-ink)] dark:border-violet-900 dark:bg-violet-950/30"
+          role="status"
         >
-          <Download className="mr-1 h-4 w-4" />
-          {exporting ? 'Exporting…' : 'Export CSV'}
-        </Button>
+          <AlertTriangle className="h-5 w-5 shrink-0 text-[var(--rfd-primary)]" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            Some lanes failed to load: {failedLanes.map((l: any) => laneName(l.serviceLine)).join(', ')}. Their numbers show — (not 0).
+          </span>
+          <button type="button" className="rfd-btn rfd-btn-secondary rfd-btn-sm" onClick={() => void pageQuery.refetch()}>
+            Try again
+          </button>
+        </div>
+      )}
+
+      {/* Phone: the seven numbers in one small card instead of seven big tiles. */}
+      <dl className="rfd-card grid grid-cols-2 gap-x-4 gap-y-3 p-4 md:hidden" aria-label="Activity numbers">
+        {[
+          ['Online hours', summary?.onlineSeconds != null ? formatDuration(summary.onlineSeconds) : null],
+          ['Offers accepted', summary?.offersAccepted],
+          ['Trips completed', summary?.tripsCompleted],
+          ['Driver cancelled', summary?.driverCancels],
+          ['Passenger cancelled', summary?.riderCancels],
+          ['Online sessions', summary?.onlineSessions],
+          ['Offline sessions', summary?.offlineSessions],
+        ].map(([label, value]) => (
+          <div key={String(label)} className="min-w-0">
+            <dt className="truncate text-[13px] text-[var(--rfd-muted)]">{label as string}</dt>
+            <dd className="rfd-num truncate text-[20px] font-bold text-[var(--rfd-ink)]">
+              {summaryQuery.isLoading ? <span className="rfd-skel mt-1 block h-6 w-14 rounded-lg" aria-label="Loading" /> : ((value as React.ReactNode) ?? '—')}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div
+        className="hidden gap-3 md:grid md:grid-cols-4 md:gap-4 xl:grid-cols-7"
+        data-testid="activity-summary-strip"
+      >
+        <SummaryTile
+          label="Online hours"
+          value={summary?.onlineSeconds != null ? formatDuration(summary.onlineSeconds) : null}
+          loading={summaryQuery.isLoading}
+        />
+        <SummaryTile label="Offers accepted" value={summary?.offersAccepted} loading={summaryQuery.isLoading} />
+        <SummaryTile label="Trips completed" value={summary?.tripsCompleted} loading={summaryQuery.isLoading} />
+        <SummaryTile label="Driver cancelled" value={summary?.driverCancels} loading={summaryQuery.isLoading} />
+        <SummaryTile label="Passenger cancelled" value={summary?.riderCancels} loading={summaryQuery.isLoading} />
+        <SummaryTile label="Online sessions" value={summary?.onlineSessions} loading={summaryQuery.isLoading} />
+        <SummaryTile label="Offline sessions" value={summary?.offlineSessions} loading={summaryQuery.isLoading} />
+      </div>
+      {summary?.basis && summary.basis !== 'event' && (
+        <p className="text-[13px] text-[var(--rfd-muted)]">Counted from: {summary.basis}</p>
+      )}
+
+      {/* Tablet: the pickers in a row, Download under them. Desktop (Stitch): Download at the right end of the row. */}
+      <div className="hidden flex-wrap items-center gap-3 md:flex" data-testid="activity-filters">
+        {filterControls(false)}
+        <div className="basis-full xl:hidden" aria-hidden="true" />
+        <div className="xl:ml-auto">{exportButton}</div>
       </div>
 
+      {/* Phone: one Filters button opens the pickers in a bottom sheet (Stitch phone). */}
+      <div className="flex gap-3 md:hidden">
+        <button
+          type="button"
+          className="rfd-btn rfd-btn-secondary flex-1"
+          onClick={() => setFiltersSheetOpen(true)}
+          aria-haspopup="dialog"
+        >
+          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+          Filters
+          {filtersActive ? (
+            <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1 text-[11px] font-bold text-white">
+              on
+            </span>
+          ) : null}
+        </button>
+        {exportButton}
+      </div>
+      <Sheet open={filtersSheetOpen} onOpenChange={setFiltersSheetOpen}>
+        <SheetContent side="bottom" className="rfd rfd-dialog rounded-t-[28px] !p-6">
+          <span className="mx-auto mb-2 block h-1.5 w-12 rounded-full bg-[var(--rfd-border)]" aria-hidden="true" />
+          <SheetHeader className="p-0 text-left">
+            <SheetTitle>Filters</SheetTitle>
+            <SheetDescription className="sr-only">Choose which activity to show.</SheetDescription>
+          </SheetHeader>
+          <div className="mt-4 flex flex-col gap-3">{filterControls(true)}</div>
+          <div className="mt-6 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              className="min-h-12 rounded-[14px] px-4 text-[15px] font-semibold text-[var(--rfd-ink)] hover:bg-[var(--rfd-hover)] disabled:opacity-50"
+              onClick={clearFilters}
+              disabled={!filtersActive}
+            >
+              Clear all
+            </button>
+            <button type="button" className="rfd-btn rfd-btn-primary" onClick={() => setFiltersSheetOpen(false)}>
+              Show {events.length} event{events.length === 1 ? '' : 's'}
+            </button>
+          </div>
+          <button
+            type="button"
+            className="rfd-btn rfd-btn-secondary mt-3 w-full"
+            onClick={() => setFiltersSheetOpen(false)}
+          >
+            Close
+          </button>
+        </SheetContent>
+      </Sheet>
+
       {stale && (
-        <div className="flex items-center gap-2 text-xs text-amber-700" role="status">
+        <div className="flex items-center gap-2 text-[13px] text-amber-700" role="status">
           <AlertTriangle className="h-3.5 w-3.5" />
-          Activity may be up to {Math.round(lagMs / 60000)} minutes behind.
+          The newest activity here is {plainLag(lagMs)} old. New events may still be on the way.
         </div>
       )}
 
       {whollyUncovered ? (
         <div
-          className="rounded-md border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-600"
+          className="flex min-h-[140px] flex-col items-center justify-center gap-1 rounded-[24px] border-[1.5px] border-dashed border-[var(--rfd-border)] bg-[var(--rfd-card)] px-4 py-10 text-center"
           data-testid="activity-not-recorded"
         >
-          {uberPlatform
-            ? `No Uber activity timeline for ${periodStartYmd} → ${periodEndYmd}. Change Period above, or import in Data Center → Uber → Activity timeline.`
-            : `Activity was not recorded for ${periodStartYmd} → ${periodEndYmd}.`}
+          <p className="text-[15px] font-semibold text-[var(--rfd-ink)]">
+            {uberPlatform
+              ? `No Uber activity timeline for ${weekLabel}.`
+              : `Activity was not recorded for ${weekLabel}.`}
+          </p>
+          <p className="text-[14px] text-[var(--rfd-muted)]">
+            {uberPlatform
+              ? 'Choose another settlement week above, or import it in Data Center → Uber → Activity timeline.'
+              : 'Use the settlement week picker to choose another week.'}
+          </p>
         </div>
       ) : events.length === 0 ? (
         <div
-          className="rounded-md border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-600"
+          className="rfd-card px-4 py-10 text-center text-[15px]"
           data-testid="activity-empty-idle"
         >
           {emptyIdleCopy(honesty, { uberPlatform })}
-          <p className="mt-2 text-xs text-slate-500">
-            Showing {periodStartYmd} → {periodEndYmd}. Use Period above to change weeks.
+          <p className="mt-2 text-[13px] text-[var(--rfd-muted)]">
+            Showing {weekLabel}. Use the settlement week picker to choose another week.
           </p>
         </div>
       ) : (
-        <div
-          ref={listRef}
-          className="space-y-4 motion-safe:transition-opacity"
-          role="list"
-          aria-label="Driver activity timeline"
-          tabIndex={0}
-          onKeyDown={onTimelineKeyDown}
-        >
-          {dayGroups.map(([day, rows]) => (
-            <div key={day} className="space-y-1">
-              <div className="sticky top-0 z-10 bg-white/95 py-1 text-xs font-semibold uppercase tracking-wide text-slate-500 backdrop-blur">
-                {formatInFleetTz(`${day}T12:00:00`, fleetTimezone, {
-                  month: 'long',
-                  day: 'numeric',
-                  year: 'numeric',
-                  timeZoneName: 'short',
-                })}
-              </div>
-              <ContentVisibilityList
-                items={rows}
-                estimateRowPx={40}
-                getKey={(e: any) => String(e.id)}
-                renderRow={(e: any, rowIndex?: number) => {
-                  const isPresence =
-                    e.event_type === 'went_online' || e.event_type === 'went_offline';
-                  const open = e.segmentOpen && e.event_type === 'went_online';
-                  const jobRef = e.job_ref as string | null;
-                  const clusterKids = jobRef
-                    ? events.filter((x: any) => x.job_ref === jobRef && x.id !== e.id)
-                    : [];
-                  const isClusterHead =
-                    !!jobRef &&
-                    rows.find((x: any) => x.job_ref === jobRef)?.id === e.id &&
-                    clusterKids.length > 0;
-                  const isOpen = jobRef ? expanded.has(jobRef) : false;
-                  const timeLabel = formatInFleetTz(e.occurred_at, fleetTimezone, {
-                    hour: 'numeric',
-                    minute: '2-digit',
+        <div className="rfd-card p-4 md:p-6">
+          <div
+            ref={listRef}
+            className="space-y-5 motion-safe:transition-opacity"
+            role="list"
+            aria-label="Driver activity timeline"
+            tabIndex={0}
+            onKeyDown={onTimelineKeyDown}
+          >
+            {dayGroups.map(([day, rows]) => (
+              <div key={day}>
+                <div className="sticky top-0 z-10 rounded-[14px] bg-[var(--rfd-panel)] px-4 py-2.5 text-[14px] font-semibold text-[var(--rfd-ink)]">
+                  {formatInFleetTz(`${day}T12:00:00`, fleetTimezone, {
+                    month: 'long',
+                    day: 'numeric',
+                    year: 'numeric',
                     timeZoneName: 'short',
-                  });
-                  const gapLabel =
-                    e.segmentSeconds != null
-                      ? `, ${formatDuration(e.segmentSeconds)} after the previous event`
-                      : '';
+                  })}
+                </div>
+                <ContentVisibilityList
+                  items={rows}
+                  estimateRowPx={52}
+                  getKey={(e: any) => String(e.id)}
+                  renderRow={(e: any) => {
+                    const isPresence =
+                      e.event_type === 'went_online' || e.event_type === 'went_offline';
+                    const open = e.segmentOpen && e.event_type === 'went_online';
+                    const jobRef = e.job_ref as string | null;
+                    const clusterKids = jobRef
+                      ? events.filter((x: any) => x.job_ref === jobRef && x.id !== e.id)
+                      : [];
+                    const isClusterHead =
+                      !!jobRef &&
+                      rows.find((x: any) => x.job_ref === jobRef)?.id === e.id &&
+                      clusterKids.length > 0;
+                    const isOpen = jobRef ? expanded.has(jobRef) : false;
+                    const timeLabel = formatInFleetTz(e.occurred_at, fleetTimezone, {
+                      hour: 'numeric',
+                      minute: '2-digit',
+                      timeZoneName: 'short',
+                    });
+                    const gapLabel =
+                      e.segmentSeconds != null
+                        ? `, ${formatDuration(e.segmentSeconds)} after the previous event`
+                        : '';
+                    const lane =
+                      e.service_line === 'roam_rush'
+                        ? { text: 'Rush', cls: 'bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-200' }
+                        : e.service_line === 'fleet_ops'
+                          ? { text: 'Ops', cls: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200' }
+                          : e.service_line === 'uber'
+                            ? { text: 'Uber', cls: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200' }
+                            : { text: 'Rides', cls: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-200' };
 
-                  return (
-                    <div
-                      role="listitem"
-                      className={`flex items-start gap-2 rounded px-2 py-1.5 text-sm hover:bg-slate-50 ${
-                        events[focusedIdx]?.id === e.id ? 'ring-1 ring-slate-300' : ''
-                      }`}
-                      aria-label={`${eventLabel(e.event_type, e.payload)} at ${timeLabel}${gapLabel}`}
-                    >
-                      <span
-                        className={`mt-1.5 h-2.5 w-2.5 shrink-0 border ${
-                          e.event_type === 'went_online'
-                            ? 'rounded-full border-emerald-600 bg-emerald-500'
-                            : e.event_type === 'went_offline'
-                              ? 'rounded-none border-slate-600 bg-slate-800'
-                              : 'rotate-45 rounded-sm border-sky-600 bg-sky-500'
+                    return (
+                      <div
+                        role="listitem"
+                        className={`flex min-h-[52px] items-start gap-4 border-b border-[var(--rfd-line-soft)] px-2 py-3 text-[15px] last:border-b-0 hover:bg-[var(--rfd-hover)] md:px-4 ${
+                          events[focusedIdx]?.id === e.id ? 'rounded-xl ring-2 ring-[var(--rfd-primary)]' : ''
                         }`}
-                        aria-hidden
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                          {isClusterHead ? (
-                            <button
-                              type="button"
-                              className="inline-flex items-center gap-1 font-medium text-slate-900 motion-reduce:transition-none"
-                              aria-expanded={isOpen}
-                              aria-controls={`cluster-${jobRef}`}
-                              onClick={() => toggleCluster(jobRef!)}
+                        aria-label={`${eventLabel(e.event_type, e.payload)} at ${timeLabel}${gapLabel}`}
+                      >
+                        <span className="mt-1.5 flex w-3 shrink-0 justify-center" aria-hidden>
+                          <span
+                            className={
+                              e.event_type === 'went_online'
+                                ? 'h-3 w-3 rounded-full bg-indigo-600'
+                                : e.event_type === 'went_offline'
+                                  ? 'h-2.5 w-2.5 rounded-[2px] bg-slate-500'
+                                  : e.event_type === 'job_completed'
+                                    ? 'h-2.5 w-2.5 rotate-45 rounded-[2px] bg-sky-400'
+                                    : /cancel/.test(String(e.event_type))
+                                      ? 'h-2 w-2 rounded-full bg-rose-600'
+                                      : 'h-2 w-2 rounded-full bg-indigo-500'
+                            }
+                          />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            {isClusterHead ? (
+                              <button
+                                type="button"
+                                className="inline-flex min-h-8 items-center gap-1 font-semibold text-[var(--rfd-ink)] underline-offset-2 hover:underline motion-reduce:transition-none"
+                                aria-expanded={isOpen}
+                                aria-controls={`cluster-${jobRef}`}
+                                onClick={() => toggleCluster(jobRef!)}
+                              >
+                                Accepted {clusterKids.length + 1} trips
+                                {isOpen ? (
+                                  <ChevronDown className="h-4 w-4 rotate-180" />
+                                ) : (
+                                  <ChevronDown className="h-4 w-4" />
+                                )}
+                              </button>
+                            ) : (
+                              <span className="font-semibold text-[var(--rfd-ink)]">
+                                {eventLabel(e.event_type, e.payload)}
+                              </span>
+                            )}
+                            <span className="rfd-num text-[var(--rfd-body)]"><span className="hidden md:inline">· </span>{timeLabel}</span>
+                            {isPresence && e.segmentSeconds != null && !open && (
+                              <span className="rfd-num text-[var(--rfd-body)]" aria-hidden>
+                                · {formatDuration(e.segmentSeconds)}
+                              </span>
+                            )}
+                            {open && <span className="rfd-chip rfd-chip-dot rfd-chip-info !py-0.5 !text-[12px]">still online</span>}
+                            {e.closedBy === 'timeout' && (
+                              <span className="rfd-chip rfd-chip-neutral !py-0.5 !text-[12px]">app stopped reporting</span>
+                            )}
+                            {e.locationWithheld && (
+                              <span
+                                className="rfd-chip rfd-chip-neutral !py-0.5 !text-[12px]"
+                                title="Requires drivers.location.view"
+                              >
+                                <Lock className="h-3 w-3" aria-hidden="true" /> Location hidden
+                              </span>
+                            )}
+                          </div>
+                          {isClusterHead && !isOpen ? (
+                            <p className="mt-0.5 text-[14px] text-[var(--rfd-muted)]">
+                              Tap to see the {clusterKids.length + 1} trips
+                            </p>
+                          ) : null}
+                          {isClusterHead && isOpen && (
+                            <ul
+                              id={`cluster-${jobRef}`}
+                              className="mt-2 space-y-1 border-l-2 border-[var(--rfd-line)] pl-3 motion-safe:animate-in"
                             >
-                              {isOpen ? (
-                                <ChevronDown className="h-3.5 w-3.5" />
-                              ) : (
-                                <ChevronRight className="h-3.5 w-3.5" />
-                              )}
-                              Accepted {clusterKids.length + 1} trips
-                            </button>
-                          ) : (
-                            <span className="font-medium text-slate-900">
-                              {eventLabel(e.event_type, e.payload)}
-                            </span>
-                          )}
-                          <span className="tabular-nums text-slate-500">{timeLabel}</span>
-                          {open && <Badge variant="secondary">still online</Badge>}
-                          {e.closedBy === 'timeout' && (
-                            <Badge variant="outline" className="text-slate-500">
-                              app stopped reporting
-                            </Badge>
-                          )}
-                          {isPresence && e.segmentSeconds != null && !open && (
-                            <span className="text-xs text-slate-400" aria-hidden>
-                              {formatDuration(e.segmentSeconds)}
-                            </span>
-                          )}
-                          {e.locationWithheld && (
-                            <span
-                              className="inline-flex items-center gap-0.5 text-xs text-slate-400"
-                              title="Requires drivers.location.view"
-                            >
-                              <Lock className="h-3 w-3" /> Location hidden
-                            </span>
+                              {[e, ...clusterKids]
+                                .sort((a, b) =>
+                                  String(a.occurred_at).localeCompare(String(b.occurred_at)),
+                                )
+                                .map((child: any) => (
+                                  <li key={child.id} className="text-[14px] text-[var(--rfd-body)]">
+                                    {eventLabel(child.event_type, child.payload)}{' '}
+                                    <span className="rfd-num text-[var(--rfd-muted)]">
+                                      {formatInFleetTz(child.occurred_at, fleetTimezone, {
+                                        hour: 'numeric',
+                                        minute: '2-digit',
+                                        timeZoneName: 'short',
+                                      })}
+                                    </span>
+                                  </li>
+                                ))}
+                            </ul>
                           )}
                         </div>
-                        {isClusterHead && isOpen && (
-                          <ul
-                            id={`cluster-${jobRef}`}
-                            className="mt-1 space-y-0.5 border-l border-slate-200 pl-3 motion-safe:animate-in"
-                          >
-                            {[e, ...clusterKids]
-                              .sort((a, b) =>
-                                String(a.occurred_at).localeCompare(String(b.occurred_at)),
-                              )
-                              .map((child: any) => (
-                                <li key={child.id} className="text-xs text-slate-600">
-                                  {eventLabel(child.event_type, child.payload)}{' '}
-                                  <span className="tabular-nums text-slate-400">
-                                    {formatInFleetTz(child.occurred_at, fleetTimezone, {
-                                      hour: 'numeric',
-                                      minute: '2-digit',
-                                      timeZoneName: 'short',
-                                    })}
-                                  </span>
-                                </li>
-                              ))}
-                          </ul>
-                        )}
+                        <span className={`shrink-0 rounded-full px-3 py-1 text-[13px] font-semibold ${lane.cls}`}>
+                          {lane.text}
+                        </span>
                       </div>
-                      <Badge variant="outline" className="shrink-0 text-[10px] uppercase">
-                        {e.service_line === 'roam_rush'
-                          ? 'Rush'
-                          : e.service_line === 'fleet_ops'
-                            ? 'Ops'
-                            : 'Rides'}
-                      </Badge>
-                    </div>
-                  );
-                }}
-              />
+                    );
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+
+          {payload?.nextCursor && (
+            <div className="flex justify-center pt-6">
+              <button
+                type="button"
+                className="rfd-btn rfd-btn-secondary"
+                onClick={() => setCursor(payload.nextCursor)}
+                disabled={pageQuery.isFetching}
+              >
+                {pageQuery.isFetching ? 'Loading…' : 'Load more'}
+              </button>
             </div>
-          ))}
+          )}
         </div>
       )}
 
-      {payload?.nextCursor && (
-        <div className="flex justify-center pt-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setCursor(payload.nextCursor)}
-            disabled={pageQuery.isFetching}
-          >
-            Load more
-          </Button>
-        </div>
-      )}
-
-      <p className="text-xs text-slate-400" data-testid="activity-watermark">
+      <p className="text-[14px] text-[var(--rfd-muted)]" data-testid="activity-watermark">
         Showing {events.length} events
         {watermark
           ? ` · Data as of ${formatInFleetTz(watermark, fleetTimezone, { timeZoneName: 'short' })}`

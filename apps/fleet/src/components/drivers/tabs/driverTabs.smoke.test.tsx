@@ -26,6 +26,11 @@ vi.mock('../../../services/api', () => ({
 
 vi.mock('../OverviewMetricsGrid', () => ({
   OverviewMetricsGrid: () => <div data-testid="overview-metrics-smoke">Overview metrics</div>,
+  OverviewCard: ({ title, value }: { title?: string; value?: React.ReactNode }) => (
+    <div data-testid="metric-card">
+      {title}: {value}
+    </div>
+  ),
   MetricCard: ({ title, value }: { title?: string; value?: React.ReactNode }) => (
     <div data-testid="metric-card">
       {title}: {value}
@@ -182,7 +187,7 @@ describe('DriverCashWalletTab smoke', () => {
       />,
     );
     expect(screen.getAllByText(/Driver owes/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Financial Records/i)).toBeTruthy();
+    expect(screen.getByText(/Cash records/i)).toBeTruthy();
     expect(screen.getByTestId('wallet-settlements-empty')).toBeTruthy();
   });
 });

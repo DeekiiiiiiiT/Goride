@@ -4,12 +4,8 @@
  */
 import React, { useMemo } from 'react';
 import { format, isWithinInterval, startOfDay, endOfDay } from 'date-fns';
-import { AlertTriangle, CheckCircle2, Star, ThumbsUp } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '../../ui/card';
-import { Badge } from '../../ui/badge';
-import { MetricCard } from '../OverviewMetricsGrid';
+import { CheckCircle2, Star } from 'lucide-react';
 import { ContentVisibilityList } from '../ContentVisibilityList';
-import { PeriodWeekDropdown } from '../../ui/PeriodWeekDropdown';
 import type { PeriodWeekOption } from '../../../utils/periodWeekOptions';
 import type { Trip } from '../../../types/data';
 import { parseTripDate } from '../../../utils/driverOperationalMetrics';
@@ -39,6 +35,8 @@ export type ServiceQualityMetrics = {
   totalTrips: number;
   cancellationRate: number;
   platformStats: Record<string, PlatformStat>;
+  /** Completed trips from the operational roll-up, when there is one. */
+  completedTrips?: number;
 };
 
 export type DriverServiceQualityTabProps = {
@@ -96,7 +94,7 @@ export function DriverServiceQualityTab({
       value: count > 0 ? (sum / count).toFixed(1) : '—',
       color: platformColor(i, key),
     };
-  });
+  }).filter((row) => row.value !== '—'); // only platforms with ratings
 
   // B-07: completed ÷ trips is the completion rate, so it belongs under "Completion Rate".
   // Trips carry no offered/accepted counts, so the per-platform acceptance rate can't be shown.
@@ -104,10 +102,10 @@ export function DriverServiceQualityTab({
     const s = metrics.platformStats[key] || { trips: 0, completed: 0 };
     return {
       label: key,
-      value: s.trips > 0 ? `${Math.round((s.completed / s.trips) * 100)}%` : '-',
+      value: s.trips > 0 ? `${Math.round((s.completed / s.trips) * 100)}%` : '—',
       color: platformColor(i, key),
     };
-  });
+  }).filter((row) => row.value !== '—'); // only platforms with trips
 
   const cancellationBreakdown = platforms.map((key, i) => {
     const s = metrics.platformStats[key] || { trips: 0, completed: 0 };
@@ -116,131 +114,270 @@ export function DriverServiceQualityTab({
       value:
         s.trips > 0
           ? `${(((s.trips - s.completed) / s.trips) * 100).toFixed(1)}%`
-          : '-',
+          : '—',
       color: platformColor(i, key),
     };
-  });
+  }).filter((row) => row.value !== '—');
+
+  // Completed count: the operational roll-up when there is one, else the per-platform sums.
+  const completedTrips =
+    metrics.completedTrips ??
+    platforms.reduce((sum, key) => sum + (metrics.platformStats[key]?.completed || 0), 0);
+  const completionPct = Math.max(0, Math.min(100, metrics.completionRate || 0));
+  const cancelPct = Math.max(0, Math.min(100, metrics.cancellationRate || 0));
+  const loading = !serverTripsLoaded;
+
+  const rateTarget = (text: string) => <p className="mt-2 text-[14px] text-[var(--rfd-muted)] max-md:text-right">{text}</p>;
 
   return (
-    <div className="space-y-6">
-      {periodFrom && onPeriodSelect && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-slate-500 whitespace-nowrap">Period</span>
-          <PeriodWeekDropdown
-            selectedStart={format(periodFrom, 'yyyy-MM-dd')}
-            selectedEnd={format(periodTo || periodFrom, 'yyyy-MM-dd')}
-            onSelect={onPeriodSelect}
-            weekCount={24}
-            allowCustomRange
-            placeholder="Select period"
-            buttonClassName="h-9"
-          />
-        </div>
-      )}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <MetricCard
-          title="Customer Rating"
-          value={metrics.currentRating.toFixed(1)}
-          subtext="Last 4 weeks"
-          icon={<Star className="h-4 w-4 text-slate-500" />}
-          loading={!serverTripsLoaded}
-          breakdown={ratingBreakdown.length ? ratingBreakdown : undefined}
-        />
-        <MetricCard
-          title="Completion Rate"
-          value={`${metrics.completionRate.toFixed(1)}%`}
-          icon={<CheckCircle2 className="h-4 w-4 text-slate-500" />}
-          progress={metrics.completionRate}
-          progressColor="bg-emerald-500"
-          target="Target: 95%"
-          loading={!serverTripsLoaded}
-          breakdown={completionBreakdown.length ? completionBreakdown : undefined}
-        />
-        <MetricCard
-          title="Cancelled Trips"
-          value={metrics.periodCancelledTrips}
-          icon={<AlertTriangle className="h-4 w-4 text-slate-500" />}
-          subtext="In selected period"
-          loading={!serverTripsLoaded}
-        />
-        <MetricCard
-          title="Acceptance Rate"
-          value={metrics.acceptanceRate !== null ? `${metrics.acceptanceRate}%` : '-'}
-          subtext={
-            metrics.acceptanceRate !== null ? 'From platform imports' : 'Not in imported data yet'
-          }
-          target="Target: >85%"
-          progress={metrics.acceptanceRate || 0}
-          progressColor={
-            !metrics.acceptanceRate
-              ? 'bg-slate-200'
-              : metrics.acceptanceRate >= 80
-                ? 'bg-emerald-500'
-                : metrics.acceptanceRate < 40
-                  ? 'bg-rose-600'
-                  : 'bg-amber-500'
-          }
-          icon={
-            metrics.acceptanceRate !== null && metrics.acceptanceRate < 40 ? (
-              <AlertTriangle className="h-4 w-4 text-rose-600 animate-pulse" />
+    <div className="rfd space-y-6">
+      {/* The settlement week picker lives in the driver page toolbar. Completion and
+          cancellation used to be two cards each (count + rate); they are one card each now. */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
+        <QualityCard
+          title="Rating"
+          value={
+            metrics.currentRating > 0 ? (
+              <span className="inline-flex items-center gap-2">
+                {metrics.currentRating.toFixed(1)}
+                <Star className="h-7 w-7 text-amber-500" aria-hidden="true" />
+              </span>
             ) : (
-              <ThumbsUp className="h-4 w-4 text-slate-500" />
+              '—'
             )
           }
-          loading={!serverTripsLoaded}
-        />
-        <MetricCard
-          title="Cancellation Rate"
-          value={metrics.totalTrips > 0 ? `${metrics.cancellationRate.toFixed(1)}%` : '-'}
-          target="Target: <5%"
-          progress={metrics.cancellationRate}
-          progressColor={metrics.cancellationRate < 5 ? 'bg-emerald-500' : 'bg-rose-500'}
-          tooltip={`Calculated from ${metrics.periodCancelledTrips} cancelled trips out of ${metrics.totalTrips} total trips in the selected period.`}
-          icon={<AlertTriangle className="h-4 w-4 text-slate-500" />}
-          loading={!serverTripsLoaded}
-          breakdown={cancellationBreakdown.length ? cancellationBreakdown : undefined}
-        />
+          valueClassName="!text-amber-600"
+          note="Last 4 weeks"
+          loading={loading}
+        >
+          {ratingBreakdown.length ? (
+            <PlatformRows rows={ratingBreakdown} />
+          ) : (
+            <p className="hidden text-[14px] text-[var(--rfd-muted)] md:block">No rating by platform in the imported data yet.</p>
+          )}
+        </QualityCard>
+        <QualityCard
+          title="Trips completed"
+          value={completedTrips.toLocaleString('en-US')}
+          note={`${completionPct.toFixed(0)}% of trips completed`}
+          loading={loading}
+        >
+          <RateBar pct={completionPct} label={`${completionPct.toFixed(0)}% of trips completed`} tone="good" hideLabel />
+          {rateTarget('Target 95%')}
+          {completionBreakdown.length ? <PlatformRows rows={completionBreakdown} className="mt-4" /> : null}
+        </QualityCard>
+        <QualityCard
+          title="Trips accepted"
+          value={metrics.acceptanceRate !== null && metrics.acceptanceRate > 0 ? `${metrics.acceptanceRate}%` : '—'}
+          note={
+            metrics.acceptanceRate !== null && metrics.acceptanceRate > 0
+              ? `Accepted ${metrics.acceptanceRate}% of offers`
+              : undefined
+          }
+          loading={loading}
+        >
+          {metrics.acceptanceRate !== null && metrics.acceptanceRate > 0 ? (
+            <>
+              <RateBar
+                pct={metrics.acceptanceRate}
+                label="Share of offers accepted, from platform imports"
+                tone={metrics.acceptanceRate >= 80 ? 'good' : metrics.acceptanceRate < 40 ? 'bad' : 'warn'}
+              />
+              {rateTarget('Target over 85%')}
+            </>
+          ) : (
+            <p className="text-[14px] text-[var(--rfd-muted)]">
+              Not in the imported data yet, so there&apos;s nothing to show.
+            </p>
+          )}
+        </QualityCard>
+        <QualityCard
+          title="Cancellations"
+          value={metrics.periodCancelledTrips.toLocaleString('en-US')}
+          valueClassName={metrics.totalTrips > 0 && cancelPct >= 5 ? 'max-md:!text-rose-700' : undefined}
+          note={
+            metrics.totalTrips > 0
+              ? `${metrics.periodCancelledTrips} of ${metrics.totalTrips} trips this period`
+              : 'No trips this period.'
+          }
+          loading={loading}
+        >
+          {metrics.totalTrips > 0 ? (
+            <>
+              <RateBar pct={cancelPct} label={`${cancelPct.toFixed(1)}% of trips cancelled`} tone={cancelPct < 5 ? 'good' : 'warn'} />
+              {rateTarget('Target under 5%')}
+            </>
+          ) : null}
+          {cancellationBreakdown.length ? <PlatformRows rows={cancellationBreakdown} className="mt-4" /> : null}
+        </QualityCard>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent Trip Issues</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {cancelledTripsInPeriod.length === 0 ? (
-            <div className="text-center py-8 text-slate-500" data-testid="service-quality-empty">
-              <CheckCircle2 className="h-12 w-12 text-emerald-100 fill-emerald-500 mx-auto mb-3" />
-              <p>No cancelled trips in this period. Great job!</p>
-            </div>
-          ) : (
+      <section className="rfd-card p-5 md:p-8" aria-labelledby="rfd-trip-issues">
+        <div className="flex items-baseline justify-between gap-3 md:block">
+          <h3 id="rfd-trip-issues" className="rfd-h3 !text-[18px]">Recent trip issues</h3>
+          <p className="shrink-0 text-[14px] text-[var(--rfd-muted)] md:hidden">
+            {metrics.periodCancelledTrips === 1 ? '1 issue' : `${metrics.periodCancelledTrips} issues`}
+          </p>
+          <p className="mt-1 hidden text-[14px] text-[var(--rfd-muted)] md:block">
+            {metrics.periodCancelledTrips === 1
+              ? '1 cancelled trip this period'
+              : `${metrics.periodCancelledTrips} cancelled trips this period`}
+            {cancelledTripsInPeriod.length < metrics.periodCancelledTrips && cancelledTripsInPeriod.length > 0
+              ? ` · showing the latest ${cancelledTripsInPeriod.length}`
+              : ''}
+          </p>
+        </div>
+        {cancelledTripsInPeriod.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 py-10 text-center" data-testid="service-quality-empty">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600" aria-hidden="true">
+              <CheckCircle2 className="h-6 w-6" />
+            </span>
+            <p className="text-[15px]">No cancelled trips in this period.</p>
+          </div>
+        ) : (
+          <div className="mt-4">
             <ContentVisibilityList
               items={cancelledTripsInPeriod}
               getKey={(t) => t.id}
-              maxHeightPx={360}
-              estimateRowPx={52}
+              maxHeightPx={560}
+              estimateRowPx={58}
               renderRow={(t) => {
                 const d = parseDisplayDate((t as any).requestTime || t.date);
+                const platform = t.platform || 'Trip';
                 return (
-                  <div className="py-2.5 flex items-center justify-between gap-3 text-sm border-b border-slate-100 last:border-0">
-                    <div className="min-w-0">
-                      <p className="font-medium text-slate-800 truncate">
-                        {t.platform || 'Trip'} · {t.id.slice(0, 8)}
+                  <div className="flex min-h-[58px] items-center justify-between gap-3 border-b border-[var(--rfd-line-soft)] py-3 text-[15px] last:border-0 md:text-[16px]">
+                    <div className="flex min-w-0 flex-col gap-1 md:flex-row md:items-center md:gap-2">
+                      <p className="shrink-0">
+                        <span className="font-semibold text-[var(--rfd-ink)]">
+                          <span className="md:hidden">{d ? format(d, 'MMM d') : '—'}</span>
+                          <span className="hidden md:inline">{d ? format(d, 'MMM d, yyyy') : '—'}</span>
+                        </span>
+                        {d ? <span className="text-[var(--rfd-body)]"> · {format(d, 'h:mm a')}</span> : null}
                       </p>
-                      <p className="text-xs text-slate-500">
-                        {d ? format(d, 'MMM d, yyyy HH:mm') : '—'}
-                        {t.pickupAddress ? ` · ${t.pickupAddress}` : ''}
+                      <p className="flex min-w-0 items-center gap-1.5 text-[14px] text-[var(--rfd-body)] md:text-[16px]">
+                        <span className="hidden md:inline" aria-hidden="true">·</span>
+                        <span
+                          className="inline-block h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: platformColor(platforms.indexOf(platform), platform) }}
+                          aria-hidden="true"
+                        />
+                        <span className="shrink-0 font-medium text-[var(--rfd-ink)] md:font-normal">{platform}</span>
+                        {(() => {
+                          // Stitch shows the area ("Half Way Tree"); fall back through the fields imports fill.
+                          const where = (t as any).pickupArea || t.pickupAddress || (t as any).pickupLocation;
+                          return where ? <span className="truncate"> · {where}</span> : null;
+                        })()}
                       </p>
                     </div>
-                    <Badge variant="outline" className="bg-rose-50 text-rose-700 border-rose-200 shrink-0">
-                      Cancelled
-                    </Badge>
+                    <span className="rfd-chip rfd-chip-dot rfd-chip-bad shrink-0">Cancelled</span>
                   </div>
                 );
               }}
             />
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+/** One Service Quality card (Stitch): title, big number, a short note, then a ruled-off detail area. */
+function QualityCard({
+  title,
+  value,
+  valueClassName,
+  note,
+  loading,
+  children,
+}: {
+  title: string;
+  value: React.ReactNode;
+  valueClassName?: string;
+  note?: string;
+  loading?: boolean;
+  children?: React.ReactNode;
+}) {
+  return (
+    <section className="rfd-card flex flex-col p-5 md:p-8" aria-label={title} aria-busy={loading || undefined}>
+      {/* Phone (Stitch): the number sits on the title line. Tablet and up: big number under the title. */}
+      <div className="flex items-baseline justify-between gap-3 md:block">
+        <h3 className="text-[15px] font-semibold text-[var(--rfd-ink)] md:text-[17px] md:font-bold md:[font-family:var(--rfd-heading)]">
+          {title}
+        </h3>
+        {loading ? (
+          <span className="rfd-skel block h-7 w-16 md:mt-3 md:h-10 md:w-24" aria-hidden="true" />
+        ) : (
+          <p className={`rfd-big !text-[24px] !leading-8 md:mt-2 md:!text-[36px] md:!leading-[44px] ${valueClassName || ''}`}>{value}</p>
+        )}
+      </div>
+      {note && !loading ? <p className="mt-1 text-[15px] text-[var(--rfd-body)]">{note}</p> : null}
+      <div className="hidden min-h-4 flex-1 md:block" aria-hidden="true" />
+      {/* Phone: no ruled-off area, the detail just follows (Stitch phone). */}
+      {children && !loading ? <div className="mt-3 empty:hidden md:mt-4 md:border-t md:border-[var(--rfd-line)] md:pt-5">{children}</div> : null}
+    </section>
+  );
+}
+
+function PlatformRows({
+  rows,
+  className,
+}: {
+  rows: Array<{ label: string; value: string; color: string }>;
+  className?: string;
+}) {
+  return (
+    <>
+    {/* Phone: one short line ("Uber 83% · Roam 100%"), like Stitch's rating line. */}
+    <p className={`text-[14px] text-[var(--rfd-body)] md:hidden ${className ? 'mt-2' : ''}`}>
+      {rows.map((row, i) => (
+        <span key={row.label}>
+          {i ? ' · ' : ''}
+          {row.label} <span className="rfd-num font-semibold text-[var(--rfd-ink)]">{row.value}</span>
+        </span>
+      ))}
+    </p>
+    <ul className={`hidden space-y-2.5 text-[15px] md:block ${className || ''}`}>
+      {rows.map((row) => (
+        <li key={row.label} className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2 text-[var(--rfd-ink)]">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: row.color }} aria-hidden="true" />
+            {row.label}
+          </span>
+          <span className="rfd-num font-semibold text-[var(--rfd-ink)]">{row.value}</span>
+        </li>
+      ))}
+    </ul>
+    </>
+  );
+}
+
+function RateBar({
+  pct,
+  label,
+  tone,
+  hideLabel,
+}: {
+  pct: number;
+  label: string;
+  tone: 'good' | 'warn' | 'bad';
+  /** The card note already says it: keep it for screen readers only. */
+  hideLabel?: boolean;
+}) {
+  const color = tone === 'good' ? '#10b981' : tone === 'warn' ? '#f59e0b' : '#e11d48';
+  const width = Math.max(0, Math.min(100, pct));
+  return (
+    <div>
+      {hideLabel ? null : <p className="mb-2 hidden text-[14px] font-semibold text-[var(--rfd-ink)] md:block">{label}</p>}
+      <div
+        className="h-2 w-full overflow-hidden rounded-full bg-[var(--rfd-panel)]"
+        role="progressbar"
+        aria-valuenow={Math.round(width)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label={label}
+      >
+        <div className="h-full rounded-full" style={{ width: `${width}%`, backgroundColor: color }} />
+      </div>
     </div>
   );
 }

@@ -2,7 +2,7 @@
  * Cash Wallet payments-log grouping for Driver Detail.
  * Extracted from DriverDetail (Phase D) — behavior unchanged.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import type { FinancialTransaction } from '../types/data';
 import { parseTripDate } from '../utils/driverOperationalMetrics';
@@ -104,6 +104,14 @@ export function useDriverDetailWalletPayments(transactions: FinancialTransaction
     paymentsLogTab === 'cash' ? groupedCashReceivedTransactions : groupedBankTransferTransactions;
 
   const [expandedPaymentGroups, setExpandedPaymentGroups] = useState<Set<string>>(new Set());
+  // Stitch: the newest week of each log opens by itself (once per tab), the rest stay folded.
+  const autoOpenedRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const first = groupedPaymentTransactions[0]?.key;
+    if (!first || autoOpenedRef.current.has(paymentsLogTab)) return;
+    autoOpenedRef.current.add(paymentsLogTab);
+    setExpandedPaymentGroups((prev) => (prev.has(first) ? prev : new Set(prev).add(first)));
+  }, [groupedPaymentTransactions, paymentsLogTab]);
   const togglePaymentGroup = (key: string) => {
     setExpandedPaymentGroups((prev) => {
       const next = new Set(prev);

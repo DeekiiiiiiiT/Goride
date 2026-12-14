@@ -2,25 +2,29 @@
  * Cash Wallet tab body — KPI row + settlements / payments ledger.
  */
 import React from 'react';
+
+/** Weeks added each time the owner asks for older payments. */
+const PAYMENT_WEEKS_STEP = 12;
 import { format } from 'date-fns';
 import type { DateRange } from 'react-day-picker';
 import {
+  ArrowDown,
+  ArrowUp,
+  Banknote,
+  CalendarDays,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
-  Clock,
   DollarSign,
   FileText,
+  Hourglass,
   Landmark,
-  MoreHorizontal,
+  MoreVertical,
   Pencil,
   Plus,
   Trash2,
   Wallet,
 } from 'lucide-react';
-import { Button } from '../../ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../ui/card';
-import { Badge } from '../../ui/badge';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,10 +34,10 @@ import {
 } from '../../ui/dropdown-menu';
 import { cn } from '../../ui/utils';
 import { formatJMD } from '../../../utils/formatJMD';
-import { PeriodWeekDropdown } from '../../ui/PeriodWeekDropdown';
 import type { PeriodWeekOption } from '../../../utils/periodWeekOptions';
 import { WeeklySettlementView } from '../WeeklySettlementView';
 import { ContentVisibilityList } from '../ContentVisibilityList';
+import { Seg, StateBox } from '../look/F';
 import {
   isCashWriteOffTransaction,
   isDriverPayoutTransaction,
@@ -137,115 +141,84 @@ export function DriverCashWalletTab({
   onEditTransaction,
   onDeleteTransaction,
 }: DriverCashWalletTabProps) {
+  // Show the newest weeks first and add older ones on request, so the list never scrolls inside its own box (Stitch).
+  const [shownWeeks, setShownWeeks] = React.useState(PAYMENT_WEEKS_STEP);
+  React.useEffect(() => setShownWeeks(PAYMENT_WEEKS_STEP), [paymentsLogTab]);
+  const visiblePaymentGroups = groupedPaymentTransactions.slice(0, shownWeeks);
+  const hiddenWeeks = groupedPaymentTransactions.length - visiblePaymentGroups.length;
+  void periodFrom;
+  void periodTo;
+  void onPeriodSelect;
+  const openLogCash = () =>
+    onOpenLogPayment({
+      initialWorkPeriodStart: openWalletPeriodPrefill?.start.toISOString(),
+      initialWorkPeriodEnd: openWalletPeriodPrefill?.end.toISOString(),
+      initialAmount: openWalletPeriodPrefill?.amount ?? walletCollectionTotals.callOutstanding,
+    });
+  const openPayDriver = () => {
+    if (!openFleetOwesPrefill) return;
+    onOpenPayout({
+      workPeriodStart: format(openFleetOwesPrefill.start, 'yyyy-MM-dd'),
+      workPeriodEnd: format(openFleetOwesPrefill.end, 'yyyy-MM-dd'),
+      maxAmount: openFleetOwesPrefill.amount,
+    });
+  };
+  const driverOwes = walletCollectionTotals.callOutstanding;
+  const fleetOwes = walletCollectionTotals.fleetOwes;
+
   return (
     <div className="space-y-6">
-      {periodFrom && onPeriodSelect && (
-        <div className="flex flex-wrap items-center gap-2 -mt-1">
-          <span className="text-xs font-medium text-slate-500 whitespace-nowrap">Period</span>
-          <PeriodWeekDropdown
-            selectedStart={format(periodFrom, 'yyyy-MM-dd')}
-            selectedEnd={format(periodTo || periodFrom, 'yyyy-MM-dd')}
-            onSelect={onPeriodSelect}
-            weekCount={24}
-            allowCustomRange
-            placeholder="Select period"
-            buttonClassName="h-9"
-          />
-        </div>
-      )}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="bg-white border-rose-100">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500">Driver owes</CardTitle>
-            <Landmark className="h-4 w-4 text-rose-500" />
-          </CardHeader>
-          <CardContent>
-            <div
-              className={cn(
-                'text-2xl font-bold tabular-nums',
-                walletCollectionTotals.callOutstanding > 0.005 ? 'text-rose-700' : 'text-emerald-600',
-              )}
-            >
-              {formatJMD(walletCollectionTotals.callOutstanding, 2)}
-            </div>
-            <p className="text-xs text-slate-500 mt-1">Outstanding cash to collect (open weeks in period above)</p>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white border-sky-100">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500">Fleet owes</CardTitle>
-            <Wallet className="h-4 w-4 text-sky-500" />
-          </CardHeader>
-          <CardContent>
-            <div
-              className={cn(
-                'text-2xl font-bold tabular-nums',
-                walletCollectionTotals.fleetOwes > 0.005 ? 'text-sky-700' : 'text-slate-900',
-              )}
-            >
-              {formatJMD(walletCollectionTotals.fleetOwes, 2)}
-            </div>
-            <p className="text-xs text-slate-500 mt-1">Net payout owed to driver (open weeks)</p>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500">Cash logged</CardTitle>
-            <DollarSign className="h-4 w-4 text-emerald-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-emerald-600 tabular-nums">
-              {formatJMD(walletCollectionTotals.cashReturned, 2)}
-            </div>
-            <p className="text-xs text-slate-500 mt-1">Verified cash received from driver</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500">Awaiting bank clear</CardTitle>
-            <Clock className="h-4 w-4 text-blue-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-600 tabular-nums">
-              {formatJMD(pendingClearance, 2)}
-            </div>
-            <p className="text-xs text-slate-500 mt-1">Bank/mobile transfers logged but not verified yet</p>
-          </CardContent>
-        </Card>
+      {/* The settlement week picker lives in the driver page toolbar. */}
+      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
+        <WalletTile
+          label="Driver owes"
+          icon={<ArrowDown className="h-4 w-4" />}
+          tone={driverOwes > 0.005 ? 'bad' : 'good'}
+          value={formatJMD(driverOwes, 2)}
+          sentence="Cash still held on the open weeks."
+        />
+        <WalletTile
+          label="Fleet owes"
+          icon={<ArrowUp className="h-4 w-4" />}
+          tone={fleetOwes > 0.005 ? 'info' : 'neutral'}
+          value={formatJMD(fleetOwes, 2)}
+          sentence="Money to pay the driver for the open weeks."
+        />
+        <WalletTile
+          label="Cash returned"
+          icon={<Banknote className="h-4 w-4" />}
+          tone="neutral"
+          value={formatJMD(walletCollectionTotals.cashReturned, 2)}
+          sentence="Cash the driver has handed in and we have checked."
+        />
+        <WalletTile
+          label="Awaiting bank clear"
+          icon={<Hourglass className="h-4 w-4" />}
+          tone="neutral"
+          value={formatJMD(pendingClearance, 2)}
+          sentence="Bank and mobile transfers we haven't checked yet."
+        />
       </div>
 
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-medium text-slate-900">Financial Records</h3>
-        <div className="flex p-1 bg-slate-100 rounded-lg">
-          <button
-            type="button"
-            className={cn(
-              'px-3 py-1.5 text-sm font-medium rounded-md transition-all',
-              walletView === 'settlements' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-900',
-            )}
-            onClick={() => setWalletView('settlements')}
-          >
-            Weekly Settlements
-          </button>
-          <button
-            type="button"
-            className={cn(
-              'px-3 py-1.5 text-sm font-medium rounded-md transition-all',
-              walletView === 'ledger' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-900',
-            )}
-            onClick={() => setWalletView('ledger')}
-          >
-            Transaction Ledger
-          </button>
-        </div>
+      <div className="space-y-3">
+        <h3 className="rfd-h3">Cash records</h3>
+        <Seg
+          ariaLabel="Show"
+          wide
+          solid
+          value={walletView}
+          onChange={setWalletView}
+          options={[
+            { value: 'settlements', label: 'Settlements' },
+            { value: 'ledger', label: 'Payments log' },
+          ]}
+        />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
-          {walletView === 'settlements' ? (
+      {walletView === 'settlements' ? (
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
+          {/* Stitch: side rail on desktop; on tablet and phone the two cards sit under the weeks. */}
+          <div className="order-1">
             <WeeklySettlementView
               trips={allTrips}
               transactions={transactions}
@@ -257,401 +230,408 @@ export function DriverCashWalletTab({
               onPayDriver={onPayDriver}
               onDeleteWriteOff={onDeleteWriteOff}
             />
-          ) : (
-            <Card>
-              <CardHeader>
-                <div>
-                  <CardTitle>Payments Log</CardTitle>
-                  <CardDescription>
-                    {paymentsLogTab === 'cash'
-                      ? 'Cash received from the driver and write-offs, by Settlement Week.'
-                      : 'Bank, mobile money, and check transfers — including ones still awaiting verify.'}
-                  </CardDescription>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="flex p-1 bg-slate-100 rounded-lg w-fit">
-                    <button
-                      type="button"
-                      className={cn(
-                        'px-3 py-1.5 text-sm font-medium rounded-md transition-all',
-                        paymentsLogTab === 'cash'
-                          ? 'bg-white shadow-sm text-slate-900'
-                          : 'text-slate-500 hover:text-slate-900',
-                      )}
-                      onClick={() => setPaymentsLogTab('cash')}
-                    >
-                      Cash received
-                      <span className="ml-1.5 text-xs text-slate-400 tabular-nums">
-                        {cashReceivedTransactions.length}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className={cn(
-                        'px-3 py-1.5 text-sm font-medium rounded-md transition-all',
-                        paymentsLogTab === 'bank'
-                          ? 'bg-white shadow-sm text-slate-900'
-                          : 'text-slate-500 hover:text-slate-900',
-                      )}
-                      onClick={() => setPaymentsLogTab('bank')}
-                    >
-                      Bank transfers
-                      <span className="ml-1.5 text-xs text-slate-400 tabular-nums">
-                        {bankTransferTransactions.length}
-                      </span>
-                    </button>
-                  </div>
+          </div>
+          {/* Side cards: the two open-week actions (Stitch). */}
+          <aside className="order-2 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-1" aria-label="Open weeks">
+            <section className="rff-card space-y-4 !p-6" aria-labelledby="rff-collect">
+              <h4 id="rff-collect" className="rfd-h3">Collect cash</h4>
+              <div className={cn('rounded-2xl p-4', driverOwes > 0.005 ? 'bg-rose-50 dark:bg-rose-500/10' : 'bg-[var(--rfd-panel)]')}>
+                <p className="text-[13px] text-[var(--rfd-body)]">Cash still held on open weeks</p>
+                <p className={cn('rff-stat-value mt-1 !text-[22px]', driverOwes > 0.005 ? 'rff-bad' : 'rff-good')}>
+                  {formatJMD(driverOwes, 2)}
+                </p>
+              </div>
+              {canEditTransactions ? (
+                <button type="button" className="rfd-btn rfd-btn-secondary w-full" onClick={openLogCash}>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Log cash
+                </button>
+              ) : null}
+            </section>
+            <section className="rff-card space-y-4 !p-6" aria-labelledby="rff-paydriver">
+              <h4 id="rff-paydriver" className="rfd-h3">Pay driver</h4>
+              <div className="rounded-2xl bg-[var(--rfd-panel)] p-4">
+                <p className="text-[13px] text-[var(--rfd-body)]">Fleet owes on open weeks</p>
+                <p className={cn('rff-stat-value mt-1 !text-[22px]', fleetOwes > 0.005 && 'rff-info')}>
+                  {formatJMD(fleetOwes, 2)}
+                </p>
+                <p className="mt-1 text-[13px] text-[var(--rfd-muted)]">After cash still held, fuel and tolls.</p>
+              </div>
+              {canEditTransactions ? (
+                <button
+                  type="button"
+                  className="rfd-btn rfd-btn-secondary w-full"
+                  disabled={fleetOwes < 0.005}
+                  onClick={openPayDriver}
+                >
+                  Pay driver
+                </button>
+              ) : null}
+              <p className="text-[13px] text-[var(--rfd-muted)]">Each week card pays one week at a time.</p>
+            </section>
+          </aside>
+        </div>
+      ) : (
+        <section className="rff-card space-y-5" aria-labelledby="rff-paylog">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h3 id="rff-paylog" className="rfd-h2">Payments log</h3>
+              <p className="mt-1 text-[15px] text-[var(--rfd-body)]">
+                {paymentsLogTab === 'cash'
+                  ? 'Cash the driver handed in, write-offs, and money we paid out — by settlement week.'
+                  : 'Bank, mobile money and cheque transfers, including ones not checked yet.'}
+              </p>
+            </div>
+            {canEditTransactions ? (
+              <button type="button" className="rfd-btn rfd-btn-primary w-full sm:w-auto" onClick={openLogCash}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Log cash
+              </button>
+            ) : null}
+          </div>
 
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <p className="text-sm text-slate-500">
-                      {paymentsLogTab === 'cash'
-                        ? `${activePaymentTransactions.length} cash / write-off entr${
-                            activePaymentTransactions.length !== 1 ? 'ies' : 'y'
-                          } on record`
-                        : `${activePaymentTransactions.length} bank / mobile / check entr${
-                            activePaymentTransactions.length !== 1 ? 'ies' : 'y'
-                          } on record`}
-                      {transactions.length > 0
-                        ? ` (${transactions.length.toLocaleString()} total transactions loaded)`
-                        : ''}
-                    </p>
-                    {activePaymentTransactions.length <= 1 && transactions.length <= 10 && (
-                      <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2 sm:max-w-md">
-                        Older cash logs may be stored under a linked platform ID or hidden until the server update is
-                        deployed. This screen does not delete payment history.
-                      </p>
-                    )}
-                    {canEditTransactions && (
-                      <Button
-                        size="sm"
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0"
-                        onClick={() =>
-                          onOpenLogPayment({
-                            initialWorkPeriodStart: openWalletPeriodPrefill?.start.toISOString(),
-                            initialWorkPeriodEnd: openWalletPeriodPrefill?.end.toISOString(),
-                            initialAmount:
-                              openWalletPeriodPrefill?.amount ?? walletCollectionTotals.callOutstanding,
-                          })
-                        }
-                      >
-                        <Plus className="mr-2 h-4 w-4" />
-                        Log New Payment
-                      </Button>
-                    )}
-                  </div>
+          <div className="rff-underline" role="group" aria-label="Payment type">
+            <button
+              type="button"
+              data-on={paymentsLogTab === 'cash' ? 'true' : undefined}
+              aria-pressed={paymentsLogTab === 'cash'}
+              onClick={() => setPaymentsLogTab('cash')}
+            >
+              Cash returned ({cashReceivedTransactions.length})
+            </button>
+            <button
+              type="button"
+              data-on={paymentsLogTab === 'bank' ? 'true' : undefined}
+              aria-pressed={paymentsLogTab === 'bank'}
+              onClick={() => setPaymentsLogTab('bank')}
+            >
+              Bank transfers ({bankTransferTransactions.length})
+            </button>
+          </div>
 
-                  <div className="rounded-md border border-slate-200 overflow-hidden">
-                    <div className="grid grid-cols-[110px_140px_minmax(0,1fr)_120px_90px_90px_50px] gap-0 px-3 py-2 text-xs font-medium text-slate-500 bg-slate-50 border-b border-slate-200">
-                      <span>Date</span>
-                      <span>Settlement Week</span>
-                      <span>Description</span>
-                      <span>Method</span>
-                      <span>Status</span>
-                      <span className="text-right">Amount</span>
-                      <span />
-                    </div>
-                    {groupedPaymentTransactions.length > 0 ? (
-                      <ContentVisibilityList
-                        items={groupedPaymentTransactions}
-                        getKey={(g) => g.key}
-                        maxHeightPx={480}
-                        estimateRowPx={64}
-                        renderRow={(group) => {
-                          const expanded = expandedPaymentGroups.has(group.key);
-                          return (
-                            <div className="border-b border-slate-100 last:border-0">
-                              <button
-                                type="button"
-                                className="w-full grid grid-cols-[110px_140px_minmax(0,1fr)_120px_90px_90px_50px] gap-0 px-3 py-2 text-left bg-slate-50 hover:bg-slate-100"
-                                onClick={() => togglePaymentGroup(group.key)}
-                              >
-                                <span className="col-span-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1.5">
-                                  {expanded ? (
-                                    <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-                                  ) : (
-                                    <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-                                  )}
-                                  {group.label}
-                                </span>
-                                {/* B-23: one cell across Description · Method · Status so the
-                                    total label sits next to Amount, not under Method. */}
-                                <span className="col-span-3 py-0.5 text-xs text-slate-400 flex flex-wrap items-center justify-between gap-x-2">
-                                  <span>
-                                    {group.rows.length} entr{group.rows.length !== 1 ? 'ies' : 'y'}
-                                    {group.writeOffTotal > 0.005
-                                      ? ` · write-offs −${formatJMD(group.writeOffTotal, 2)}`
-                                      : ''}
-                                    {group.payoutTotal > 0.005
-                                      ? ` · paid −${formatJMD(group.payoutTotal, 2)}`
-                                      : ''}
-                                  </span>
-                                  <span className="text-slate-500">
-                                    {paymentsLogTab === 'bank' ? 'Bank received' : 'Cash returned'}
-                                  </span>
-                                </span>
-                                <span className="py-0.5 text-right font-bold font-mono text-emerald-700 text-sm">
-                                  {formatJMD(group.total, 2)}
-                                </span>
-                                <span />
-                              </button>
-                              {expanded &&
-                                group.rows.map((tx) => {
-                                  const isWriteOff = isCashWriteOffTransaction(tx);
-                                  const isPayout = isDriverPayoutTransaction(tx);
-                                  return (
-                                    <div
-                                      key={tx.id}
-                                      className="grid grid-cols-[110px_140px_minmax(0,1fr)_120px_90px_90px_50px] gap-0 px-3 py-2.5 items-start border-t border-slate-50"
-                                    >
-                                      <span className="font-medium text-slate-600 text-sm">
-                                        {(() => {
-                                          const d = parseDisplayDate(tx.date);
-                                          return d ? format(d, 'MMM d, yyyy') : '-';
-                                        })()}
-                                      </span>
-                                      <span className="text-sm text-slate-600">
-                                        {(() => {
-                                          const s = tx.metadata?.workPeriodStart;
-                                          const e = tx.metadata?.workPeriodEnd;
-                                          if (!s) {
-                                            if (isWriteOff || isPayout) {
-                                              return <span className="text-xs text-slate-400">Untagged</span>;
-                                            }
-                                            return (
-                                              <button
-                                                type="button"
-                                                className="text-left text-amber-700 hover:underline text-xs font-medium"
-                                                onClick={() => onEditTransaction(tx)}
-                                                title="Tag a Settlement Week so this counts as Cash Returned"
-                                              >
-                                                Untagged — Edit to tag
-                                              </button>
-                                            );
-                                          }
-                                          const sd = parseDisplayDate(String(s).split('T')[0]);
-                                          const ed = e
-                                            ? parseDisplayDate(String(e).split('T')[0])
-                                            : null;
-                                          if (!sd) return <span className="text-xs text-slate-400">—</span>;
-                                          const pending =
-                                            String(tx.status || '').toLowerCase() === 'pending';
-                                          return (
-                                            <span className={pending ? 'text-blue-700' : undefined}>
-                                              {ed
-                                                ? `${format(sd, 'MMM d')} – ${format(ed, 'MMM d')}`
-                                                : format(sd, 'MMM d, yyyy')}
-                                              {pending ? ' · Unverified' : ''}
-                                            </span>
-                                          );
-                                        })()}
-                                      </span>
-                                      <div className="flex flex-col gap-1 min-w-0 pr-2">
-                                        <span className="font-medium text-slate-900 text-sm truncate">
-                                          {tx.description || '—'}
-                                        </span>
-                                        {isWriteOff && (
-                                          <Badge
-                                            variant="secondary"
-                                            className="w-fit font-normal bg-slate-100 text-slate-700"
-                                          >
-                                            Write-off
-                                          </Badge>
-                                        )}
-                                        {isPayout && (
-                                          <Badge
-                                            variant="secondary"
-                                            className="w-fit font-normal bg-emerald-50 text-emerald-800"
-                                          >
-                                            Driver payout
-                                          </Badge>
-                                        )}
-                                        {tx.referenceNumber && (
-                                          <span className="text-xs text-slate-500 font-mono mt-0.5">
-                                            Ref: {tx.referenceNumber}
-                                          </span>
-                                        )}
-                                      </div>
-                                      <div className="flex items-center gap-2 text-slate-600">
-                                        {isWriteOff ? (
-                                          <span className="text-sm">Company loss</span>
-                                        ) : (
-                                          <>
-                                            {tx.paymentMethod === 'Cash' && (
-                                              <DollarSign className="h-3 w-3" />
-                                            )}
-                                            {tx.paymentMethod === 'Bank Transfer' && (
-                                              <Landmark className="h-3 w-3" />
-                                            )}
-                                            {tx.paymentMethod === 'Mobile Money' && (
-                                              <Wallet className="h-3 w-3" />
-                                            )}
-                                            {tx.paymentMethod === 'Check' && (
-                                              <FileText className="h-3 w-3" />
-                                            )}
-                                            <span className="text-sm">{tx.paymentMethod || 'Cash'}</span>
-                                          </>
-                                        )}
-                                      </div>
-                                      <div>
-                                        <Badge
-                                          variant="secondary"
-                                          className={cn(
-                                            'font-normal',
-                                            tx.status === 'Completed' &&
-                                              'bg-emerald-100 text-emerald-700',
-                                            tx.status === 'Verified' &&
-                                              'bg-emerald-100 text-emerald-700',
-                                            tx.status === 'Pending' && 'bg-amber-100 text-amber-700',
-                                            tx.status === 'Failed' && 'bg-red-100 text-red-700',
-                                          )}
-                                        >
-                                          {tx.status || '—'}
-                                        </Badge>
-                                      </div>
-                                      <span
-                                        className={cn(
-                                          'text-right font-bold font-mono text-sm',
-                                          isWriteOff || isPayout
-                                            ? 'text-slate-700'
-                                            : 'text-emerald-600',
-                                          isPayout && 'text-emerald-800',
-                                        )}
-                                      >
-                                        {isWriteOff || isPayout ? '−' : '+'}
-                                        {formatJMD(Math.abs(Number(tx.amount) || 0), 2)}
-                                      </span>
-                                      <div className="flex items-center gap-1 justify-end">
-                                        {!isWriteOff && tx.status === 'Pending' && (
-                                          <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            className="h-8 w-8 text-amber-600 hover:text-emerald-600 hover:bg-emerald-50"
-                                            onClick={() => onVerifyTransaction(tx.id)}
-                                            title="Verify Transaction"
-                                          >
-                                            <CheckCircle2 className="h-4 w-4" />
-                                          </Button>
-                                        )}
-                                        <DropdownMenu>
-                                          <DropdownMenuTrigger asChild>
-                                            <Button variant="ghost" className="h-8 w-8 p-0">
-                                              <span className="sr-only">Open menu</span>
-                                              <MoreHorizontal className="h-4 w-4" />
-                                            </Button>
-                                          </DropdownMenuTrigger>
-                                          <DropdownMenuContent align="end">
-                                            {canEditTransactions && !isWriteOff && !isPayout && (
-                                              <>
-                                                <DropdownMenuItem
-                                                  onClick={() => onEditTransaction(tx)}
-                                                >
-                                                  <Pencil className="mr-2 h-4 w-4" />
-                                                  Edit
-                                                </DropdownMenuItem>
-                                                <DropdownMenuSeparator />
-                                              </>
-                                            )}
-                                            {canEditTransactions && (
-                                              <DropdownMenuItem
-                                                onClick={() => onDeleteTransaction(tx.id)}
-                                                className="text-red-600 focus:text-red-600"
-                                              >
-                                                <Trash2 className="mr-2 h-4 w-4" />
-                                                {isWriteOff
-                                                  ? 'Undo write-off'
-                                                  : isPayout
-                                                    ? 'Undo payout'
-                                                    : 'Delete'}
-                                              </DropdownMenuItem>
-                                            )}
-                                          </DropdownMenuContent>
-                                        </DropdownMenu>
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                            </div>
-                          );
-                        }}
-                      />
-                    ) : (
-                      <div className="h-24 flex items-center justify-center text-slate-500 text-sm">
-                        {paymentsLogTab === 'bank'
-                          ? 'No bank, mobile money, or check transfers recorded.'
-                          : 'No cash payments or write-offs recorded.'}
+          <p className="rff-sub">
+            {paymentsLogTab === 'cash'
+              ? `${activePaymentTransactions.length} cash or write-off entr${activePaymentTransactions.length !== 1 ? 'ies' : 'y'} on record`
+              : `${activePaymentTransactions.length} bank, mobile or cheque entr${activePaymentTransactions.length !== 1 ? 'ies' : 'y'} on record`}
+            {transactions.length > 0 ? ` · ${transactions.length.toLocaleString()} money entries this period` : ''}
+          </p>
+
+          <div className="md:overflow-x-auto md:rounded-2xl md:border md:border-[var(--rfd-line)]">
+            <div className="md:min-w-[860px]">
+              <div className={cn(LOG_GRID, 'hidden md:grid bg-[var(--rfd-panel)] px-5 py-3.5 text-[13px] font-semibold text-[var(--rfd-muted)] border-b border-[var(--rfd-line)]')}>
+                <span>Date</span>
+                <span>Settlement week</span>
+                <span>Description</span>
+                <span>Method</span>
+                <span>Status</span>
+                <span className="text-right">Amount</span>
+                <span />
+              </div>
+              {groupedPaymentTransactions.length > 0 ? (
+                <ContentVisibilityList
+                  items={visiblePaymentGroups}
+                  getKey={(g) => g.key}
+                  maxHeightPx={560}
+                  estimateRowPx={64}
+                  renderRow={(group) => {
+                    const expanded = expandedPaymentGroups.has(group.key);
+                    return (
+                      <div className="md:border-b md:border-[var(--rfd-line-soft)] md:last:border-0">
+                        <button
+                          type="button"
+                          aria-expanded={expanded}
+                          className="flex min-h-12 w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl px-1 py-2 text-left text-[14px] font-semibold text-[var(--rfd-ink)] hover:bg-[var(--rfd-hover)] md:rounded-none md:bg-[var(--rfd-panel)] md:px-5"
+                          onClick={() => togglePaymentGroup(group.key)}
+                        >
+                          {expanded ? (
+                            <ChevronDown className="h-4 w-4 text-[var(--rfd-muted)]" aria-hidden="true" />
+                          ) : (
+                            <ChevronRight className="h-4 w-4 text-[var(--rfd-muted)]" aria-hidden="true" />
+                          )}
+                          <span>{group.label}</span>
+                          <span className="font-normal text-[var(--rfd-body)]">
+                            · {group.rows.length} entr{group.rows.length !== 1 ? 'ies' : 'y'}
+                          </span>
+                          {/* Phone: money on its own line under the week; tablet and up: one line. */}
+                          <span className="flex basis-full flex-wrap items-baseline gap-x-2 pl-6 md:basis-auto md:pl-0">
+                            <span className="rfd-num"><span className="hidden md:inline">· </span>{formatJMD(group.total, 2)}</span>
+                            <span className="font-normal text-[var(--rfd-muted)]">
+                              {paymentsLogTab === 'bank' ? 'bank received' : 'cash returned'}
+                              {group.writeOffTotal > 0.005 ? ` · write-offs −${formatJMD(group.writeOffTotal, 2)}` : ''}
+                              {group.payoutTotal > 0.005 ? ` · paid −${formatJMD(group.payoutTotal, 2)}` : ''}
+                            </span>
+                          </span>
+                        </button>
+                        {expanded && (
+                          <div className="space-y-3 pb-3 md:space-y-0 md:pb-0">
+                            {group.rows.map((tx) => (
+                              <PaymentRow
+                                key={tx.id}
+                                tx={tx}
+                                canEdit={canEditTransactions}
+                                onVerify={onVerifyTransaction}
+                                onEdit={onEditTransaction}
+                                onDelete={onDeleteTransaction}
+                              />
+                            ))}
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-
-                </div>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm font-medium">Collect Cash</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="p-3 bg-rose-50 rounded-lg space-y-1">
-                <p className="text-xs text-slate-500">Driver owes (open weeks)</p>
-                <p className="text-sm font-semibold text-rose-800 tabular-nums">
-                  {formatJMD(walletCollectionTotals.callOutstanding, 2)}
-                </p>
-              </div>
-              {canEditTransactions && (
-                <Button
-                  className="w-full bg-emerald-600 hover:bg-emerald-700"
-                  onClick={() =>
-                    onOpenLogPayment({
-                      initialWorkPeriodStart: openWalletPeriodPrefill?.start.toISOString(),
-                      initialWorkPeriodEnd: openWalletPeriodPrefill?.end.toISOString(),
-                      initialAmount:
-                        openWalletPeriodPrefill?.amount ?? walletCollectionTotals.callOutstanding,
-                    })
-                  }
-                >
-                  Log Cash Payment
-                </Button>
-              )}
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm font-medium">Pay Driver</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="p-3 bg-emerald-50 rounded-lg space-y-1">
-                <p className="text-xs text-slate-500">Fleet owes (open weeks)</p>
-                <p className="text-sm font-semibold text-emerald-800 tabular-nums">
-                  {formatJMD(walletCollectionTotals.fleetOwes, 2)}
-                </p>
-                <p className="text-[10px] text-slate-400">After cash held, fuel, and tolls</p>
-              </div>
-              {canEditTransactions && (
-                <Button
-                  className="w-full bg-emerald-700 hover:bg-emerald-800"
-                  disabled={walletCollectionTotals.fleetOwes < 0.005}
-                  onClick={() => {
-                    if (!openFleetOwesPrefill) return;
-                    onOpenPayout({
-                      workPeriodStart: format(openFleetOwesPrefill.start, 'yyyy-MM-dd'),
-                      workPeriodEnd: format(openFleetOwesPrefill.end, 'yyyy-MM-dd'),
-                      maxAmount: openFleetOwesPrefill.amount,
-                    });
+                    );
                   }}
+                />
+              ) : null}
+              {hiddenWeeks > 0 ? (
+                <button
+                  type="button"
+                  className="rfd-btn rfd-btn-secondary mt-4 w-full"
+                  onClick={() => setShownWeeks((n) => n + PAYMENT_WEEKS_STEP)}
                 >
-                  Record Payout
-                </Button>
+                  Show older weeks ({hiddenWeeks} more)
+                </button>
+              ) : null}
+              {groupedPaymentTransactions.length > 0 ? null : (
+                <StateBox
+                  kind="empty"
+                  text={
+                    paymentsLogTab === 'bank'
+                      ? 'No bank, mobile money, or check transfers recorded.'
+                      : 'No cash payments or write-offs recorded.'
+                  }
+                />
               )}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+            </div>
+          </div>
+
+          <p className="rff-sub">
+            {paymentsLogTab === 'cash'
+              ? 'Only cash, write-offs and payouts appear here. Bank money is on the Bank transfers tab.'
+              : 'Only bank, mobile money and cheque transfers appear here. Cash is on the Cash returned tab.'}
+          </p>
+        </section>
+      )}
     </div>
+  );
+}
+
+const LOG_GRID = 'grid-cols-[120px_150px_minmax(0,1fr)_130px_120px_130px_88px] gap-x-3 items-center';
+
+function txStatusChip(status: string | undefined) {
+  const s = String(status || '');
+  if (s === 'Completed' || s === 'Verified') return <span className="rfd-chip rfd-chip-dot rfd-chip-good">Checked</span>;
+  if (s === 'Pending') return <span className="rfd-chip rfd-chip-dot rfd-chip-info">Pending</span>;
+  if (s === 'Failed') return <span className="rfd-chip rfd-chip-dot rfd-chip-bad">Failed</span>;
+  return <span className="rfd-chip rfd-chip-neutral">{s || '—'}</span>;
+}
+
+/** One payment: a table row on desktop/tablet, a card on phone. */
+function PaymentRow({
+  tx,
+  canEdit,
+  onVerify,
+  onEdit,
+  onDelete,
+}: {
+  tx: FinancialTransaction;
+  canEdit: boolean;
+  onVerify: (id: string) => void;
+  onEdit: (tx: FinancialTransaction) => void;
+  onDelete: (id: string) => void;
+}) {
+  const isWriteOff = isCashWriteOffTransaction(tx);
+  const isPayout = isDriverPayoutTransaction(tx);
+  const pending = String(tx.status || '').toLowerCase() === 'pending';
+  const d = parseDisplayDate(tx.date);
+  const dateLabel = d ? format(d, 'MMM d, yyyy') : '-';
+  const s = tx.metadata?.workPeriodStart;
+  const e = tx.metadata?.workPeriodEnd;
+  const untagged = !s;
+  const weekLabel = (() => {
+    if (!s) return null;
+    const sd = parseDisplayDate(String(s).split('T')[0]);
+    const ed = e ? parseDisplayDate(String(e).split('T')[0]) : null;
+    if (!sd) return '—';
+    return ed ? `${format(sd, 'MMM d')} – ${format(ed, 'MMM d')}` : format(sd, 'MMM d, yyyy');
+  })();
+  const weekCell = untagged ? (
+    isWriteOff || isPayout ? (
+      <span className="rfd-chip rfd-chip-neutral">Untagged</span>
+    ) : (
+      <button
+        type="button"
+        className="rfd-chip rfd-chip-warn min-h-8 hover:underline"
+        onClick={() => onEdit(tx)}
+        title="Choose a settlement week so this counts as cash returned"
+      >
+        Untagged — choose week
+      </button>
+    )
+  ) : (
+    <span className={pending ? 'text-[var(--rfd-primary)]' : undefined}>
+      {weekLabel}
+      {pending ? ' · Not checked' : ''}
+    </span>
+  );
+  const method = isWriteOff ? 'Company loss' : tx.paymentMethod || 'Cash';
+  const MethodIcon = isWriteOff
+    ? null
+    : tx.paymentMethod === 'Bank Transfer'
+      ? Landmark
+      : tx.paymentMethod === 'Mobile Money'
+        ? Wallet
+        : tx.paymentMethod === 'Check'
+          ? FileText
+          : DollarSign;
+  const amount = (
+    <span className={cn('rfd-num whitespace-nowrap font-bold', isWriteOff ? 'rff-bad' : isPayout ? 'text-[var(--rfd-ink)]' : 'text-[var(--rfd-ink)]')}>
+      {isWriteOff || isPayout ? '−' : '+'}
+      {formatJMD(Math.abs(Number(tx.amount) || 0), 2)}
+    </span>
+  );
+  const kindChip = isWriteOff ? (
+    <span className="rfd-chip rfd-chip-bad">Write-off</span>
+  ) : isPayout ? (
+    <span className="rfd-chip rfd-chip-good">Driver payout</span>
+  ) : null;
+  const menu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" className="rfd-icon-btn" aria-label="Open menu">
+          <MoreVertical className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="rfd">
+        {canEdit && !isWriteOff && !isPayout && (
+          <>
+            <DropdownMenuItem onClick={() => onEdit(tx)}>
+              <Pencil className="mr-2 h-4 w-4" />
+              Edit
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        {canEdit && (
+          <DropdownMenuItem onClick={() => onDelete(tx.id)} className="text-red-600 focus:text-red-600">
+            <Trash2 className="mr-2 h-4 w-4" />
+            {isWriteOff ? 'Undo write-off' : isPayout ? 'Undo payout' : 'Delete'}
+          </DropdownMenuItem>
+        )}
+        {!canEdit && <DropdownMenuItem disabled>No changes allowed</DropdownMenuItem>}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+  const verifyBtn =
+    !isWriteOff && tx.status === 'Pending' ? (
+      <button
+        type="button"
+        className="rfd-icon-btn text-[var(--rfd-primary)]"
+        onClick={() => onVerify(tx.id)}
+        title="Verify Transaction"
+        aria-label="Verify this payment"
+      >
+        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+      </button>
+    ) : null;
+
+  return (
+    <>
+      {/* Desktop / tablet row */}
+      <div className={cn(LOG_GRID, 'hidden md:grid border-t border-[var(--rfd-line-soft)] px-5 py-3 text-[14px] text-[var(--rfd-ink)]')}>
+        <span className="tabular-nums">{dateLabel}</span>
+        <span className="text-[var(--rfd-body)]">{weekCell}</span>
+        <div className="flex min-w-0 flex-col gap-1 pr-2">
+          <span className="truncate font-medium" title={tx.description || undefined}>{tx.description || '—'}</span>
+          {kindChip && <span>{kindChip}</span>}
+          {tx.referenceNumber && <span className="text-[12px] text-[var(--rfd-muted)]">Ref: {tx.referenceNumber}</span>}
+        </div>
+        <span className="inline-flex items-center gap-1.5 text-[var(--rfd-body)]">
+          {MethodIcon ? <MethodIcon className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+          {method}
+        </span>
+        <span>{txStatusChip(tx.status)}</span>
+        <span className="text-right">{amount}</span>
+        <span className="flex items-center justify-end gap-0.5">
+          {verifyBtn}
+          {menu}
+        </span>
+      </div>
+
+      {/* Phone card */}
+      <div className="rff-rowcard space-y-3 md:hidden">
+        <div className="flex items-start justify-between gap-3 text-[14px]">
+          <span className="font-semibold text-[var(--rfd-ink)]">{dateLabel}</span>
+          <span className="text-right text-[var(--rfd-body)]">{untagged ? <span className="rfd-chip rfd-chip-info">Untagged</span> : weekCell}</span>
+        </div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[15px] text-[var(--rfd-ink)]">{tx.description || '—'}</p>
+            {tx.referenceNumber && <p className="text-[13px] text-[var(--rfd-muted)]">Ref: {tx.referenceNumber}</p>}
+          </div>
+          {kindChip}
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="rfd-chip rfd-chip-neutral">{method}</span>
+            {txStatusChip(tx.status)}
+          </span>
+          <span className="flex items-center gap-1 text-[17px]">
+            {amount}
+            {menu}
+          </span>
+        </div>
+        {!isWriteOff && tx.status === 'Pending' && (
+          <button
+            type="button"
+            className="rfd-btn rfd-btn-sm w-full bg-[#eef0ff] text-[var(--rfd-primary)]"
+            onClick={() => onVerify(tx.id)}
+          >
+            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            Verify this payment
+          </button>
+        )}
+        {untagged && !isWriteOff && !isPayout && canEdit && (
+          <button type="button" className="rfd-btn rfd-btn-secondary rfd-btn-sm w-full" onClick={() => onEdit(tx)}>
+            <CalendarDays className="h-4 w-4" aria-hidden="true" />
+            Choose settlement week
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
+function WalletTile({
+  label,
+  icon,
+  tone,
+  value,
+  sentence,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  tone: 'good' | 'bad' | 'info' | 'neutral';
+  value: string;
+  sentence: string;
+}) {
+  const ink = tone === 'bad' ? 'rff-bad' : tone === 'good' ? 'rff-good' : tone === 'info' ? 'rff-info' : '';
+  const wash =
+    tone === 'bad'
+      ? 'bg-rose-100 text-rose-600'
+      : tone === 'good'
+        ? 'bg-emerald-100 text-emerald-600'
+        : tone === 'info'
+          ? 'bg-indigo-100 text-indigo-600'
+          : 'bg-[var(--rfd-panel)] text-[var(--rfd-body)]';
+  return (
+    <section className="rff-card flex flex-col !p-4 md:!p-6" aria-label={label}>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[13px] font-medium text-[var(--rfd-body)] md:text-[15px]">{label}</p>
+        <span className={cn('hidden h-10 w-10 shrink-0 items-center justify-center rounded-full sm:flex', wash)} aria-hidden="true">
+          {icon}
+        </span>
+      </div>
+      <p className={cn('rff-stat-value mt-2 !text-[18px] md:mt-3 md:!text-[26px]', ink)}>{value}</p>
+      <p className="mt-1 hidden text-[13px] text-[var(--rfd-muted)] md:block">{sentence}</p>
+    </section>
   );
 }

@@ -1,9 +1,6 @@
 import { formatJMD } from '../../utils/formatJMD';
 import React, { useMemo, useState, useEffect, startTransition } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../ui/card";
-import { Table, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
-import { Button } from "../ui/button";
-import { Download, ChevronDown, ChevronLeft, ChevronRight, TrendingDown, Fuel, Navigation, Loader2, CheckCircle, Clock, Info, LinkIcon, Unlink } from "lucide-react";
+import { Download, Loader2, Info } from "lucide-react";
 import { FinancialTransaction, Trip, DisputeRefund } from "../../types/data";
 import type { FuelEntry, MileageAdjustment, FuelScenario } from "../../types/fuel";
 import { FuelCalculationService } from "../../services/fuelCalculationService";
@@ -27,8 +24,8 @@ import { useDriverFinancialPeriods } from '../../hooks/useDriverFinancialPeriods
 import { useDriverFuelEntries } from '../../hooks/useDriverFuelEntries';
 import { useFuelScenarios } from '../../hooks/useFuelScenarios';
 import { useMileageAdjustments } from '../../hooks/useMileageAdjustments';
-import { ContentVisibilityList } from './ContentVisibilityList';
-import { ListSkeleton } from '../ui/LoadingSkeletons';
+import { ContentVisibilityList, headerGutterStyle } from './ContentVisibilityList';
+import { Dash, KV, Seg, StateBox } from './look/F';
 
 type PeriodType = 'daily' | 'weekly' | 'monthly';
 
@@ -480,584 +477,466 @@ export function DriverExpensesHistory({
     toast.success("Expenses Exported");
   };
 
+  const viewCard = (view: ExpenseView) => ({
+    role: 'button' as const,
+    tabIndex: 0,
+    'aria-pressed': expenseView === view,
+    onClick: () => setExpenseView(view),
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        setExpenseView(view);
+      }
+    },
+  });
+  const pickedRing = (view: ExpenseView) =>
+    expenseView === view ? { boxShadow: '0 0 0 2px var(--rfd-primary), var(--rfd-shadow)' } : undefined;
+
+  const tollStatusChip = (row: ExpensePeriodRow) =>
+    (row.tollReconciled + row.tollUnreconciled) === 0 ? (
+      <Dash />
+    ) : row.tollUnreconciled > 0 ? (
+      <span className="rfd-chip rfd-chip-dot rfd-chip-warn">{row.tollUnreconciled} not matched</span>
+    ) : row.tollInProgress ? (
+      <span className="rfd-chip rfd-chip-dot rfd-chip-info">In progress</span>
+    ) : (
+      <span className="rfd-chip rfd-chip-dot rfd-chip-good">Matched</span>
+    );
+
+  const chargedCell = (row: ExpensePeriodRow) =>
+    row.tollCharged > 0.005 ? (
+      <span className="font-semibold">{formatJMD(row.tollCharged, 2)}</span>
+    ) : (row.tollReconciled + row.tollUnreconciled) > 0 &&
+      row.tollUnreconciled === 0 &&
+      !row.tollInProgress ? (
+      // Reconciled with $0 billed = fully recovered (cash wash / platform / disputes)
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="inline-flex cursor-help flex-col items-end gap-0.5">
+              <span className="text-[var(--rfd-muted)]">{formatJMD(0, 2)}</span>
+              <span className="text-[12px] font-semibold rff-good">Recovered</span>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side="top" className="max-w-[240px] text-xs">
+            Fully recovered — nothing billed to the driver (platform pay-backs or cash already counted).
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    ) : (
+      <Dash />
+    );
+
+  const fuelIsEstimate = (row: ExpensePeriodRow) =>
+    row.fuelStatus !== 'finalized' && (row.fuelDraftEstimate > 0.005 || row.fuelDeduction > 0.005);
+
+  const fuelCell = (row: ExpensePeriodRow) =>
+    row.fuelStatus === 'finalized' && row.fuelDeduction > 0.005 ? (
+      <span className="font-semibold">{formatJMD(row.fuelDeduction, 2)}</span>
+    ) : fuelIsEstimate(row) ? (
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="cursor-help rff-warn">
+              ~{formatJMD(row.fuelDraftEstimate > 0.005 ? row.fuelDraftEstimate : row.fuelDeduction, 2)}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side="top" className="max-w-[260px] text-xs">
+            An estimate. The real fuel amount shows once this week&apos;s fuel is confirmed.
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    ) : row.fuelStatus !== 'finalized' && fuelDraftLoading ? (
+      <Loader2 className="ml-auto h-4 w-4 animate-spin text-[var(--rfd-muted)]" aria-label="Estimating" />
+    ) : (
+      <Dash />
+    );
+
+  const finalMoney = (row: ExpensePeriodRow, n: number) =>
+    row.fuelStatus === 'finalized' && n > 0.005 ? formatJMD(n, 2) : <Dash />;
+
+  const fuelNetCell = (row: ExpensePeriodRow) =>
+    row.fuelStatus === 'finalized' && (row.fuelDeduction > 0 || row.fuelDriverSpend > 0.005) ? (
+      <span className={`font-semibold ${row.fuelNetPay >= 0 ? 'rff-good' : 'rff-bad'}`}>
+        {row.fuelNetPay >= 0 ? '+' : '−'}
+        {formatJMD(Math.abs(row.fuelNetPay), 2)}
+      </span>
+    ) : (
+      <Dash />
+    );
+
+  const fuelStatusChip = (row: ExpensePeriodRow) =>
+    row.fuelStatus === 'finalized' ? (
+      <span className="rfd-chip rfd-chip-dot rfd-chip-good">Confirmed</span>
+    ) : row.fuelStatus === 'in_progress' ? (
+      <span className="rfd-chip rfd-chip-dot rfd-chip-info">In progress</span>
+    ) : row.fuelStatus === 'pending' || row.fuelDraftEstimate > 0.005 || row.fuelDeduction > 0.005 ? (
+      <span className="rfd-chip rfd-chip-dot rfd-chip-warn">Estimated</span>
+    ) : (
+      <Dash />
+    );
+
+  const tollCols = (
+    <colgroup>
+      <col style={{ width: 180 }} />
+      <col />
+      <col />
+      <col />
+      <col style={{ width: 150 }} />
+      <col />
+    </colgroup>
+  );
+  const fuelCols = (
+    <colgroup>
+      <col style={{ width: 180 }} />
+      <col />
+      <col />
+      <col />
+      <col />
+      <col />
+      <col style={{ width: 140 }} />
+    </colgroup>
+  );
+
   // ────────────────────────────────────────────────────────────
   // Render
   // ────────────────────────────────────────────────────────────
   return (
     <div className="space-y-6">
       {/* Summary cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardContent className="pt-4 pb-3 px-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-slate-500 font-medium">Total Expenses</p>
-                <p className="text-xl font-bold text-rose-600 mt-0.5">
-                  {formatJMD(totals.total, 2)}
-                </p>
-              </div>
-              <div className="h-9 w-9 rounded-full bg-rose-50 flex items-center justify-center">
-                <TrendingDown className="h-4 w-4 text-rose-500" />
-              </div>
-            </div>
-            <p className="text-[10px] text-slate-400 mt-1">{totals.txCount} transaction{totals.txCount !== 1 ? 's' : ''}</p>
-            {!fuelCoreLoading && totals.unfinalizedPeriods > 0 && (
-              <p className="text-[10px] text-slate-400 mt-0.5">
-                {totals.finalizedPeriods} of {totals.totalPeriods} {periodLabel}{totals.totalPeriods !== 1 ? 's' : ''} finalized
+      <div className="rff-phone-stack grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
+        <section className="rff-card flex flex-col gap-2" aria-label="All expenses">
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+            <p className="rff-label pt-1">Expenses</p>
+            <div className="text-right">
+              <p className="rff-stat-value">{formatJMD(totals.total, 2)}</p>
+              <p className="rff-sub">
+                {totals.txCount} entr{totals.txCount !== 1 ? 'ies' : 'y'}
               </p>
-            )}
-          </CardContent>
-        </Card>
-        <Card
-          className={`cursor-pointer transition-shadow hover:shadow-md ${expenseView === 'toll' ? 'ring-1 ring-amber-200' : ''}`}
-          role="button"
-          tabIndex={0}
+            </div>
+          </div>
+          <p className="rff-sub mt-auto">
+            Tolls and fuel charged on this driver&apos;s trips.
+            {!fuelCoreLoading && totals.unfinalizedPeriods > 0
+              ? ` ${totals.finalizedPeriods} of ${totals.totalPeriods} ${periodLabel}${totals.totalPeriods !== 1 ? 's' : ''} confirmed.`
+              : ''}
+          </p>
+        </section>
+
+        <section
+          className="rff-card flex cursor-pointer flex-col gap-2"
           aria-label="Show toll expenses history"
-          aria-pressed={expenseView === 'toll'}
-          onClick={() => setExpenseView('toll')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              setExpenseView('toll');
-            }
-          }}
+          style={pickedRing('toll')}
+          {...viewCard('toll')}
         >
-          <CardContent className="pt-4 pb-3 px-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-slate-500 font-medium">Toll Expenses</p>
-                <p className="text-xl font-bold text-amber-600 mt-0.5">
-                  {formatJMD(totals.toll, 2)}
-                </p>
-              </div>
-              <div className="h-9 w-9 rounded-full bg-amber-50 flex items-center justify-center">
-                <Navigation className="h-4 w-4 text-amber-500" />
-              </div>
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+            <p className="rff-label pt-1">Tolls</p>
+            <p className="rff-stat-value">{formatJMD(totals.toll, 2)}</p>
+          </div>
+          {totals.tollTotal > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {totals.tollReconciled > 0 && (
+                <span className="rfd-chip rfd-chip-dot rfd-chip-good">Matched {totals.tollReconciled}</span>
+              )}
+              {totals.tollUnreconciled > 0 && (
+                <span className="rfd-chip rfd-chip-dot rfd-chip-warn">Not matched {totals.tollUnreconciled}</span>
+              )}
             </div>
-            {totals.tollTotal > 0 && (
-              <div className="flex items-center gap-1.5 mt-1.5">
-                {totals.tollReconciled > 0 && (
-                  <span className="inline-flex items-center gap-0.5 text-[10px] text-emerald-600">
-                    <LinkIcon className="h-2.5 w-2.5" />
-                    {totals.tollReconciled} matched
-                  </span>
-                )}
-                {totals.tollUnreconciled > 0 && (
-                  <span className="inline-flex items-center gap-0.5 text-[10px] text-amber-600">
-                    <Unlink className="h-2.5 w-2.5" />
-                    {totals.tollUnreconciled} unmatched
-                  </span>
-                )}
-              </div>
-            )}
+          )}
+          <div className="mt-auto space-y-0.5">
             {totals.tollCharged > 0 && (
-              <p className="text-[10px] text-rose-600 mt-1 font-medium">
-                Charged to driver: {formatJMD(totals.tollCharged, 2)}
+              <p className="rff-sub">Charged to driver {formatJMD(totals.tollCharged, 2)}</p>
+            )}
+            {totals.disputeRefundMatched > 0 && (
+              <p className="rff-sub">
+                {totals.disputeRefundMatched} dispute{totals.disputeRefundMatched !== 1 ? 's' : ''} matched
               </p>
             )}
-            {totals.disputeRefundTotal > 0 && (
-              <div className="flex items-center gap-1.5 mt-1.5 pt-1.5 border-t border-slate-100">
-                {totals.disputeRefundMatched > 0 && (
-                  <span className="inline-flex items-center gap-0.5 text-[10px] text-emerald-600">
-                    <LinkIcon className="h-2.5 w-2.5" />
-                    {totals.disputeRefundMatched} dispute{totals.disputeRefundMatched !== 1 ? 's' : ''} matched
-                  </span>
-                )}
-                {totals.disputeRefundUnmatched > 0 && (
-                  <span className="inline-flex items-center gap-0.5 text-[10px] text-amber-600">
-                    <Unlink className="h-2.5 w-2.5" />
-                    {totals.disputeRefundUnmatched} dispute{totals.disputeRefundUnmatched !== 1 ? 's' : ''} unmatched
-                  </span>
-                )}
-              </div>
+            {totals.disputeRefundUnmatched > 0 && (
+              <p className="rff-sub rff-warn">
+                {totals.disputeRefundUnmatched} dispute{totals.disputeRefundUnmatched !== 1 ? 's' : ''} not matched
+              </p>
             )}
-          </CardContent>
-        </Card>
-        <Card
-          className={`cursor-pointer transition-shadow hover:shadow-md ${expenseView === 'fuel' ? 'ring-1 ring-red-200' : ''}`}
-          role="button"
-          tabIndex={0}
+          </div>
+        </section>
+
+        <section
+          className="rff-card flex cursor-pointer flex-col gap-2"
           aria-label="Show fuel expenses history"
-          aria-pressed={expenseView === 'fuel'}
-          onClick={() => setExpenseView('fuel')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              setExpenseView('fuel');
-            }
-          }}
+          style={pickedRing('fuel')}
+          {...viewCard('fuel')}
         >
-          <CardContent className="pt-4 pb-3 px-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-slate-500 font-medium">Fuel (Deduction)</p>
-                {fuelCoreLoading ? (
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-400" />
-                    <span className="text-xs text-slate-400">Loading...</span>
-                  </div>
-                ) : (
-                  <p className={`text-xl font-bold mt-0.5 ${totals.fuel > 0 ? 'text-red-600' : 'text-slate-300'}`}>
-                    {totals.fuel > 0
-                      ? formatJMD(totals.fuel, 2)
-                      : '-'}
-                  </p>
-                )}
-              </div>
-              <div className="h-9 w-9 rounded-full bg-red-50 flex items-center justify-center">
-                <Fuel className="h-4 w-4 text-red-500" />
-              </div>
-            </div>
-            <p className="text-[10px] text-slate-400 mt-1">
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+            <p className="rff-label pt-1">Fuel</p>
+            {fuelCoreLoading ? (
+              <span className="rfd-skel inline-block h-8 w-32" aria-label="Loading fuel" />
+            ) : (
+              <p className={`rff-stat-value ${totals.fuel > 0 ? '' : 'rff-dash'}`}>
+                {totals.fuel > 0 ? formatJMD(totals.fuel, 2) : '—'}
+              </p>
+            )}
+          </div>
+          <div className="mt-auto space-y-0.5">
+            <p className="rff-sub">
               {fuelCoreLoading
-                ? 'Loading finalized data...'
+                ? 'Loading confirmed fuel…'
                 : totals.fuel > 0
-                  ? `From ${totals.finalizedPeriods} finalized ${periodLabel}${totals.finalizedPeriods !== 1 ? 's' : ''}`
-                  : 'No finalized fuel deductions'}
+                  ? `Taken off the driver's share, from ${totals.finalizedPeriods} confirmed ${periodLabel}${totals.finalizedPeriods !== 1 ? 's' : ''}.`
+                  : 'No confirmed fuel taken off yet.'}
             </p>
             {!fuelCoreLoading && fuelDraftLoading && (
-              <p className="text-[10px] text-slate-400 mt-0.5 inline-flex items-center gap-1">
-                <Loader2 className="h-2.5 w-2.5 animate-spin" />
-                Estimating pending weeks…
+              <p className="rff-sub inline-flex items-center gap-1.5">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--rfd-primary)]" aria-hidden="true" />
+                Estimating weeks not yet confirmed…
               </p>
             )}
             {!fuelCoreLoading && !fuelDraftLoading && totals.fuelDraftPending > 0.005 && (
-              <p className="text-[10px] text-amber-600 font-medium mt-0.5">
-                +{formatJMD(totals.fuelDraftPending, 2)} pending reconciliation (not yet finalized)
+              <p className="rff-sub rff-warn">
+                +{formatJMD(totals.fuelDraftPending, 2)} estimated, still to confirm
               </p>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       </div>
 
-      {/* History table — Toll / Fuel slide panels */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+      {/* History table — Tolls or Fuel */}
+      <section className="rff-card flex flex-col gap-5" aria-labelledby="rff-exp-title">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <CardTitle className="text-lg">
-              {expenseView === 'toll' ? 'Toll Expenses' : 'Fuel Expenses'}
-            </CardTitle>
-            <CardDescription className="text-xs text-slate-500">
+            <h2 id="rff-exp-title" className="rfd-h3">
+              {expenseView === 'toll' ? 'Toll expenses' : 'Fuel expenses'}
+            </h2>
+            <p className="rff-sub mt-1">
               {expenseView === 'toll'
-                ? 'Period-by-period toll charges, payment source, and reconciliation status'
-                : 'Period-by-period fuel deductions and finalization status'}
-            </CardDescription>
+                ? 'What the tolls cost, how they were paid, and whether they are matched to trips.'
+                : "Fuel taken off the driver's pay, and whether the week's fuel is confirmed."}
+            </p>
           </div>
-          <Button variant="outline" size="sm" onClick={handleExport}>
-            <Download className="h-4 w-4 mr-2" />
-            Export Expenses
-          </Button>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Period selector + view switcher */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-fit">
-              {(['daily', 'weekly', 'monthly'] as PeriodType[]).map(pt => (
-                <button
-                  key={pt}
-                  onClick={() => handlePeriodChange(pt)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${
-                    periodType === pt
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-500 hover:text-slate-700'
-                  }`}
-                >
-                  {pt === 'daily' ? 'Daily' : pt === 'weekly' ? 'Weekly' : 'Monthly'}
-                </button>
-              ))}
-              <span className="ml-2 text-[10px] text-slate-400">
-                {periodData.length} {periodLabel}{periodData.length !== 1 ? 's' : ''} with expenses
-              </span>
-            </div>
-
-            {/* Toll ↔ Fuel slide control */}
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                aria-label="Show toll expenses"
-                disabled={expenseView === 'toll'}
-                onClick={() => setExpenseView('toll')}
-                className={`h-8 w-8 inline-flex items-center justify-center rounded-full border transition-all ${
-                  expenseView === 'toll'
-                    ? 'border-slate-200 text-slate-300 cursor-default'
-                    : 'border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300'
-                }`}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <div className="flex items-center gap-1 p-0.5 bg-slate-100 rounded-lg">
-                <button
-                  type="button"
-                  onClick={() => setExpenseView('toll')}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md transition-all ${
-                    expenseView === 'toll'
-                      ? 'bg-white text-amber-700 shadow-sm'
-                      : 'text-slate-500 hover:text-slate-700'
-                  }`}
-                >
-                  <Navigation className="h-3 w-3" />
-                  Tolls
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setExpenseView('fuel')}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md transition-all ${
-                    expenseView === 'fuel'
-                      ? 'bg-white text-red-700 shadow-sm'
-                      : 'text-slate-500 hover:text-slate-700'
-                  }`}
-                >
-                  <Fuel className="h-3 w-3" />
-                  Fuel
-                </button>
-              </div>
-              <button
-                type="button"
-                aria-label="Show fuel expenses"
-                disabled={expenseView === 'fuel'}
-                onClick={() => setExpenseView('fuel')}
-                className={`h-8 w-8 inline-flex items-center justify-center rounded-full border transition-all ${
-                  expenseView === 'fuel'
-                    ? 'border-slate-200 text-slate-300 cursor-default'
-                    : 'border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300'
-                }`}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" className="rfd-btn rfd-btn-secondary rfd-btn-sm" onClick={handleExport}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Export expenses
+            </button>
+            <Seg
+              ariaLabel="Show tolls or fuel"
+              solid
+              value={expenseView}
+              onChange={setExpenseView}
+              options={[
+                { value: 'toll', label: 'Tolls', ariaLabel: 'Show toll expenses' },
+                { value: 'fuel', label: 'Fuel', ariaLabel: 'Show fuel expenses' },
+              ]}
+            />
           </div>
+        </div>
 
-          {periodData.length === 0 && weeklySsotPending ? (
-            <ListSkeleton rows={6} itemClassName="h-10" className="py-2" />
-          ) : periodData.length === 0 ? (
-            <div className="text-center py-12 text-slate-400 text-sm">
-              {weeklySsotFailed ? (
-                'Could not load weekly expenses — refresh and try again.'
-              ) : (
-                'No expense transactions found.'
-              )}
-            </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Seg
+            ariaLabel="Group expenses by"
+            value={periodType}
+            onChange={handlePeriodChange}
+            options={[
+              { value: 'daily', label: 'Daily' },
+              { value: 'weekly', label: 'Weekly' },
+              { value: 'monthly', label: 'Monthly' },
+            ]}
+          />
+          <span className="rff-sub">
+            {periodData.length} {periodLabel}{periodData.length !== 1 ? 's' : ''} with expenses
+          </span>
+        </div>
+
+        {periodData.length === 0 && weeklySsotPending ? (
+          <StateBox kind="loading" rows={6} text="Loading expenses" />
+        ) : periodData.length === 0 ? (
+          weeklySsotFailed ? (
+            <StateBox
+              kind="failed"
+              text="Couldn't load weekly expenses"
+              onRetry={() => void sharedPeriodsQuery.refetch()}
+            />
           ) : (
-            <>
-              <div className="overflow-hidden">
-                <div
-                  className="flex transition-transform duration-300 ease-out"
-                  style={{ transform: expenseView === 'toll' ? 'translateX(0%)' : 'translateX(-100%)' }}
-                >
-                  {/* ── Toll panel ── */}
-                  <div className="w-full shrink-0 min-w-full">
-                    <Table className="table-fixed">
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className="w-[22%] px-3">{periodColumnLabel}</TableHead>
-                          <TableHead className="w-[15%] px-3 text-right">Total Tolls</TableHead>
-                          <TableHead className="w-[15%] px-3 text-right">
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span className="inline-flex items-center gap-1 cursor-help">
-                                    Cash Tolls
-                                    <Info className="h-3 w-3 text-slate-400" />
-                                  </span>
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-[280px] text-xs">
-                                  Plaza cash spend that credits Cash Still Held on Settlement (Cash Toll Credit).
-                                  Personal bills show under Charged to Driver. Synthetic / voided cash is excluded
-                                  from this total.
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </TableHead>
-                          <TableHead className="w-[15%] px-3 text-right">
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span className="inline-flex items-center gap-1 cursor-help">
-                                    Tag Tolls
-                                    <Info className="h-3 w-3 text-slate-400" />
-                                  </span>
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-[240px] text-xs">
-                                  Tolls charged to the fleet tag / account (not paid in cash).
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </TableHead>
-                          <TableHead className="w-[18%] px-3 text-center">
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span className="inline-flex items-center gap-1 cursor-help">
-                                    Toll Status
-                                    <Info className="h-3 w-3 text-slate-400" />
-                                  </span>
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-[250px] text-xs">
-                                  Whether toll expenses for this period have been matched to a trip in the Toll Reconciliation system. "Reconciled" = all work done; "In Progress" = tolls matched but a claim or dispute is still open; "X Unmatched" = some tolls still need matching.
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </TableHead>
-                          <TableHead className="w-[15%] px-3 text-right">Charged to Driver</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                    </Table>
+            <StateBox kind="empty" text="No expenses found for this driver." />
+          )
+        ) : (
+          <>
+            {/* Desktop and tablet: header + lined-up rows in one sideways scroll box. */}
+            <div className="rff-tablebox hidden overflow-x-auto md:block">
+              <div className={expenseView === 'toll' ? 'min-w-[820px]' : 'min-w-[940px]'}>
+                {expenseView === 'toll' ? (
+                  <>
+                    <div style={headerGutterStyle(periodData.length)}>
+                      <table className="rff-table table-fixed">
+                        {tollCols}
+                        <thead>
+                          <tr>
+                            <th>{periodColumnLabel}</th>
+                            <th className="rff-r">Total tolls</th>
+                            <th className="rff-r">
+                              <HeaderTip
+                                label="Paid in cash"
+                                tip="Toll plaza cash the driver paid. It is taken off the cash they owe. Personal tag tolls show under Charged to driver. Cancelled cash is left out."
+                              />
+                            </th>
+                            <th className="rff-r">
+                              <HeaderTip label="Paid by tag" tip="Tolls charged to the fleet tag or account (not paid in cash)." />
+                            </th>
+                            <th>
+                              <HeaderTip
+                                label="Toll status"
+                                tip="Matched: every toll is matched to a trip. In progress: matched, but a claim or dispute is still open. Not matched: some tolls still need a trip."
+                              />
+                            </th>
+                            <th className="rff-r">Charged to driver</th>
+                          </tr>
+                        </thead>
+                      </table>
+                    </div>
                     <ContentVisibilityList
+                      className="rff-rows"
                       items={periodData}
                       maxHeightPx={480}
-                      estimateRowPx={44}
+                      overflowX="hidden"
+                      estimateRowPx={56}
                       getKey={(row, idx) => `toll-${format(row.periodStart, 'yyyy-MM-dd')}-${idx}`}
-                      renderRow={(row, idx) => (
-                        <table className="w-full table-fixed"><tbody>
-                          <TableRow key={`toll-${idx}`} className="hover:bg-slate-50/60">
-                            <TableCell className="px-3 font-medium text-xs whitespace-nowrap">
-                              {formatPeriodLabel(row)}
-                            </TableCell>
-                            <TableCell className="px-3 text-right tabular-nums text-amber-600">
-                              {row.tollExpenses > 0
-                                ? formatJMD(row.tollExpenses, 2)
-                                : <span className="text-slate-300">-</span>}
-                            </TableCell>
-                            <TableCell className="px-3 text-right tabular-nums text-sky-700">
-                              {row.tollCashSpent > 0
-                                ? formatJMD(row.tollCashSpent, 2)
-                                : <span className="text-slate-300">-</span>}
-                            </TableCell>
-                            <TableCell className="px-3 text-right tabular-nums text-slate-700">
-                              {row.tollTagSpent > 0
-                                ? formatJMD(row.tollTagSpent, 2)
-                                : <span className="text-slate-300">-</span>}
-                            </TableCell>
-                            <TableCell className="px-3 text-xs text-center">
-                              {(row.tollReconciled + row.tollUnreconciled) === 0 ? (
-                                <span className="text-slate-300">-</span>
-                              ) : row.tollUnreconciled > 0 ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700">
-                                  <Unlink className="h-3 w-3" /> {row.tollUnreconciled} Unmatched
-                                </span>
-                              ) : row.tollInProgress ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-medium text-sky-700">
-                                  <Clock className="h-3 w-3" /> In Progress
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
-                                  <CheckCircle className="h-3 w-3" /> Reconciled
-                                </span>
-                              )}
-                            </TableCell>
-                            <TableCell className="px-3 text-right tabular-nums">
-                              {row.tollCharged > 0.005 ? (
-                                <span className="text-rose-600">
-                                  {formatJMD(row.tollCharged, 2)}
-                                </span>
-                              ) : (row.tollReconciled + row.tollUnreconciled) > 0 &&
-                                row.tollUnreconciled === 0 &&
-                                !row.tollInProgress ? (
-                                // Reconciled with $0 billed = fully recovered (cash wash / platform / disputes)
-                                <TooltipProvider>
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <span className="inline-flex flex-col items-end gap-0.5 cursor-help">
-                                        <span className="text-slate-500">$0.00</span>
-                                        <span className="text-[10px] font-medium text-emerald-600">Recovered</span>
-                                      </span>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="top" className="max-w-[240px] text-xs">
-                                      Fully recovered — nothing billed to the driver (platform reimbursements / cash wash).
-                                    </TooltipContent>
-                                  </Tooltip>
-                                </TooltipProvider>
-                              ) : (
-                                <span className="text-slate-300">-</span>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        </tbody></table>
+                      renderRow={(row) => (
+                        <table className="rff-table table-fixed">
+                          {tollCols}
+                          <tbody>
+                            <tr>
+                              <td className="whitespace-nowrap font-medium">{formatPeriodLabel(row)}</td>
+                              <td className="rff-r">{row.tollExpenses > 0 ? formatJMD(row.tollExpenses, 2) : <Dash />}</td>
+                              <td className="rff-r">{row.tollCashSpent > 0 ? formatJMD(row.tollCashSpent, 2) : <Dash />}</td>
+                              <td className="rff-r">{row.tollTagSpent > 0 ? formatJMD(row.tollTagSpent, 2) : <Dash />}</td>
+                              <td>{tollStatusChip(row)}</td>
+                              <td className="rff-r">{chargedCell(row)}</td>
+                            </tr>
+                          </tbody>
+                        </table>
                       )}
                     />
-
-                  </div>
-
-                  {/* ── Fuel panel ── */}
-                  <div className="w-full shrink-0 min-w-full">
-                    <Table className="table-fixed">
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className="w-[14%] px-3">{periodColumnLabel}</TableHead>
-                          <TableHead className="w-[14%] px-3 text-right">Fuel Deduction</TableHead>
-                          <TableHead className="w-[14%] px-3 text-right">
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span className="inline-flex items-center gap-1 cursor-help">
-                                    Fleet Fuel Share
-                                    <Info className="h-3 w-3 text-slate-400" />
-                                  </span>
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-[280px] text-xs">
-                                  Company share of fuel spend this week. Credits cash still held on Settlement (not a payout deduction).
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </TableHead>
-                          <TableHead className="w-[14%] px-3 text-right">
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span className="inline-flex items-center gap-1 cursor-help">
-                                    Gas Card
-                                    <Info className="h-3 w-3 text-slate-400" />
-                                  </span>
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-[280px] text-xs">
-                                  Company / fleet gas-card charges for this period — money the company put on the card. Finalized reports only.
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </TableHead>
-                          <TableHead className="w-[14%] px-3 text-right">
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span className="inline-flex items-center gap-1 cursor-help">
-                                    Paid by Driver
-                                    <Info className="h-3 w-3 text-slate-400" />
-                                  </span>
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-[280px] text-xs">
-                                  Cash the driver spent out-of-pocket for fuel this period (not gas card). Finalized reports only.
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </TableHead>
-                          <TableHead className="w-[14%] px-3 text-right">
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span className="inline-flex items-center gap-1 cursor-help">
-                                    Driver Fuel Net
-                                    <Info className="h-3 w-3 text-slate-400" />
-                                  </span>
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-[280px] text-xs">
-                                  Paid by Driver (cash) − Fuel Deduction. Positive means the company owes the driver; negative means shortfall is deducted from earnings.
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </TableHead>
-                          <TableHead className="w-[16%] px-3 text-center">
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span className="inline-flex items-center gap-1 cursor-help">
-                                    Fuel Status
-                                    <Info className="h-3 w-3 text-slate-400" />
-                                  </span>
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-[300px] text-xs">
-                                  Consumption Reconciliation week lock. &quot;Finalized&quot; means that Monday week is locked in Consumption Reconciliation. &quot;In Progress&quot; means the recon period is open. &quot;Pending&quot; means fuel activity exists but no recon period row yet.
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </TableHead>
-                        </TableRow>
-                      </TableHeader>
-                    </Table>
+                  </>
+                ) : (
+                  <>
+                    <div style={headerGutterStyle(periodData.length)}>
+                      <table className="rff-table table-fixed">
+                        {fuelCols}
+                        <thead>
+                          <tr>
+                            <th>{periodColumnLabel}</th>
+                            <th className="rff-r">Fuel</th>
+                            <th className="rff-r">
+                              <HeaderTip
+                                label="Fleet fuel share"
+                                tip="The company's part of the fuel this week. It is taken off the cash the driver still holds on Settlement, not off their pay."
+                              />
+                            </th>
+                            <th className="rff-r">
+                              <HeaderTip label="Gas card" tip="Money the company put on the gas card for this period. Confirmed weeks only." />
+                            </th>
+                            <th className="rff-r">
+                              <HeaderTip label="Paid by driver" tip="Cash the driver spent on fuel themselves (not the gas card). Confirmed weeks only." />
+                            </th>
+                            <th className="rff-r">
+                              <HeaderTip
+                                label="Driver fuel net"
+                                tip="Paid by driver minus fuel taken off. Plus: the company owes the driver. Minus: the shortfall comes off their earnings."
+                              />
+                            </th>
+                            <th>
+                              <HeaderTip
+                                label="Fuel status"
+                                tip="Confirmed: the week's fuel is locked. In progress: the fuel check is open. Estimated: there is fuel but it isn't checked yet."
+                              />
+                            </th>
+                          </tr>
+                        </thead>
+                      </table>
+                    </div>
                     <ContentVisibilityList
+                      className="rff-rows"
                       items={periodData}
                       maxHeightPx={480}
-                      estimateRowPx={44}
+                      overflowX="hidden"
+                      estimateRowPx={56}
                       getKey={(row, idx) => `fuel-${format(row.periodStart, 'yyyy-MM-dd')}-${idx}`}
-                      renderRow={(row, idx) => (
-                        <table className="w-full table-fixed"><tbody>
-                          <TableRow key={`fuel-${idx}`} className={row.fuelStatus !== 'finalized' && row.fuelStatus !== 'n/a' ? 'bg-amber-50/30' : 'hover:bg-slate-50/60'}>
-                            <TableCell className="px-3 font-medium text-xs whitespace-nowrap">
-                              {formatPeriodLabel(row)}
-                            </TableCell>
-                            <TableCell className={`px-3 text-right tabular-nums ${
-                              row.fuelStatus === 'finalized' && row.fuelDeduction > 0.005
-                                ? 'text-red-600'
-                                : 'text-slate-300'
-                            }`}>
-                              {row.fuelStatus === 'finalized' && row.fuelDeduction > 0.005 ? (
-                                formatJMD(row.fuelDeduction, 2)
-                              ) : row.fuelStatus !== 'finalized' &&
-                                (row.fuelDraftEstimate > 0.005 || row.fuelDeduction > 0.005) ? (
-                                <TooltipProvider>
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <span className="text-amber-600 font-medium cursor-help">
-                                        ~
-                                        {formatJMD(
-                                          row.fuelDraftEstimate > 0.005
-                                            ? row.fuelDraftEstimate
-                                            : row.fuelDeduction,
-                                          2,
-                                        )}
-                                      </span>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="top" className="max-w-[260px] text-xs">
-                                      Estimate / staged only — solid fuel dollars post when this week is locked in Consumption Reconciliation.
-                                    </TooltipContent>
-                                  </Tooltip>
-                                </TooltipProvider>
-                              ) : row.fuelStatus !== 'finalized' && fuelDraftLoading ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-300 ml-auto" />
-                              ) : <span className="text-slate-300">-</span>}
-                            </TableCell>
-                            <TableCell className="px-3 text-right tabular-nums text-slate-700">
-                              {row.fuelStatus === 'finalized' && row.fuelFleetShare > 0.005
-                                ? formatJMD(row.fuelFleetShare, 2)
-                                : <span className="text-slate-300">-</span>}
-                            </TableCell>
-                            <TableCell className="px-3 text-right tabular-nums text-slate-600">
-                              {row.fuelStatus === 'finalized' && row.fuelGasCardSpend > 0.005
-                                ? formatJMD(row.fuelGasCardSpend, 2)
-                                : <span className="text-slate-300">-</span>}
-                            </TableCell>
-                            <TableCell className="px-3 text-right tabular-nums text-slate-600">
-                              {row.fuelStatus === 'finalized' && row.fuelDriverSpend > 0.005
-                                ? formatJMD(row.fuelDriverSpend, 2)
-                                : <span className="text-slate-300">-</span>}
-                            </TableCell>
-                            <TableCell className="px-3 text-right tabular-nums">
-                              {row.fuelStatus === 'finalized' &&
-                              (row.fuelDeduction > 0 || row.fuelDriverSpend > 0.005) ? (
-                                <span className={`font-medium ${row.fuelNetPay >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                                  {row.fuelNetPay >= 0 ? '+' : '-'}{formatJMD(Math.abs(row.fuelNetPay), 2)}
-                                </span>
-                              ) : <span className="text-slate-300">-</span>}
-                            </TableCell>
-                            <TableCell className="px-3 text-xs text-center">
-                              {row.fuelStatus === 'finalized' ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
-                                  <CheckCircle className="h-3 w-3" /> Finalized
-                                </span>
-                              ) : row.fuelStatus === 'in_progress' ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-medium text-sky-700">
-                                  <Clock className="h-3 w-3" /> In Progress
-                                </span>
-                              ) : row.fuelStatus === 'pending' || row.fuelDraftEstimate > 0.005 || row.fuelDeduction > 0.005 ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700">
-                                  <Clock className="h-3 w-3" /> Pending
-                                </span>
-                              ) : (
-                                <span className="text-slate-300">—</span>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        </tbody></table>
+                      renderRow={(row) => (
+                        <table className="rff-table table-fixed">
+                          {fuelCols}
+                          <tbody>
+                            <tr className={fuelIsEstimate(row) ? 'bg-amber-50/40' : undefined}>
+                              <td className="whitespace-nowrap font-medium">{formatPeriodLabel(row)}</td>
+                              <td className="rff-r">{fuelCell(row)}</td>
+                              <td className="rff-r">{finalMoney(row, row.fuelFleetShare)}</td>
+                              <td className="rff-r">{finalMoney(row, row.fuelGasCardSpend)}</td>
+                              <td className="rff-r">{finalMoney(row, row.fuelDriverSpend)}</td>
+                              <td className="rff-r">{fuelNetCell(row)}</td>
+                              <td>{fuelStatusChip(row)}</td>
+                            </tr>
+                          </tbody>
+                        </table>
                       )}
                     />
-
-                  </div>
-                </div>
+                  </>
+                )}
               </div>
+            </div>
 
-            </>
-          )}
-        </CardContent>
-      </Card>
+            {/* Phone: one card per period. */}
+            <ul className="space-y-3 md:hidden">
+              {periodData.map((row, idx) => (
+                <li key={`m-${expenseView}-${format(row.periodStart, 'yyyy-MM-dd')}-${idx}`} className="rff-rowcard">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[15px] font-semibold text-[var(--rfd-ink)]">{formatPeriodLabel(row)}</span>
+                    {expenseView === 'toll' ? tollStatusChip(row) : fuelStatusChip(row)}
+                  </div>
+                  {expenseView === 'toll' ? (
+                    <>
+                      <KV label="Total tolls" strong>{row.tollExpenses > 0 ? formatJMD(row.tollExpenses, 2) : '—'}</KV>
+                      <KV label="Paid in cash">{row.tollCashSpent > 0 ? formatJMD(row.tollCashSpent, 2) : '—'}</KV>
+                      <KV label="Paid by tag">{row.tollTagSpent > 0 ? formatJMD(row.tollTagSpent, 2) : '—'}</KV>
+                      <KV label="Charged to driver">{chargedCell(row)}</KV>
+                    </>
+                  ) : (
+                    <>
+                      <KV label="Fuel" strong>{fuelCell(row)}</KV>
+                      <KV label="Fleet fuel share">{finalMoney(row, row.fuelFleetShare)}</KV>
+                      <KV label="Gas card">{finalMoney(row, row.fuelGasCardSpend)}</KV>
+                      <KV label="Paid by driver">{finalMoney(row, row.fuelDriverSpend)}</KV>
+                      <KV label="Driver fuel net">{fuelNetCell(row)}</KV>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+
+            {expenseView === 'fuel' && periodData.some(fuelIsEstimate) && (
+              <p className="rff-sub inline-flex items-center gap-2">
+                <Info className="h-4 w-4" aria-hidden="true" />
+                Amounts with ~ are estimated until the week&apos;s fuel is confirmed.
+              </p>
+            )}
+          </>
+        )}
+      </section>
     </div>
+  );
+}
+
+function HeaderTip({ label, tip }: { label: string; tip: string }) {
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="inline-flex cursor-help items-center gap-1">
+            {label}
+            <Info className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="max-w-[280px] text-xs">
+          {tip}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }

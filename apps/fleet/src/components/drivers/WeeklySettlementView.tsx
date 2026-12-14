@@ -1,11 +1,8 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { Card, CardContent } from "../ui/card";
-import { Badge } from "../ui/badge";
-import { Button } from "../ui/button";
-import { Progress } from "../ui/progress";
 import { Trip, FinancialTransaction, DriverMetrics } from '../../types/data';
 import { format } from "date-fns";
-import { DollarSign, Info, Eye, Phone, Ban, Banknote } from "lucide-react";
+import { Info } from "lucide-react";
+import { StateBox } from "./look/F";
 import { cn } from "../ui/utils";
 import {
   computeWeeklyCashSettlement,
@@ -62,6 +59,12 @@ export function WeeklySettlementView({
     }, [cashWeeksProp, trips, transactions, csvMetrics, fleetTz]);
 
     const [selectedWalletWeek, setSelectedWalletWeek] = useState<CashWeekData | null>(null);
+
+    /** Same Log cash prefill the week card uses (cash still owed, never the fleet-owes amount). */
+    const logPrefillFor = (week: CashWeekData) => {
+        const call = callOutstandingByMonday[format(week.start, 'yyyy-MM-dd')];
+        return call ? (call.callDirection === 'fleet_owes' ? 0 : call.callAmount) : Math.max(0, week.balance);
+    };
 
     useEffect(() => {
         if (onWeeksComputed && weeks.length > 0) {
@@ -129,14 +132,29 @@ export function WeeklySettlementView({
                         fleetOwes > 0.005 &&
                         !!onPayDriver;
 
+                    const weekLabel = `${format(week.start, "MMM d")} – ${format(week.end, "MMM d, yyyy")}`;
+                    const chip = isSettled
+                        ? <span className="rfd-chip rfd-chip-dot rfd-chip-good">Settled</span>
+                        : call?.callDirection === 'fleet_owes'
+                            ? <span className="rfd-chip rfd-chip-dot rfd-chip-info">Fleet owes</span>
+                            : call?.callDirection === 'driver_owes'
+                                ? <span className="rfd-chip rfd-chip-dot rfd-chip-bad">Driver owes</span>
+                                : cashCleared
+                                    ? <span className="rfd-chip rfd-chip-dot rfd-chip-good">Cash cleared</span>
+                                    : !call && week.amountOwed <= 0.005 && week.amountPaid <= 0.005
+                                        ? <span className="rfd-chip rfd-chip-dot rfd-chip-neutral">No cash yet</span>
+                                    : <span className="rfd-chip rfd-chip-dot rfd-chip-warn">Cash with driver</span>;
+                    const owedPanelTone =
+                        call?.callDirection === 'fleet_owes'
+                            ? 'bg-[#eef0ff] dark:bg-indigo-500/15'
+                            : cashOwed > 0.005
+                                ? 'bg-rose-50 dark:bg-rose-500/10'
+                                : 'bg-[var(--rfd-panel)]';
+
                     return (
-                    <Card
+                    <section
                       key={idx}
-                      className={cn(
-                        "transition-all hover:shadow-md",
-                        cashOwed > 0.005 ? "border-amber-200 bg-amber-50/20" : "",
-                        fleetOwes > 0.005 ? "border-emerald-200 bg-emerald-50/10" : "",
-                    )}
+                      className="rff-card space-y-5"
                       role="region"
                       aria-label={`Cash wallet week ${format(week.start, "MMM d")} to ${format(week.end, "MMM d, yyyy")}: ${
                         isSettled
@@ -148,200 +166,157 @@ export function WeeklySettlementView({
                               : 'no outstanding cash'
                       }`}
                     >
-                        <CardContent className="p-4 sm:p-6 space-y-4">
-                            {/* Header: week + actions stay on one band so Log Cash never drops into the metrics column */}
-                            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                                <div className="space-y-1 min-w-0">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <h3 className="font-semibold text-slate-900">
-                                            {format(week.start, "MMM d")} - {format(week.end, "MMM d, yyyy")}
-                                        </h3>
-                                        <Badge variant={
-                                            isSettled ? 'default' :
-                                            call?.callDirection === 'driver_owes' ? 'destructive' :
-                                            call?.callDirection === 'fleet_owes' ? 'secondary' :
-                                            'secondary'
-                                        } className={cn(
-                                            isSettled && "bg-emerald-100 text-emerald-700 hover:bg-emerald-200 border-emerald-200",
-                                            call?.callDirection === 'driver_owes' && cashOwed > 0.005 && "bg-rose-100 text-rose-700 border-rose-200",
-                                            call?.callDirection === 'fleet_owes' && fleetOwes > 0.005 && "bg-sky-100 text-sky-800 border-sky-200",
-                                            call?.callDirection === 'cash_with_driver' && !cashCleared && "bg-amber-100 text-amber-800 border-amber-200",
-                                            cashCleared && "bg-emerald-50 text-emerald-700 border-emerald-200",
-                                        )}>
-                                            {isSettled
-                                                ? 'Settled'
-                                                : call?.callDirection === 'fleet_owes'
-                                                    ? 'Fleet owes'
-                                                    : call?.callDirection === 'driver_owes'
-                                                        ? 'Cash owed'
-                                                        : cashCleared
-                                                            ? 'Cash cleared'
-                                                            : 'Cash with driver'}
-                                        </Badge>
-                                    </div>
-                                    <p className="text-sm text-slate-500">
-                                        {week.isFromCsv ? (
-                                            <span className="flex items-center gap-1">
-                                                <Info className="h-3 w-3" />
-                                                Reported via Import ({week.tripCount} trips linked)
-                                            </span>
-                                        ) : (
-                                            <span>{week.cashTripCount} cash trips • {week.tripCount} total trips</span>
-                                        )}
+                        {/* Week + status */}
+                        <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <h3 className="rfd-h3">{weekLabel}</h3>
+                                {chip}
+                            </div>
+                            <p className="rff-sub">
+                                {week.isFromCsv ? (
+                                    <span className="inline-flex items-center gap-1">
+                                        <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                                        From an imported file ({week.tripCount} trips linked)
+                                    </span>
+                                ) : (
+                                    <span>
+                                        {/* Some weeks come without trip counts; never show a made-up 0. */}
+                                        {[
+                                            week.cashTripCount > 0 ? `${week.cashTripCount} cash trips` : null,
+                                            week.tripCount > 0 ? `${week.tripCount} trips` : null,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' · ')}
+                                    </span>
+                                )}
+                            </p>
+                        </div>
+
+                        {/* What is owed this week */}
+                        {isSettled || (!call && week.amountOwed <= 0.005 && week.amountPaid <= 0.005) ? (
+                            // A week with no saved pay-week yet has no call figure; it was stuck on "Loading cash position…".
+                            <div className="rounded-2xl bg-[var(--rfd-panel)] px-4 py-3 text-[14px] text-[var(--rfd-body)]">
+                                {isSettled ? 'Nothing left to collect or pay' : 'Nothing to collect yet'}
+                            </div>
+                        ) : (
+                            <div className={cn("flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-4", owedPanelTone)}>
+                                <div className="min-w-0">
+                                    <p className={cn(
+                                        "text-[14px] font-semibold",
+                                        call?.callDirection === 'fleet_owes' ? 'rff-info' : cashOwed > 0.005 ? 'rff-bad' : 'text-[var(--rfd-ink)]',
+                                    )}>
+                                        {call?.callDirection === 'fleet_owes' ? 'Fleet owes' : 'Cash still owed'}
+                                    </p>
+                                    <p className="text-[13px] text-[var(--rfd-body)]">
+                                        {!call
+                                            ? 'Cash still with driver'
+                                            : call.callDirection === 'fleet_owes'
+                                                ? call.callLabel || 'Money to pay the driver'
+                                                : call.callDirection === 'driver_owes'
+                                                    ? "Fleet's share of cash still due"
+                                                    : 'Cash still with driver'}
                                     </p>
                                 </div>
-
-                                <div className="flex flex-wrap items-center gap-2 sm:justify-end shrink-0">
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        className="h-8 gap-1.5 text-xs border-slate-300 hover:bg-slate-100 hover:border-emerald-300 hover:text-emerald-700 transition-colors"
-                                        onClick={(e) => { e.stopPropagation(); setSelectedWalletWeek(week); }}
-                                        aria-label={`Open cash detail for week ${format(week.start, "MMM d")} to ${format(week.end, "MMM d, yyyy")}`}
-                                    >
-                                        <Eye className="h-3.5 w-3.5" />
-                                        Details
-                                    </Button>
-                                    {showWriteOff && (
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            className="h-8 border-slate-300 text-slate-700 hover:bg-slate-100"
-                                            onClick={() => {
-                                                onWriteOff!(week.start, week.end, cashOwed);
-                                            }}
-                                        >
-                                            <Ban className="h-3.5 w-3.5 mr-1.5" />
-                                            Write Off
-                                        </Button>
-                                    )}
-                                    {showPayDriver && (
-                                        <Button
-                                            size="sm"
-                                            className="h-8 bg-emerald-700 hover:bg-emerald-800"
-                                            onClick={() => {
-                                                onPayDriver!(week.start, week.end, call!.callAmount);
-                                            }}
-                                        >
-                                            <Banknote className="h-3.5 w-3.5 mr-1.5" />
-                                            Pay Driver
-                                        </Button>
-                                    )}
-                                    {showLog && (
-                                        <Button
-                                            size="sm"
-                                            className="h-8 bg-emerald-600 hover:bg-emerald-700"
-                                            onClick={() => {
-                                                onLogPayment!(week.start, week.end, logPrefill);
-                                            }}
-                                        >
-                                            <DollarSign className="h-3.5 w-3.5 mr-1.5" />
-                                            Log Cash
-                                        </Button>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
-                                {/* Settled weeks: badge is enough — no owed/outstanding callout */}
-                                {!isSettled && (
-                                <div className="flex-1 min-w-[12rem] rounded-lg border border-slate-200 bg-white px-4 py-3">
-                                    <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 uppercase tracking-wide">
-                                        <Phone className="h-3.5 w-3.5" />
-                                        {call?.callDirection === 'fleet_owes'
-                                              ? 'Fleet owes'
-                                              : 'Cash still owed'}
-                                    </div>
-                                    {call ? (
-                                        <>
-                                            <p className={cn(
-                                                "text-xl font-bold mt-1 tabular-nums",
-                                                call.callDirection === 'fleet_owes' && "text-emerald-700",
-                                                call.callDirection === 'driver_owes' && "text-rose-700",
-                                                call.callDirection === 'cash_with_driver' && "text-amber-800",
-                                            )}>
-                                                {call.callDirection === 'fleet_owes'
-                                                        ? plainAmount(fleetOwes)
-                                                        : plainAmount(cashOwed)}
-                                            </p>
-                                            <p className="text-sm font-medium text-slate-800 mt-0.5">
-                                                {call.callDirection === 'fleet_owes'
-                                                    ? call.callLabel
-                                                    : call.callDirection === 'driver_owes'
-                                                        ? 'Fleet cash cut still due'
-                                                        : 'Cash still with driver'}
-                                            </p>
-                                        </>
-                                    ) : (
-                                        <p className="text-sm text-slate-500 mt-2">Loading cash position…</p>
-                                    )}
-                                </div>
+                                {call ? (
+                                    <p className={cn(
+                                        "rff-stat-value !text-[22px]",
+                                        call.callDirection === 'fleet_owes' && "rff-info",
+                                        call.callDirection === 'driver_owes' && "rff-bad",
+                                        call.callDirection === 'cash_with_driver' && cashOwed > 0.005 && "rff-warn",
+                                    )}>
+                                        {call.callDirection === 'fleet_owes' ? plainAmount(fleetOwes) : plainAmount(cashOwed)}
+                                    </p>
+                                ) : (
+                                    <p className="rff-stat-value !text-[22px]">{plainAmount(Math.max(0, week.balance))}</p>
                                 )}
-
-                                <div className={cn(
-                                  "flex gap-6 sm:gap-8 text-sm sm:items-center",
-                                  !isSettled && "sm:pl-2",
-                                )}>
-                                    <div className="space-y-0.5">
-                                        <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">Passenger cash</p>
-                                        <p className="font-semibold text-slate-700 tabular-nums">{plainAmount(week.amountOwed)}</p>
-                                    </div>
-                                    <div className="space-y-0.5">
-                                        <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">Cash returned</p>
-                                        <p className="font-semibold text-emerald-700 tabular-nums">{plainAmount(week.amountPaid)}</p>
-                                    </div>
-                                    {(call?.breakdown.cashWrittenOff || 0) > 0.005 && (
-                                        <div className="space-y-0.5">
-                                            <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">Written off</p>
-                                            <p className="font-semibold text-slate-700 tabular-nums">{plainAmount(call!.breakdown.cashWrittenOff)}</p>
-                                        </div>
-                                    )}
-                                    <div className="space-y-0.5">
-                                        <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">Paid to driver</p>
-                                        <p className="font-semibold text-emerald-800 tabular-nums">{plainAmount(call?.breakdown.settlementPaid || 0)}</p>
-                                    </div>
-                                </div>
                             </div>
+                        )}
 
-                            {!isSettled && (week.amountOwed > 0.005 || cashOwed > 0.005 || fleetOwes > 0.005) && (
-                                <div>
-                                    <div className="flex justify-between text-xs mb-1.5">
-                                        <span className="text-slate-500">
-                                          {call?.callDirection === 'fleet_owes'
-                                            ? 'Payout progress'
-                                            : 'Cash position cleared'}
-                                        </span>
-                                        <span className="text-slate-700 font-medium">
-                                            {call?.callDirection === 'fleet_owes'
-                                              ? `${plainAmount(fleetOwes)} still owed to driver`
-                                              : (
-                                                <>
-                                                  {Math.round(clearedPct)}%
-                                                  <span className="text-slate-400 font-normal">
-                                                    {' '}· {plainAmount(cashOwed)} still owed
-                                                  </span>
-                                                </>
-                                              )}
-                                        </span>
-                                    </div>
-                                    {call?.callDirection !== 'fleet_owes' && (
-                                    <Progress
-                                        value={clearedPct}
-                                        className="h-2"
-                                        indicatorClassName="bg-gradient-to-r from-emerald-400 to-emerald-600"
-                                    />
-                                    )}
-                                </div>
+                        {/* Cash this week */}
+                        <div>
+                            <p className="mb-1 text-[13px] font-semibold text-[var(--rfd-muted)]">Cash this week</p>
+                            <div className="rff-kv"><span>Cash from trips</span><span>{plainAmount(week.amountOwed)}</span></div>
+                            <div className="rff-kv"><span>Cash returned</span><span>−{plainAmount(week.amountPaid)}</span></div>
+                            {(call?.breakdown.cashWrittenOff || 0) > 0.005 && (
+                                <div className="rff-kv"><span>Written off</span><span>−{plainAmount(call!.breakdown.cashWrittenOff)}</span></div>
                             )}
-                        </CardContent>
-                    </Card>
+                            <div className="rff-kv"><span>Paid to driver</span><span>−{plainAmount(call?.breakdown.settlementPaid || 0)}</span></div>
+                        </div>
+
+                        {!isSettled && (week.amountOwed > 0.005 || cashOwed > 0.005 || fleetOwes > 0.005) && (
+                            <div>
+                                <div className="mb-2 flex flex-wrap justify-between gap-2 text-[13px]">
+                                    <span className="font-medium text-[var(--rfd-body)]">
+                                        {call?.callDirection === 'fleet_owes' ? 'Payout progress' : 'Cash cleared'}
+                                    </span>
+                                    <span className="text-[var(--rfd-ink)]">
+                                        {call?.callDirection === 'fleet_owes'
+                                            ? `${plainAmount(fleetOwes)} still to pay`
+                                            : `${Math.round(clearedPct)}% · ${plainAmount(cashOwed)} still to collect`}
+                                    </span>
+                                </div>
+                                {call?.callDirection !== 'fleet_owes' && (
+                                    <div
+                                        className="rff-bar"
+                                        data-tone={cashOwed > 0.005 && call?.callDirection === 'driver_owes' ? 'bad' : 'good'}
+                                        role="progressbar"
+                                        aria-valuemin={0}
+                                        aria-valuemax={100}
+                                        aria-valuenow={Math.round(clearedPct)}
+                                        aria-label="Cash cleared"
+                                    >
+                                        <span style={{ width: `${clearedPct}%` }} />
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Actions. Phone (Stitch): the main action full width on top, the others two to a row. */}
+                        <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center">
+                            <button
+                                type="button"
+                                className={cn("rfd-btn rfd-btn-secondary rfd-btn-sm w-full md:w-auto", !showPayDriver && !showLog && !showWriteOff && "col-span-2")}
+                                onClick={(e) => { e.stopPropagation(); setSelectedWalletWeek(week); }}
+                                aria-label={`Open cash detail for week ${format(week.start, "MMM d")} to ${format(week.end, "MMM d, yyyy")}`}
+                            >
+                                Details
+                            </button>
+                            {showPayDriver && (
+                                <button
+                                    type="button"
+                                    className="rfd-btn rfd-btn-primary rfd-btn-sm order-first col-span-2 w-full md:order-last md:ml-auto xl:order-none xl:ml-0 md:w-auto"
+                                    onClick={() => { onPayDriver!(week.start, week.end, call!.callAmount); }}
+                                >
+                                    Pay driver
+                                </button>
+                            )}
+                            {showLog && (
+                                <button
+                                    type="button"
+                                    className={cn("rfd-btn rfd-btn-sm w-full md:w-auto", showPayDriver ? "rfd-btn-secondary" : "rfd-btn-primary order-first col-span-2 md:order-last md:ml-auto xl:order-none xl:ml-0")}
+                                    onClick={() => { onLogPayment!(week.start, week.end, logPrefill); }}
+                                >
+                                    Log cash
+                                </button>
+                            )}
+                            {showWriteOff && (
+                                <button
+                                    type="button"
+                                    className="rfd-btn rfd-btn-sm rff-btn-danger w-full md:w-auto"
+                                    onClick={() => { onWriteOff!(week.start, week.end, cashOwed); }}
+                                >
+                                    Write off cash
+                                </button>
+                            )}
+                        </div>
+                    </section>
                     );
                 })}
 
                 {weeks.length === 0 && (
-                     <div className="text-center py-12 text-slate-500">
-                        No activity found.
-                     </div>
+                    <div className="rff-card">
+                        <StateBox kind="empty" text="No cash activity in this period." testId="wallet-weeks-empty" />
+                    </div>
                 )}
             </div>
 
@@ -368,6 +343,15 @@ export function WeeklySettlementView({
                         ? (start, end, maxAmount) => {
                             setSelectedWalletWeek(null);
                             onPayDriver(start, end, maxAmount);
+                          }
+                        : undefined
+                }
+                onLogCash={
+                    !readOnly && onLogPayment
+                        ? (start, end) => {
+                            const w = selectedWalletWeek;
+                            setSelectedWalletWeek(null);
+                            onLogPayment(start, end, w ? logPrefillFor(w) : 0);
                           }
                         : undefined
                 }

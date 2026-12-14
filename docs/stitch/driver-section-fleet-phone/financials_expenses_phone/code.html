@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Andre Campbell · Financials (Expenses)</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed-variant": "#3323cc",
+            "on-secondary-fixed": "#001e2f",
+            "secondary-fixed-dim": "#89ceff",
+            "on-secondary": "#ffffff",
+            "error-container": "#ffdad6",
+            "inverse-on-surface": "#f0efff",
+            "outline-variant": "#c7c4d8",
+            "tertiary-fixed-dim": "#d0bcff",
+            "tertiary-fixed": "#e9ddff",
+            "on-surface-variant": "#464555",
+            "on-error": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "on-background": "#151a31",
+            "surface-bright": "#fbf8ff",
+            "primary-container": "#4f46e5",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-container-low": "#f3f2ff",
+            "tertiary-container": "#6f3dd9",
+            "secondary": "#006591",
+            "primary": "#3525cd",
+            "primary-fixed-dim": "#c3c0ff",
+            "inverse-surface": "#2a2f47",
+            "surface": "#fbf8ff",
+            "secondary-fixed": "#c9e6ff",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-tint": "#4d44e3",
+            "primary-fixed": "#e2dfff",
+            "tertiary": "#571ac0",
+            "outline": "#777587",
+            "surface-dim": "#d4d8f7",
+            "on-tertiary-fixed": "#23005c",
+            "inverse-primary": "#c3c0ff",
+            "surface-container-high": "#e5e7ff",
+            "on-primary": "#ffffff",
+            "on-secondary-container": "#004666",
+            "on-tertiary-container": "#e3d5ff",
+            "on-primary-container": "#dad7ff",
+            "secondary-container": "#39b8fd",
+            "background": "#fbf8ff",
+            "surface-container-highest": "#dde1ff",
+            "surface-container": "#ececff",
+            "error": "#ba1a1a",
+            "on-error-container": "#93000a",
+            "on-surface": "#151a31",
+            "surface-container-lowest": "#ffffff",
+            "surface-variant": "#dde1ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.25rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "space-sm": "0.5rem",
+            "margin": "1rem",
+            "gutter": "1rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "headline-md": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "plate-code": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-lg-mobile": [
+              "Plus Jakarta Sans"
+            ],
+            "label-sm": [
+              "Inter"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "body-sm": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-sm": [
+              "17px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "plate-code": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-lg": [
+              "36px",
+              {
+                "lineHeight": "42px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "label-sm": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .ambient-card {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .interactive-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .phone-frame {
+      width: 390px;
+      height: 844px;
+      box-shadow: 0 24px 60px -15px rgba(21, 26, 49, 0.16);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low text-on-surface font-body-md text-body-md min-h-screen py-8 px-4">
+<div class="max-w-5xl mx-auto flex flex-col lg:flex-row items-center lg:items-start justify-center gap-10">
+<!-- FRAME 1: TOLLS -->
+<div class="flex flex-col items-center gap-3">
+<span class="font-label-md text-label-md text-on-surface-variant">Frame 1 · Tolls</span>
+<div class="phone-frame bg-surface rounded-xl overflow-hidden relative flex flex-col border border-outline-variant/40">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-4 py-3 shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary interactive-glow shrink-0">
+<span class="material-symbols-outlined">directions_car</span>
+</div>
+<h1 class="text-headline-md font-headline-md text-on-surface tracking-tight">Drivers</h1>
+</div>
+<button class="w-11 h-11 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+            MB
+          </button>
+</header>
+<!-- Scrollable Content -->
+<main class="flex-1 overflow-y-auto no-scrollbar px-4 pb-28 space-y-4">
+<!-- Driver Identity -->
+<div class="pt-1">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Driver Financials</p>
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">Andre Campbell</h2>
+</div>
+<!-- Paused Toolbar -->
+<section class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/30 ambient-card space-y-3">
+<div class="flex items-center justify-between gap-2 opacity-50">
+<button class="min-h-[44px] flex-1 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 flex items-center justify-between font-label-md text-label-md text-on-surface-variant" disabled="" type="button">
+<span class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-on-surface-variant"></span>
+                  All platforms
+                </span>
+<span class="material-symbols-outlined text-base">expand_more</span>
+</button>
+<button class="min-h-[44px] flex-1 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 flex items-center justify-between font-label-md text-label-md text-on-surface-variant" disabled="" type="button">
+<span class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-on-surface-variant"></span>
+                  This week
+                </span>
+<span class="material-symbols-outlined text-base">expand_more</span>
+</button>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1.5">
+<span class="material-symbols-outlined text-base">pause_circle</span>
+              Applies to Overview and Service Quality only
+            </p>
+<button class="w-full min-h-[44px] px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant/60 flex items-center justify-between font-label-md text-label-md text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-lg">calendar_today</span>
+                Nov 2 – Nov 8, 2026
+              </span>
+<span class="material-symbols-outlined text-on-surface-variant">expand_more</span>
+</button>
+</section>
+<!-- Sub-tab strip -->
+<nav class="flex items-center gap-2 border-b border-outline-variant/30">
+<button class="min-h-[44px] px-3 font-label-md text-label-md text-on-surface-variant" type="button">Overview</button>
+<button class="min-h-[44px] px-3 font-label-md text-label-md text-on-surface-variant" type="button">Earnings</button>
+<button class="min-h-[44px] px-3 font-label-md text-label-md text-primary relative flex items-center" type="button">
+              Expenses
+              <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-primary-container to-secondary-container rounded-full"></span>
+</button>
+</nav>
+<!-- Three Stacked Summary Cards (16px apart) -->
+<div class="space-y-4">
+<!-- Card 1: Expenses -->
+<div class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/30 ambient-card space-y-2">
+<div class="flex items-baseline justify-between gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface">Expenses</span>
+<span class="font-headline-md text-headline-md text-on-surface text-right">J$9,380.00</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-primary bg-primary-fixed px-2.5 py-1 rounded-full">8 entries</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant pt-1">
+                Tolls and fuel charged on this driver's trips this week.
+              </p>
+</div>
+<!-- Card 2: Tolls -->
+<div class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/30 ambient-card space-y-2.5">
+<div class="flex items-baseline justify-between gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface">Tolls</span>
+<span class="font-headline-md text-headline-md text-on-surface text-right">J$1,240.00</span>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm whitespace-nowrap">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                  Matched 6
+                </span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm whitespace-nowrap">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                  Unmatched 3
+                </span>
+</div>
+<div class="flex items-center justify-between pt-1 font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Charged to driver <strong class="text-on-surface font-semibold">J$1,240.00</strong></span>
+<span class="text-error font-semibold">1 dispute open</span>
+</div>
+</div>
+<!-- Card 3: Fuel -->
+<div class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/30 ambient-card space-y-2">
+<div class="flex items-baseline justify-between gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface">Fuel</span>
+<span class="font-headline-md text-headline-md text-on-surface text-right">J$8,140.00</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Fleet's share <strong class="text-on-surface font-semibold">J$3,900.00</strong>
+</p>
+<div class="flex items-center gap-2 pt-1 font-body-sm text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-base animate-spin text-primary">progress_activity</span>
+<span>Estimating pending weeks… 1 week still to confirm</span>
+</div>
+</div>
+</div>
+<!-- History Card (Tolls) -->
+<section class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/30 ambient-card space-y-4">
+<div class="flex items-center justify-between gap-2">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Toll expenses</h3>
+<button class="min-h-[44px] px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant/70 font-label-md text-label-md text-on-surface flex items-center gap-1.5 hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-base">download</span>
+                Export expenses
+              </button>
+</div>
+<!-- Two-option switch: Tolls | Fuel -->
+<div class="grid grid-cols-2 p-1 rounded-xl bg-surface-container-low border border-outline-variant/30">
+<button class="min-h-[44px] rounded-lg bg-primary-container text-on-primary font-label-md text-label-md interactive-glow transition-all" type="button">
+                Tolls
+              </button>
+<button class="min-h-[44px] rounded-lg text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-all" type="button">
+                Fuel
+              </button>
+</div>
+<!-- Mobile Card-Per-Row Table -->
+<div class="space-y-3">
+<!-- Week 1 (Selected) -->
+<div class="rounded-xl p-4 bg-primary-fixed/40 border border-primary-container/50 space-y-2">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md text-on-surface">Nov 2 – Nov 8, 2026</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    Matched
+                  </span>
+</div>
+<div class="grid grid-cols-2 gap-y-1.5 font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Total tolls</span>
+<span class="text-right font-semibold text-on-surface">J$1,240.00</span>
+<span class="text-on-surface-variant">Cash</span>
+<span class="text-right text-on-surface">J$640.00</span>
+<span class="text-on-surface-variant">Tag</span>
+<span class="text-right text-on-surface">J$600.00</span>
+<span class="text-on-surface-variant">Charged to driver</span>
+<span class="text-right font-semibold text-primary">J$1,240.00</span>
+</div>
+</div>
+<!-- Week 2 -->
+<div class="rounded-xl p-4 bg-surface-container-low/60 border border-outline-variant/30 space-y-2">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md text-on-surface">Oct 26 – Nov 1, 2026</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    Matched
+                  </span>
+</div>
+<div class="grid grid-cols-2 gap-y-1.5 font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Total tolls</span>
+<span class="text-right font-semibold text-on-surface">J$140.00</span>
+<span class="text-on-surface-variant">Cash</span>
+<span class="text-right text-on-surface">J$0.00</span>
+<span class="text-on-surface-variant">Tag</span>
+<span class="text-right text-on-surface">J$140.00</span>
+<span class="text-on-surface-variant">Charged</span>
+<span class="text-right font-semibold text-on-surface">J$140.00</span>
+</div>
+</div>
+<!-- Week 3 -->
+<div class="rounded-xl p-4 bg-surface-container-low/60 border border-outline-variant/30 space-y-2">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md text-on-surface">Oct 19 – Oct 25, 2026</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    Matched
+                  </span>
+</div>
+<div class="grid grid-cols-2 gap-y-1.5 font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Total tolls</span>
+<span class="text-right font-semibold text-on-surface">J$240.00</span>
+<span class="text-on-surface-variant">Cash</span>
+<span class="text-right text-on-surface">J$0.00</span>
+<span class="text-on-surface-variant">Tag</span>
+<span class="text-right text-on-surface">J$240.00</span>
+<span class="text-on-surface-variant">Charged</span>
+<span class="text-right font-semibold text-on-surface">J$240.00</span>
+</div>
+</div>
+<!-- Week 4 -->
+<div class="rounded-xl p-4 bg-surface-container-low/60 border border-outline-variant/30 space-y-2">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md text-on-surface">Oct 12 – Oct 18, 2026</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    Matched
+                  </span>
+</div>
+<div class="grid grid-cols-2 gap-y-1.5 font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Total tolls</span>
+<span class="text-right font-semibold text-on-surface">J$120.00</span>
+<span class="text-on-surface-variant">Cash</span>
+<span class="text-right text-on-surface">J$120.00</span>
+<span class="text-on-surface-variant">Tag</span>
+<span class="text-right text-on-surface">J$0.00</span>
+<span class="text-on-surface-variant">Charged</span>
+<span class="text-right font-semibold text-on-surface">J$120.00</span>
+</div>
+</div>
+</div>
+<!-- Helper Line -->
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1.5 pt-1">
+<span class="material-symbols-outlined text-base">info</span>
+              Estimated until the week's fuel is confirmed.
+            </p>
+</section>
+</main>
+<!-- Pinned BottomNavBar -->
+<nav class="absolute bottom-0 left-0 right-0 z-50 px-4 pb-3 pointer-events-none">
+<div class="bg-surface-container-lowest rounded-xl shadow-lg flex justify-around items-center px-2 py-2 pointer-events-auto">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 min-h-[44px] hover:bg-surface-container hover:text-on-surface rounded-xl active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-sm text-label-sm">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-4 py-2 min-h-[44px] interactive-glow active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">group</span>
+<span class="font-label-sm text-label-sm">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 min-h-[44px] hover:bg-surface-container hover:text-on-surface rounded-xl active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">directions_car</span>
+<span class="font-label-sm text-label-sm">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 min-h-[44px] hover:bg-surface-container hover:text-on-surface rounded-xl active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">more_horiz</span>
+<span class="font-label-sm text-label-sm">More</span>
+</a>
+</div>
+</nav>
+</div>
+</div>
+<!-- FRAME 2: FUEL -->
+<div class="flex flex-col items-center gap-3">
+<span class="font-label-md text-label-md text-on-surface-variant">The Fuel side of the switch</span>
+<div class="phone-frame bg-surface rounded-xl overflow-hidden relative flex flex-col border border-outline-variant/40">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-4 py-3 shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary interactive-glow shrink-0">
+<span class="material-symbols-outlined">directions_car</span>
+</div>
+<h1 class="text-headline-md font-headline-md text-on-surface tracking-tight">Drivers</h1>
+</div>
+<button class="w-11 h-11 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+            MB
+          </button>
+</header>
+<!-- Scrollable Content -->
+<main class="flex-1 overflow-y-auto no-scrollbar px-4 pb-28 space-y-4">
+<!-- Driver Identity -->
+<div class="pt-1">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Driver Financials</p>
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">Andre Campbell</h2>
+</div>
+<!-- Paused Toolbar -->
+<section class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/30 ambient-card space-y-3">
+<div class="flex items-center justify-between gap-2 opacity-50">
+<button class="min-h-[44px] flex-1 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 flex items-center justify-between font-label-md text-label-md text-on-surface-variant" disabled="" type="button">
+<span class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-on-surface-variant"></span>
+                  All platforms
+                </span>
+<span class="material-symbols-outlined text-base">expand_more</span>
+</button>
+<button class="min-h-[44px] flex-1 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 flex items-center justify-between font-label-md text-label-md text-on-surface-variant" disabled="" type="button">
+<span class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-on-surface-variant"></span>
+                  This week
+                </span>
+<span class="material-symbols-outlined text-base">expand_more</span>
+</button>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1.5">
+<span class="material-symbols-outlined text-base">pause_circle</span>
+              Applies to Overview and Service Quality only
+            </p>
+<button class="w-full min-h-[44px] px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant/60 flex items-center justify-between font-label-md text-label-md text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-lg">calendar_today</span>
+                Nov 2 – Nov 8, 2026
+              </span>
+<span class="material-symbols-outlined text-on-surface-variant">expand_more</span>
+</button>
+</section>
+<!-- Sub-tab strip -->
+<nav class="flex items-center gap-2 border-b border-outline-variant/30">
+<button class="min-h-[44px] px-3 font-label-md text-label-md text-on-surface-variant" type="button">Overview</button>
+<button class="min-h-[44px] px-3 font-label-md text-label-md text-on-surface-variant" type="button">Earnings</button>
+<button class="min-h-[44px] px-3 font-label-md text-label-md text-primary relative flex items-center" type="button">
+              Expenses
+              <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-primary-container to-secondary-container rounded-full"></span>
+</button>
+</nav>
+<!-- History Card (Fuel) -->
+<section class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/30 ambient-card space-y-4">
+<div class="flex items-center justify-between gap-2">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Fuel expenses</h3>
+<button class="min-h-[44px] px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant/70 font-label-md text-label-md text-on-surface flex items-center gap-1.5 hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-base">download</span>
+                Export expenses
+              </button>
+</div>
+<!-- Two-option switch: Tolls | Fuel -->
+<div class="grid grid-cols-2 p-1 rounded-xl bg-surface-container-low border border-outline-variant/30">
+<button class="min-h-[44px] rounded-lg text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-all" type="button">
+                Tolls
+              </button>
+<button class="min-h-[44px] rounded-lg bg-primary-container text-on-primary font-label-md text-label-md interactive-glow transition-all" type="button">
+                Fuel
+              </button>
+</div>
+<!-- Mobile Card-Per-Row Table -->
+<div class="space-y-3">
+<!-- Week 1 (Selected) -->
+<div class="rounded-xl p-4 bg-primary-fixed/40 border border-primary-container/50 space-y-2">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md text-on-surface">Nov 2 – Nov 8, 2026</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    Confirmed
+                  </span>
+</div>
+<div class="grid grid-cols-2 gap-y-1.5 font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Fuel</span>
+<span class="text-right font-semibold text-on-surface">J$8,140.00</span>
+<span class="text-on-surface-variant">Fleet fuel share</span>
+<span class="text-right text-on-surface">J$3,900.00</span>
+<span class="text-on-surface-variant">Gas card</span>
+<span class="text-right text-on-surface">J$2,400.00</span>
+<span class="text-on-surface-variant">Paid by driver</span>
+<span class="text-right text-on-surface">J$1,840.00</span>
+<span class="text-on-surface-variant">Driver fuel net</span>
+<span class="text-right font-semibold text-primary">−J$6,300.00</span>
+</div>
+</div>
+<!-- Week 2 -->
+<div class="rounded-xl p-4 bg-surface-container-low/60 border border-outline-variant/30 space-y-2">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md text-on-surface">Oct 26 – Nov 1, 2026</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    Confirmed
+                  </span>
+</div>
+<div class="grid grid-cols-2 gap-y-1.5 font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Fuel</span>
+<span class="text-right font-semibold text-on-surface">J$7,650.00</span>
+<span class="text-on-surface-variant">Fleet share</span>
+<span class="text-right text-on-surface">J$3,510.00</span>
+<span class="text-on-surface-variant">Gas card</span>
+<span class="text-right text-on-surface">J$2,140.00</span>
+<span class="text-on-surface-variant">Paid by driver</span>
+<span class="text-right text-on-surface">J$2,000.00</span>
+<span class="text-on-surface-variant">Driver fuel net</span>
+<span class="text-right font-semibold text-on-surface">−J$5,650.00</span>
+</div>
+</div>
+<!-- Week 3 -->
+<div class="rounded-xl p-4 bg-surface-container-low/60 border border-outline-variant/30 space-y-2">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md text-on-surface">Oct 19 – Oct 25, 2026</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    Confirmed
+                  </span>
+</div>
+<div class="grid grid-cols-2 gap-y-1.5 font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Fuel</span>
+<span class="text-right font-semibold text-on-surface">J$6,900.00</span>
+<span class="text-on-surface-variant">Fleet share</span>
+<span class="text-right text-on-surface">J$3,180.00</span>
+<span class="text-on-surface-variant">Gas card</span>
+<span class="text-right text-on-surface">J$1,920.00</span>
+<span class="text-on-surface-variant">Paid by driver</span>
+<span class="text-right text-on-surface">J$1,800.00</span>
+<span class="text-on-surface-variant">Driver fuel net</span>
+<span class="text-right font-semibold text-on-surface">−J$5,100.00</span>
+</div>
+</div>
+<!-- Week 4 (Estimated) -->
+<div class="rounded-xl p-4 bg-surface-container-low/60 border border-outline-variant/30 space-y-2">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md text-on-surface">Oct 12 – Oct 18, 2026</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                    Estimated
+                  </span>
+</div>
+<div class="grid grid-cols-2 gap-y-1.5 font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Fuel</span>
+<span class="text-right font-semibold text-on-surface"><span class="text-on-surface-variant font-normal">~J$</span>7,300.00</span>
+<span class="text-on-surface-variant">Fleet share</span>
+<span class="text-right text-on-surface"><span class="text-on-surface-variant">~J$</span>3,360.00</span>
+<span class="text-on-surface-variant">Gas card</span>
+<span class="text-right text-on-surface">J$2,020.00</span>
+<span class="text-on-surface-variant">Paid by driver</span>
+<span class="text-right text-on-surface">J$1,920.00</span>
+<span class="text-on-surface-variant">Driver fuel net</span>
+<span class="text-right font-semibold text-on-surface">−J$5,380.00</span>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Pinned BottomNavBar -->
+<nav class="absolute bottom-0 left-0 right-0 z-50 px-4 pb-3 pointer-events-none">
+<div class="bg-surface-container-lowest rounded-xl shadow-lg flex justify-around items-center px-2 py-2 pointer-events-auto">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 min-h-[44px] hover:bg-surface-container hover:text-on-surface rounded-xl active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-sm text-label-sm">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-4 py-2 min-h-[44px] interactive-glow active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">group</span>
+<span class="font-label-sm text-label-sm">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 min-h-[44px] hover:bg-surface-container hover:text-on-surface rounded-xl active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">directions_car</span>
+<span class="font-label-sm text-label-sm">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 min-h-[44px] hover:bg-surface-container hover:text-on-surface rounded-xl active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">more_horiz</span>
+<span class="font-label-sm text-label-sm">More</span>
+</a>
+</div>
+</nav>
+</div>
+</div>
+</div>
+</body></html>

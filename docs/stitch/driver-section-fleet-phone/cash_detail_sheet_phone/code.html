@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Cash Detail Sheet — Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed-variant": "#004c6e",
+            "primary": "#3525cd",
+            "on-primary-fixed": "#0f0069",
+            "surface-variant": "#dde1ff",
+            "tertiary-fixed": "#e9ddff",
+            "outline": "#777587",
+            "primary-container": "#4f46e5",
+            "on-tertiary-fixed": "#23005c",
+            "on-secondary-container": "#004666",
+            "outline-variant": "#c7c4d8",
+            "on-primary": "#ffffff",
+            "on-error": "#ffffff",
+            "error": "#ba1a1a",
+            "secondary-container": "#39b8fd",
+            "inverse-surface": "#2a2f47",
+            "on-tertiary-container": "#e3d5ff",
+            "inverse-on-surface": "#f0efff",
+            "surface-container": "#ececff",
+            "surface-dim": "#d4d8f7",
+            "surface-container-low": "#f3f2ff",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary": "#ffffff",
+            "surface-bright": "#fbf8ff",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-secondary-fixed": "#001e2f",
+            "primary-fixed": "#e2dfff",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-container-highest": "#dde1ff",
+            "surface": "#fbf8ff",
+            "inverse-primary": "#c3c0ff",
+            "on-tertiary": "#ffffff",
+            "background": "#fbf8ff",
+            "secondary": "#006591",
+            "tertiary-fixed-dim": "#d0bcff",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-tint": "#4d44e3",
+            "on-surface": "#151a31",
+            "on-primary-container": "#dad7ff",
+            "on-error-container": "#93000a",
+            "error-container": "#ffdad6",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container-high": "#e5e7ff",
+            "tertiary": "#571ac0",
+            "tertiary-container": "#6f3dd9",
+            "on-background": "#151a31",
+            "on-surface-variant": "#464555"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.25rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "1rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "plate-code": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"]
+          },
+          "fontSize": {
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "plate-code": ["13px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "headline-lg": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .ambient-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .indigo-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-surface-dim min-h-screen flex items-center justify-center p-0 sm:p-4 font-body-md text-on-surface antialiased">
+<!-- 390 x 844 Phone Viewport -->
+<div class="relative w-full max-w-[390px] h-[844px] bg-surface overflow-hidden sm:rounded-[32px] sm:shadow-2xl border border-outline-variant/40 flex flex-col">
+<!-- Background: Dimmed Cash Wallet Week Card -->
+<div aria-hidden="true" class="absolute inset-0 bg-surface p-4 pt-6 flex flex-col gap-4 pointer-events-none select-none">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-10 h-10 rounded-xl roam-gradient flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface">Drivers</span>
+</div>
+<div class="w-9 h-9 rounded-full bg-surface-container-high flex items-center justify-center font-label-md text-label-md text-primary">MB</div>
+</div>
+<!-- Week Card behind backdrop -->
+<div class="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/30 ambient-shadow">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-md text-label-md text-on-surface-variant">Nov 2 – Nov 8, 2026</span>
+<span class="px-2.5 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">Fleet owes</span>
+</div>
+<p class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">J$3,780.00</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Cash still held</p>
+</div>
+</div>
+<!-- Scrim / Dimmed Overlay -->
+<div class="absolute inset-0 bg-on-surface/50 backdrop-blur-[2px] z-10"></div>
+<!-- Full-Height Bottom Drawer -->
+<div class="relative z-20 mt-6 flex-1 bg-surface-container-lowest rounded-t-[14px] flex flex-col overflow-hidden shadow-2xl" id="cash-detail-drawer">
+<!-- Grab Handle -->
+<div class="w-full flex justify-center pt-2.5 pb-1 shrink-0">
+<div class="w-9 h-1 rounded-full bg-outline-variant"></div>
+</div>
+<!-- 1. Header -->
+<header class="px-4 pt-2 pb-3 flex items-start justify-between gap-3 shrink-0 border-b border-outline-variant/30">
+<div class="flex flex-col">
+<div class="flex items-center gap-2 flex-wrap">
+<h1 class="font-headline-md text-headline-md text-on-surface">Cash detail</h1>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm whitespace-nowrap">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+              Fleet owes
+            </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Nov 2 – Nov 8, 2026</p>
+</div>
+<button aria-label="Close" class="w-9 h-9 -mr-1.5 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all" onclick="handleClose()" type="button">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+</header>
+<!-- Scrollable Drawer Body -->
+<main class="flex-1 overflow-y-auto no-scrollbar px-4 py-4 space-y-6">
+<!-- 2. Hero Block on Light Lavender Strip -->
+<section class="bg-surface-container-low rounded-xl p-4 border border-surface-variant/60">
+<p class="font-label-md text-label-md text-on-surface-variant">Cash still held</p>
+<p class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface mt-1">J$3,780.00</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1.5">Cash from trips, minus what came back, minus fuel and tolls.</p>
+</section>
+<!-- 3. Section: How this week adds up -->
+<section>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-2">How this week adds up</h2>
+<div class="divide-y divide-outline-variant/30">
+<div class="min-h-[48px] py-2 flex items-center justify-between gap-3">
+<div class="min-w-0">
+<p class="font-body-md text-body-md text-on-surface font-medium">Cash from trips</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">what passengers paid in cash</p>
+</div>
+<span class="font-body-md text-body-md font-semibold text-on-surface whitespace-nowrap">+J$21,480.00</span>
+</div>
+<div class="min-h-[48px] py-2 flex items-center justify-between gap-3">
+<div class="min-w-0">
+<p class="font-body-md text-body-md text-on-surface font-medium">Tolls charged to driver</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">tolls billed to the driver</p>
+</div>
+<span class="font-body-md text-body-md font-semibold text-on-surface whitespace-nowrap">+J$1,240.00</span>
+</div>
+<div class="min-h-[48px] py-2 flex items-center justify-between gap-3">
+<div class="min-w-0">
+<p class="font-body-md text-body-md text-on-surface font-medium">Cash returned</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">handed in and checked</p>
+</div>
+<span class="font-body-md text-body-md font-semibold text-on-surface-variant whitespace-nowrap">−J$12,400.00</span>
+</div>
+<div class="min-h-[48px] py-2 flex items-center justify-between gap-3">
+<div class="min-w-0">
+<p class="font-body-md text-body-md text-on-surface font-medium">Fuel credit</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">the fleet's share of fuel</p>
+</div>
+<span class="font-body-md text-body-md font-semibold text-on-surface-variant whitespace-nowrap">−J$3,900.00</span>
+</div>
+<div class="min-h-[48px] py-2 flex items-center justify-between gap-3">
+<div class="min-w-0">
+<p class="font-body-md text-body-md text-on-surface font-medium">Toll credit</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">cash tolls already covered</p>
+</div>
+<span class="font-body-md text-body-md font-semibold text-on-surface-variant whitespace-nowrap">−J$640.00</span>
+</div>
+<div class="min-h-[48px] py-2 flex items-center justify-between gap-3">
+<div class="min-w-0">
+<p class="font-body-md text-body-md text-on-surface font-medium">Written off</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">a company loss</p>
+</div>
+<span class="font-body-md text-body-md font-semibold text-error whitespace-nowrap">−J$2,000.00</span>
+</div>
+<!-- Bold on a white strip -->
+<div class="min-h-[48px] py-2.5 bg-surface-container-lowest flex items-center justify-between gap-3">
+<p class="font-body-md text-body-md font-bold text-on-surface">Cash still held</p>
+<span class="font-body-md text-body-md font-bold text-on-surface whitespace-nowrap">J$3,780.00</span>
+</div>
+<div class="min-h-[48px] py-2 flex items-center justify-between gap-3">
+<div class="min-w-0">
+<p class="font-body-md text-body-md text-on-surface font-medium">Fleet owes</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">still to pay, after J$26,902.40 paid on 9 Nov 2026</p>
+</div>
+<span class="font-body-md text-body-md font-semibold text-on-surface-variant whitespace-nowrap">−J$30,000.00</span>
+</div>
+</div>
+<!-- Final box in soft indigo -->
+<div class="mt-2 min-h-[48px] px-3.5 py-2.5 rounded-xl bg-primary-fixed flex items-center justify-between gap-3">
+<div class="min-w-0">
+<p class="font-body-md text-body-md font-bold text-on-primary-fixed">Who owes whom</p>
+<p class="font-body-sm text-body-sm text-primary">Fleet pays the driver</p>
+</div>
+<span class="font-body-md text-body-md font-bold text-primary whitespace-nowrap">−J$26,220.00</span>
+</div>
+</section>
+<!-- 4. Section: Cash returned -->
+<section>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-3">Cash returned</h2>
+<button class="w-full h-[44px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-body-md text-body-md font-semibold hover:bg-surface-container-low active:scale-[0.98] transition-all mb-2" type="button">
+            Log cash
+          </button>
+<div class="divide-y divide-outline-variant/30">
+<div class="min-h-[48px] py-2 flex items-center justify-between gap-3">
+<p class="font-body-sm text-body-sm text-on-surface">Cash handed in at the office · Nov 8, 2026 · Cash</p>
+<span class="font-body-md text-body-md font-semibold text-on-surface whitespace-nowrap">+J$4,000.00</span>
+</div>
+<div class="min-h-[48px] py-2 flex items-center justify-between gap-3">
+<p class="font-body-sm text-body-sm text-on-surface">Cash handed in at Half Way Tree · Nov 7, 2026 · Cash</p>
+<span class="font-body-md text-body-md font-semibold text-on-surface whitespace-nowrap">+J$4,000.00</span>
+</div>
+<div class="min-h-[48px] py-2 flex items-center justify-between gap-3">
+<p class="font-body-sm text-body-sm text-on-surface">Cash handed in at the depot · Nov 6, 2026 · Cash</p>
+<span class="font-body-md text-body-md font-semibold text-on-surface whitespace-nowrap">+J$2,400.00</span>
+</div>
+<div class="min-h-[48px] py-2 flex items-center justify-between gap-3">
+<p class="font-body-sm text-body-sm text-on-surface">Cash handed in at the office · Nov 4, 2026 · Cash</p>
+<span class="font-body-md text-body-md font-semibold text-on-surface whitespace-nowrap">+J$2,000.00</span>
+</div>
+</div>
+</section>
+<!-- 5. Section: Write-offs -->
+<section>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-3">Write-offs</h2>
+<button class="w-full h-[44px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-error text-error font-body-md text-body-md font-semibold hover:bg-error-container/30 active:scale-[0.98] transition-all mb-2" type="button">
+            Write off cash
+          </button>
+<div class="min-h-[48px] py-2 flex items-center justify-between gap-2">
+<p class="font-body-sm text-body-sm text-on-surface flex-1">Damaged notes written off · Nov 6, 2026 · Company loss</p>
+<div class="flex items-center gap-2 shrink-0">
+<span class="font-body-md text-body-md font-semibold text-error whitespace-nowrap">−J$2,000.00</span>
+<button aria-label="Undo this write-off" class="w-9 h-9 rounded-lg flex items-center justify-center text-error hover:bg-error-container/50 active:scale-95 transition-all" onclick="showToast('Write-off undone')" title="Undo this write-off" type="button">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+</button>
+</div>
+</div>
+</section>
+<!-- 6. Section: Paid to driver -->
+<section>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-3">Paid to driver</h2>
+<button class="w-full h-[44px] rounded-[14px] roam-gradient text-on-primary font-body-md text-body-md font-semibold indigo-glow active:scale-[0.98] transition-all mb-2" type="button">
+            Pay driver
+          </button>
+<div class="min-h-[48px] py-2 flex items-center justify-between gap-2">
+<p class="font-body-sm text-body-sm text-on-surface flex-1">Payout to driver · Nov 9, 2026 · Bank transfer</p>
+<div class="flex items-center gap-2 shrink-0">
+<span class="font-body-md text-body-md font-semibold text-on-surface whitespace-nowrap">−J$26,902.40</span>
+<button aria-label="Undo this payout" class="w-9 h-9 rounded-lg flex items-center justify-center text-error hover:bg-error-container/50 active:scale-95 transition-all" onclick="showToast('Payout undone')" title="Undo this payout" type="button">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+</button>
+</div>
+</div>
+</section>
+</main>
+<!-- 7. Footer: Full-width secondary Close button above safe area -->
+<footer class="px-4 pt-3 pb-7 bg-surface-container-lowest border-t border-outline-variant/30 shrink-0">
+<button class="w-full h-[48px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-body-md text-body-md font-semibold hover:bg-surface-container-low active:scale-[0.98] transition-all" onclick="handleClose()" type="button">
+          Close
+        </button>
+</footer>
+</div>
+<!-- Subtle Feedback Toast -->
+<div class="pointer-events-none opacity-0 transition-opacity duration-200 absolute bottom-24 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-full bg-inverse-surface text-inverse-on-surface font-label-md text-label-md shadow-lg whitespace-nowrap" id="toast">
+      Action completed
+    </div>
+</div>
+<script>
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 1800);
+    }
+
+    function handleClose() {
+      showToast('Closing Cash detail...');
+    }
+  </script>
+</body></html>

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Andre Campbell</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface": "#fbf8ff",
+            "on-tertiary-fixed": "#23005c",
+            "surface-container-high": "#e5e7ff",
+            "surface-container": "#ececff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-surface": "#151a31",
+            "inverse-on-surface": "#f0efff",
+            "on-surface-variant": "#464555",
+            "outline-variant": "#c7c4d8",
+            "surface-container-low": "#f3f2ff",
+            "on-error-container": "#93000a",
+            "secondary-fixed-dim": "#89ceff",
+            "on-secondary-fixed": "#001e2f",
+            "surface-variant": "#dde1ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-primary": "#ffffff",
+            "primary-fixed": "#e2dfff",
+            "on-tertiary": "#ffffff",
+            "surface-dim": "#d4d8f7",
+            "secondary": "#006591",
+            "primary-container": "#4f46e5",
+            "primary": "#3525cd",
+            "on-primary-container": "#dad7ff",
+            "tertiary-fixed": "#e9ddff",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-tint": "#4d44e3",
+            "secondary-container": "#39b8fd",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#dde1ff",
+            "tertiary-container": "#6f3dd9",
+            "inverse-primary": "#c3c0ff",
+            "error": "#ba1a1a",
+            "outline": "#777587",
+            "surface-bright": "#fbf8ff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary-container": "#004666",
+            "secondary-fixed": "#c9e6ff",
+            "on-background": "#151a31",
+            "tertiary-fixed-dim": "#d0bcff",
+            "inverse-surface": "#2a2f47",
+            "tertiary": "#571ac0",
+            "background": "#fbf8ff",
+            "error-container": "#ffdad6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.25rem",
+            "space-sm": "0.5rem",
+            "gutter": "1rem",
+            "space-md": "1rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "label-sm": [
+              "Inter"
+            ],
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-lg-mobile": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "plate-code": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-md": [
+              "Plus Jakarta Sans"
+            ],
+            "body-sm": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "headline-lg": [
+              "36px",
+              {
+                "lineHeight": "42px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "label-sm": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-sm": [
+              "17px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "plate-code": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .ambient-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .bottom-bar-shadow {
+      box-shadow: 0 12px 32px -8px rgba(21, 26, 49, 0.14);
+    }
+    .tab-fade-mask {
+      -webkit-mask-image: linear-gradient(to right, black 85%, transparent 100%);
+      mask-image: linear-gradient(to right, black 85%, transparent 100%);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md antialiased min-h-screen flex justify-center">
+<!-- Mobile Screen Frame (390x844) -->
+<div class="relative w-full max-w-[390px] min-h-[844px] bg-surface overflow-x-hidden flex flex-col">
+<!-- Gentle Top Color Wash -->
+<div class="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-br from-surface-container via-secondary-fixed/40 to-tertiary-fixed/40 opacity-80 blur-2xl"></div>
+<!-- TopAppBar -->
+<header class="relative z-10 bg-surface/80 backdrop-blur-md">
+<div class="flex justify-between items-center w-full px-4 py-3 max-w-7xl mx-auto">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center roam-glow">
+<span class="material-symbols-outlined text-on-primary text-[22px]">directions_car</span>
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">Drivers</h1>
+</div>
+<button class="w-10 h-10 rounded-full bg-surface-container text-primary font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+          MB
+        </button>
+</div>
+</header>
+<!-- Main Content Area (20px side padding, 16px vertical spacing) -->
+<main class="relative z-10 flex-1 px-5 pt-2 pb-28 space-y-4">
+<!-- 1. Top Navigation -->
+<div>
+<a class="inline-flex items-center gap-1.5 min-h-[44px] text-on-surface-variant font-label-md text-label-md hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="text-base leading-none">←</span>
+<span>Back to drivers</span>
+</a>
+</div>
+<!-- 2. Filter Row -->
+<div class="flex flex-wrap items-start gap-x-3 gap-y-2">
+<!-- Filter 1: All platforms -->
+<div class="flex flex-col items-start gap-1">
+<button aria-label="All platforms" class="w-11 h-11 rounded-xl bg-surface-container-lowest border border-outline-variant/60 flex items-center justify-center gap-0.5 text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">layers</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</button>
+<span class="font-label-sm text-label-sm text-on-surface-variant">All platforms</span>
+</div>
+<!-- Filter 2: All day -->
+<div class="flex flex-col items-start gap-1">
+<button aria-label="All day" class="w-11 h-11 rounded-xl bg-surface-container-lowest border border-outline-variant/60 flex items-center justify-center gap-0.5 text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">schedule</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</button>
+<span class="font-label-sm text-label-sm text-on-surface-variant">All day</span>
+</div>
+<!-- Filter 3: Nov 2 – Nov 8, 2026 -->
+<div class="flex flex-col items-start gap-1 basis-full sm:basis-auto">
+<button aria-label="Nov 2 – Nov 8, 2026" class="w-11 h-11 rounded-xl bg-surface-container-lowest border border-outline-variant/60 flex items-center justify-center gap-0.5 text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">calendar_today</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</button>
+<span class="font-label-sm text-label-sm text-on-surface-variant w-full">Nov 2 – Nov 8, 2026</span>
+</div>
+</div>
+<!-- 3. Full-width 44px Secondary Button -->
+<button class="w-full h-11 rounded-xl bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-md text-label-md flex items-center justify-center gap-2 hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">edit_note</span>
+<span>Add note</span>
+</button>
+<!-- 4. Driver Header Card -->
+<section class="relative bg-surface-container-lowest rounded-3xl p-4 border border-surface-container ambient-card-shadow">
+<!-- Top-right 44px three-dot menu button -->
+<button aria-label="Driver options" class="absolute top-3 right-3 w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+<!-- Top Row: 56px Gradient Avatar + Name + Active Chip -->
+<div class="flex items-center gap-3.5 pr-10">
+<div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center shrink-0 roam-glow">
+<span class="font-headline-md text-headline-md text-on-primary">AC</span>
+</div>
+<div class="min-w-0">
+<h2 class="font-headline-md text-headline-md text-on-surface truncate">Andre Campbell</h2>
+<div class="mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-secondary-fixed/50 text-on-secondary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+<span class="font-label-sm text-label-sm whitespace-nowrap">Active</span>
+</div>
+</div>
+</div>
+<!-- Details List -->
+<div class="mt-4 space-y-2 text-body-sm font-body-sm text-on-surface-variant">
+<div class="flex items-center justify-between">
+<span>Account ID <span class="text-on-surface font-medium">…900003</span></span>
+<button aria-label="Copy Account ID" class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[16px]">content_copy</span>
+</button>
+</div>
+<div class="flex items-center gap-2">
+<span>Vehicle</span>
+<a class="inline-flex items-center px-2 py-0.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-plate-code text-plate-code text-on-surface hover:border-primary-container transition-colors" href="#">
+              5179KZ
+            </a>
+</div>
+<div>Member since <span class="text-on-surface font-medium">12 Mar 2024</span></div>
+<div>Licence <span class="text-on-surface font-medium">TC000107919</span> · Expires <span class="text-on-surface font-medium">30 Mar 2027</span></div>
+</div>
+<!-- Soft Inset Panel (#f5f6fe -> bg-surface-container-low) -->
+<div class="mt-4 bg-surface-container-low rounded-2xl p-3.5 grid grid-cols-2 gap-x-4 gap-y-3">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Tier</div>
+<div class="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-tertiary-fixed to-primary-fixed text-on-primary-fixed font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">military_tech</span>
+<span>Gold</span>
+</div>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Rating</div>
+<div class="mt-1 flex items-center gap-1 font-headline-sm text-headline-sm text-on-surface">
+<span>4.7</span>
+<span class="material-symbols-outlined text-[16px] text-primary-container" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Total trips</div>
+<div class="mt-0.5 font-headline-sm text-headline-sm text-on-surface">1,486</div>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Trips this period</div>
+<div class="mt-0.5 font-headline-sm text-headline-sm text-on-surface">92</div>
+</div>
+<div class="col-span-2 pt-1 border-t border-surface-container">
+<div class="font-label-sm text-label-sm text-on-surface-variant">Fuel policy</div>
+<div class="mt-0.5 font-label-md text-label-md text-on-surface">Fuel paid by fleet card</div>
+</div>
+</div>
+</section>
+<!-- 5. Tab Strip (Horizontal Scroll inside own box with right-edge fade) -->
+<div class="relative bg-surface-container-lowest/90 rounded-2xl p-1 border border-surface-container">
+<div class="flex items-center gap-1 overflow-x-auto no-scrollbar tab-fade-mask scroll-smooth" id="driver-tab-strip">
+<button class="h-11 px-4 rounded-xl shrink-0 font-label-md text-label-md text-on-surface-variant hover:bg-surface-container whitespace-nowrap transition-all" type="button">
+            Overview
+          </button>
+<button class="h-11 px-4 rounded-xl shrink-0 font-label-md text-label-md text-on-surface-variant hover:bg-surface-container whitespace-nowrap transition-all" type="button">
+            Trips
+          </button>
+<button class="h-11 px-4 rounded-xl shrink-0 font-label-md text-label-md text-on-surface-variant hover:bg-surface-container whitespace-nowrap transition-all" type="button">
+            Service Quality
+          </button>
+<button class="h-11 px-4 rounded-xl shrink-0 font-label-md text-label-md bg-gradient-to-r from-primary-container to-secondary-container text-on-primary roam-glow whitespace-nowrap transition-all" id="active-cash-wallet" type="button">
+            Cash Wallet
+          </button>
+<button class="h-11 px-4 rounded-xl shrink-0 font-label-md text-label-md text-on-surface-variant hover:bg-surface-container whitespace-nowrap transition-all" type="button">
+            Profile
+          </button>
+</div>
+</div>
+</main>
+<!-- BottomNavBar (Pinned inside 390px mobile frame) -->
+<nav class="fixed bottom-0 w-full max-w-[390px] z-50 flex justify-around items-center px-4 py-2 mb-3">
+<div class="w-full flex justify-around items-center bg-surface-container-lowest rounded-xl px-2 py-1.5 bottom-bar-shadow">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-gradient-to-r from-primary-container to-secondary-container text-on-primary rounded-xl px-4 py-2 roam-glow active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</div>
+</nav>
+</div>
+<script>
+    // Position the horizontal tab strip so "Cash Wallet" is fully visible at the right,
+    // with "Service Quality" to its left and "Profile" partly visible after it.
+    window.addEventListener('DOMContentLoaded', () => {
+      const strip = document.getElementById('driver-tab-strip');
+      const activeTab = document.getElementById('active-cash-wallet');
+      if (strip && activeTab) {
+        const targetScroll = activeTab.offsetLeft - (strip.clientWidth - activeTab.offsetWidth - 44);
+        strip.scrollLeft = Math.max(0, targetScroll);
+      }
+    });
+  </script>
+</body></html>

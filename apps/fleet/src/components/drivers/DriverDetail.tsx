@@ -26,10 +26,13 @@ import {
   type DriverDetailTab,
 } from '../../navigation/pageRegistry';
 import { useFeatureFlags } from '../auth/FeatureFlagContext';
-import { Button } from '../ui/button';
 import { useDriverLoadErrors } from './useDriverLoadErrors';
 import { backToDriversList, invalidDriverTabInPath } from './driverDetailNav';
 import { DriverDetailHeader } from './DriverDetailHeader';
+import { AddDriverNoteDialog } from './AddDriverNoteDialog';
+import { UpdateLicenceDialog } from './UpdateLicenceDialog';
+import * as Lucide from 'lucide-react';
+import './look/driversLook.css';
 import { DriverDetailTabs } from './DriverDetailTabs';
 import { useDriverDetailMutations } from './useDriverDetailMutations';
 import { TimeFilterValue } from './TimeFilterDropdown';
@@ -44,6 +47,9 @@ import type { DriverDocument } from './tabs/DriverProfileTab';
 export type { ReconstructedMetrics, DriverDocument };
 export { parseTripDate, getSortedTripsInRange };
 
+// Namespace lucide — Vite HMR must not TDZ named icons on driver detail.
+const { AlertTriangle: AlertTriangleIcon, Loader2: Loader2Icon, UserX: UserXIcon } = Lucide;
+
 interface DriverDetailProps {
   driverId: string;
   driverName: string;
@@ -51,6 +57,8 @@ interface DriverDetailProps {
   /** Optional seed trips — detail always fetches its own full set. */
   trips?: Trip[];
   metrics?: DriverMetrics[];
+  /** True while the platform upload figures are still loading; money tabs wait for them. */
+  metricsLoading?: boolean;
   onBack: () => void;
   /** Deep-link tab from `/drivers/:id/:tab` */
   initialTab?: DriverDetailTab | string;
@@ -58,6 +66,11 @@ interface DriverDetailProps {
   /** B-10: a still-loading or failed roster shows its own state instead of "Driver not found". */
   rosterState?: 'loading' | 'error' | 'ready';
   onRetryRoster?: () => void;
+  /** The car as the Drivers list shows it; the header's actions menu changes it. */
+  car?: { plate?: string; label?: string } | null;
+  onAssignCar?: () => void;
+  onUnassignCar?: () => void;
+  onRemove?: () => void;
 }
 
 function DriverDetailBody({
@@ -66,11 +79,16 @@ function DriverDetailBody({
   driver,
   trips = [],
   metrics: csvMetrics,
+  metricsLoading = false,
   onBack,
   initialTab,
   onTabChange,
   rosterState = 'ready',
   onRetryRoster,
+  car,
+  onAssignCar,
+  onUnassignCar,
+  onRemove,
 }: DriverDetailProps) {
   const { serviceLineParam } = useServiceLineScopeParam();
   const { v } = useVocab();
@@ -128,6 +146,18 @@ function DriverDetailBody({
   const [walletView, setWalletView] = useState<'ledger' | 'settlements'>('settlements');
   const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set(['All']));
   const [timeFilter, setTimeFilter] = useState<TimeFilterValue>({ preset: 'all' });
+  const [addNoteOpen, setAddNoteOpen] = useState(false);
+  const [updateLicenceOpen, setUpdateLicenceOpen] = useState(false);
+
+  // Add note opens the pop-up; without edit rights it shows the Notes list instead (read-only).
+  const openAddNote = () => {
+    if (canEditDrivers) {
+      setAddNoteOpen(true);
+      return;
+    }
+    setProfileSubTab('notes');
+    handleTabChange('profile');
+  };
 
   const data = useDriverDetailShellData({
     driverId,
@@ -200,16 +230,10 @@ function DriverDetailBody({
         timeFilter={timeFilter}
         setTimeFilter={setTimeFilter}
         activeTab={activeTab}
-        showOverviewDateControls={data.showOverviewDateControls}
         dateFrom={data.dateRange?.from}
         dateTo={data.dateRange?.to}
         onPeriodWeekSelect={handlePeriodWeekSelect}
-        onTripLedgerGapDiagnostic={mutations.handleTripLedgerGapDiagnostic}
-        tripGapDiagLoading={mutations.tripGapDiagLoading}
-        onAddNote={() => {
-          setProfileSubTab('notes');
-          handleTabChange('profile');
-        }}
+        onAddNote={openAddNote}
       />
 
       <DriverDetailHeader
@@ -219,14 +243,41 @@ function DriverDetailBody({
         /* B-05: same tier as the Drivers list row; trip-based tier only when the list has none. */
         tierName={driver?.tier || data.currentTier?.name || null}
         tierLoading={data.performanceLoading || !data.serverTripsLoaded}
-        lifetimeTrips={data.resolvedFinancials.lifetimeTrips}
+        /* Same completed-trips count as the Drivers list row (server roster), so both agree;
+           the saved-weeks sum only when the list has no number. */
+        lifetimeTrips={driver?.totalTrips && driver.totalTrips > 0 ? driver.totalTrips : data.resolvedFinancials.lifetimeTrips}
         performanceLoading={data.performanceLoading}
         currentRating={data.metrics.currentRating}
         ratingReady={data.serverTripsLoaded}
         tripsLabel={v('trips')}
         ratingLabel={v('rating')}
         periodCompletedCount={data.periodCompletedFromOps}
+        car={car}
+        onAssignCar={onAssignCar}
+        onUnassignCar={onUnassignCar}
+        onRemove={onRemove}
+        onCheckTrips={data.showOverviewDateControls ? mutations.handleTripLedgerGapDiagnostic : undefined}
+        checkTripsLoading={mutations.tripGapDiagLoading}
+        onAddNote={openAddNote}
+        onUpdateLicence={canEditDrivers ? () => setUpdateLicenceOpen(true) : undefined}
       />
+
+      {canEditDrivers ? (
+        <>
+          <AddDriverNoteDialog
+            open={addNoteOpen}
+            onOpenChange={setAddNoteOpen}
+            driverId={driverId}
+            driverName={driverName}
+          />
+          <UpdateLicenceDialog
+            open={updateLicenceOpen}
+            onOpenChange={setUpdateLicenceOpen}
+            driverId={driverId}
+            driver={driver}
+          />
+        </>
+      ) : null}
 
       <DriverDetailTabs
         activeTab={activeTab}
@@ -256,6 +307,7 @@ function DriverDetailBody({
         allTrips={data.allTrips}
         quotaConfig={data.quotaConfig}
         csvMetrics={csvMetrics}
+        csvMetricsLoading={metricsLoading}
         financialDateRange={data.financialDateRange}
         onPeriodWeekSelect={handlePeriodWeekSelect}
         sharedFinancialBundle={data.sharedFinancialBundle}
@@ -309,6 +361,8 @@ function DriverDetailBody({
         tripGapDiagOpen={mutations.tripGapDiagOpen}
         setTripGapDiagOpen={mutations.setTripGapDiagOpen}
         tripGapDiagResult={mutations.tripGapDiagResult}
+        onRetryTripGapDiag={mutations.handleTripLedgerGapDiagnostic}
+        tripGapDiagLoading={mutations.tripGapDiagLoading}
       />
     </div>
   );
@@ -323,43 +377,49 @@ export function DriverDetail(props: DriverDetailProps) {
   const handleBack = () => backToDriversList(driverId, onBack);
 
   // B-10: a wrong id used to show a fake "Unknown · ACTIVE" driver with every tab.
-  if (!driver && rosterState === 'loading') {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center" data-testid="driver-loading" aria-busy="true">
-        <p className="text-sm text-slate-500">Loading driver…</p>
+  const card = (testId: string, icon: React.ReactNode, title: string, text: string, actions: React.ReactNode, busy = false) => (
+    <div className="rfd flex min-h-[60vh] items-center justify-center px-1 py-6 md:p-4" data-testid={testId} aria-busy={busy || undefined}>
+      <div className="rfd-card w-full max-w-[700px] px-6 py-10 text-center md:px-12 md:py-12">
+        <span
+          className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-indigo-50 text-[var(--rfd-primary)] dark:bg-indigo-500/15 dark:text-indigo-200 [&>svg]:h-7 [&>svg]:w-7"
+          aria-hidden="true"
+        >
+          {icon}
+        </span>
+        <h1 className="rfd-h2 mt-6 !text-[24px] !leading-8 md:!text-[28px] md:!leading-9">{title}</h1>
+        <p className="mt-2 text-[16px] leading-6 text-[var(--rfd-body)]">{text}</p>
+        {actions ? (
+          <div className="mt-8 flex flex-col-reverse justify-center gap-3 sm:flex-row [&>button]:w-full sm:[&>button]:w-auto">
+            {actions}
+          </div>
+        ) : null}
       </div>
-    );
+    </div>
+  );
+
+  // B-10: a wrong id used to show a fake "Unknown · ACTIVE" driver with every tab.
+  if (!driver && rosterState === 'loading') {
+    return card('driver-loading', <Loader2Icon className="h-6 w-6 animate-spin" />, 'Loading driver…', 'This only takes a moment.', null, true);
   }
   if (!driver && rosterState === 'error') {
-    return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 text-center" data-testid="driver-load-failed">
-        <div className="space-y-1">
-          <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">We couldn't load this driver</h1>
-          <p className="text-sm text-slate-500">Check your connection and try again.</p>
-        </div>
-        <div className="flex gap-3">
-          <Button variant="outline" onClick={handleBack} className="min-h-[44px]">Back to Drivers</Button>
-          {onRetryRoster ? <Button onClick={onRetryRoster} className="min-h-[44px]">Try again</Button> : null}
-        </div>
-      </div>
+    return card(
+      'driver-load-failed',
+      <AlertTriangleIcon className="h-6 w-6" />,
+      "We couldn't load this driver",
+      'Check your connection and try again.',
+      <>
+        <button type="button" className="rfd-btn rfd-btn-secondary" onClick={handleBack}>Back to drivers</button>
+        {onRetryRoster ? <button type="button" className="rfd-btn rfd-btn-primary" onClick={onRetryRoster}>Try again</button> : null}
+      </>,
     );
   }
   if (!driver) {
-    return (
-      <div
-        className="flex min-h-[50vh] flex-col items-center justify-center gap-4 text-center"
-        data-testid="driver-not-found"
-      >
-        <div className="space-y-1">
-          <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Driver not found</h1>
-          <p className="text-sm text-slate-500">
-            This link may be wrong, or the driver was removed from your fleet.
-          </p>
-        </div>
-        <Button onClick={handleBack} className="min-h-[44px]">
-          Back to Drivers
-        </Button>
-      </div>
+    return card(
+      'driver-not-found',
+      <UserXIcon className="h-6 w-6" />,
+      "We couldn't find this driver",
+      'They may have been removed, or the link is wrong.',
+      <button type="button" className="rfd-btn rfd-btn-primary" onClick={handleBack}>Back to drivers</button>,
     );
   }
 

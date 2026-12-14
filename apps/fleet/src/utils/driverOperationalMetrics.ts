@@ -34,7 +34,7 @@ import { isHourInTimeFilter } from '../components/drivers/TimeFilterDropdown';
 import { normalizePlatform } from './normalizePlatform';
 import * as tripPhysicalCash from './tripPhysicalCash';
 import { isDriverCashPaymentTransaction } from './driverCashPayment';
-import { isUberCashEligibleMetricPeriod, isValidDriverMetricPeriod } from './driverMetricPeriod';
+import { isUberCashEligibleMetricPeriod, isUploadDatedMetricPeriod, isValidDriverMetricPeriod } from './driverMetricPeriod';
 import { resolveUberPeriodCashCollected } from './resolveUberPeriodCash';
 import { estimateEnrouteFallback } from './enrouteStrategy';
 
@@ -549,9 +549,12 @@ export function computeDriverOperationalMetrics(input: ComputeDriverOperationalM
       return mStart <= end && mEnd >= start;
    }) : [];
 
+   /** Rows with real statement dates. Upload-dated rows (no dates in the file) are left out of week totals. */
+   const datedCsvMetrics = relevantCsvMetrics.filter((m) => !isUploadDatedMetricPeriod(m));
+
    /** Sum of `payments_driver`-sourced rows overlapping the period (CSV visual template / statement totals). */
    const uberPaymentCsvRollup = (() => {
-     const rows = relevantCsvMetrics.filter(
+     const rows = datedCsvMetrics.filter(
        (m) => Array.isArray(m.dataSources) && m.dataSources.includes('payment'),
      );
      if (rows.length === 0) return null;
@@ -756,7 +759,7 @@ export function computeDriverOperationalMetrics(input: ComputeDriverOperationalM
 
    // Check if we have valid CSV metrics for distance (Source: driver_time_and_distance.csv)
    // Prefer time_distance rows; fall back to any overlapping row that carries openDistance.
-   const hasCsvDistance = relevantCsvMetrics.some(
+   const hasCsvDistance = datedCsvMetrics.some(
      (m) => (m.onTripDistance || 0) > 0 || (m.openDistance || 0) > 0 || (m.enrouteDistance || 0) > 0,
    );
 
@@ -771,7 +774,7 @@ export function computeDriverOperationalMetrics(input: ComputeDriverOperationalM
        let csvOnTripTime = 0;
        let csvUnavailableTime = 0;
 
-       relevantCsvMetrics.forEach(m => {
+       datedCsvMetrics.forEach(m => {
            // Sum up metrics (e.g. if we have 7 daily records for a week selection)
            csvOpenDist += m.openDistance || 0;
            csvEnrouteDist += m.enrouteDistance || 0;
@@ -916,8 +919,9 @@ export function computeDriverOperationalMetrics(input: ComputeDriverOperationalM
    const tripsPerHour = totalDuration > 0 ? (totalTrips / (totalDuration / 60)) : 0;
 
    // Completion / cancellation / acceptance (pure helper)
-   const latestCsvMetric = relevantCsvMetrics.length > 0 
-      ? [...relevantCsvMetrics].sort((a, b) => new Date(b.periodEnd).getTime() - new Date(a.periodEnd).getTime())[0]
+   const latestPool = datedCsvMetrics.length > 0 ? datedCsvMetrics : relevantCsvMetrics;
+   const latestCsvMetric = latestPool.length > 0 
+      ? [...latestPool].sort((a, b) => new Date(b.periodEnd).getTime() - new Date(a.periodEnd).getTime())[0]
       : null;
 
    // Unfiltered period rollup (shared with server projection stub).

@@ -1,0 +1,225 @@
+/*
+ * Group F — Financials, Cash Wallet and Profile tabs (Stitch, 13 Dec 2026).
+ * Rules sit under `.rfd` so they win over the older `.rfd-skin` overrides.
+ */
+
+/* Underline sub-tabs (Earnings · Expenses · …, Documents · Personal information · Notes). */
+.rfd .rff-underline.rff-underline {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 32px;
+  width: 100%;
+  height: 48px;
+  padding: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: transparent;
+  border-radius: 0;
+  border-bottom: 1px solid var(--rfd-line);
+}
+.rfd .rff-underline.rff-underline > button {
+  position: relative;
+  flex: 0 0 auto;
+  height: 48px;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--rfd-body);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rfd .rff-underline.rff-underline > button:hover { color: var(--rfd-ink); background: transparent; }
+.rfd .rff-underline.rff-underline > button[data-state='active'],
+.rfd .rff-underline.rff-underline > button[data-on='true'] {
+  color: var(--rfd-primary);
+  font-weight: 700;
+  background: transparent;
+  box-shadow: none;
+}
+.rfd .rff-underline.rff-underline > button[data-state='active']::after,
+.rfd .rff-underline.rff-underline > button[data-on='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--rfd-gradient);
+}
+.rfd .rff-underline.rff-underline > button:focus-visible { outline: 2px solid var(--rfd-primary); outline-offset: 2px; }
+@media (max-width: 767px) {
+  .rfd .rff-underline.rff-underline { gap: 20px; }
+  .rfd .rff-underline.rff-underline > button { font-size: 14px; }
+}
+
+/* Segmented control (Daily · Weekly · Monthly, Tolls · Fuel, This week · All time). */
+.rff-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--rfd-panel);
+  border: 1px solid var(--rfd-line);
+}
+.rff-seg > button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rfd-body);
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s;
+}
+.rff-seg > button:hover { color: var(--rfd-ink); }
+.rff-seg > button[data-on='true'] {
+  background: var(--rfd-card);
+  color: var(--rfd-primary);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.1);
+}
+.rff-seg-solid > button[data-on='true'] { background: var(--rfd-primary); color: #fff; box-shadow: var(--rfd-glow); }
+.rff-seg > button:focus-visible { outline: 2px solid var(--rfd-primary); outline-offset: 2px; }
+.rff-seg-wide { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
+.rff-seg-wide > button { min-height: 48px; font-size: 15px; }
+@media (max-width: 767px) {
+  .rff-seg > button { min-height: 44px; padding: 0 14px; }
+  .rff-seg-wide > button { min-height: 52px; }
+}
+
+/* Cards and stat tiles. */
+.rfd .rff-card {
+  background: var(--rfd-card);
+  border: 1px solid var(--rfd-line);
+  border-radius: 24px;
+  box-shadow: var(--rfd-shadow);
+  padding: 28px;
+}
+@media (max-width: 767px) {
+  .rfd .rff-card { padding: 20px; }
+}
+.rff-label { font-size: 15px; font-weight: 600; color: var(--rfd-ink); }
+.rff-sub { font-size: 14px; line-height: 20px; color: var(--rfd-muted); }
+.rff-stat-value {
+  font-family: var(--rfd-heading);
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--rfd-ink);
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  .rff-stat-value { font-size: 22px; line-height: 28px; }
+}
+.rff-good { color: #047857; }
+.rff-bad { color: #be123c; }
+.rff-warn { color: #b45309; }
+.rff-info { color: var(--rfd-primary); }
+.dark .rff-good { color: #6ee7b7; }
+.dark .rff-bad { color: #fda4af; }
+.dark .rff-warn { color: #fcd34d; }
+
+/* Data tables. */
+.rff-tablebox {
+  border: 1px solid var(--rfd-line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--rfd-card);
+}
+.rff-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.rff-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--rfd-panel);
+  color: var(--rfd-muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  padding: 14px 12px;
+  white-space: normal;
+  vertical-align: bottom;
+  line-height: 18px;
+  border-bottom: 1px solid var(--rfd-line);
+}
+.rff-table tbody td {
+  padding: 16px 12px;
+  font-size: 14px;
+  color: var(--rfd-ink);
+  border-top: 1px solid var(--rfd-line-soft);
+  vertical-align: middle;
+}
+.rff-table tbody tr:first-child td { border-top: 0; }
+.rff-table th:first-child, .rff-table td:first-child { padding-left: 20px; }
+.rff-table th:last-child, .rff-table td:last-child { padding-right: 20px; }
+.rff-table .rff-r { text-align: right; }
+.rff-table .rff-c { text-align: center; }
+.rff-table tbody tr.rff-click { cursor: pointer; transition: background-color 0.15s; }
+.rff-table tbody tr.rff-click:hover { background: var(--rfd-hover); }
+.rff-table tbody tr.rff-sel { background: #eef0ff; }
+.dark .rff-table tbody tr.rff-sel { background: rgba(99, 102, 241, 0.16); }
+.rff-dash { color: var(--rfd-muted); opacity: 0.6; }
+/* Rows drawn as one small table each (lined-up header + long-list rows). */
+.rff-rows [role='listitem'] + [role='listitem'] { border-top: 1px solid var(--rfd-line-soft); }
+.rff-rows .rff-table tbody td { border-top: 0; }
+.rff-rows [role='listitem']:hover { background: var(--rfd-hover); }
+
+/* Phone row cards. */
+.rff-rowcard {
+  border: 1px solid var(--rfd-line);
+  border-radius: 20px;
+  background: var(--rfd-card);
+  padding: 16px;
+}
+.rff-rowcard[data-sel='true'] { background: #eef0ff; border-color: #c7d2fe; }
+.dark .rff-rowcard[data-sel='true'] { background: rgba(99, 102, 241, 0.16); border-color: #4338ca; }
+.rff-kv { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; font-size: 14px; border-top: 1px solid var(--rfd-line-soft); }
+.rff-kv:first-child { border-top: 0; }
+.rff-kv > span:first-child { color: var(--rfd-body); }
+.rff-kv > span:last-child { color: var(--rfd-ink); font-variant-numeric: tabular-nums; font-weight: 500; text-align: right; }
+.rff-kv[data-strong='true'] > span { font-weight: 700; color: var(--rfd-ink); }
+
+/* Label / value list (Personal information, Bank account). */
+.rff-dl > div {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  min-height: 60px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rfd-line);
+}
+.rff-dl > div:first-child { border-top: 0; }
+.rff-dl dt { font-size: 14px; color: var(--rfd-body); }
+.rff-dl dd { font-size: 16px; color: var(--rfd-ink); overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .rff-dl > div { grid-template-columns: 1fr; gap: 2px; min-height: 0; }
+}
+
+/* Thin progress bar. */
+.rff-bar { height: 8px; border-radius: 9999px; background: var(--rfd-line); overflow: hidden; }
+.rff-bar > span { display: block; height: 100%; border-radius: 9999px; background: var(--rfd-gradient); transition: width 0.4s ease-out; }
+.rff-bar[data-tone='bad'] > span { background: #e11d48; }
+.rff-bar[data-tone='good'] > span { background: #059669; }
+.rff-bar[data-tone='warn'] > span { background: #d97706; }
+
+/* Outline danger button (Write off cash). */
+.rfd .rff-btn-danger { background: var(--rfd-card); color: #e11d48; border: 1.5px solid #fda4af; }
+.rfd .rff-btn-danger:hover:not(:disabled) { background: #fff1f2; }
+
+/* Phone: a row of summary cards becomes one card with ruled rows (phone part, not three big tiles). */
+@media (max-width: 767px) {
+  .rfd .rff-phone-stack { gap: 0; padding: 4px 20px; background: var(--rfd-card); border: 1px solid var(--rfd-line); border-radius: 24px; box-shadow: var(--rfd-shadow); }
+  .rfd .rff-phone-stack > .rff-card { margin: 0 -10px; padding: 14px 10px; background: none; border: 0; border-radius: 14px; box-shadow: none; gap: 4px; }
+  .rfd .rff-phone-stack > .rff-card + .rff-card { border-top: 1px solid var(--rfd-line); }
+  .rfd .rff-phone-stack .rff-sub { font-size: 13px; line-height: 18px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rfd .rff-phone-stack .rff-stat-value { font-size: 20px; line-height: 26px; }
+}

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { Clock } from 'lucide-react';
-import { Button } from '../ui/button';
+import { Check, ChevronDown, Clock } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '../ui/utils';
 import { Input } from '../ui/input';
@@ -15,11 +14,11 @@ export interface TimeFilterValue {
 }
 
 const PRESETS: { value: TimePreset; label: string; desc: string; range: string }[] = [
-  { value: 'all',       label: 'All Day',   desc: 'No time filter',  range: '12:00 AM - 11:59 PM' },
+  { value: 'all',       label: 'All day',   desc: 'No time filter',  range: '12:00 AM - 11:59 PM' },
   { value: 'morning',   label: 'Morning',   desc: '6 AM - 12 PM',    range: '6:00 AM - 12:00 PM' },
   { value: 'afternoon', label: 'Afternoon', desc: '12 PM - 6 PM',    range: '12:00 PM - 6:00 PM' },
   { value: 'night',     label: 'Night',     desc: '6 PM - 6 AM',     range: '6:00 PM - 6:00 AM' },
-  { value: 'custom',    label: 'Custom',    desc: 'Pick start & end', range: '' },
+  { value: 'custom',    label: 'Custom',    desc: 'Pick a start and end time', range: '' },
 ];
 
 interface TimeFilterDropdownProps {
@@ -27,6 +26,8 @@ interface TimeFilterDropdownProps {
   onChange: (value: TimeFilterValue) => void;
   /** When true, the dropdown is visually dimmed to indicate the filter is not active on the current tab */
   inactive?: boolean;
+  /** Extra classes for the trigger button (width on the driver page toolbar). */
+  className?: string;
 }
 
 /**
@@ -64,15 +65,15 @@ export function isHourInTimeFilter(hour: number, filter: TimeFilterValue): boole
 }
 
 function getDisplayLabel(filter: TimeFilterValue): string {
-  if (filter.preset === 'all') return 'All Day';
+  if (filter.preset === 'all') return 'All day';
   if (filter.preset === 'custom' && filter.customFrom && filter.customTo) {
     return `${filter.customFrom} - ${filter.customTo}`;
   }
   const preset = PRESETS.find(p => p.value === filter.preset);
-  return preset?.label || 'All Day';
+  return preset?.label || 'All day';
 }
 
-export function TimeFilterDropdown({ value, onChange, inactive }: TimeFilterDropdownProps) {
+export function TimeFilterDropdown({ value, onChange, inactive, className }: TimeFilterDropdownProps) {
   const [open, setOpen] = useState(false);
   const [tempFrom, setTempFrom] = useState(value.customFrom || '18:00');
   const [tempTo, setTempTo] = useState(value.customTo || '06:00');
@@ -103,87 +104,99 @@ export function TimeFilterDropdown({ value, onChange, inactive }: TimeFilterDrop
   };
 
   const isActive = value.preset !== 'all';
+  const label = getDisplayLabel(value);
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
-        <Button
-          variant="outline"
+        <button
+          type="button"
+          aria-label={`Time of day: ${label}${inactive ? ' (only used on Overview)' : ''}`}
           className={cn(
-            "justify-start text-left font-normal gap-2",
-            isActive && !inactive && "border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100",
-            inactive && "opacity-50"
+            'flex h-11 w-full items-center gap-2.5 rounded-[14px] border-[1.5px] border-[var(--rfd-border)] bg-[var(--rfd-card)] px-4 text-[15px] font-semibold text-[var(--rfd-ink)] transition-colors hover:bg-[var(--rfd-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rfd-primary)] md:h-12',
+            isActive && !inactive && 'border-[var(--rfd-primary)] text-[var(--rfd-primary)]',
+            open && 'border-[var(--rfd-primary)] ring-[3px] ring-indigo-500/15',
+            inactive && 'opacity-60',
+            className,
           )}
-          title={inactive ? "Time filter only applies to Overview" : undefined}
+          title={inactive ? 'The time filter is only used on Overview' : undefined}
         >
-          <Clock className="h-4 w-4" />
-          <span className="hidden sm:inline">{getDisplayLabel(value)}</span>
-          {inactive && isActive && <span className="hidden sm:inline text-[10px] text-slate-400 ml-1">(paused)</span>}
-        </Button>
+          <Clock className="h-[18px] w-[18px] shrink-0 text-[var(--rfd-muted)]" aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+          {inactive && isActive ? (
+            <span className="shrink-0 text-[12px] font-medium text-[var(--rfd-muted)]">paused</span>
+          ) : null}
+          <ChevronDown
+            className={cn('h-[18px] w-[18px] shrink-0 text-[var(--rfd-muted)] transition-transform', open && 'rotate-180')}
+            aria-hidden="true"
+          />
+        </button>
       </PopoverTrigger>
-      <PopoverContent className="w-[260px] p-0" align="end">
-        <div className="p-3 border-b">
-          <p className="text-sm font-semibold text-slate-800">Time of Day</p>
-          <p className="text-xs text-slate-500">Filter trips by time window</p>
+      <PopoverContent
+        className="rfd w-[300px] max-w-[calc(100vw-16px)] rounded-3xl border-[var(--rfd-line)] bg-[var(--rfd-card)] p-2 shadow-[0_24px_60px_-12px_rgb(15_23_42/0.28)]"
+        align="start"
+      >
+        <div className="px-3 pb-2 pt-2">
+          <p className="text-[14px] font-semibold text-[var(--rfd-ink)]">Time of day</p>
+          <p className="text-[13px] text-[var(--rfd-muted)]">Only show trips from this part of the day.</p>
         </div>
-        <div className="p-1">
-          {PRESETS.map((preset) => (
-            <button
-              key={preset.value}
-              onClick={() => handlePresetClick(preset.value)}
-              className={cn(
-                "w-full flex items-center justify-between px-3 py-2 rounded-md text-sm transition-colors",
-                value.preset === preset.value
-                  ? "bg-indigo-50 text-indigo-700 font-medium"
-                  : "hover:bg-slate-50 text-slate-700"
-              )}
-            >
-              <div className="flex flex-col items-start">
-                <span>{preset.label}</span>
-                {preset.value !== 'custom' && (
-                  <span className="text-[10px] text-slate-400">{preset.range}</span>
+        <div role="listbox" aria-label="Time of day" className="space-y-0.5">
+          {PRESETS.map((preset) => {
+            const isSel = value.preset === preset.value;
+            return (
+              <button
+                key={preset.value}
+                type="button"
+                role="option"
+                aria-selected={isSel}
+                onClick={() => handlePresetClick(preset.value)}
+                className={cn(
+                  'flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-1.5 text-left transition-colors',
+                  isSel
+                    ? 'bg-indigo-50 text-[var(--rfd-primary)] dark:bg-indigo-500/15 dark:text-indigo-200'
+                    : 'text-[var(--rfd-ink)] hover:bg-[var(--rfd-hover)]',
                 )}
-                {preset.value === 'custom' && (
-                  <span className="text-[10px] text-slate-400">{preset.desc}</span>
-                )}
-              </div>
-              {value.preset === preset.value && (
-                <div className="h-2 w-2 rounded-full bg-indigo-500" />
-              )}
-            </button>
-          ))}
+              >
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className={cn('text-[15px]', isSel && 'font-semibold')}>{preset.label}</span>
+                  <span className="text-[12px] text-[var(--rfd-muted)]">
+                    {preset.value === 'custom' ? preset.desc : preset.range}
+                  </span>
+                </span>
+                {isSel ? <Check className="h-[18px] w-[18px] shrink-0" aria-hidden="true" /> : null}
+              </button>
+            );
+          })}
         </div>
 
         {/* Custom time inputs */}
         {customOpen && (
-          <div className="border-t p-3 space-y-3">
+          <div className="mt-2 space-y-3 border-t border-[var(--rfd-line)] px-1 pt-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs text-slate-500">From</Label>
+                <Label htmlFor="rfd-time-from" className="text-[13px] font-semibold text-[var(--rfd-ink)]">From</Label>
                 <Input
+                  id="rfd-time-from"
                   type="time"
                   value={tempFrom}
                   onChange={(e) => setTempFrom(e.target.value)}
-                  className="h-8 text-sm"
+                  className="rfd-input h-11 px-3"
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs text-slate-500">To</Label>
+                <Label htmlFor="rfd-time-to" className="text-[13px] font-semibold text-[var(--rfd-ink)]">To</Label>
                 <Input
+                  id="rfd-time-to"
                   type="time"
                   value={tempTo}
                   onChange={(e) => setTempTo(e.target.value)}
-                  className="h-8 text-sm"
+                  className="rfd-input h-11 px-3"
                 />
               </div>
             </div>
-            <Button
-              size="sm"
-              className="w-full h-7 text-xs"
-              onClick={handleCustomApply}
-            >
-              Apply Custom Time
-            </Button>
+            <button type="button" className="rfd-btn rfd-btn-primary rfd-btn-sm w-full" onClick={handleCustomApply}>
+              Apply custom time
+            </button>
           </div>
         )}
       </PopoverContent>

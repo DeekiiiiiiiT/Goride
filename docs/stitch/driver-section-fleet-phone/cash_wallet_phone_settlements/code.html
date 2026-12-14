@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Cash Wallet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "background": "#fbf8ff",
+            "outline": "#777587",
+            "error-container": "#ffdad6",
+            "surface-container-low": "#f3f2ff",
+            "on-surface": "#151a31",
+            "surface-container-highest": "#dde1ff",
+            "inverse-surface": "#2a2f47",
+            "inverse-primary": "#c3c0ff",
+            "surface-tint": "#4d44e3",
+            "on-secondary-fixed": "#001e2f",
+            "on-error-container": "#93000a",
+            "tertiary-fixed": "#e9ddff",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container": "#ececff",
+            "on-primary-fixed": "#0f0069",
+            "on-tertiary-container": "#e3d5ff",
+            "surface": "#fbf8ff",
+            "on-secondary-container": "#004666",
+            "on-primary": "#ffffff",
+            "on-surface-variant": "#464555",
+            "secondary-fixed": "#c9e6ff",
+            "on-error": "#ffffff",
+            "secondary": "#006591",
+            "on-secondary-fixed-variant": "#004c6e",
+            "inverse-on-surface": "#f0efff",
+            "secondary-fixed-dim": "#89ceff",
+            "on-tertiary-fixed": "#23005c",
+            "surface-bright": "#fbf8ff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-container-high": "#e5e7ff",
+            "secondary-container": "#39b8fd",
+            "primary": "#3525cd",
+            "on-secondary": "#ffffff",
+            "error": "#ba1a1a",
+            "primary-fixed": "#e2dfff",
+            "surface-container-lowest": "#ffffff",
+            "tertiary": "#571ac0",
+            "outline-variant": "#c7c4d8",
+            "tertiary-fixed-dim": "#d0bcff",
+            "surface-variant": "#dde1ff",
+            "on-primary-container": "#dad7ff",
+            "tertiary-container": "#6f3dd9",
+            "on-tertiary": "#ffffff",
+            "primary-container": "#4f46e5",
+            "surface-dim": "#d4d8f7",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-background": "#151a31"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-lg": "1.25rem",
+            "gutter": "1rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "plate-code": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "plate-code": ["13px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .ambient-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.22);
+    }
+    .interactive-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .floating-nav-shadow {
+      box-shadow: 0 12px 32px -8px rgba(21, 26, 49, 0.16);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md text-body-md antialiased overflow-x-hidden min-h-screen">
+<div class="max-w-[390px] mx-auto min-h-screen flex flex-col relative pb-28">
+<!-- TopAppBar -->
+<header class="bg-surface dark:bg-inverse-surface sticky top-0 z-40">
+<div class="flex justify-between items-center w-full px-4 py-3 max-w-7xl mx-auto">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary interactive-glow">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface dark:text-inverse-on-surface tracking-tight">Roam Fleet</span>
+</div>
+<button aria-label="User profile MB" class="w-11 h-11 rounded-full bg-surface-container-high text-primary font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+          MB
+        </button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="px-4 pt-2 flex flex-col gap-6">
+<!-- Page Title -->
+<div>
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">Cash Wallet</h1>
+</div>
+<!-- 2x2 Money Cards Grid -->
+<section aria-label="Cash summary" class="grid grid-cols-2 gap-3">
+<!-- Card 1 -->
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-surface-container-high ambient-card-shadow flex flex-col justify-between gap-2">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Driver owes</p>
+<p class="font-headline-sm text-headline-sm text-error mt-1">J$5,350.00</p>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Cash still held by driver</p>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-surface-container-high ambient-card-shadow flex flex-col justify-between gap-2">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Fleet owes</p>
+<p class="font-headline-sm text-headline-sm text-primary mt-1">J$30,000.00</p>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Payouts owed to driver</p>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-surface-container-high ambient-card-shadow flex flex-col justify-between gap-2">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Cash returned</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-1">J$156,200.00</p>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Verified cash handed in</p>
+</div>
+<!-- Card 4 -->
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-surface-container-high ambient-card-shadow flex flex-col justify-between gap-2">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Awaiting bank clear</p>
+<p class="font-headline-sm text-headline-sm text-secondary mt-1">J$43,696.00</p>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Pending bank confirmation</p>
+</div>
+</section>
+<!-- Cash records Heading & Segmented Switch -->
+<section class="flex flex-col gap-3">
+<h2 class="font-headline-md text-headline-md text-on-surface">Cash records</h2>
+<div aria-label="Cash records view" class="bg-surface-container-low p-1 rounded-xl grid grid-cols-2 gap-1 border border-surface-container-high" role="tablist">
+<button aria-selected="true" class="h-[44px] rounded-lg bg-surface-container-lowest text-primary font-label-md text-label-md shadow-sm transition-all duration-200 active:scale-95" id="tab-settlements" role="tab" type="button">
+            Settlements
+          </button>
+<button aria-selected="false" class="h-[44px] rounded-lg text-on-surface-variant font-label-md text-label-md transition-all duration-200 active:scale-95" id="tab-payments" role="tab" type="button">
+            Payments log
+          </button>
+</div>
+</section>
+<!-- Week Card 1: Nov 2 - Nov 8, 2026 -->
+<article class="bg-surface-container-lowest rounded-xl p-5 border border-surface-container-high ambient-card-shadow flex flex-col gap-4">
+<!-- Header -->
+<div class="flex items-start justify-between gap-2">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Nov 2 – Nov 8, 2026</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">24 cash trips · 92 trips</p>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-md text-label-md whitespace-nowrap">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+            Fleet owes
+          </span>
+</div>
+<!-- Money Block -->
+<div class="bg-surface-container-low rounded-xl p-3.5 flex items-center justify-between">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Fleet owes</p>
+<p class="font-headline-md text-headline-md text-primary mt-0.5">J$30,000.00</p>
+</div>
+<span class="material-symbols-outlined text-primary text-[24px]">account_balance_wallet</span>
+</div>
+<!-- Cash this week breakdown -->
+<div class="flex flex-col gap-2">
+<h4 class="font-label-sm text-label-sm text-on-surface-variant">Cash this week</h4>
+<div class="flex flex-col divide-y divide-surface-container-high">
+<div class="py-2 flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Cash collected</span>
+<span class="font-label-md text-label-md text-on-surface">J$48,500.00</span>
+</div>
+<div class="py-2 flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Cash returned</span>
+<span class="font-label-md text-label-md text-on-surface">J$48,500.00</span>
+</div>
+<div class="py-2 flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Driver payout</span>
+<span class="font-label-md text-label-md text-on-surface">J$56,600.00</span>
+</div>
+<div class="py-2 flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Paid so far</span>
+<span class="font-label-md text-label-md text-primary">J$26,600.00</span>
+</div>
+</div>
+</div>
+<!-- Payout progress -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">Payout progress</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">47% of this week settled · J$30,000.00 still to pay</p>
+<div class="w-full h-2.5 bg-surface-container-high rounded-full overflow-hidden mt-1">
+<div class="h-full bg-gradient-to-r from-primary-container to-secondary-container rounded-full" style="width: 47%;"></div>
+</div>
+</div>
+<!-- Actions: 2 rows of 2 (all 44px) -->
+<div class="flex flex-col gap-2.5 pt-1">
+<div class="grid grid-cols-2 gap-2.5">
+<button class="h-[44px] rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+              Details
+            </button>
+<button class="h-[44px] rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+              Log cash
+            </button>
+</div>
+<div class="grid grid-cols-2 gap-2.5">
+<button class="h-[44px] rounded-xl bg-surface-container-lowest border border-error text-error font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+              Write off cash
+            </button>
+<button class="h-[44px] rounded-xl bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-md text-label-md flex items-center justify-center interactive-glow active:scale-95 transition-all duration-200" type="button">
+              Pay driver
+            </button>
+</div>
+</div>
+</article>
+<!-- Week Card 2: Oct 19 - Oct 25, 2026 -->
+<article class="bg-surface-container-lowest rounded-xl p-5 border border-surface-container-high ambient-card-shadow flex flex-col gap-4">
+<div class="flex items-start justify-between gap-2">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Oct 19 – Oct 25, 2026</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">18 cash trips · 76 trips</p>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-on-error-container font-label-md text-label-md whitespace-nowrap">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+            Driver owes
+          </span>
+</div>
+<div class="bg-error-container/30 rounded-xl p-3.5 flex items-center justify-between">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Driver owes</p>
+<p class="font-headline-md text-headline-md text-error mt-0.5">J$5,350.00</p>
+</div>
+<span class="material-symbols-outlined text-error text-[24px]">payments</span>
+</div>
+<!-- Actions -->
+<div class="flex flex-col gap-2.5">
+<button class="w-full h-[44px] rounded-xl bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-md text-label-md flex items-center justify-center interactive-glow active:scale-95 transition-all duration-200" type="button">
+            Log cash
+          </button>
+<div class="grid grid-cols-2 gap-2.5">
+<button class="h-[44px] rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+              Details
+            </button>
+<button class="h-[44px] rounded-xl bg-surface-container-lowest border border-error text-error font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+              Write off cash
+            </button>
+</div>
+</div>
+</article>
+<!-- Two Stacked Summary Cards -->
+<section aria-label="Quick settlement actions" class="flex flex-col gap-4">
+<!-- Collect cash (soft rose panel) -->
+<div class="bg-error-container/40 rounded-xl p-5 border border-error-container flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Collect cash</h3>
+<span class="material-symbols-outlined text-error text-[22px]">south_west</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+            Cash still held on open weeks <span class="font-label-md text-label-md text-error">J$5,350.00</span>
+</p>
+<button class="w-full h-[44px] rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+            Log cash
+          </button>
+</div>
+<!-- Pay driver (soft indigo panel) -->
+<div class="bg-surface-container-low rounded-xl p-5 border border-surface-container-high flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Pay driver</h3>
+<span class="material-symbols-outlined text-primary text-[22px]">north_east</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+            Fleet owes on open weeks <span class="font-label-md text-label-md text-primary">J$30,000.00</span>
+</p>
+<button class="w-full h-[44px] rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+            Pay driver
+          </button>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav aria-label="Bottom Navigation" class="fixed bottom-0 left-0 right-0 max-w-[390px] mx-auto z-50 px-4 mb-3">
+<div class="shadow-lg dark:shadow-none bg-surface-container-lowest dark:bg-inverse-surface rounded-xl flex justify-around items-center px-2 py-2 floating-nav-shadow">
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-4 py-2 min-h-[44px] rounded-xl hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-4 py-2 min-h-[44px] rounded-xl hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-4 py-2 min-h-[44px] rounded-xl hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center bg-primary-container dark:bg-primary text-on-primary dark:text-on-primary rounded-xl px-4 py-2 min-h-[44px] interactive-glow active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</div>
+</nav>
+</div>
+<script>
+    const tabSettlements = document.getElementById('tab-settlements');
+    const tabPayments = document.getElementById('tab-payments');
+
+    function setActiveTab(activeBtn, inactiveBtn) {
+      activeBtn.setAttribute('aria-selected', 'true');
+      activeBtn.classList.add('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
+      activeBtn.classList.remove('text-on-surface-variant');
+
+      inactiveBtn.setAttribute('aria-selected', 'false');
+      inactiveBtn.classList.remove('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
+      inactiveBtn.classList.add('text-on-surface-variant');
+    }
+
+    tabSettlements.addEventListener('click', () => setActiveTab(tabSettlements, tabPayments));
+    tabPayments.addEventListener('click', () => setActiveTab(tabPayments, tabSettlements));
+  </script>
+</body></html>

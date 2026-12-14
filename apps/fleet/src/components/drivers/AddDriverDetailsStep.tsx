@@ -1,24 +1,163 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useFormContext, Controller } from 'react-hook-form';
-import { Button } from '../ui/button';
-import { Input } from '../ui/input';
-import { Label } from '../ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import {
-  Loader2,
-  Sparkles,
-  FileText,
-  Globe,
-  CreditCard,
-  Car,
-  Hash,
-  AlertTriangle,
-} from 'lucide-react';
+import { AlertTriangle, FileText, Loader2, MapPin, Sparkles } from 'lucide-react';
 import { AddDriverFileUpload } from './AddDriverFileUpload';
 import { COUNTRY_CODES, type AddDriverFormValues } from './addDriverForm';
 import { getPlaceDetails, searchAddress, type AddressResult } from '../../utils/locationService';
+import { cn } from '../ui/utils';
 
 export const HOME_SEARCH_DEBOUNCE_MS = 300;
+
+type FieldName = keyof AddDriverFormValues;
+
+/** Label, 48px box and its red message (Stitch add_driver_step_2_details). */
+export function AddDriverField({
+  name,
+  label,
+  required,
+  type = 'text',
+  placeholder,
+  hint,
+  icon: Icon,
+  className,
+  inputClassName,
+}: {
+  name: FieldName;
+  label: string;
+  required?: boolean;
+  type?: 'text' | 'email' | 'date' | 'tel';
+  placeholder?: string;
+  hint?: React.ReactNode;
+  icon?: React.ComponentType<{ className?: string }>;
+  className?: string;
+  inputClassName?: string;
+}) {
+  const { register, clearErrors, formState } = useFormContext<AddDriverFormValues>();
+  const id = `add-driver-${name}`;
+  const message = formState.errors[name]?.message as string | undefined;
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="rfdb-label">
+        {label}
+        {required ? ' (required)' : ''}
+      </label>
+      <div className="relative">
+        {Icon ? (
+          <Icon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--rfd-muted)]" />
+        ) : null}
+        <input
+          id={id}
+          type={type}
+          placeholder={placeholder}
+          aria-invalid={message ? true : undefined}
+          aria-describedby={message ? `${id}-error` : undefined}
+          className={cn('rfdb-input', Icon && 'rfdb-with-icon', type === 'date' && 'tabular-nums', inputClassName)}
+          {...register(name, { onChange: () => clearErrors(name) })}
+        />
+      </div>
+      {message ? (
+        <p id={`${id}-error`} className="rfdb-error">
+          {message}
+        </p>
+      ) : hint ? (
+        <p className="rfdb-hint">{hint}</p>
+      ) : null}
+    </div>
+  );
+}
+
+/** A Radix select laid out like the other fields. */
+export function AddDriverSelectField({
+  name,
+  label,
+  required,
+  placeholder,
+  options,
+  className,
+}: {
+  name: FieldName;
+  label: string;
+  required?: boolean;
+  placeholder: string;
+  options: ReadonlyArray<{ value: string; label: string }>;
+  className?: string;
+}) {
+  const { control, clearErrors, formState } = useFormContext<AddDriverFormValues>();
+  const id = `add-driver-${name}`;
+  const message = formState.errors[name]?.message as string | undefined;
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="rfdb-label">
+        {label}
+        {required ? ' (required)' : ''}
+      </label>
+      <Controller
+        name={name}
+        control={control}
+        render={({ field }) => (
+          <Select
+            value={String(field.value ?? '')}
+            onValueChange={(v) => {
+              field.onChange(v);
+              clearErrors(name);
+            }}
+          >
+            <SelectTrigger
+              id={id}
+              className="rfdb-input"
+              aria-invalid={message ? true : undefined}
+              aria-describedby={message ? `${id}-error` : undefined}
+            >
+              <SelectValue placeholder={placeholder} />
+            </SelectTrigger>
+            <SelectContent>
+              {options.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      />
+      {message ? (
+        <p id={`${id}-error`} className="rfdb-error">
+          {message}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Shown when the name or licence number matches a driver already in the fleet. */
+export function AddDriverMatchWarning({ name }: { name?: string }) {
+  return (
+    <div
+      role="status"
+      className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10"
+    >
+      <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+      <div>
+        <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">This driver may already be here</p>
+        <p className="mt-1 text-sm leading-relaxed text-amber-800 dark:text-amber-300">
+          A driver named <span className="font-semibold">{name}</span> already exists. Saving will update that
+          profile instead of making a second one.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+const SEX_OPTIONS = [
+  { value: 'F', label: 'Female' },
+  { value: 'M', label: 'Male' },
+] as const;
+
+const PROOF_OPTIONS = [
+  { value: 'electric', label: 'Light bill' },
+  { value: 'water', label: 'Water bill' },
+] as const;
 
 type Props = {
   step: 2 | 3;
@@ -37,7 +176,7 @@ export function AddDriverDetailsStep({
   onScanAddress,
   matchedDriver,
 }: Props) {
-  const { register, control, watch, setValue } = useFormContext<AddDriverFormValues>();
+  const { register, control, watch, setValue, clearErrors, formState } = useFormContext<AddDriverFormValues>();
   const address = watch('address');
   const homeAddress = watch('homeAddress');
   const [homeQuery, setHomeQuery] = useState('');
@@ -82,95 +221,91 @@ export function AddDriverDetailsStep({
   }, [address, homeAddress]);
 
   if (step === 3) {
+    const homeError = formState.errors.homeAddress?.message as string | undefined;
     return (
-      <div className="space-y-6 py-2 animate-in fade-in slide-in-from-right-4 duration-300">
-        <div>
-          <Label className="block mb-3 font-medium text-slate-900">
-            Proof of Address <span className="text-red-500">*</span>
-          </Label>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label className="text-xs font-medium uppercase text-slate-500 mb-2 block">
-                Document Type
-              </Label>
-              <Controller
-                name="proofType"
-                control={control}
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select type..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="electric">Electric/Light Bill</SelectItem>
-                      <SelectItem value="water">Water Bill</SelectItem>
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </div>
-            <AddDriverFileUpload
-              label="Bill Document"
-              file={proofFile}
-              onFileSelect={onProofFile}
-              icon={FileText}
-              required
-            />
-          </div>
-          {proofFile && !address && (
-            <Button
+      <div className="space-y-6 animate-in fade-in duration-200">
+        <h3 className="rfdb-section">Proof of address</h3>
+
+        <AddDriverSelectField
+          name="proofType"
+          label="Document type"
+          required
+          placeholder="Pick the kind of bill"
+          options={PROOF_OPTIONS}
+        />
+
+        <div className="space-y-3">
+          <AddDriverFileUpload
+            label="Bill"
+            showLabel={false}
+            file={proofFile}
+            onFileSelect={(f) => {
+              onProofFile(f);
+              clearErrors('proofType');
+            }}
+            icon={FileText}
+            prompt="Upload the bill"
+            layout="inline"
+            addedText={proofFile ? `${proofFile.name} added` : undefined}
+          />
+          {proofFile && !address ? (
+            <button
               type="button"
-              variant="secondary"
-              size="sm"
               onClick={onScanAddress}
               disabled={isScanning}
-              className="mt-2 w-full"
+              className="rfd-btn rfd-btn-secondary rfd-btn-sm w-full"
             >
               {isScanning ? (
-                <Loader2 className="mr-2 h-3 w-3 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
-                <Sparkles className="mr-2 h-3 w-3 text-amber-500" />
+                <Sparkles className="h-4 w-4 text-[var(--rfd-primary)]" aria-hidden="true" />
               )}
-              Auto-fill Address from Document
-            </Button>
-          )}
+              {isScanning ? 'Reading the bill…' : 'Fill in the address from the bill'}
+            </button>
+          ) : null}
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 items-start gap-4">
-          <Label className="text-right pt-2.5">
-            Address <span className="text-red-500">*</span>
-          </Label>
-          <div className="col-span-3">
-            <Input placeholder="Street Address, City, Zip" {...register('address')} />
-            <p className="text-xs text-slate-500 mt-1">Proof-of-address street. This is not the commute home until you pick one below.</p>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 items-start gap-4">
-          <Label className="text-right pt-2.5">
-            Home <span className="text-red-500">*</span>
-          </Label>
-          <div className="col-span-3 space-y-2">
-            <Input
+
+        <AddDriverField
+          name="address"
+          label="Address on the bill"
+          required
+          placeholder="Street, town, parish"
+          hint="The street on the bill. This is not the driver's home until you pick one below."
+        />
+
+        <div>
+          <label htmlFor="add-driver-home-search" className="rfdb-label">
+            Home address (required)
+          </label>
+          <div className="relative">
+            <MapPin
+              className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--rfd-muted)]"
+              aria-hidden="true"
+            />
+            <input
+              id="add-driver-home-search"
+              className="rfdb-input rfdb-with-icon"
               value={homeQuery}
               disabled={savingHome}
               placeholder="Search a home address"
+              autoComplete="off"
+              aria-invalid={homeError ? true : undefined}
+              aria-describedby="add-driver-home-help"
               onChange={(e) => {
                 const next = e.target.value;
                 setHomeQuery(next);
+                clearErrors('homeAddress');
                 runHomeSearch(next);
               }}
             />
-            <p className="text-xs text-slate-500">
-              {homeAddress
-                ? `Home: ${homeAddress}`
-                : 'Pick a result. Commute stays unexplained until a home is chosen.'}
-            </p>
-            {homeHits.length > 0 && (
-              <div className="space-y-1">
-                {homeHits.slice(0, 5).map((hit) => (
+          </div>
+          {homeHits.length > 0 && (
+            <ul className="mt-2 overflow-hidden rounded-2xl border border-[var(--rfd-line)] bg-[var(--rfd-card)]">
+              {homeHits.slice(0, 5).map((hit) => (
+                <li key={hit.place_id || hit.display_name} className="border-b border-[var(--rfd-line-soft)] last:border-b-0">
                   <button
-                    key={hit.place_id || hit.display_name}
                     type="button"
-                    className="block min-h-11 w-full rounded-md px-2 py-2 text-left text-sm hover:bg-slate-50"
+                    className="flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left text-sm text-[var(--rfd-ink)] hover:bg-[var(--rfd-hover)]"
                     onClick={() => {
                       if (!hit.place_id) return;
                       // Drop any search still in flight so it can't reopen the list.
@@ -184,98 +319,58 @@ export function AddDriverDetailsStep({
                           setValue('homeAddress', picked, { shouldDirty: true });
                           setValue('homeLat', details.lat, { shouldDirty: true });
                           setValue('homeLng', details.lon, { shouldDirty: true });
+                          clearErrors('homeAddress');
                           setHomeQuery(picked);
                           setHomeHits([]);
                         })
                         .finally(() => setSavingHome(false));
                     }}
                   >
-                    {hit.display_name}
+                    <MapPin className="h-4 w-4 shrink-0 text-[var(--rfd-muted)]" aria-hidden="true" />
+                    <span className="min-w-0">{hit.display_name}</span>
                   </button>
-                ))}
-              </div>
-            )}
-          </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {homeError ? (
+            <p className="rfdb-error">{homeError}</p>
+          ) : null}
+          <p id="add-driver-home-help" className="rfdb-hint">
+            {homeAddress
+              ? `Home: ${homeAddress}`
+              : 'Used for commute. Until this is set, those kilometres stay unexplained.'}
+          </p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 py-2 animate-in fade-in slide-in-from-right-4 duration-300">
-      <div className="bg-emerald-50 p-3 rounded border border-emerald-100 mb-4 flex items-center gap-2">
-        <Sparkles className="h-4 w-4 text-emerald-600" />
-        <span className="text-xs text-emerald-800 font-medium">
-          Details verified. Please confirm to finish.
-        </span>
-      </div>
+    <div className="space-y-6 animate-in fade-in duration-200">
+      {matchedDriver ? <AddDriverMatchWarning name={matchedDriver.name} /> : null}
 
-      {matchedDriver && (
-        <div className="bg-amber-50 p-4 rounded-xl border border-amber-200 mb-6 flex items-start gap-3">
-          <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+      <section className="space-y-4">
+        <h3 className="rfdb-section">Personal information</h3>
+        <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+          <AddDriverField name="firstName" label="First name" required />
+          <AddDriverField name="middleName" label="Middle name 1" required />
+          <AddDriverField name="middleName2" label="Middle name 2" />
+          <AddDriverField name="lastName" label="Last name" required />
+          <AddDriverField name="dob" label="Date of birth" required type="date" />
+          <AddDriverSelectField name="sex" label="Sex" required placeholder="Pick one" options={SEX_OPTIONS} />
+
           <div>
-            <h4 className="text-sm font-bold text-amber-900">Identity Match Detected</h4>
-            <p className="text-xs text-amber-700 mt-1 leading-relaxed">
-              A driver named <span className="font-bold underline">{matchedDriver.name}</span> already
-              exists. Submitting will update the existing profile instead of creating a duplicate.
-            </p>
-          </div>
-        </div>
-      )}
-
-      <div>
-        <h4 className="text-sm font-semibold text-slate-900 mb-3 border-b pb-1">Personal Information</h4>
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 items-start gap-4">
-            <Label className="text-right pt-2.5">
-              Name <span className="text-red-500">*</span>
-            </Label>
-            <div className="col-span-3 space-y-3">
-              <div className="flex gap-3">
-                <Input placeholder="First Name" {...register('firstName')} className="flex-1" />
-                <Input placeholder="Middle 1" {...register('middleName')} className="w-[100px]" />
-                <Input placeholder="Middle 2" {...register('middleName2')} className="w-[100px]" />
-              </div>
-              <Input placeholder="Last Name" {...register('lastName')} />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 items-center gap-4">
-            <Label className="text-right">
-              DOB <span className="text-red-500">*</span>
-            </Label>
-            <div className="col-span-3 flex gap-4">
-              <Input type="date" {...register('dob')} className="flex-1" />
-              <div className="flex items-center gap-2 w-[140px]">
-                <Label className="text-xs whitespace-nowrap">Sex</Label>
-                <Controller
-                  name="sex"
-                  control={control}
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger className="h-9">
-                        <SelectValue placeholder="-" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="M">M</SelectItem>
-                        <SelectItem value="F">F</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 items-center gap-4">
-            <Label className="text-right">Phone</Label>
-            <div className="col-span-3 flex gap-3">
+            <label htmlFor="add-driver-phoneNumber" className="rfdb-label">
+              Phone
+            </label>
+            <div className="flex gap-3">
               <Controller
                 name="countryCode"
                 control={control}
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="w-[110px]">
+                    <SelectTrigger className="rfdb-input !w-[112px] shrink-0" aria-label="Country code">
                       <SelectValue placeholder="Code" />
                     </SelectTrigger>
                     <SelectContent>
@@ -288,108 +383,47 @@ export function AddDriverDetailsStep({
                   </Select>
                 )}
               />
-              <Input placeholder="555-0123" {...register('phoneNumber')} className="flex-1" />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 items-center gap-4">
-            <Label htmlFor="email" className="text-right">
-              Email <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="email"
-              type="email"
-              {...register('email')}
-              className="col-span-3"
-              placeholder="driver@example.com"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 items-start gap-4">
-            <Label className="text-right pt-2 text-slate-500">Login</Label>
-            <p className="col-span-3 text-xs text-slate-500 leading-relaxed">
-              Driver app access is issued via{' '}
-              <span className="font-medium text-slate-700">Invite driver</span> on the Drivers page —
-              no password is set here.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 items-center gap-4">
-            <Label className="text-right">
-              Nationality <span className="text-red-500">*</span>
-            </Label>
-            <div className="col-span-3 relative">
-              <Globe className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <Input {...register('nationality')} placeholder="e.g. Jamaican" className="pl-9" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div>
-        <h4 className="text-sm font-semibold text-slate-900 mb-3 border-b pb-1 mt-2">License Details</h4>
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 items-center gap-4">
-            <Label className="text-right">
-              TRN / Lic # <span className="text-red-500">*</span>
-            </Label>
-            <div className="col-span-3 relative">
-              <CreditCard className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <Input {...register('licenseNumber')} className="pl-9" placeholder="123456789" />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 items-center gap-4">
-            <Label className="text-right">Collectorate</Label>
-            <div className="col-span-3">
-              <Input {...register('collectorate')} placeholder="e.g. Spanish Town" />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 items-center gap-4">
-            <Label className="text-right">
-              Expires <span className="text-red-500">*</span>
-            </Label>
-            <div className="col-span-3">
-              <Input type="date" {...register('licenseExpiry')} />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 items-center gap-4">
-            <Label className="text-right">Issued</Label>
-            <div className="col-span-3">
-              <Input type="date" {...register('originalIssueDate')} />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 items-center gap-4">
-            <Label className="text-right">
-              Class <span className="text-red-500">*</span>
-            </Label>
-            <div className="col-span-3">
-              <Input {...register('licenseClass')} placeholder="e.g. Class C" />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 items-center gap-4">
-            <Label className="text-right">
-              Licence to Drive <span className="text-red-500">*</span>
-            </Label>
-            <div className="col-span-3 relative">
-              <Car className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <Input
-                {...register('licenseToDrive')}
-                placeholder="e.g. Motor Car, Motorcycle"
-                className="pl-9"
+              <input
+                id="add-driver-phoneNumber"
+                type="tel"
+                className="rfdb-input min-w-0 flex-1"
+                placeholder="555 0123"
+                {...register('phoneNumber')}
               />
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 items-center gap-4">
-            <Label className="text-right">
-              Control No. <span className="text-red-500">*</span>
-            </Label>
-            <div className="col-span-3 relative">
-              <Hash className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <Input {...register('controlNumber')} placeholder="Enter Control Number" className="pl-9" />
-            </div>
-          </div>
+
+          <AddDriverField
+            name="email"
+            label="Email"
+            required
+            type="email"
+            placeholder="driver@example.com"
+            hint="No password is set here. To give app access, use Invite driver."
+          />
+          <AddDriverField name="nationality" label="Nationality" required placeholder="e.g. Jamaican" />
         </div>
-      </div>
+      </section>
+
+      <hr className="border-[var(--rfd-line)]" />
+
+      <section className="space-y-4">
+        <h3 className="rfdb-section">Licence details</h3>
+        <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+          <AddDriverField name="licenseNumber" label="Licence number" required placeholder="123456789" />
+          <AddDriverField name="licenseClass" label="Class" required placeholder="e.g. C" />
+          <AddDriverField
+            name="licenseToDrive"
+            label="Licence to drive"
+            required
+            placeholder="e.g. Motor car, motorcycle"
+          />
+          <AddDriverField name="controlNumber" label="Control number" required />
+          <AddDriverField name="collectorate" label="Collectorate" required placeholder="e.g. Spanish Town" />
+          <AddDriverField name="licenseExpiry" label="Expiry date" required type="date" />
+          <AddDriverField name="originalIssueDate" label="Issue date" type="date" />
+        </div>
+      </section>
     </div>
   );
 }

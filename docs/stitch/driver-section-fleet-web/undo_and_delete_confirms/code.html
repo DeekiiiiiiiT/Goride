@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Confirmation Dialogs</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "outline": "#777587",
+            "on-background": "#151a31",
+            "on-primary-container": "#dad7ff",
+            "on-secondary-fixed": "#001e2f",
+            "surface": "#fbf8ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "background": "#fbf8ff",
+            "surface-container-lowest": "#ffffff",
+            "inverse-on-surface": "#f0efff",
+            "primary": "#3525cd",
+            "tertiary": "#571ac0",
+            "surface-container-highest": "#dde1ff",
+            "secondary-container": "#39b8fd",
+            "secondary-fixed-dim": "#89ceff",
+            "on-secondary": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "surface-variant": "#dde1ff",
+            "surface-bright": "#fbf8ff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "outline-variant": "#c7c4d8",
+            "on-error-container": "#93000a",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-container-low": "#f3f2ff",
+            "primary-container": "#4f46e5",
+            "on-surface": "#151a31",
+            "on-primary-fixed": "#0f0069",
+            "inverse-primary": "#c3c0ff",
+            "surface-tint": "#4d44e3",
+            "on-primary": "#ffffff",
+            "on-tertiary-container": "#e3d5ff",
+            "secondary-fixed": "#c9e6ff",
+            "on-tertiary-fixed": "#23005c",
+            "on-error": "#ffffff",
+            "tertiary-container": "#6f3dd9",
+            "tertiary-fixed-dim": "#d0bcff",
+            "surface-dim": "#d4d8f7",
+            "surface-container-high": "#e5e7ff",
+            "on-secondary-container": "#004666",
+            "primary-fixed": "#e2dfff",
+            "tertiary-fixed": "#e9ddff",
+            "secondary": "#006591",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container": "#ececff",
+            "error-container": "#ffdad6",
+            "on-surface-variant": "#464555",
+            "error": "#ba1a1a",
+            "inverse-surface": "#2a2f47"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "margin": "1.75rem",
+            "space-xl": "1.75rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-md": [
+              "Plus Jakarta Sans"
+            ],
+            "label-sm": [
+              "Inter"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "label-lg": [
+              "Inter"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "title-md": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-lg-mobile": [
+              "Plus Jakarta Sans"
+            ],
+            "body-lg": [
+              "Inter"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {
+            "headline-sm": [
+              "17px",
+              {
+                "lineHeight": "24px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "700"
+              }
+            ],
+            "label-sm": [
+              "11px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-lg": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "title-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-lg": [
+              "36px",
+              {
+                "lineHeight": "44px",
+                "letterSpacing": "-0.025em",
+                "fontWeight": "800"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .roam-dialog {
+      width: 440px;
+      height: 330px;
+      border-radius: 24px;
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-btn {
+      height: 48px;
+      border-radius: 14px;
+      padding-left: 20px;
+      padding-right: 20px;
+    }
+    .roam-focus-ring {
+      box-shadow: 0 0 0 3px #e2dfff;
+    }
+  </style>
+</head>
+<body class="bg-surface-dim min-h-screen w-full flex items-center justify-center p-margin antialiased">
+<!-- Dimmed Atmospheric Backdrop -->
+<div class="fixed inset-0 bg-on-background/10 pointer-events-none"></div>
+<!-- Three Confirmation Dialogs Side by Side -->
+<main class="relative z-10 flex flex-wrap lg:flex-nowrap items-center justify-center gap-gutter max-w-[1440px]">
+<!-- Frame 1: Undo a payout -->
+<section class="flex flex-col items-start gap-space-sm">
+<p class="font-body-sm text-body-sm text-on-surface-variant px-space-xs">Undo a payout</p>
+<div aria-describedby="dialog-1-desc" aria-labelledby="dialog-1-title" class="roam-dialog bg-surface-container-lowest border border-outline-variant/40 p-space-xl flex flex-col justify-between" role="dialog">
+<div class="flex flex-col gap-space-md">
+<div class="w-11 h-11 rounded-xl bg-error-container/50 flex items-center justify-center text-error">
+<span class="material-symbols-outlined">undo</span>
+</div>
+<div class="flex flex-col gap-space-sm">
+<h2 class="font-headline-md text-headline-md text-on-surface" id="dialog-1-title">Undo this payout?</h2>
+<p class="font-body-md text-body-md text-on-surface-variant" id="dialog-1-desc">J$26,902.40 goes back onto what the fleet owes for Nov 2 – Nov 8, 2026.</p>
+</div>
+</div>
+<div class="flex items-center justify-between gap-space-md pt-space-md">
+<button class="roam-btn roam-focus-ring bg-surface-container-lowest text-on-surface border-[1.5px] border-primary-container font-label-lg text-label-lg flex items-center justify-center transition-all duration-200 active:scale-95" type="button">
+            Not now
+          </button>
+<button class="roam-btn bg-surface-container-lowest text-error border-[1.5px] border-error font-label-lg text-label-lg flex items-center justify-center hover:bg-error-container/30 transition-all duration-200 active:scale-95" type="button">
+            Undo payout
+          </button>
+</div>
+</div>
+</section>
+<!-- Frame 2: Undo a write-off -->
+<section class="flex flex-col items-start gap-space-sm">
+<p class="font-body-sm text-body-sm text-on-surface-variant px-space-xs">Undo a write-off</p>
+<div aria-describedby="dialog-2-desc" aria-labelledby="dialog-2-title" class="roam-dialog bg-surface-container-lowest border border-outline-variant/40 p-space-xl flex flex-col justify-between" role="dialog">
+<div class="flex flex-col gap-space-md">
+<div class="w-11 h-11 rounded-xl bg-error-container/50 flex items-center justify-center text-error">
+<span class="material-symbols-outlined">history</span>
+</div>
+<div class="flex flex-col gap-space-sm">
+<h2 class="font-headline-md text-headline-md text-on-surface" id="dialog-2-title">Undo this write-off?</h2>
+<p class="font-body-md text-body-md text-on-surface-variant" id="dialog-2-desc">J$2,000.00 goes back onto cash still held for Nov 2 – Nov 8, 2026.</p>
+</div>
+</div>
+<div class="flex items-center justify-between gap-space-md pt-space-md">
+<button class="roam-btn roam-focus-ring bg-surface-container-lowest text-on-surface border-[1.5px] border-primary-container font-label-lg text-label-lg flex items-center justify-center transition-all duration-200 active:scale-95" type="button">
+            Not now
+          </button>
+<button class="roam-btn bg-surface-container-lowest text-error border-[1.5px] border-error font-label-lg text-label-lg flex items-center justify-center hover:bg-error-container/30 transition-all duration-200 active:scale-95" type="button">
+            Undo write-off
+          </button>
+</div>
+</div>
+</section>
+<!-- Frame 3: Delete an entry -->
+<section class="flex flex-col items-start gap-space-sm">
+<p class="font-body-sm text-body-sm text-on-surface-variant px-space-xs">Delete an entry</p>
+<div aria-describedby="dialog-3-desc" aria-labelledby="dialog-3-title" class="roam-dialog bg-surface-container-lowest border border-outline-variant/40 p-space-xl flex flex-col justify-between" role="dialog">
+<div class="flex flex-col gap-space-md">
+<div class="w-11 h-11 rounded-xl bg-error-container/60 flex items-center justify-center text-error">
+<span class="material-symbols-outlined">delete_forever</span>
+</div>
+<div class="flex flex-col gap-space-sm">
+<h2 class="font-headline-md text-headline-md text-on-surface" id="dialog-3-title">Delete this entry?</h2>
+<p class="font-body-md text-body-md text-on-surface-variant" id="dialog-3-desc">The J$4,000.00 cash entry for Nov 2 – Nov 8, 2026 will be removed. This can't be undone.</p>
+</div>
+</div>
+<div class="flex items-center justify-between gap-space-md pt-space-md">
+<button class="roam-btn roam-focus-ring bg-surface-container-lowest text-on-surface border-[1.5px] border-primary-container font-label-lg text-label-lg flex items-center justify-center transition-all duration-200 active:scale-95" type="button">
+            Not now
+          </button>
+<button class="roam-btn bg-error text-on-error font-label-lg text-label-lg flex items-center justify-center hover:opacity-90 transition-all duration-200 active:scale-95" type="button">
+            Delete entry
+          </button>
+</div>
+</div>
+</section>
+</main>
+</body></html>

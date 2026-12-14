@@ -1,6 +1,6 @@
 import { endOfDay, format, isWithinInterval, startOfDay } from "date-fns";
 import type { DriverMetrics, Trip } from "../types/data";
-import { isUberCashEligibleMetricPeriod } from "./driverMetricPeriod";
+import { isUberCashEligibleMetricPeriod, isUploadDatedMetricPeriod } from "./driverMetricPeriod";
 import { normalizePlatform } from "./normalizePlatform";
 
 function ymd(d: Date): string {
@@ -42,6 +42,8 @@ function metricPeriodStartInRange(
   end: Date,
 ): boolean {
   if (!isUberCashEligibleMetricPeriod(m)) return false;
+  // Dates made up at import are not a real statement week (same rule as the earnings rollup).
+  if (isUploadDatedMetricPeriod(m)) return false;
   const mStartYmd = ymdFromIso(m.periodStart);
   const mEndYmd = ymdFromIso(m.periodEnd);
   if (!mStartYmd || !mEndYmd) return false;

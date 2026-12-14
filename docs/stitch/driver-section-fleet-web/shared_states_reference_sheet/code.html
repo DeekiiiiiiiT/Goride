@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Network &amp; Loading States Reference Sheet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-container": "#dad7ff",
+            "tertiary-container": "#6f3dd9",
+            "inverse-primary": "#c3c0ff",
+            "surface": "#fbf8ff",
+            "background": "#fbf8ff",
+            "surface-tint": "#4d44e3",
+            "surface-container-highest": "#dde1ff",
+            "on-error-container": "#93000a",
+            "on-tertiary": "#ffffff",
+            "surface-bright": "#fbf8ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "primary-fixed-dim": "#c3c0ff",
+            "outline-variant": "#c7c4d8",
+            "surface-dim": "#d4d8f7",
+            "on-surface-variant": "#464555",
+            "surface-container-low": "#f3f2ff",
+            "error-container": "#ffdad6",
+            "primary": "#3525cd",
+            "tertiary-fixed": "#e9ddff",
+            "on-secondary-fixed": "#001e2f",
+            "on-tertiary-container": "#e3d5ff",
+            "secondary-container": "#39b8fd",
+            "on-surface": "#151a31",
+            "surface-container-high": "#e5e7ff",
+            "inverse-surface": "#2a2f47",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container": "#ececff",
+            "secondary": "#006591",
+            "on-secondary-container": "#004666",
+            "on-primary-fixed-variant": "#3323cc",
+            "outline": "#777587",
+            "error": "#ba1a1a",
+            "on-error": "#ffffff",
+            "tertiary": "#571ac0",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary-fixed": "#0f0069",
+            "surface-container-lowest": "#ffffff",
+            "inverse-on-surface": "#f0efff",
+            "primary-container": "#4f46e5",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-variant": "#dde1ff",
+            "primary-fixed": "#e2dfff",
+            "on-background": "#151a31",
+            "on-tertiary-fixed": "#23005c",
+            "on-secondary": "#ffffff",
+            "secondary-fixed-dim": "#89ceff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "margin": "1.75rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "space-xl": "1.75rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "headline-lg-mobile": [
+              "Plus Jakarta Sans"
+            ],
+            "label-sm": [
+              "Inter"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "label-lg": [
+              "Inter"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "headline-md": [
+              "Plus Jakarta Sans"
+            ],
+            "title-md": [
+              "Plus Jakarta Sans"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "body-lg": [
+              "Inter"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "label-sm": [
+              "11px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "600"
+              }
+            ],
+            "label-lg": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "700"
+              }
+            ],
+            "title-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "700"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-sm": [
+              "17px",
+              {
+                "lineHeight": "24px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg": [
+              "36px",
+              {
+                "lineHeight": "44px",
+                "letterSpacing": "-0.025em",
+                "fontWeight": "800"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface min-h-screen flex items-center justify-center p-8 antialiased">
+<main class="w-full max-w-[1440px] min-h-[1036px] flex flex-col justify-center">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+<!-- 1. Offline -->
+<section class="flex flex-col gap-2.5">
+<h2 class="font-body-sm text-body-sm text-on-surface-variant">Offline</h2>
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl roam-card-shadow overflow-hidden flex flex-col h-[430px]">
+<!-- Miniature Toolbar -->
+<div class="px-5 py-3.5 border-b border-outline-variant/30 flex items-center justify-between bg-surface-container-lowest">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-full bg-primary-fixed flex items-center justify-center text-primary font-label-md text-label-md">DW</div>
+<div>
+<div class="font-title-md text-title-md text-on-surface leading-tight">Devon Wright</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Driver #RF-204</div>
+</div>
+</div>
+<div class="px-2.5 py-1 rounded-lg bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">calendar_today</span>
+              May 12 – 18
+            </div>
+</div>
+<!-- Full-width Calm Offline Banner -->
+<div class="w-full bg-surface-container-low px-5 py-2.5 border-b border-outline-variant/30 flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">cloud_off</span>
+<span class="font-body-sm text-body-sm text-on-surface">You're offline. Showing what was last loaded.</span>
+</div>
+<!-- Miniature Driver Page Content (numbers still shown) -->
+<div class="p-5 flex-1 flex flex-col gap-4 bg-background/40">
+<div class="grid grid-cols-2 gap-3">
+<div class="bg-surface-container-lowest border border-outline-variant/30 rounded-xl p-4">
+<div class="font-label-sm text-label-sm text-on-surface-variant">Completed trips</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums mt-1">48</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">+6 vs last week</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/30 rounded-xl p-4">
+<div class="font-label-sm text-label-sm text-on-surface-variant">Distance driven</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums mt-1">1,240 km</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">98.4% on-time</div>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/30 rounded-xl p-4 flex-1 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-title-md text-title-md text-on-surface">Weekly earnings</span>
+<span class="font-label-md text-label-md text-primary tabular-nums">$1,420.50</span>
+</div>
+<div class="space-y-2.5 mt-3">
+<div class="flex items-center justify-between py-1.5 border-b border-outline-variant/20">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Base fare</span>
+<span class="font-body-sm text-body-sm text-on-surface tabular-nums font-medium">$1,180.00</span>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">On-time bonus</span>
+<span class="font-body-sm text-body-sm text-on-surface tabular-nums font-medium">$240.50</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 2. Back online -->
+<section class="flex flex-col gap-2.5">
+<h2 class="font-body-sm text-body-sm text-on-surface-variant">Back online</h2>
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl roam-card-shadow overflow-hidden flex flex-col h-[430px]">
+<!-- Miniature Toolbar -->
+<div class="px-5 py-3.5 border-b border-outline-variant/30 flex items-center justify-between bg-surface-container-lowest">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-full bg-primary-fixed flex items-center justify-center text-primary font-label-md text-label-md">DW</div>
+<div>
+<div class="font-title-md text-title-md text-on-surface leading-tight">Devon Wright</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Driver #RF-204</div>
+</div>
+</div>
+<div class="px-2.5 py-1 rounded-lg bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">calendar_today</span>
+              May 12 – 18
+            </div>
+</div>
+<!-- Full-width Back Online Banner -->
+<div class="w-full bg-surface-container-low px-5 py-2 border-b border-outline-variant/30 flex items-center justify-between gap-3">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-secondary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">Back online. Try again</span>
+</div>
+<button class="px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container transition-colors shrink-0" type="button">
+              Try again
+            </button>
+</div>
+<!-- Miniature Driver Page Content -->
+<div class="p-5 flex-1 flex flex-col gap-4 bg-background/40">
+<div class="grid grid-cols-2 gap-3">
+<div class="bg-surface-container-lowest border border-outline-variant/30 rounded-xl p-4">
+<div class="font-label-sm text-label-sm text-on-surface-variant">Completed trips</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums mt-1">48</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">+6 vs last week</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/30 rounded-xl p-4">
+<div class="font-label-sm text-label-sm text-on-surface-variant">Distance driven</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums mt-1">1,240 km</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">98.4% on-time</div>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/30 rounded-xl p-4 flex-1 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-title-md text-title-md text-on-surface">Weekly earnings</span>
+<span class="font-label-md text-label-md text-primary tabular-nums">$1,420.50</span>
+</div>
+<div class="space-y-2.5 mt-3">
+<div class="flex items-center justify-between py-1.5 border-b border-outline-variant/20">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Base fare</span>
+<span class="font-body-sm text-body-sm text-on-surface tabular-nums font-medium">$1,180.00</span>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">On-time bonus</span>
+<span class="font-body-sm text-body-sm text-on-surface tabular-nums font-medium">$240.50</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Changing the week -->
+<section class="flex flex-col gap-2.5">
+<h2 class="font-body-sm text-body-sm text-on-surface-variant">Changing the week</h2>
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl roam-card-shadow overflow-hidden flex flex-col h-[430px]">
+<!-- Miniature Toolbar with Week Label + Updating... -->
+<div class="px-5 py-3.5 border-b border-outline-variant/30 flex items-center justify-between bg-surface-container-lowest">
+<div class="font-title-md text-title-md text-on-surface">Overview</div>
+<div class="flex items-center gap-3">
+<span class="font-label-md text-label-md text-primary-container">Updating…</span>
+<div class="px-2.5 py-1 rounded-lg bg-surface-container-low font-label-sm text-label-sm text-on-surface flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">calendar_today</span>
+                May 5 – 11
+              </div>
+</div>
+</div>
+<!-- Overview Cards at 60% opacity with old numbers still in place -->
+<div class="p-5 flex-1 flex flex-col gap-4 bg-background/40">
+<div class="grid grid-cols-2 gap-3 opacity-60">
+<div class="bg-surface-container-lowest border border-outline-variant/30 rounded-xl p-4">
+<div class="font-label-sm text-label-sm text-on-surface-variant">Completed trips</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums mt-1">48</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">+6 vs last week</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/30 rounded-xl p-4">
+<div class="font-label-sm text-label-sm text-on-surface-variant">Distance driven</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums mt-1">1,240 km</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">98.4% on-time</div>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/30 rounded-xl p-4 flex-1 flex flex-col justify-between opacity-60">
+<div class="flex items-center justify-between">
+<span class="font-title-md text-title-md text-on-surface">Weekly earnings</span>
+<span class="font-label-md text-label-md text-primary tabular-nums">$1,420.50</span>
+</div>
+<div class="space-y-2.5 mt-3">
+<div class="flex items-center justify-between py-1.5 border-b border-outline-variant/20">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Base fare</span>
+<span class="font-body-sm text-body-sm text-on-surface tabular-nums font-medium">$1,180.00</span>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">On-time bonus</span>
+<span class="font-body-sm text-body-sm text-on-surface tabular-nums font-medium">$240.50</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 4. Loading a block -->
+<section class="flex flex-col gap-2.5">
+<h2 class="font-body-sm text-body-sm text-on-surface-variant">Loading a block</h2>
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl roam-card-shadow p-7 flex flex-col justify-between h-[260px]">
+<div class="font-body-sm text-body-sm text-on-surface-variant">Loading…</div>
+<div class="space-y-4 my-auto">
+<!-- Title skeleton -->
+<div class="h-4 w-32 rounded-lg bg-surface-container-high animate-pulse"></div>
+<!-- Number skeleton -->
+<div class="h-9 w-40 rounded-xl bg-surface-container-high animate-pulse"></div>
+<!-- Sentence skeleton -->
+<div class="h-4 w-56 rounded-lg bg-surface-container-high animate-pulse"></div>
+</div>
+<div class="h-1"></div>
+</div>
+</section>
+<!-- 5. A block that failed -->
+<section class="flex flex-col gap-2.5">
+<h2 class="font-body-sm text-body-sm text-on-surface-variant">A block that failed</h2>
+<div class="grid grid-cols-2 gap-4 h-[260px]">
+<!-- Failed Card -->
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl roam-card-shadow p-5 flex flex-col justify-between">
+<div>
+<div class="font-label-md text-label-md text-on-surface-variant">Weekly earnings</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums mt-2">—</div>
+</div>
+<div class="space-y-3">
+<p class="font-body-sm text-body-sm text-on-surface-variant">Couldn't load this week — Try again</p>
+<button class="px-3.5 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors" type="button">
+                Try again
+              </button>
+</div>
+</div>
+<!-- Neighbouring Normal Card -->
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl roam-card-shadow p-5 flex flex-col justify-between">
+<div>
+<div class="font-label-md text-label-md text-on-surface-variant">Completed trips</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums mt-2">48</div>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">
+              +6 compared to last week
+            </div>
+</div>
+</div>
+</section>
+<!-- 6. A block that is really empty -->
+<section class="flex flex-col gap-2.5">
+<h2 class="font-body-sm text-body-sm text-on-surface-variant">A block that is really empty</h2>
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl roam-card-shadow p-7 flex flex-col items-center justify-center text-center gap-4 h-[260px]">
+<div class="w-12 h-12 rounded-full bg-secondary-fixed/50 flex items-center justify-center">
+<span class="material-symbols-outlined text-[24px] text-secondary" style="font-variation-settings: 'FILL' 1;">check</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface">No cancelled trips in this period.</p>
+</div>
+</section>
+</div>
+</main>
+</body></html>

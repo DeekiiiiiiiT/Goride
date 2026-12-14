@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Pending Invites</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-variant": "#dde1ff",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed": "#e9ddff",
+            "surface-container-low": "#f3f2ff",
+            "on-primary-fixed": "#0f0069",
+            "on-error": "#ffffff",
+            "tertiary": "#571ac0",
+            "on-secondary-fixed-variant": "#004c6e",
+            "secondary-fixed": "#c9e6ff",
+            "primary": "#3525cd",
+            "error": "#ba1a1a",
+            "secondary-container": "#39b8fd",
+            "on-secondary": "#ffffff",
+            "on-error-container": "#93000a",
+            "surface-container-lowest": "#ffffff",
+            "inverse-surface": "#2a2f47",
+            "primary-fixed": "#e2dfff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-surface": "#151a31",
+            "surface-container-high": "#e5e7ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-secondary-container": "#004666",
+            "on-surface-variant": "#464555",
+            "surface": "#fbf8ff",
+            "on-tertiary-fixed": "#23005c",
+            "outline": "#777587",
+            "on-background": "#151a31",
+            "secondary-fixed-dim": "#89ceff",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container-highest": "#dde1ff",
+            "inverse-primary": "#c3c0ff",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-dim": "#d4d8f7",
+            "primary-fixed-dim": "#c3c0ff",
+            "inverse-on-surface": "#f0efff",
+            "on-primary-container": "#dad7ff",
+            "primary-container": "#4f46e5",
+            "secondary": "#006591",
+            "background": "#fbf8ff",
+            "surface-container": "#ececff",
+            "tertiary-container": "#6f3dd9",
+            "on-primary": "#ffffff",
+            "surface-tint": "#4d44e3",
+            "surface-bright": "#fbf8ff",
+            "on-secondary-fixed": "#001e2f",
+            "outline-variant": "#c7c4d8",
+            "error-container": "#ffdad6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1rem",
+            "gutter": "1rem",
+            "space-lg": "1.25rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-xl": "1.5rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Inter"],
+            "plate-code": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"]
+          },
+          "fontSize": {
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "plate-code": ["13px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "headline-lg": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+      line-height: 1;
+      user-select: none;
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #39b8fd 100%);
+    }
+    .ambient-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .primary-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .drawer-shadow {
+      box-shadow: 0 -12px 36px -8px rgba(21, 26, 49, 0.18);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low text-on-surface font-body-md antialiased min-h-screen py-8 px-4">
+<main class="max-w-5xl mx-auto flex flex-wrap justify-center items-start gap-10">
+<!-- Phone 1: With invites -->
+<section class="flex flex-col items-center gap-3">
+<p class="font-body-sm text-body-sm text-on-surface-variant">With invites</p>
+<div class="relative w-[390px] h-[844px] bg-surface rounded-[40px] overflow-hidden border border-outline-variant/60 shadow-2xl flex flex-col">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-4 py-3 shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface font-bold tracking-tight">Roam Fleet</span>
+</div>
+<button aria-label="Account MB" class="w-11 h-11 rounded-full bg-surface-container flex items-center justify-center font-label-md text-label-md text-primary font-bold active:scale-95 transition-all duration-200" type="button">
+            MB
+          </button>
+</header>
+<!-- Dimmed Drivers Screen Content -->
+<div class="flex-1 px-4 pt-2 pb-24 space-y-4 overflow-hidden">
+<div class="flex items-center justify-between">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">Drivers</h1>
+<span class="font-label-md text-label-md text-primary bg-primary-fixed px-3 py-1.5 rounded-full">12 active</span>
+</div>
+<!-- Background Driver Card 1 -->
+<div class="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/40 ambient-card-shadow space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center font-label-md text-label-md text-primary">DJ</div>
+<div>
+<p class="font-headline-sm text-headline-sm text-on-surface">Devon James</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Kingston Metro</p>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-surface-container-low font-label-sm text-label-sm text-primary">Online</span>
+</div>
+<div class="flex items-center gap-2 pt-1">
+<span class="px-2 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest font-plate-code text-plate-code text-on-surface">PB 4829</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Toyota Corolla Axio</span>
+</div>
+</div>
+<!-- Background Driver Card 2 -->
+<div class="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/40 ambient-card-shadow space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed flex items-center justify-center font-label-md text-label-md text-secondary">KT</div>
+<div>
+<p class="font-headline-sm text-headline-sm text-on-surface">Keisha Thomas</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Montego Bay</p>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">Off duty</span>
+</div>
+<div class="flex items-center gap-2 pt-1">
+<span class="px-2 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest font-plate-code text-plate-code text-on-surface">PD 9104</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Honda Fit Shuttle</span>
+</div>
+</div>
+</div>
+<!-- Pinned BottomNavBar -->
+<nav class="absolute bottom-0 left-0 right-0 z-10 px-4 pb-3 pointer-events-none">
+<div class="bg-surface-container-lowest rounded-xl shadow-lg flex justify-around items-center px-2 py-2">
+<div class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 min-h-[44px]">
+<span class="material-symbols-outlined text-[22px]">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</div>
+<div class="flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-4 py-2 min-h-[44px] primary-glow">
+<span class="material-symbols-outlined text-[22px]">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</div>
+<div class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 min-h-[44px]">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</div>
+<div class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 min-h-[44px]">
+<span class="material-symbols-outlined text-[22px]">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</div>
+</div>
+</nav>
+<!-- Dimmed Backdrop -->
+<div class="absolute inset-0 bg-on-surface/40 z-20"></div>
+<!-- Bottom Drawer: With invites -->
+<div class="absolute bottom-0 left-0 right-0 z-30 bg-surface-container-lowest rounded-t-[14px] drawer-shadow px-4 pt-2.5 pb-6 flex flex-col">
+<!-- Grab Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant mx-auto mb-3"></div>
+<!-- Header -->
+<div class="flex items-start justify-between gap-2">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Pending invites</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Waiting for the driver to accept.</p>
+</div>
+<button aria-label="Close" class="w-11 h-11 -mr-2 -mt-1 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+</div>
+<!-- Invite Rows -->
+<div class="mt-4 divide-y divide-outline-variant/40">
+<!-- Row 1 -->
+<div class="min-h-[64px] py-2 flex items-center justify-between gap-2">
+<div class="min-w-0">
+<p class="font-plate-code text-plate-code text-on-surface tracking-wide">ROAM-4M8Q-2TVD</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Created 8 Nov 2026</p>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<button class="min-h-[44px] px-3 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200 whitespace-nowrap" onclick="copyCode(this, 'ROAM-4M8Q-2TVD')" type="button">
+                  Copy code
+                </button>
+<button class="min-h-[44px] px-2.5 rounded-xl font-label-sm text-label-sm text-error hover:bg-error-container/40 active:scale-95 transition-all duration-200 whitespace-nowrap" type="button">
+                  Cancel invite
+                </button>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="min-h-[64px] py-2 flex items-center justify-between gap-2">
+<div class="min-w-0">
+<p class="font-plate-code text-plate-code text-on-surface tracking-wide">ROAM-9K3P-6HWE</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Created 6 Nov 2026</p>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<button class="min-h-[44px] px-3 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200 whitespace-nowrap" onclick="copyCode(this, 'ROAM-9K3P-6HWE')" type="button">
+                  Copy code
+                </button>
+<button class="min-h-[44px] px-2.5 rounded-xl font-label-sm text-label-sm text-error hover:bg-error-container/40 active:scale-95 transition-all duration-200 whitespace-nowrap" type="button">
+                  Cancel invite
+                </button>
+</div>
+</div>
+</div>
+<!-- Footer -->
+<div class="mt-5">
+<button class="w-full min-h-[48px] rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md text-body-md font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+              Close
+            </button>
+</div>
+</div>
+</div>
+</section>
+<!-- Phone 2: Empty -->
+<section class="flex flex-col items-center gap-3">
+<p class="font-body-sm text-body-sm text-on-surface-variant">Empty</p>
+<div class="relative w-[390px] h-[844px] bg-surface rounded-[40px] overflow-hidden border border-outline-variant/60 shadow-2xl flex flex-col">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-4 py-3 shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface font-bold tracking-tight">Roam Fleet</span>
+</div>
+<button aria-label="Account MB" class="w-11 h-11 rounded-full bg-surface-container flex items-center justify-center font-label-md text-label-md text-primary font-bold active:scale-95 transition-all duration-200" type="button">
+            MB
+          </button>
+</header>
+<!-- Dimmed Drivers Screen Content -->
+<div class="flex-1 px-4 pt-2 pb-24 space-y-4 overflow-hidden">
+<div class="flex items-center justify-between">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">Drivers</h1>
+<span class="font-label-md text-label-md text-primary bg-primary-fixed px-3 py-1.5 rounded-full">12 active</span>
+</div>
+<!-- Background Driver Card 1 -->
+<div class="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/40 ambient-card-shadow space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center font-label-md text-label-md text-primary">DJ</div>
+<div>
+<p class="font-headline-sm text-headline-sm text-on-surface">Devon James</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Kingston Metro</p>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-surface-container-low font-label-sm text-label-sm text-primary">Online</span>
+</div>
+<div class="flex items-center gap-2 pt-1">
+<span class="px-2 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest font-plate-code text-plate-code text-on-surface">PB 4829</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Toyota Corolla Axio</span>
+</div>
+</div>
+<!-- Background Driver Card 2 -->
+<div class="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/40 ambient-card-shadow space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed flex items-center justify-center font-label-md text-label-md text-secondary">KT</div>
+<div>
+<p class="font-headline-sm text-headline-sm text-on-surface">Keisha Thomas</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Montego Bay</p>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">Off duty</span>
+</div>
+<div class="flex items-center gap-2 pt-1">
+<span class="px-2 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest font-plate-code text-plate-code text-on-surface">PD 9104</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Honda Fit Shuttle</span>
+</div>
+</div>
+</div>
+<!-- Pinned BottomNavBar -->
+<nav class="absolute bottom-0 left-0 right-0 z-10 px-4 pb-3 pointer-events-none">
+<div class="bg-surface-container-lowest rounded-xl shadow-lg flex justify-around items-center px-2 py-2">
+<div class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 min-h-[44px]">
+<span class="material-symbols-outlined text-[22px]">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</div>
+<div class="flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-4 py-2 min-h-[44px] primary-glow">
+<span class="material-symbols-outlined text-[22px]">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</div>
+<div class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 min-h-[44px]">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</div>
+<div class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 min-h-[44px]">
+<span class="material-symbols-outlined text-[22px]">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</div>
+</div>
+</nav>
+<!-- Dimmed Backdrop -->
+<div class="absolute inset-0 bg-on-surface/40 z-20"></div>
+<!-- Bottom Drawer: Empty -->
+<div class="absolute bottom-0 left-0 right-0 z-30 bg-surface-container-lowest rounded-t-[14px] drawer-shadow px-4 pt-2.5 pb-6 flex flex-col">
+<!-- Grab Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant mx-auto mb-3"></div>
+<!-- Header -->
+<div class="flex items-center justify-between gap-2">
+<h2 class="font-headline-md text-headline-md text-on-surface">Pending invites</h2>
+<button aria-label="Close" class="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+</div>
+<!-- Centred Empty State -->
+<div class="py-6 px-4 flex flex-col items-center text-center">
+<div class="w-14 h-14 rounded-full bg-surface-container-low flex items-center justify-center text-primary mb-4">
+<span class="material-symbols-outlined text-[28px]">person_add</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">No pending invites</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1.5 max-w-[260px]">
+              Codes you make appear here until a driver accepts one.
+            </p>
+</div>
+<!-- Footer Buttons -->
+<div class="space-y-2.5 mt-2">
+<button class="w-full min-h-[48px] rounded-xl roam-dusk-gradient primary-glow font-body-md text-body-md font-semibold text-on-primary active:scale-95 transition-all duration-200" type="button">
+              Invite driver
+            </button>
+<button class="w-full min-h-[48px] rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md text-body-md font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+              Close
+            </button>
+</div>
+</div>
+</div>
+</section>
+</main>
+<script>
+    function copyCode(btn, code) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).catch(() => {});
+      }
+      const original = btn.textContent.trim();
+      btn.textContent = 'Copied';
+      setTimeout(() => {
+        btn.textContent = original;
+      }, 1400);
+    }
+  </script>
+</body></html>

@@ -1,39 +1,21 @@
 /**
  * Driver Profile tab — documents, personal info, notes, compliance verify, audit trail.
  */
+import { NoteAssignSelect, useNoteTeam } from '../AddDriverNoteDialog';
+import { useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useMemo, useState } from 'react';
 import { format, differenceInCalendarDays, isValid } from 'date-fns';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  CreditCard as CreditCardIcon,
-  Download,
-  Eye,
-  FileText,
-  Loader2,
-  Plus,
-  ShieldAlert,
-} from 'lucide-react';
-import { Button } from '../../ui/button';
+import { CheckCircle2, Clock, ExternalLink, Eye, FileText, Loader2, MapPin, Pencil, Plus } from 'lucide-react';
 import { Input } from '../../ui/input';
 import { Label } from '../../ui/label';
 import { Textarea } from '../../ui/textarea';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../../ui/table';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../ui/card';
-import { Badge } from '../../ui/badge';
-import { Separator } from '../../ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../ui/dialog';
 import { toast } from 'sonner';
 import { api } from '../../../services/api';
-import { ListSkeleton } from '../../ui/LoadingSkeletons';
+import { useAuth } from '../../auth/AuthContext';
+import { StateBox } from '../look/F';
+import { UpdateLicenceDialog } from '../UpdateLicenceDialog';
 import { DriverLoadError } from '../DriverLoadError';
 import { getPlaceDetails, searchAddress, type AddressResult } from '../../../utils/locationService';
 import {
@@ -214,6 +196,13 @@ function maskAccountNumber(raw: string, canEdit: boolean): string {
   return `••••${digits.slice(-4)}`;
 }
 
+/** 'you' for the signed-in user, 'a team member' for a bare account id, otherwise the stored name. */
+function actorLabel(actorId: string, currentUserId: string | undefined): string {
+  if (currentUserId && actorId === currentUserId) return 'you';
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(actorId)) return 'a team member';
+  return actorId;
+}
+
 export function DriverProfileTab({
   driverId,
   driverName,
@@ -223,6 +212,7 @@ export function DriverProfileTab({
   initialSubTab = 'documents',
 }: DriverProfileTabProps) {
   const fallbackDocs = useMemo(() => buildDriverDocuments(driver), [driver]);
+  const currentUserId = useAuth().user?.id;
   const complianceQuery = useDriverCompliance(driverId, fallbackDocs);
   const notesQuery = useDriverNotes(driverId);
   const auditQuery = useDriverAudit(driverId);
@@ -248,6 +238,14 @@ export function DriverProfileTab({
   const [homeQuery, setHomeQuery] = useState(String(driver?.homeAddress || ''));
   const [homeHits, setHomeHits] = useState<AddressResult[]>([]);
   const [savingHome, setSavingHome] = useState(false);
+  const queryClient = useQueryClient();
+  // Names for 'Assigned to' on saved notes (the picker stores a user id).
+  const noteTeamQuery = useNoteTeam(true);
+  const teamNameById = React.useMemo(
+    () => new Map((noteTeamQuery.data || []).map((p) => [p.id, p.name || p.email])),
+    [noteTeamQuery.data],
+  );
+  const [licenceOpen, setLicenceOpen] = useState(false);
 
   useEffect(() => {
     setSubTab(initialSubTab);
@@ -262,7 +260,6 @@ export function DriverProfileTab({
   }, [complianceQuery.data?.licenseExpiry, driver?.licenseExpiry]);
 
   const licenseDays = useMemo(() => daysUntilExpiry(complianceExpiry), [complianceExpiry]);
-  const licenseExpired = licenseDays != null && licenseDays < 0;
   const licenseCue = expiryCue(licenseDays);
 
   const handleAddNote = async () => {
@@ -319,8 +316,16 @@ export function DriverProfileTab({
         toast.error('Could not place that address');
         return;
       }
+      // Start from the stored driver record, not the page's row (that row carries worked-out status/tier).
+      const profiles = await queryClient.fetchQuery({
+        queryKey: ['drivers'],
+        queryFn: () => api.getDrivers(),
+        staleTime: 60 * 1000,
+      });
+      const stored = (Array.isArray(profiles) ? profiles : []).find((p: any) => p?.id === driverId);
+      if (!stored) throw new Error("Couldn't load this driver's record. Try again.");
       await api.saveDriver({
-        ...driver,
+        ...stored,
         id: driverId,
         homeAddress: details.address || hit.display_name,
         homeLat: details.lat,
@@ -337,526 +342,517 @@ export function DriverProfileTab({
     }
   };
 
+  const licenceExpired = licenseDays != null && licenseDays < 0;
+  const expiryLabel = (() => {
+    if (!complianceExpiry) return null;
+    const d = parseDisplayDate(complianceExpiry);
+    return d ? format(d, 'd MMM yyyy') : complianceExpiry;
+  })();
+  const savedHome = String(driver?.homeAddress || '').trim();
+  const fmtDocDate = (raw: string) => {
+    if (!raw) return '—';
+    const d = parseDisplayDate(raw);
+    return d ? format(d, 'd MMM yyyy') : '—';
+  };
+  const docStatusChip = (doc: DriverDocument, expired: boolean) => {
+    if (expired) return <span className="rfd-chip rfd-chip-dot rfd-chip-bad">Expired</span>;
+    if (doc.status === 'Verified') return <span className="rfd-chip rfd-chip-dot rfd-chip-good">Verified</span>;
+    if (doc.status === 'Pending') return <span className="rfd-chip rfd-chip-dot rfd-chip-info">Waiting to check</span>;
+    if (doc.status === 'Rejected') return <span className="rfd-chip rfd-chip-dot rfd-chip-bad">Rejected</span>;
+    return <span className="rfd-chip rfd-chip-dot rfd-chip-neutral">{doc.status}</span>;
+  };
+  const closeLicence = (open: boolean) => {
+    setLicenceOpen(open);
+    if (!open) {
+      // Same refresh as after a document check.
+      void invalidateCompliance(driverId);
+      void invalidateAudit(driverId);
+      onComplianceChanged?.();
+    }
+  };
+
   return (
     <>
-      <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4 mb-6 space-y-3">
-        <div>
-          <p className="text-sm font-medium text-slate-900 dark:text-slate-100">Home</p>
-          <p className="text-xs text-slate-500">
-            Used for commute. Until this is set, those kilometres stay unexplained.
-          </p>
-        </div>
-        <Input
-          value={homeQuery}
-          disabled={!canEditDrivers || savingHome}
-          placeholder="Search a home address"
-          onChange={(e) => {
-            const next = e.target.value;
-            setHomeQuery(next);
-            if (next.trim().length < 3) {
-              setHomeHits([]);
-              return;
-            }
-            void searchAddress(next).then(setHomeHits);
-          }}
-        />
-        {homeHits.length > 0 && (
-          <div className="space-y-1">
-            {homeHits.slice(0, 5).map((hit) => (
-              <button
-                key={hit.place_id || hit.display_name}
-                type="button"
-                className="block w-full rounded-md px-2 py-1 text-left text-sm hover:bg-slate-50"
-                onClick={() => void saveHome(hit)}
-              >
-                {hit.display_name}
+      {/* Home + Licence sit above the sub-tabs (Stitch). */}
+      <div className="mb-6 grid grid-cols-1 gap-4 md:gap-6 md:grid-cols-2">
+        <section className="rff-card space-y-3" aria-labelledby="rfd-home">
+          <div>
+            <h3 id="rfd-home" className="rfd-h3">Home</h3>
+            <p className="rff-sub mt-1">
+              Used to explain the drive to and from home. Until it is set, those kilometres show as unexplained.
+            </p>
+          </div>
+          <label htmlFor="rff-home-input" className="block text-[14px] font-semibold text-[var(--rfd-ink)]">
+            Home address
+          </label>
+          <div className="relative">
+            <MapPin className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--rfd-muted)]" aria-hidden="true" />
+            <Input
+              id="rff-home-input"
+              value={homeQuery}
+              disabled={!canEditDrivers || savingHome}
+              placeholder="Search a home address"
+              className="!h-12 rounded-[14px] pl-11"
+              onChange={(e) => {
+                const next = e.target.value;
+                setHomeQuery(next);
+                if (next.trim().length < 3) {
+                  setHomeHits([]);
+                  return;
+                }
+                void searchAddress(next).then(setHomeHits);
+              }}
+            />
+          </div>
+          {homeHits.length > 0 && (
+            <div className="space-y-1 rounded-2xl border border-[var(--rfd-line)] p-1">
+              {homeHits.slice(0, 5).map((hit) => (
+                <button
+                  key={hit.place_id || hit.display_name}
+                  type="button"
+                  className="block min-h-11 w-full rounded-xl px-3 py-2 text-left text-[15px] hover:bg-[var(--rfd-hover)]"
+                  onClick={() => void saveHome(hit)}
+                >
+                  {hit.display_name}
+                </button>
+              ))}
+            </div>
+          )}
+          {!savedHome && <p className="rff-sub">No home address saved yet.</p>}
+          {savingHome && <p className="rff-sub">Saving…</p>}
+        </section>
+
+        <section className="rff-card flex flex-col gap-3" aria-labelledby="rff-licence">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 id="rff-licence" className="rfd-h3">Licence</h3>
+              {complianceExpiry ? (
+                licenceExpired ? (
+                  <span className="rfd-chip rfd-chip-dot rfd-chip-bad">Can&apos;t drive</span>
+                ) : (
+                  <span className="rfd-chip rfd-chip-good">
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Can drive
+                  </span>
+                )
+              ) : null}
+              {licenseCue && !licenceExpired && (
+                <span className="rfd-chip rfd-chip-warn">{licenseCue.label}</span>
+              )}
+            </div>
+            {canEditDrivers && (
+              <button type="button" className="rfd-btn rfd-btn-secondary rfd-btn-sm hidden xl:inline-flex" onClick={() => setLicenceOpen(true)}>
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+                Update licence
               </button>
-            ))}
+            )}
           </div>
-        )}
-      </div>
-      {/* Compliance lifecycle — mirror courier blocker tone */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4 mb-6 space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {licenseExpired ? (
-            <Badge variant="destructive" className="gap-1">
-              <AlertTriangle className="h-3 w-3" />
-              Cannot dispatch
-            </Badge>
-          ) : (
-            <Badge className="bg-emerald-600">License clear for dispatch</Badge>
-          )}
-          {complianceExpiry && (
-            <span className="text-sm text-slate-600 dark:text-slate-400">
-              License expires{' '}
-              {(() => {
-                const d = parseDisplayDate(complianceExpiry);
-                return d ? format(d, 'MMM d, yyyy') : complianceExpiry;
-              })()}
+          <p className="flex flex-wrap gap-x-6 gap-y-1 text-[15px] text-[var(--rfd-ink)]">
+            <span>Licence <span className="font-semibold">{driver?.licenseNumber || '—'}</span></span>
+            <span className={licenceExpired ? 'rff-bad' : undefined}>
+              {licenceExpired ? 'Expired' : 'Expires'} <span className="font-semibold">{expiryLabel || '—'}</span>
             </span>
-          )}
-          {licenseCue && (
-            <Badge variant="outline" className={licenseCue.className}>
-              {licenseCue.label}
-            </Badge>
-          )}
-        </div>
-        {licenseExpired ? (
-          <div
-            className="rounded-lg bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-sm border border-rose-200 dark:border-rose-900/40"
-            role="alert"
-          >
-            <p className="font-medium text-rose-900 dark:text-rose-200 flex items-center gap-2">
-              <ShieldAlert className="h-4 w-4 shrink-0" />
-              Driver licence expired — cannot dispatch
-            </p>
-            <p className="mt-0.5 text-rose-800/80 dark:text-rose-200/80">
-              Renew the licence and update the expiry date before assigning trips. Fleet cannot override this
-              blocker from here.
-            </p>
-          </div>
-        ) : (
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            No licence expiry blocker on record
-            {licenseCue ? ` — ${licenseCue.label.toLowerCase()}.` : '.'}
           </p>
-        )}
+          <p className="rff-sub mt-auto">
+            {licenseCue ? `${licenseCue.label}. ` : ''}A future expiry unblocks dispatch as soon as it is saved.
+          </p>
+          {/* Stitch phone and tablet: a full-width button at the foot of the card. */}
+          {canEditDrivers && (
+            <button type="button" className="rfd-btn rfd-btn-secondary w-full xl:hidden" onClick={() => setLicenceOpen(true)}>
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+              Update licence
+            </button>
+          )}
+        </section>
       </div>
 
       <Tabs value={subTab} onValueChange={(v) => setSubTab(v as typeof subTab)} className="w-full">
-        <TabsList className="w-full justify-start border-b rounded-none bg-transparent h-auto p-0 mb-6">
-          <TabsTrigger
-            value="documents"
-            className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-indigo-600 rounded-none pb-2 px-4 text-slate-500 data-[state=active]:text-indigo-600"
-          >
-            Documents
-          </TabsTrigger>
-          <TabsTrigger
-            value="personal-info"
-            className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-indigo-600 rounded-none pb-2 px-4 text-slate-500 data-[state=active]:text-indigo-600"
-          >
-            Personal Information
-          </TabsTrigger>
-          <TabsTrigger
-            value="notes"
-            className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-indigo-600 rounded-none pb-2 px-4 text-slate-500 data-[state=active]:text-indigo-600"
-          >
-            Notes
-          </TabsTrigger>
+        <TabsList className="rff-underline mb-6" aria-label="Profile sections">
+          <TabsTrigger value="documents">Documents</TabsTrigger>
+          <TabsTrigger value="personal-info">Personal information</TabsTrigger>
+          <TabsTrigger value="notes">Notes</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="documents">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>Driver Documents</CardTitle>
-                <CardDescription>
-                  Uploaded at onboarding. Reviewers with edit access can mark documents verified.
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {localDocs.length === 0 ? (
-                <div className="text-center py-10 text-sm text-slate-500" data-testid="profile-docs-empty">
-                  No documents on file for this driver.
-                </div>
+        <TabsContent value="documents" className="space-y-6">
+          <section className="rff-card space-y-4" aria-labelledby="rff-docs">
+            <div>
+              <h3 id="rff-docs" className="rfd-h3">Documents</h3>
+              <p className="rff-sub mt-1">Uploaded at onboarding. People who can edit drivers can mark documents verified.</p>
+            </div>
+            {localDocs.length === 0 ? (
+              complianceQuery.isLoading ? (
+                <StateBox kind="loading" rows={3} text="Loading documents" />
               ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Document Name</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Expiry Date</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {localDocs.map((doc) => {
-                      const docDays = daysUntilExpiry(doc.expiryDate);
-                      const cue = expiryCue(docDays);
-                      const expired =
-                        doc.status === 'Expired' || (docDays != null && docDays < 0);
-                      return (
-                        <TableRow key={doc.id}>
-                          <TableCell className="font-medium">
-                            <div className="flex items-center gap-2">
-                              <FileText className="h-4 w-4 text-slate-400" />
+                <div data-testid="profile-docs-empty">
+                  <StateBox kind="empty" text="No documents on file for this driver." />
+                </div>
+              )
+            ) : (
+              <>
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="rff-table xl:min-w-[680px]">
+                    <thead>
+                      <tr>
+                        <th>Document</th>
+                        <th className="max-xl:!hidden">Type</th>
+                        <th>Status</th>
+                        <th>Expiry</th>
+                        <th className="rff-r">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {localDocs.map((doc) => {
+                        const docDays = daysUntilExpiry(doc.expiryDate);
+                        const cue = expiryCue(docDays);
+                        const expired = doc.status === 'Expired' || (docDays != null && docDays < 0);
+                        return (
+                          <tr key={doc.id}>
+                            <td className="font-medium">
                               {doc.name}
-                            </div>
-                          </TableCell>
-                          <TableCell>{doc.type}</TableCell>
-                          <TableCell>
-                            <div className="flex flex-col gap-1 items-start">
-                              <Badge
-                                variant="outline"
-                                className={
-                                  expired
-                                    ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                    : doc.status === 'Verified'
-                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                      : doc.status === 'Pending'
-                                        ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                        : 'bg-slate-50 text-slate-700'
-                                }
-                              >
-                                {expired && doc.status !== 'Expired' ? 'Expired' : doc.status}
-                              </Badge>
-                              {cue && (
-                                <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded border ${cue.className}`}>
-                                  {cue.label}
-                                </span>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell
-                            className={
-                              expired ? 'text-rose-600 font-medium' : cue && docDays != null && docDays <= 30
-                                ? 'text-amber-700 font-medium'
-                                : ''
-                            }
-                          >
-                            {(() => {
-                              if (!doc.expiryDate) return '—';
-                              const d = parseDisplayDate(doc.expiryDate);
-                              return d ? format(d, 'MMM d, yyyy') : '—';
-                            })()}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-1">
-                              {doc.url ? (
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8 hover:bg-slate-100"
-                                  aria-label={`View ${doc.name}`}
-                                  onClick={() => setSelectedDocument(doc)}
-                                >
-                                  <Eye className="h-4 w-4" />
-                                </Button>
-                              ) : (
-                                <span className="text-xs text-slate-400">—</span>
-                              )}
-                              {canEditDrivers && doc.status !== 'Verified' && !expired && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-8 text-emerald-700"
-                                  disabled={verifyingId === doc.id}
-                                  onClick={() => handleVerify(doc)}
-                                  aria-label={`Verify ${doc.name}`}
-                                >
-                                  {verifyingId === doc.id ? (
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                  ) : (
-                                    <>
-                                      <CheckCircle2 className="h-4 w-4 mr-1" />
-                                      Verify
-                                    </>
-                                  )}
-                                </Button>
-                              )}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
+                              {/* Tablet (Stitch): the type sits under the name instead of its own column. */}
+                              <span className="block text-[13px] font-normal text-[var(--rfd-muted)] xl:hidden">{doc.type}</span>
+                            </td>
+                            <td className="text-[var(--rfd-body)] max-xl:!hidden">{doc.type}</td>
+                            <td>
+                              <div className="flex flex-col items-start gap-1">
+                                {docStatusChip(doc, expired)}
+                                {cue && !expired && <span className="text-[12px] font-medium rff-warn">{cue.label}</span>}
+                              </div>
+                            </td>
+                            <td className={expired ? 'rff-bad font-medium' : cue && docDays != null && docDays <= 30 ? 'rff-warn font-medium' : ''}>
+                              {fmtDocDate(doc.expiryDate)}
+                            </td>
+                            <td className="rff-r">
+                              {docActions(doc, expired)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <ul className="space-y-3 md:hidden">
+                  {localDocs.map((doc) => {
+                    const docDays = daysUntilExpiry(doc.expiryDate);
+                    const cue = expiryCue(docDays);
+                    const expired = doc.status === 'Expired' || (docDays != null && docDays < 0);
+                    return (
+                      <li key={`m-${doc.id}`} className="rff-rowcard space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="text-[15px] font-semibold text-[var(--rfd-ink)]">{doc.name}</p>
+                            <p className="rff-sub">{doc.type} · Expiry {fmtDocDate(doc.expiryDate)}</p>
+                          </div>
+                          {docStatusChip(doc, expired)}
+                        </div>
+                        {cue && !expired && <p className="text-[13px] font-medium rff-warn">{cue.label}</p>}
+                        {docActions(doc, expired, true)}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+          </section>
 
-          <Card className="mt-6">
-            <CardHeader>
-              <CardTitle>Audit trail</CardTitle>
-              <CardDescription>Recent ops actions for this driver (verify, write-off, payout, etc.).</CardDescription>
-            </CardHeader>
-            <CardContent>
+          <section className="rounded-[24px] border border-[var(--rfd-line)] bg-[var(--rfd-panel)] p-5 md:p-7" aria-labelledby="rff-audit">
+            <h3 id="rff-audit" className="rfd-h3">Change history</h3>
+            <p className="rff-sub mt-1">What your team did for this driver: checks, write-offs, payouts.</p>
+            <div className="mt-4">
               {auditLoading ? (
-                <ListSkeleton rows={3} itemClassName="h-10" />
+                <StateBox kind="loading" rows={3} text="Loading change history" />
               ) : auditQuery.isError ? (
                 <DriverLoadError what="the audit trail" onRetry={() => void auditQuery.refetch()} />
               ) : auditEvents.length === 0 ? (
-                <p className="text-sm text-slate-500 text-center py-8" data-testid="profile-audit-empty">
-                  No audit events yet.
+                <p className="py-6 text-center text-[14px] text-[var(--rfd-muted)]" data-testid="profile-audit-empty">
+                  Nothing has been done for this driver yet.
                 </p>
               ) : (
-                <ul className="relative border-l border-slate-200 dark:border-slate-700 ml-2 space-y-4">
+                <ul className="relative ml-1.5 space-y-4 border-l border-[var(--rfd-border)]">
                   {auditEvents.slice(0, 40).map((ev, idx) => {
                     const at = parseDisplayDate(ev.at);
                     return (
-                      <li key={ev.id || `${ev.at}-${idx}`} className="pl-4 relative">
-                        <span className="absolute -left-1.5 top-1.5 h-3 w-3 rounded-full bg-indigo-500 ring-2 ring-white dark:ring-slate-900" />
-                        <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                          {ev.action || 'event'}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          {at ? format(at, 'MMM d, yyyy HH:mm') : ev.at || '—'}
-                          {ev.actorId ? ` · ${ev.actorId}` : ''}
-                        </p>
-                        {ev.reason ? (
-                          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{ev.reason}</p>
-                        ) : null}
+                      <li key={ev.id || `${ev.at}-${idx}`} className="relative pl-5">
+                        <span className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-[var(--rfd-primary)]" aria-hidden="true" />
+                        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                          <p className="text-[15px] text-[var(--rfd-ink)]">
+                            {plainAction(ev.action)}
+                            {ev.actorId ? <span className="text-[var(--rfd-body)]"> · by {actorLabel(ev.actorId, currentUserId)}</span> : null}
+                          </p>
+                          <p className="shrink-0 text-[13px] text-[var(--rfd-muted)]">
+                            {at ? format(at, 'd MMM yyyy, h:mm a') : ev.at || '—'}
+                          </p>
+                        </div>
+                        {ev.reason ? <p className="mt-0.5 text-[13px] text-[var(--rfd-body)]">{ev.reason}</p> : null}
                       </li>
                     );
                   })}
                 </ul>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </section>
         </TabsContent>
 
-        <TabsContent value="personal-info">
-          <Card>
-            <CardHeader>
-              <CardTitle>Personal Information</CardTitle>
-              <CardDescription>Personal details and contact info.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6 max-w-2xl">
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Full Name</Label>
-                    <Input value={driverName} readOnly className="bg-slate-50" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Email Address</Label>
-                    <Input value={driver?.email || 'N/A'} readOnly className="bg-slate-50" />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Phone Number</Label>
-                    <Input value={driver?.phone || 'N/A'} readOnly className="bg-slate-50" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Driver ID</Label>
-                    <Input value={driverId} readOnly className="bg-slate-50 font-mono" />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>License Number</Label>
-                    <Input
-                      value={driver?.licenseNumber || '—'}
-                      readOnly
-                      className="bg-slate-50 font-mono"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>License Expiry</Label>
-                    <Input
-                      value={
-                        complianceExpiry
-                          ? (() => {
-                              const d = parseDisplayDate(complianceExpiry);
-                              return d ? format(d, 'MMM d, yyyy') : complianceExpiry;
-                            })()
-                          : '—'
-                      }
-                      readOnly
-                      className="bg-slate-50"
-                    />
-                  </div>
-                </div>
+        <TabsContent value="personal-info" className="space-y-6">
+          <section className="rff-card" aria-labelledby="rff-personal">
+            <h3 id="rff-personal" className="rfd-h2">Personal information</h3>
+            <p className="rff-sub mt-1">Read-only. The licence is changed with Update licence.</p>
+            <dl className="rff-dl mt-4">
+              <div><dt>Full name</dt><dd>{driverName || 'Not set'}</dd></div>
+              <div><dt>Email</dt><dd>{driver?.email || 'Not set'}</dd></div>
+              <div><dt>Phone</dt><dd>{driver?.phone || 'Not set'}</dd></div>
+              <div><dt>Driver ID</dt><dd className="font-mono text-[14px]">{driverId}</dd></div>
+              <div><dt>Licence number</dt><dd>{driver?.licenseNumber || '—'}</dd></div>
+              <div>
+                <dt>Licence expiry</dt>
+                <dd className="flex flex-wrap items-center gap-2">
+                  {expiryLabel || '—'}
+                  {licenseCue && <span className={licenceExpired ? 'rfd-chip rfd-chip-bad' : 'rfd-chip rfd-chip-warn'}>{licenseCue.label}</span>}
+                </dd>
               </div>
+            </dl>
+          </section>
 
-              <Separator />
-
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <CreditCardIcon className="h-4 w-4 text-slate-500" />
-                  <h4 className="font-semibold text-slate-900">Bank Account Information</h4>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Name on Account</Label>
-                    <Input
-                      value={driver?.bankInfo?.accountName || ''}
-                      readOnly
-                      className="bg-slate-50"
-                      placeholder="Not set"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Bank Name</Label>
-                    <Input
-                      value={driver?.bankInfo?.bankName || ''}
-                      readOnly
-                      className="bg-slate-50"
-                      placeholder="Not set"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    <Label>Branch</Label>
-                    <Input
-                      value={driver?.bankInfo?.branch || ''}
-                      readOnly
-                      className="bg-slate-50"
-                      placeholder="Not set"
-                    />
-                  </div>
-                  <div className="col-span-2 space-y-2">
-                    <Label>Account Number</Label>
-                    <Input
-                      value={maskAccountNumber(String(driver?.bankInfo?.accountNumber || ''), canEditDrivers)}
-                      readOnly
-                      className="bg-slate-50"
-                      placeholder="Not set"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Account Type</Label>
-                  <Input
-                    value={driver?.bankInfo?.accountType || ''}
-                    readOnly
-                    className="bg-slate-50"
-                    placeholder="Not set"
-                  />
-                </div>
+          <section className="rff-card" aria-labelledby="rff-bank">
+            <h3 id="rff-bank" className="rfd-h2">Bank account</h3>
+            <dl className="rff-dl mt-4">
+              <div><dt>Name on account</dt><dd>{driver?.bankInfo?.accountName || 'Not set'}</dd></div>
+              <div><dt>Bank</dt><dd>{driver?.bankInfo?.bankName || 'Not set'}</dd></div>
+              <div><dt>Branch</dt><dd>{driver?.bankInfo?.branch || 'Not set'}</dd></div>
+              <div>
+                <dt>Account number</dt>
+                <dd className="tabular-nums">
+                  {maskAccountNumber(String(driver?.bankInfo?.accountNumber || ''), canEditDrivers) || 'Not set'}
+                </dd>
               </div>
-            </CardContent>
-          </Card>
+              <div><dt>Type</dt><dd>{driver?.bankInfo?.accountType || 'Not set'}</dd></div>
+            </dl>
+          </section>
         </TabsContent>
 
         <TabsContent value="notes">
-          <Card>
-            <CardHeader>
-              <CardTitle>Driver Notes</CardTitle>
-              <CardDescription>Internal ops notes with timestamps.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {canEditDrivers && (
-                <div className="space-y-2">
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <Textarea
-                      value={noteText}
-                      onChange={(e) => setNoteText(e.target.value)}
-                      placeholder="Add a note…"
-                      className="min-h-[80px]"
-                      aria-label="New driver note"
-                    />
-                    <Button
-                      className="shrink-0 self-end"
-                      disabled={!noteText.trim() || savingNote}
-                      onClick={() => void handleAddNote()}
-                    >
-                      {savingNote ? (
-                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                      ) : (
-                        <Plus className="h-4 w-4 mr-2" />
-                      )}
-                      Add note
-                    </Button>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="flex items-center gap-2 max-w-xs">
-                      <Label htmlFor="note-follow-up" className="text-xs text-slate-500 whitespace-nowrap">
-                        Follow-up (optional)
-                      </Label>
+          <section className="rff-card space-y-5" aria-labelledby="rff-notes">
+            <div>
+              <h3 id="rff-notes" className="rfd-h3">Driver notes</h3>
+              <p className="rff-sub mt-1">Notes only your team can see.</p>
+            </div>
+            {canEditDrivers && (
+              <div className="space-y-4">
+                <div className="space-y-4 rounded-2xl bg-[var(--rfd-panel)] p-4">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_280px]">
+                    <div className="space-y-2">
+                      <Label htmlFor="note-text">Note</Label>
+                      <Textarea
+                        id="note-text"
+                        value={noteText}
+                        onChange={(e) => setNoteText(e.target.value)}
+                        placeholder="Add a note…"
+                        className="min-h-[100px] rounded-[14px] bg-[var(--rfd-card)]"
+                        aria-label="New driver note"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="note-follow-up">Follow-up date (optional)</Label>
                       <Input
                         id="note-follow-up"
                         type="date"
                         value={followUpDate}
                         onChange={(e) => setFollowUpDate(e.target.value)}
-                        className="h-8"
-                      />
-                    </div>
-                    <div className="flex items-center gap-2 max-w-xs">
-                      <Label htmlFor="note-assigned-to" className="text-xs text-slate-500 whitespace-nowrap">
-                        Assign to (user id)
-                      </Label>
-                      <Input
-                        id="note-assigned-to"
-                        value={assignedTo}
-                        onChange={(e) => setAssignedTo(e.target.value)}
-                        placeholder="Optional"
-                        className="h-8"
-                        aria-label="Assign note follow-up to user id"
+                        className="!h-12 rounded-[14px] bg-[var(--rfd-card)]"
                       />
                     </div>
                   </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="note-assigned-to">Assign to (optional)</Label>
+                    <NoteAssignSelect id="note-assigned-to" value={assignedTo} onChange={setAssignedTo} />
+                  </div>
                 </div>
-              )}
-              {notesLoading ? (
-                <ListSkeleton rows={3} itemClassName="h-10" />
-              ) : notesQuery.isError ? (
-                <DriverLoadError what="notes" onRetry={() => void notesQuery.refetch()} />
-              ) : notes.length === 0 ? (
-                <p className="text-sm text-slate-500 text-center py-8" data-testid="profile-notes-empty">
-                  No notes yet.
-                </p>
-              ) : (
-                <ul className="divide-y divide-slate-100">
-                  {notes.map((n) => {
-                    const d = parseDisplayDate(n.createdAt);
-                    const fu = n.followUpDate ? parseDisplayDate(n.followUpDate) : null;
-                    return (
-                      <li key={n.id} className="py-3 space-y-1">
-                        <p className="text-sm text-slate-800 whitespace-pre-wrap">{n.text}</p>
-                        <p className="text-xs text-slate-400">
-                          {d ? format(d, 'MMM d, yyyy HH:mm') : n.createdAt}
-                          {n.createdBy ? ` · ${n.createdBy}` : ''}
-                          {fu && isValid(fu) ? ` · Follow-up ${format(fu, 'MMM d, yyyy')}` : ''}
-                          {n.assignedTo ? ` · Assigned ${n.assignedTo}` : ''}
-                        </p>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
+                <div className="flex flex-col items-end gap-1">
+                  <button
+                    type="button"
+                    className="rfd-btn rfd-btn-primary"
+                    disabled={!noteText.trim() || savingNote}
+                    onClick={() => void handleAddNote()}
+                  >
+                    {savingNote ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+                    Add note
+                  </button>
+                  {!noteText.trim() && <p className="text-[13px] text-[var(--rfd-muted)]">Write something to save.</p>}
+                </div>
+              </div>
+            )}
+            {notesLoading ? (
+              <StateBox kind="loading" rows={3} text="Loading notes" />
+            ) : notesQuery.isError ? (
+              <DriverLoadError what="notes" onRetry={() => void notesQuery.refetch()} />
+            ) : notes.length === 0 ? (
+              <p className="py-8 text-center text-[14px] text-[var(--rfd-muted)]" data-testid="profile-notes-empty">
+                No notes yet.
+              </p>
+            ) : (
+              <ul className="space-y-3">
+                {notes.map((n) => {
+                  const d = parseDisplayDate(n.createdAt);
+                  const fu = n.followUpDate ? parseDisplayDate(n.followUpDate) : null;
+                  return (
+                    <li key={n.id} className="rff-rowcard space-y-2">
+                      <p className="text-[15px] font-semibold text-[var(--rfd-ink)]">
+                        {n.createdBy ? `${n.createdBy} · ` : ''}
+                        {d ? format(d, 'd MMM yyyy, HH:mm') : n.createdAt}
+                      </p>
+                      <p className="whitespace-pre-wrap text-[15px] text-[var(--rfd-ink)]">{n.text}</p>
+                      {(fu && isValid(fu)) || n.assignedTo ? (
+                        <div className="flex flex-wrap items-center gap-3">
+                          {fu && isValid(fu) ? (
+                            <span className="rfd-chip rfd-chip-info">
+                              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                              Follow-up {format(fu, 'd MMM yyyy')}
+                            </span>
+                          ) : null}
+                          {n.assignedTo ? <span className="text-[13px] text-[var(--rfd-body)]">Assigned to {teamNameById.get(n.assignedTo) || actorLabel(n.assignedTo, currentUserId)}</span> : null}
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
         </TabsContent>
       </Tabs>
 
-      <Dialog open={!!selectedDocument} onOpenChange={(open) => !open && setSelectedDocument(null)}>
-        <DialogContent className="max-w-3xl w-full h-auto max-h-[90vh] overflow-hidden flex flex-col p-0">
-          <DialogHeader className="p-4 pb-2">
-            <DialogTitle>{selectedDocument?.name}</DialogTitle>
-            <DialogDescription>
-              {selectedDocument?.type}
-              {selectedDocument?.uploadDate
-                ? ` • Uploaded on ${(() => {
-                    const d = parseDisplayDate(selectedDocument.uploadDate);
-                    return d ? format(d, 'MMM d, yyyy') : '-';
-                  })()}`
-                : ''}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex-1 bg-slate-900 flex items-center justify-center p-4 overflow-auto min-h-[400px]">
-            {selectedDocument?.url ? (
-              <img
-                src={selectedDocument.url}
-                alt={selectedDocument.name}
-                className="max-w-full max-h-[70vh] object-contain rounded-md"
-              />
-            ) : (
-              <div className="flex flex-col items-center justify-center text-slate-400 gap-2">
-                <FileText className="h-12 w-12 opacity-50" />
-                <p>No preview available</p>
-              </div>
-            )}
-          </div>
-          <div className="p-4 bg-slate-50 border-t flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setSelectedDocument(null)}>
-              Close
-            </Button>
-            {selectedDocument?.url && (
-              <Button onClick={() => window.open(selectedDocument.url, '_blank')}>
-                <Download className="h-4 w-4 mr-2" /> Download
-              </Button>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <DocumentPreview doc={selectedDocument} onClose={() => setSelectedDocument(null)} />
+
+      {canEditDrivers && (
+        <UpdateLicenceDialog open={licenceOpen} onOpenChange={closeLicence} driverId={driverId} driver={driver} />
+      )}
     </>
   );
+
+  function docActions(doc: DriverDocument, expired: boolean, wide = false) {
+    return (
+      <div className={`flex items-center gap-2 ${wide ? '' : 'justify-end'}`}>
+        {doc.url ? (
+          <button
+            type="button"
+            className={wide ? 'rfd-btn rfd-btn-secondary rfd-btn-sm flex-1' : 'rfd-icon-btn'}
+            aria-label={`View ${doc.name}`}
+            onClick={() => setSelectedDocument(doc)}
+          >
+            <Eye className="h-4 w-4" aria-hidden="true" />
+            {wide ? 'View' : null}
+          </button>
+        ) : (
+          <span className="text-[13px] text-[var(--rfd-muted)]">No file</span>
+        )}
+        {canEditDrivers && doc.status !== 'Verified' && !expired && (
+          <button
+            type="button"
+            className={`rfd-btn rfd-btn-primary rfd-btn-sm ${wide ? 'flex-1' : ''}`}
+            disabled={verifyingId === doc.id}
+            onClick={() => handleVerify(doc)}
+            aria-label={`Verify ${doc.name}`}
+          >
+            {verifyingId === doc.id ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : 'Verify'}
+          </button>
+        )}
+      </div>
+    );
+  }
+}
+
+/** Document pop-up: picture, PDF, loading and couldn't-load states (Stitch Document Preview). */
+function DocumentPreview({ doc, onClose }: { doc: DriverDocument | null; onClose: () => void }) {
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const url = doc?.url || '';
+  const isPdf = /\.pdf($|\?)/i.test(url) || url.startsWith('data:application/pdf');
+  useEffect(() => {
+    setState('loading');
+  }, [url]);
+  const meta = [
+    isPdf ? 'PDF' : doc?.type,
+    doc?.status,
+    doc?.expiryDate
+      ? (() => {
+          const d = parseDisplayDate(doc.expiryDate);
+          return d ? format(d, 'd MMM yyyy') : null;
+        })()
+      : doc?.uploadDate
+        ? (() => {
+            const d = parseDisplayDate(doc.uploadDate);
+            return d ? `Uploaded ${format(d, 'd MMM yyyy')}` : null;
+          })()
+        : null,
+  ].filter(Boolean);
+  return (
+    <Dialog open={!!doc} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="rfd rfd-dialog flex h-auto max-h-[90vh] w-full max-w-[900px] flex-col sm:max-w-[900px] gap-0 overflow-hidden !p-0 max-sm:!top-auto max-sm:!bottom-0 max-sm:!left-0 max-sm:!translate-x-0 max-sm:!translate-y-0 max-sm:!max-w-full max-sm:!rounded-b-none max-sm:!rounded-t-[28px] max-sm:max-h-[94dvh]">
+        {/* Phone (Stitch): a bottom sheet with a grabber. */}
+        <span className="mx-auto mt-3 block h-1.5 w-12 rounded-full bg-[var(--rfd-line)] sm:hidden" aria-hidden="true" />
+        <DialogHeader className="px-5 pb-4 pt-4 pr-12 text-left sm:border-b sm:border-[var(--rfd-line)] sm:px-6 sm:py-5">
+          <DialogTitle className="rfd-h2">{doc?.name}</DialogTitle>
+          <DialogDescription className="text-[14px] text-[var(--rfd-body)]">{meta.join(' · ')}</DialogDescription>
+        </DialogHeader>
+        <div className="mx-4 flex min-h-[360px] flex-1 items-center justify-center overflow-auto rounded-2xl bg-[var(--rfd-panel)] p-4 sm:mx-0 sm:rounded-none md:min-h-[520px] md:p-6">
+          {!url ? (
+            <StateBox kind="empty" text="No preview available" />
+          ) : state === 'failed' ? (
+            <div className="flex flex-col items-center gap-3 text-center" role="alert">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-rose-50 text-rose-600" aria-hidden="true">
+                <FileText className="h-5 w-5" />
+              </span>
+              <p className="text-[15px] font-semibold text-[var(--rfd-ink)]">Couldn&apos;t load this document</p>
+              <a className="rfd-btn rfd-btn-secondary rfd-btn-sm" href={url} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                Open in new tab
+              </a>
+            </div>
+          ) : (
+            <div className="relative w-full overflow-hidden rounded-2xl border border-[var(--rfd-line)] bg-[var(--rfd-card)]">
+              {state === 'loading' && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--rfd-card)]" aria-busy="true">
+                  <Loader2 className="h-6 w-6 animate-spin text-[var(--rfd-primary)]" aria-hidden="true" />
+                  <p className="rff-sub">Loading document…</p>
+                </div>
+              )}
+              {isPdf ? (
+                <iframe
+                  src={url}
+                  title={doc?.name || 'Document'}
+                  className="h-[65vh] w-full"
+                  onLoad={() => setState('ready')}
+                />
+              ) : (
+                <img
+                  src={url}
+                  alt={doc?.name || 'Document'}
+                  className="mx-auto max-h-[65vh] w-auto max-w-full object-contain"
+                  onLoad={() => setState('ready')}
+                  onError={() => setState('failed')}
+                />
+              )}
+            </div>
+          )}
+        </div>
+        <div className="flex flex-col gap-2 px-4 pb-5 pt-4 sm:flex-row sm:justify-end sm:border-t sm:border-[var(--rfd-line)] sm:px-6 sm:py-4">
+          {url && (
+            <a className="rfd-btn rfd-btn-secondary" href={url} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              Open in new tab
+            </a>
+          )}
+          <button type="button" className="rfd-btn rfd-btn-secondary" onClick={onClose}>
+            Close
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** "uber_activity_timeline_import" → "Uber activity timeline import". */
+function plainAction(action: string | null | undefined): string {
+  const words = String(action || '').replace(/[_.-]+/g, ' ').trim();
+  if (!words) return 'Change';
+  return words.charAt(0).toUpperCase() + words.slice(1).replace(/\buber\b/gi, 'Uber');
 }

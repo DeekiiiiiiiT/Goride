@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Screen 37: Document Preview — Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-dim": "#d4d8f7",
+            "surface-container-low": "#f3f2ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "surface-variant": "#dde1ff",
+            "on-background": "#151a31",
+            "outline-variant": "#c7c4d8",
+            "inverse-primary": "#c3c0ff",
+            "on-primary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-container": "#dad7ff",
+            "tertiary-fixed": "#e9ddff",
+            "tertiary": "#571ac0",
+            "on-secondary": "#ffffff",
+            "tertiary-container": "#6f3dd9",
+            "surface-container-high": "#e5e7ff",
+            "on-tertiary-fixed": "#23005c",
+            "error": "#ba1a1a",
+            "primary": "#3525cd",
+            "primary-fixed": "#e2dfff",
+            "secondary-container": "#39b8fd",
+            "surface-tint": "#4d44e3",
+            "on-error-container": "#93000a",
+            "on-error": "#ffffff",
+            "secondary-fixed": "#c9e6ff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "primary-container": "#4f46e5",
+            "outline": "#777587",
+            "inverse-on-surface": "#f0efff",
+            "on-secondary-container": "#004666",
+            "on-tertiary-container": "#e3d5ff",
+            "secondary": "#006591",
+            "background": "#fbf8ff",
+            "surface": "#fbf8ff",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-container-highest": "#dde1ff",
+            "on-surface": "#151a31",
+            "error-container": "#ffdad6",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container": "#ececff",
+            "inverse-surface": "#2a2f47",
+            "on-secondary-fixed": "#001e2f",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary-fixed-variant": "#004c6e",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-surface-variant": "#464555",
+            "on-tertiary": "#ffffff",
+            "surface-bright": "#fbf8ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1.75rem",
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-xl": "1.75rem"
+          },
+          "fontFamily": {
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "title-md": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "title-md": ["15px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.025em", "fontWeight": "800" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .dialog-radius {
+      border-radius: 24px;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- Atmospheric Wash -->
+<div class="fixed inset-x-0 top-0 h-[360px] bg-gradient-to-b from-surface-container-low via-background to-transparent pointer-events-none -z-10"></div>
+<div class="fixed top-0 left-1/4 w-[480px] h-[240px] bg-primary-fixed/40 rounded-full blur-3xl pointer-events-none -z-10"></div>
+<div class="fixed top-12 right-1/4 w-[360px] h-[200px] bg-secondary-fixed/40 rounded-full blur-3xl pointer-events-none -z-10"></div>
+<!-- Showcase Header -->
+<header class="px-8 pt-8 pb-4 flex flex-wrap items-center justify-between gap-4 border-b border-outline-variant/40 bg-surface-container-lowest/60 backdrop-blur-md sticky top-0 z-50">
+<div>
+<div class="flex items-center gap-2.5">
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">SCREEN 37</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Roam Fleet · Roam Jamaica Ltd</span>
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface mt-1">Document Preview</h1>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Four states side-by-side: Loaded, Loading, Failed, and PDF Document variant</p>
+</header>
+<!-- Four Labelled Frames Side-by-Side -->
+<main class="p-8 overflow-x-auto">
+<div class="flex items-start gap-8 w-max">
+<!-- =========================================================
+           FRAME 1: DESKTOP DIALOG 900 x 700 — LOADED
+      ========================================================== -->
+<section class="flex flex-col gap-3">
+<div class="flex items-center justify-between px-1">
+<span class="font-title-md text-title-md text-on-surface">1. Desktop dialog 900 × 700 — Loaded</span>
+<span class="font-label-sm text-label-sm text-primary bg-primary-fixed px-2.5 py-1 rounded-full">Image / Licence</span>
+</div>
+<!-- Dimmed Profile Backdrop -->
+<div class="relative w-[960px] h-[760px] rounded-xl overflow-hidden bg-surface-dim/60 border border-outline-variant/60 flex items-center justify-center p-6">
+<!-- Simulated Dimmed Profile UI Behind Dialog -->
+<div class="absolute inset-0 p-6 opacity-35 pointer-events-none select-none flex gap-6">
+<div class="w-56 bg-surface-container-lowest rounded-xl p-4 flex flex-col gap-3">
+<div class="h-8 w-32 bg-surface-container-high rounded-lg"></div>
+<div class="h-6 w-full bg-surface-container-low rounded-lg mt-4"></div>
+<div class="h-6 w-full bg-surface-container-low rounded-lg"></div>
+<div class="h-6 w-full bg-primary-fixed rounded-lg"></div>
+</div>
+<div class="flex-1 bg-surface-container-lowest rounded-xl p-6 flex flex-col gap-4">
+<div class="h-8 w-48 bg-surface-container-high rounded-lg"></div>
+<div class="h-24 w-full bg-surface-container-low rounded-xl"></div>
+<div class="h-48 w-full bg-surface-container-low rounded-xl"></div>
+</div>
+</div>
+<!-- Dim Overlay -->
+<div class="absolute inset-0 bg-on-background/40 backdrop-blur-[2px]"></div>
+<!-- 900 x 700 Dialog -->
+<div class="relative z-10 w-[900px] h-[700px] bg-surface-container-lowest dialog-radius border border-outline-variant/40 roam-shadow flex flex-col overflow-hidden">
+<!-- Header -->
+<div class="px-space-xl pt-space-lg pb-space-md flex items-start justify-between border-b border-outline-variant/30">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Licence front</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 tabular-nums">Licence · Verified · 30 Mar 2027</p>
+</div>
+<button aria-label="Close dialog" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Body: Light lavender backdrop with 16px inset -->
+<div class="flex-1 bg-surface-container-low p-space-md flex items-center justify-center overflow-hidden">
+<div class="w-full h-full rounded-xl overflow-hidden bg-surface-container-lowest border border-outline-variant/40 flex items-center justify-center">
+<img class="w-full h-full object-contain" data-alt="A crisp, high-resolution top-down photograph of a modern Jamaican driver's licence card in landscape orientation resting on a clean, bright surface. The card features official Jamaican green, gold, and black security accents, a clear driver portrait on the left, crisp legible typography, holographic security emblem, and subtle micro-print. Soft, diffused studio lighting creates a clean, consumer-grade SaaS document preview aesthetic with balanced contrast." src="https://lh3.googleusercontent.com/aida-public/AB6AXuApFlQbG1UOWCCoVIzTylHPRUvDlqGNMhLftxO7iZzAQn4KBhGFd1INPKfJLG5Hv8UJcQluxj9edN8S8F5Vo8Ufeg-RSFVV_g9XrDhSl1xhqnvbBfyt8-RdgC8RmvJOCuYdZPqhJHHFiVAuig5-OuvQeb9ZjioBMaNu0p7n7qPwFu9KssW_5MmSTvOMApYb8BVBs7bcvKZrgU4_tywOb9OV-Nz5F-hxne661qamxEQ"/>
+</div>
+</div>
+<!-- Footer -->
+<div class="px-space-xl py-space-md bg-surface-container-lowest border-t border-outline-variant/30 flex items-center justify-end gap-3">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center gap-2 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+<span>Open in new tab</span>
+</button>
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-colors" type="button">
+                Close
+              </button>
+</div>
+</div>
+</div>
+</section>
+<!-- =========================================================
+           FRAME 2: DESKTOP DIALOG 900 x 700 — LOADING
+      ========================================================== -->
+<section class="flex flex-col gap-3">
+<div class="flex items-center justify-between px-1">
+<span class="font-title-md text-title-md text-on-surface">2. Desktop dialog 900 × 700 — Loading</span>
+<span class="font-label-sm text-label-sm text-primary bg-primary-fixed px-2.5 py-1 rounded-full">Loading State</span>
+</div>
+<!-- Dimmed Profile Backdrop -->
+<div class="relative w-[960px] h-[760px] rounded-xl overflow-hidden bg-surface-dim/60 border border-outline-variant/60 flex items-center justify-center p-6">
+<div class="absolute inset-0 bg-on-background/40 backdrop-blur-[2px]"></div>
+<!-- 900 x 700 Dialog -->
+<div class="relative z-10 w-[900px] h-[700px] bg-surface-container-lowest dialog-radius border border-outline-variant/40 roam-shadow flex flex-col overflow-hidden">
+<!-- Header -->
+<div class="px-space-xl pt-space-lg pb-space-md flex items-start justify-between border-b border-outline-variant/30">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Licence front</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 tabular-nums">Licence · Verified · 30 Mar 2027</p>
+</div>
+<button aria-label="Close dialog" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Body: Light lavender area with centred indigo spinner -->
+<div class="flex-1 bg-surface-container-low p-space-md flex flex-col items-center justify-center gap-4">
+<div aria-label="Loading" class="w-10 h-10 rounded-full border-[3px] border-primary-fixed border-t-primary animate-spin" role="status"></div>
+<p class="font-body-md text-body-md text-on-surface-variant font-medium">Loading document…</p>
+</div>
+<!-- Footer -->
+<div class="px-space-xl py-space-md bg-surface-container-lowest border-t border-outline-variant/30 flex items-center justify-end gap-3">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center gap-2 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+<span>Open in new tab</span>
+</button>
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-colors" type="button">
+                Close
+              </button>
+</div>
+</div>
+</div>
+</section>
+<!-- =========================================================
+           FRAME 3: DESKTOP DIALOG 900 x 700 — FAILED
+      ========================================================== -->
+<section class="flex flex-col gap-3">
+<div class="flex items-center justify-between px-1">
+<span class="font-title-md text-title-md text-on-surface">3. Desktop dialog 900 × 700 — Failed</span>
+<span class="font-label-sm text-label-sm text-on-error-container bg-error-container px-2.5 py-1 rounded-full">Error State</span>
+</div>
+<!-- Dimmed Profile Backdrop -->
+<div class="relative w-[960px] h-[760px] rounded-xl overflow-hidden bg-surface-dim/60 border border-outline-variant/60 flex items-center justify-center p-6">
+<div class="absolute inset-0 bg-on-background/40 backdrop-blur-[2px]"></div>
+<!-- 900 x 700 Dialog -->
+<div class="relative z-10 w-[900px] h-[700px] bg-surface-container-lowest dialog-radius border border-outline-variant/40 roam-shadow flex flex-col overflow-hidden">
+<!-- Header -->
+<div class="px-space-xl pt-space-lg pb-space-md flex items-start justify-between border-b border-outline-variant/30">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Licence front</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 tabular-nums">Licence · Verified · 30 Mar 2027</p>
+</div>
+<button aria-label="Close dialog" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Body: Soft rose area with document icon, rose text, and secondary button -->
+<div class="flex-1 bg-error-container/40 p-space-md flex flex-col items-center justify-center gap-4 text-center">
+<div class="w-14 h-14 rounded-full bg-error-container flex items-center justify-center text-error">
+<span class="material-symbols-outlined text-[28px]">description</span>
+</div>
+<p class="font-body-md text-body-md text-error font-medium">Couldn't load this document — Open in new tab</p>
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center gap-2 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+<span>Open in new tab</span>
+</button>
+</div>
+<!-- Footer -->
+<div class="px-space-xl py-space-md bg-surface-container-lowest border-t border-outline-variant/30 flex items-center justify-end gap-3">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center gap-2 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+<span>Open in new tab</span>
+</button>
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-colors" type="button">
+                Close
+              </button>
+</div>
+</div>
+</div>
+</section>
+<!-- =========================================================
+           FRAME 4: SMALL FOURTH FRAME — "A PDF document"
+      ========================================================== -->
+<section class="flex flex-col gap-3">
+<div class="flex items-center justify-between px-1">
+<span class="font-title-md text-title-md text-on-surface">4. A PDF document</span>
+<span class="font-label-sm text-label-sm text-secondary bg-secondary-fixed px-2.5 py-1 rounded-full">PDF Variant</span>
+</div>
+<!-- Dimmed Profile Backdrop (Compact) -->
+<div class="relative w-[560px] h-[760px] rounded-xl overflow-hidden bg-surface-dim/60 border border-outline-variant/60 flex items-center justify-center p-6">
+<div class="absolute inset-0 bg-on-background/40 backdrop-blur-[2px]"></div>
+<!-- Compact PDF Dialog -->
+<div class="relative z-10 w-full h-[700px] bg-surface-container-lowest dialog-radius border border-outline-variant/40 roam-shadow flex flex-col overflow-hidden">
+<!-- Header -->
+<div class="px-space-xl pt-space-lg pb-space-md flex items-start justify-between border-b border-outline-variant/30">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Police record</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 tabular-nums">PDF · Verified · 14 Jan 2027</p>
+</div>
+<button aria-label="Close dialog" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Body: First page of a PDF inside a white page-shaped frame + slim page bar -->
+<div class="flex-1 bg-surface-container-low p-space-md flex flex-col items-center justify-between gap-3 overflow-hidden">
+<!-- White Page-Shaped Frame -->
+<div class="w-full max-w-[360px] flex-1 bg-surface-container-lowest rounded-lg border border-outline-variant/50 shadow-sm p-6 flex flex-col gap-3 overflow-hidden">
+<div class="flex items-center justify-between border-b border-outline-variant/40 pb-3">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[16px]">verified_user</span>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface">JAMAICA CONSTABULARY FORCE</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant text-[11px]">Criminal Records Office</p>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant tabular-nums">REF #88412</span>
+</div>
+<p class="font-title-md text-title-md text-on-surface mt-1">Police Clearance Certificate</p>
+<div class="space-y-2 mt-1">
+<div class="h-2.5 w-full bg-surface-container-low rounded"></div>
+<div class="h-2.5 w-11/12 bg-surface-container-low rounded"></div>
+<div class="h-2.5 w-4/5 bg-surface-container-low rounded"></div>
+</div>
+<div class="mt-2 p-3 rounded-lg bg-surface-container-low/70 border border-outline-variant/30 space-y-1.5">
+<div class="flex justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Applicant</span>
+<span class="font-label-md text-label-md text-on-surface">Marcia Bennett</span>
+</div>
+<div class="flex justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Status</span>
+<span class="font-label-md text-label-md text-primary">No Criminal Record</span>
+</div>
+</div>
+<div class="space-y-2 mt-auto pt-4 border-t border-outline-variant/30">
+<div class="h-2 w-2/3 bg-surface-container-low rounded"></div>
+<div class="h-2 w-1/2 bg-surface-container-low rounded"></div>
+</div>
+</div>
+<!-- Slim Page Bar with 44px arrow buttons -->
+<div class="flex items-center justify-center gap-4">
+<button aria-label="Previous page" class="w-[44px] h-[44px] rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors disabled:opacity-40" disabled="" type="button">
+<span class="material-symbols-outlined">chevron_left</span>
+</button>
+<span class="font-label-md text-label-md text-on-surface tabular-nums">Page 1 of 2</span>
+<button aria-label="Next page" class="w-[44px] h-[44px] rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface flex items-center justify-center hover:bg-surface-container-high transition-colors" type="button">
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+</div>
+</div>
+<!-- Footer -->
+<div class="px-space-xl py-space-md bg-surface-container-lowest border-t border-outline-variant/30 flex items-center justify-end gap-3">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center gap-2 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+<span>Open in new tab</span>
+</button>
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-colors" type="button">
+                Close
+              </button>
+</div>
+</div>
+</div>
+</section>
+</div>
+</main>
+</body></html>

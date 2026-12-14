@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Drivers</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-high": "#e5e7ff",
+            "inverse-on-surface": "#f0efff",
+            "primary": "#3525cd",
+            "surface-container-highest": "#dde1ff",
+            "surface-container": "#ececff",
+            "surface": "#fbf8ff",
+            "inverse-primary": "#c3c0ff",
+            "inverse-surface": "#2a2f47",
+            "on-primary-fixed": "#0f0069",
+            "on-primary-container": "#dad7ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-secondary-container": "#004666",
+            "surface-container-low": "#f3f2ff",
+            "secondary-fixed-dim": "#89ceff",
+            "primary-fixed-dim": "#c3c0ff",
+            "primary-fixed": "#e2dfff",
+            "on-primary-fixed-variant": "#3323cc",
+            "outline-variant": "#c7c4d8",
+            "on-tertiary-fixed-variant": "#5516be",
+            "error-container": "#ffdad6",
+            "on-background": "#151a31",
+            "error": "#ba1a1a",
+            "secondary-container": "#39b8fd",
+            "tertiary": "#571ac0",
+            "on-tertiary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-error-container": "#93000a",
+            "on-primary": "#ffffff",
+            "surface-tint": "#4d44e3",
+            "surface-container-lowest": "#ffffff",
+            "secondary": "#006591",
+            "surface-variant": "#dde1ff",
+            "secondary-fixed": "#c9e6ff",
+            "surface-dim": "#d4d8f7",
+            "tertiary-fixed": "#e9ddff",
+            "outline": "#777587",
+            "on-tertiary-container": "#e3d5ff",
+            "background": "#fbf8ff",
+            "surface-bright": "#fbf8ff",
+            "on-secondary-fixed": "#001e2f",
+            "on-tertiary-fixed": "#23005c",
+            "primary-container": "#4f46e5",
+            "tertiary-container": "#6f3dd9",
+            "on-surface": "#151a31",
+            "on-surface-variant": "#464555",
+            "on-error": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "1.5rem",
+            "space-lg": "1.25rem",
+            "margin": "1rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "plate-code": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "plate-code": ["13px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .ambient-card {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .indigo-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .sheet-shadow {
+      box-shadow: 0 18px 44px -12px rgba(21, 26, 49, 0.22);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md antialiased min-h-screen flex justify-center">
+<!-- Mobile Frame (390x844) -->
+<div class="relative w-full max-w-[390px] min-h-[844px] bg-surface overflow-hidden flex flex-col shadow-2xl">
+<!-- Atmospheric Top Wash (Periwinkle / Sky / Blush) -->
+<div class="pointer-events-none absolute inset-x-0 top-0 h-72 overflow-hidden z-0">
+<div class="absolute -top-20 -left-16 w-72 h-72 rounded-full bg-primary-fixed/60 blur-3xl"></div>
+<div class="absolute -top-16 right-0 w-64 h-64 rounded-full bg-secondary-fixed/55 blur-3xl"></div>
+<div class="absolute top-10 left-24 w-56 h-48 rounded-full bg-tertiary-fixed/45 blur-3xl"></div>
+</div>
+<!-- TopAppBar -->
+<header class="relative z-20 bg-surface/80 backdrop-blur-md">
+<div class="flex justify-between items-center w-full px-4 py-3 max-w-7xl mx-auto">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center indigo-glow shrink-0">
+<span class="material-symbols-outlined text-on-primary text-[22px]" data-icon="directions_car">directions_car</span>
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">Drivers</h1>
+</div>
+<button aria-label="Account MB" class="w-11 h-11 rounded-full bg-surface-container-lowest border border-outline-variant/60 flex items-center justify-center font-label-md text-label-md text-on-surface shadow-sm active:scale-95 transition-all duration-200" type="button">
+          MB
+        </button>
+</div>
+</header>
+<!-- Main Scrollable Content -->
+<main class="relative z-10 flex-1 px-4 pt-2 pb-28 space-y-4 overflow-y-auto no-scrollbar">
+<!-- Header Actions -->
+<section class="space-y-2">
+<div class="grid grid-cols-2 gap-3">
+<button class="min-h-[44px] px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md flex items-center justify-center gap-2 active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="mail">mail</span>
+<span>Invite driver</span>
+</button>
+<button class="min-h-[44px] px-4 rounded-xl bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-md text-label-md flex items-center justify-center gap-2 indigo-glow active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+<span>Add driver</span>
+</button>
+</div>
+<div class="flex items-center justify-between px-1">
+<button class="min-h-[44px] inline-flex items-center gap-1.5 font-label-md text-label-md text-primary" type="button">
+<span>Pending invites (2)</span>
+<span class="material-symbols-outlined text-[16px]" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+</section>
+<!-- Filter Bar -->
+<section class="space-y-2.5">
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+<!-- Status Select: Needs attention (Indigo Accent) -->
+<button class="min-h-[44px] shrink-0 px-3.5 rounded-xl bg-primary-fixed border border-primary text-primary font-label-md text-label-md inline-flex items-center gap-1.5 active:scale-95 transition-all duration-200" type="button">
+<span>Needs attention</span>
+<span class="material-symbols-outlined text-[18px]" data-icon="expand_more">expand_more</span>
+</button>
+<!-- Tier Select: All tiers -->
+<button class="min-h-[44px] shrink-0 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md inline-flex items-center gap-1.5 active:scale-95 transition-all duration-200" type="button">
+<span>All tiers</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant" data-icon="expand_more">expand_more</span>
+</button>
+<!-- Performance: At risk (Indigo Accent) -->
+<button class="min-h-[44px] shrink-0 px-3.5 rounded-xl bg-primary-fixed border border-primary text-primary font-label-md text-label-md inline-flex items-center gap-1.5 active:scale-95 transition-all duration-200" type="button">
+<span>At risk</span>
+<span class="material-symbols-outlined text-[18px]" data-icon="expand_more">expand_more</span>
+</button>
+<!-- Follow-ups due (3) pill selected -->
+<button class="min-h-[44px] shrink-0 px-3.5 rounded-full bg-primary-container text-on-primary font-label-md text-label-md inline-flex items-center gap-1.5 indigo-glow active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[17px]" data-icon="schedule">schedule</span>
+<span>Follow-ups due (3)</span>
+</button>
+<!-- Saved views pill drawn darker -->
+<button class="min-h-[44px] shrink-0 px-3.5 rounded-full bg-inverse-surface text-inverse-on-surface font-label-md text-label-md inline-flex items-center gap-1.5 active:scale-95 transition-all duration-200" id="savedViewsTrigger" type="button">
+<span class="material-symbols-outlined text-[17px]" data-icon="bookmark" data-weight="fill" style="font-variation-settings: 'FILL' 1;">bookmark</span>
+<span>Saved views</span>
+</button>
+</div>
+<!-- Search Box + Export -->
+<div class="flex items-center gap-2">
+<div class="relative flex-1">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="search">search</span>
+<input aria-label="Search drivers" class="w-full min-h-[44px] pl-10 pr-10 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md text-body-md focus:border-primary focus:ring-0 outline-none" type="text" value="555"/>
+<button aria-label="Clear search" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container absolute right-1 top-1/2 -translate-y-1/2" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="close">close</span>
+</button>
+</div>
+<button aria-label="Export drivers" class="w-11 h-11 shrink-0 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="download">download</span>
+</button>
+</div>
+<!-- Applied-view Chip -->
+<div class="flex items-center">
+<span class="inline-flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-full bg-primary-fixed text-primary font-label-md text-label-md">
+<span>At-risk Active</span>
+<button aria-label="Clear At-risk Active view" class="w-6 h-6 rounded-full hover:bg-primary/10 flex items-center justify-center" type="button">
+<span class="material-symbols-outlined text-[15px]" data-icon="close">close</span>
+</button>
+</span>
+</div>
+</section>
+<!-- Driver Cards List (2 matching drivers) -->
+<section class="space-y-4">
+<!-- Card 1: Everton Grant -->
+<article class="bg-surface-container-lowest rounded-3xl border border-outline-variant/40 p-5 ambient-card space-y-3.5">
+<div class="flex items-start justify-between gap-2">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Everton Grant</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">+1 876 555 0132</p>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-on-error-container font-label-md text-label-md whitespace-nowrap">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+<span>Needs attention</span>
+</span>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<!-- Bronze Tier Chip -->
+<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-r from-tertiary-container to-error text-on-primary font-label-sm text-label-sm whitespace-nowrap">
+<span class="material-symbols-outlined text-[14px]" data-icon="military_tech">military_tech</span>
+<span>Bronze</span>
+</span>
+<span class="font-body-sm text-body-sm text-error font-medium">Licence expired 1 Nov 2026</span>
+</div>
+<!-- Alert Chips -->
+<div class="flex flex-wrap gap-2">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container/70 text-on-error-container font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]" data-icon="warning">warning</span>
+<span>Can't take trips — licence expired</span>
+</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]" data-icon="schedule">schedule</span>
+<span>2 follow-ups due</span>
+</span>
+</div>
+<!-- Metrics & Vehicle -->
+<div class="bg-surface-container-low rounded-2xl p-3 space-y-1.5">
+<p class="font-label-md text-label-md text-on-surface">J$11,380.00 · 12 trips · — accepted</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Unassigned</p>
+</div>
+</article>
+<!-- Card 2: Oshane Thomas -->
+<article class="bg-surface-container-lowest rounded-3xl border border-outline-variant/40 p-5 ambient-card space-y-3.5">
+<div class="flex items-start justify-between gap-2">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Oshane Thomas</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">+1 876 555 0158</p>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-on-error-container font-label-md text-label-md whitespace-nowrap">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+<span>Needs attention</span>
+</span>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<!-- Tier not set Chip -->
+<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm whitespace-nowrap">
+<span class="material-symbols-outlined text-[14px]" data-icon="military_tech">military_tech</span>
+<span>Tier not set</span>
+</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Licence to 27 Nov 2026</span>
+</div>
+<!-- Metrics & Vehicle -->
+<div class="bg-surface-container-low rounded-2xl p-3 space-y-2">
+<p class="font-label-md text-label-md text-on-surface">J$22,140.00 · 24 trips · 81% accepted</p>
+<div class="flex items-center gap-2">
+<span class="px-2 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-plate-code text-plate-code text-on-surface">8852BN</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Nissan Latio 2016</span>
+</div>
+</div>
+</article>
+</section>
+<!-- Pager -->
+<section class="pt-1 pb-2 flex items-center justify-between gap-2">
+<div class="space-y-0.5">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Showing 1–2 of 2 drivers</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Page 1 of 1</p>
+</div>
+<div class="flex items-center gap-2">
+<button class="min-h-[44px] px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant/60 text-on-surface-variant/50 font-label-md text-label-md cursor-not-allowed" disabled="" type="button">
+            Previous
+          </button>
+<button class="min-h-[44px] px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant/60 text-on-surface-variant/50 font-label-md text-label-md cursor-not-allowed" disabled="" type="button">
+            Next
+          </button>
+</div>
+</section>
+</main>
+<!-- Open Saved Views Bottom Sheet / Menu -->
+<div class="absolute inset-x-4 bottom-[140px] z-30 bg-surface-container-lowest rounded-[24px] p-4 sheet-shadow border border-outline-variant/30 space-y-2">
+<div class="px-2 pt-1 pb-1">
+<h3 class="font-label-md text-label-md text-on-surface-variant">Saved views</h3>
+</div>
+<div class="divide-y divide-outline-variant/30">
+<div class="flex items-center justify-between min-h-[44px] px-2">
+<span class="font-body-md text-body-md text-on-surface font-medium">At-risk Active</span>
+<button aria-label="Delete At-risk Active" class="w-11 h-11 rounded-xl flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="delete">delete</span>
+</button>
+</div>
+<div class="flex items-center justify-between min-h-[44px] px-2">
+<span class="font-body-md text-body-md text-on-surface font-medium">Gold — high performers</span>
+<button aria-label="Delete Gold — high performers" class="w-11 h-11 rounded-xl flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="delete">delete</span>
+</button>
+</div>
+<div class="flex items-center justify-between min-h-[44px] px-2">
+<span class="font-body-md text-body-md text-on-surface font-medium">Owes cash over J$5,000</span>
+<button aria-label="Delete Owes cash over J$5,000" class="w-11 h-11 rounded-xl flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="delete">delete</span>
+</button>
+</div>
+</div>
+<div class="border-t border-outline-variant/40 pt-1">
+<button class="w-full min-h-[44px] px-2 rounded-xl flex items-center gap-2 text-primary font-label-md text-label-md hover:bg-primary-fixed/40 active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="add">add</span>
+<span>Save current filters…</span>
+</button>
+</div>
+</div>
+<!-- Bottom-left Toast above Nav Bar -->
+<div class="absolute left-4 bottom-[86px] z-30 bg-surface-container-lowest rounded-[14px] px-4 py-2.5 sheet-shadow border border-outline-variant/30 inline-flex items-center gap-2">
+<span class="font-body-sm text-body-sm text-on-surface">View deleted ·</span>
+<button class="font-label-md text-label-md text-primary" type="button">Undo</button>
+</div>
+<!-- Floating BottomNavBar -->
+<nav class="absolute bottom-0 inset-x-0 z-40 px-4 pb-3">
+<div class="bg-surface-container-lowest rounded-xl shadow-lg flex justify-around items-center px-2 py-2">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="dashboard">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center bg-gradient-to-r from-primary-container to-secondary-container text-on-primary rounded-xl px-4 py-2 indigo-glow active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="group" data-weight="fill" style="font-variation-settings: 'FILL' 1;">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="directions_car">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="more_horiz">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</div>
+</nav>
+</div>
+</body></html>

@@ -1,6 +1,6 @@
-import { Button } from '../ui/button';
-import { Loader2, Check, ArrowRight, ArrowLeft, Sparkles } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import type { LicenseSubStep } from './addDriverForm';
+import { isLicenseReview } from './AddDriverLicenseStep';
 
 type Props = {
   step: number;
@@ -10,14 +10,14 @@ type Props = {
   hasFront: boolean;
   hasBack: boolean;
   onClose: () => void;
-  onScanFront: () => void;
-  onScanBack: () => void;
+  /** Read the front and back photos, then show what was read. */
+  onReadLicence: () => void;
   setLicenseStep: (s: LicenseSubStep) => void;
   setStep: (n: number) => void;
   onConfirmDetails: () => void;
 };
 
-/** Wizard footer actions — kept separate so AddDriverModal stays ≤400 LOC. */
+/** Wizard footer (Stitch add_driver_*): quiet button on the left, Roam gradient button on the right. */
 export function AddDriverModalFooter({
   step,
   licenseStep,
@@ -26,76 +26,89 @@ export function AddDriverModalFooter({
   hasFront,
   hasBack,
   onClose,
-  onScanFront,
-  onScanBack,
+  onReadLicence,
   setLicenseStep,
   setStep,
   onConfirmDetails,
 }: Props) {
+  const row = 'flex w-full items-center justify-between gap-3';
+
   if (step === 1) {
+    if (!isLicenseReview(licenseStep)) {
+      const missing = !hasFront || !hasBack;
+      return (
+        <div className={row}>
+          <button type="button" className="rfd-btn rfd-btn-secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <div className="flex flex-col items-end gap-1">
+            <button
+              type="button"
+              className="rfd-btn rfd-btn-primary"
+              onClick={onReadLicence}
+              disabled={isScanning || missing}
+              aria-describedby={missing ? 'add-driver-photos-needed' : undefined}
+            >
+              {isScanning ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+              {isScanning ? 'Reading the licence…' : 'Continue to details'}
+            </button>
+            {missing && !isScanning ? (
+              <span id="add-driver-photos-needed" className="text-xs text-[var(--rfd-muted)]">
+                Add both photos first
+              </span>
+            ) : null}
+          </div>
+        </div>
+      );
+    }
     return (
-      <>
-        <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-        {licenseStep === 'front-upload' && (
-          <Button type="button" onClick={onScanFront} disabled={isScanning || !hasFront} className="bg-slate-900 text-white hover:bg-slate-800 gap-2">
-            {isScanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-amber-300" />}
-            Scan & Continue
-          </Button>
-        )}
-        {licenseStep === 'front-review' && (
-          <div className="flex gap-2">
-            <Button type="button" variant="ghost" onClick={() => setLicenseStep('front-upload')}>Retake</Button>
-            <Button type="button" onClick={() => setLicenseStep('back-upload')} className="bg-slate-900 text-white hover:bg-slate-800 gap-2">
-              Confirm & Scan Back <ArrowRight className="h-4 w-4" />
-            </Button>
-          </div>
-        )}
-        {licenseStep === 'back-upload' && (
-          <div className="flex gap-2">
-            <Button type="button" variant="ghost" onClick={() => setLicenseStep('front-review')}>Back</Button>
-            <Button type="button" onClick={onScanBack} disabled={isScanning || !hasBack} className="bg-slate-900 text-white hover:bg-slate-800 gap-2">
-              {isScanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-amber-300" />}
-              Scan Back & Verify
-            </Button>
-          </div>
-        )}
-        {licenseStep === 'back-review' && (
-          <div className="flex gap-2">
-            <Button type="button" variant="ghost" onClick={() => setLicenseStep('back-upload')}>Retake Back</Button>
-            <Button type="button" onClick={() => setStep(2)} className="bg-slate-900 text-white hover:bg-slate-800 gap-2">
-              Confirm & Review All <ArrowRight className="h-4 w-4" />
-            </Button>
-          </div>
-        )}
-      </>
+      <div className={row}>
+        <button type="button" className="rfd-btn rfd-btn-secondary" onClick={onClose}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="rfd-btn rfd-btn-primary"
+          onClick={() => {
+            setLicenseStep('back-review');
+            setStep(2);
+          }}
+        >
+          Continue to details
+        </button>
+      </div>
     );
   }
 
   if (step === 2) {
     return (
-      <>
-        <Button type="button" variant="outline" onClick={() => { setStep(1); setLicenseStep('back-upload'); }}>
-          <ArrowLeft className="h-4 w-4 mr-2" /> Back
-        </Button>
-        <Button type="button" onClick={onConfirmDetails} className="gap-2">
-          Confirm Details <ArrowRight className="h-4 w-4" />
-        </Button>
-      </>
+      <div className={row}>
+        <button
+          type="button"
+          className="rfd-btn rfd-btn-secondary"
+          onClick={() => {
+            setStep(1);
+            setLicenseStep('back-review');
+          }}
+        >
+          Back
+        </button>
+        <button type="button" className="rfd-btn rfd-btn-primary" onClick={onConfirmDetails}>
+          Confirm details
+        </button>
+      </div>
     );
   }
 
   return (
-    <>
-      <Button type="button" variant="outline" onClick={() => setStep(2)}>
-        <ArrowLeft className="h-4 w-4 mr-2" /> Back
-      </Button>
-      <Button type="submit" disabled={isLoading} className="bg-slate-900 text-white hover:bg-slate-800 gap-2 min-w-[140px]">
-        {isLoading ? (
-          <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Creating...</>
-        ) : (
-          <>Create Profile <Check className="h-4 w-4" /></>
-        )}
-      </Button>
-    </>
+    <div className={row}>
+      <button type="button" className="rfd-btn rfd-btn-secondary" onClick={() => setStep(2)} disabled={isLoading}>
+        Back
+      </button>
+      <button type="submit" className="rfd-btn rfd-btn-primary min-w-[150px]" disabled={isLoading}>
+        {isLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+        {isLoading ? 'Creating…' : 'Create profile'}
+      </button>
+    </div>
   );
 }

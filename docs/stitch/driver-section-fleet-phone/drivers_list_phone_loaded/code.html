@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Drivers — Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary": "#571ac0",
+            "surface-container-highest": "#dde1ff",
+            "on-surface": "#151a31",
+            "on-secondary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "error-container": "#ffdad6",
+            "surface-variant": "#dde1ff",
+            "secondary-fixed": "#c9e6ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-bright": "#fbf8ff",
+            "inverse-on-surface": "#f0efff",
+            "inverse-surface": "#2a2f47",
+            "outline-variant": "#c7c4d8",
+            "primary": "#3525cd",
+            "surface-dim": "#d4d8f7",
+            "secondary-fixed-dim": "#89ceff",
+            "inverse-primary": "#c3c0ff",
+            "on-background": "#151a31",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-container": "#ececff",
+            "outline": "#777587",
+            "on-secondary-container": "#004666",
+            "on-tertiary-container": "#e3d5ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "primary-container": "#4f46e5",
+            "on-surface-variant": "#464555",
+            "tertiary-fixed": "#e9ddff",
+            "on-secondary-fixed": "#001e2f",
+            "tertiary-container": "#6f3dd9",
+            "surface": "#fbf8ff",
+            "secondary": "#006591",
+            "on-tertiary": "#ffffff",
+            "secondary-container": "#39b8fd",
+            "on-tertiary-fixed": "#23005c",
+            "on-error-container": "#93000a",
+            "error": "#ba1a1a",
+            "background": "#fbf8ff",
+            "on-primary-fixed": "#0f0069",
+            "primary-fixed": "#e2dfff",
+            "surface-tint": "#4d44e3",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-primary": "#ffffff",
+            "surface-container-high": "#e5e7ff",
+            "on-error": "#ffffff",
+            "surface-container-low": "#f3f2ff",
+            "on-primary-container": "#dad7ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.25rem",
+            "space-xl": "1.5rem",
+            "gutter": "1rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "plate-code": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-lg": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "plate-code": ["13px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex justify-center">
+<!-- Mobile Frame (390px) -->
+<div class="relative w-full max-w-[390px] bg-background min-h-screen overflow-x-hidden">
+<!-- Top 360px Colour Wash & Soft Blurred Glows -->
+<div class="pointer-events-none absolute inset-x-0 top-0 h-[360px] overflow-hidden">
+<div class="absolute -top-16 -left-16 w-64 h-64 rounded-full bg-primary-fixed opacity-60 blur-3xl"></div>
+<div class="absolute -top-12 left-1/4 w-64 h-64 rounded-full bg-secondary-fixed opacity-60 blur-3xl"></div>
+<div class="absolute -top-10 -right-16 w-64 h-64 rounded-full bg-error-container opacity-45 blur-3xl"></div>
+<div class="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-background"></div>
+</div>
+<!-- TopAppBar -->
+<header class="relative z-10 bg-transparent">
+<div class="flex justify-between items-center w-full px-4 py-3 max-w-7xl mx-auto">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center shadow-md shadow-primary-container/25">
+<span class="material-symbols-outlined text-on-primary text-[22px]">directions_car</span>
+</div>
+<h1 class="font-headline-md text-headline-md font-extrabold tracking-tight text-on-surface">Drivers</h1>
+</div>
+<button class="w-10 h-10 rounded-full bg-gradient-to-br from-primary-container to-tertiary-container text-on-primary font-label-md text-label-md flex items-center justify-center shadow-md shadow-primary-container/20 active:scale-95 transition-all duration-200" type="button">
+          MB
+        </button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="relative z-10 px-4 pb-28">
+<!-- Header Actions -->
+<section class="mt-2 mb-4">
+<div class="flex items-center gap-3">
+<button class="flex-1 h-11 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[18px]">mail</span>
+<span>Invite driver</span>
+</button>
+<button class="flex-1 h-11 rounded-xl bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-md text-label-md flex items-center justify-center gap-2 shadow-lg shadow-primary-container/30 active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[18px]">person_add</span>
+<span>Add driver</span>
+</button>
+</div>
+<div class="mt-2 flex justify-start">
+<button class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary-container transition-colors py-1" type="button">
+            Pending invites (2)
+          </button>
+</div>
+</section>
+<!-- Filter Section -->
+<section class="mb-4 space-y-3">
+<!-- Horizontal scroll row of 44px pills -->
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4">
+<button class="h-11 px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md whitespace-nowrap flex items-center gap-1.5 shrink-0 shadow-sm" type="button">
+<span>All statuses</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</button>
+<button class="h-11 px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md whitespace-nowrap flex items-center gap-1.5 shrink-0 shadow-sm" type="button">
+<span>All tiers</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</button>
+<button class="h-11 px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md whitespace-nowrap flex items-center gap-1.5 shrink-0 shadow-sm" type="button">
+<span>All performance</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</button>
+<button class="h-11 px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md whitespace-nowrap flex items-center gap-1.5 shrink-0 shadow-sm" type="button">
+<span>Follow-ups due (3)</span>
+</button>
+<button class="h-11 px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md whitespace-nowrap flex items-center gap-1.5 shrink-0 shadow-sm" type="button">
+<span>Saved views</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</button>
+</div>
+<!-- Search Row -->
+<div class="flex items-center gap-2">
+<div class="relative flex-1">
+<span class="material-symbols-outlined text-[20px] text-outline absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-sm font-body-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-1 focus:ring-primary-container outline-none" placeholder="Search by name, phone or email" type="text"/>
+</div>
+<button aria-label="Export" class="w-11 h-11 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]">download</span>
+</button>
+</div>
+</section>
+<!-- 10 Driver Cards -->
+<section class="space-y-4">
+<!-- 1. Andre Campbell -->
+<article class="bg-surface-container-lowest rounded-xl p-5 border border-surface-container shadow-lg shadow-primary-container/10">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-primary-container to-secondary-container text-on-primary font-headline-sm text-headline-sm flex items-center justify-center shrink-0">AC</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Andre Campbell</h2>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md whitespace-nowrap shrink-0">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+              Active
+            </span>
+</div>
+<p class="mt-2 font-body-md text-body-md text-on-surface-variant">+1 876 555 0148</p>
+<p class="mt-0.5 font-body-sm text-body-sm text-on-surface-variant">Licence to 30 Mar 2027</p>
+<div class="mt-2.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">workspace_premium</span>
+              Gold
+            </span>
+</div>
+<p class="mt-2.5 font-label-md text-label-md text-primary-container tabular-nums">J$93,462.40 · 92 trips · 88% accepted</p>
+<button class="mt-2.5 w-full h-11 flex items-center justify-between px-3 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors" type="button">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="px-2 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-plate-code text-plate-code text-on-surface shrink-0">5179KZ</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Toyota Roomy 2019</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline shrink-0">chevron_right</span>
+</button>
+<div class="mt-2 h-11 flex items-center justify-between">
+<label class="w-11 h-11 -ml-2.5 flex items-center justify-center cursor-pointer">
+<input class="w-[18px] h-[18px] rounded border-outline-variant text-primary-container focus:ring-primary-container" type="checkbox"/>
+</label>
+<div class="flex items-center gap-2">
+<button class="h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-sm text-label-sm flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[16px]">edit_note</span>
+<span>Add note</span>
+</button>
+<button aria-label="More options" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+</article>
+<!-- 2. Samuel Reid -->
+<article class="bg-surface-container-lowest rounded-xl p-5 border border-surface-container shadow-lg shadow-primary-container/10">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-tertiary-container to-error text-on-primary font-headline-sm text-headline-sm flex items-center justify-center shrink-0">SR</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Samuel Reid</h2>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md whitespace-nowrap shrink-0">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+              Active
+            </span>
+</div>
+<p class="mt-2 font-body-md text-body-md text-on-surface-variant">+1 876 555 0117</p>
+<p class="mt-0.5 font-body-sm text-body-sm text-on-surface-variant">Licence to 12 Aug 2027</p>
+<div class="mt-2.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-inverse-surface text-inverse-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">workspace_premium</span>
+              Platinum
+            </span>
+</div>
+<p class="mt-2.5 font-label-md text-label-md text-primary-container tabular-nums">J$88,120.00 · 86 trips · 96% accepted</p>
+<button class="mt-2.5 w-full h-11 flex items-center justify-between px-3 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors" type="button">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="px-2 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-plate-code text-plate-code text-on-surface shrink-0">1505LM</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Toyota Probox 2020</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline shrink-0">chevron_right</span>
+</button>
+<div class="mt-2 h-11 flex items-center justify-between">
+<label class="w-11 h-11 -ml-2.5 flex items-center justify-center cursor-pointer">
+<input class="w-[18px] h-[18px] rounded border-outline-variant text-primary-container focus:ring-primary-container" type="checkbox"/>
+</label>
+<div class="flex items-center gap-2">
+<button class="h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-sm text-label-sm flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[16px]">edit_note</span>
+<span>Add note</span>
+</button>
+<button aria-label="More options" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+</article>
+<!-- 3. Nadia Whyte -->
+<article class="bg-surface-container-lowest rounded-xl p-5 border border-surface-container shadow-lg shadow-primary-container/10">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-secondary to-secondary-container text-on-primary font-headline-sm text-headline-sm flex items-center justify-center shrink-0">NW</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Nadia Whyte</h2>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md whitespace-nowrap shrink-0">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+              Active
+            </span>
+</div>
+<p class="mt-2 font-body-md text-body-md text-on-surface-variant">+1 876 555 0189</p>
+<p class="mt-0.5 font-body-sm text-body-sm text-on-surface-variant">Licence to 18 Jan 2027</p>
+<div class="mt-2.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">workspace_premium</span>
+              Silver
+            </span>
+</div>
+<p class="mt-2.5 font-label-md text-label-md text-primary-container tabular-nums">J$61,940.50 · 61 trips · 90% accepted</p>
+<button class="mt-2.5 w-full h-11 flex items-center justify-between px-3 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors" type="button">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="px-2 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-plate-code text-plate-code text-on-surface shrink-0">2841GH</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Nissan Note 2018</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline shrink-0">chevron_right</span>
+</button>
+<div class="mt-2 h-11 flex items-center justify-between">
+<label class="w-11 h-11 -ml-2.5 flex items-center justify-center cursor-pointer">
+<input class="w-[18px] h-[18px] rounded border-outline-variant text-primary-container focus:ring-primary-container" type="checkbox"/>
+</label>
+<div class="flex items-center gap-2">
+<button class="h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-sm text-label-sm flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[16px]">edit_note</span>
+<span>Add note</span>
+</button>
+<button aria-label="More options" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+</article>
+<!-- 4. Everton Grant -->
+<article class="bg-surface-container-lowest rounded-xl p-5 border border-surface-container shadow-lg shadow-primary-container/10">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-error to-tertiary-fixed-dim text-on-primary font-headline-sm text-headline-sm flex items-center justify-center shrink-0">EG</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Everton Grant</h2>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-md text-label-md whitespace-nowrap shrink-0">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+              Needs attention
+            </span>
+</div>
+<div class="mt-2 flex flex-wrap gap-1.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm whitespace-nowrap">
+              Can't take trips — licence expired
+            </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm whitespace-nowrap">
+              2 follow-ups due
+            </span>
+</div>
+<p class="mt-2 font-body-md text-body-md text-on-surface-variant">+1 876 555 0132</p>
+<p class="mt-0.5 font-body-sm text-body-sm text-error">Licence expired 1 Nov 2026</p>
+<div class="mt-2.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">workspace_premium</span>
+              Bronze
+            </span>
+</div>
+<p class="mt-2.5 font-label-md text-label-md text-primary-container tabular-nums">J$11,380.00 · 12 trips · — accepted</p>
+<div class="mt-2.5 w-full h-11 flex items-center justify-between px-3 rounded-xl bg-surface-container-low">
+<span class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Unassigned</span>
+</div>
+<div class="mt-2 h-11 flex items-center justify-between">
+<label class="w-11 h-11 -ml-2.5 flex items-center justify-center cursor-pointer">
+<input class="w-[18px] h-[18px] rounded border-outline-variant text-primary-container focus:ring-primary-container" type="checkbox"/>
+</label>
+<div class="flex items-center gap-2">
+<button class="h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-sm text-label-sm flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[16px]">edit_note</span>
+<span>Add note</span>
+</button>
+<button aria-label="More options" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+</article>
+<!-- 5. Devon Williams -->
+<article class="bg-surface-container-lowest rounded-xl p-5 border border-surface-container shadow-lg shadow-primary-container/10">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-secondary to-primary-container text-on-primary font-headline-sm text-headline-sm flex items-center justify-center shrink-0">DW</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Devon Williams</h2>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md whitespace-nowrap shrink-0">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+              Active
+            </span>
+</div>
+<p class="mt-2 font-body-md text-body-md text-on-surface-variant">+1 876 555 0164</p>
+<p class="mt-0.5 font-body-sm text-body-sm text-on-surface-variant">Licence to 9 Sep 2027</p>
+<div class="mt-2.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">workspace_premium</span>
+              Gold
+            </span>
+</div>
+<p class="mt-2.5 font-label-md text-label-md text-primary-container tabular-nums">J$74,318.20 · 74 trips · 93% accepted</p>
+<button class="mt-2.5 w-full h-11 flex items-center justify-between px-3 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors" type="button">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="px-2 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-plate-code text-plate-code text-on-surface shrink-0">4023CD</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Toyota Axio 2019</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline shrink-0">chevron_right</span>
+</button>
+<div class="mt-2 h-11 flex items-center justify-between">
+<label class="w-11 h-11 -ml-2.5 flex items-center justify-center cursor-pointer">
+<input class="w-[18px] h-[18px] rounded border-outline-variant text-primary-container focus:ring-primary-container" type="checkbox"/>
+</label>
+<div class="flex items-center gap-2">
+<button class="h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-sm text-label-sm flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[16px]">edit_note</span>
+<span>Add note</span>
+</button>
+<button aria-label="More options" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+</article>
+<!-- 6. Keisha Brown -->
+<article class="bg-surface-container-lowest rounded-xl p-5 border border-surface-container shadow-lg shadow-primary-container/10">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-tertiary to-error text-on-primary font-headline-sm text-headline-sm flex items-center justify-center shrink-0">KB</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Keisha Brown</h2>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md whitespace-nowrap shrink-0">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+              Active
+            </span>
+</div>
+<p class="mt-2 font-body-md text-body-md text-on-surface-variant">+1 876 555 0121</p>
+<p class="mt-0.5 font-body-sm text-body-sm text-on-surface-variant">Licence to 21 Jun 2028</p>
+<div class="mt-2.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-secondary-container to-primary-container text-on-primary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">workspace_premium</span>
+              Diamond
+            </span>
+</div>
+<p class="mt-2.5 font-label-md text-label-md text-primary-container tabular-nums">J$81,905.60 · 79 trips · 95% accepted</p>
+<button class="mt-2.5 w-full h-11 flex items-center justify-between px-3 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors" type="button">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="px-2 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-plate-code text-plate-code text-on-surface shrink-0">7710QT</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Honda Fit 2021</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline shrink-0">chevron_right</span>
+</button>
+<div class="mt-2 h-11 flex items-center justify-between">
+<label class="w-11 h-11 -ml-2.5 flex items-center justify-center cursor-pointer">
+<input class="w-[18px] h-[18px] rounded border-outline-variant text-primary-container focus:ring-primary-container" type="checkbox"/>
+</label>
+<div class="flex items-center gap-2">
+<button class="h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-sm text-label-sm flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[16px]">edit_note</span>
+<span>Add note</span>
+</button>
+<button aria-label="More options" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+</article>
+<!-- 7. Ricardo Palmer -->
+<article class="bg-surface-container-lowest rounded-xl p-5 border border-surface-container shadow-lg shadow-primary-container/10">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-primary to-tertiary-container text-on-primary font-headline-sm text-headline-sm flex items-center justify-center shrink-0">RP</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Ricardo Palmer</h2>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md whitespace-nowrap shrink-0">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+              Active
+            </span>
+</div>
+<p class="mt-2 font-body-md text-body-md text-on-surface-variant">+1 876 555 0176</p>
+<p class="mt-0.5 font-body-sm text-body-sm text-on-surface-variant">Licence to 3 Mar 2027</p>
+<div class="mt-2.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">workspace_premium</span>
+              Silver
+            </span>
+</div>
+<p class="mt-2.5 font-label-md text-label-md text-primary-container tabular-nums">J$58,275.40 · 58 trips · 87% accepted</p>
+<button class="mt-2.5 w-full h-11 flex items-center justify-between px-3 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors" type="button">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="px-2 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-plate-code text-plate-code text-on-surface shrink-0">6218FY</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Toyota Voxy 2017</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline shrink-0">chevron_right</span>
+</button>
+<div class="mt-2 h-11 flex items-center justify-between">
+<label class="w-11 h-11 -ml-2.5 flex items-center justify-center cursor-pointer">
+<input class="w-[18px] h-[18px] rounded border-outline-variant text-primary-container focus:ring-primary-container" type="checkbox"/>
+</label>
+<div class="flex items-center gap-2">
+<button class="h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-sm text-label-sm flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[16px]">edit_note</span>
+<span>Add note</span>
+</button>
+<button aria-label="More options" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+</article>
+<!-- 8. Taneisha Scott -->
+<article class="bg-surface-container-lowest rounded-xl p-5 border border-surface-container shadow-lg shadow-primary-container/10">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-outline to-on-surface-variant text-on-primary font-headline-sm text-headline-sm flex items-center justify-center shrink-0">TS</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Taneisha Scott</h2>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-md text-label-md whitespace-nowrap shrink-0">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+              Inactive
+            </span>
+</div>
+<div class="mt-2 flex flex-wrap gap-1.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm whitespace-nowrap">
+              1 follow-up due
+            </span>
+</div>
+<p class="mt-2 font-body-md text-body-md text-on-surface-variant">+1 876 555 0193</p>
+<p class="mt-0.5 font-body-sm text-body-sm text-error">Licence expired 5 Nov 2026</p>
+<div class="mt-2.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">workspace_premium</span>
+              Silver
+            </span>
+</div>
+<p class="mt-2.5 font-label-md text-label-md text-primary-container tabular-nums">— · — trips · — accepted</p>
+<div class="mt-2.5 w-full h-11 flex items-center justify-between px-3 rounded-xl bg-surface-container-low">
+<span class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Unassigned</span>
+</div>
+<div class="mt-2 h-11 flex items-center justify-between">
+<label class="w-11 h-11 -ml-2.5 flex items-center justify-center cursor-pointer">
+<input class="w-[18px] h-[18px] rounded border-outline-variant text-primary-container focus:ring-primary-container" type="checkbox"/>
+</label>
+<div class="flex items-center gap-2">
+<button class="h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-sm text-label-sm flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[16px]">edit_note</span>
+<span>Add note</span>
+</button>
+<button aria-label="More options" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+</article>
+<!-- 9. Oshane Thomas -->
+<article class="bg-surface-container-lowest rounded-xl p-5 border border-surface-container shadow-lg shadow-primary-container/10">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-tertiary-container to-error text-on-primary font-headline-sm text-headline-sm flex items-center justify-center shrink-0">OT</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Oshane Thomas</h2>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-md text-label-md whitespace-nowrap shrink-0">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+              Needs attention
+            </span>
+</div>
+<p class="mt-2 font-body-md text-body-md text-on-surface-variant">+1 876 555 0158</p>
+<p class="mt-0.5 font-body-sm text-body-sm text-on-surface-variant">Licence to 27 Nov 2026</p>
+<div class="mt-2.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">workspace_premium</span>
+              Tier not set
+            </span>
+</div>
+<p class="mt-2.5 font-label-md text-label-md text-primary-container tabular-nums">J$22,140.00 · 24 trips · 81% accepted</p>
+<button class="mt-2.5 w-full h-11 flex items-center justify-between px-3 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors" type="button">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="px-2 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-plate-code text-plate-code text-on-surface shrink-0">8852BN</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Nissan Latio 2016</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline shrink-0">chevron_right</span>
+</button>
+<div class="mt-2 h-11 flex items-center justify-between">
+<label class="w-11 h-11 -ml-2.5 flex items-center justify-center cursor-pointer">
+<input class="w-[18px] h-[18px] rounded border-outline-variant text-primary-container focus:ring-primary-container" type="checkbox"/>
+</label>
+<div class="flex items-center gap-2">
+<button class="h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-sm text-label-sm flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[16px]">edit_note</span>
+<span>Add note</span>
+</button>
+<button aria-label="More options" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+</article>
+<!-- 10. Marsha Henry -->
+<article class="bg-surface-container-lowest rounded-xl p-5 border border-surface-container shadow-lg shadow-primary-container/10">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-secondary-container to-secondary text-on-primary font-headline-sm text-headline-sm flex items-center justify-center shrink-0">MH</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Marsha Henry</h2>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md whitespace-nowrap shrink-0">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+              Active
+            </span>
+</div>
+<p class="mt-2 font-body-md text-body-md text-on-surface-variant">+1 876 555 0106</p>
+<p class="mt-0.5 font-body-sm text-body-sm text-on-surface-variant">Licence to 8 Feb 2027</p>
+<div class="mt-2.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">workspace_premium</span>
+              Gold
+            </span>
+</div>
+<p class="mt-2.5 font-label-md text-label-md text-primary-container tabular-nums">J$69,480.00 · 70 trips · 94% accepted</p>
+<button class="mt-2.5 w-full h-11 flex items-center justify-between px-3 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors" type="button">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="px-2 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-plate-code text-plate-code text-on-surface shrink-0">1908RS</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Toyota Wish 2018</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline shrink-0">chevron_right</span>
+</button>
+<div class="mt-2 h-11 flex items-center justify-between">
+<label class="w-11 h-11 -ml-2.5 flex items-center justify-center cursor-pointer">
+<input class="w-[18px] h-[18px] rounded border-outline-variant text-primary-container focus:ring-primary-container" type="checkbox"/>
+</label>
+<div class="flex items-center gap-2">
+<button class="h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-sm text-label-sm flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[16px]">edit_note</span>
+<span>Add note</span>
+</button>
+<button aria-label="More options" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+</article>
+</section>
+<!-- Pager -->
+<section class="mt-6 pt-2 flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Showing 1–10 of 42 drivers</span>
+<span class="font-label-sm text-label-sm text-on-surface">Page 1 of 5</span>
+</div>
+<div class="flex items-center gap-3">
+<button class="flex-1 h-11 rounded-xl bg-surface-container-lowest border border-outline-variant text-outline font-label-md text-label-md opacity-60 cursor-not-allowed" disabled="" type="button">
+            Previous
+          </button>
+<button class="flex-1 h-11 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md shadow-sm active:scale-95 transition-all duration-200" type="button">
+            Next
+          </button>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 w-full max-w-[390px] z-50 px-4 mb-3">
+<div class="flex justify-around items-center px-2 py-2 rounded-xl bg-surface-container-lowest shadow-lg shadow-primary-container/15">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-gradient-to-r from-primary-container to-secondary-container text-on-primary rounded-xl px-4 py-2 shadow-md shadow-primary-container/30 active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</div>
+</nav>
+</div>
+</body></html>

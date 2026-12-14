@@ -1,19 +1,14 @@
 import { formatJMD } from '../../utils/formatJMD';
 import React, { useMemo, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
-import { Badge } from "../ui/badge";
-import { Button } from "../ui/button";
-import { Download, Target, CalendarDays, Database } from "lucide-react";
+import { Download, Target } from "lucide-react";
 import { TierConfig, QuotaConfig, Trip, FinancialTransaction } from "../../types/data";
 import { format } from "date-fns";
 import { exportToCSV } from "../../utils/csvHelpers";
 import { toast } from "sonner";
-import { ScrollArea } from "../ui/scroll-area";
 import { useDriverEarningsHistory } from "../../hooks/useDriverEarningsHistory";
 import { lastNStatementWeeks } from "../../contexts/LedgerPeriodContext";
 import { ledgerFetchErrorCopy } from "../../utils/ledgerRangeError";
-import { ListSkeleton } from "../ui/LoadingSkeletons";
+import { Dash, KV, Seg, StateBox } from "./look/F";
 
 interface DriverEarningsHistoryProps {
   driverId: string;
@@ -49,12 +44,6 @@ interface PeriodRow {
   versionId?: string;
   policyName?: string;
   policySource?: string;
-}
-
-function getQuotaBadgeStyle(percent: number): string {
-  if (percent >= 100) return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-  if (percent >= 70) return 'bg-amber-50 text-amber-700 border-amber-200';
-  return 'bg-rose-50 text-rose-700 border-rose-200';
 }
 
 function toYmd(v: Date | string | null | undefined): string | null {
@@ -173,6 +162,8 @@ export function DriverEarningsHistory({
   );
 
   const filteredPeriodData = activePeriodData;
+  /** Weekly rows carry the same number in both columns; only show fare gross when it adds something. */
+  const showFareGross = filteredPeriodData.some((r) => Math.abs((r.grossRevenue || 0) - (r.periodEarnings || 0)) > 0.005);
 
   const formatPeriodLabel = (row: PeriodRow): string => {
     if (periodType === 'daily') {
@@ -224,269 +215,246 @@ export function DriverEarningsHistory({
     toast.success("History Exported");
   };
 
+  const toggleRow = (idx: number) => setSelectedRowIdx(selectedRowIdx === idx ? null : idx);
+  const rowKeyDown = (idx: number) => (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      toggleRow(idx);
+    }
+  };
+  const tierChip = (row: PeriodRow) => (
+    <span
+      className="rfd-chip rfd-chip-dot rfd-chip-info"
+      style={row.tier.color ? { color: row.tier.color, background: `${row.tier.color}1a` } : undefined}
+    >
+      {row.tier.name}
+    </span>
+  );
+  const policyLabel = (row: PeriodRow) =>
+    row.policyName || (row.policySource === 'legacy' ? 'Legacy prefs' : '');
+
+  let body: React.ReactNode;
   if (dataSource === 'loading') {
-    return (
-      <ListSkeleton rows={6} itemClassName="h-10" />
+    body = <StateBox kind="loading" rows={6} text="Loading earnings history" />;
+  } else if (dataSource === 'error') {
+    body = (
+      <StateBox
+        kind="failed"
+        text={ledgerFetchErrorCopy(rqErrorDetail, 'Could not load earnings history')}
+        onRetry={() => void rqRefetch()}
+      />
     );
-  }
-
-  if (dataSource === 'error') {
-    return (
-      <div className="text-center p-6 border border-dashed border-rose-200 rounded-lg bg-rose-50/50 text-slate-700 space-y-3">
-        <p className="text-sm font-medium text-rose-800">
-          {ledgerFetchErrorCopy(rqErrorDetail, 'Could not load earnings history')}
-        </p>
-        <Button type="button" variant="outline" size="sm" onClick={() => void rqRefetch()}>
-          Retry
-        </Button>
-      </div>
+  } else if (rqSuccess && activePeriodData.length === 0) {
+    body = (
+      <StateBox
+        kind="empty"
+        text="No earnings history for this range"
+        sub="History shows the settlement week picked above. Choose another week to see more."
+      />
     );
-  }
+  } else {
+    body = (
+      <>
+        {/* Desktop and tablet: one table. */}
+        <div className={`rff-tablebox hidden overflow-x-auto md:block ${filteredPeriodData.length > 6 ? 'max-h-[400px] overflow-y-auto' : ''}`}>
+          <table className="rff-table min-w-[860px]">
+            <thead>
+              <tr>
+                <th>{periodColumnLabel}</th>
+                <th className="rff-r">Trips</th>
+                <th className="rff-r">Earnings</th>
+                {showFareGross && <th className="rff-r">Fare</th>}
+                <th className="rff-r">Driver&apos;s share</th>
+                <th className="rff-r">Fleet&apos;s share</th>
+                <th>Tier</th>
+                <th className="rff-r">Paid out</th>
+                {quotaEnabled && <th className="rff-r">Target %</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {filteredPeriodData.map((row, idx) => {
+                const sel = selectedRowIdx === idx;
+                return (
+                  <tr
+                    key={`${row.periodStart.getTime()}-${idx}`}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Earnings period ${formatPeriodLabel(row)}, ${row.tripCount} trips`}
+                    aria-expanded={sel}
+                    onClick={() => toggleRow(idx)}
+                    onKeyDown={rowKeyDown(idx)}
+                    className={`rff-click ${sel ? 'rff-sel' : ''}`}
+                  >
+                    <td className={`whitespace-nowrap ${sel ? 'font-semibold text-[var(--rfd-primary)]' : 'font-medium'}`}>
+                      {formatPeriodLabel(row)}
+                    </td>
+                    <td className="rff-r">{row.tripCount > 0 ? row.tripCount : <Dash />}</td>
+                    <td className="rff-r font-semibold">{formatJMD(row.periodEarnings, 2)}</td>
+                    {showFareGross && <td className="rff-r">{formatJMD(row.grossRevenue, 2)}</td>}
+                    <td className="rff-r whitespace-nowrap">
+                      {formatJMD(row.driverShare, 2)}
+                      <span className="ml-1.5 text-[12px] text-[var(--rfd-muted)]">{row.tier.sharePercentage}%</span>
+                    </td>
+                    <td className="rff-r">{row.fleetShare > 0.005 ? formatJMD(row.fleetShare, 2) : <Dash />}</td>
+                    <td>
+                      <div className="flex flex-col items-start gap-0.5">
+                        {tierChip(row)}
+                        {policyLabel(row) && (
+                          <span className="max-w-[140px] truncate text-[12px] text-[var(--rfd-muted)]" title={policyLabel(row)}>
+                            {policyLabel(row)}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="rff-r">{row.payouts > 0 ? formatJMD(row.payouts, 2) : <Dash />}</td>
+                    {quotaEnabled && (
+                      <td className={`rff-r font-semibold ${row.quotaPercent !== null ? quotaTone(row.quotaPercent) : ''}`}>
+                        {row.quotaPercent !== null ? `${row.quotaPercent.toFixed(0)}%` : <Dash />}
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
 
-  if (rqSuccess && activePeriodData.length === 0) {
-    return (
-      <div className="text-center p-6 border border-dashed rounded-lg text-slate-600 space-y-2 max-w-lg mx-auto">
-        <p className="text-sm font-medium text-slate-800">No earnings history for this range</p>
-        <p className="text-xs text-slate-500 leading-relaxed">
-          History is limited to the selected Financials period. Expand the range or switch to another period.
-        </p>
-      </div>
+        {/* Phone: one card per period. */}
+        <ul className="space-y-3 md:hidden">
+          {filteredPeriodData.map((row, idx) => {
+            const sel = selectedRowIdx === idx;
+            const facts = [
+              row.tripCount > 0 ? `${row.tripCount} trip${row.tripCount !== 1 ? 's' : ''}` : null,
+              row.tier.name,
+              quotaEnabled && row.quotaPercent !== null ? `${row.quotaPercent.toFixed(0)}% target` : null,
+            ].filter(Boolean);
+            return (
+              <li key={`m-${row.periodStart.getTime()}-${idx}`}>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={sel}
+                  aria-label={`Earnings period ${formatPeriodLabel(row)}, ${row.tripCount} trips`}
+                  data-sel={sel ? 'true' : undefined}
+                  className="rff-rowcard cursor-pointer"
+                  onClick={() => toggleRow(idx)}
+                  onKeyDown={rowKeyDown(idx)}
+                >
+                  <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <span className={`text-[15px] font-semibold ${sel ? 'text-[var(--rfd-primary)]' : 'text-[var(--rfd-ink)]'}`}>
+                      {formatPeriodLabel(row)}
+                    </span>
+                    <span className="text-[13px] text-[var(--rfd-muted)]">{facts.join(' · ')}</span>
+                  </div>
+                  <KV label="Earnings" strong>{formatJMD(row.periodEarnings, 2)}</KV>
+                  {showFareGross && <KV label="Fare">{formatJMD(row.grossRevenue, 2)}</KV>}
+                  <KV label={`Driver's share (${row.tier.sharePercentage}%)`}>{formatJMD(row.driverShare, 2)}</KV>
+                  <KV label="Fleet's share">{row.fleetShare > 0.005 ? formatJMD(row.fleetShare, 2) : '—'}</KV>
+                  <KV label="Paid out">{row.payouts > 0 ? formatJMD(row.payouts, 2) : '—'}</KV>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+
+        {quotaEnabled && displayRow && displayRow.quotaTarget !== null && (
+          <div className={`rounded-2xl p-4 ${isViewingSelected ? 'bg-[#eef0ff]' : 'bg-[var(--rfd-panel)]'}`}>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 text-[14px] font-semibold text-[var(--rfd-ink)]">
+                <Target className="h-4 w-4 text-[var(--rfd-primary)]" aria-hidden="true" />
+                {isViewingSelected ? formatPeriodLabel(displayRow) : `This ${periodLabel}`}: {formatJMD(displayRow.periodEarnings, 2)}
+                {' of '}
+                {formatJMD(displayRow.quotaTarget, 2)} target
+              </span>
+              <span className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--rfd-muted)]">
+                {isViewingSelected && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRowIdx(null)}
+                    className="rfd-btn rfd-btn-secondary rfd-btn-sm"
+                  >
+                    Back to this {periodLabel}
+                  </button>
+                )}
+                {tierChip(displayRow)}
+                <span>{displayRow.tier.sharePercentage}% share</span>
+                {policyLabel(displayRow) && <span>{policyLabel(displayRow)}</span>}
+                {displayRow.tripCount > 0 && (
+                  <span>{displayRow.tripCount} trip{displayRow.tripCount !== 1 ? 's' : ''}</span>
+                )}
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="rff-bar flex-1" data-tone={(displayRow.quotaPercent ?? 0) >= 100 ? 'good' : undefined}>
+                <span style={{ width: `${Math.min(100, displayRow.quotaPercent ?? 0)}%` }} />
+              </div>
+              {displayRow.quotaPercent !== null && (
+                <span className={`w-12 text-right text-[14px] font-semibold ${quotaTone(displayRow.quotaPercent)}`}>
+                  {displayRow.quotaPercent.toFixed(0)}%
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+      </>
     );
   }
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <div className="flex items-center gap-2">
-          <CardTitle className="text-lg">Earnings History</CardTitle>
-          {dataSource === 'ledger' && (
-            <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 bg-emerald-50 text-emerald-600 border-emerald-200 font-normal">
-              <Database className="h-3 w-3 mr-1" />
-              Ledger Gross
-            </Badge>
-          )}
-          {isFetchingNextPage && (
-            <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 bg-slate-50 text-slate-400 border-slate-200 font-normal animate-pulse">
-              Loading...
-            </Badge>
+    <section className="rff-card flex flex-col gap-5" aria-labelledby="rff-earn-history">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 id="rff-earn-history" className="rfd-h3">Earnings history</h2>
+          {isFetchingNextPage && <span className="rfd-chip rfd-chip-neutral">Loading…</span>}
+        </div>
+        <button
+          type="button"
+          className="rfd-btn rfd-btn-secondary rfd-btn-sm"
+          onClick={handleExport}
+          disabled={filteredPeriodData.length === 0}
+        >
+          <Download className="h-4 w-4" aria-hidden="true" />
+          Export history
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Seg
+            ariaLabel="Group earnings by"
+            value={periodType}
+            onChange={handlePeriodChange}
+            options={[
+              { value: 'daily', label: 'Daily' },
+              { value: 'weekly', label: 'Weekly' },
+              { value: 'monthly', label: 'Monthly' },
+            ]}
+          />
+          {dataSource === 'ledger' && filteredPeriodData.length > 0 && (
+            <span className="rff-sub">
+              {filteredPeriodData.length} {periodLabel}{filteredPeriodData.length !== 1 ? 's' : ''} with activity
+            </span>
           )}
         </div>
-        <Button variant="outline" size="sm" onClick={handleExport}>
-          <Download className="h-4 w-4 mr-2" />
-          Export History
-        </Button>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-fit">
-            {(['daily', 'weekly', 'monthly'] as PeriodType[]).map(pt => (
-              <button
-                key={pt}
-                onClick={() => handlePeriodChange(pt)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${
-                  periodType === pt
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-700'
-                }`}
-              >
-                {pt === 'daily' ? 'Daily' : pt === 'weekly' ? 'Weekly' : 'Monthly'}
-              </button>
-            ))}
-            <span className="ml-2 text-[10px] text-slate-400">
-              Overview range only — {filteredPeriodData.length} {periodLabel}{filteredPeriodData.length !== 1 ? 's' : ''} with activity
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200">
-            <CalendarDays className="h-4 w-4 text-slate-400" />
-            <span className="text-xs text-slate-500">
-              History follows the Financials period
-            </span>
-          </div>
-        </div>
-
-        {quotaEnabled && displayRow && displayRow.quotaTarget !== null && (() => {
-          const barLabel = isViewingSelected
-            ? formatPeriodLabel(displayRow)
-            : `This ${periodLabel}`;
-          return (
-          <div className={`rounded-lg border p-3 transition-all duration-300 ${isViewingSelected ? 'border-indigo-200 bg-indigo-50/50' : 'border-slate-200 bg-slate-50'}`}>
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2">
-                <Target className={`h-4 w-4 ${isViewingSelected ? 'text-indigo-500' : 'text-slate-500'}`} />
-                <span className="text-sm font-medium text-slate-700">
-                  {barLabel}: {formatJMD(displayRow.periodEarnings, 2)}
-                  {' / '}
-                  {formatJMD(displayRow.quotaTarget, 2)}
-                  {displayRow.quotaPercent !== null && (
-                    <span className={`ml-1.5 font-semibold ${displayRow.quotaPercent >= 100 ? 'text-emerald-600' : displayRow.quotaPercent >= 70 ? 'text-amber-600' : 'text-rose-600'}`}>
-                      ({displayRow.quotaPercent.toFixed(0)}%)
-                    </span>
-                  )}
-                </span>
-              </div>
-              <div className="flex items-center gap-3 text-xs text-slate-500">
-                {isViewingSelected && (
-                  <button
-                    onClick={() => setSelectedRowIdx(null)}
-                    className="text-[10px] text-indigo-500 hover:text-indigo-700 font-medium underline underline-offset-2"
-                  >
-                    Reset to current
-                  </button>
-                )}
-                <Badge
-                  variant="outline"
-                  className="text-[10px]"
-                  style={{ backgroundColor: displayRow.tier.color ? `${displayRow.tier.color}15` : undefined, borderColor: displayRow.tier.color || undefined, color: displayRow.tier.color || undefined }}
-                >
-                  {displayRow.tier.name} ({displayRow.tier.sharePercentage}%)
-                </Badge>
-                {(displayRow.policyName || displayRow.policySource === 'legacy') && (
-                  <Badge variant="outline" className="text-[10px] bg-slate-50 text-slate-600 border-slate-200">
-                    {displayRow.policyName || 'Legacy prefs'}
-                  </Badge>
-                )}
-                {displayRow.tripCount > 0 && (
-                  <span>{displayRow.tripCount} trip{displayRow.tripCount !== 1 ? 's' : ''}</span>
-                )}
-              </div>
-            </div>
-            <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-500 ease-out ${
-                  (displayRow.quotaPercent ?? 0) >= 100
-                    ? 'bg-emerald-500'
-                    : (displayRow.quotaPercent ?? 0) >= 70
-                      ? 'bg-amber-500'
-                      : 'bg-rose-500'
-                }`}
-                style={{ width: `${Math.min(100, displayRow.quotaPercent ?? 0)}%` }}
-              />
-            </div>
-          </div>
-          );
-        })()}
-
-        <ScrollArea className="h-80">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{periodColumnLabel}</TableHead>
-                <TableHead className="text-right">Trips</TableHead>
-                <TableHead className="text-right">Period Earnings</TableHead>
-                <TableHead className="text-right text-slate-400">Fare Gross</TableHead>
-                <TableHead className="text-right">Driver Share</TableHead>
-                <TableHead className="text-right">Fleet Share</TableHead>
-                <TableHead className="text-center">Tier</TableHead>
-                <TableHead className="text-right text-slate-400">Ledger Payouts</TableHead>
-                {quotaEnabled && <TableHead className="text-right">Quota %</TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredPeriodData.map((row, idx) => (
-                <TableRow
-                  key={`${row.periodStart.getTime()}-${idx}`}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Earnings period ${formatPeriodLabel(row)}, ${row.tripCount} trips`}
-                  aria-expanded={selectedRowIdx === idx}
-                  onClick={() => setSelectedRowIdx(selectedRowIdx === idx ? null : idx)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelectedRowIdx(selectedRowIdx === idx ? null : idx);
-                    }
-                  }}
-                  className={`cursor-pointer transition-colors ${
-                    selectedRowIdx === idx
-                      ? 'bg-indigo-50 hover:bg-indigo-100'
-                      : 'hover:bg-slate-50'
-                  }`}
-                >
-                  <TableCell className="font-medium text-xs whitespace-nowrap">
-                    {selectedRowIdx === idx && (
-                      <span className="inline-block w-1.5 h-1.5 rounded-full bg-indigo-500 mr-1.5 align-middle" />
-                    )}
-                    {formatPeriodLabel(row)}
-                  </TableCell>
-
-                  <TableCell className="text-right text-slate-600 tabular-nums text-xs">
-                    {row.tripCount > 0 ? row.tripCount : <span className="text-slate-300">—</span>}
-                  </TableCell>
-
-                  <TableCell className="text-right text-slate-700 font-medium tabular-nums">
-                    {formatJMD(row.periodEarnings, 2)}
-                  </TableCell>
-
-                  <TableCell className="text-right text-slate-400 tabular-nums text-xs">
-                    {formatJMD(row.grossRevenue, 2)}
-                  </TableCell>
-
-                  <TableCell className="text-right text-emerald-600">
-                    <span className="font-medium">
-                      {formatJMD(row.driverShare, 2)}
-                    </span>
-                    <Badge variant="outline" className="ml-1.5 text-[10px] px-1 py-0 bg-emerald-50 text-emerald-600 border-emerald-200">
-                      {row.tier.sharePercentage}%
-                    </Badge>
-                  </TableCell>
-
-                  <TableCell className="text-right text-slate-600 tabular-nums">
-                    {row.fleetShare > 0.005
-                      ? formatJMD(row.fleetShare, 2)
-                      : <span className="text-slate-300">—</span>}
-                  </TableCell>
-
-                  <TableCell className="text-center">
-                    <div className="inline-flex flex-col items-center gap-0.5">
-                      <Badge
-                        variant="outline"
-                        className="text-xs"
-                        style={{ backgroundColor: row.tier.color ? `${row.tier.color}15` : undefined, borderColor: row.tier.color || undefined, color: row.tier.color || undefined }}
-                      >
-                        {row.tier.name}
-                      </Badge>
-                      {(row.policyName || row.policySource === 'legacy') && (
-                        <span className="text-[9px] text-slate-400 max-w-[120px] truncate" title={row.policyName || 'Legacy prefs'}>
-                          {row.policyName || 'Legacy prefs'}
-                        </span>
-                      )}
-                    </div>
-                  </TableCell>
-
-                  <TableCell className="text-right text-slate-400 text-xs">
-                    {row.payouts > 0
-                      ? formatJMD(row.payouts, 2)
-                      : '-'}
-                  </TableCell>
-
-                  {quotaEnabled && (
-                    <TableCell className="text-right">
-                      {row.quotaPercent !== null ? (
-                        <Badge variant="outline" className={`text-xs font-medium ${getQuotaBadgeStyle(row.quotaPercent)}`}>
-                          {row.quotaPercent.toFixed(0)}%
-                        </Badge>
-                      ) : '-'}
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </ScrollArea>
-
         {hasNextPage && (
-          <div className="flex justify-center pt-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleShowMore}
-              disabled={isFetchingNextPage}
-            >
-              {isFetchingNextPage ? 'Loading more…' : 'Show more history'}
-            </Button>
-          </div>
+          <button
+            type="button"
+            className="rfd-btn rfd-btn-secondary rfd-btn-sm"
+            onClick={handleShowMore}
+            disabled={isFetchingNextPage}
+          >
+            {isFetchingNextPage ? 'Loading more…' : 'Show more history'}
+          </button>
         )}
-      </CardContent>
-    </Card>
+      </div>
+
+      {body}
+    </section>
   );
+}
+
+function quotaTone(percent: number): string {
+  if (percent >= 100) return 'rff-good';
+  if (percent >= 70) return 'rff-warn';
+  return 'rff-bad';
 }

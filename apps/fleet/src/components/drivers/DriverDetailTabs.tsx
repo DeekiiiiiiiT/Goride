@@ -4,6 +4,7 @@
  */
 import React, { Suspense } from 'react';
 import { format } from 'date-fns';
+import { useActiveTabInView } from './look/useActiveTabInView';
 import type { DateRange } from 'react-day-picker';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { TabLoadingSkeleton } from '../ui/TabLoadingSkeleton';
@@ -36,6 +37,10 @@ const DriverActivityTab = React.lazy(() =>
   import('./tabs/DriverActivityTab').then((m) => ({ default: m.DriverActivityTab })),
 );
 
+/** One tab: a borderless 44px chip on phones, a bordered pill from tablet up; active = brand gradient. */
+const TAB_CLASS =
+  'h-11 flex-none shrink-0 whitespace-nowrap rounded-xl border-0 px-4 text-[15px] font-semibold text-[var(--rfd-body)] shadow-none transition-colors hover:bg-[var(--rfd-hover)] hover:text-[var(--rfd-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rfd-primary)] focus-visible:ring-0 md:rounded-full md:border-[1.5px] md:border-[var(--rfd-border)] md:bg-[var(--rfd-card)] md:px-5 md:text-[var(--rfd-ink)] data-[state=active]:border-transparent data-[state=active]:bg-[image:var(--rfd-gradient)] data-[state=active]:text-white data-[state=active]:shadow-[var(--rfd-glow)] dark:data-[state=active]:bg-[image:var(--rfd-gradient)] dark:data-[state=active]:text-white';
+
 /** Tab body placeholder while a tab's code downloads (same shape as the tab). */
 const SpinFallback = <TabLoadingSkeleton />;
 
@@ -67,6 +72,8 @@ export type DriverDetailTabsProps = {
   allTrips: Trip[];
   quotaConfig: QuotaConfig | null;
   csvMetrics?: DriverMetrics[];
+  /** Money totals use the platform upload figures, so these tabs wait until they arrive. */
+  csvMetricsLoading?: boolean;
   financialDateRange?: DateRange;
   onPeriodWeekSelect: (week: PeriodWeekOption) => void;
   sharedFinancialBundle: any;
@@ -101,6 +108,7 @@ export type DriverDetailTabsProps = {
 };
 
 export function DriverDetailTabs(p: DriverDetailTabsProps) {
+  const tabRowRef = useActiveTabInView();
   const { isModuleEnabled } = useFeatureFlags();
   const activityEnabled = isModuleEnabled('driver_activity');
   const loadError = (groups: DriverLoadErrorGroup[], what: string) => {
@@ -117,19 +125,26 @@ export function DriverDetailTabs(p: DriverDetailTabsProps) {
   const overviewError = loadError(['trips', 'overview'], "this driver's overview");
   const qualityError = loadError(['trips'], "this driver's trips");
   const moneyError = loadError(['money'], "this driver's money records");
+  const moneyWaiting = p.csvMetricsLoading ? SpinFallback : null;
 
   return (
     <Tabs value={p.activeTab} className="space-y-4" onValueChange={p.onTabChange}>
-      <TabsList>
-        <TabsTrigger value="overview" aria-label="Overview tab">Overview</TabsTrigger>
-        <TabsTrigger value="financial" aria-label="Financials tab">Financials</TabsTrigger>
+      {/* Stitch tab strip: pills from tablet up; on phones one scrolling row inside its own box. */}
+      <div ref={tabRowRef}>
+      <TabsList
+        aria-label="Driver sections"
+        className="rfd flex h-auto w-full items-center justify-start gap-1 overflow-x-auto rounded-2xl border border-[var(--rfd-line)] bg-[var(--rfd-card)] p-1 [scrollbar-width:none] md:w-auto md:flex-wrap md:gap-2 md:overflow-visible md:rounded-none md:border-0 md:bg-transparent md:p-0 [&::-webkit-scrollbar]:hidden"
+      >
+        <TabsTrigger value="overview" className={TAB_CLASS}>Overview</TabsTrigger>
+        <TabsTrigger value="financial" className={TAB_CLASS}>Financials</TabsTrigger>
         {activityEnabled && (
-          <TabsTrigger value="activity" aria-label="Activity tab">Activity</TabsTrigger>
+          <TabsTrigger value="activity" className={TAB_CLASS}>Activity</TabsTrigger>
         )}
-        <TabsTrigger value="quality" aria-label="Service Quality tab">Service Quality</TabsTrigger>
-        <TabsTrigger value="wallet" aria-label="Cash Wallet tab">Cash Wallet</TabsTrigger>
-        <TabsTrigger value="profile" aria-label="Profile tab">Profile</TabsTrigger>
+        <TabsTrigger value="quality" className={TAB_CLASS}>Service Quality</TabsTrigger>
+        <TabsTrigger value="wallet" className={TAB_CLASS}>Cash Wallet</TabsTrigger>
+        <TabsTrigger value="profile" className={TAB_CLASS}>Profile</TabsTrigger>
       </TabsList>
+      </div>
 
       <TabsContent value="overview" className="space-y-6">
         {overviewError ? (
@@ -162,8 +177,8 @@ export function DriverDetailTabs(p: DriverDetailTabsProps) {
         )}
       </TabsContent>
 
-      <TabsContent value="financial" className="space-y-6">
-        {moneyError ?? (
+      <TabsContent value="financial" className="rfd rfd-skin space-y-6">
+        {moneyError ?? moneyWaiting ?? (
         <Suspense fallback={SpinFallback}>
           <DriverFinancialsTab
             driverId={p.driverId}
@@ -184,8 +199,8 @@ export function DriverDetailTabs(p: DriverDetailTabsProps) {
         )}
       </TabsContent>
 
-      <TabsContent value="wallet" className="space-y-6">
-        {moneyError ?? (
+      <TabsContent value="wallet" className="rfd rfd-skin space-y-6">
+        {moneyError ?? moneyWaiting ?? (
         <Suspense fallback={SpinFallback}>
           <DriverCashWalletTab
             financialDateRange={p.financialDateRange}
@@ -259,7 +274,7 @@ export function DriverDetailTabs(p: DriverDetailTabsProps) {
       </TabsContent>
 
       {activityEnabled && (
-        <TabsContent value="activity" className="space-y-6">
+        <TabsContent value="activity" className="rfd rfd-skin space-y-6">
           <Suspense fallback={SpinFallback}>
             <DriverActivityTab
               driverId={p.driverId}
@@ -296,6 +311,7 @@ export function DriverDetailTabs(p: DriverDetailTabsProps) {
                     : p.metrics.totalTrips,
                 cancellationRate: p.metrics.cancellationRate,
                 platformStats: p.metrics.platformStats as any,
+                completedTrips: p.periodCompletedFromOps ?? undefined,
               }}
               allTrips={p.allTrips}
               serverTripsLoaded={p.serverTripsLoaded}
@@ -304,7 +320,7 @@ export function DriverDetailTabs(p: DriverDetailTabsProps) {
         )}
       </TabsContent>
 
-      <TabsContent value="profile" className="space-y-6">
+      <TabsContent value="profile" className="rfd rfd-skin space-y-6">
         <Suspense fallback={SpinFallback}>
           <DriverProfileTab
             driverId={p.driverId}

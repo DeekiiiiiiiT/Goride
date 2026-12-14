@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Drivers</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary": "#ffffff",
+            "inverse-surface": "#2a2f47",
+            "tertiary-fixed-dim": "#d0bcff",
+            "outline-variant": "#c7c4d8",
+            "surface-container-lowest": "#ffffff",
+            "secondary-container": "#39b8fd",
+            "surface-container-highest": "#dde1ff",
+            "on-secondary": "#ffffff",
+            "surface-dim": "#d4d8f7",
+            "on-tertiary-fixed-variant": "#5516be",
+            "tertiary-container": "#6f3dd9",
+            "surface-bright": "#fbf8ff",
+            "on-error-container": "#93000a",
+            "on-secondary-fixed-variant": "#004c6e",
+            "tertiary": "#571ac0",
+            "primary-fixed-dim": "#c3c0ff",
+            "inverse-primary": "#c3c0ff",
+            "surface-variant": "#dde1ff",
+            "on-primary-container": "#dad7ff",
+            "on-error": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "surface": "#fbf8ff",
+            "surface-tint": "#4d44e3",
+            "on-surface": "#151a31",
+            "tertiary-fixed": "#e9ddff",
+            "error": "#ba1a1a",
+            "secondary-fixed-dim": "#89ceff",
+            "on-primary-fixed-variant": "#3323cc",
+            "outline": "#777587",
+            "error-container": "#ffdad6",
+            "on-background": "#151a31",
+            "on-surface-variant": "#464555",
+            "on-secondary-fixed": "#001e2f",
+            "on-secondary-container": "#004666",
+            "on-tertiary-fixed": "#23005c",
+            "surface-container": "#ececff",
+            "background": "#fbf8ff",
+            "surface-container-high": "#e5e7ff",
+            "primary-fixed": "#e2dfff",
+            "secondary": "#006591",
+            "surface-container-low": "#f3f2ff",
+            "secondary-fixed": "#c9e6ff",
+            "primary": "#3525cd",
+            "on-tertiary-container": "#e3d5ff",
+            "primary-container": "#4f46e5",
+            "inverse-on-surface": "#f0efff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "margin": "1.75rem",
+            "gutter": "1.5rem",
+            "space-xl": "1.75rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "body-sm": [
+              "Inter"
+            ],
+            "title-md": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-lg-mobile": [
+              "Plus Jakarta Sans"
+            ],
+            "body-lg": [
+              "Inter"
+            ],
+            "label-sm": [
+              "Inter"
+            ],
+            "label-lg": [
+              "Inter"
+            ],
+            "headline-md": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "label-md": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "title-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-sm": [
+              "17px",
+              {
+                "lineHeight": "24px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-sm": [
+              "11px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "label-lg": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-lg": [
+              "36px",
+              {
+                "lineHeight": "44px",
+                "letterSpacing": "-0.025em",
+                "fontWeight": "800"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "600"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-glow {
+      box-shadow: 0 10px 24px -6px rgba(79, 70, 229, 0.4);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen relative overflow-x-hidden">
+<!-- Top 360px atmospheric periwinkle-to-sky-to-blush wash -->
+<div class="pointer-events-none absolute inset-x-0 top-0 h-96 bg-gradient-to-br from-surface-container via-secondary-fixed/40 to-error-container/30 opacity-90 -z-10"></div>
+<div class="pointer-events-none absolute -top-24 left-1/4 w-96 h-72 rounded-full bg-primary-fixed/50 blur-3xl -z-10"></div>
+<div class="pointer-events-none absolute top-12 right-12 w-80 h-64 rounded-full bg-secondary-fixed/40 blur-3xl -z-10"></div>
+<!-- Tablet App Frame (768px) -->
+<div class="max-w-3xl mx-auto min-h-screen flex relative">
+<!-- Collapsed 76px Floating Icon Rail (SideNavBar) -->
+<aside aria-label="Primary Navigation" class="fixed left-4 top-4 bottom-4 w-20 bg-surface-container-lowest rounded-xl border border-outline-variant/40 roam-shadow flex flex-col items-center justify-between py-4 z-40">
+<!-- Brand Logo Mark -->
+<div class="flex flex-col items-center gap-4 w-full">
+<a class="w-11 h-11 rounded-xl bg-surface-container-low flex items-center justify-center text-primary font-headline-sm text-headline-sm" href="#" title="Roam Fleet">
+          RF
+        </a>
+<!-- 9 Navigation Icons -->
+<nav class="flex flex-col items-center gap-1.5 w-full px-2">
+<a class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#" title="Dashboard">
+<span class="material-symbols-outlined text-xl">dashboard</span>
+</a>
+<a aria-current="page" class="w-11 h-11 rounded-full flex items-center justify-center bg-gradient-to-br from-primary-container to-secondary-container text-on-primary roam-glow transition-all duration-200 active:scale-95" href="#" title="Drivers">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">group</span>
+</a>
+<a class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#" title="Vehicles">
+<span class="material-symbols-outlined text-xl">directions_car</span>
+</a>
+<a class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#" title="Maintenance">
+<span class="material-symbols-outlined text-xl">build</span>
+</a>
+<a class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#" title="Fuel">
+<span class="material-symbols-outlined text-xl">local_gas_station</span>
+</a>
+<a class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#" title="Business Finance">
+<span class="material-symbols-outlined text-xl">account_balance</span>
+</a>
+<a class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#" title="Inventory">
+<span class="material-symbols-outlined text-xl">inventory_2</span>
+</a>
+<a class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#" title="Reports">
+<span class="material-symbols-outlined text-xl">bar_chart</span>
+</a>
+<a class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#" title="Settings">
+<span class="material-symbols-outlined text-xl">settings</span>
+</a>
+</nav>
+</div>
+<!-- Footer User Avatar: Marcia Bennett (MB) -->
+<button class="w-11 h-11 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-md text-label-md flex items-center justify-center hover:bg-primary-fixed-dim transition-all duration-200 active:scale-95" title="Marcia Bennett" type="button">
+        MB
+      </button>
+</aside>
+<!-- Main Content Area (offset for 76px/80px rail + 16px left + 16px gap) -->
+<div class="flex-1 pl-28 pr-5 py-4 flex flex-col gap-5 min-w-0">
+<!-- TopNavBar (Slim, transparent) -->
+<header class="flex items-center justify-between gap-4 w-full py-1">
+<!-- Wide rounded search box -->
+<div class="relative flex-1">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl pointer-events-none">search</span>
+<input class="w-full h-12 pl-11 pr-20 rounded-full bg-surface-container-lowest/90 border border-outline-variant/60 text-on-surface placeholder:text-on-surface-variant font-body-md text-body-md focus:outline-none focus:border-primary-container focus:ring-4 focus:ring-primary-fixed/60 transition-all" placeholder="Search drivers or vehicles" type="text"/>
+<kbd class="absolute right-3 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm border border-outline-variant/50">Ctrl K</kbd>
+</div>
+<!-- Notification Bell with Amber Dot -->
+<button aria-label="Notifications" class="relative w-12 h-12 rounded-full bg-surface-container-lowest/90 border border-outline-variant/60 flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-lowest transition-all active:scale-95 shrink-0" type="button">
+<span class="material-symbols-outlined text-xl">notifications</span>
+<span class="absolute top-3 right-3 w-2.5 h-2.5 rounded-full bg-error border-2 border-surface-container-lowest"></span>
+</button>
+</header>
+<!-- Page Header -->
+<section class="flex flex-col gap-4">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Drivers</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Everyone on your roster, how they're doing this week, and who needs you.</p>
+</div>
+<!-- Action Buttons Row -->
+<div class="flex flex-wrap items-center gap-3">
+<button class="h-12 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all active:scale-95" type="button">
+            Pending invites (2)
+          </button>
+<button class="h-12 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all active:scale-95" type="button">
+            Invite driver
+          </button>
+<button class="h-12 px-5 rounded-xl bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-lg text-label-lg roam-glow flex items-center gap-2 hover:opacity-95 transition-all active:scale-95" type="button">
+<span class="material-symbols-outlined text-xl">add</span>
+<span>Add driver</span>
+</button>
+</div>
+</section>
+<!-- Main White List Card -->
+<main class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 roam-shadow flex flex-col overflow-hidden">
+<!-- Filter Bar (Two Lines) -->
+<div class="p-5 border-b border-outline-variant/40 flex flex-col gap-3">
+<!-- Line 1: Filter Pills -->
+<div class="flex flex-wrap items-center gap-2">
+<button class="h-9 px-3.5 rounded-full bg-surface-container-low text-on-surface font-label-md text-label-md flex items-center gap-1.5 hover:bg-surface-container transition-colors" type="button">
+<span>All statuses</span>
+<span class="material-symbols-outlined text-base text-on-surface-variant">expand_more</span>
+</button>
+<button class="h-9 px-3.5 rounded-full bg-surface-container-low text-on-surface font-label-md text-label-md flex items-center gap-1.5 hover:bg-surface-container transition-colors" type="button">
+<span>All tiers</span>
+<span class="material-symbols-outlined text-base text-on-surface-variant">expand_more</span>
+</button>
+<button class="h-9 px-3.5 rounded-full bg-surface-container-low text-on-surface font-label-md text-label-md flex items-center gap-1.5 hover:bg-surface-container transition-colors" type="button">
+<span>All performance</span>
+<span class="material-symbols-outlined text-base text-on-surface-variant">expand_more</span>
+</button>
+<button class="h-9 px-3.5 rounded-full bg-surface-container-low text-on-surface font-label-md text-label-md flex items-center gap-1.5 hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-base text-on-surface-variant">schedule</span>
+<span>Follow-ups due (3)</span>
+</button>
+<button class="h-9 px-3.5 rounded-full bg-surface-container-low text-on-surface font-label-md text-label-md flex items-center gap-1.5 hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-base text-on-surface-variant">bookmark</span>
+<span>Saved views</span>
+</button>
+</div>
+<!-- Line 2: Full-width Search + Export -->
+<div class="flex items-center gap-3">
+<div class="relative flex-1">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl pointer-events-none">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body-sm text-body-sm focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed" placeholder="Search by name, phone or email" type="text"/>
+</div>
+<button class="h-11 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md flex items-center gap-2 hover:bg-surface-container-low transition-colors shrink-0" type="button">
+<span class="material-symbols-outlined text-lg">download</span>
+<span>Export</span>
+</button>
+</div>
+</div>
+<!-- Condensed Table -->
+<div class="overflow-x-auto relative">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant/40 bg-surface-container-low/50 text-on-surface-variant font-label-sm text-label-sm">
+<th class="py-3 pl-5 pr-2 w-10">
+<input aria-label="Select all drivers" class="w-4 h-4 rounded border-outline-variant text-primary-container focus:ring-primary-fixed" type="checkbox"/>
+</th>
+<th class="py-3 px-3">Driver</th>
+<th class="py-3 px-3">Status</th>
+<th class="py-3 px-3">Tier</th>
+<th class="py-3 px-3">Vehicle</th>
+<th class="py-3 px-3 text-right">Earnings (this period)</th>
+<th class="py-3 pl-3 pr-5 text-right sticky right-0 bg-surface-container-low/95 backdrop-blur-sm">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/40">
+<!-- 1. Andre Campbell -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="py-4 pl-5 pr-2 align-top">
+<input aria-label="Select Andre Campbell" class="mt-1 w-4 h-4 rounded border-outline-variant text-primary-container focus:ring-primary-fixed" type="checkbox"/>
+</td>
+<td class="py-4 px-3">
+<div class="flex items-start gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-br from-primary-container to-secondary-container text-on-primary font-label-md text-label-md flex items-center justify-center shrink-0">AC</div>
+<div class="min-w-0">
+<div class="font-title-md text-title-md text-on-surface">Andre Campbell</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">+1 876 555 0148 · Licence to 30 Mar 2027</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant/80 mt-0.5 tabular-nums">92 trips · 88% accepted</div>
+</div>
+</div>
+</td>
+<td class="py-4 px-3 align-top">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed/60 text-on-secondary-fixed-variant font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    Active
+                  </span>
+</td>
+<td class="py-4 px-3 align-top font-label-md text-label-md text-on-surface">Gold</td>
+<td class="py-4 px-3 align-top font-body-sm text-body-sm text-on-surface tabular-nums">5179KZ Toyota Roomy 2019</td>
+<td class="py-4 px-3 align-top text-right font-label-md text-label-md text-on-surface tabular-nums">J$93,462.40</td>
+<td class="py-4 pl-3 pr-5 align-top sticky right-0 bg-surface-container-lowest">
+<div class="flex items-center justify-end gap-1">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="View" type="button"><span class="material-symbols-outlined text-lg">visibility</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="Note" type="button"><span class="material-symbols-outlined text-lg">sticky_note_2</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="More" type="button"><span class="material-symbols-outlined text-lg">more_vert</span></button>
+</div>
+</td>
+</tr>
+<!-- 2. Samuel Reid -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="py-4 pl-5 pr-2 align-top">
+<input aria-label="Select Samuel Reid" class="mt-1 w-4 h-4 rounded border-outline-variant text-primary-container focus:ring-primary-fixed" type="checkbox"/>
+</td>
+<td class="py-4 px-3">
+<div class="flex items-start gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-br from-tertiary-container to-error-container text-on-primary font-label-md text-label-md flex items-center justify-center shrink-0">SR</div>
+<div class="min-w-0">
+<div class="font-title-md text-title-md text-on-surface">Samuel Reid</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">+1 876 555 0117 · Licence to 12 Aug 2027</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant/80 mt-0.5 tabular-nums">86 trips · 96% accepted</div>
+</div>
+</div>
+</td>
+<td class="py-4 px-3 align-top">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed/60 text-on-secondary-fixed-variant font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    Active
+                  </span>
+</td>
+<td class="py-4 px-3 align-top font-label-md text-label-md text-on-surface">Platinum</td>
+<td class="py-4 px-3 align-top font-body-sm text-body-sm text-on-surface tabular-nums">1505LM Toyota Probox 2020</td>
+<td class="py-4 px-3 align-top text-right font-label-md text-label-md text-on-surface tabular-nums">J$88,120.00</td>
+<td class="py-4 pl-3 pr-5 align-top sticky right-0 bg-surface-container-lowest">
+<div class="flex items-center justify-end gap-1">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="View" type="button"><span class="material-symbols-outlined text-lg">visibility</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="Note" type="button"><span class="material-symbols-outlined text-lg">sticky_note_2</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="More" type="button"><span class="material-symbols-outlined text-lg">more_vert</span></button>
+</div>
+</td>
+</tr>
+<!-- 3. Nadia Whyte -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="py-4 pl-5 pr-2 align-top">
+<input aria-label="Select Nadia Whyte" class="mt-1 w-4 h-4 rounded border-outline-variant text-primary-container focus:ring-primary-fixed" type="checkbox"/>
+</td>
+<td class="py-4 px-3">
+<div class="flex items-start gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-br from-secondary to-secondary-container text-on-primary font-label-md text-label-md flex items-center justify-center shrink-0">NW</div>
+<div class="min-w-0">
+<div class="font-title-md text-title-md text-on-surface">Nadia Whyte</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">+1 876 555 0189 · Licence to 18 Jan 2027</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant/80 mt-0.5 tabular-nums">61 trips · 90% accepted</div>
+</div>
+</div>
+</td>
+<td class="py-4 px-3 align-top">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed/60 text-on-secondary-fixed-variant font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    Active
+                  </span>
+</td>
+<td class="py-4 px-3 align-top font-label-md text-label-md text-on-surface">Silver</td>
+<td class="py-4 px-3 align-top font-body-sm text-body-sm text-on-surface tabular-nums">2841GH Nissan Note 2018</td>
+<td class="py-4 px-3 align-top text-right font-label-md text-label-md text-on-surface tabular-nums">J$61,940.50</td>
+<td class="py-4 pl-3 pr-5 align-top sticky right-0 bg-surface-container-lowest">
+<div class="flex items-center justify-end gap-1">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="View" type="button"><span class="material-symbols-outlined text-lg">visibility</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="Note" type="button"><span class="material-symbols-outlined text-lg">sticky_note_2</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="More" type="button"><span class="material-symbols-outlined text-lg">more_vert</span></button>
+</div>
+</td>
+</tr>
+<!-- 4. Everton Grant -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="py-4 pl-5 pr-2 align-top">
+<input aria-label="Select Everton Grant" class="mt-1 w-4 h-4 rounded border-outline-variant text-primary-container focus:ring-primary-fixed" type="checkbox"/>
+</td>
+<td class="py-4 px-3">
+<div class="flex items-start gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-br from-error to-tertiary-fixed-dim text-on-primary font-label-md text-label-md flex items-center justify-center shrink-0">EG</div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="font-title-md text-title-md text-on-surface">Everton Grant</span>
+<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-error-container text-on-error-container" title="Alert">
+<span class="material-symbols-outlined text-xs">warning</span>
+</span>
+<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-xs">schedule</span>2
+                        </span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">+1 876 555 0132 · <span class="text-error font-medium">Licence expired 1 Nov 2026</span></div>
+<div class="font-label-sm text-label-sm text-on-surface-variant/80 mt-0.5 tabular-nums">12 trips · — accepted</div>
+</div>
+</div>
+</td>
+<td class="py-4 px-3 align-top">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container/70 text-on-error-container font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+                    Needs attention
+                  </span>
+</td>
+<td class="py-4 px-3 align-top font-label-md text-label-md text-on-surface">Bronze</td>
+<td class="py-4 px-3 align-top font-body-sm text-body-sm text-on-surface-variant">Unassigned</td>
+<td class="py-4 px-3 align-top text-right font-label-md text-label-md text-on-surface tabular-nums">J$11,380.00</td>
+<td class="py-4 pl-3 pr-5 align-top sticky right-0 bg-surface-container-lowest">
+<div class="flex items-center justify-end gap-1">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="View" type="button"><span class="material-symbols-outlined text-lg">visibility</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="Note" type="button"><span class="material-symbols-outlined text-lg">sticky_note_2</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="More" type="button"><span class="material-symbols-outlined text-lg">more_vert</span></button>
+</div>
+</td>
+</tr>
+<!-- 5. Devon Williams -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="py-4 pl-5 pr-2 align-top">
+<input aria-label="Select Devon Williams" class="mt-1 w-4 h-4 rounded border-outline-variant text-primary-container focus:ring-primary-fixed" type="checkbox"/>
+</td>
+<td class="py-4 px-3">
+<div class="flex items-start gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-br from-secondary to-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center shrink-0">DW</div>
+<div class="min-w-0">
+<div class="font-title-md text-title-md text-on-surface">Devon Williams</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">+1 876 555 0164 · Licence to 9 Sep 2027</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant/80 mt-0.5 tabular-nums">74 trips · 93% accepted</div>
+</div>
+</div>
+</td>
+<td class="py-4 px-3 align-top">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed/60 text-on-secondary-fixed-variant font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    Active
+                  </span>
+</td>
+<td class="py-4 px-3 align-top font-label-md text-label-md text-on-surface">Gold</td>
+<td class="py-4 px-3 align-top font-body-sm text-body-sm text-on-surface tabular-nums">4023CD Toyota Axio 2019</td>
+<td class="py-4 px-3 align-top text-right font-label-md text-label-md text-on-surface tabular-nums">J$74,318.20</td>
+<td class="py-4 pl-3 pr-5 align-top sticky right-0 bg-surface-container-lowest">
+<div class="flex items-center justify-end gap-1">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="View" type="button"><span class="material-symbols-outlined text-lg">visibility</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="Note" type="button"><span class="material-symbols-outlined text-lg">sticky_note_2</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="More" type="button"><span class="material-symbols-outlined text-lg">more_vert</span></button>
+</div>
+</td>
+</tr>
+<!-- 6. Keisha Brown -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="py-4 pl-5 pr-2 align-top">
+<input aria-label="Select Keisha Brown" class="mt-1 w-4 h-4 rounded border-outline-variant text-primary-container focus:ring-primary-fixed" type="checkbox"/>
+</td>
+<td class="py-4 px-3">
+<div class="flex items-start gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-br from-error to-tertiary-container text-on-primary font-label-md text-label-md flex items-center justify-center shrink-0">KB</div>
+<div class="min-w-0">
+<div class="font-title-md text-title-md text-on-surface">Keisha Brown</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">+1 876 555 0121 · Licence to 21 Jun 2028</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant/80 mt-0.5 tabular-nums">79 trips · 95% accepted</div>
+</div>
+</div>
+</td>
+<td class="py-4 px-3 align-top">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed/60 text-on-secondary-fixed-variant font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    Active
+                  </span>
+</td>
+<td class="py-4 px-3 align-top font-label-md text-label-md text-on-surface">Diamond</td>
+<td class="py-4 px-3 align-top font-body-sm text-body-sm text-on-surface tabular-nums">7710QT Honda Fit 2021</td>
+<td class="py-4 px-3 align-top text-right font-label-md text-label-md text-on-surface tabular-nums">J$81,905.60</td>
+<td class="py-4 pl-3 pr-5 align-top sticky right-0 bg-surface-container-lowest">
+<div class="flex items-center justify-end gap-1">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="View" type="button"><span class="material-symbols-outlined text-lg">visibility</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="Note" type="button"><span class="material-symbols-outlined text-lg">sticky_note_2</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="More" type="button"><span class="material-symbols-outlined text-lg">more_vert</span></button>
+</div>
+</td>
+</tr>
+<!-- 7. Ricardo Palmer -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="py-4 pl-5 pr-2 align-top">
+<input aria-label="Select Ricardo Palmer" class="mt-1 w-4 h-4 rounded border-outline-variant text-primary-container focus:ring-primary-fixed" type="checkbox"/>
+</td>
+<td class="py-4 px-3">
+<div class="flex items-start gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-tertiary text-on-primary font-label-md text-label-md flex items-center justify-center shrink-0">RP</div>
+<div class="min-w-0">
+<div class="font-title-md text-title-md text-on-surface">Ricardo Palmer</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">+1 876 555 0176 · Licence to 3 Mar 2027</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant/80 mt-0.5 tabular-nums">58 trips · 87% accepted</div>
+</div>
+</div>
+</td>
+<td class="py-4 px-3 align-top">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed/60 text-on-secondary-fixed-variant font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    Active
+                  </span>
+</td>
+<td class="py-4 px-3 align-top font-label-md text-label-md text-on-surface">Silver</td>
+<td class="py-4 px-3 align-top font-body-sm text-body-sm text-on-surface tabular-nums">6218FY Toyota Voxy 2017</td>
+<td class="py-4 px-3 align-top text-right font-label-md text-label-md text-on-surface tabular-nums">J$58,275.40</td>
+<td class="py-4 pl-3 pr-5 align-top sticky right-0 bg-surface-container-lowest">
+<div class="flex items-center justify-end gap-1">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="View" type="button"><span class="material-symbols-outlined text-lg">visibility</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="Note" type="button"><span class="material-symbols-outlined text-lg">sticky_note_2</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="More" type="button"><span class="material-symbols-outlined text-lg">more_vert</span></button>
+</div>
+</td>
+</tr>
+<!-- 8. Taneisha Scott -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="py-4 pl-5 pr-2 align-top">
+<input aria-label="Select Taneisha Scott" class="mt-1 w-4 h-4 rounded border-outline-variant text-primary-container focus:ring-primary-fixed" type="checkbox"/>
+</td>
+<td class="py-4 px-3">
+<div class="flex items-start gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-high text-on-surface-variant font-label-md text-label-md flex items-center justify-center shrink-0">TS</div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="font-title-md text-title-md text-on-surface">Taneisha Scott</span>
+<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-xs">schedule</span>1
+                        </span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">+1 876 555 0193 · Licence expired 5 Nov 2026</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant/80 mt-0.5 tabular-nums">— trips · — accepted</div>
+</div>
+</div>
+</td>
+<td class="py-4 px-3 align-top">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+                    Inactive
+                  </span>
+</td>
+<td class="py-4 px-3 align-top font-label-md text-label-md text-on-surface">Silver</td>
+<td class="py-4 px-3 align-top font-body-sm text-body-sm text-on-surface-variant">Unassigned</td>
+<td class="py-4 px-3 align-top text-right font-label-md text-label-md text-on-surface-variant tabular-nums">—</td>
+<td class="py-4 pl-3 pr-5 align-top sticky right-0 bg-surface-container-lowest">
+<div class="flex items-center justify-end gap-1">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="View" type="button"><span class="material-symbols-outlined text-lg">visibility</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="Note" type="button"><span class="material-symbols-outlined text-lg">sticky_note_2</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="More" type="button"><span class="material-symbols-outlined text-lg">more_vert</span></button>
+</div>
+</td>
+</tr>
+<!-- 9. Oshane Thomas -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="py-4 pl-5 pr-2 align-top">
+<input aria-label="Select Oshane Thomas" class="mt-1 w-4 h-4 rounded border-outline-variant text-primary-container focus:ring-primary-fixed" type="checkbox"/>
+</td>
+<td class="py-4 px-3">
+<div class="flex items-start gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-br from-error-container to-error text-on-primary font-label-md text-label-md flex items-center justify-center shrink-0">OT</div>
+<div class="min-w-0">
+<div class="font-title-md text-title-md text-on-surface">Oshane Thomas</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">+1 876 555 0158 · Licence to 27 Nov 2026</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant/80 mt-0.5 tabular-nums">24 trips · 81% accepted</div>
+</div>
+</div>
+</td>
+<td class="py-4 px-3 align-top">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container/70 text-on-error-container font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+                    Needs attention
+                  </span>
+</td>
+<td class="py-4 px-3 align-top font-body-sm text-body-sm text-on-surface-variant">Tier not set</td>
+<td class="py-4 px-3 align-top font-body-sm text-body-sm text-on-surface tabular-nums">8852BN Nissan Latio 2016</td>
+<td class="py-4 px-3 align-top text-right font-label-md text-label-md text-on-surface tabular-nums">J$22,140.00</td>
+<td class="py-4 pl-3 pr-5 align-top sticky right-0 bg-surface-container-lowest">
+<div class="flex items-center justify-end gap-1">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="View" type="button"><span class="material-symbols-outlined text-lg">visibility</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="Note" type="button"><span class="material-symbols-outlined text-lg">sticky_note_2</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="More" type="button"><span class="material-symbols-outlined text-lg">more_vert</span></button>
+</div>
+</td>
+</tr>
+<!-- 10. Marsha Henry -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="py-4 pl-5 pr-2 align-top">
+<input aria-label="Select Marsha Henry" class="mt-1 w-4 h-4 rounded border-outline-variant text-primary-container focus:ring-primary-fixed" type="checkbox"/>
+</td>
+<td class="py-4 px-3">
+<div class="flex items-start gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-br from-secondary-container to-secondary text-on-primary font-label-md text-label-md flex items-center justify-center shrink-0">MH</div>
+<div class="min-w-0">
+<div class="font-title-md text-title-md text-on-surface">Marsha Henry</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">+1 876 555 0106 · Licence to 8 Feb 2027</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant/80 mt-0.5 tabular-nums">70 trips · 94% accepted</div>
+</div>
+</div>
+</td>
+<td class="py-4 px-3 align-top">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed/60 text-on-secondary-fixed-variant font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    Active
+                  </span>
+</td>
+<td class="py-4 px-3 align-top font-label-md text-label-md text-on-surface">Gold</td>
+<td class="py-4 px-3 align-top font-body-sm text-body-sm text-on-surface tabular-nums">1908RS Toyota Wish 2018</td>
+<td class="py-4 px-3 align-top text-right font-label-md text-label-md text-on-surface tabular-nums">J$69,480.00</td>
+<td class="py-4 pl-3 pr-5 align-top sticky right-0 bg-surface-container-lowest">
+<div class="flex items-center justify-end gap-1">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="View" type="button"><span class="material-symbols-outlined text-lg">visibility</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="Note" type="button"><span class="material-symbols-outlined text-lg">sticky_note_2</span></button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" title="More" type="button"><span class="material-symbols-outlined text-lg">more_vert</span></button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pager (Two Lines) -->
+<div class="px-5 py-4 border-t border-outline-variant/40 flex flex-col gap-2 bg-surface-container-lowest">
+<div class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">
+            Showing 1–10 of 42 drivers
+          </div>
+<div class="flex flex-wrap items-center gap-3 font-label-md text-label-md text-on-surface tabular-nums">
+<span class="text-on-surface-variant">Rows per page 10</span>
+<span class="text-outline-variant">·</span>
+<span>Page 1 of 5</span>
+<span class="text-outline-variant">·</span>
+<button class="text-on-surface-variant/50 cursor-not-allowed" disabled="" type="button">Previous</button>
+<span class="text-outline-variant">·</span>
+<button class="text-primary hover:underline" type="button">Next</button>
+</div>
+</div>
+</main>
+</div>
+</div>
+</body></html>

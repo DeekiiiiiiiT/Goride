@@ -2,7 +2,7 @@ import React from 'react';
 import { syncCatalog } from '@roam/api-client';
 import { Toaster } from 'sonner';
 import { SidebarProvider, SidebarTrigger } from '../ui/sidebar';
-import { useIsMobile } from '../ui/use-mobile';
+import { useIsCompact, useIsMobile } from '../ui/use-mobile';
 import { AnnouncementBanner } from './AnnouncementBanner';
 import { AppSidebar } from './AppSidebar';
 import { AppTopNav } from './AppTopNav';
@@ -19,6 +19,8 @@ interface AppLayoutProps {
 
 export function AppLayout({ children, currentPage, onNavigate, onLogout }: AppLayoutProps) {
   const isMobile = useIsMobile();
+  /** Phone and tablet: title bar + bottom bar + menu drawer (the desktop top menu doesn't fit under 1024px). */
+  const compact = useIsCompact();
   const nav = useFleetNavModel();
   const pageTitle = resolveNavPageTitle(nav, currentPage) ?? 'Roam Fleet';
 
@@ -43,7 +45,7 @@ export function AppLayout({ children, currentPage, onNavigate, onLogout }: AppLa
     >
       <div className="flex h-full min-h-0 w-full overflow-hidden bg-slate-50 dark:bg-slate-900">
         {/* Mobile drawer only — desktop peer sidebar stays unmounted via md:hidden */}
-        <div className="md:hidden">
+        <div className="lg:hidden">
           <AppSidebar
             currentPage={currentPage}
             onNavigate={onNavigate}
@@ -55,7 +57,7 @@ export function AppLayout({ children, currentPage, onNavigate, onLogout }: AppLa
           <AnnouncementBanner />
 
           {/* Desktop top navbar */}
-          <div className="hidden shrink-0 md:block">
+          <div className="hidden shrink-0 lg:block">
             <AppTopNav
               currentPage={currentPage}
               onNavigate={onNavigate}
@@ -64,7 +66,7 @@ export function AppLayout({ children, currentPage, onNavigate, onLogout }: AppLa
           </div>
 
           {/* Mobile header: hamburger + page title (desktop uses AppTopNav) */}
-          <header className="z-40 flex min-h-14 shrink-0 items-center gap-2 border-b border-slate-200 bg-white safe-t safe-x md:hidden dark:border-slate-800 dark:bg-slate-950">
+          <header className="z-40 flex min-h-14 shrink-0 items-center gap-2 border-b border-slate-200 bg-white safe-t safe-x lg:hidden dark:border-slate-800 dark:bg-slate-950">
             <SidebarTrigger className="min-h-11 min-w-11 shrink-0" />
             <h1 className="min-w-0 flex-1 truncate pr-11 text-center text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
               {pageTitle}
@@ -76,7 +78,7 @@ export function AppLayout({ children, currentPage, onNavigate, onLogout }: AppLa
             <div className="w-full min-w-0 md:mx-auto md:max-w-[1400px]">{children}</div>
           </div>
           <FleetFooter />
-          {isMobile ? <FleetPhoneNav currentPage={currentPage} onNavigate={onNavigate} /> : null}
+          {compact ? <FleetPhoneNav currentPage={currentPage} onNavigate={onNavigate} /> : null}
         </main>
       </div>
       <Toaster

@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Driver Profile (Documents, Personal Information, Notes)</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-container": "#dad7ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "tertiary-fixed": "#e9ddff",
+            "surface-dim": "#d4d8f7",
+            "primary": "#3525cd",
+            "on-surface-variant": "#464555",
+            "error": "#ba1a1a",
+            "secondary": "#006591",
+            "inverse-on-surface": "#f0efff",
+            "secondary-fixed": "#c9e6ff",
+            "on-secondary": "#ffffff",
+            "on-background": "#151a31",
+            "on-surface": "#151a31",
+            "secondary-container": "#39b8fd",
+            "on-secondary-fixed": "#001e2f",
+            "error-container": "#ffdad6",
+            "inverse-primary": "#c3c0ff",
+            "background": "#fbf8ff",
+            "on-primary": "#ffffff",
+            "surface-container-highest": "#dde1ff",
+            "on-tertiary": "#ffffff",
+            "surface-container-low": "#f3f2ff",
+            "on-secondary-container": "#004666",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-container": "#6f3dd9",
+            "on-primary-fixed": "#0f0069",
+            "on-tertiary-fixed": "#23005c",
+            "surface-container-high": "#e5e7ff",
+            "tertiary": "#571ac0",
+            "surface-variant": "#dde1ff",
+            "outline": "#777587",
+            "primary-fixed": "#e2dfff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "outline-variant": "#c7c4d8",
+            "on-error": "#ffffff",
+            "surface-container": "#ececff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "primary-container": "#4f46e5",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-error-container": "#93000a",
+            "secondary-fixed-dim": "#89ceff",
+            "surface": "#fbf8ff",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-bright": "#fbf8ff",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-tint": "#4d44e3",
+            "inverse-surface": "#2a2f47"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.25rem",
+            "space-sm": "0.5rem",
+            "space-xl": "1.5rem",
+            "margin": "1rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "plate-code": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "label-sm": [
+              "Inter"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-md": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "headline-lg-mobile": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {
+            "plate-code": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-sm": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-sm": [
+              "17px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-lg": [
+              "36px",
+              {
+                "lineHeight": "42px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+      font-size: 20px;
+      line-height: 1;
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .roam-nav-shadow {
+      box-shadow: 0 12px 32px -8px rgba(21, 26, 49, 0.14);
+    }
+    .phone-frame {
+      width: 390px;
+      height: 844px;
+      border-radius: 40px;
+      border: 8px solid #151a31;
+      box-shadow: 0 30px 60px -15px rgba(21, 26, 49, 0.28);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .phone-scroll::-webkit-scrollbar {
+      width: 0px;
+      background: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .status-dot-emerald {
+      background-color: #059669;
+    }
+    .status-dot-amber {
+      background-color: #d97706;
+    }
+    .status-dot-primary {
+      background-color: #4f46e5;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low text-on-surface font-body-md antialiased min-h-screen py-10 px-6">
+<div class="max-w-[1320px] mx-auto">
+<div class="flex flex-wrap justify-center gap-10 items-start">
+<!-- FRAME 1: DOCUMENTS -->
+<div class="flex flex-col items-center gap-4">
+<div class="phone-frame bg-surface">
+<!-- TopAppBar -->
+<header class="bg-surface w-full px-4 py-3 flex justify-between items-center shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary roam-glow">
+<span class="material-symbols-outlined">directions_car</span>
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface font-bold tracking-tight">Drivers</h1>
+</div>
+<button class="w-11 h-11 rounded-full bg-primary-fixed text-primary font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+              MB
+            </button>
+</header>
+<!-- Scrollable Content -->
+<main class="phone-scroll flex-1 overflow-y-auto overflow-x-hidden px-4 pb-28 space-y-4">
+<!-- 1. Week picker -->
+<button class="w-full h-11 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant flex items-center justify-between text-on-surface font-label-md text-label-md active:scale-95 transition-all duration-200" type="button">
+<span class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">calendar_today</span>
+<span>Nov 2 – Nov 8, 2026</span>
+</span>
+<span class="material-symbols-outlined text-on-surface-variant">expand_more</span>
+</button>
+<!-- 2. Tab strip scrolled with "Profile" in view and selected -->
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+<button class="h-11 px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap shrink-0" type="button">Overview</button>
+<button class="h-11 px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap shrink-0" type="button">Trips</button>
+<button class="h-11 px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap shrink-0" type="button">Earnings</button>
+<button class="h-11 px-4 rounded-full roam-dusk-gradient text-on-primary font-label-md text-label-md whitespace-nowrap shrink-0 roam-glow" type="button">Profile</button>
+</div>
+<!-- 3. Home card -->
+<section class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/50 roam-card-shadow space-y-3">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Home</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Search driver records, compliance files, or saved notes.</p>
+<div class="relative">
+<span class="material-symbols-outlined text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-0" placeholder="Search driver profile..." type="text"/>
+</div>
+</section>
+<!-- 4. Licence card -->
+<section class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/50 roam-card-shadow space-y-3">
+<div class="flex items-center justify-between gap-2">
+<span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low text-on-surface font-label-md text-label-md whitespace-nowrap">
+<span class="w-2 h-2 rounded-full status-dot-emerald"></span>
+                  Can drive
+                </span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Expires 30 Mar 2027</span>
+</div>
+<button class="w-full h-11 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+                Update licence
+              </button>
+</section>
+<!-- 5. Sub-tab strip (44px tall) -->
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar h-11">
+<button class="h-11 px-4 rounded-xl bg-primary-fixed text-primary font-label-md text-label-md whitespace-nowrap shrink-0" type="button">Documents</button>
+<button class="h-11 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap shrink-0" type="button">Personal information</button>
+<button class="h-11 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap shrink-0" type="button">Notes</button>
+</div>
+<!-- Frame 1 Content: Four stacked document cards -->
+<div class="space-y-3">
+<!-- Doc 1 -->
+<article class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/50 roam-card-shadow space-y-3">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Licence front</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Licence · Verified · 30 Mar 2027</p>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<button class="h-11 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md active:scale-95 transition-all duration-200" type="button">Preview</button>
+<button class="h-11 rounded-xl bg-surface-container-low text-on-surface-variant font-label-md text-label-md opacity-70 cursor-not-allowed" disabled="" type="button">Verified</button>
+</div>
+</article>
+<!-- Doc 2 -->
+<article class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/50 roam-card-shadow space-y-3">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Licence back</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Licence · Verified · 30 Mar 2027</p>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<button class="h-11 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md active:scale-95 transition-all duration-200" type="button">Preview</button>
+<button class="h-11 rounded-xl bg-surface-container-low text-on-surface-variant font-label-md text-label-md opacity-70 cursor-not-allowed" disabled="" type="button">Verified</button>
+</div>
+</article>
+<!-- Doc 3 -->
+<article class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/50 roam-card-shadow space-y-3">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Police record</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Licence · Verified · 30 Mar 2027</p>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<button class="h-11 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md active:scale-95 transition-all duration-200" type="button">Preview</button>
+<button class="h-11 rounded-xl bg-surface-container-low text-on-surface-variant font-label-md text-label-md opacity-70 cursor-not-allowed" disabled="" type="button">Verified</button>
+</div>
+</article>
+<!-- Doc 4 -->
+<article class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/50 roam-card-shadow space-y-3">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold">TRN card</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Licence · Verified · 30 Mar 2027</p>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<button class="h-11 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md active:scale-95 transition-all duration-200" type="button">Preview</button>
+<button class="h-11 rounded-xl bg-surface-container-low text-on-surface-variant font-label-md text-label-md opacity-70 cursor-not-allowed" disabled="" type="button">Verified</button>
+</div>
+</article>
+</div>
+<!-- Audit trail card -->
+<section class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/50 roam-card-shadow space-y-3">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Audit trail</h3>
+<div class="divide-y divide-outline-variant/40">
+<div class="py-3 first:pt-0">
+<p class="font-body-md text-body-md text-on-surface font-medium">TRN card verified by M. Brown</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">04 Nov 2026 · 14:22</p>
+</div>
+<div class="py-3">
+<p class="font-body-md text-body-md text-on-surface font-medium">Police record verified by M. Brown</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">04 Nov 2026 · 14:19</p>
+</div>
+<div class="py-3">
+<p class="font-body-md text-body-md text-on-surface font-medium">Licence back uploaded by driver</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">03 Nov 2026 · 09:45</p>
+</div>
+<div class="py-3 last:pb-0">
+<p class="font-body-md text-body-md text-on-surface font-medium">Licence front verified by K. Reid</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">02 Nov 2026 · 16:10</p>
+</div>
+</div>
+</section>
+</main>
+<!-- Pinned BottomNavBar -->
+<nav class="absolute bottom-0 left-0 right-0 px-4 pb-3 z-50">
+<div class="bg-surface-container-lowest rounded-xl roam-nav-shadow flex justify-around items-center px-2 py-2">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px] active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container roam-dusk-gradient text-on-primary rounded-xl px-4 py-1.5 min-h-[44px] roam-glow active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px] active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px] active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</div>
+</nav>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface">Documents</span>
+</div>
+<!-- FRAME 2: PERSONAL INFORMATION -->
+<div class="flex flex-col items-center gap-4">
+<div class="phone-frame bg-surface">
+<!-- TopAppBar -->
+<header class="bg-surface w-full px-4 py-3 flex justify-between items-center shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary roam-glow">
+<span class="material-symbols-outlined">directions_car</span>
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface font-bold tracking-tight">Drivers</h1>
+</div>
+<button class="w-11 h-11 rounded-full bg-primary-fixed text-primary font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+              MB
+            </button>
+</header>
+<!-- Scrollable Content -->
+<main class="phone-scroll flex-1 overflow-y-auto overflow-x-hidden px-4 pb-28 space-y-4">
+<!-- 1. Week picker -->
+<button class="w-full h-11 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant flex items-center justify-between text-on-surface font-label-md text-label-md active:scale-95 transition-all duration-200" type="button">
+<span class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">calendar_today</span>
+<span>Nov 2 – Nov 8, 2026</span>
+</span>
+<span class="material-symbols-outlined text-on-surface-variant">expand_more</span>
+</button>
+<!-- 2. Tab strip scrolled with "Profile" in view and selected -->
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+<button class="h-11 px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap shrink-0" type="button">Overview</button>
+<button class="h-11 px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap shrink-0" type="button">Trips</button>
+<button class="h-11 px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap shrink-0" type="button">Earnings</button>
+<button class="h-11 px-4 rounded-full roam-dusk-gradient text-on-primary font-label-md text-label-md whitespace-nowrap shrink-0 roam-glow" type="button">Profile</button>
+</div>
+<!-- 3. Home card -->
+<section class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/50 roam-card-shadow space-y-3">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Home</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Search driver records, compliance files, or saved notes.</p>
+<div class="relative">
+<span class="material-symbols-outlined text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-0" placeholder="Search driver profile..." type="text"/>
+</div>
+</section>
+<!-- 4. Licence card -->
+<section class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/50 roam-card-shadow space-y-3">
+<div class="flex items-center justify-between gap-2">
+<span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low text-on-surface font-label-md text-label-md whitespace-nowrap">
+<span class="w-2 h-2 rounded-full status-dot-emerald"></span>
+                  Can drive
+                </span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Expires 30 Mar 2027</span>
+</div>
+<button class="w-full h-11 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+                Update licence
+              </button>
+</section>
+<!-- 5. Sub-tab strip (44px tall) -->
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar h-11">
+<button class="h-11 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap shrink-0" type="button">Documents</button>
+<button class="h-11 px-4 rounded-xl bg-primary-fixed text-primary font-label-md text-label-md whitespace-nowrap shrink-0" type="button">Personal information</button>
+<button class="h-11 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap shrink-0" type="button">Notes</button>
+</div>
+<!-- Frame 2 Content: Six read-only rows stacked -->
+<section class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/50 roam-card-shadow">
+<div class="space-y-4">
+<div class="min-h-[44px] flex flex-col justify-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Full name</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">Marcus Anthony Campbell</span>
+</div>
+<div class="min-h-[44px] flex flex-col justify-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Phone</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">+1 (876) 555-0194</span>
+</div>
+<div class="min-h-[44px] flex flex-col justify-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Email</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">marcus.campbell@roamjamaica.com</span>
+</div>
+<div class="min-h-[44px] flex flex-col justify-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Address</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">14 Hope Road, Kingston 10</span>
+</div>
+<div class="min-h-[44px] flex flex-col justify-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">TRN</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">124-889-302</span>
+</div>
+<div class="min-h-[44px] flex flex-col justify-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Emergency contact</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">Simone Campbell · +1 (876) 555-0148</span>
+</div>
+</div>
+</section>
+<!-- Bank account card -->
+<section class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/50 roam-card-shadow space-y-4">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Bank account</h3>
+<div class="space-y-4">
+<div class="min-h-[44px] flex flex-col justify-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Bank name</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">NCB Jamaica</span>
+</div>
+<div class="min-h-[44px] flex flex-col justify-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Account type</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">Savings</span>
+</div>
+<div class="min-h-[44px] flex flex-col justify-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Account number</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">•••• 4821</span>
+</div>
+<div class="min-h-[44px] flex flex-col justify-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Branch</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">Half Way Tree</span>
+</div>
+<div class="min-h-[44px] flex flex-col justify-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Account holder</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">Marcus Anthony Campbell</span>
+</div>
+</div>
+</section>
+</main>
+<!-- Pinned BottomNavBar -->
+<nav class="absolute bottom-0 left-0 right-0 px-4 pb-3 z-50">
+<div class="bg-surface-container-lowest rounded-xl roam-nav-shadow flex justify-around items-center px-2 py-2">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px] active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container roam-dusk-gradient text-on-primary rounded-xl px-4 py-1.5 min-h-[44px] roam-glow active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px] active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px] active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</div>
+</nav>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface">Personal information</span>
+</div>
+<!-- FRAME 3: NOTES -->
+<div class="flex flex-col items-center gap-4">
+<div class="phone-frame bg-surface">
+<!-- TopAppBar -->
+<header class="bg-surface w-full px-4 py-3 flex justify-between items-center shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary roam-glow">
+<span class="material-symbols-outlined">directions_car</span>
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface font-bold tracking-tight">Drivers</h1>
+</div>
+<button class="w-11 h-11 rounded-full bg-primary-fixed text-primary font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+              MB
+            </button>
+</header>
+<!-- Scrollable Content -->
+<main class="phone-scroll flex-1 overflow-y-auto overflow-x-hidden px-4 pb-28 space-y-4">
+<!-- 1. Week picker -->
+<button class="w-full h-11 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant flex items-center justify-between text-on-surface font-label-md text-label-md active:scale-95 transition-all duration-200" type="button">
+<span class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">calendar_today</span>
+<span>Nov 2 – Nov 8, 2026</span>
+</span>
+<span class="material-symbols-outlined text-on-surface-variant">expand_more</span>
+</button>
+<!-- 2. Tab strip scrolled with "Profile" in view and selected -->
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+<button class="h-11 px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap shrink-0" type="button">Overview</button>
+<button class="h-11 px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap shrink-0" type="button">Trips</button>
+<button class="h-11 px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap shrink-0" type="button">Earnings</button>
+<button class="h-11 px-4 rounded-full roam-dusk-gradient text-on-primary font-label-md text-label-md whitespace-nowrap shrink-0 roam-glow" type="button">Profile</button>
+</div>
+<!-- 3. Home card -->
+<section class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/50 roam-card-shadow space-y-3">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Home</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Search driver records, compliance files, or saved notes.</p>
+<div class="relative">
+<span class="material-symbols-outlined text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-0" placeholder="Search driver profile..." type="text"/>
+</div>
+</section>
+<!-- 4. Licence card -->
+<section class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/50 roam-card-shadow space-y-3">
+<div class="flex items-center justify-between gap-2">
+<span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low text-on-surface font-label-md text-label-md whitespace-nowrap">
+<span class="w-2 h-2 rounded-full status-dot-emerald"></span>
+                  Can drive
+                </span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Expires 30 Mar 2027</span>
+</div>
+<button class="w-full h-11 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+                Update licence
+              </button>
+</section>
+<!-- 5. Sub-tab strip (44px tall) -->
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar h-11">
+<button class="h-11 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap shrink-0" type="button">Documents</button>
+<button class="h-11 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap shrink-0" type="button">Personal information</button>
+<button class="h-11 px-4 rounded-xl bg-primary-fixed text-primary font-label-md text-label-md whitespace-nowrap shrink-0" type="button">Notes</button>
+</div>
+<!-- Frame 3 Content: Composer stacked -->
+<section class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/50 roam-card-shadow space-y-3">
+<textarea class="w-full p-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-0 resize-none" placeholder="Write a note about this driver..." rows="3"></textarea>
+<div class="space-y-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant block">Follow-up date</label>
+<input class="w-full h-11 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-0" placeholder="Select date" type="text"/>
+</div>
+<div class="space-y-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant block">Assign to</label>
+<select class="w-full h-11 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface focus:border-primary-container focus:ring-0">
+<option>M. Brown (Dispatcher)</option>
+<option>K. Reid (Fleet Ops)</option>
+</select>
+</div>
+<div class="pt-1 space-y-1.5">
+<button class="w-full h-11 rounded-xl bg-surface-container-low text-on-surface-variant font-label-md text-label-md opacity-70 cursor-not-allowed" disabled="" type="button">
+                  Add note
+                </button>
+<p class="font-body-sm text-body-sm text-on-surface-variant text-center">Enter a note above to enable saving.</p>
+</div>
+</section>
+<!-- Three note cards with follow-up chips -->
+<div class="space-y-3">
+<article class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/50 roam-card-shadow space-y-2.5">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">M. Brown · 05 Nov 2026</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface font-label-sm text-label-sm whitespace-nowrap">
+<span class="w-2 h-2 rounded-full status-dot-amber"></span>
+                    Follow-up 12 Nov
+                  </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface">Confirmed vehicle inspection slot at Half Way Tree depot for next Thursday morning.</p>
+</article>
+<article class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/50 roam-card-shadow space-y-2.5">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">K. Reid · 02 Nov 2026</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface font-label-sm text-label-sm whitespace-nowrap">
+<span class="w-2 h-2 rounded-full status-dot-primary"></span>
+                    Follow-up 18 Nov
+                  </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface">Driver requested shift swap for Kingston airport runs during the third week of November.</p>
+</article>
+<article class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/50 roam-card-shadow space-y-2.5">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">M. Brown · 28 Oct 2026</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface font-label-sm text-label-sm whitespace-nowrap">
+<span class="w-2 h-2 rounded-full status-dot-emerald"></span>
+                    Completed
+                  </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface">Completed quarterly defensive driving refresher and signed updated fleet policy.</p>
+</article>
+</div>
+</main>
+<!-- Pinned BottomNavBar -->
+<nav class="absolute bottom-0 left-0 right-0 px-4 pb-3 z-50">
+<div class="bg-surface-container-lowest rounded-xl roam-nav-shadow flex justify-around items-center px-2 py-2">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px] active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container roam-dusk-gradient text-on-primary rounded-xl px-4 py-1.5 min-h-[44px] roam-glow active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px] active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px] active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</div>
+</nav>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface">Notes</span>
+</div>
+</div>
+</div>
+</body></html>

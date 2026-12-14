@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Add driver</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed-dim": "#89ceff",
+            "on-tertiary-container": "#e3d5ff",
+            "inverse-primary": "#c3c0ff",
+            "inverse-on-surface": "#f0efff",
+            "on-primary-container": "#dad7ff",
+            "primary-container": "#4f46e5",
+            "tertiary-container": "#6f3dd9",
+            "secondary": "#006591",
+            "on-error": "#ffffff",
+            "secondary-fixed": "#c9e6ff",
+            "on-secondary-container": "#004666",
+            "on-primary-fixed": "#0f0069",
+            "on-surface-variant": "#464555",
+            "surface-bright": "#fbf8ff",
+            "tertiary": "#571ac0",
+            "inverse-surface": "#2a2f47",
+            "outline": "#777587",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-tint": "#4d44e3",
+            "outline-variant": "#c7c4d8",
+            "primary": "#3525cd",
+            "primary-fixed": "#e2dfff",
+            "error-container": "#ffdad6",
+            "tertiary-fixed": "#e9ddff",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "on-tertiary-fixed": "#23005c",
+            "surface-container-low": "#f3f2ff",
+            "surface-container-high": "#e5e7ff",
+            "secondary-container": "#39b8fd",
+            "surface-dim": "#d4d8f7",
+            "on-surface": "#151a31",
+            "on-secondary-fixed-variant": "#004c6e",
+            "tertiary-fixed-dim": "#d0bcff",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-variant": "#dde1ff",
+            "on-error-container": "#93000a",
+            "surface-container": "#ececff",
+            "on-secondary-fixed": "#001e2f",
+            "surface": "#fbf8ff",
+            "error": "#ba1a1a",
+            "background": "#fbf8ff",
+            "on-tertiary": "#ffffff",
+            "on-background": "#151a31",
+            "surface-container-highest": "#dde1ff",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "1.75rem",
+            "space-xs": "0.25rem",
+            "margin": "1.75rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "title-md": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "label-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "title-md": ["15px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.025em", "fontWeight": "800" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen relative overflow-hidden">
+<!-- Atmospheric top wash -->
+<div class="pointer-events-none fixed inset-x-0 top-0 h-[360px] bg-gradient-to-br from-primary-fixed/50 via-secondary-fixed/30 to-surface z-0"></div>
+<!-- Dimmed Background: Drivers List Page -->
+<div class="relative z-10 min-h-screen flex">
+<!-- Floating SideNavBar -->
+<aside class="fixed left-4 top-4 bottom-4 w-64 flex flex-col justify-between p-4 z-40 bg-surface-container-lowest dark:bg-inverse-surface rounded-xl border border-outline-variant dark:border-outline shadow-lg dark:shadow-none">
+<div>
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 py-2 mb-6">
+<div class="w-10 h-10 rounded-xl roam-gradient flex items-center justify-center text-on-primary shadow-md">
+<span class="material-symbols-outlined">directions_car</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface dark:text-inverse-on-surface">Roam Fleet</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Roam Jamaica Ltd</div>
+</div>
+</div>
+<!-- Nav Items -->
+<nav class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-surface-container-low text-primary dark:text-inverse-primary font-bold transition-all duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">group</span>
+<span class="font-label-md text-label-md">Drivers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">directions_car</span>
+<span class="font-label-md text-label-md">Vehicles</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">build</span>
+<span class="font-label-md text-label-md">Maintenance</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">local_gas_station</span>
+<span class="font-label-md text-label-md">Fuel</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">account_balance</span>
+<span class="font-label-md text-label-md">Business Finance</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">inventory_2</span>
+<span class="font-label-md text-label-md">Inventory</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">bar_chart</span>
+<span class="font-label-md text-label-md">Reports</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="font-label-md text-label-md">Settings</span>
+</a>
+</nav>
+</div>
+<!-- Footer User -->
+<div class="pt-4 border-t border-outline-variant/40">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-low transition-all duration-200" href="#">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-primary flex items-center justify-center">
+<span class="material-symbols-outlined">person</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Marcia Bennett</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="flex-1 ml-72 mr-6 py-4 flex flex-col gap-6">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center w-full px-6 py-3 bg-transparent">
+<div class="relative w-80">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
+<input class="w-full h-11 pl-11 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant/60 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none" placeholder="Search drivers, licences, vehicles..." type="text"/>
+</div>
+<div class="flex items-center gap-3">
+<button class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant/60 flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+</div>
+</header>
+<!-- Page Title & Action -->
+<div class="flex items-center justify-between px-6">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Drivers</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Manage active drivers, licences, and compliance across Roam Jamaica Ltd.</p>
+</div>
+<button class="h-12 px-5 rounded-xl roam-gradient text-on-primary font-label-lg text-label-lg flex items-center gap-2 shadow-lg">
+<span class="material-symbols-outlined">add</span>
+<span>Add driver</span>
+</button>
+</div>
+<!-- Summary Bento Cards -->
+<div class="grid grid-cols-3 gap-6 px-6">
+<div class="bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/40 roam-shadow">
+<div class="font-label-md text-label-md text-on-surface-variant">Total Drivers</div>
+<div class="font-headline-lg text-headline-lg text-on-surface mt-2 tabular-nums">48</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/40 roam-shadow">
+<div class="font-label-md text-label-md text-on-surface-variant">Active on Shift</div>
+<div class="font-headline-lg text-headline-lg text-on-surface mt-2 tabular-nums">34</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/40 roam-shadow">
+<div class="font-label-md text-label-md text-on-surface-variant">Licences Expiring Soon</div>
+<div class="font-headline-lg text-headline-lg text-primary mt-2 tabular-nums">3</div>
+</div>
+</div>
+<!-- Drivers Table Card -->
+<div class="mx-6 bg-surface-container-lowest rounded-xl border border-outline-variant/40 roam-shadow overflow-hidden">
+<div class="px-6 py-4 border-b border-outline-variant/40 flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">Driver Directory</span>
+<span class="font-label-md text-label-md text-on-surface-variant">48 drivers</span>
+</div>
+<div class="divide-y divide-outline-variant/30">
+<div class="px-6 py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<img class="w-10 h-10 rounded-full object-cover" data-alt="A clean, modern corporate headshot portrait of a smiling Jamaican male fleet driver in his thirties wearing a neat navy polo shirt against a bright, soft-lit neutral studio background, matching a consumer-grade SaaS aesthetic with crisp lighting and warm natural skin tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAcLO6zPChDwcFRHhDGfytUgGhNXTzLXXossbbfMZnaa4O0EQk6GsFgOW_pOG2EuvFlsH1cenzOnlQbEAVeLCBAs8huKe-i8KWdeBSuQ-LejnBD3hbOXBQg3Fr_WE0E7adgl6vuxE6JGvS57j6rFVT07tyL99H15FrxtHeFbXeSfoOvZHvey8hSiOqlvWslbzZfgdM4SjH-NNuLSrMIhDG5eLgHrUvilVsGQPlt-xs"/>
+<div>
+<div class="font-title-md text-title-md text-on-surface">Marcus Campbell</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">TC000482910 • Class C</div>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-surface-container-low text-primary font-label-md text-label-md">Active</span>
+</div>
+<div class="px-6 py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<img class="w-10 h-10 rounded-full object-cover" data-alt="A clean, modern corporate headshot portrait of a confident Jamaican male fleet driver in his forties wearing a crisp light blue collared shirt against a bright, soft-lit neutral studio background, matching a consumer-grade SaaS aesthetic with crisp lighting and warm natural tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCJgmjVagzGQu9i-LH1o_sumV3czhaqQzS49vt58N8C1M40ADAjg8w0d6ReKUi3AxgLxdkyue_vbVwd65XDe2HpzaoQFCnevIl6rxTDPXdeLrC98sNYVMX8XLazy-urQ_W28sbyo5MOQz7ZT4CPV3eFw1-GigG0nY5fUGKQQ4ETZkxH3rMlc9hWpJAMd2abZBovcEWF258gcv1FIe6bVCtK6MLeTC4OfPSEnwkwRrs"/>
+<div>
+<div class="font-title-md text-title-md text-on-surface">Devon Reid</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">TC000319442 • Class B</div>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-surface-container-low text-primary font-label-md text-label-md">Active</span>
+</div>
+<div class="px-6 py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<img class="w-10 h-10 rounded-full object-cover" data-alt="A clean, modern corporate headshot portrait of a friendly Jamaican female fleet driver in her late twenties wearing a neat white blouse against a bright, soft-lit neutral studio background, matching a consumer-grade SaaS aesthetic with crisp lighting and warm natural tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBBb7ALVxqURw7w-8LsZT80F9dmL8Nc8QUuUiJnrz2jfkG_hpGw5_feibyuTPDIv6LtdzUs9ytF22DErSFmomL0tQlZSrB7hhZkC95XodlRw6ee-0hxE6iilp5dkfc-XKoJ-r1DCT6F8IhUKi_mxPV6dbxJQPWp6W2suu55K8UyotGti7Cws9dCnuhWHn3Hxp6SGA4u0PEd_l9mhmrjBY1up2MnzWfUBwM-Xd0gH7w"/>
+<div>
+<div class="font-title-md text-title-md text-on-surface">Kemar Brown</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">TC000592104 • Class C</div>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-md text-label-md">Off duty</span>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Dimmed Backdrop & Centred Modal Dialog (760 x 820) -->
+<div class="fixed inset-0 z-50 bg-on-surface/45 backdrop-blur-sm flex items-center justify-center p-6">
+<div aria-labelledby="modal-title" aria-modal="true" class="w-[760px] h-[820px] bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 roam-shadow flex flex-col overflow-hidden" role="dialog">
+<!-- Modal Header -->
+<div class="px-7 pt-6 pb-4 flex items-center justify-between border-b border-outline-variant/30 shrink-0">
+<h2 class="font-headline-md text-headline-md text-on-surface" id="modal-title">Add driver</h2>
+<button aria-label="Close" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Progress Bar -->
+<div class="px-7 pt-4 pb-3 shrink-0">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-md text-label-md text-on-surface">Step 1 of 3, Licence</span>
+<span class="font-label-md text-label-md text-on-surface-variant tabular-nums">1 of 3</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+<div class="w-1/3 h-full rounded-full bg-primary-container"></div>
+</div>
+</div>
+<!-- Scrollable Modal Body -->
+<div class="flex-1 overflow-y-auto px-7 py-4 space-y-6">
+<!-- Section 1: Front of the licence (required) -->
+<section>
+<h3 class="font-title-md text-title-md text-on-surface mb-3">Front of the licence (required)</h3>
+<!-- Large Upload Tile -->
+<div class="w-full h-[180px] rounded-[24px] border-2 border-dashed border-outline-variant bg-surface-container-low flex flex-col items-center justify-center gap-2 px-4">
+<div class="w-11 h-11 rounded-full bg-surface-container-lowest flex items-center justify-center text-primary shadow-sm">
+<span class="material-symbols-outlined">photo_camera</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Take a photo or upload the front</p>
+</div>
+<!-- Two 44px Secondary Buttons -->
+<div class="flex items-center gap-3 mt-3">
+<button class="h-[44px] px-5 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center gap-2 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-on-surface-variant">photo_camera</span>
+<span>Take photo</span>
+</button>
+<button class="h-[44px] px-5 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center gap-2 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-on-surface-variant">upload_file</span>
+<span>Upload file</span>
+</button>
+</div>
+<!-- Quiet emerald green confirmation line with thumbnail -->
+<div class="flex items-center gap-3 mt-3">
+<img class="w-12 h-8 rounded-lg object-cover border border-outline-variant/60 shrink-0" data-alt="A crisp, high-resolution top-down photograph of a Jamaican driver's licence front card resting on a clean light surface, showing official pastel blue and gold security patterns, a small portrait photo on the left, and clear printed identification text, lit with bright even studio lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDlFcv9105wpRgs1jGj5hWxDI07S_68qYO0u6-usQCZdasql3nis97Dxb3hliOHgUWhRc_37xYPW0c8rDhhbnCOE_AieRUAIpNmT6bR0Mvro-KByO78S_EMy3steXy6lL7PJTf111XKuOY7NB00tcz7SK3a74DK5Ta5lBI9yY98gKNsL0ZhIemw16Rw8xviESpO11czVPAYGDmUhTCsFjAxLc2hf6YlE31p917Z6lI"/>
+<div class="flex items-center gap-1.5 text-secondary">
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-sm text-body-sm font-medium">Photo added — details read from it.</span>
+</div>
+</div>
+</section>
+<!-- Section 2: Back of the licence (required) -->
+<section>
+<h3 class="font-title-md text-title-md text-on-surface mb-3">Back of the licence (required)</h3>
+<!-- Large Upload Tile -->
+<div class="w-full h-[180px] rounded-[24px] border-2 border-dashed border-outline-variant bg-surface-container-low flex flex-col items-center justify-center gap-2 px-4">
+<div class="w-11 h-11 rounded-full bg-surface-container-lowest flex items-center justify-center text-primary shadow-sm">
+<span class="material-symbols-outlined">photo_camera</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Take a photo or upload the back</p>
+</div>
+<!-- Two 44px Secondary Buttons -->
+<div class="flex items-center gap-3 mt-3">
+<button class="h-[44px] px-5 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center gap-2 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-on-surface-variant">photo_camera</span>
+<span>Take photo</span>
+</button>
+<button class="h-[44px] px-5 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center gap-2 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-on-surface-variant">upload_file</span>
+<span>Upload file</span>
+</button>
+</div>
+<!-- Quiet helper line -->
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2.5">Needs a photo before you can continue.</p>
+</section>
+<!-- Section 3: Read from the photo -->
+<section>
+<div class="mb-3">
+<h3 class="font-title-md text-title-md text-on-surface">Read from the photo</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Check these before you continue.</p>
+</div>
+<!-- Soft amber strip with warning triangle icon -->
+<div class="rounded-xl bg-tertiary-fixed/60 border border-tertiary-fixed-dim px-4 py-3 flex items-center gap-2.5 mb-4">
+<span class="material-symbols-outlined text-tertiary">warning</span>
+<span class="font-body-sm text-body-sm text-on-tertiary-fixed font-medium">This licence expires in 22 months. Check the date is right.</span>
+</div>
+<!-- Six read-only rows in two columns -->
+<div class="grid grid-cols-2 gap-x-8 gap-y-4 bg-surface-container-low rounded-xl p-4">
+<!-- Column 1 -->
+<div class="space-y-4">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">First name</div>
+<div class="font-body-md text-body-md text-on-surface font-medium mt-0.5">Shanice</div>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Last name</div>
+<div class="font-body-md text-body-md text-on-surface font-medium mt-0.5">Wallace</div>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Date of birth</div>
+<div class="font-body-md text-body-md text-on-surface font-medium mt-0.5 tabular-nums">14 Jun 1996</div>
+</div>
+</div>
+<!-- Column 2 -->
+<div class="space-y-4">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Licence number</div>
+<div class="font-body-md text-body-md text-on-surface font-medium mt-0.5 tabular-nums">TC000129408</div>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Expiry date</div>
+<div class="font-body-md text-body-md text-on-surface font-medium mt-0.5 tabular-nums">12 Sep 2028</div>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Class</div>
+<div class="font-body-md text-body-md text-on-surface font-medium mt-0.5">C</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- Modal Footer -->
+<div class="px-7 py-4 border-t border-outline-variant/30 flex items-center justify-between bg-surface-container-lowest shrink-0">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-colors" type="button">
+          Cancel
+        </button>
+<button class="h-12 px-6 rounded-[14px] roam-gradient text-on-primary font-label-lg text-label-lg shadow-md hover:opacity-95 transition-opacity" type="button">
+          Continue to details
+        </button>
+</div>
+</div>
+</div>
+</body></html>

@@ -4,16 +4,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
-  ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-  ResponsiveDialogFooter,
   ResponsiveDialogDescription,
 } from '../ui/responsive-dialog';
 import { api } from '../../services/api';
 import { toast } from 'sonner';
 import { cn } from '../ui/utils';
 import { findMatchingDriver } from '../../utils/identityMatcher';
-import { AddDriverLicenseStep } from './AddDriverLicenseStep';
+import { AddDriverLicenseStep, isLicenseReview } from './AddDriverLicenseStep';
 import { AddDriverDetailsStep } from './AddDriverDetailsStep';
 import { AddDriverModalFooter } from './AddDriverModalFooter';
 import {
@@ -25,10 +23,9 @@ import {
   loadAddDriverDraft,
   saveAddDriverDraft,
 } from './addDriverForm';
-import { Button } from '../ui/button';
-import { Input } from '../ui/input';
-import { Label } from '../ui/label';
-import { Check } from 'lucide-react';
+import { AtSign, Check, X } from 'lucide-react';
+import './look/driversLook.css';
+import './look/B.css';
 import { formatDriverRoamTagDisplay, normalizeDriverRoamTagName } from '@roam/types';
 
 interface AddDriverModalProps {
@@ -68,7 +65,7 @@ export function AddDriverModal({
     defaultValues: defaultAddDriverValues,
     mode: 'onSubmit',
   });
-  const { getValues, setValue, reset, watch, handleSubmit } = methods;
+  const { getValues, setValue, setError, reset, watch, handleSubmit } = methods;
 
   const watchedName = watch(['firstName', 'lastName', 'licenseNumber']);
   const matchedDriver = useMemo(() => {
@@ -128,12 +125,23 @@ export function AddDriverModal({
     saveAddDriverDraft({ step, licenseStep, values: getValues() });
   }, [step, licenseStep, isOpen, getValues]);
 
-  const handleScanFront = async () => {
+  /**
+   * Read the front, then the back, of the licence (same two calls as before: front, then
+   * front + back for the back-only fields), then show what was read.
+   */
+  const handleReadLicence = async () => {
     if (!licenseFront) {
-      toast.error("Please upload the front of the Driver's License");
+      toast.error('Add a photo of the front of the licence');
+      return;
+    }
+    if (!licenseBack) {
+      toast.error('Add a photo of the back of the licence');
       return;
     }
     setIsScanning(true);
+    let frontRead = false;
+    let backRead = false;
+    let readerDown = false;
     try {
       const res = await api.parseDocument(licenseFront, 'license', undefined);
       if (res.success && res.data) {
@@ -157,45 +165,35 @@ export function AddDriverModal({
         if (res.data.sex) setValue('sex', res.data.sex);
         if (res.data.class) setValue('licenseClass', res.data.class);
         if (res.data.collectorate) setValue('collectorate', res.data.collectorate);
-        toast.success('Front license scanned successfully. Please review details.');
-      } else {
-        throw new Error('Could not extract data');
+        frontRead = true;
       }
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : '';
-      if (msg.includes('503') || msg.includes('not configured')) {
-        toast.error('AI Service unavailable. Please enter details manually.');
-      } else {
-        toast.error('Could not read license. Please verify manually.');
-      }
-    } finally {
-      setIsScanning(false);
-      setLicenseStep('front-review');
+      if (msg.includes('503') || msg.includes('not configured')) readerDown = true;
     }
-  };
-
-  const handleScanBack = async () => {
-    if (!licenseBack) {
-      toast.error("Please upload the back of the Driver's License");
-      return;
-    }
-    setIsScanning(true);
-    try {
-      // Prefer front file when present; API accepts File (L-5 — never pass undefined).
-      const frontForScan = licenseFront ?? licenseBack;
-      const res = await api.parseDocument(frontForScan, 'license', licenseBack);
-      if (res.success && res.data) {
-        if (res.data.licenseToDrive) setValue('licenseToDrive', res.data.licenseToDrive);
-        if (res.data.controlNumber) setValue('controlNumber', res.data.controlNumber);
-        if (res.data.nationality) setValue('nationality', res.data.nationality);
-        if (res.data.originalIssueDate) setValue('originalIssueDate', res.data.originalIssueDate);
-        toast.success('Back license scanned successfully! Please review.');
+    if (!readerDown) {
+      try {
+        // API takes the front file too (L-5: never pass undefined).
+        const res = await api.parseDocument(licenseFront, 'license', licenseBack);
+        if (res.success && res.data) {
+          if (res.data.licenseToDrive) setValue('licenseToDrive', res.data.licenseToDrive);
+          if (res.data.controlNumber) setValue('controlNumber', res.data.controlNumber);
+          if (res.data.nationality) setValue('nationality', res.data.nationality);
+          if (res.data.originalIssueDate) setValue('originalIssueDate', res.data.originalIssueDate);
+          backRead = true;
+        }
+      } catch {
+        /* the owner can type what is missing */
       }
-    } catch {
-      toast.error('Could not scan back of license. Please verify manually.');
-    } finally {
-      setIsScanning(false);
-      setLicenseStep('back-review');
+    }
+    setIsScanning(false);
+    setLicenseStep('front-review');
+    if (readerDown) {
+      toast.error('The licence reader is not working right now. Type the details in.');
+    } else if (frontRead && backRead) {
+      toast.success('Licence read. Check the details.');
+    } else {
+      toast.error('Some details could not be read. Check them and type in what is missing.');
     }
   };
 
@@ -206,9 +204,9 @@ export function AddDriverModal({
       const res = await api.parseDocument(proofFile, 'address');
       if (res.success && res.data?.address) {
         setValue('address', res.data.address);
-        toast.success('Address extracted!');
+        toast.success('Address filled in from the bill. Check it.');
       } else {
-        toast.info('Could not extract address automatically.');
+        toast.info('Could not read the address. Type it in.');
       }
     } catch {
       /* user can type */
@@ -217,35 +215,39 @@ export function AddDriverModal({
     }
   };
 
-  const validateStep2 = (v: AddDriverFormValues): string | null => {
-    if (!v.firstName) return 'First Name is required';
-    if (!v.lastName) return 'Last Name is required';
-    if (!v.middleName) return 'Middle Name 1 is required';
-    if (!v.email) return 'Email is required';
-    if (!v.nationality) return 'Nationality is required';
-    if (!v.dob) return 'Date of Birth is required';
-    if (!v.licenseNumber || !v.licenseExpiry) return 'License Number and Expiry Date are required';
-    if (!v.licenseClass) return 'License Class is required';
-    if (!v.licenseToDrive) return 'License to Drive is required';
-    if (!v.sex) return 'Sex is required';
-    if (!v.collectorate) return 'Collectorate is required';
-    if (!v.controlNumber) return 'Control Number is required';
-    return null;
+  /** Every missing value on step 2, with the words shown under its box. */
+  const step2Problems = (v: AddDriverFormValues): Array<[keyof AddDriverFormValues, string]> => {
+    const out: Array<[keyof AddDriverFormValues, string]> = [];
+    if (!v.firstName) out.push(['firstName', "Enter the driver's first name"]);
+    if (!v.middleName) out.push(['middleName', "Enter the driver's first middle name"]);
+    if (!v.lastName) out.push(['lastName', "Enter the driver's last name"]);
+    if (!v.dob) out.push(['dob', 'Pick a date of birth']);
+    if (!v.sex) out.push(['sex', "Pick the driver's sex"]);
+    if (!v.email) out.push(['email', 'Enter an email address']);
+    if (!v.nationality) out.push(['nationality', "Enter the driver's nationality"]);
+    if (!v.licenseNumber) out.push(['licenseNumber', 'Enter the licence number']);
+    if (!v.licenseClass) out.push(['licenseClass', 'Enter the licence class']);
+    if (!v.licenseToDrive) out.push(['licenseToDrive', 'Enter what the licence lets them drive']);
+    if (!v.controlNumber) out.push(['controlNumber', 'Enter the control number']);
+    if (!v.collectorate) out.push(['collectorate', 'Enter the collectorate']);
+    if (!v.licenseExpiry) out.push(['licenseExpiry', 'Pick the licence expiry date']);
+    return out;
   };
 
   const onCreate = async (v: AddDriverFormValues) => {
-    if (!v.address) {
-      toast.error('Address is required');
-      return;
-    }
+    const problems: Array<[keyof AddDriverFormValues, string]> = [];
+    if (!v.proofType) problems.push(['proofType', 'Pick the kind of bill']);
+    else if (!proofFile) problems.push(['proofType', 'Add a photo or file of the bill']);
+    if (!v.address) problems.push(['address', 'Enter the address on the bill']);
     if (!v.homeAddress || v.homeLat === '' || v.homeLng === '') {
-      toast.error('Pick a home from the search results');
+      problems.push(['homeAddress', 'Pick a home from the search results']);
+    }
+    if (problems.length > 0) {
+      problems.forEach(([field, message]) => setError(field, { type: 'manual', message }));
+      toast.error(problems[0][1]);
       return;
     }
-    if (!v.proofType || !proofFile) {
-      toast.error('Proof of Address is required');
-      return;
-    }
+    if (!proofFile) return;
     setIsLoading(true);
     try {
       let licenseFrontUrl = '';
@@ -300,10 +302,10 @@ export function AddDriverModal({
       });
       if (res.error) throw new Error(res.error);
       onDriverAdded(res.data);
-      toast.success('Driver account created successfully');
+      toast.success('Driver added');
       handleClose(true);
     } catch (error) {
-      toast.error('Failed to create profile');
+      toast.error('Could not add the driver. Try again.');
     } finally {
       setIsLoading(false);
     }
@@ -348,6 +350,10 @@ export function AddDriverModal({
   const hasTypedWork =
     !isBlankAddDriverValues(allValues) || Boolean(licenseFront || licenseBack || proofFile);
 
+  const stepName = step === 1 ? 'Licence' : step === 2 ? 'Details' : 'Proof of address';
+  const onPhotoScreen = step === 1 && !isLicenseReview(licenseStep);
+  const pad = 'px-6 sm:px-9';
+
   return (
     <ResponsiveDialog
       open={isOpen}
@@ -355,134 +361,161 @@ export function AddDriverModal({
         if (!open) closeKeepingDraft();
       }}
     >
-      <ResponsiveDialogContent className="sm:max-w-[600px] overflow-hidden max-h-[90vh] overflow-y-auto">
-        <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle>
-            {addMode === 'roam_tag' ? 'Invite by Roam Tag' : 'New Driver Profile'}
-          </ResponsiveDialogTitle>
-          <ResponsiveDialogDescription>
+      <ResponsiveDialogContent
+        hideCloseButton
+        className="rfd rfd-dialog rfdb sm:max-w-[760px]"
+      >
+        <div className={cn(pad, 'border-b border-[var(--rfd-line)] pb-5 pt-6 sm:pt-8')}>
+          <div className="flex items-start justify-between gap-4">
+            <ResponsiveDialogTitle className="rfdb-title text-left">
+              {addMode === 'roam_tag' ? 'Invite by Roam Tag' : 'Add driver'}
+            </ResponsiveDialogTitle>
+            <button
+              type="button"
+              className="rfdb-x"
+              aria-label="Close"
+              onClick={() => closeKeepingDraft()}
+            >
+              <X className="h-6 w-6" aria-hidden="true" />
+            </button>
+          </div>
+          <ResponsiveDialogDescription className={addMode === 'roam_tag' ? 'rfdb-sub mt-1 text-left' : 'sr-only'}>
             {addMode === 'roam_tag'
-              ? 'Invite an existing Roam Driver by their @tag. They Accept or Decline in the app.'
-              : step === 1
-                ? "Start by scanning the driver's license."
-                : 'Verify details and complete onboarding.'}
+              ? 'Invite a driver who already uses Roam Driver. They accept or decline in the app.'
+              : `Step ${step} of 3: ${stepName}.`}
           </ResponsiveDialogDescription>
-        </ResponsiveDialogHeader>
-
-        <div className="flex gap-2 rounded-lg bg-slate-100 p-1 dark:bg-slate-800 mb-4 mt-2">
-          <button
-            type="button"
-            className={cn(
-              'flex-1 rounded-md px-3 py-1.5 text-sm font-medium',
-              addMode === 'roam_tag' ? 'bg-white shadow-sm dark:bg-slate-700' : 'text-slate-600',
-            )}
-            onClick={() => setAddMode('roam_tag')}
-          >
-            By Roam Tag
-          </button>
-          <button
-            type="button"
-            className={cn(
-              'flex-1 rounded-md px-3 py-1.5 text-sm font-medium',
-              addMode === 'new_profile' ? 'bg-white shadow-sm dark:bg-slate-700' : 'text-slate-600',
-            )}
-            onClick={() => {
-              setAddMode('new_profile');
-              setTagInviteSent(null);
-            }}
-          >
-            New profile
-          </button>
+          {addMode === 'new_profile' ? (
+            <div className="mt-4">
+              <div className="mb-2 flex items-center justify-between text-sm">
+                <span className="font-medium text-[var(--rfd-ink)]">
+                  Step {step} of 3, {stepName}
+                </span>
+                <span className={cn('font-medium', step === 3 ? 'text-[var(--rfd-primary)]' : 'text-[var(--rfd-ink)]')}>
+                  {step} of 3
+                </span>
+              </div>
+              <div
+                className="rfdb-progress"
+                role="progressbar"
+                aria-label="Add driver progress"
+                aria-valuemin={1}
+                aria-valuemax={3}
+                aria-valuenow={step}
+              >
+                <span style={{ width: `${Math.round((step / 3) * 100)}%` }} />
+              </div>
+            </div>
+          ) : null}
         </div>
 
         {addMode === 'roam_tag' ? (
           tagInviteSent ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-8">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/40">
-                <Check className="h-8 w-8 text-emerald-600 dark:text-emerald-400" strokeWidth={2.5} />
-              </div>
-              <p className="text-base font-semibold text-slate-900 dark:text-slate-50">Invite sent</p>
-              <p className="text-sm text-slate-500">
+            <div className={cn(pad, 'flex flex-col items-center gap-3 py-10 text-center')}>
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-500/15">
+                <Check className="h-8 w-8 text-emerald-600 dark:text-emerald-400" strokeWidth={2.5} aria-hidden="true" />
+              </span>
+              <p className="rfdb-section">Invite sent</p>
+              <p className="text-[15px] text-[var(--rfd-body)]">
                 {formatDriverRoamTagDisplay(tagInviteSent.tag)}
                 {tagInviteSent.name ? ` · ${tagInviteSent.name}` : ''}
               </p>
-              <Button className="mt-2" onClick={() => handleClose(false)}>
+              <button type="button" className="rfd-btn rfd-btn-primary mt-3 w-full sm:w-auto" onClick={() => handleClose(false)}>
                 Done
-              </Button>
+              </button>
             </div>
           ) : (
-            <div className="space-y-4 py-2">
-              <div className="space-y-2">
-                <Label htmlFor="add-driver-roam-tag">Driver Roam Tag</Label>
-                <div className="flex items-center gap-1">
-                  <span className="text-slate-500">@</span>
-                  <Input
+            <>
+              <div className={cn(pad, 'rfdb-body py-6')}>
+                <label htmlFor="add-driver-roam-tag" className="rfdb-label">
+                  Driver&apos;s Roam Tag
+                </label>
+                <div className="relative">
+                  <span
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-[var(--rfd-muted)]"
+                    aria-hidden="true"
+                  >
+                    @
+                  </span>
+                  <input
                     id="add-driver-roam-tag"
+                    className="rfdb-input"
+                    style={{ paddingLeft: 32 }}
                     value={roamTag.replace(/^@+/, '')}
                     onChange={(e) => setRoamTag(e.target.value.replace(/^@+/, '').toLowerCase())}
                     placeholder="driver_handle"
                     autoCapitalize="none"
+                    autoComplete="off"
                   />
                 </div>
-                <p className="text-xs text-slate-500">
-                  They&apos;ll get an in-app invite to Accept or Decline.
-                </p>
+                <p className="rfdb-hint">They&apos;ll get an invite in the app to accept or decline.</p>
               </div>
-              <ResponsiveDialogFooter className="mt-8 flex justify-between sm:justify-between items-center w-full">
-                <Button type="button" variant="outline" onClick={() => handleClose(false)}>
-                  Cancel
-                </Button>
-                <Button
+              <div className={cn(pad, 'rfdb-foot flex items-center justify-between gap-3 py-5')}>
+                <button
                   type="button"
-                  className="bg-indigo-600 hover:bg-indigo-700"
+                  className="rfd-btn rfd-btn-secondary"
+                  onClick={() => {
+                    setAddMode('new_profile');
+                    setTagInviteSent(null);
+                  }}
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  className="rfd-btn rfd-btn-primary"
                   disabled={createByTag.isPending || !normalizeDriverRoamTagName(roamTag)}
                   onClick={() => createByTag.mutate()}
                 >
-                  {createByTag.isPending ? 'Sending…' : 'Send Invite'}
-                </Button>
-              </ResponsiveDialogFooter>
-            </div>
+                  {createByTag.isPending ? 'Sending…' : 'Send invite'}
+                </button>
+              </div>
+            </>
           )
         ) : (
-          <>
-            <div className="flex items-center gap-2 mb-4 mt-2">
-              <div className={cn('h-2 rounded-full flex-1 transition-all', step >= 1 ? 'bg-slate-900' : 'bg-slate-100')} />
-              <div className={cn('h-2 rounded-full flex-1 transition-all', step >= 2 ? 'bg-slate-900' : 'bg-slate-100')} />
-              <div className={cn('h-2 rounded-full flex-1 transition-all', step >= 3 ? 'bg-slate-900' : 'bg-slate-100')} />
-            </div>
-            <div className="flex justify-between text-xs font-medium text-slate-500 mb-6 uppercase tracking-wider">
-              <span className={cn(step === 1 && 'text-slate-900')}>License</span>
-              <span className={cn(step === 2 && 'text-slate-900')}>Details</span>
-              <span className={cn(step === 3 && 'text-slate-900')}>Proof of Address</span>
-            </div>
+          <FormProvider {...methods}>
+            <form onSubmit={handleSubmit(onCreate)} className="flex min-h-0 flex-1 flex-col" noValidate>
+              <div className={cn(pad, 'rfdb-body space-y-6 py-6')}>
+                {hasTypedWork ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[var(--rfd-panel)] px-4 py-2 text-sm text-[var(--rfd-body)]">
+                    {confirmDiscard ? (
+                      <>
+                        <span>Start over? The typed details and photos will be lost.</span>
+                        <span className="flex gap-2">
+                          <button type="button" className="rfd-btn rfd-btn-secondary rfd-btn-sm" onClick={() => setConfirmDiscard(false)}>
+                            Keep
+                          </button>
+                          <button type="button" className="rfd-btn rfd-btn-danger rfd-btn-sm" onClick={() => handleClose(true)}>
+                            Start over
+                          </button>
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Your progress is kept if you close this.</span>
+                        <button type="button" className="rfd-btn rfd-btn-secondary rfd-btn-sm" onClick={() => setConfirmDiscard(true)}>
+                          Start over
+                        </button>
+                      </>
+                    )}
+                  </div>
+                ) : null}
 
-            {hasTypedWork ? (
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                {confirmDiscard ? (
-                  <>
-                    <span>Discard this driver? Typed details and photos will be lost.</span>
-                    <span className="flex gap-2">
-                      <Button type="button" size="sm" variant="outline" onClick={() => setConfirmDiscard(false)}>
-                        Keep
-                      </Button>
-                      <Button type="button" size="sm" variant="destructive" onClick={() => handleClose(true)}>
-                        Discard
-                      </Button>
+                {onPhotoScreen ? (
+                  <div className="flex flex-col gap-3 rounded-2xl border border-[var(--rfd-line)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                    <span className="text-sm text-[var(--rfd-body)]">
+                      Driver already uses Roam Driver? Invite them by their Roam Tag instead.
                     </span>
-                  </>
-                ) : (
-                  <>
-                    <span>Your progress is kept if you close this.</span>
-                    <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmDiscard(true)}>
-                      Start over
-                    </Button>
-                  </>
-                )}
-              </div>
-            ) : null}
+                    <button
+                      type="button"
+                      className="rfd-btn rfd-btn-secondary rfd-btn-sm shrink-0"
+                      onClick={() => setAddMode('roam_tag')}
+                    >
+                      <AtSign className="h-4 w-4" aria-hidden="true" />
+                      Invite by Roam Tag
+                    </button>
+                  </div>
+                ) : null}
 
-            <FormProvider {...methods}>
-              <form onSubmit={handleSubmit(onCreate)}>
                 {step === 1 && (
                   <AddDriverLicenseStep
                     licenseStep={licenseStep}
@@ -491,6 +524,7 @@ export function AddDriverModal({
                     onLicenseFront={setLicenseFront}
                     onLicenseBack={setLicenseBack}
                     matchedDriver={matchedDriver}
+                    onBackToPhotos={() => setLicenseStep('front-upload')}
                   />
                 )}
                 {(step === 2 || step === 3) && (
@@ -503,33 +537,33 @@ export function AddDriverModal({
                     matchedDriver={matchedDriver}
                   />
                 )}
+              </div>
 
-                <ResponsiveDialogFooter className="mt-8 flex justify-between sm:justify-between items-center w-full">
-                  <AddDriverModalFooter
-                    step={step}
-                    licenseStep={licenseStep}
-                    isScanning={isScanning}
-                    isLoading={isLoading}
-                    hasFront={!!licenseFront}
-                    hasBack={!!licenseBack}
-                    onClose={() => handleClose(false)}
-                    onScanFront={handleScanFront}
-                    onScanBack={handleScanBack}
-                    setLicenseStep={setLicenseStep}
-                    setStep={setStep}
-                    onConfirmDetails={() => {
-                      const err = validateStep2(getValues());
-                      if (err) {
-                        toast.error(err);
-                        return;
-                      }
-                      setStep(3);
-                    }}
-                  />
-                </ResponsiveDialogFooter>
-              </form>
-            </FormProvider>
-          </>
+              <div className={cn(pad, 'rfdb-foot py-5')}>
+                <AddDriverModalFooter
+                  step={step}
+                  licenseStep={licenseStep}
+                  isScanning={isScanning}
+                  isLoading={isLoading}
+                  hasFront={!!licenseFront}
+                  hasBack={!!licenseBack}
+                  onClose={() => handleClose(false)}
+                  onReadLicence={() => void handleReadLicence()}
+                  setLicenseStep={setLicenseStep}
+                  setStep={setStep}
+                  onConfirmDetails={() => {
+                    const problems = step2Problems(getValues());
+                    if (problems.length > 0) {
+                      problems.forEach(([field, message]) => setError(field, { type: 'manual', message }));
+                      toast.error(problems[0][1]);
+                      return;
+                    }
+                    setStep(3);
+                  }}
+                />
+              </div>
+            </form>
+          </FormProvider>
         )}
       </ResponsiveDialogContent>
     </ResponsiveDialog>

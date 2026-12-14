@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Andre Campbell · Financials</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed-variant": "#3323cc",
+            "on-secondary-fixed": "#001e2f",
+            "secondary-fixed-dim": "#89ceff",
+            "on-secondary": "#ffffff",
+            "error-container": "#ffdad6",
+            "inverse-on-surface": "#f0efff",
+            "outline-variant": "#c7c4d8",
+            "tertiary-fixed-dim": "#d0bcff",
+            "tertiary-fixed": "#e9ddff",
+            "on-surface-variant": "#464555",
+            "on-error": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "on-background": "#151a31",
+            "surface-bright": "#fbf8ff",
+            "primary-container": "#4f46e5",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-container-low": "#f3f2ff",
+            "tertiary-container": "#6f3dd9",
+            "secondary": "#006591",
+            "primary": "#3525cd",
+            "primary-fixed-dim": "#c3c0ff",
+            "inverse-surface": "#2a2f47",
+            "surface": "#fbf8ff",
+            "secondary-fixed": "#c9e6ff",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-tint": "#4d44e3",
+            "primary-fixed": "#e2dfff",
+            "tertiary": "#571ac0",
+            "outline": "#777587",
+            "surface-dim": "#d4d8f7",
+            "on-tertiary-fixed": "#23005c",
+            "inverse-primary": "#c3c0ff",
+            "surface-container-high": "#e5e7ff",
+            "on-primary": "#ffffff",
+            "on-secondary-container": "#004666",
+            "on-tertiary-container": "#e3d5ff",
+            "on-primary-container": "#dad7ff",
+            "secondary-container": "#39b8fd",
+            "background": "#fbf8ff",
+            "surface-container-highest": "#dde1ff",
+            "surface-container": "#ececff",
+            "error": "#ba1a1a",
+            "on-error-container": "#93000a",
+            "on-surface": "#151a31",
+            "surface-container-lowest": "#ffffff",
+            "surface-variant": "#dde1ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.25rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "space-sm": "0.5rem",
+            "margin": "1rem",
+            "gutter": "1rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "plate-code": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"]
+          },
+          "fontSize": {
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "plate-code": ["13px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "headline-lg": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .ambient-card {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-dusk {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-dusk-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased overflow-x-hidden">
+<div class="max-w-[390px] mx-auto min-h-screen bg-surface relative pb-28">
+<!-- TopAppBar -->
+<header class="bg-surface sticky top-0 z-40">
+<div class="flex justify-between items-center w-full px-4 py-3 max-w-7xl mx-auto">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk roam-dusk-glow flex items-center justify-center text-on-primary shrink-0">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+</div>
+<h1 class="text-headline-md font-headline-md text-on-surface tracking-tight font-extrabold">Drivers</h1>
+</div>
+<button aria-label="User profile MB" class="w-11 h-11 rounded-full bg-surface-container-high text-on-surface font-label-md text-label-md flex items-center justify-center hover:bg-surface-container transition-all duration-200 active:scale-95" type="button">
+          MB
+        </button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="px-4 pt-1 space-y-4">
+<!-- Driver Context Header -->
+<div class="flex items-center justify-between">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Driver Financials</p>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Andre Campbell</h2>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">workspace_premium</span>
+          Gold tier
+        </span>
+</div>
+<!-- Toolbar -->
+<section class="space-y-2.5">
+<div class="grid grid-cols-2 gap-2.5">
+<!-- Platform Filter (50% opacity, paused) -->
+<div class="opacity-50 pointer-events-none select-none flex items-center justify-between px-3.5 min-h-[44px] rounded-xl bg-surface-container-lowest border border-outline-variant/60">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-outline shrink-0"></span>
+<span class="font-label-md text-label-md text-on-surface-variant">All platforms</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</div>
+<!-- Time Filter (50% opacity, paused) -->
+<div class="opacity-50 pointer-events-none select-none flex items-center justify-between px-3.5 min-h-[44px] rounded-xl bg-surface-container-lowest border border-outline-variant/60">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-outline shrink-0"></span>
+<span class="font-label-md text-label-md text-on-surface-variant">This week</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant px-0.5">
+          Applies to Overview and Service Quality only
+        </p>
+<!-- Settlement Week Picker (fully usable) -->
+<button class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant flex items-center justify-between hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-primary">calendar_today</span>
+<span class="font-label-md text-label-md text-on-surface">Nov 2 – Nov 8, 2026</span>
+</div>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">expand_more</span>
+</button>
+</section>
+<!-- Sub-tab strip -->
+<nav aria-label="Financials sections" class="border-b border-outline-variant/50 -mx-4 px-4 overflow-x-auto no-scrollbar">
+<div class="flex items-center gap-5 min-w-max">
+<button class="relative h-[44px] flex items-center font-label-md text-label-md text-primary shrink-0" type="button">
+            Earnings
+            <span class="absolute bottom-0 left-0 right-0 h-[2px] roam-dusk rounded-full"></span>
+</button>
+<button class="h-[44px] flex items-center font-label-md text-label-md text-on-surface-variant hover:text-on-surface shrink-0" type="button">
+            Expenses
+          </button>
+<button class="h-[44px] flex items-center font-label-md text-label-md text-on-surface-variant hover:text-on-surface shrink-0" type="button">
+            Settlement
+          </button>
+<button class="h-[44px] flex items-center font-label-md text-label-md text-on-surface-variant hover:text-on-surface shrink-0" type="button">
+            Payout
+          </button>
+<button class="h-[44px] flex items-center font-label-md text-label-md text-on-surface-variant hover:text-on-surface shrink-0" type="button">
+            Reconciliation
+          </button>
+</div>
+</nav>
+<!-- Card 1: Earnings by platform -->
+<section class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/40 ambient-card space-y-5">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Earnings by platform</h3>
+<!-- 200px Donut Chart -->
+<div class="flex justify-center">
+<div class="relative w-[200px] h-[200px] flex items-center justify-center">
+<svg class="w-[200px] h-[200px] -rotate-90" viewbox="0 0 200 200">
+<!-- Background track -->
+<circle cx="100" cy="100" fill="none" r="78" stroke="#ececff" stroke-width="20"></circle>
+<!-- Uber: 62.3% of 490.09 = 305.33 -->
+<circle cx="100" cy="100" fill="none" r="78" stroke="#151a31" stroke-dasharray="305.33 490.09" stroke-dashoffset="0" stroke-linecap="butt" stroke-width="20"></circle>
+<!-- InDrive: 26.9% of 490.09 = 131.83 -->
+<circle cx="100" cy="100" fill="none" r="78" stroke="#39b8fd" stroke-dasharray="131.83 490.09" stroke-dashoffset="-305.33" stroke-linecap="butt" stroke-width="20"></circle>
+<!-- Roam: 10.8% of 490.09 = 52.93 -->
+<circle cx="100" cy="100" fill="none" r="78" stroke="#4f46e5" stroke-dasharray="52.93 490.09" stroke-dashoffset="-437.16" stroke-linecap="butt" stroke-width="20"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Total earnings</span>
+<span class="font-headline-sm text-headline-sm text-on-surface mt-0.5">J$93,462.40</span>
+</div>
+</div>
+</div>
+<!-- Platform Breakdown Rows -->
+<div class="divide-y divide-outline-variant/40">
+<div class="py-3 flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-on-surface shrink-0"></span>
+<span class="font-body-md text-body-md text-on-surface font-medium">Uber</span>
+</div>
+<div class="text-right">
+<span class="font-label-md text-label-md text-on-surface">J$58,227.00</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant ml-1.5">· 62.3%</span>
+</div>
+</div>
+<div class="py-3 flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary-container shrink-0"></span>
+<span class="font-body-md text-body-md text-on-surface font-medium">InDrive</span>
+</div>
+<div class="text-right">
+<span class="font-label-md text-label-md text-on-surface">J$25,141.40</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant ml-1.5">· 26.9%</span>
+</div>
+</div>
+<div class="py-3 flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container shrink-0"></span>
+<span class="font-body-md text-body-md text-on-surface font-medium">Roam</span>
+</div>
+<div class="text-right">
+<span class="font-label-md text-label-md text-on-surface">J$10,094.00</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant ml-1.5">· 10.8%</span>
+</div>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Completed trips only. 92 trips this week.
+        </p>
+</section>
+<!-- Card 2: Earnings history -->
+<section class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/40 ambient-card space-y-4">
+<!-- Title Row -->
+<div class="flex items-start justify-between gap-2">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Earnings history</h3>
+<button class="min-h-[44px] inline-flex items-center font-body-sm text-body-sm text-primary hover:underline" type="button">
+              How is this worked out?
+            </button>
+</div>
+<button class="min-h-[44px] px-3.5 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface inline-flex items-center gap-1.5 hover:bg-surface-container-low transition-all duration-200 active:scale-95 shrink-0" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+            Export history
+          </button>
+</div>
+<!-- Controls Row -->
+<div class="flex flex-col gap-2.5">
+<div class="grid grid-cols-3 p-1 rounded-xl bg-surface-container-low border border-outline-variant/40">
+<button class="min-h-[44px] rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" type="button">
+              Daily
+            </button>
+<button class="min-h-[44px] rounded-lg bg-surface-container-lowest text-primary font-label-md text-label-md shadow-sm transition-all" type="button">
+              Weekly
+            </button>
+<button class="min-h-[44px] rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" type="button">
+              Monthly
+            </button>
+</div>
+<button class="w-full min-h-[44px] px-4 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+            Show more history
+          </button>
+</div>
+<!-- Mobile Card-per-Row Table -->
+<div class="space-y-3">
+<!-- Row 1 (Selected, tinted soft indigo) -->
+<article class="rounded-xl p-4 bg-surface-container-low border border-primary/30 space-y-2.5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-primary">Nov 2 – Nov 8, 2026</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">92 trips · Gold tier · 68% target</span>
+</div>
+<div class="space-y-1.5 pt-1 border-t border-outline-variant/40">
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Earnings</span>
+<span class="font-label-md text-label-md text-on-surface">J$95,642.40</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Fare</span>
+<span class="text-on-surface">J$93,462.40</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Driver's share</span>
+<span class="text-on-surface">J$65,042.40</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Fleet's share</span>
+<span class="text-on-surface">J$30,600.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Paid out</span>
+<span class="font-label-md text-label-md text-primary">J$26,902.40</span>
+</div>
+</div>
+</article>
+<!-- Row 2 -->
+<article class="rounded-xl p-4 bg-surface-container-lowest border border-outline-variant/50 space-y-2.5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">Oct 26 – Nov 1, 2026</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">68 trips · Gold · 50%</span>
+</div>
+<div class="space-y-1.5 pt-1 border-t border-outline-variant/40">
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Earnings</span>
+<span class="font-label-md text-label-md text-on-surface">J$70,680.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Fare</span>
+<span class="text-on-surface">J$69,040.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Driver's share</span>
+<span class="text-on-surface">J$48,076.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Fleet's share</span>
+<span class="text-on-surface">J$22,604.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Paid out</span>
+<span class="font-label-md text-label-md text-on-surface">J$40,426.00</span>
+</div>
+</div>
+</article>
+<!-- Row 3 -->
+<article class="rounded-xl p-4 bg-surface-container-lowest border border-outline-variant/50 space-y-2.5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">Oct 19 – Oct 25, 2026</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">54 trips · Gold · 40%</span>
+</div>
+<div class="space-y-1.5 pt-1 border-t border-outline-variant/40">
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Earnings</span>
+<span class="font-label-md text-label-md text-on-surface">J$56,140.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Fare</span>
+<span class="text-on-surface">J$54,860.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Driver's share</span>
+<span class="text-on-surface">J$38,180.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Fleet's share</span>
+<span class="text-on-surface">J$17,960.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Paid out</span>
+<span class="font-label-md text-label-md text-on-surface">J$31,280.00</span>
+</div>
+</div>
+</article>
+<!-- Row 4 -->
+<article class="rounded-xl p-4 bg-surface-container-lowest border border-outline-variant/50 space-y-2.5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">Oct 12 – Oct 18, 2026</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">62 trips · Gold · 46%</span>
+</div>
+<div class="space-y-1.5 pt-1 border-t border-outline-variant/40">
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Earnings</span>
+<span class="font-label-md text-label-md text-on-surface">J$64,480.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Fare</span>
+<span class="text-on-surface">J$63,020.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Driver's share</span>
+<span class="text-on-surface">J$43,848.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Fleet's share</span>
+<span class="text-on-surface">J$20,632.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Paid out</span>
+<span class="font-label-md text-label-md text-on-surface">J$36,548.00</span>
+</div>
+</div>
+</article>
+<!-- Row 5 -->
+<article class="rounded-xl p-4 bg-surface-container-lowest border border-outline-variant/50 space-y-2.5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">Oct 5 – Oct 11, 2026</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">58 trips · Gold · 43%</span>
+</div>
+<div class="space-y-1.5 pt-1 border-t border-outline-variant/40">
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Earnings</span>
+<span class="font-label-md text-label-md text-on-surface">J$60,280.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Fare</span>
+<span class="text-on-surface">J$58,900.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Driver's share</span>
+<span class="text-on-surface">J$40,998.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Fleet's share</span>
+<span class="text-on-surface">J$19,282.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Paid out</span>
+<span class="font-label-md text-label-md text-on-surface">J$33,948.00</span>
+</div>
+</div>
+</article>
+<!-- Row 6 -->
+<article class="rounded-xl p-4 bg-surface-container-lowest border border-outline-variant/50 space-y-2.5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">Sep 28 – Oct 4, 2026</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">60 trips · Gold · 44%</span>
+</div>
+<div class="space-y-1.5 pt-1 border-t border-outline-variant/40">
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Earnings</span>
+<span class="font-label-md text-label-md text-on-surface">J$62,380.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Fare</span>
+<span class="text-on-surface">J$60,960.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Driver's share</span>
+<span class="text-on-surface">J$42,424.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Fleet's share</span>
+<span class="text-on-surface">J$19,956.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Paid out</span>
+<span class="font-label-md text-label-md text-on-surface">J$35,224.00</span>
+</div>
+</div>
+</article>
+</div>
+<!-- Quota Strip -->
+<div class="rounded-xl bg-surface-container-low p-3.5 space-y-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">track_changes</span>
+<span class="font-label-md text-label-md text-on-surface">Target J$45,000 — 68% reached</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 68%;"></div>
+</div>
+</div>
+</section>
+</main>
+<!-- Floating BottomNavBar -->
+<nav aria-label="Primary navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 px-4 mb-3">
+<div class="bg-surface-container-lowest shadow-lg rounded-xl flex justify-around items-center px-2 py-2">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container hover:text-on-surface transition-all duration-200 active:scale-95 min-h-[44px]" href="#">
+<span class="material-symbols-outlined text-[22px]">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-4 py-2 transition-all duration-200 active:scale-95 min-h-[44px] roam-dusk-glow" href="#">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container hover:text-on-surface transition-all duration-200 active:scale-95 min-h-[44px]" href="#">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container hover:text-on-surface transition-all duration-200 active:scale-95 min-h-[44px]" href="#">
+<span class="material-symbols-outlined text-[22px]">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</div>
+</nav>
+</div>
+</body></html>

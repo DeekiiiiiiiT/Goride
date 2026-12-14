@@ -10,18 +10,26 @@ type Props<T> = {
   estimateRowPx?: number;
   className?: string;
   maxHeightPx?: number;
+  /** 'hidden' when an outer box already scrolls sideways (lined-up header + rows). */
+  overflowX?: 'auto' | 'hidden';
   renderRow: (item: T, index: number) => React.ReactNode;
   getKey: (item: T, index: number) => string;
 };
 
 /** Below this size, virtualization costs more than it saves and breaks jsdom (0px viewport). */
-const VIRTUALIZE_MIN_ITEMS = 40;
+export const VIRTUALIZE_MIN_ITEMS = 40;
+
+/** Header box style that lines up with virtualized rows (they reserve a scrollbar gutter). */
+export function headerGutterStyle(itemCount: number): React.CSSProperties | undefined {
+  return itemCount >= VIRTUALIZE_MIN_ITEMS ? { overflowY: 'hidden', scrollbarGutter: 'stable' } : undefined;
+}
 
 export function ContentVisibilityList<T>({
   items,
   estimateRowPx = 44,
   className,
   maxHeightPx = 480,
+  overflowX = 'auto',
   renderRow,
   getKey,
 }: Props<T>) {
@@ -54,7 +62,7 @@ export function ContentVisibilityList<T>({
     <div
       ref={parentRef}
       className={className}
-      style={{ maxHeight: maxHeightPx, overflow: 'auto' }}
+      style={{ maxHeight: maxHeightPx, overflowY: 'auto', overflowX, ...(overflowX === 'hidden' ? { scrollbarGutter: 'stable' as const } : {}) }}
       role="list"
       data-virtualized="1"
     >

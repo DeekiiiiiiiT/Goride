@@ -8,20 +8,8 @@ import {
   ResponsiveDialogDescription as DialogDescription,
   ResponsiveDialogFooter as DialogFooter,
 } from "../ui/responsive-dialog";
-import { Button } from "../ui/button";
-import { Input } from "../ui/input";
-import { Label } from "../ui/label";
-import { Textarea } from "../ui/textarea";
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from "../ui/select";
-import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 import { toast } from "sonner";
-import { Loader2, DollarSign, Wallet, ArrowRightLeft, Calendar } from "lucide-react";
+import { Loader2, Calendar, CalendarCheck, ChevronDown } from "lucide-react";
 import { FinancialTransaction } from '../../types/data';
 import { format, parseISO } from "date-fns";
 import { DEFAULT_FLEET_TZ, periodEndForAnchor, periodKeyFor } from "@roam/finance-core";
@@ -68,6 +56,30 @@ interface LogCashPaymentModalProps {
   periodsLoading?: boolean;
 }
 
+/** Two-line week box (Stitch): week on top, "J$… still held" under it. A real select sits on top, invisible. */
+function WeekBox({
+  main,
+  sub,
+  children,
+}: {
+  main: string;
+  sub?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+  <div className="relative [&:focus-within>div:first-child]:border-[color:var(--rfd-primary)] [&:focus-within>div:first-child]:shadow-[0_0_0_3px_rgba(79,70,229,0.18)]">
+    <div className="rfd-input flex min-h-[60px] items-center justify-between gap-3 px-4 py-2.5">
+      <div className="min-w-0">
+        <p className="truncate text-[15px] font-medium text-[color:var(--rfd-ink)]">{main}</p>
+        {sub ? <p className="truncate text-[13px] text-[color:var(--rfd-body)]">{sub}</p> : null}
+      </div>
+      {children ? <ChevronDown className="h-4 w-4 shrink-0 text-[color:var(--rfd-muted)]" aria-hidden /> : null}
+    </div>
+    {children}
+  </div>
+  );
+}
+
 const ALL_CASH_TX_TYPES: CashTxType[] = ['payment', 'float', 'adjustment'];
 
 export function LogCashPaymentModal({ 
@@ -88,7 +100,7 @@ export function LogCashPaymentModal({
   const typeOptions = allowedTypes.length > 0 ? allowedTypes : ALL_CASH_TX_TYPES;
   const showTypePicker = typeOptions.length > 1;
   const [amount, setAmount] = useState('');
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [notes, setNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [transactionType, setTransactionType] = useState<CashTxType>(typeOptions[0] ?? 'payment');
@@ -194,7 +206,7 @@ export function LogCashPaymentModal({
       } else {
         // Create Mode
         setAmount(initialAmount ? initialAmount.toFixed(2) : '');
-        setDate(new Date().toISOString().split('T')[0]);
+        setDate(format(new Date(), 'yyyy-MM-dd'));
         setNotes('');
         setPaymentMethod('Cash');
         setTransactionType(typeOptions[0] ?? 'payment');
@@ -244,7 +256,7 @@ export function LogCashPaymentModal({
 
     // Cash receipt must be tagged to a Settlement Week (Cash Returned SSOT)
     if (transactionType === 'payment' && (!workPeriodStart || !workPeriodEnd)) {
-      toast.error("Select a Settlement Week for this cash");
+      toast.error("Pick the settlement week this cash is for");
       return;
     }
 
@@ -298,30 +310,11 @@ export function LogCashPaymentModal({
         toast.error(
           initialTransaction
             ? "Failed to update transaction"
-            : "Failed to log cash — try again or redeploy fleet-server if this persists.",
+            : "Couldn't save the cash. Try again.",
         );
       }
     } finally {
       setIsSubmitting(false);
-    }
-  };
-
-  const getTransactionColor = () => {
-    switch (transactionType) {
-      case 'payment': return 'bg-emerald-50 border-emerald-100';
-      case 'float': return 'bg-amber-50 border-amber-100';
-      case 'adjustment': return 'bg-slate-50 border-slate-100';
-      default: return 'bg-slate-50 border-slate-100';
-    }
-  };
-
-  const getStatusEmoji = (period: SettlementPeriod): string => {
-    switch (period.status) {
-      case 'Paid': return '🟢';
-      case 'Over-collected': return '🟢';
-      case 'Partial': return '🟡';
-      case 'Unpaid': return '🔴';
-      default: return '⚪';
     }
   };
 
@@ -334,136 +327,160 @@ export function LogCashPaymentModal({
 
   const formatPeriodSublabel = (period: SettlementPeriod): string => logCashPeriodSublabel(period);
 
+  const fieldLabel = 'mb-2 block text-sm font-semibold text-[color:var(--rfd-ink)]';
+  const fieldBox =
+    'rfd-input flex h-12 items-center px-4 text-[15px] disabled:cursor-not-allowed disabled:opacity-60';
+  const selectBox = `${fieldBox} appearance-none pr-10`;
+  const chevron =
+    'pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--rfd-muted)]';
+
+  const TYPE_LABELS: Record<CashTxType, string> = {
+    payment: 'Receive payment',
+    float: 'Cash to driver',
+    adjustment: 'Adjustment',
+  };
+
+  const heldAmount = selectedPeriodObj
+    ? Number(selectedPeriodObj.balance) || 0
+    : cashOwed || 0;
+  const heldIsOwed = heldAmount > 0.005;
+  const returnedPct =
+    selectedPeriodObj && selectedPeriodObj.amountOwed > 0
+      ? Math.min(100, Math.max(0, (selectedPeriodObj.amountPaid / selectedPeriodObj.amountOwed) * 100))
+      : 0;
+  const parsedAmount = parseFloat(amount);
+  const remainingAfterLog =
+    selectedPeriodObj && transactionType === 'payment' && Number.isFinite(parsedAmount)
+      ? Math.max(0, (Number(selectedPeriodObj.balance) || 0) - parsedAmount)
+      : null;
+
+  const thisWeekLabel = currentAnchor
+    ? `${format(parseISO(`${currentAnchor}T12:00:00`), 'MMM d')} – ${format(parseISO(`${currentWeekEnd}T12:00:00`), 'MMM d, yyyy')}`
+    : '';
+
+  const overlaySelect =
+    'absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-[14px] opacity-0 focus-visible:opacity-0';
+
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[500px]">
-        <DialogHeader>
-          <DialogTitle>{initialTransaction ? 'Edit cash entry' : 'Log cash'}</DialogTitle>
-          <DialogDescription>
+      <DialogContent className="rfd rfd-dialog max-h-[92dvh] overflow-y-auto sm:max-w-[680px] md:p-8">
+        <DialogHeader className="space-y-1 text-left">
+          <DialogTitle className="!text-[24px] md:!text-[26px] !font-bold tracking-tight">
+            {initialTransaction ? 'Edit cash entry' : 'Log cash'}
+          </DialogTitle>
+          <DialogDescription className="text-[15px] text-[color:var(--rfd-body)]">
             {initialTransaction
-              ? 'Update cash receipt details.'
-              : `Record cash received from ${driverName}. Tag a Settlement Week — who owes whom updates after.`}
+              ? 'Update the details of this cash entry.'
+              : `Record cash ${driverName} handed in. Pick the settlement week it counts against.`}
           </DialogDescription>
         </DialogHeader>
-        
-        <div className={`p-4 mb-2 rounded-lg border flex justify-between items-center ${getTransactionColor()}`}>
-            <div>
-                <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">
-                  {selectedPeriodObj ? 'Cash still held' : 'Cash context'}
-                </p>
-                <p className="text-sm text-slate-600">
-                  {selectedPeriodObj ? 'For selected week (context only)' : 'Driver week total'}
-                </p>
-            </div>
-            <div className="text-right">
-                <p className="text-xl font-bold text-slate-900">
-                  {periodsLoading && !selectedPeriodObj ? '…' : formatJMD(
-                    selectedPeriodObj
-                      ? Number(selectedPeriodObj.balance) || 0
-                      : cashOwed || 0,
-                    2,
-                  )}
-                </p>
-            </div>
+
+        <div
+          className={`mt-4 flex items-center justify-between gap-4 rounded-2xl border px-5 py-4 ${
+            heldIsOwed
+              ? 'border-rose-100 bg-rose-50 dark:border-rose-500/20 dark:bg-rose-500/10'
+              : 'border-[color:var(--rfd-line)] bg-[color:var(--rfd-panel)]'
+          }`}
+        >
+          <div className="min-w-0">
+            <p className={`text-sm font-semibold ${heldIsOwed ? 'text-rose-700 dark:text-rose-300' : 'text-[color:var(--rfd-ink)]'}`}>
+              Cash still held
+            </p>
+            <p className={`text-sm ${heldIsOwed ? 'text-rose-700/90 dark:text-rose-300/90' : 'text-[color:var(--rfd-body)]'}`}>
+              {selectedPeriodObj ? `on ${formatPeriodLabel(selectedPeriodObj)}` : 'across all weeks'}
+            </p>
+          </div>
+          <p
+            className={`rfd-num shrink-0 text-[22px] font-extrabold md:text-[26px] ${
+              heldIsOwed ? 'text-rose-700 dark:text-rose-300' : 'text-[color:var(--rfd-primary)]'
+            }`}
+          >
+            {periodsLoading && !selectedPeriodObj ? '…' : formatJMD(heldAmount, 2)}
+          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          
-          {/* Transaction Type Selection — hidden when payment-only (Dashboard quick action) */}
-          {showTypePicker ? (
-          <div className="space-y-3">
-             <Label>Transaction Type</Label>
-             <RadioGroup 
-                defaultValue="payment" 
-                value={transactionType} 
-                onValueChange={(val) => setTransactionType(val as CashTxType)}
-                className="grid grid-cols-1 sm:grid-cols-3 gap-2"
-             >
-                {typeOptions.includes('payment') ? (
-                <div className="relative">
-                    <RadioGroupItem value="payment" id="type-payment" className="peer sr-only" />
-                    <Label
-                        htmlFor="type-payment"
-                        className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-emerald-500 [&:has([data-state=checked])]:border-emerald-500 cursor-pointer text-center h-full"
-                    >
-                        <Wallet className="mb-2 h-4 w-4 text-emerald-600" />
-                        <span className="text-xs font-medium">Receive Payment</span>
-                    </Label>
-                </div>
-                ) : null}
-                {typeOptions.includes('float') ? (
-                <div className="relative">
-                    <RadioGroupItem value="float" id="type-float" className="peer sr-only" />
-                    <Label
-                        htmlFor="type-float"
-                        className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-amber-500 [&:has([data-state=checked])]:border-amber-500 cursor-pointer text-center h-full"
-                    >
-                        <ArrowRightLeft className="mb-2 h-4 w-4 text-amber-600" />
-                        <span className="text-xs font-medium">Issue Float</span>
-                    </Label>
-                </div>
-                ) : null}
-                {typeOptions.includes('adjustment') ? (
-                <div className="relative">
-                    <RadioGroupItem value="adjustment" id="type-adjustment" className="peer sr-only" />
-                    <Label
-                        htmlFor="type-adjustment"
-                        className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-slate-500 [&:has([data-state=checked])]:border-slate-500 cursor-pointer text-center h-full"
-                    >
-                        <DollarSign className="mb-2 h-4 w-4 text-slate-600" />
-                        <span className="text-xs font-medium">Adjustment</span>
-                    </Label>
-                </div>
-                ) : null}
-             </RadioGroup>
-          </div>
-          ) : null}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-                <Label htmlFor="amount">Amount ($)</Label>
-                <div className="relative">
-                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                    <Input
-                    id="amount"
-                    type="number"
-                    step="0.01"
-                    placeholder="0.00"
-                    className="pl-9"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    autoFocus
-                    />
-                </div>
-            </div>
-
-            <div className="space-y-2">
-                <Label htmlFor="date">Date Received</Label>
-                <Input
-                id="date"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                />
-            </div>
-          </div>
-
-          {/* Settlement Week — required for Cash Collection */}
-          <div className="space-y-2">
-            <Label htmlFor={cashCollectCreate ? 'earlier-week' : 'settlement-period'}>
-              <span className="flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                {cashCollectCreate ? 'This cash is for' : `Settlement Week${transactionType === 'payment' ? ' *' : ''}`}
+        <form onSubmit={handleSubmit} className="mt-5 space-y-5">
+          <div>
+            <label htmlFor="amount" className={fieldLabel}>Amount</label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-[color:var(--rfd-ink)]">
+                J$
               </span>
-            </Label>
-            {cashCollectCreate && currentAnchor ? (
-              <>
-                <div className="flex h-9 w-full items-center rounded-md border border-input bg-background px-3 text-sm">
-                  {collectingThisWeek || !selectedPeriodObj
-                    ? `${format(parseISO(`${currentAnchor}T12:00:00`), 'MMM d')} – ${format(parseISO(`${currentWeekEnd}T12:00:00`), 'MMM d, yyyy')}`
-                    : formatPeriodLabel(selectedPeriodObj)}
+              <input
+                id="amount"
+                type="number"
+                step="0.01"
+                inputMode="decimal"
+                placeholder="0.00"
+                className="rfd-input rfd-num h-14 pl-12 pr-4 text-left text-[18px] font-semibold md:text-right [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                autoFocus
+              />
+            </div>
+            <p className="mt-2 text-sm text-[color:var(--rfd-body)]">
+              {transactionType === 'payment'
+                ? 'What the driver handed over.'
+                : transactionType === 'float'
+                ? 'What you gave the driver.'
+                : 'The amount to put right.'}
+            </p>
+          </div>
+
+          <div className={`grid grid-cols-1 gap-5 ${showTypePicker ? 'sm:grid-cols-2 sm:gap-4' : ''}`}>
+            <div>
+              <label htmlFor="date" className={fieldLabel}>Date received</label>
+              <div className="relative">
+                <Calendar className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--rfd-muted)]" aria-hidden />
+                <input
+                  id="date"
+                  type="date"
+                  className={`${fieldBox} rfd-date-left-icon pl-11`}
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+              </div>
+            </div>
+
+            {/* Type — hidden when payment-only (Dashboard quick action). Values sent to the server never change. */}
+            {showTypePicker ? (
+              <div>
+                <label htmlFor="cash-type" className={fieldLabel}>Type</label>
+                <div className="relative">
+                  <select
+                    id="cash-type"
+                    value={transactionType}
+                    onChange={(e) => setTransactionType(e.target.value as CashTxType)}
+                    className={selectBox}
+                  >
+                    {typeOptions.map((t) => (
+                      <option key={t} value={t}>{TYPE_LABELS[t]}</option>
+                    ))}
+                  </select>
+                  <ChevronDown className={chevron} aria-hidden />
                 </div>
-                {activePeriods.length > 0 ? (
+              </div>
+            ) : null}
+          </div>
+
+          {/* Settlement week — required for cash from the driver */}
+          <div>
+            <label
+              htmlFor={cashCollectCreate ? 'earlier-week' : 'settlement-period'}
+              className={fieldLabel}
+            >
+              {cashCollectCreate ? 'Settlement week' : `Settlement week${transactionType === 'payment' ? ' *' : ''}`}
+            </label>
+            {cashCollectCreate && currentAnchor ? (
+              activePeriods.length > 0 ? (
+                <WeekBox
+                  main={collectingThisWeek || !selectedPeriodObj ? `This week · ${thisWeekLabel}` : formatPeriodLabel(selectedPeriodObj)}
+                  sub={
+                    collectingThisWeek || !selectedPeriodObj
+                      ? 'Cash taken during this week'
+                      : formatPeriodSublabel(selectedPeriodObj)
+                  }
+                >
                   <select
                     id="earlier-week"
                     value={collectingThisWeek ? '' : selectedPeriod}
@@ -478,9 +495,9 @@ export function LogCashPaymentModal({
                       }
                       applyPeriodSelection(value, false);
                     }}
-                    className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    className={overlaySelect}
                   >
-                    <option value="">This week</option>
+                    <option value="">This week · {thisWeekLabel}</option>
                     {activePeriods.map((period) => {
                       const key = new Date(period.start).toISOString();
                       return (
@@ -490,166 +507,173 @@ export function LogCashPaymentModal({
                       );
                     })}
                   </select>
-                ) : periodsLoading ? (
-                  <div className="flex h-9 w-full items-center gap-2 rounded-md border border-input bg-slate-50 px-3 text-sm text-slate-500">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    Loading earlier weeks…
-                  </div>
-                ) : null}
-              </>
+                </WeekBox>
+              ) : (
+                <>
+                  <WeekBox main={`This week · ${thisWeekLabel}`} sub="Cash taken during this week" />
+                  {periodsLoading ? (
+                    <p className="mt-2 flex items-center gap-2 text-sm text-[color:var(--rfd-muted)]">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Loading earlier weeks…
+                    </p>
+                  ) : null}
+                </>
+              )
             ) : activePeriods.length > 0 ? (
-              <select
-                id="settlement-period"
-                value={selectedPeriod}
-                onChange={(e) => handlePeriodChange(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                required={transactionType === 'payment'}
+              <WeekBox
+                main={selectedPeriodObj ? formatPeriodLabel(selectedPeriodObj) : 'Pick a settlement week'}
+                sub={selectedPeriodObj ? formatPeriodSublabel(selectedPeriodObj) : undefined}
               >
-                <option value="" disabled>
-                  Select settlement week…
-                </option>
-                {activePeriods.map((period) => {
-                  const key = new Date(period.start).toISOString();
-                  const emoji = getStatusEmoji(period);
-                  const label = formatPeriodLabel(period);
-                  const sublabel = formatPeriodSublabel(period);
-                  return (
-                    <option key={key} value={key}>
-                      {emoji} {label} — {sublabel}
-                    </option>
-                  );
-                })}
-              </select>
+                <select
+                  id="settlement-period"
+                  value={selectedPeriod}
+                  onChange={(e) => handlePeriodChange(e.target.value)}
+                  className={overlaySelect}
+                  required={transactionType === 'payment'}
+                >
+                  <option value="" disabled>
+                    Pick a settlement week…
+                  </option>
+                  {activePeriods.map((period) => {
+                    const key = new Date(period.start).toISOString();
+                    return (
+                      <option key={key} value={key}>
+                        {formatPeriodLabel(period)} — {formatPeriodSublabel(period)}
+                      </option>
+                    );
+                  })}
+                </select>
+              </WeekBox>
             ) : blockedOpenPeriods.length > 0 ? (
-              <div className="flex h-9 w-full items-center rounded-md border border-amber-200 bg-amber-50 px-3 text-sm text-amber-800">
-                Current week still open — settle after it ends
+              <div className="flex min-h-12 items-center rounded-[14px] border border-amber-200 bg-amber-50 px-4 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                This week is still open — settle it after it ends
               </div>
             ) : (
-              <div className="flex h-9 w-full items-center rounded-md border border-input bg-slate-50 px-3 text-sm text-slate-500">
-                No settlement weeks available yet
+              <div className="flex min-h-12 items-center rounded-[14px] border border-[color:var(--rfd-border)] bg-[color:var(--rfd-panel)] px-4 text-sm text-[color:var(--rfd-muted)]">
+                No settlement weeks yet
               </div>
             )}
 
             {selectedPeriodObj ? (
-              <div className={`rounded-lg border p-3 text-xs space-y-2 ${
-                selectedPeriodObj.status === 'Paid' || selectedPeriodObj.status === 'Over-collected'
-                  ? 'bg-emerald-50/60 border-emerald-200'
-                  : selectedPeriodObj.status === 'Partial'
-                  ? 'bg-amber-50/60 border-amber-200'
-                  : 'bg-red-50/60 border-red-200'
-              }`}>
-                <div className="flex items-center justify-between">
-                  <span className="font-medium text-slate-700">{formatPeriodLabel(selectedPeriodObj)}</span>
-                  <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${
-                    selectedPeriodObj.status === 'Paid' || selectedPeriodObj.status === 'Over-collected'
-                      ? 'bg-emerald-100 text-emerald-700'
-                      : selectedPeriodObj.status === 'Partial'
-                      ? 'bg-amber-100 text-amber-700'
-                      : 'bg-red-100 text-red-700'
-                  }`}>
-                    {getStatusEmoji(selectedPeriodObj)} {selectedPeriodObj.status}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-center">
-                  <div>
-                    <p className="text-slate-400 text-[10px] uppercase tracking-wide">Passenger</p>
-                    <p className="font-semibold text-slate-700">{formatJMD(selectedPeriodObj.amountOwed, 2)}</p>
-                  </div>
-                  <div>
-                    <p className="text-slate-400 text-[10px] uppercase tracking-wide">Returned</p>
-                    <p className="font-semibold text-emerald-600">{formatJMD(selectedPeriodObj.amountPaid, 2)}</p>
-                  </div>
-                  <div>
-                    <p className="text-slate-400 text-[10px] uppercase tracking-wide">Still held</p>
-                    <p className={`font-semibold ${selectedPeriodObj.balance > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
-                      {formatJMD(selectedPeriodObj.balance, 2)}
-                    </p>
-                  </div>
-                </div>
-                {selectedPeriodObj.amountOwed > 0 && (
-                  <div className="pt-0.5">
-                    <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                      <div 
-                        className={`h-full rounded-full transition-all ${
-                          selectedPeriodObj.status === 'Paid' || selectedPeriodObj.status === 'Over-collected'
-                            ? 'bg-emerald-500'
-                            : selectedPeriodObj.status === 'Partial'
-                            ? 'bg-amber-500'
-                            : 'bg-red-300'
-                        }`}
-                        style={{ width: `${Math.min(100, (selectedPeriodObj.amountPaid / selectedPeriodObj.amountOwed) * 100)}%` }}
-                      />
+              <>
+                {/* Web + tablet: the week's cash at a glance (Stitch log_cash_desktop). */}
+                <div className="mt-3 hidden rounded-2xl bg-[color:var(--rfd-panel)] p-4 md:block">
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <p className="text-[13px] text-[color:var(--rfd-body)]">Cash from trips</p>
+                      <p className="rfd-num text-[15px] font-bold text-[color:var(--rfd-ink)]">{formatJMD(selectedPeriodObj.amountOwed, 2)}</p>
+                    </div>
+                    <div>
+                      <p className="text-[13px] text-[color:var(--rfd-body)]">Returned</p>
+                      <p className="rfd-num text-[15px] font-bold text-[color:var(--rfd-ink)]">{formatJMD(selectedPeriodObj.amountPaid, 2)}</p>
+                    </div>
+                    <div>
+                      <p className="text-[13px] text-[color:var(--rfd-body)]">Still held</p>
+                      <p className={`rfd-num text-[15px] font-bold ${selectedPeriodObj.balance > 0.005 ? 'text-rose-700 dark:text-rose-300' : 'text-[color:var(--rfd-ink)]'}`}>
+                        {formatJMD(selectedPeriodObj.balance, 2)}
+                      </p>
                     </div>
                   </div>
-                )}
-              </div>
+                  {selectedPeriodObj.amountOwed > 0 ? (
+                    <>
+                      <div
+                        className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[color:var(--rfd-line)]"
+                        role="progressbar"
+                        aria-valuenow={Math.round(returnedPct)}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label="Share of the week's cash returned"
+                      >
+                        <div className="h-full rounded-full bg-[color:var(--rfd-primary)] transition-all" style={{ width: `${returnedPct}%` }} />
+                      </div>
+                      <p className="mt-2 text-sm text-[color:var(--rfd-body)]">
+                        {Math.round(returnedPct)}% of the week&apos;s cash returned
+                      </p>
+                    </>
+                  ) : null}
+                </div>
+                {/* Phone: one line — what is left after this entry (Stitch log_cash_phone). */}
+                {remainingAfterLog !== null ? (
+                  <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-[color:var(--rfd-panel)] px-4 py-3 md:hidden">
+                    <span className="flex items-center gap-2 text-sm text-[color:var(--rfd-body)]">
+                      <CalendarCheck className="h-4 w-4 text-[color:var(--rfd-primary)]" aria-hidden />
+                      Still held after this:
+                    </span>
+                    <span className="rfd-num text-[15px] font-bold text-[color:var(--rfd-ink)]">{formatJMD(remainingAfterLog, 2)}</span>
+                  </div>
+                ) : null}
+              </>
             ) : transactionType === 'payment' && !cashCollectCreate ? (
-              <p className="text-[11px] text-slate-500 leading-tight">
-                The Settlement Week you pick is where this cash counts as Cash Returned. Receipt date is only when you received it.
+              <p className="mt-2 text-sm text-[color:var(--rfd-body)]">
+                The week you pick is where this cash counts as returned. The date is only when you got it.
               </p>
             ) : null}
           </div>
 
           {transactionType !== 'payment' ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-                <Label htmlFor="method">Payment Method</Label>
-                <Select value={paymentMethod} onValueChange={setPaymentMethod}>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Select method" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="Cash">Cash</SelectItem>
-                        <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
-                        <SelectItem value="Mobile Money">Mobile Money</SelectItem>
-                        <SelectItem value="Check">Check</SelectItem>
-                        <SelectItem value="Other">Other</SelectItem>
-                    </SelectContent>
-                </Select>
-            </div>
-
-            <div className="space-y-2">
-                <Label htmlFor="reference">Reference ID</Label>
-                <Input
-                id="reference"
-                placeholder="Optional for Cash"
-                value={referenceNumber}
-                onChange={(e) => setReferenceNumber(e.target.value)}
-                disabled={paymentMethod === 'Cash'}
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4">
+              <div>
+                <label htmlFor="method" className={fieldLabel}>Method</label>
+                <div className="relative">
+                  <select
+                    id="method"
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                    className={selectBox}
+                  >
+                    <option value="Cash">Cash</option>
+                    <option value="Bank Transfer">Bank transfer</option>
+                    <option value="Mobile Money">Mobile money</option>
+                    <option value="Check">Cheque</option>
+                    <option value="Other">Other</option>
+                  </select>
+                  <ChevronDown className={chevron} aria-hidden />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="reference" className={fieldLabel}>Reference</label>
+                <input
+                  id="reference"
+                  placeholder={paymentMethod === 'Cash' ? 'Optional for cash' : 'Needed for transfers'}
+                  className={fieldBox}
+                  value={referenceNumber}
+                  onChange={(e) => setReferenceNumber(e.target.value)}
+                  disabled={paymentMethod === 'Cash'}
                 />
+              </div>
             </div>
-          </div>
           ) : null}
-          
-          <div className="space-y-2">
-            <Label htmlFor="notes">Notes</Label>
-            <Textarea
+
+          <div>
+            <label htmlFor="notes" className={fieldLabel}>Notes</label>
+            <textarea
               id="notes"
-              placeholder={transactionType === 'payment' ? "e.g. Handed over at office" : "e.g. Initial cash float for the week"}
+              rows={2}
+              placeholder={transactionType === 'payment' ? 'e.g. Handed over at the office' : 'e.g. Cash float for the week'}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="resize-none h-20"
+              className="rfd-input min-h-[80px] resize-none px-4 py-3"
             />
           </div>
 
-          <DialogFooter className="pt-4">
-            <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
+          <DialogFooter className="mt-2 flex-row gap-3 border-t border-[color:var(--rfd-line)] pt-5 sm:justify-between">
+            <button type="button" className="rfd-btn rfd-btn-secondary flex-1 sm:flex-none" onClick={onClose} disabled={isSubmitting}>
               Cancel
-            </Button>
-            <Button 
-                type="submit" 
-                disabled={isSubmitting} 
-                className={transactionType === 'float' ? "bg-amber-600 hover:bg-amber-700" : "bg-emerald-600 hover:bg-emerald-700"}
-            >
+            </button>
+            <button type="submit" className="rfd-btn rfd-btn-primary flex-1 sm:flex-none sm:min-w-[200px]" disabled={isSubmitting}>
               {isSubmitting ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Saving...
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Saving…
                 </>
+              ) : initialTransaction ? (
+                'Save changes'
+              ) : transactionType === 'payment' ? (
+                'Confirm receipt'
               ) : (
-                initialTransaction ? 'Update' : (transactionType === 'payment' ? 'Confirm receipt' : 'Confirm')
+                'Confirm'
               )}
-            </Button>
+            </button>
           </DialogFooter>
         </form>
       </DialogContent>
