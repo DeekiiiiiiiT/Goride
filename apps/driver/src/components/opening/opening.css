@@ -1418,6 +1418,14 @@
   }
 
   .ro-column--flush .ro-welcome__card {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+  }
+
+  /* Stitch pins Help / Privacy / Terms to the bottom of the welcome card. */
+  .ro-column--flush .ro-welcome__card .ro-footlinks {
+    margin-top: auto;
+    padding-top: 24px;
   }
 }
