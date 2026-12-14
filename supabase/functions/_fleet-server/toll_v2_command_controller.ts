@@ -69,6 +69,11 @@ app.post(
       const weekKey = typeof body.week_key === "string" ? body.week_key : String(body.week_key ?? "");
       if (organizationId && weekKey) {
         const driverReason = intent === "seal_week" ? "wra67_toll_seal" : "wra68_toll_reopen";
+        if (intent === "seal_week") {
+          // Toll money in a week with no trips still needs a driver week (14 Dec 2026).
+          const { ensureTollDriverWeeks } = await import("./toll_driver_weeks.ts");
+          await ensureTollDriverWeeks(organizationId, weekKey);
+        }
         try {
           const { enqueueDriverWeekUnitsForWeek } = await import("./recon_enqueue_driver_weeks.ts");
           const queued = await enqueueDriverWeekUnitsForWeek(organizationId, weekKey, driverReason);

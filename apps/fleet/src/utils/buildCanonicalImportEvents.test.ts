@@ -256,6 +256,74 @@ describe('buildCanonicalImportEvents', () => {
     expect(cash.reduce((s, e) => s + Number(e.netAmount), 0)).toBe(100);
   });
 
+  it('splits two-week Uber totals by each week\'s trips, each slice dated to its own week', () => {
+    const batchId = 'batch-33333333-3333-3333-3333-333333333333';
+    const driverId = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
+    const ssot: Record<string, UberSsotTotals> = {
+      [driverId]: {
+        periodEarningsGross: 400,
+        fareComponents: 400,
+        statementNetFare: 400,
+        promotions: 0,
+        tips: 0,
+        refundsAndExpenses: 0,
+        cashCollected: 300,
+        bankTransferred: 0,
+      },
+    };
+    const org = {
+      periodStart: '2026-12-14T00:00:00.000Z',
+      periodEnd: '2026-12-14T00:00:00.000Z',
+      refundsToll: 400,
+    } as unknown as OrganizationMetrics;
+    const events = buildCanonicalImportEvents({
+      batchId,
+      sourceFileHash: 'fedcba9876543210',
+      trips: [
+        baseTrip({ id: 'a', driverId, date: '2026-11-30', amount: 100 }),
+        baseTrip({ id: 'b', driverId, date: '2026-12-07', amount: 150 }),
+        baseTrip({ id: 'c', driverId, date: '2026-12-08', amount: 150 }),
+      ],
+      organizationMetrics: org,
+      uberStatementsByDriverId: ssot,
+      disputeRefunds: [],
+    });
+    const toll = events
+      .filter((e) => e.eventType === 'statement_line' && e.metadata?.lineCode === 'REFUNDS_TOLL')
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    expect(toll.map((e) => [e.date, e.periodStart, e.periodEnd, Number(e.netAmount)])).toEqual([
+      ['2026-11-30', '2026-11-30', '2026-12-06', 100],
+      ['2026-12-07', '2026-12-07', '2026-12-13', 300],
+    ]);
+    expect(new Set(toll.map((e) => e.idempotencyKey)).size).toBe(2);
+    const cash = events
+      .filter((e) => e.eventType === 'payout_cash')
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    expect(cash.map((e) => [e.periodStart, Number(e.netAmount)])).toEqual([
+      ['2026-11-30', 75],
+      ['2026-12-07', 225],
+    ]);
+  });
+
+  it('keeps one toll refund line with the old key when all trips are in one week', () => {
+    const batchId = 'batch-44444444-4444-4444-4444-444444444444';
+    const driverId = 'ffffffff-ffff-ffff-ffff-ffffffffffff';
+    const events = buildCanonicalImportEvents({
+      batchId,
+      trips: [
+        baseTrip({ id: 'a', driverId, date: '2026-12-07' }),
+        baseTrip({ id: 'b', driverId, date: '2026-12-13' }),
+      ],
+      organizationMetrics: { periodStart: '2026-12-14', periodEnd: '2026-12-14', refundsToll: 3140 } as unknown as OrganizationMetrics,
+      uberStatementsByDriverId: null,
+      disputeRefunds: [],
+    });
+    const toll = events.filter((e) => e.metadata?.lineCode === 'REFUNDS_TOLL');
+    expect(toll).toHaveLength(1);
+    expect(toll[0].idempotencyKey).toBe(`${batchId}|stmt|${driverId}|REFUNDS_TOLL`);
+    expect([toll[0].date, toll[0].periodStart, toll[0].periodEnd]).toEqual(['2026-12-07', '2026-12-07', '2026-12-13']);
+  });
+
   it('puts an organization file that ends on the next Monday onto the trip week', () => {
     expect(earningWeekForOrgStatement('2026-08-10', '2026-08-10', '2026-08-04')).toEqual({
       periodStart: '2026-08-03',

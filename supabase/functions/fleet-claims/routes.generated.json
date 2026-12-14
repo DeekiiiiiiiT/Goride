@@ -1,6 +1,6 @@
 {
   "slug": "fleet-claims",
-  "generatedAt": "2026-12-14T18:28:30.553Z",
+  "generatedAt": "2026-12-14T21:19:10.207Z",
   "routeCount": 5,
   "routes": [
     "DELETE ${BASE}/claims/:id",

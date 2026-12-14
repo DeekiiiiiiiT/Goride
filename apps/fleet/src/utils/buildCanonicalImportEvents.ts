@@ -86,6 +86,17 @@ export function pickPrimaryUberDriverId(trips: Trip[]): string | null {
   return best || null;
 }
 
+/** Week a split slice belongs to; one-week uploads keep the statement period. */
+function slicePeriod(
+  multi: boolean,
+  weekKey: string,
+  periodStart: string,
+  periodEnd: string,
+): { periodStart: string; periodEnd: string } {
+  if (!multi) return { periodStart, periodEnd };
+  return { periodStart: weekKey, periodEnd: periodEndForAnchor(weekKey) };
+}
+
 function pushStatementLine(
   out: CanonicalLedgerEventInput[],
   p: {
@@ -93,6 +104,8 @@ function pushStatementLine(
     sourceFileHash?: string;
     driverId: string;
     lineCode: string;
+    /** Set when one statement total is split across weeks (keeps one key per week). */
+    weekKey?: string;
     netAmount: number;
     direction: 'inflow' | 'outflow';
     date: string;
@@ -105,7 +118,7 @@ function pushStatementLine(
     idempotencyKey: importMoneyIdempotencyKey(
       p.sourceFileHash,
       p.batchId,
-      `stmt|${p.driverId}|${p.lineCode}`,
+      p.weekKey ? `stmt|${p.driverId}|${p.lineCode}|${p.weekKey}` : `stmt|${p.driverId}|${p.lineCode}`,
     ),
     date: p.date,
     driverId: p.driverId,
@@ -122,7 +135,7 @@ function pushStatementLine(
     periodEnd: p.periodEnd,
     platform: 'Uber',
     description: p.description,
-    metadata: { lineCode: p.lineCode },
+    metadata: p.weekKey ? { lineCode: p.lineCode, weekKey: p.weekKey } : { lineCode: p.lineCode },
   });
 }
 
@@ -176,19 +189,28 @@ export function buildCanonicalImportEvents(
   const out: CanonicalLedgerEventInput[] = [];
 
   // ─── TOLL REFUNDS (org-level, not trip-level) ───────────────────────────────
+  // An upload covering several weeks splits the period total by each week's trips.
   if (org && primary && org.refundsToll != null && Math.abs(org.refundsToll) > 1e-9) {
-    pushStatementLine(out, {
-      batchId,
-      sourceFileHash,
-      driverId: primary,
-      lineCode: LINE.REFUNDS_TOLL,
-      netAmount: Math.abs(org.refundsToll),
-      direction: 'inflow',
-      date: ledgerPostingDate,
-      periodStart,
-      periodEnd,
-      description: 'Organization statement: toll refunds',
-    });
+    const tollSlices = splitAmountByStatementWeeks(
+      Math.abs(org.refundsToll),
+      weekWeights,
+      ledgerPostingDate,
+    );
+    const multi = weekWeights.length > 1;
+    for (const slice of tollSlices) {
+      pushStatementLine(out, {
+        batchId,
+        sourceFileHash,
+        driverId: primary,
+        lineCode: LINE.REFUNDS_TOLL,
+        weekKey: multi ? slice.weekKey : undefined,
+        netAmount: slice.amount,
+        direction: 'inflow',
+        date: multi ? slice.date : ledgerPostingDate,
+        ...slicePeriod(multi, slice.weekKey, periodStart, periodEnd),
+        description: 'Organization statement: toll refunds',
+      });
+    }
   }
 
   // Payments-driver "Total Earnings : Promotions" is already inside trip fare.
@@ -247,7 +269,7 @@ export function buildCanonicalImportEvents(
       if (cash > 1e-9) {
         const cashSlices = splitAmountByStatementWeeks(cash, weekWeights, ledgerPostingDate);
         for (const slice of cashSlices) {
-          const multi = cashSlices.length > 1;
+          const multi = weekWeights.length > 1;
           out.push({
             idempotencyKey: importMoneyIdempotencyKey(
               sourceFileHash,
@@ -267,8 +289,7 @@ export function buildCanonicalImportEvents(
             sourceId: batchId,
             batchId,
             sourceFileHash,
-            periodStart,
-            periodEnd,
+            ...slicePeriod(multi, slice.weekKey, periodStart, periodEnd),
             platform: 'Uber',
             description: 'Cash collected (payments_driver)',
             metadata: { source: 'payments_driver', weekKey: slice.weekKey },
@@ -279,7 +300,7 @@ export function buildCanonicalImportEvents(
       if (bank > 1e-9) {
         const bankSlices = splitAmountByStatementWeeks(bank, weekWeights, ledgerPostingDate);
         for (const slice of bankSlices) {
-          const multi = bankSlices.length > 1;
+          const multi = weekWeights.length > 1;
           out.push({
             idempotencyKey: importMoneyIdempotencyKey(
               sourceFileHash,
@@ -299,8 +320,7 @@ export function buildCanonicalImportEvents(
             sourceId: batchId,
             batchId,
             sourceFileHash,
-            periodStart,
-            periodEnd,
+            ...slicePeriod(multi, slice.weekKey, periodStart, periodEnd),
             platform: 'Uber',
             description: 'Bank allocation (payments_driver share)',
             metadata: {

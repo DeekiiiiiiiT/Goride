@@ -1296,6 +1296,11 @@ async function syncOpenPeriodsToStatementsAfterSeal(
   rebuilt: number;
   failedDriverIds: string[];
 }> {
+  // Drivers with toll money but no trips this week get their week first (14 Dec 2026).
+  if ((opts?.rebuildMode ?? "all-open") === "all-open") {
+    const { ensureTollDriverWeeks } = await import("./toll_driver_weeks.ts");
+    await ensureTollDriverWeeks(orgId, week);
+  }
   const { data: periods, error } = await sb()
     .from("driver_financial_periods")
     .select(
