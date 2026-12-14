@@ -1594,12 +1594,12 @@ export function registerResidualMonolithRoutes(app: Hono) {
       // signed week where they would change the books but not the driver's pay. The upload
       // says which weeks; reopen the week to add them.
       const { heldForClosedWeeks } = await import("./trip_week_guard.ts");
-      const held = await heldForClosedWeeks(processedTrips as Record<string, unknown>[]);
+      const held = await heldForClosedWeeks(processedTrips as Record<string, unknown>[], (id) => Boolean(existingById.get(id)));
       if (held.tripIds.size > 0) {
         processedTrips = (processedTrips as Record<string, unknown>[]).filter((t) => !held.tripIds.has(String(t.id || "")));
       }
-      const closedWeekReply = held.tripIds.size > 0
-        ? { heldTripIds: [...held.tripIds], closedWeeks: held.weeks }
+      const closedWeekReply = held.newTripIds.size > 0
+        ? { heldTripIds: [...held.newTripIds], closedWeeks: held.weeks }
         : {};
       if (processedTrips.length === 0) {
         return c.json({ success: true, count: 0, duplicatesKept, ...closedWeekReply });

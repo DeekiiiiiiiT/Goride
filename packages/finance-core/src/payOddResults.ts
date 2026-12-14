@@ -59,11 +59,12 @@ export function payOddResults(week: OddPayWeek[], before: OddPayWeek[]): OddPayR
       }
     }
 
+    // settlement_amount < 0: the driver owes the fleet (holds more cash than earned).
     if (w.tripCount === 0 && Math.abs(w.settlementAmount) > 0.01) {
       out.push({
         driverId: w.driverId,
         kind: 'no_trips_money_owed',
-        message: `No trips this week, but J$${r0(Math.abs(w.settlementAmount))} is ${w.settlementAmount > 0 ? 'owed by' : 'owed to'} the driver.`,
+        message: `No trips this week, but J$${r0(Math.abs(w.settlementAmount))} is ${w.settlementAmount < 0 ? 'owed by' : 'owed to'} the driver.`,
       });
     }
 

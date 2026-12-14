@@ -35,6 +35,13 @@ describe('payOddResults (PAY-06)', () => {
     expect(r.map((x) => x.kind)).toContain('no_trips_money_owed');
   });
 
+  it('says the driver owes when the settlement is negative', () => {
+    const owes = payOddResults([row('2026-12-07', { tripCount: 0, driverShare: 0, settlementAmount: -5000 })], past);
+    expect(owes.find((x) => x.kind === 'no_trips_money_owed')?.message).toMatch(/owed by the driver/);
+    const owed = payOddResults([row('2026-12-07', { tripCount: 0, driverShare: 0, settlementAmount: 5000 })], past);
+    expect(owed.find((x) => x.kind === 'no_trips_money_owed')?.message).toMatch(/owed to the driver/);
+  });
+
   it('flags a share % change and cash above fares', () => {
     const r = payOddResults([row('2026-12-07', { driverSharePercent: 35, cashCollected: 120000 })], past);
     expect(r.map((x) => x.kind).sort()).toEqual(['cash_above_fares', 'share_changed']);

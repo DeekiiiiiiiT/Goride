@@ -1159,6 +1159,13 @@ app.post(`${BASE}/reverse`, requireSettlementPerm("settlements.reverse"), async 
       sourceTransactionId: sourceTxId,
       metadata: { reversedKind: original.kind },
     });
+    const { data: inserted, error: insErr } = await sb()
+      .from("settlement_movements")
+      .insert(reverseRow)
+      .select("*")
+      .single();
+    if (insErr) throw new Error(insErr.message);
+    // Only once the reverse is saved does the bank line go back to review (RECON-02).
     if (String(original.kind) === "collect") {
       await releaseBankLinks({
         orgId: organizationId,
@@ -1168,13 +1175,6 @@ app.post(`${BASE}/reverse`, requireSettlementPerm("settlements.reverse"), async 
         actorId: user.userId,
       });
     }
-
-    const { data: inserted, error: insErr } = await sb()
-      .from("settlement_movements")
-      .insert(reverseRow)
-      .select("*")
-      .single();
-    if (insErr) throw new Error(insErr.message);
 
     await syncPeriodCashFromTransactions(driverId, weekAnchor);
     const period = await getDriverFinancialPeriodDetail(driverId, weekAnchor);

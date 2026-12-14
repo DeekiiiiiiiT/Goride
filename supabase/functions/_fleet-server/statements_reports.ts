@@ -596,8 +596,8 @@ export function buildStatementsCsv(b: Bundle): string {
   if (b.acct && has(b, "acct")) {
     const a = b.acct;
     rows.push([]);
-    rows.push(["Accountant's pack", "Costs by category", "Category", "Amount", "Count", "Missing a receipt"]);
-    for (const x of a.costs) rows.push(["Accountant's pack", "Costs by category", x.category, x.amount, x.count, x.missingReceipt]);
+    rows.push(["Accountant's pack", "Costs by bill date (bills over several months are not spread)", "Category", "Amount", "Count", "Missing a receipt"]);
+    for (const x of a.costs) rows.push(["Accountant's pack", "Costs by bill date (bills over several months are not spread)", x.category, x.amount, x.count, x.missingReceipt]);
     rows.push([]);
     rows.push(["Accountant's pack", "Pay per driver (contractors)", "Driver", "Pay in this period", "Weeks"]);
     for (const d of a.driverPay) rows.push(["Accountant's pack", "Pay per driver (contractors)", d.name, d.pay, d.weeks]);
@@ -708,7 +708,7 @@ export async function buildStatementsPdf(b: Bundle): Promise<Uint8Array> {
   }
   if (b.acct && has(b, "acct")) {
     const a = b.acct;
-    d.title("Accountant's pack", draftFinalMark(b.pl.status));
+    d.title("Accountant's pack", `${draftFinalMark(b.pl.status)} Costs are by bill date: a bill that covers several months shows in full here, while the Profit & Loss spreads it.`);
     d.table(
       [{ label: "Cost category", width: 2.2 }, { label: "Amount", width: 1, align: "right" }, { label: "Count", width: 0.7, align: "right" }, { label: "No receipt", width: 0.9, align: "right" }],
       [

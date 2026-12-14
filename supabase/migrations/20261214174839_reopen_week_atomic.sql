@@ -24,16 +24,19 @@ begin
     raise exception 'REOPEN_BATCH_INVALID';
   end if;
 
-  -- Custody carried into the next week goes back first.
+  -- Custody carried into the next week goes back first. The row must still be the version
+  -- the server read (projection_version), or another change would be overwritten.
   for r in select * from jsonb_array_elements(coalesce(p_successors, '[]'::jsonb))
   loop
     update ledger.driver_financial_periods p
     set metadata = r -> 'metadata',
+        projection_version = coalesce(p.projection_version, 0) + 1,
         updated_at = now()
     where p.id = (r ->> 'id')::uuid
-      and p.organization_id::text = p_org;
+      and p.organization_id::text = p_org
+      and coalesce(p.projection_version, 0) = coalesce((r ->> 'version')::int, 0);
     if not found then
-      raise exception 'REOPEN_SUCCESSOR_NOT_FOUND %', r ->> 'id';
+      raise exception 'REOPEN_SUCCESSOR_CHANGED %: the next week changed while reopening. Try again.', r ->> 'id';
     end if;
   end loop;
 

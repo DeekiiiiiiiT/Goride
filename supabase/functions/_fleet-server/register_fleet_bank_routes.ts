@@ -85,6 +85,11 @@ export function registerFleetBankRoutes(app: Hono) {
       );
       // RECON-04: an edit that changes the money releases the bank line linked to the old amount.
       const before = (await kv.get(`fleet_bank_confirm:org:${orgId}:${weekStartYmd}:${platform}`)) as Record<string, unknown> | null;
+      await kv.set(`fleet_bank_confirm:org:${orgId}:${weekStartYmd}:${platform}`, record);
+      if (platform === "uber") {
+        await kv.set(`fleet_bank_confirm:org:${orgId}:${weekStartYmd}`, record);
+      }
+      // RECON-04: once saved, an edit that changed the money releases the bank line linked to the old amount.
       if (before && Math.abs((Number(before.amountReceived) || 0) - (Number((record as Record<string, unknown>).amountReceived) || 0)) > 0.009) {
         await releaseBankLinks({
           orgId,
@@ -92,10 +97,6 @@ export function registerFleetBankRoutes(app: Hono) {
           linkIds: [`${weekStartYmd}|${platform}`],
           note: "The payout confirm for this week was changed to a different amount.",
         });
-      }
-      await kv.set(`fleet_bank_confirm:org:${orgId}:${weekStartYmd}:${platform}`, record);
-      if (platform === "uber") {
-        await kv.set(`fleet_bank_confirm:org:${orgId}:${weekStartYmd}`, record);
       }
       return c.json({ success: true, data: record });
     } catch (e: any) {

@@ -438,7 +438,7 @@ async function reverseCustodyCarryOnReopen(opts: {
   metadata: Record<string, unknown>;
 }): Promise<{
   metadata: Record<string, unknown>;
-  successor: { id: string; driverId: string; week: string; metadata: Record<string, unknown> } | null;
+  successor: { id: string; driverId: string; week: string; version: number; metadata: Record<string, unknown> } | null;
 }> {
   const fc = { ...((opts.metadata.financeCore as Record<string, unknown>) || {}) };
   const marks = readCustodyTransferMarks(fc);
@@ -449,7 +449,7 @@ async function reverseCustodyCarryOnReopen(opts: {
   const successorWeek = marks.transferredTo;
   const { data: succ, error } = await sb()
     .from("driver_financial_periods")
-    .select("id, metadata, status, settlement_status, closed_at")
+    .select("id, metadata, status, settlement_status, closed_at, projection_version")
     .eq("driver_id", opts.driverId)
     .eq("period_anchor", successorWeek)
     .maybeSingle();
@@ -492,7 +492,8 @@ async function reverseCustodyCarryOnReopen(opts: {
     succMeta.financeCore = succFc;
     return {
       metadata: { ...opts.metadata, financeCore: clearCustodyTransferMarks(fc) },
-      successor: { id: String(succ.id), driverId: opts.driverId, week: successorWeek, metadata: succMeta },
+      // The version read here: the reopen refuses if the next week changed since (CLOSE-02).
+      successor: { id: String(succ.id), driverId: opts.driverId, week: successorWeek, version: Number(succ.projection_version) || 0, metadata: succMeta },
     };
   }
 
@@ -3142,7 +3143,7 @@ export async function reopenWeek(
 
   const now = new Date().toISOString();
   const reopenRows: Array<{ id: string; metadata: Record<string, unknown> }> = [];
-  const successors: Array<{ id: string; driverId: string; week: string; metadata: Record<string, unknown> }> = [];
+  const successors: Array<{ id: string; driverId: string; week: string; version: number; metadata: Record<string, unknown> }> = [];
 
   for (const period of frozenRows) {
     const driverId = String(period.driver_id);
@@ -3180,7 +3181,7 @@ export async function reopenWeek(
     p_week: week,
     p_service_line: serviceLine,
     p_rows: reopenRows,
-    p_successors: successors.map((s) => ({ id: s.id, metadata: s.metadata })),
+    p_successors: successors.map((s) => ({ id: s.id, version: s.version, metadata: s.metadata })),
   });
   if (reopenErr) {
     throw new WeekCloseError("REOPEN_FAILED", `The week was not reopened. Nothing changed. ${reopenErr.message}`, 500);

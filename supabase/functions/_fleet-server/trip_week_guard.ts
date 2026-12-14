@@ -135,12 +135,17 @@ export async function appLoggedWriteBlock(
 /**
  * CLOSE-01: uploaded (not app-logged) trips whose driver's pay week is closed.
  * App-logged trips are refused earlier by appLoggedWriteBlock.
+ * tripIds = every trip left out of the save (a closed week never changes).
+ * newTripIds / weeks = only trips not already stored: a re-upload of trips already in the
+ * books is not reported as "not added".
  */
 export async function heldForClosedWeeks(
   trips: Record<string, unknown>[],
-): Promise<{ tripIds: Set<string>; weeks: Array<{ week: string; trips: number }> }> {
+  alreadyStored: (id: string) => boolean = () => false,
+): Promise<{ tripIds: Set<string>; newTripIds: Set<string>; weeks: Array<{ week: string; trips: number }> }> {
   const gates = new Map<string, WeekGate>();
   const tripIds = new Set<string>();
+  const newTripIds = new Set<string>();
   const perWeek = new Map<string, number>();
   for (const trip of trips) {
     if (isAppLoggedTrip(trip)) continue;
@@ -152,11 +157,14 @@ export async function heldForClosedWeeks(
     if (!gates.has(key)) gates.set(key, await weekGateForAnchor(driverId, anchor));
     if (gates.get(key) === "frozen") {
       tripIds.add(id);
+      if (alreadyStored(id)) continue;
+      newTripIds.add(id);
       perWeek.set(anchor, (perWeek.get(anchor) || 0) + 1);
     }
   }
   return {
     tripIds,
+    newTripIds,
     weeks: [...perWeek.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([week, n]) => ({ week, trips: n })),
   };
 }

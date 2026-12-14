@@ -745,13 +745,6 @@ export function registerExpenseHubRoutes(app: {
       }
     }
     if (to === "voided") {
-      await releaseBankLinks({
-        orgId: getOrgId(c) || "",
-        linkType: "expense_doc",
-        linkIds: [doc.id],
-        note: `The bill "${String(doc.description || doc.category || "").slice(0, 80)}" was voided.`,
-        actorId: actorId(c),
-      });
       try {
         await statementRpc("void_expense_bill", {
           p_org: getOrgId(c) || "",
@@ -788,6 +781,16 @@ export function registerExpenseHubRoutes(app: {
       await appendHubReversal(c, doc);
     }
     await kv.set(`expense_doc:${next.id}`, stampOrg(next as unknown as Record<string, unknown>, c));
+    if (to === "voided") {
+      // Only once the void is saved does a linked bank line go back to review (RECON-02).
+      await releaseBankLinks({
+        orgId: getOrgId(c) || "",
+        linkType: "expense_doc",
+        linkIds: [doc.id],
+        note: `The bill "${String(doc.description || doc.category || "").slice(0, 80)}" was voided.`,
+        actorId: actorId(c),
+      });
+    }
     await writeAudit(c, {
       entityType: "document",
       entityId: next.id,
