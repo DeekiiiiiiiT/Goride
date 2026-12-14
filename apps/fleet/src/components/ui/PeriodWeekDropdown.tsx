@@ -600,7 +600,7 @@ export function PeriodWeekDropdown({
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** Year bar plus 12 month buttons: reach any month in one or two clicks. */
-function MonthGrid({
+export function MonthGrid({
   view,
   range,
   onYear,

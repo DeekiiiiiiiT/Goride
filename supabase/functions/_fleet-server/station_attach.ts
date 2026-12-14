@@ -8,7 +8,7 @@ import * as fuelLogic from "./fuel_logic.ts";
 import { auditLogic } from "./audit_logic.ts";
 import { syncLinkedExpenseTransaction } from "./fuel_transaction_sync.ts";
 import { findFuelEntryByTransactionId } from "./fuel_posted_guarantee.ts";
-import { canReuseLinkedFuelEntry } from "./fuel_entry_link.ts";
+import { canReuseLinkedFuelEntry, isFuelSettlementMoneyTx } from "./fuel_entry_link.ts";
 import {
   resolveDriverVehicleAssignment,
 } from "./driver_vehicle_assignment.ts";
@@ -50,7 +50,9 @@ export type StampResult = {
 function isFuelTransaction(entry: Record<string, unknown>, storageKey: string): boolean {
   if (!storageKey.startsWith("transaction:")) return true;
   const cat = entry.category;
-  return cat === "Fuel" || cat === "Fuel Reimbursement";
+  if (cat !== "Fuel" && cat !== "Fuel Reimbursement") return false;
+  // Week-close credits and deductions are money, not fills: no station to attach.
+  return !isFuelSettlementMoneyTx(entry);
 }
 
 /**
@@ -116,6 +118,8 @@ export async function ensureFuelEntryLinkedToTransaction(
   if (!tx?.id || !station?.id) return;
   const cat = tx.category;
   if (cat !== "Fuel" && cat !== "Fuel Reimbursement") return;
+  // A week-close credit or deduction never gets a fuel log line (12 Dec: 17 fake fills).
+  if (isFuelSettlementMoneyTx(tx)) return;
 
   const resolved = await resolveDriverVehicleAssignment(tx.driverId as string | undefined, {
     organizationId: tx.organizationId as string | undefined,

@@ -54,3 +54,20 @@ export function isFuelReversalTx(tx: Record<string, unknown> | null | undefined)
   if (trimId(meta.reversesTransactionId)) return true;
   return Boolean(trimId(meta.reversalReason));
 }
+
+/**
+ * Money the week close moves for a fill (the driver's "Fuel Credit: Spent cash on …" payback, its
+ * driver-share deduction, or the undo of either). It shares the "Fuel Reimbursement" category with
+ * real fuel expenses but is never a fill itself: the fill it pays for already has its own log line.
+ * (12 Dec 2026: the heal step turned 17 cancelled credits for 5179KZ into fake 0 L fills, J$43,500.)
+ */
+export function isFuelSettlementMoneyTx(tx: Record<string, unknown> | null | undefined): boolean {
+  if (!tx) return false;
+  if (isFuelReversalTx(tx)) return true;
+  const meta =
+    tx.metadata && typeof tx.metadata === "object" ? (tx.metadata as Record<string, unknown>) : {};
+  if (meta.isFuelCredit === true || meta.isFuelCredit === "true") return true;
+  if (trimId(meta.settlementType) === "Enterprise_Fuel_Sync") return true;
+  const desc = typeof tx.description === "string" ? tx.description.trim() : "";
+  return desc.startsWith("Fuel Credit:") || desc.startsWith("Fuel Deduction:");
+}

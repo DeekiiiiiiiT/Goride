@@ -13,7 +13,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/popover';
 import { Tabs, TabsList, TabsTrigger } from '../../ui/tabs';
 import { Search, Filter as FilterIcon, Download, RotateCcw, History, X, Plus, Hourglass } from 'lucide-react';
-import { PeriodWeekDropdown } from '../../ui/PeriodWeekDropdown';
+import { DatesPeriodButton } from '../../reports/PeriodButton';
 import type { DateRange } from 'react-day-picker';
 import { fuelServiceLineUiLabel } from '../../../utils/vocabulary';
 
@@ -346,19 +346,17 @@ export function FuelLogToolbar({
           {(onDateRangeChange || onAddFuel) && (
             <div className="flex items-center gap-2 min-w-0">
               {onDateRangeChange && (
-                <PeriodWeekDropdown
-                  selectedStart={periodStart}
-                  selectedEnd={periodEnd}
-                  placeholder="Select week period"
-                  buttonClassName="h-11 rounded-xl text-[13px]"
-                  allowCustomRange
-                  onSelect={(period) => {
-                    const [sy, sm, sd] = period.startDate.split('-').map(Number);
-                    const [ey, em, ed] = period.endDate.split('-').map(Number);
-                    onDateRangeChange({
-                      from: new Date(sy, sm - 1, sd),
-                      to: new Date(ey, em - 1, ed),
-                    });
+                <DatesPeriodButton
+                  start={periodStart}
+                  end={periodEnd}
+                  applyLabel="Show fills"
+                  testId="fuel-logs-period-button"
+                  onDates={(from, to) => {
+                    const day = (ymd: string) => {
+                      const [y, m, d] = ymd.split('-').map(Number);
+                      return new Date(y, m - 1, d);
+                    };
+                    onDateRangeChange({ from: day(from), to: day(to) });
                   }}
                 />
               )}
@@ -381,3 +379,4 @@ export function FuelLogToolbar({
 }
 
 export default FuelLogToolbar;
+
