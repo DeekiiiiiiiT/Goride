@@ -19,3 +19,12 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Capacitor reads plugin labels by reflection at runtime. R8 full mode
+# otherwise deletes PluginHandle.pluginAnnotation and every permission
+# check crashes (Sentry ROAM-DRIVER-8, Driver build 33).
+-keepattributes RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,AnnotationDefault
+-keep @interface com.getcapacitor.annotation.** { *; }
+-keep @interface com.getcapacitor.PluginMethod { *; }
+-keep @interface com.getcapacitor.NativePlugin { *; }
+-keep class com.getcapacitor.PluginHandle { *; }
