@@ -41,8 +41,12 @@ export function computePayoutSummaryTotals(rows: PayoutPeriodRow[]): PayoutSumma
   let openDriverOwes = 0;
   for (const r of rows) {
     if (r.status === 'Finalized') continue;
+    // Carried to a later week at close: that week holds the balance (PAY-04).
+    if (r.custodyTransferredTo) continue;
     let settlement = 0;
-    if (r.isFinalized) {
+    if (r.settlementFromWeeks) {
+      settlement = r.settlementFromWeeks.settlement;
+    } else if (r.isFinalized) {
       settlement = getPeriodSettlementComponents(r).settlement;
     } else if (r.isEstimate) {
       settlement = getPeriodSettlementComponents(r, { includeEstimate: true }).settlement;

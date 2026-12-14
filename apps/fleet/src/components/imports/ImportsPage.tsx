@@ -221,6 +221,13 @@ type ImportsPageProps = {
   onNavigate?: (page: string) => void;
 };
 
+/** CLOSE-01: trips for a closed pay week were held back by the server. */
+function warnHeldClosedWeeks(weeks: Map<string, number>) {
+  if (!weeks.size) return;
+  const n = [...weeks.values()].reduce((a, b) => a + b, 0);
+  const list = [...weeks.keys()].sort().map((w) => `week of ${w}`).join(', ');
+  toast.warning(`${n} trip${n === 1 ? ' was' : 's were'} not added because the pay week is closed (${list}). Reopen the week, then upload again.`, { duration: 12000 });
+}
 export function ImportsPage(props: ImportsPageProps) {
   return (
     <FleetBusyProvider>
@@ -864,9 +871,12 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
               const financials = auditState.sanitized.financials.data;
 
               const TRIP_CHUNK = 15;
+              const heldWeeks = new Map<string, number>();
               for (let i = 0; i < tripsForSave.length; i += TRIP_CHUNK) {
-                  await api.saveTrips(tripsForSave.slice(i, i + TRIP_CHUNK));
+                  const saved = await api.saveTrips(tripsForSave.slice(i, i + TRIP_CHUNK));
+                  for (const w of saved?.closedWeeks || []) heldWeeks.set(w.week, (heldWeeks.get(w.week) || 0) + w.trips);
               }
+              warnHeldClosedWeeks(heldWeeks);
               if (drivers.length > 0) {
                   await api.saveDriverMetrics(drivers);
               }
@@ -888,7 +898,8 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
               // LEGACY FLOW (Fallback for standard merge)
               const tripsWithBatch = tripsForSave;
 
-              await api.saveTrips(tripsWithBatch);
+              const saved = await api.saveTrips(tripsWithBatch);
+              warnHeldClosedWeeks(new Map((saved?.closedWeeks || []).map((w) => [w.week, w.trips])));
               setCommitProgress(40);
 
               if (processedDriverMetrics.length > 0) {

@@ -946,7 +946,23 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
         else if (uploadForm.type === 'Valuation') docId = 'valuation-report';
         else docId = `doc-${Date.now()}`;
     }
-    
+
+    // TAX-07: the chosen file is stored for good (car papers are tax records), not only its details.
+    const previous = editingDocId ? [...(vehicle.documents || []), ...extraDocuments].find((d) => d.id === editingDocId) : undefined;
+    let fileUrl = previous?.url;
+    if (selectedFile) {
+        try {
+            const { uploadPermanentFile } = await import('../../services/uploadEvidence');
+            fileUrl = (await uploadPermanentFile(selectedFile)).url;
+        } catch (e) {
+            toast.error(e instanceof Error ? `The file did not upload: ${e.message}` : 'The file did not upload. Try again.');
+            return;
+        }
+    } else if (uploadForm.type === 'Purchase papers' && !fileUrl) {
+        toast.error('Add the purchase papers file (PDF or photo).');
+        return;
+    }
+
     const newDoc: VehicleDocument = {
         id: docId,
         name: uploadForm.name || `${uploadForm.type} Document`,
@@ -954,6 +970,7 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
         status: 'Verified',
         expiryDate: uploadForm.expiryDate,
         uploadDate: new Date().toISOString(),
+        ...(fileUrl ? { url: fileUrl } : {}),
         metadata: { ...uploadForm }
     };
     
@@ -995,6 +1012,7 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
         toast.error("Failed to save document");
     }
     setEditingDocId(null);
+    setSelectedFile(null);
   };
 
   // Documents → Update: rescan one certificate in the add flow's update mode (Stitch F15).
@@ -1236,6 +1254,7 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
                               <SelectItem value="Insurance">Insurance</SelectItem>
                               <SelectItem value="Fitness">Fitness</SelectItem>
                               <SelectItem value="Valuation">Valuation</SelectItem>
+                              <SelectItem value="Purchase papers">Purchase papers (bill of sale, invoice)</SelectItem>
                               <SelectItem value="Other">Other</SelectItem>
                           </SelectContent>
                       </Select>

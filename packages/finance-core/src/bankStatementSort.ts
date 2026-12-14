@@ -78,6 +78,10 @@ export type Suggestion =
       title: string;
       detail: string;
       reasons: string[];
+      /** More than one record fits: the owner must pick, never linked in bulk (RECON-01). */
+      ambiguous?: boolean;
+      /** The other records that also fit, nearest first. */
+      others?: Array<{ linkId: string; title: string; detail: string }>;
     }
   | {
       type: 'record';
@@ -155,6 +159,36 @@ export function sortStatementLines(lines: SortLine[], input: SortInput): Map<str
     return true;
   };
 
+  /**
+   * Link on its own only when exactly one record fits (RECON-01). Two or more: suggest the nearest
+   * and list the others, so the owner picks; nothing is taken.
+   */
+  type Cand = { key: string; linkId: string; date: string; title: string; detail: string };
+  const matchOne = (lineId: string, kind: StatementKind, linkType: LinkType, postedOn: string, cands: Cand[]): boolean => {
+    const free = cands.filter((c) => !used.has(c.key)).sort((a, b) => daysApart(a.date, postedOn) - daysApart(b.date, postedOn));
+    if (!free.length) return false;
+    if (free.length === 1) {
+      used.add(free[0].key);
+      out.set(lineId, { ...plain(kind, 'linked'), linkType, linkId: free[0].linkId, decidedByRoam: true });
+      return true;
+    }
+    const [first, ...rest] = free;
+    out.set(lineId, {
+      ...plain(kind, 'suggested'),
+      suggestion: {
+        type: 'link',
+        linkType,
+        linkId: first.linkId,
+        title: first.title,
+        detail: first.detail,
+        reasons: ['Same amount', `${free.length} records match: check it is this one`],
+        ambiguous: true,
+        others: rest.map((c) => ({ linkId: c.linkId, title: c.title, detail: c.detail })),
+      },
+    });
+    return true;
+  };
+
   for (const line of lines) {
     const kind = guessKind(line);
     const account = accountById.get(line.accountId);
@@ -177,22 +211,20 @@ export function sortStatementLines(lines: SortLine[], input: SortInput): Map<str
 
     // 2. Payouts: link to a week that is already confirmed with this exact money.
     if (kind === 'payout') {
-      const week = input.confirmedWeeks.find(
-        (w) =>
-          sameMoney(w.amountReceived, line.amount) &&
-          (w.bankDateYmd ? daysApart(w.bankDateYmd, line.postedOn) <= 1 : daysApart(w.weekStartYmd, line.postedOn) <= 10) &&
-          take(`week:${w.weekStartYmd}|${w.platform}`),
-      );
-      if (week) {
-        out.set(line.id, {
-          ...plain(kind, 'linked'),
-          linkType: 'deposit_week',
-          linkId: `${week.weekStartYmd}|${week.platform}`,
-          decidedByRoam: true,
-        });
-      } else {
-        out.set(line.id, plain(kind, 'to_review'));
-      }
+      const weeks = input.confirmedWeeks
+        .filter(
+          (w) =>
+            sameMoney(w.amountReceived, line.amount) &&
+            (w.bankDateYmd ? daysApart(w.bankDateYmd, line.postedOn) <= 1 : daysApart(w.weekStartYmd, line.postedOn) <= 10),
+        )
+        .map((w) => ({
+          key: `week:${w.weekStartYmd}|${w.platform}`,
+          linkId: `${w.weekStartYmd}|${w.platform}`,
+          date: w.bankDateYmd || w.weekStartYmd,
+          title: `${w.platform} payout, week of ${w.weekStartYmd}`,
+          detail: w.platform,
+        }));
+      if (!matchOne(line.id, kind, 'deposit_week', line.postedOn, weeks)) out.set(line.id, plain(kind, 'to_review'));
       continue;
     }
 
@@ -236,32 +268,23 @@ export function sortStatementLines(lines: SortLine[], input: SortInput): Map<str
     const spend = Math.abs(line.amount);
 
     // 4. Fuel fill paid by the company, same money, same day (±1).
-    const fuel = input.fuel.find(
-      (f) => sameMoney(f.amount, spend) && daysApart(f.date, line.postedOn) <= 1 && take(`fuel:${f.id}`),
-    );
-    if (fuel) {
-      out.set(line.id, { ...plain(kind, 'linked'), linkType: 'fuel_entry', linkId: fuel.id, decidedByRoam: true });
-      continue;
-    }
+    const fuelFits = input.fuel
+      .filter((f) => sameMoney(f.amount, spend) && daysApart(f.date, line.postedOn) <= 1)
+      .map((f) => ({ key: `fuel:${f.id}`, linkId: f.id, date: f.date, title: `Fuel fill ${f.date}`, detail: f.plate }));
+    if (matchOne(line.id, kind, 'fuel_entry', line.postedOn, fuelFits)) continue;
 
     // 5. Toll tag top-up, same money, within 3 days.
-    const toll = input.tolls.find(
-      (t) => sameMoney(t.amount, spend) && daysApart(t.date, line.postedOn) <= 3 && take(`toll:${t.id}`),
-    );
-    if (toll) {
-      out.set(line.id, { ...plain(kind, 'linked'), linkType: 'toll_topup', linkId: toll.id, decidedByRoam: true });
-      continue;
-    }
+    const tollFits = input.tolls
+      .filter((t) => sameMoney(t.amount, spend) && daysApart(t.date, line.postedOn) <= 3)
+      .map((t) => ({ key: `toll:${t.id}`, linkId: t.id, date: t.date, title: `Toll tag top-up ${t.date}`, detail: '' }));
+    if (matchOne(line.id, kind, 'toll_topup', line.postedOn, tollFits)) continue;
 
     // 5b. Gas card (JAA) top-up already saved, same money, within 3 days.
     if (isGasCardTopupText(line.description)) {
-      const gas = (input.gasTopups || []).find(
-        (g) => sameMoney(g.amount, spend) && daysApart(g.date, line.postedOn) <= 3 && take(`gas:${g.id}`),
-      );
-      if (gas) {
-        out.set(line.id, { ...plain(kind, 'linked'), linkType: 'fuel_topup', linkId: gas.id, decidedByRoam: true });
-        continue;
-      }
+      const gasFits = (input.gasTopups || [])
+        .filter((g) => sameMoney(g.amount, spend) && daysApart(g.date, line.postedOn) <= 3)
+        .map((g) => ({ key: `gas:${g.id}`, linkId: g.id, date: g.date, title: `Gas card top-up ${g.date}`, detail: '' }));
+      if (matchOne(line.id, kind, 'fuel_topup', line.postedOn, gasFits)) continue;
       // Not saved yet: never suggest an expense for it (the fills are the spending).
       out.set(line.id, plain(kind, 'to_review'));
       continue;

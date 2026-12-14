@@ -214,8 +214,19 @@ export const importExecutor = {
             const chunk = prepared.slice(start, end);
 
             try {
-                await api.saveTrips(chunk);
-                result.successCount += chunk.length;
+                const saved = await api.saveTrips(chunk);
+                const held = new Set(saved?.heldTripIds || []);
+                result.successCount += chunk.length - held.size;
+                // CLOSE-01: trips for a closed pay week are not saved; say so per row.
+                chunk.forEach((trip, i) => {
+                    if (!held.has(String((trip as { id?: string }).id || ''))) return;
+                    result.failureCount++;
+                    result.errors.push({
+                        row: start + i + 1,
+                        error: 'This pay week is closed. Reopen the week, then upload again to add this trip.',
+                        data: trip,
+                    });
+                });
             } catch (err: any) {
                 console.error(`Trip batch ${batchIdx + 1}/${totalBatches} failed:`, err);
                 // Mark each trip in the failed chunk as an error

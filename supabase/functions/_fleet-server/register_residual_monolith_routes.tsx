@@ -1590,6 +1590,21 @@ export function registerResidualMonolithRoutes(app: Hono) {
         if (blocked) return c.json({ error: blocked }, 409);
       }
 
+      // CLOSE-01: uploaded (CSV) trips for a closed pay week are held back, never saved into a
+      // signed week where they would change the books but not the driver's pay. The upload
+      // says which weeks; reopen the week to add them.
+      const { heldForClosedWeeks } = await import("./trip_week_guard.ts");
+      const held = await heldForClosedWeeks(processedTrips as Record<string, unknown>[], (id) => Boolean(existingById.get(id)));
+      if (held.tripIds.size > 0) {
+        processedTrips = (processedTrips as Record<string, unknown>[]).filter((t) => !held.tripIds.has(String(t.id || "")));
+      }
+      const closedWeekReply = held.newTripIds.size > 0
+        ? { heldTripIds: [...held.newTripIds], closedWeeks: held.weeks }
+        : {};
+      if (processedTrips.length === 0) {
+        return c.json({ success: true, count: 0, duplicatesKept, ...closedWeekReply });
+      }
+
       // Store using mset
       const saveKeys = processedTrips.map((t: any) => `trip:${t.id}`);
       await kv.mset(saveKeys, processedTrips.map((t: any) => stampWriteOrg(t)));
@@ -1638,7 +1653,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       // Invalidate dashboard cache (new trips affect dashboard data)
       await invalidateDashboardCache();
 
-      return c.json({ success: true, count: processedTrips.length, duplicatesKept });
+      return c.json({ success: true, count: processedTrips.length, duplicatesKept, ...closedWeekReply });
     } catch (e: any) {
       console.error("Error saving trips:", e);
       return c.json({ error: e.message || "Internal Server Error" }, 500);

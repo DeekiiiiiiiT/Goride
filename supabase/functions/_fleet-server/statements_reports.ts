@@ -69,6 +69,7 @@ function toStatement(u: Row): BankStatementLike {
     periodTo: String(u.period_to).slice(0, 10),
     openingBalance: n(u.opening_balance),
     closingBalance: n(u.closing_balance),
+    linesTotal: u.lines_total == null ? null : n(u.lines_total),
   };
 }
 
@@ -93,6 +94,7 @@ export async function loadBank(orgId: string, from: string, to: string): Promise
         kind: String(l.kind || ""),
         status: String(l.status || ""),
         linkType: l.link_type ? String(l.link_type) : null,
+        category: l.category ? String(l.category) : null,
         count: n(l.n) || 1,
       })),
       notBusiness: nb.map((l) => ({ postedOn: String(l.posted_on).slice(0, 10), amount: n(l.amount) })),
@@ -161,7 +163,17 @@ async function tollTagBalances(orgId: string): Promise<number | null> {
   return total;
 }
 
-type BalanceExtras = { owedToDrivers: number; unpaidBills: number; payoutsOnTheWay: number; billsPaidAhead: number; parts: number | null };
+type BalanceExtras = {
+  owedToDrivers: number;
+  /** What drivers owe the fleet on the day (cash they hold, less pay they are owed); null = older database. */
+  owedByDrivers: number | null;
+  /** Toll tag money after the day (top-ups less crossings); taken off today's tag balances. */
+  tagChangeAfter: number;
+  unpaidBills: number;
+  payoutsOnTheWay: number;
+  billsPaidAhead: number;
+  parts: number | null;
+};
 
 /** Owed to drivers, bills not paid, payouts on the way and parts in store, added up by the database. */
 async function balanceExtras(orgId: string, asAt: string): Promise<BalanceExtras> {
@@ -169,11 +181,13 @@ async function balanceExtras(orgId: string, asAt: string): Promise<BalanceExtras
   if (error) {
     // Not on the database yet: leave these lines out rather than fail the whole sheet.
     console.warn(`[statements] balance extras: ${error.message}`);
-    return { owedToDrivers: 0, unpaidBills: 0, payoutsOnTheWay: 0, billsPaidAhead: 0, parts: null };
+    return { owedToDrivers: 0, owedByDrivers: null, tagChangeAfter: 0, unpaidBills: 0, payoutsOnTheWay: 0, billsPaidAhead: 0, parts: null };
   }
   const d = (data || {}) as Row;
   return {
     owedToDrivers: r2(n(d.owedToDrivers)),
+    owedByDrivers: d.owedByDrivers == null ? null : r2(n(d.owedByDrivers)),
+    tagChangeAfter: r2(n(d.tagChangeAfter)),
     unpaidBills: r2(n(d.unpaidBills)),
     payoutsOnTheWay: r2(n(d.payoutsOnTheWay)),
     billsPaidAhead: r2(n(d.billsPaidAhead)),
@@ -270,6 +284,19 @@ function coveredToOf(statements: BankStatementLike[]): string | null {
   return statements.reduce<string | null>((m, s) => (!m || s.periodTo > m ? s.periodTo : m), null);
 }
 
+/** Ranges of at most 366 days covering from..to (the totals read refuses more than 400 days). */
+export function yearChunks(from: string, to: string): Array<{ from: string; to: string }> {
+  const out: Array<{ from: string; to: string }> = [];
+  let cursor = from;
+  for (let i = 0; i < 100 && cursor <= to; i++) {
+    const end = new Date(Date.parse(`${cursor}T00:00:00Z`) + 365 * 86400000).toISOString().slice(0, 10);
+    const chunkTo = end < to ? end : to;
+    out.push({ from: cursor, to: chunkTo });
+    cursor = new Date(Date.parse(`${chunkTo}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+  }
+  return out;
+}
+
 export async function buildBalanceSheetReport(orgId: string, asAt: string, today: string): Promise<{ fleetName: string; asAt: string; booksStart: string; sheet: BalanceSheet; truncated: boolean }> {
   const setup = await loadSetup(orgId);
   const booksStart = buildSetupView(setup, today).booksStart;
@@ -277,8 +304,10 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
   // Cash with drivers is what is still held now: the month up to asAt, not every week since the start.
   const monthStart = `${asAt.slice(0, 8)}01` < start ? start : `${asAt.slice(0, 8)}01`;
   const dayBeforeStart = new Date(Date.parse(`${booksStart}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
-  const [slice, recent, bank, tags, owed, fleetName, extras, gas, startExtras, ownExpenses] = await Promise.all([
-    loadBusinessSlice(orgId, start, asAt, null),
+  // Profit since the books started, added up a year at a time so old books never hit the
+  // 400-day limit of the totals read (FS-05).
+  const [slices, recent, bank, tags, owed, fleetName, extras, gas, startExtras, ownExpenses] = await Promise.all([
+    Promise.all(yearChunks(start, asAt).map((ch) => loadBusinessSlice(orgId, ch.from, ch.to, null))),
     loadBusinessSlice(orgId, monthStart, asAt, null),
     loadBank(orgId, start, asAt),
     tollTagBalances(orgId),
@@ -289,7 +318,10 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
     setup.books ? balanceExtras(orgId, dayBeforeStart) : Promise.resolve(null),
     expensesPaidByYou(orgId, start, asAt),
   ]);
-  const pnl = buildProfitLoss(toInput(slice, setup), null);
+  const profitSinceStartSum = slices.reduce(
+    (s, sl) => s + buildProfitLoss(toInput(sl, setup), null).profitBeforeTax,
+    0,
+  );
   const since = bank.lines.filter((l) => l.postedOn >= start && l.postedOn <= asAt);
   const lineCount = (l: BankLineLike) => Math.max(1, Math.round(n(l.count ?? 1)));
   // Only the lines you kept count: your opening cash at bank + kept lines since the books' start.
@@ -305,7 +337,9 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
     cashAtBank: balance.amount,
     bankCoveredTo: balance.coveredTo,
     cashWithDrivers: recent.driverCash.stillHeld,
-    tollTagBalances: tags,
+    owedByDrivers: extras.owedByDrivers,
+    // Today's tag balances taken back to the day (FS-04).
+    tollTagBalances: tags == null ? null : asAt >= today ? tags : r2(tags - extras.tagChangeAfter),
     owedToOwner: owed,
     gasCardBalance: gas,
     partsInStore: extras.parts,
@@ -314,7 +348,7 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
     unpaidBills: extras.unpaidBills,
     billsPaidAhead: extras.billsPaidAhead,
     billsPaidAheadAtStart: startExtras ? startExtras.billsPaidAhead : 0,
-    profitSinceStart: booksStart <= asAt ? pnl.profitBeforeTax : 0,
+    profitSinceStart: booksStart <= asAt ? Math.round(profitSinceStartSum * 100) / 100 : 0,
     expensesPaidByYou: ownExpenses.total,
     unsortedLines: since.filter((l) => !SORTED_BANK_STATUSES.has(l.status)).reduce((s, l) => s + lineCount(l), 0),
     activeVehicleIds: setup.vehicles.filter((v) => String(v.status || "").toLowerCase() !== "inactive").map((v) => String(v.id)),
@@ -438,8 +472,51 @@ async function loadBills(orgId: string): Promise<ScheduledBill[]> {
 
 // ── Export ──────────────────────────────────────────────────────────────
 
-export type ExportPart = "pl" | "bs" | "cf" | "notes" | "proj";
-export const EXPORT_PARTS: ExportPart[] = ["pl", "bs", "cf", "notes", "proj"];
+export type ExportPart = "pl" | "bs" | "cf" | "notes" | "proj" | "acct";
+export const EXPORT_PARTS: ExportPart[] = ["pl", "bs", "cf", "notes", "proj", "acct"];
+
+/** TAX-03 / TAX-05: what an accountant asks for (svc_fs_accountant_pack). */
+export type AccountantPack = {
+  driverPay: Array<{ driverId: string; name: string; pay: number; weeks: number }>;
+  costs: Array<{ category: string; count: number; missingReceipt: number; amount: number }>;
+  cars: Array<{
+    plate: string | null;
+    make: string | null;
+    model: string | null;
+    year: number | null;
+    vin: string | null;
+    status: string | null;
+    addedOn: string | null;
+    purchasePrice: string | null;
+    purchaseDate: string | null;
+    purchasePapers: boolean;
+  }>;
+  notBusiness: Array<{ postedOn: string; text: string; amount: number; reason: string | null }>;
+  notBusinessTotal: number;
+};
+
+export async function loadAccountantPack(orgId: string, from: string, to: string): Promise<AccountantPack> {
+  const { data, error } = await getServiceClient().rpc("svc_fs_accountant_pack", { p_org: orgId, p_from: from, p_to: to });
+  if (error) throw new Error(`accountant pack: ${error.message}`);
+  const j = (data || {}) as Partial<AccountantPack>;
+  return {
+    driverPay: (j.driverPay || []).map((d) => ({ ...d, pay: Number(d.pay) || 0, weeks: Number(d.weeks) || 0 })),
+    costs: (j.costs || []).map((x) => ({ ...x, count: Number(x.count) || 0, missingReceipt: Number(x.missingReceipt) || 0, amount: Number(x.amount) || 0 })),
+    cars: j.cars || [],
+    notBusiness: (j.notBusiness || []).map((x) => ({ ...x, amount: Number(x.amount) || 0 })),
+    notBusinessTotal: Number(j.notBusinessTotal) || 0,
+  };
+}
+
+/** TAX-06: the first line of every file says whether the numbers are final. */
+export function draftFinalMark(status: { state: string; openWeeks: string[] }): string {
+  if (status.state === "draft" || status.state === "in_progress") {
+    const n = status.openWeeks.length;
+    return `DRAFT: ${n} week${n === 1 ? "" : "s"} not closed yet (${status.openWeeks.join(", ")}). Numbers can still change.`;
+  }
+  if (status.state === "empty") return "No data for this period.";
+  return "FINAL: every week in this period is closed.";
+}
 
 /** "pl,bs" → the parts asked for, in the fixed order; nothing valid → the four statements. */
 export function exportParts(raw: string | undefined): ExportPart[] {
@@ -454,6 +531,7 @@ type Bundle = {
   bs: Awaited<ReturnType<typeof buildBalanceSheetReport>> | null;
   cf: Awaited<ReturnType<typeof buildCashFlowReport>> | null;
   proj: Projection | null;
+  acct?: AccountantPack | null;
   parts: ExportPart[];
   /** false = no compare column. */
   compare: boolean;
@@ -471,6 +549,9 @@ const has = (b: Bundle, k: ExportPart) => b.parts.includes(k);
 
 export function buildStatementsCsv(b: Bundle): string {
   const rows: Array<Array<string | number | null>> = [];
+  // TAX-06: draft or final, always the first row.
+  rows.push(["Status", draftFinalMark(b.pl.status), `${b.pl.period.from} to ${b.pl.period.to}`, b.pl.fleetName, `Made ${b.today}`]);
+  rows.push([]);
   if (has(b, "pl")) {
     rows.push(["Statement", "Section", "Line", b.pl.title, b.compare ? b.pl.compare.title : ""]);
     for (const s of b.pl.statement.sections) {
@@ -511,6 +592,28 @@ export function buildStatementsCsv(b: Bundle): string {
     if (rows.length) rows.push([]);
     rows.push(["Notes", "", "", "", ""]);
     for (const note of b.pl.notes) rows.push(["Notes", String(note.n), note.title, note.text, null]);
+  }
+  if (b.acct && has(b, "acct")) {
+    const a = b.acct;
+    rows.push([]);
+    rows.push(["Accountant's pack", "Costs by bill date (bills over several months are not spread)", "Category", "Amount", "Count", "Missing a receipt"]);
+    for (const x of a.costs) rows.push(["Accountant's pack", "Costs by bill date (bills over several months are not spread)", x.category, x.amount, x.count, x.missingReceipt]);
+    rows.push([]);
+    rows.push(["Accountant's pack", "Pay per driver (contractors)", "Driver", "Pay in this period", "Weeks"]);
+    for (const d of a.driverPay) rows.push(["Accountant's pack", "Pay per driver (contractors)", d.name, d.pay, d.weeks]);
+    rows.push(["Accountant's pack", "Pay per driver (contractors)", "Total", a.driverPay.reduce((s, d) => s + d.pay, 0), null]);
+    rows.push([]);
+    rows.push(["Accountant's pack", "Cars", "Plate", "Make / model / year", "VIN", "Added on", "Purchase price", "Purchase date", "Purchase papers"]);
+    for (const c of a.cars) {
+      rows.push([
+        "Accountant's pack", "Cars", c.plate || "", [c.make, c.model, c.year].filter(Boolean).join(" "), c.vin || "",
+        c.addedOn || "", c.purchasePrice || "", c.purchaseDate || "", c.purchasePapers ? "Yes" : "Not uploaded",
+      ]);
+    }
+    rows.push([]);
+    rows.push(["Accountant's pack", "Not business (left out of the books)", "Day", "Bank line", "Amount", "Why"]);
+    for (const n of a.notBusiness) rows.push(["Accountant's pack", "Not business (left out of the books)", n.postedOn, n.text, n.amount, n.reason || ""]);
+    rows.push(["Accountant's pack", "Not business (left out of the books)", "Total", "", a.notBusinessTotal, ""]);
   }
   return rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
@@ -603,6 +706,35 @@ export async function buildStatementsPdf(b: Bundle): Promise<Uint8Array> {
     d.title("Notes");
     d.table([{ label: "", width: 0.3 }, { label: "Note", width: 4.6 }], b.pl.notes.map((x) => [String(x.n), `${x.title}. ${x.text}`]));
   }
+  if (b.acct && has(b, "acct")) {
+    const a = b.acct;
+    d.title("Accountant's pack", `${draftFinalMark(b.pl.status)} Costs are by bill date: a bill that covers several months shows in full here, while the Profit & Loss spreads it.`);
+    d.table(
+      [{ label: "Cost category", width: 2.2 }, { label: "Amount", width: 1, align: "right" }, { label: "Count", width: 0.7, align: "right" }, { label: "No receipt", width: 0.9, align: "right" }],
+      [
+        ...a.costs.map((x) => [x.category, money(x.amount), String(x.count), String(x.missingReceipt)]),
+        ["Total", money(a.costs.reduce((s, x) => s + x.amount, 0)), String(a.costs.reduce((s, x) => s + x.count, 0)), String(a.costs.reduce((s, x) => s + x.missingReceipt, 0))],
+      ],
+      true,
+    );
+    d.title("Pay per driver", "Drivers are contractors. Pay is the driver's share for the days in this period.");
+    d.table(
+      [{ label: "Driver", width: 2.8 }, { label: "Weeks", width: 0.8, align: "right" }, { label: "Pay", width: 1.2, align: "right" }],
+      [...a.driverPay.map((x) => [x.name, String(x.weeks), money(x.pay)]), ["Total", "", money(a.driverPay.reduce((s, x) => s + x.pay, 0))]],
+      true,
+    );
+    d.title("Cars");
+    d.table(
+      [{ label: "Plate", width: 0.9 }, { label: "Car", width: 1.8 }, { label: "Added", width: 0.9 }, { label: "Price", width: 0.8, align: "right" }, { label: "Papers", width: 0.8 }],
+      a.cars.map((c) => [c.plate || "", [c.make, c.model, c.year].filter(Boolean).join(" "), c.addedOn || "", c.purchasePrice || "-", c.purchasePapers ? "Yes" : "Missing"]),
+    );
+    d.title("Not business", "Bank lines left out of the books, with the reason given.");
+    d.table(
+      [{ label: "Day", width: 0.8 }, { label: "Bank line", width: 2.2 }, { label: "Why", width: 1.2 }, { label: "Amount", width: 0.9, align: "right" }],
+      [...a.notBusiness.map((n) => [n.postedOn, n.text, n.reason || "", money(n.amount)]), ["Total", "", "", money(a.notBusinessTotal)]],
+      true,
+    );
+  }
   return await d.finish();
 }
 
@@ -688,14 +820,15 @@ export function registerStatementsReportRoutes(app: Hono) {
     const parts = exportParts(c.req.query("parts"));
     try {
       const asAt = p.to > today ? today : p.to;
-      const [pl, bs, cf, base0] = await Promise.all([
+      const [pl, bs, cf, base0, acct] = await Promise.all([
         buildProfitLossReport(orgId, p, today, cmpRaw === "last_year" ? "last_year" : "before"),
         parts.includes("bs") ? buildBalanceSheetReport(orgId, asAt, today) : Promise.resolve(null),
         parts.includes("cf") ? buildCashFlowReport(orgId, p, today) : Promise.resolve(null),
         parts.includes("proj") ? buildProjectionBase(orgId, today) : Promise.resolve(null),
+        parts.includes("acct") ? loadAccountantPack(orgId, p.from, p.to) : Promise.resolve(null),
       ]);
       const proj = base0 ? buildProjection(base0, { cars: base0.carsNow, tripsPercent: 0, purchase: null }) : null;
-      const bundle: Bundle = { pl, bs, cf, proj, parts, compare, today };
+      const bundle: Bundle = { pl, bs, cf, proj, acct, parts, compare, today };
       const base = `Roam Fleet statements ${p.from} to ${p.to}`;
       if (format === "csv") {
         return new Response(buildStatementsCsv(bundle), {

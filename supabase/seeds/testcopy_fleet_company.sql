@@ -481,12 +481,15 @@ BEGIN
     -- period projector does it: at close the driver's share is paid from the cash in hand first.
     CASE WHEN w.age >= 4 AND w.net < 0 THEN abs(w.net) ELSE 0 END,
     w.held, (w.held * 100)::bigint,
-    abs(w.net), (abs(w.net) * 100)::bigint, w.net, (w.net * 100)::bigint,
+    -- As live: settlement_amount = what is still owed (signed, 0 once settled);
+    -- payout_net = share minus fuel (no fuel seeded), cash stays on the cash side.
+    w.owed, (w.owed * 100)::bigint, w.share, (w.share * 100)::bigint,
     CASE WHEN w.age >= 4 THEN 'settled'
          WHEN w.age >= 2 AND w.net > 0 THEN 'company_owes'
          WHEN w.age >= 2 THEN 'driver_owes'
          ELSE 'pending' END,
-    CASE WHEN w.age >= 4 THEN abs(w.net) ELSE 0 END,
+    -- Paid to the driver when the company owed; a driver who owed handed the cash back instead.
+    CASE WHEN w.age >= 4 AND w.net > 0 THEN w.net ELSE 0 END,
     CASE WHEN w.age >= 4 THEN 'finalized' ELSE 'pending' END,
     CASE WHEN w.age >= 2 THEN 'finalized' ELSE 'pending' END,
     CASE WHEN w.age >= 2 THEN 'reconciled' ELSE 'in_progress' END,
@@ -498,7 +501,8 @@ BEGIN
     SELECT x.*,
       CASE WHEN x.age < 2 THEN x.cash                      -- open: all passenger cash still in hand
            WHEN x.age < 4 AND x.net < 0 THEN abs(x.net)    -- closed, driver still owes the rest
-           ELSE 0 END AS held                              -- applied to share, or handed back
+           ELSE 0 END AS held,                             -- applied to share, or handed back
+      CASE WHEN x.age >= 4 THEN 0 ELSE x.net END AS owed
     FROM (
       SELECT tw.*, round(tw.gross * 0.45, 2) AS share,
         round(tw.gross * 0.45, 2) - tw.cash AS net,
@@ -545,12 +549,13 @@ BEGIN
     SELECT 'tc-tx-' || p.driver_id || '-' || p.period_anchor AS id, p.driver_id, p.period_anchor,
       (SELECT d.name FROM tc_drivers d WHERE d.id = p.driver_id::text) AS driver_name,
       p.period_anchor + 9 AS paid_on,
-      CASE WHEN p.payout_net > 0 THEN 'Payout' ELSE 'Payment_Received' END AS type,
-      CASE WHEN p.payout_net > 0 THEN 'Driver Payouts' ELSE 'Cash Collection' END AS category,
-      CASE WHEN p.payout_net > 0 THEN -p.settlement_amount ELSE p.settlement_amount END AS amount,
-      CASE WHEN p.payout_net > 0 THEN 'Bank Transfer' ELSE 'Cash' END AS method
+      CASE WHEN p.settlement_paid > 0 THEN 'Payout' ELSE 'Payment_Received' END AS type,
+      CASE WHEN p.settlement_paid > 0 THEN 'Driver Payouts' ELSE 'Cash Collection' END AS category,
+      CASE WHEN p.settlement_paid > 0 THEN -p.settlement_paid ELSE p.cash_returned END AS amount,
+      CASE WHEN p.settlement_paid > 0 THEN 'Bank Transfer' ELSE 'Cash' END AS method
     FROM ledger.driver_financial_periods p
-    WHERE p.organization_id = v_org AND p.settlement_status = 'settled' AND p.settlement_amount > 0
+    WHERE p.organization_id = v_org AND p.settlement_status = 'settled'
+      AND (p.settlement_paid > 0 OR p.cash_returned > 0)
   ) x
   ON CONFLICT (id) DO NOTHING;
 
@@ -574,15 +579,16 @@ BEGIN
     actor_id, idempotency_key, approval_state, status, source_transaction_id, metadata
   )
   SELECT v_org, p.driver_id, p.period_anchor,
-    CASE WHEN p.payout_net > 0 THEN 'pay' ELSE 'collect' END,
-    p.settlement_amount_minor,
-    CASE WHEN p.payout_net > 0 THEN 'bank_transfer' ELSE 'cash' END,
+    CASE WHEN p.settlement_paid > 0 THEN 'pay' ELSE 'collect' END,
+    (CASE WHEN p.settlement_paid > 0 THEN p.settlement_paid ELSE p.cash_returned END * 100)::bigint,
+    CASE WHEN p.settlement_paid > 0 THEN 'bank_transfer' ELSE 'cash' END,
     'TC-' || to_char(p.period_anchor, 'YYYYMMDD'), 'Weekly settlement', v_owner,
     'tc-settle:' || p.driver_id || ':' || p.period_anchor, 'none', 'posted',
     'tc-tx-' || p.driver_id || '-' || p.period_anchor,
     jsonb_build_object('source', 'testcopy_seed')
   FROM ledger.driver_financial_periods p
-  WHERE p.organization_id = v_org AND p.settlement_status = 'settled' AND p.settlement_amount_minor > 0
+  WHERE p.organization_id = v_org AND p.settlement_status = 'settled'
+    AND (p.settlement_paid > 0 OR p.cash_returned > 0)
   ON CONFLICT (organization_id, idempotency_key) DO NOTHING;
 END $$;
 

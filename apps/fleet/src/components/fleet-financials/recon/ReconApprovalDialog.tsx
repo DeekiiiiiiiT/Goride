@@ -27,7 +27,9 @@ export function approvalSubmitError(
   if (choice === 'self' && r.length < SELF_APPROVE_MIN_REASON) {
     return `Say why you are approving your own change (at least ${SELF_APPROVE_MIN_REASON} characters).`;
   }
-  if (choice === 'send' && r.length === 0) return 'Add a short note for the approver.';
+  if (choice === 'send' && r.length < SELF_APPROVE_MIN_REASON) {
+    return `Add a short note for the approver (at least ${SELF_APPROVE_MIN_REASON} characters).`;
+  }
   return null;
 }
 

@@ -61,10 +61,7 @@ async function frozenMondays(orgId: string): Promise<string[]> {
     .from("finance_period_locks")
     .select("week_start")
     .eq("organization_id", orgId);
-  if (lockErr) {
-    const msg = String(lockErr.message || "");
-    if (!/does not exist|schema cache|Could not find/i.test(msg)) throw new Error(msg);
-  }
+  if (lockErr) throw new Error("Couldn't check which weeks are closed. Try again.");
   for (const row of locks || []) {
     keys.add(String(row.week_start).slice(0, 10));
   }

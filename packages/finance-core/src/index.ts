@@ -171,6 +171,8 @@ export {
   computeExpectedCashStillHeld,
 } from './periodTollCashWash.ts';
 export type { PeriodRowForCashHeld } from './periodTollCashWash.ts';
+export { periodFuelWeekLocked, periodTollsClear, periodMoneyUnlocked, periodPayStatus } from './periodPayRules.ts';
+export type { PeriodStatusLike, PeriodPayStatus } from './periodPayRules.ts';
 export {
   isTripCashWashSpend,
   isTripTollActionable,
@@ -524,3 +526,5 @@ export * from './statements/setup.ts';
 export * from './statements/cashFlow.ts';
 export * from './statements/balanceSheet.ts';
 export * from './statements/projection.ts';
+export { payOddResults, ODD_PAY_MIN_GAP, ODD_PAY_RATIO } from './payOddResults.ts';
+export type { OddPayWeek, OddPayKind, OddPayResult } from './payOddResults.ts';

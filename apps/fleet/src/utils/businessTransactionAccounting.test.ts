@@ -33,4 +33,10 @@ describe('classifyPostedBusinessTransaction', () => {
     expect(classifyPostedBusinessTransaction('InDrive Wallet Bonus', 'Completed')).toBeNull();
     expect(classifyPostedBusinessTransaction('Fare Earnings', 'Completed')).toBeNull();
   });
+
+  it('never books car loan or tax payments as running costs (TAX-04)', () => {
+    expect(classifyPostedBusinessTransaction('Vehicle Payment', 'Completed')).toBeNull();
+    expect(classifyPostedBusinessTransaction('Tax Payment', 'Completed')).toBeNull();
+    expect(classifyPostedBusinessTransaction('Supplier Payment', 'Completed')).toEqual({ eventType: 'operating_expense', direction: 'outflow' });
+  });
 });

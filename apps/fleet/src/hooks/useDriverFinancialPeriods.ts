@@ -10,7 +10,12 @@ import { api } from '../services/api';
 import type { PayoutPeriodRow, PayoutStatus } from '../types/driverPayoutPeriod';
 import { DRIVER_FINANCIAL_STALE_MS } from './useDriverFinancialBundle';
 import { resolvePeriodTollCashWash } from '../utils/periodTollCashSpend';
-import { STATUS_CASH_HELD_EPS, STATUS_SETTLED_EPS } from '@roam/finance-core';
+import {
+  STATUS_SETTLED_EPS,
+  periodFuelWeekLocked as sharedPeriodFuelWeekLocked,
+  periodMoneyUnlocked,
+  periodPayStatus,
+} from '@roam/finance-core';
 
 export const DRIVER_FINANCIAL_PERIODS_KEY = 'driverFinancialPeriods';
 
@@ -97,44 +102,13 @@ export function useInvalidateDriverFinancialPeriods() {
 }
 
 function mapPayoutStatus(p: DriverFinancialPeriodClient): PayoutStatus {
-  const s = String(p.payoutStatus || '').toLowerCase();
-  // Do not map settlement_status=overpaid → Overpaid as primary payout state
-  // (overpay is a badge; direction comes from residual / payout_status).
-  if (s === 'finalized') return 'Finalized';
-  if (s === 'awaiting_cash') return 'Awaiting Cash';
-  if (s === 'awaiting_tolls') return 'Awaiting Tolls';
-  const tollsClear =
-    (String(p.tollStatus || '').toLowerCase() === 'reconciled' ||
-      String(p.tollStatus || '').toLowerCase() === 'n/a') &&
-    Number(p.tollWorkflowActionable || 0) === 0 &&
-    Number(p.tollUnmatchedCount || 0) === 0;
-  const force =
-    !!(p.metadata as any)?.forceRelease?.at || !!(p.metadata as any)?.forceReleasedAt;
-  const fuelLocked = periodFuelWeekLocked(p);
-  if (fuelLocked && (tollsClear || force)) {
-    return Number(p.cashStillHeld) > STATUS_CASH_HELD_EPS ? 'Awaiting Cash' : 'Finalized';
-  }
-  if (fuelLocked && !tollsClear) return 'Awaiting Tolls';
-  return 'Pending';
+  // Shared with Roam Driver (finance-core periodPayRules). Overpaid is a badge, never the main state.
+  return periodPayStatus(p);
 }
 
 /** True only when Consumption Reconciliation week is locked (fuelStatus), not money-posted events. */
 export function periodFuelWeekLocked(p: DriverFinancialPeriodClient): boolean {
-  const fs = String(p.fuelStatus || '').toLowerCase();
-  if (fs === 'finalized') return true;
-  if (fs === 'n/a' || fs === 'pending' || fs === 'in_progress') return false;
-  return !!p.fuelFinalized;
-}
-
-function periodMoneyUnlocked(p: DriverFinancialPeriodClient): boolean {
-  const tollsClear =
-    (String(p.tollStatus || '').toLowerCase() === 'reconciled' ||
-      String(p.tollStatus || '').toLowerCase() === 'n/a') &&
-    Number(p.tollWorkflowActionable || 0) === 0 &&
-    Number(p.tollUnmatchedCount || 0) === 0;
-  const force =
-    !!(p.metadata as any)?.forceRelease?.at || !!(p.metadata as any)?.forceReleasedAt;
-  return (periodFuelWeekLocked(p) && tollsClear) || force;
+  return sharedPeriodFuelWeekLocked(p);
 }
 
 /** Build Settlement/Payout weekly rows directly from the shared period projection. */
@@ -149,7 +123,8 @@ export function periodsToPayoutPeriodRows(
       const periodEnd = parseISO(`${String(p.periodEnd).slice(0, 10)}T23:59:59`);
       const driverShare = Number(p.driverShare) || 0;
       const fuelDeduction = Number(p.fuelDeduction) || 0;
-      const fuelCredits = Number(p.fuelFleetShare) || 0;
+      // Driver-paid fuel only, same as the saved settlement and Roam Driver (PAY-01).
+      const fuelCredits = Number(p.fuelDriverSpend) || 0;
       const passengerCash = Number(p.cashCollected) || 0;
       const cashPaid = Number(p.cashReturned) || 0;
       const cashWrittenOff = Number(p.cashWrittenOff) || 0;
@@ -198,6 +173,7 @@ export function periodsToPayoutPeriodRows(
         settlementAmount: Number.isFinite(savedSettlement) ? Math.round(savedSettlement * 100) / 100 : undefined,
         postedAdjustments,
         openingCashCustody,
+        custodyTransferredTo: String(fc.custodyTransferredTo || '').trim() || undefined,
         tipsPaidToDriver: Number(p.tipsPaidToDriver) || Number((p.metadata as any)?.financeCore?.tipsPaidToDriver) || 0,
         tipsWithheld: Number(p.tipsWithheld) || Number((p.metadata as any)?.financeCore?.tipsWithheld) || 0,
         fleetShare: Number(p.fleetShare) || 0,
@@ -240,6 +216,7 @@ export function overlaySharedPeriodsOntoPayoutRows<T extends {
   tripCount?: number;
   driverSharePercent?: number;
   tierName?: string;
+  custodyTransferredTo?: string;
 }>(rows: T[], periods: DriverFinancialPeriodClient[] | undefined | null): T[] {
   if (!periods?.length || !rows.length) return rows;
   const byAnchor = new Map<string, DriverFinancialPeriodClient>();
@@ -283,6 +260,9 @@ export function overlaySharedPeriodsOntoPayoutRows<T extends {
         ? Number(p.driverSharePercent)
         : row.driverSharePercent,
       tierName: p.tierName || row.tierName,
+      custodyTransferredTo:
+        String((p.metadata as { financeCore?: { custodyTransferredTo?: unknown } } | undefined)?.financeCore?.custodyTransferredTo || '').trim() ||
+        row.custodyTransferredTo,
     };
   });
 }

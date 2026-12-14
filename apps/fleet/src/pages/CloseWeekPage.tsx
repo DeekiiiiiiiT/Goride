@@ -718,8 +718,8 @@ export function CloseWeekPage({
 
   const doReopen = async (ackRisk: boolean) => {
     const reason = reopenReason.trim();
-    if (!reason) {
-      toast.error('Enter a reason before re-opening this week.');
+    if (reason.length < 8) {
+      toast.error('Say why you are re-opening this week (at least 8 characters).');
       return;
     }
     setReopening(true);

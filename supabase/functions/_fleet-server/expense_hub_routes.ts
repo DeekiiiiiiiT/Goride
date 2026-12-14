@@ -9,6 +9,7 @@ import { requireAuth, requirePermission } from "./rbac_middleware.ts";
 import { filterByOrg, stampOrg, getOrgId } from "./org_scope.ts";
 import { isFeatureEnabled, FEATURE_FLAGS } from "./feature_flags.ts";
 import { appendCanonicalFixedExpenseIfEligible } from "./canonical_from_ops.ts";
+import { releaseBankLinks } from "./bank_line_release.ts";
 import { renewalCoverage } from "../../../packages/finance-core/src/fixedExpenseOccurrences.ts";
 import {
   appendCanonicalLedgerEvents,
@@ -47,6 +48,9 @@ import {
   type PointSpendEvent,
 } from "../../../packages/finance-core/src/expenseCoverageRunRate.ts";
 import { mergeCategoryCatalog } from "./platform_vendor_routes.ts";
+
+/** The fleet is not GCT-registered: GCT on bills is a cost, never input tax (TAX-02). */
+const GCT_INPUT_TAX_CLAIMABLE = false;
 
 const PREFIX = `${OPS_HTTP_PREFIX}/expense-hub`;
 
@@ -546,7 +550,9 @@ export function registerExpenseHubRoutes(app: {
     const blocked = await requireHubWrites(c);
     if (blocked) return blocked;
     const body = await c.req.json();
-    const netAmount = Number(body.netAmount ?? body.amount ?? 0);
+    // The fleet is not registered for GCT, so GCT on a bill is part of the cost: the whole
+    // bill is booked and paid. The GCT figure is kept as a note only (acct-tax TAX-02).
+    const netAmount = Number(body.grossAmount ?? body.netAmount ?? body.amount ?? 0);
     if (!Number.isFinite(netAmount) || netAmount <= 0) {
       return c.json({ error: "Amount must be positive" }, 400);
     }
@@ -710,8 +716,9 @@ export function registerExpenseHubRoutes(app: {
       await appendHubDocumentLedger(c, next);
       next.status = "posted";
       next.postedAt = nowIso();
-      // Shadow-write GCT input tax (Accounting engine). Vendors are typed names, so no TRN on file.
-      try {
+      // GCT input tax is only for GCT-registered businesses; this fleet is not registered,
+      // so nothing is claimable (TAX-02). The shadow write stays off.
+      if (GCT_INPUT_TAX_CLAIMABLE) try {
         const vendorTrn: string | null = null;
         const vendorGctRegistered: boolean | undefined = undefined;
         const sb = createClient(
@@ -756,7 +763,7 @@ export function registerExpenseHubRoutes(app: {
           Deno.env.get("SUPABASE_URL") ?? "",
           serviceKey(),
         );
-        await reverseExpenseInputTax(sb, doc.id);
+        if (GCT_INPUT_TAX_CLAIMABLE) await reverseExpenseInputTax(sb, doc.id);
       } catch (e) {
         console.warn(
           JSON.stringify({
@@ -774,6 +781,16 @@ export function registerExpenseHubRoutes(app: {
       await appendHubReversal(c, doc);
     }
     await kv.set(`expense_doc:${next.id}`, stampOrg(next as unknown as Record<string, unknown>, c));
+    if (to === "voided") {
+      // Only once the void is saved does a linked bank line go back to review (RECON-02).
+      await releaseBankLinks({
+        orgId: getOrgId(c) || "",
+        linkType: "expense_doc",
+        linkIds: [doc.id],
+        note: `The bill "${String(doc.description || doc.category || "").slice(0, 80)}" was voided.`,
+        actorId: actorId(c),
+      });
+    }
     await writeAudit(c, {
       entityType: "document",
       entityId: next.id,
@@ -1340,19 +1357,14 @@ export function registerExpenseHubRoutes(app: {
       const renewalEdit = action === "update" && body.renewal === true;
       const repost = new Map<string, string>();
       if (renewalEdit) {
-        const { financeWeekIsLocked } = await import("./finance_period_lock.ts");
-        const orgId = getOrgId(c) || "";
+        // Company costs are not tied to closed driver weeks, so a renewal can be corrected
+        // at any time (CLOSE-04). The old payment is taken out and posted again.
         for (const a of assignments) {
           const oldStart = String(a.startDateOverride || group.startDate || "").slice(0, 10);
           const oldAmount = Number(a.amountOverride ?? group.amount);
           const newStart = String(next.startDate || "").slice(0, 10);
           if (oldStart === newStart && Math.abs(oldAmount - Number(next.amount)) < 0.005) continue;
           const from = [oldStart, newStart].filter(Boolean).sort()[0];
-          for (const day of [oldStart, newStart]) {
-            if (day && orgId && day <= ymd() && (await financeWeekIsLocked(orgId, day))) {
-              return c.json({ error: "That week is closed, so the amount or start date can't change. Add a new renewal instead." }, 400);
-            }
-          }
           repost.set(a.id, from);
         }
       }

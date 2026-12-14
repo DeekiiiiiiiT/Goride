@@ -14,6 +14,7 @@
  * whole close was a single transaction.
  */
 import { getServiceClient } from "./service_client.ts";
+import { payOddResults, type OddPayResult } from "../../../packages/finance-core/src/payOddResults.ts";
 import {
   clearPeriodFreeze,
   isPeriodFrozen,
@@ -116,7 +117,6 @@ import {
   loadWeekCloseReconContext,
   markReconWeekRunClosed,
   normalizeWeekCloseServiceLine,
-  reopenReconWeekRun,
   type WeekCloseReconEvidence,
   type WeekCloseServiceLine,
 } from "./week_close_recon.ts";
@@ -429,21 +429,27 @@ async function runCustodyCarryForWeek(opts: {
  * N-1: pull carried custody back from the successor before unfreezing source week N.
  * Returns metadata with transfer marks cleared (caller merges into clearPeriodFreeze result).
  */
+/**
+ * Works out the change only; reopenWeek writes it together with the reopen (CLOSE-02).
+ */
 async function reverseCustodyCarryOnReopen(opts: {
   driverId: string;
   weekKey: string;
   metadata: Record<string, unknown>;
-}): Promise<Record<string, unknown>> {
+}): Promise<{
+  metadata: Record<string, unknown>;
+  successor: { id: string; driverId: string; week: string; version: number; metadata: Record<string, unknown> } | null;
+}> {
   const fc = { ...((opts.metadata.financeCore as Record<string, unknown>) || {}) };
   const marks = readCustodyTransferMarks(fc);
   if (!marks.transferredTo || marks.transferredAmount <= CLOSE_INVARIANT_EPS) {
-    return opts.metadata;
+    return { metadata: opts.metadata, successor: null };
   }
 
   const successorWeek = marks.transferredTo;
   const { data: succ, error } = await sb()
     .from("driver_financial_periods")
-    .select("id, metadata, status, settlement_status, closed_at")
+    .select("id, metadata, status, settlement_status, closed_at, projection_version")
     .eq("driver_id", opts.driverId)
     .eq("period_anchor", successorWeek)
     .maybeSingle();
@@ -484,28 +490,67 @@ async function reverseCustodyCarryOnReopen(opts: {
       delete succFc.custodyReceivedFrom;
     }
     succMeta.financeCore = succFc;
-    await persistPeriodRowWithVersion(opts.driverId, successorWeek, {
-      metadata: succMeta,
-      updated_at: new Date().toISOString(),
-    });
-
-    try {
-      const { rebuildOneDriverPeriod } = await import("./driver_financial_periods.ts");
-      await rebuildOneDriverPeriod(opts.driverId, successorWeek);
-    } catch (e) {
-      console.warn("[week_close] successor rebuild after custody reverse failed", opts.driverId, e);
-    }
+    return {
+      metadata: { ...opts.metadata, financeCore: clearCustodyTransferMarks(fc) },
+      // The version read here: the reopen refuses if the next week changed since (CLOSE-02).
+      successor: { id: String(succ.id), driverId: opts.driverId, week: successorWeek, version: Number(succ.projection_version) || 0, metadata: succMeta },
+    };
   }
 
   return {
-    ...opts.metadata,
-    financeCore: clearCustodyTransferMarks(fc),
+    metadata: {
+      ...opts.metadata,
+      financeCore: clearCustodyTransferMarks(fc),
+    },
+    successor: null,
   };
 }
 
 function sb() {
   return getServiceClient();
 }
+
+/** PAY-06: odd results for the week (warnings only). This week plus the 4 before, one org. */
+export async function loadOddPayResults(orgId: string, week: string): Promise<Array<OddPayResult & { driverName?: string }>> {
+  try {
+    const from = new Date(Date.parse(`${week}T12:00:00Z`) - 28 * 86_400_000).toISOString().slice(0, 10);
+    const { data, error } = await sb()
+      .from("driver_financial_periods")
+      .select("driver_id, period_anchor, driver_share, driver_share_percent, trip_count, settlement_amount, cash_collected, earnings_gross")
+      .eq("organization_id", orgId)
+      .gte("period_anchor", from)
+      .lte("period_anchor", week)
+      .limit(2000);
+    if (error) throw new Error(error.message);
+    const rows = ((data || []) as Array<Record<string, unknown>>).map((r) => ({
+      driverId: String(r.driver_id),
+      weekKey: String(r.period_anchor).slice(0, 10),
+      driverShare: Number(r.driver_share) || 0,
+      driverSharePercent: r.driver_share_percent == null ? null : Number(r.driver_share_percent),
+      tripCount: Number(r.trip_count) || 0,
+      settlementAmount: Number(r.settlement_amount) || 0,
+      cashCollected: Number(r.cash_collected) || 0,
+      earningsGross: Number(r.earnings_gross) || 0,
+    }));
+    const odd = payOddResults(rows.filter((r) => r.weekKey === week), rows.filter((r) => r.weekKey < week));
+    if (!odd.length) return [];
+    const { data: names } = await sb()
+      .from("fleet_drivers")
+      .select("id, name")
+      .eq("organization_id", orgId)
+      .in("id", [...new Set(odd.map((o) => o.driverId))]);
+    const nameOf = new Map(((names || []) as Array<{ id: string; name: string | null }>).map((n) => [String(n.id), String(n.name || "")]));
+    return odd.map((o) => ({ ...o, driverName: nameOf.get(o.driverId) || undefined }));
+  } catch (e) {
+    console.warn("[week_close] odd results not checked (non-fatal)", week, e);
+    return [];
+  }
+}
+
+/** Same rule as the rest of Fleet's approvals: a reason of at least 8 characters. */
+const REOPEN_MIN_REASON = 8;
+/** Written by week_close_controller when the company owner reopens with one tap (WRA-46). */
+const OWNER_REOPEN_REASON = "Self-approved by the company owner";
 
 const minorToMajor = (m: unknown): number => (Number(m) || 0) / 100;
 
@@ -856,6 +901,8 @@ export type WeekClosePreview = {
   weekKey: string;
   driversTotal: number;
   driversReady: number;
+  /** PAY-06: odd results to look at before closing (warnings only). */
+  oddResults?: Array<{ driverId: string; kind: string; message: string }>;
   driversBlocked: number;
   /** Drivers whose period is already frozen / signed (week close done). */
   driversFrozen: number;
@@ -1570,9 +1617,11 @@ export async function previewWeekClose(
   const openEngineDriftCount = await countOpenFinanceReconDrifts(orgId, week);
   const earlier = await earlierOpenWeek(orgId, week);
   if (earlier) weekBlockers.push(earlierWeekBlocker(week, earlier));
+  const oddResults = serviceLine === "rideshare" ? await loadOddPayResults(orgId, week) : [];
 
   return {
     weekKey: week,
+    oddResults,
     driversTotal: rows.length,
     driversReady,
     driversBlocked: Math.max(0, rows.length - driversReady - driversFrozenIdle),
@@ -2495,7 +2544,21 @@ async function closeWeekBody(
         closeReason: v.closeReason,
       });
     } catch (sealErr) {
+      // CLOSE-07: no signed settlement statement, no freeze. The driver stays open; Close again retries.
       console.warn("[week_close] settlement statement not sealed", sealErr);
+      const blocker = {
+        code: "SETTLEMENT_STATEMENT_NOT_SAVED",
+        severity: "block" as const,
+        driverId: v.driverId,
+        week,
+        persisted: 0,
+        expected: 1,
+        delta: 1,
+        message: "The week's settlement statement could not be saved, so this driver's week was not closed. Try Close again.",
+      };
+      allBlockers.push(blocker);
+      perDriver.push({ driverId: v.driverId, closed: false, blockers: [blocker] });
+      continue;
     }
     await closeWeekStatements(orgId, v.driverId, week, actorId, v.closeReason);
 
@@ -2987,6 +3050,14 @@ export async function reopenWeek(
   if (!trimmedReason) {
     throw new WeekCloseError("REASON_REQUIRED", "A reopen reason is required", 400);
   }
+  // CLOSE-03: a real reason (the owner's one-tap reopen is logged with its own fixed words).
+  if (trimmedReason.length < REOPEN_MIN_REASON && trimmedReason !== OWNER_REOPEN_REASON) {
+    throw new WeekCloseError(
+      "REASON_TOO_SHORT",
+      `Say why the week is being reopened (at least ${REOPEN_MIN_REASON} characters).`,
+      400,
+    );
+  }
 
   const { data: periods, error } = await sb()
     .from("driver_financial_periods")
@@ -3071,17 +3142,20 @@ export async function reopenWeek(
   }
 
   const now = new Date().toISOString();
-  let driversReopened = 0;
+  const reopenRows: Array<{ id: string; metadata: Record<string, unknown> }> = [];
+  const successors: Array<{ id: string; driverId: string; week: string; version: number; metadata: Record<string, unknown> }> = [];
 
   for (const period of frozenRows) {
     const driverId = String(period.driver_id);
     const priorMeta = (period.metadata as Record<string, unknown>) || {};
     // N-1: reverse carry before clearPeriodFreeze so Collect never double-counts.
-    const metaAfterReverse = await reverseCustodyCarryOnReopen({
+    const reversed = await reverseCustodyCarryOnReopen({
       driverId,
       weekKey: week,
       metadata: priorMeta,
     });
+    const metaAfterReverse = reversed.metadata;
+    if (reversed.successor) successors.push(reversed.successor);
 
     const nextMeta = clearPeriodFreeze(
       { metadata: metaAfterReverse },
@@ -3095,27 +3169,32 @@ export async function reopenWeek(
     const fc = { ...((nextMeta.financeCore as Record<string, unknown>) || {}) };
     nextMeta.financeCore = clearCustodyTransferMarks(fc);
 
-    const { error: updErr } = await sb()
-      .from("driver_financial_periods")
-      .update({
-        status: "reopened",
-        closed_at: null,
-        reopened_at: now,
-        // H-3: null (not "") so reopen does not look like "never sealed".
-        // clearPeriodFreeze already archived the seal into reopenHistory + priorCloseHash.
-        source_event_hash: null,
-        close_hash: null,
-        metadata: nextMeta,
-      })
-      .eq("id", period.id);
-    if (updErr) throw new Error(updErr.message);
-    driversReopened += 1;
+    reopenRows.push({ id: String(period.id), metadata: nextMeta });
   }
 
-  try {
-    await reopenReconWeekRun(orgId, week, serviceLine);
-  } catch (e) {
-    console.warn("[week_close] recon run reopen failed (non-fatal)", week, e);
+  // CLOSE-02: every driver's week, carried custody, the week lock and the recon run reopen
+  // in one database step. If any part fails, nothing changes.
+  // H-3: close hashes go to null (not "") so reopen does not look like "never sealed";
+  // clearPeriodFreeze already archived the seal into reopenHistory + priorCloseHash.
+  const { data: reopenedCount, error: reopenErr } = await sb().rpc("reopen_settlement_week_batch", {
+    p_org: orgId,
+    p_week: week,
+    p_service_line: serviceLine,
+    p_rows: reopenRows,
+    p_successors: successors.map((s) => ({ id: s.id, version: s.version, metadata: s.metadata })),
+  });
+  if (reopenErr) {
+    throw new WeekCloseError("REOPEN_FAILED", `The week was not reopened. Nothing changed. ${reopenErr.message}`, 500);
+  }
+  const driversReopened = Number(reopenedCount) || 0;
+
+  for (const s of successors) {
+    try {
+      const { rebuildOneDriverPeriod } = await import("./driver_financial_periods.ts");
+      await rebuildOneDriverPeriod(s.driverId, s.week);
+    } catch (e) {
+      console.warn("[week_close] successor rebuild after custody reverse failed", s.driverId, e);
+    }
   }
 
   return {

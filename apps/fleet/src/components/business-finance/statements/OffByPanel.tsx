@@ -46,6 +46,24 @@ export function OffByPanel({ cf, period, onNavigate, onClose }: {
         </section>
       ) : null}
 
+      {(cf.untied || []).length ? (
+        <section className="mb-5" data-testid="cf-offby-untied">
+          <p className={r.label}>Statements that don't add up</p>
+          <ul className="mt-2 divide-y divide-[#e2e7ff] dark:divide-[#2a2a35]">
+            {(cf.untied || []).map((u) => (
+              <li key={`${u.accountId}-${u.periodFrom}`} className="py-3 flex items-center gap-3">
+                <span className={cx('w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0', r.tone.amber)}><Landmark className="w-4 h-4" /></span>
+                <span className="flex-1 min-w-0">
+                  <span className={cx(r.body, 'block')}>{rangeLabel(u.periodFrom, u.periodTo)}</span>
+                  <span className={cx(r.small, r.muted, 'block')}>Off by {signed(u.off)}: a line may be missing or in twice</span>
+                </span>
+                <button type="button" className={r.btn} onClick={openBank}>Check</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <p className={r.label}>Bank lines not in your records</p>
       {cf.unsortedCount === 0 ? (
         <p className={cx(r.body, r.muted, 'mt-2')}>Every bank line in this period is sorted.</p>

@@ -341,8 +341,12 @@ function TopupDialog({
   const save = async () => {
     setSaving(true);
     try {
-      await fleetCustomerOpsApi.recordFleetTopup({ organizationId: fleet, date, amount: value, method, reference, note });
-      toast.success(`Top-up of ${jmd(value)} recorded`);
+      const saved = await fleetCustomerOpsApi.recordFleetTopup({ organizationId: fleet, date, amount: value, method, reference, note });
+      toast.success(
+        saved.linked
+          ? `This top-up was already saved on ${saved.date}, so it was not added again.`
+          : `Top-up of ${jmd(value)} recorded`,
+      );
       await onSaved();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not record the top-up');

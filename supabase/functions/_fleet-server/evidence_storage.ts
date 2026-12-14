@@ -33,6 +33,20 @@ export type EvidenceSourceType =
   | "maintenance_log"
   | "driver_report";
 
+/**
+ * Money proof (receipts and invoices) is kept for the tax record, whatever the app asked for
+ * (acct-tax TAX-01). Only photos that are not money proof (odometer, car-kit updates) may expire.
+ */
+const ALWAYS_KEEP: ReadonlySet<string> = new Set(["fuel_receipt", "toll_receipt", "maintenance_invoice"]);
+
+export function evidenceRetentionFor(
+  evidenceType: string,
+  asked?: "ephemeral" | "permanent" | null,
+): "ephemeral" | "permanent" {
+  if (ALWAYS_KEEP.has(evidenceType)) return "permanent";
+  return asked ?? "ephemeral";
+}
+
 export function isEvidenceTtlEnabled(): boolean {
   return Deno.env.get("EVIDENCE_TTL_ENABLED") === "true";
 }
@@ -133,10 +147,12 @@ export async function registerEvidenceFile(
   supabase: SupabaseClient,
   input: RegisterEvidenceInput,
 ): Promise<{ id: string } | null> {
+  const retention = evidenceRetentionFor(input.evidenceType, input.retentionClass);
   const pending = isPendingParentStatus(input.parentStatus);
-  const status = pending ? "pending_hold" : "scheduled";
+  // A kept file is never scheduled for deletion.
+  const status = retention === "permanent" ? "active" : pending ? "pending_hold" : "scheduled";
   const resolvedAt = pending ? null : new Date().toISOString();
-  const deleteAfter = pending
+  const deleteAfter = pending || retention === "permanent"
     ? null
     : computeDeleteAfter(new Date(resolvedAt!));
 
@@ -152,7 +168,7 @@ export async function registerEvidenceFile(
       bucket_id: input.bucketId,
       storage_path: input.storagePath,
       evidence_type: input.evidenceType,
-      retention_class: input.retentionClass ?? "ephemeral",
+      retention_class: retention,
       source_type: input.sourceType,
       source_id: input.sourceId,
       org_id: input.orgId ?? null,
@@ -188,6 +204,8 @@ export async function scheduleEvidenceDeletion(
     })
     .eq("source_type", sourceType)
     .eq("source_id", sourceId)
+    .eq("retention_class", "ephemeral")
+    .not("evidence_type", "in", `(${[...ALWAYS_KEEP].join(",")})`)
     .in("status", ["pending_hold", "active", "scheduled"])
     .is("deleted_at", null)
     .select("id");
@@ -293,6 +311,9 @@ export async function runEvidenceCleanup(
     .from("evidence_files")
     .select("id, bucket_id, storage_path, public_url, org_id")
     .eq("status", "scheduled")
+    // Never delete kept files or money proof, even if an old row was scheduled (TAX-01).
+    .eq("retention_class", "ephemeral")
+    .not("evidence_type", "in", `(${[...ALWAYS_KEEP].join(",")})`)
     .lte("delete_after", now)
     .is("deleted_at", null)
     .limit(200);

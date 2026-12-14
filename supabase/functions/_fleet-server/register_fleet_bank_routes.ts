@@ -2,6 +2,7 @@
  * Peeled from index.tsx — Wave F0. Behavior unchanged.
  */
 import type { Hono } from "npm:hono@4.3.11";
+import { releaseBankLinks } from "./bank_line_release.ts";
 import * as kv from "./kv_store.tsx";
 import { requireAuth, requirePermission, requireAnyPermission, type RbacUser } from "./rbac_middleware.ts";
 import { stampOrg, filterByOrg, belongsToOrg, getOrgId } from "./org_scope.ts";
@@ -82,9 +83,20 @@ export function registerFleetBankRoutes(app: Hono) {
         },
         c,
       );
+      // RECON-04: an edit that changes the money releases the bank line linked to the old amount.
+      const before = (await kv.get(`fleet_bank_confirm:org:${orgId}:${weekStartYmd}:${platform}`)) as Record<string, unknown> | null;
       await kv.set(`fleet_bank_confirm:org:${orgId}:${weekStartYmd}:${platform}`, record);
       if (platform === "uber") {
         await kv.set(`fleet_bank_confirm:org:${orgId}:${weekStartYmd}`, record);
+      }
+      // RECON-04: once saved, an edit that changed the money releases the bank line linked to the old amount.
+      if (before && Math.abs((Number(before.amountReceived) || 0) - (Number((record as Record<string, unknown>).amountReceived) || 0)) > 0.009) {
+        await releaseBankLinks({
+          orgId,
+          linkType: "deposit_week",
+          linkIds: [`${weekStartYmd}|${platform}`],
+          note: "The payout confirm for this week was changed to a different amount.",
+        });
       }
       return c.json({ success: true, data: record });
     } catch (e: any) {
@@ -124,6 +136,13 @@ export function registerFleetBankRoutes(app: Hono) {
         }
         if (existing) await kv.del(key);
       }
+      // RECON-04: a bank line linked to this week goes back to To review.
+      await releaseBankLinks({
+        orgId,
+        linkType: "deposit_week",
+        linkIds: [`${weekStartYmd}|${platform}`],
+        note: "The payout confirm for this week was undone.",
+      });
       if (!legacyDriverId && platform === "uber") {
         const all = (await kv.getByPrefix("fleet_bank_confirm:")) || [];
         const scoped = filterByOrg(all, c) as Array<Record<string, unknown>>;

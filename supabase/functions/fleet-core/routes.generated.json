@@ -1,7 +1,7 @@
 {
   "slug": "fleet-core",
-  "generatedAt": "2026-12-13T05:13:36.455Z",
-  "routeCount": 844,
+  "generatedAt": "2026-12-14T18:28:30.644Z",
+  "routeCount": 845,
   "routes": [
     "ALL /make-server-37f42386/webhooks/wipay-fleet-modules",
     "DELETE ${ADMIN_CAT}/:id",
@@ -83,6 +83,7 @@
     "GET ${BASE}/intake-couriers",
     "GET ${BASE}/intake-warehouses",
     "GET ${BASE}/links",
+    "GET ${BASE}/odd-results",
     "GET ${BASE}/open-weeks",
     "GET ${BASE}/platforms",
     "GET ${BASE}/platforms/:id",

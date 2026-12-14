@@ -211,10 +211,13 @@ export function DriverPayoutHistory({
 
   const showCashColumns = periodType !== 'daily';
 
-  const settleForRow = (row: PayoutPeriodRow) =>
-    getPeriodSettlementComponents(row, {
+  const settleForRow = (row: PayoutPeriodRow) => {
+    const parts = getPeriodSettlementComponents(row, {
       includeEstimate: Boolean(row.isEstimate && !row.isFinalized),
     });
+    // Monthly: the saved weeks added up (PAY-07).
+    return row.settlementFromWeeks ? { ...parts, settlement: row.settlementFromWeeks.settlement } : parts;
+  };
 
   const handleExport = () => {
     if (periodData.length === 0) {

@@ -87,6 +87,10 @@ export function CashFlowTab({ query, onNavigate }: { query: UseQueryResult<CashF
           <h2 className={r.h2}>Cash Flow</h2>
           {cf.matchesBank ? (
             <Chip tone="green"><Check className="w-3.5 h-3.5 inline -mt-0.5" /> Complete</Chip>
+          ) : cf.coveredTo == null ? (
+            <Chip tone="amber">Not set up yet</Chip>
+          ) : (cf.untied || []).length ? (
+            <Chip tone="amber">Statement doesn't add up</Chip>
           ) : cf.missing.length ? (
             <Chip tone="amber">Bank statement missing</Chip>
           ) : (
@@ -102,16 +106,16 @@ export function CashFlowTab({ query, onNavigate }: { query: UseQueryResult<CashF
       {nothing ? (
         <section className={cx(r.card, 'p-8 text-center')} data-testid="cf-empty">
           <span className={cx('w-12 h-12 rounded-full inline-flex items-center justify-center', r.tone.indigo)}><Landmark className="w-6 h-6" /></span>
-          <p className={cx(r.h3, 'mt-3')}>No bank statement for {rangeLabel(period.from, period.to)}</p>
-          <p className={cx(r.body, r.muted, 'mt-1')}>The Cash Flow is built from the bank lines you keep in Bank &amp; Cards.</p>
-          <button type="button" className={cx(r.btnPrimary, 'mt-4')} onClick={() => onNavigate('fleet-financials')}>Open Bank &amp; Cards</button>
+          <p className={cx(r.h3, 'mt-3')}>Not set up yet</p>
+          <p className={cx(r.body, r.muted, 'mt-1')}>No bank statement for {rangeLabel(period.from, period.to)}. The Cash Flow is built from the bank lines you keep in Bank &amp; Cards.</p>
+          <button type="button" className={cx(r.btnPrimary, 'mt-4 min-h-[44px]')} onClick={() => onNavigate('fleet-financials')}>Upload a bank statement</button>
         </section>
       ) : (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <Card label={`Cash on ${shortDay(period.from)}`} value={signed(cf.openingCash)} sub="Your opening cash plus lines you kept" icon={<Wallet className="w-4 h-4" />} tone="grey" accent="#c7c4d8" />
             <Card label="From running the cars" value={signed(running, true)} sub="Payouts and cash in, less costs paid" icon={<TrendingUp className="w-4 h-4" />} tone="green" accent="#006c4a" green={running > 0} />
-            <Card label="Transfers" value={signed(other, true)} sub="Between your own accounts" icon={<ArrowRightLeft className="w-4 h-4" />} tone="grey" accent="#c7c4d8" />
+            <Card label="Cars, loans and transfers" value={signed(other, true)} sub="Cars bought, loan and tax payments, transfers" icon={<ArrowRightLeft className="w-4 h-4" />} tone="grey" accent="#c7c4d8" />
             <Card
               label={`Cash on ${endLabel}`}
               value={signed(cf.closingCash)}
@@ -129,6 +133,19 @@ export function CashFlowTab({ query, onNavigate }: { query: UseQueryResult<CashF
                 <span><strong>Bank statement missing</strong> for {cf.missing.map((m) => rangeLabel(m.from, m.to)).join(', ')}. Money in that time is not shown.</span>
               </p>
               <button type="button" className={r.btn} onClick={() => onNavigate('fleet-financials')}>Upload statement</button>
+            </div>
+          ) : null}
+          {(cf.untied || []).length ? (
+            <div className="rounded-2xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 dark:bg-[#3a2a0a] dark:border-[#78350f]" data-testid="cf-untied">
+              <p className={cx(r.body, r.amber, 'flex items-center gap-2')}>
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>
+                  <strong>A bank statement doesn't add up:</strong>{' '}
+                  {(cf.untied || []).map((u) => `${rangeLabel(u.periodFrom, u.periodTo)} is off by ${signed(u.off)}`).join(', ')}.
+                  {' '}Its opening balance plus its lines should equal its closing balance. A line may be missing or in twice.
+                </span>
+              </p>
+              <button type="button" className={r.btn} onClick={() => onNavigate('fleet-financials')}>Open Bank &amp; Cards</button>
             </div>
           ) : null}
           {query.data.truncated ? (

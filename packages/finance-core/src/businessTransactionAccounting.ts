@@ -16,10 +16,18 @@ export const EXPENSE_CATEGORIES = new Set([
   'office expenses',
   'software/subscription',
   'marketing',
-  'vehicle payment',
   'supplier payment',
-  'tax payment',
   'other expenses',
+]);
+
+/**
+ * Paying off a car loan or paying tax is not a running cost of the business (acct-tax TAX-04).
+ * A car loan payment reduces the loan (Statements → Loans); tax paid is a tax payment, not
+ * profit. These never enter the profit ledger as operating costs.
+ */
+export const NOT_A_COST_CATEGORIES = new Set([
+  'vehicle payment',
+  'tax payment',
 ]);
 
 export const INCOME_CATEGORIES = new Set([
@@ -51,6 +59,7 @@ export function classifyPostedBusinessTransaction(
   ) {
     return null;
   }
+  if (NOT_A_COST_CATEGORIES.has(category)) return null;
   if (category === 'maintenance') {
     return { eventType: 'maintenance', direction: 'outflow' };
   }

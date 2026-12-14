@@ -65,6 +65,11 @@ const baseSettlement: SettlementRow = {
   cashStillHeld: 200,
   cashStatus: 'Open',
   settlement: -250,
+  tipsPaid: 0,
+  cashWrittenOff: 0,
+  carriedIn: 0,
+  corrections: 0,
+  alreadyPaid: 0,
 };
 
 describe('Awaiting Tolls drawer smoke (R4-1 / R6)', () => {

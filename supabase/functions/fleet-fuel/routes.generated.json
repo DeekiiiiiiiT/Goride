@@ -1,6 +1,6 @@
 {
   "slug": "fleet-fuel",
-  "generatedAt": "2026-12-13T05:13:36.322Z",
+  "generatedAt": "2026-12-14T18:28:30.491Z",
   "routeCount": 166,
   "routes": [
     "DELETE ${BASE_PATH}/admin/evidence-inbox/gate-held/:transactionId",

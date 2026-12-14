@@ -15,6 +15,10 @@ export type WalletCashBreakdown = {
   cashTollCredit: number;
   cashWrittenOff: number;
   settlementPaid: number;
+  /** Owed from earlier weeks, carried into this one. */
+  carriedIn: number;
+  /** Signed corrections added after the week (e.g. work orders). */
+  corrections: number;
   stillHeld: number;
   /** 0 when earnings not finalized. */
   netPayoutApplied: number;
@@ -48,6 +52,8 @@ function readCashInputs(row: PayoutPeriodRow) {
   const fuelCredit = round2(Math.max(0, row.fuelCredits || 0));
   const cashWrittenOff = round2(Math.max(0, row.cashWrittenOff || 0));
   const settlementPaid = round2(Math.max(0, row.settlementPaid || 0));
+  const carriedIn = round2(Math.max(0, row.openingCashCustody || 0));
+  const corrections = round2(row.postedAdjustments || 0);
   return {
     passengerCash,
     cashReturned,
@@ -56,6 +62,8 @@ function readCashInputs(row: PayoutPeriodRow) {
     fuelCredit,
     cashWrittenOff,
     settlementPaid,
+    carriedIn,
+    corrections,
   };
 }
 
@@ -76,6 +84,20 @@ export function walletCallOutstandingFromPeriod(
     stillHeld,
     netPayoutApplied: round2(netPayoutApplied),
   };
+
+  // The balance moved to a later week at close (PAY-04): count it there, not here too.
+  if (row.custodyTransferredTo) {
+    return {
+      weekKey,
+      finalized: row.isFinalized,
+      stillHeld: 0,
+      settlement: 0,
+      callAmount: 0,
+      callDirection: 'settled',
+      callLabel: `Carried to week of ${format(new Date(`${row.custodyTransferredTo}T12:00:00`), 'MMM d')}`,
+      breakdown,
+    };
+  }
 
   if (row.isFinalized || useSaved) {
     const s = round2(settlement);

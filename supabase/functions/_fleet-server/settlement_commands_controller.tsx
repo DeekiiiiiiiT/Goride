@@ -11,6 +11,7 @@
  * Live tenant isolation is the organizationId threaded into every list/mutate.
  */
 import { Hono, type Context, type Next } from "npm:hono@4.3.11";
+import { releaseBankLinks } from "./bank_line_release.ts";
 import * as kv from "./kv_store.tsx";
 import {
   requireAuth,
@@ -607,6 +608,13 @@ app.post(`${BASE}/pay`, requireSettlementPerm("settlements.pay"), async (c) => {
       const period = await getDriverFinancialPeriodDetail(driverId, weekAnchor);
       return c.json({ success: true, idempotent: true, movement: mapMovement(existing), period: mapPeriod(period) });
     }
+    // A bank or card payout must say which transfer it was, so it can be matched later (PAY-08).
+    if (method.trim().toLowerCase() !== "cash" && !reference?.trim()) {
+      return c.json({
+        error: "REFERENCE_REQUIRED",
+        message: "Add the transfer reference for a bank or card payout.",
+      }, 400);
+    }
 
     const periodDb = await loadPeriodDb(driverId, weekAnchor, organizationId);
     if (!periodDb) {
@@ -1151,13 +1159,22 @@ app.post(`${BASE}/reverse`, requireSettlementPerm("settlements.reverse"), async 
       sourceTransactionId: sourceTxId,
       metadata: { reversedKind: original.kind },
     });
-
     const { data: inserted, error: insErr } = await sb()
       .from("settlement_movements")
       .insert(reverseRow)
       .select("*")
       .single();
     if (insErr) throw new Error(insErr.message);
+    // Only once the reverse is saved does the bank line go back to review (RECON-02).
+    if (String(original.kind) === "collect") {
+      await releaseBankLinks({
+        orgId: organizationId,
+        linkType: "driver_payment",
+        linkIds: [movementId],
+        note: `The driver payment was reversed: ${reason}`,
+        actorId: user.userId,
+      });
+    }
 
     await syncPeriodCashFromTransactions(driverId, weekAnchor);
     const period = await getDriverFinancialPeriodDetail(driverId, weekAnchor);
@@ -1368,6 +1385,13 @@ app.post(`${BASE}/runs`, requireSettlementPerm("settlements.pay"), async (c) => 
     }
     if (rowsIn.length === 0) {
       return c.json({ error: "rows[] is required" }, 400);
+    }
+    // Same rule as a single payout (PAY-08): non-cash money needs its transfer reference.
+    if (runKind === "pay" && method.trim().toLowerCase() !== "cash" && !String(body.reference || "").trim()) {
+      return c.json({
+        error: "REFERENCE_REQUIRED",
+        message: "Add the transfer reference for a bank or card payout.",
+      }, 400);
     }
 
     const { data: existingRun } = await sb()

@@ -102,5 +102,11 @@ SELECT rule, problems, fix FROM (
       'testfleet-rohan@local.test', 'testfleet-kemar@local.test', 'testfleet-latoya@local.test',
       'testfleet-independent@local.test', 'testplug-customer@local.test', 'testdominion-owner@local.test')))::int,
     'seed is missing a test account (list in scripts/lib/testcopyLocal.mjs TESTCOPY_ACCOUNTS)'
+  UNION ALL
+  SELECT 13, 'saved week = what is still owed, as live (0 once settled; share − cash − paid otherwise)',
+    (SELECT count(*) FROM ledger.driver_financial_periods p, org WHERE p.organization_id = org.u
+       AND p.status = 'closed'
+       AND abs(p.settlement_amount - (p.payout_net - (p.cash_collected - p.cash_returned) - p.settlement_paid)) > 0.01)::int,
+    'settlement_amount must be the signed amount still owed, not the take-home'
 ) r
 ORDER BY ord;
