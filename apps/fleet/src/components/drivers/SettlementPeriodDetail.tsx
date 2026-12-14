@@ -116,6 +116,7 @@ export function SettlementPeriodDetail({
   const periodLabel = `${format(row.periodStart, 'MMM d')} – ${format(row.periodEnd, 'MMM d, yyyy')}`;
   const cfg = statusConfig[row.settlementStatus] ?? statusConfig.Pending;
   const netApplied = row.isFinalized ? row.netPayout : 0;
+  const signed = (v: number) => (v < -0.005 ? `−${fmt(Math.abs(v))}` : v > 0.005 ? `+${fmt(v)}` : fmt(0));
   // Prefer Fleet Financials gate; fall back to ledger-only if confirms not loaded.
   const bankDisplay: BankSettledDisplay =
     bankSettledDisplay ??
@@ -168,6 +169,9 @@ export function SettlementPeriodDetail({
               tone={row.expenseDeductions > 0.005 ? 'ink' : 'muted'}
               sub="the driver's part of the fuel bill, taken off the share"
             />
+            {row.tipsPaid > 0.005 ? (
+              <LineItem label="Tips" value={`+${fmt(row.tipsPaid)}`} sub="tips paid to the driver, on top of the share" />
+            ) : null}
             <LineItem
               label="Tolls charged to driver"
               value={fmt(row.chargedToDriver > 0.005 ? row.chargedToDriver : 0)}
@@ -177,7 +181,7 @@ export function SettlementPeriodDetail({
             <TotalStrip
               label="Driver keeps"
               sub="the driver's cut for this week"
-              value={row.isFinalized ? fmt(row.netPayout) : 'Not final yet'}
+              value={row.isFinalized ? signed(row.netPayout) : 'Not final yet'}
               tone={row.isFinalized ? 'ink' : 'warn'}
             />
           </section>
@@ -199,7 +203,7 @@ export function SettlementPeriodDetail({
           )}
 
           <section>
-            <SectionHeader title="Who owes whom" />
+            <SectionHeader title="Who owes whom" description="+ adds to what the driver owes, − takes it off" />
             <LineItem label="Cash from trips" value={fmt(row.passengerCash)} sub="cash from Uber, InDrive and Roam trips" />
             <LineItem
               label="Tolls charged to driver"
@@ -217,7 +221,7 @@ export function SettlementPeriodDetail({
               label="Fuel credit"
               value={row.fuelCreditsApplied > 0.005 ? `−${fmt(row.fuelCreditsApplied)}` : fmt(0)}
               tone={row.fuelCreditsApplied > 0.005 ? 'ink' : 'muted'}
-              sub="the company's part of the fuel bill"
+              sub="fuel the driver paid for"
             />
             <LineItem
               label="Toll credit"
@@ -225,21 +229,41 @@ export function SettlementPeriodDetail({
               tone={row.cashTollCredits > 0.005 ? 'ink' : 'muted'}
               sub="toll plaza cash the driver paid"
             />
+            {Math.abs(row.cashWrittenOff) > 0.005 ? (
+              <LineItem label="Cash written off" value={signed(-row.cashWrittenOff)} sub="cash the fleet agreed not to collect" />
+            ) : null}
+            {row.carriedIn > 0.005 ? (
+              <LineItem label="Carried in" value={`+${fmt(row.carriedIn)}`} sub="still owed from earlier weeks" />
+            ) : null}
             <div className="mt-1 border-t border-[color:var(--rfd-line)]">
               <LineItem
                 label="Cash still held"
                 value={fmt(row.cashStillHeld)}
                 tone={row.cashStillHeld > 0.005 ? 'bad' : 'muted'}
                 bold
-                sub="cash from trips + tolls charged, minus what came back"
+                sub="cash from trips + tolls charged + carried in, minus what came back"
               />
             </div>
             <LineItem
               label="Driver keeps"
-              value={row.isFinalized ? (netApplied > 0.005 ? `−${fmt(netApplied)}` : fmt(0)) : 'Not in yet (counted as J$0)'}
+              value={row.isFinalized ? signed(-netApplied) : 'Not in yet (counted as J$0)'}
               tone={row.isFinalized ? 'ink' : 'warn'}
-              sub="the driver's pay, taken off the cash they still have"
+              sub={netApplied < -0.005 ? "fuel was more than the driver's share, so this adds to what they owe" : "the driver's pay, taken off the cash they still have"}
             />
+            {Math.abs(row.corrections) > 0.005 ? (
+              <LineItem label="Corrections" value={signed(-row.corrections)} sub="fixes added after the week, e.g. work orders" />
+            ) : null}
+            {Math.abs(row.alreadyPaid) > 0.005 ? (
+              <LineItem label="Already paid" value={signed(row.alreadyPaid)} sub={row.alreadyPaid > 0 ? "paid to the driver already, so it adds to what they owe back" : "collected from the driver already"} />
+            ) : null}
+            {row.fromWeeks ? (
+              <p className="mt-2 text-[13px] text-[color:var(--rfd-muted)]">
+                Total = the {row.fromWeeks.weeks} closed week{row.fromWeeks.weeks !== 1 ? 's' : ''} that start this month, added up. The lines above are this month&apos;s activity.
+                {row.fromWeeks.openWeeks > 0
+                  ? ` ${row.fromWeeks.openWeeks} week${row.fromWeeks.openWeeks !== 1 ? 's are' : ' is'} still open and not in the total.`
+                  : ''}
+              </p>
+            ) : null}
             <TotalStrip
               label="Who owes whom"
               sub={bottomLine}

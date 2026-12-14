@@ -18,18 +18,16 @@ export function isDriverCashPaymentTransaction(t) {
   if (!t || !Number.isFinite(t.amount) || t.amount <= 0) return false;
   if (isCashWriteOffTransaction(t)) return false;
   if (isDriverPayoutTransaction(t)) return false;
+  if (t.metadata?.isFuelCredit) return false;
   if (t.paymentMethod === "Tag Balance") return false;
-  if (String(t.description || "")
-    .toLowerCase()
-    .includes("top-up")) {
-    return false;
-  }
   const cat = String(t.category || "").toLowerCase();
   const type = String(t.type || "").toLowerCase();
   const desc = String(t.description || "").toLowerCase();
   if (cat === "toll usage" || cat === "toll" || cat === "tolls") return false;
-  if (cat.includes("fuel") || desc.includes("fuel") || type.includes("fuel")) return false;
+  if (cat.includes("fuel") || type.includes("fuel")) return false;
+  // Logged cash is the full record: the typed note never drops a collection (PAY-02).
   if (t.category === "Cash Collection" || t.type === "Payment_Received") return true;
+  if (desc.includes("top-up") || desc.includes("fuel")) return false;
   if (type === "revenue" && cat.includes("cash")) return true;
   if (desc.includes("cash payment from driver") || desc.includes("cash collection from driver")) {
     return true;

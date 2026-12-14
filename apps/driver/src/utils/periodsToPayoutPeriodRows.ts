@@ -1,9 +1,10 @@
 /**
  * Map server driver_financial_periods → PayoutPeriodRow.
- * Same mapping as apps/fleet useDriverFinancialPeriods.periodsToPayoutPeriodRows.
+ * Same mapping as apps/fleet useDriverFinancialPeriods.periodsToPayoutPeriodRows (shared rules in finance-core).
  */
 
 import { parseISO } from 'date-fns';
+import { periodMoneyUnlocked, periodPayStatus, resolvePeriodTollCashWash } from '@roam/finance-core';
 import type {
   DriverFinancialPeriodClient,
   PayoutPeriodRow,
@@ -11,11 +12,8 @@ import type {
 } from '../types/driverPayoutPeriod';
 
 function mapPayoutStatus(p: DriverFinancialPeriodClient): PayoutStatus {
-  const s = String(p.payoutStatus || '').toLowerCase();
-  if (s === 'finalized') return 'Finalized';
-  if (s === 'awaiting_cash') return 'Awaiting Cash';
-  if (p.fuelFinalized) return Number(p.cashStillHeld) > 0.5 ? 'Awaiting Cash' : 'Finalized';
-  return 'Pending';
+  // Same rule as Roam Fleet (finance-core periodPayRules): final = fuel locked and tolls clear.
+  return periodPayStatus(p);
 }
 
 export function periodsToPayoutPeriodRows(
@@ -35,7 +33,8 @@ export function periodsToPayoutPeriodRows(
       const cashWrittenOff = Number(p.cashWrittenOff) || 0;
       const settlementPaid = Number(p.settlementPaid) || 0;
       const tollPersonal = Number(p.tollChargedToDriver) || 0;
-      const cashTollWash = Number(p.tollCashSpend) || 0;
+      // Only toll cash that qualifies for credit, same as the saved settlement and Fleet (PAY-03).
+      const cashTollWash = resolvePeriodTollCashWash(p);
       const netPayout = Number(p.payoutNet) || 0;
       const fc =
         p.metadata && typeof p.metadata.financeCore === 'object'
@@ -63,8 +62,8 @@ export function periodsToPayoutPeriodRows(
         totalDeductions: fuelDeduction,
         expenseDeductions,
         netPayout,
-        isFinalized: !!p.fuelFinalized,
-        isEstimate: !p.fuelFinalized,
+        isFinalized: periodMoneyUnlocked(p),
+        isEstimate: !periodMoneyUnlocked(p),
         tripCount: Number(p.tripCount) || 0,
         tierName: p.tierName || 'Default',
         cashOwed: passengerCash,
@@ -78,6 +77,7 @@ export function periodsToPayoutPeriodRows(
         settlementAmount: Number.isFinite(savedSettlement) ? Math.round(savedSettlement * 100) / 100 : undefined,
         postedAdjustments,
         openingCashCustody,
+        custodyTransferredTo: String(fc.custodyTransferredTo || '').trim() || undefined,
         bankSettled: 0,
         status: mapPayoutStatus(p),
         cashPaidBreakdown: {

@@ -7,6 +7,7 @@ import type { PayoutPeriodRow } from '../types/driverPayoutPeriod';
 import { api } from '../services/api';
 import { computeWeeklyCashSettlement, CashWeekData } from '../utils/cashSettlementCalc';
 import { buildLedgerPayoutPeriodRows } from '../utils/buildLedgerPayoutPeriodRows';
+import { rollUpSavedWeeksIntoMonths } from '../utils/rollUpSavedWeeks';
 import { deriveDriverFinancialDateRange } from '../utils/driverFinancialDateRange';
 import { useFleetTimezone } from '../utils/timezoneDisplay';
 import {
@@ -316,6 +317,9 @@ export function useDriverPayoutPeriodRows(opts: {
           });
     if (periodType === 'weekly') {
       return overlaySharedPeriodsOntoPayoutRows(base, sharedPeriodsQuery.data);
+    }
+    if (periodType === 'monthly') {
+      return rollUpSavedWeeksIntoMonths(base, periodsToPayoutPeriodRows(sharedPeriodsQuery.data));
     }
     return base;
   }, [

@@ -450,6 +450,26 @@ export function FleetCashSettlementTab({ periodRows }: FleetCashSettlementTabPro
                           </span>
                         </div>
                       )}
+                      {selected.call.breakdown.carriedIn > 0.005 && (
+                        <div className="flex items-center justify-between px-4 py-2.5">
+                          <span className="text-sm text-slate-700 dark:text-slate-300">
+                            Carried in from earlier weeks
+                          </span>
+                          <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
+                            ${plainAmount(selected.call.breakdown.carriedIn)}
+                          </span>
+                        </div>
+                      )}
+                      {Math.abs(selected.call.breakdown.corrections) > 0.005 && (
+                        <div className="flex items-center justify-between px-4 py-2.5">
+                          <span className="text-sm text-slate-700 dark:text-slate-300">
+                            {selected.call.breakdown.corrections > 0 ? 'Corrections in your favour' : 'Corrections you owe'}
+                          </span>
+                          <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
+                            ${plainAmount(Math.abs(selected.call.breakdown.corrections))}
+                          </span>
+                        </div>
+                      )}
                       <div className="flex items-center justify-between px-4 py-2.5">
                         <span className="text-sm text-slate-700 dark:text-slate-300">
                           Paid To You

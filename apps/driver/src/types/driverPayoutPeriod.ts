@@ -45,6 +45,8 @@ export interface PayoutPeriodRow {
   postedAdjustments?: number;
   /** Cash brought forward from a prior closed week. */
   openingCashCustody?: number;
+  /** Set when this week's after-share balance was carried to a later week (week Monday). */
+  custodyTransferredTo?: string;
   bankSettled: number;
   status: PayoutStatus;
   cashPaidBreakdown?: CashPaidBreakdown;
@@ -74,6 +76,8 @@ export type DriverFinancialPeriodClient = {
   fuelFleetShare: number;
   fuelNetPay: number;
   fuelFinalized: boolean;
+  /** Fuel week status from the server (finalized / pending / in_progress / n/a). */
+  fuelStatus?: string;
   earningsGross: number;
   driverShare: number;
   fleetShare: number;

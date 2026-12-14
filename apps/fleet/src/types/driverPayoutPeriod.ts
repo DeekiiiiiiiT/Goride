@@ -81,6 +81,10 @@ export interface PayoutPeriodRow {
   postedAdjustments?: number;
   /** Cash brought forward from a prior closed week. */
   openingCashCustody?: number;
+  /** Set when this week's after-share balance was carried to a later week (week Monday). */
+  custodyTransferredTo?: string;
+  /** Monthly view only: total of the saved weekly settlements in this month (PAY-07). */
+  settlementFromWeeks?: { settlement: number; weeks: number; openWeeks: number };
   /** Tips paid to driver (quota met). */
   tipsPaidToDriver?: number;
   /** Tips withheld (quota miss) — fleet retained. */

@@ -63,10 +63,21 @@ export interface SettlementRow {
   settlementStatus: SettlementStatus;
   /** Fleet overpay flag — badge only; does not replace directional status. */
   showOverpaidBadge?: boolean;
+  /** Parts of the total shown as their own lines (PAY-05). */
+  tipsPaid: number;
+  cashWrittenOff: number;
+  carriedIn: number;
+  corrections: number;
+  alreadyPaid: number;
+  /** Monthly view: the total is the saved weeks added up, not the lines above (PAY-07). */
+  fromWeeks?: { weeks: number; openWeeks: number };
 };
 
 export function payoutToSettlementRow(row: PayoutPeriodRow): SettlementRow {
-  const { settlement, adjCashBalance, overpaidAmount } = getPeriodSettlementComponents(row);
+  const parts = getPeriodSettlementComponents(row);
+  const { adjCashBalance, overpaidAmount } = parts;
+  // Monthly view: who owes whom = the saved weeks added up (PAY-07).
+  const settlement = row.settlementFromWeeks ? row.settlementFromWeeks.settlement : parts.settlement;
   const hasActivity =
     row.tripCount > 0 ||
     row.cashOwed > 0.01 ||
@@ -97,7 +108,7 @@ export function payoutToSettlementRow(row: PayoutPeriodRow): SettlementRow {
   const cashTollCredits = Math.max(0, row.cashTollWash ?? washInPaid);
   // Cash Returned column = Settlement Week–tagged cash only — fuel/toll credits stay their own lines.
   const cashHandbacks = Math.max(0, row.cashPaid - washInPaid);
-  // Full fleet companyShare (not reduced by $2k reimbursement inside Cash Returned).
+  // Driver-paid fuel only (same input as the saved settlement, PAY-01).
   const fuelCreditsApplied = Math.max(0, row.fuelCredits || 0);
 
   // Deductions column must match Share − Net Payout (not Charged-to-Driver on cash side).
@@ -135,6 +146,14 @@ export function payoutToSettlementRow(row: PayoutPeriodRow): SettlementRow {
     settlement,
     settlementStatus,
     showOverpaidBadge,
+    tipsPaid: Math.max(0, row.tipsPaidToDriver || 0),
+    cashWrittenOff: row.cashWrittenOff || 0,
+    carriedIn: Math.max(0, row.openingCashCustody || 0),
+    corrections: row.postedAdjustments || 0,
+    alreadyPaid: row.settlementPaid || 0,
+    fromWeeks: row.settlementFromWeeks
+      ? { weeks: row.settlementFromWeeks.weeks, openWeeks: row.settlementFromWeeks.openWeeks }
+      : undefined,
   };
 }
 
@@ -235,6 +254,8 @@ export function SettlementSummaryView({
 
   // ── Currency formatter helper ──
   const fmtCurrency = (n: number) => formatJMD(Math.abs(n), 2);
+  // Keeps the minus: a week where fuel is more than the share is not "fleet owes" (PAY-05).
+  const fmtSigned = (n: number) => (n < -0.005 ? `−${fmtCurrency(n)}` : fmtCurrency(n));
 
   // P-8: virtualized via ContentVisibilityList
 
@@ -286,11 +307,16 @@ export function SettlementSummaryView({
         'Bank Settled':
           bank.kind === 'confirmed' ? bank.amount : bank.kind === 'pending' ? 'Pending' : '',
         'Cash Returned': row.cashPaid,
-        'Fleet Fuel Credit': row.fuelCreditsApplied,
+        'Driver-Paid Fuel Credit': row.fuelCreditsApplied,
         'Cash Toll Credit': row.cashTollCredits,
         'Cash Still Held': row.cashStillHeld,
         'Settlement': row.settlement,
         'Settlement Status': row.settlementStatus,
+        'Tips Paid': row.tipsPaid,
+        'Cash Written Off': row.cashWrittenOff,
+        'Carried In': row.carriedIn,
+        'Corrections': row.corrections,
+        'Already Paid': row.alreadyPaid,
       };
     });
     exportToCSV(data, `settlement_summary_${driverId}.csv`);
@@ -314,9 +340,9 @@ export function SettlementSummaryView({
     return <Dash />;
   };
   const keepsCell = (row: SettlementRow) =>
-    row.isFinalized ? <span className="font-semibold">{fmtCurrency(row.netPayout)}</span> : <span className="rff-warn">Pending</span>;
+    row.isFinalized ? <span className={row.netPayout < -0.005 ? "font-semibold text-rose-700 dark:text-rose-300" : "font-semibold"}>{fmtSigned(row.netPayout)}</span> : <span className="rff-warn">Pending</span>;
   const heldCell = (row: SettlementRow) => (
-    <span className={row.cashStillHeld > 0.005 ? '' : 'text-[var(--rfd-muted)]'}>{fmtCurrency(row.cashStillHeld)}</span>
+    <span className={row.cashStillHeld > 0.005 ? '' : 'text-[var(--rfd-muted)]'}>{fmtSigned(row.cashStillHeld)}</span>
   );
   const dueCell = (row: SettlementRow) => (
     <span className={`font-semibold ${row.settlement >= 0 ? 'rff-good' : 'rff-bad'}`}>
@@ -373,7 +399,7 @@ export function SettlementSummaryView({
         <StatCard
           label="Fleet owes"
           loading={!isReady}
-          value={hasRows ? fmtCurrency(summaryTotals.totalNetPayout) : '—'}
+          value={hasRows ? fmtSigned(summaryTotals.totalNetPayout) : '—'}
           sentence={
             summaryTotals.finalizedCount > 0
               ? `What the driver keeps after fuel, from ${summaryTotals.finalizedCount} of ${summaryTotals.totalWeeks} weeks confirmed.`

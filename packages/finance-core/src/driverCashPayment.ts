@@ -45,18 +45,21 @@ export function isDriverCashPaymentTransaction(
   t: Pick<CashPaymentLike, 'amount' | 'category' | 'type' | 'description' | 'paymentMethod'> | null | undefined,
 ): boolean {
   if (!t || !Number.isFinite(t.amount) || (t.amount as number) <= 0) return false;
+  if ((t as { metadata?: { isFuelCredit?: unknown } }).metadata?.isFuelCredit) return false;
   if (isCashWriteOffTransaction(t)) return false;
   if (isDriverPayoutTransaction(t)) return false;
   if (t.paymentMethod === 'Tag Balance') return false;
-  if (t.description?.toLowerCase().includes('top-up')) return false;
 
   const cat = (t.category || '').toLowerCase();
   const type = (t.type || '').toLowerCase();
   const desc = (t.description || '').toLowerCase();
 
   if (cat === 'toll usage' || cat === 'toll' || cat === 'tolls') return false;
-  if (cat.includes('fuel') || desc.includes('fuel') || type.includes('fuel')) return false;
+  if (cat.includes('fuel') || type.includes('fuel')) return false;
+  // Logged cash is the full record: a desk collection counts whatever its typed note says
+  // (a note mentioning "fuel" or "top-up" used to drop it, PAY-02).
   if (t.category === 'Cash Collection' || t.type === 'Payment_Received') return true;
+  if (desc.includes('top-up') || desc.includes('fuel')) return false;
   if (type === 'revenue' && cat.includes('cash')) return true;
   if (desc.includes('cash payment from driver') || desc.includes('cash collection from driver')) {
     return true;

@@ -1,4 +1,5 @@
 import { format, startOfMonth, endOfMonth } from 'date-fns';
+import { rollUpSavedWeeksIntoMonths } from './rollUpSavedWeeks';
 import type { Trip } from '../types/data';
 import type { PayoutPeriodRow, PayoutStatus } from '../types/driverPayoutPeriod';
 import { FuelCalculationService } from '../services/fuelCalculationService';
@@ -163,8 +164,14 @@ export function rollupWeeklyPayoutRowsToMonthly(weeks: PayoutPeriodRow[]): Payou
       cashTollWash: sum((r) => r.cashTollWash || 0),
       personalTollCharge: sum((r) => r.personalTollCharge || 0),
       bankSettled: sum((r) => r.bankSettled || 0),
+      // Settlement parts the old roll-up dropped (PAY-07).
+      cashWrittenOff: sum((r) => r.cashWrittenOff || 0),
+      settlementPaid: sum((r) => r.settlementPaid || 0),
+      postedAdjustments: sum((r) => r.postedAdjustments || 0),
+      tipsPaidToDriver: sum((r) => r.tipsPaidToDriver || 0),
       status: worst,
     });
   }
-  return months;
+  // Who owes whom = the saved weekly settlements added up, never a fresh month-long sum.
+  return rollUpSavedWeeksIntoMonths(months, weeks);
 }

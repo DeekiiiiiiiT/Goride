@@ -171,6 +171,8 @@ export {
   computeExpectedCashStillHeld,
 } from './periodTollCashWash.ts';
 export type { PeriodRowForCashHeld } from './periodTollCashWash.ts';
+export { periodFuelWeekLocked, periodTollsClear, periodMoneyUnlocked, periodPayStatus } from './periodPayRules.ts';
+export type { PeriodStatusLike, PeriodPayStatus } from './periodPayRules.ts';
 export {
   isTripCashWashSpend,
   isTripTollActionable,

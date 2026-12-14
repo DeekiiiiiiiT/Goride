@@ -601,6 +601,13 @@ app.post(`${BASE}/pay`, requireSettlementPerm("settlements.pay"), async (c) => {
     if (!driverId || !/^\d{4}-\d{2}-\d{2}$/.test(weekAnchor) || !idempotencyKey) {
       return c.json({ error: "driverId, weekAnchor, and idempotencyKey are required" }, 400);
     }
+    // A bank or card payout must say which transfer it was, so it can be matched later (PAY-08).
+    if (method.trim().toLowerCase() !== "cash" && !reference?.trim()) {
+      return c.json({
+        error: "REFERENCE_REQUIRED",
+        message: "Add the transfer reference for a bank or card payout.",
+      }, 400);
+    }
 
     const existing = await findMovementByIdempotency(organizationId, idempotencyKey);
     if (existing) {
@@ -1368,6 +1375,13 @@ app.post(`${BASE}/runs`, requireSettlementPerm("settlements.pay"), async (c) => 
     }
     if (rowsIn.length === 0) {
       return c.json({ error: "rows[] is required" }, 400);
+    }
+    // Same rule as a single payout (PAY-08): non-cash money needs its transfer reference.
+    if (runKind === "pay" && method.trim().toLowerCase() !== "cash" && !String(body.reference || "").trim()) {
+      return c.json({
+        error: "REFERENCE_REQUIRED",
+        message: "Add the transfer reference for a bank or card payout.",
+      }, 400);
     }
 
     const { data: existingRun } = await sb()
