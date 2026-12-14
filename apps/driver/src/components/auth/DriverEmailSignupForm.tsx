@@ -169,7 +169,7 @@ export function DriverEmailSignupForm({ onBack, onSignIn, onConfirmationRequired
         </div>
       )}
       <TextButton block onClick={onSignIn} style={{ marginTop: 8 }}>
-        Already have an account? Sign in
+        <span className="ro-muted">Already have an account?</span> Sign in
       </TextButton>
     </OpeningPage>
   );

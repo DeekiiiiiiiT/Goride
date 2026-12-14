@@ -274,7 +274,7 @@ export function DriverLoginPage() {
               </TextButton>
             )}
             <TextButton block onClick={() => go('signup')} style={{ marginTop: 8 }}>
-              New to Roam Driver? Become a driver
+              <span className="ro-muted">New to Roam Driver?</span> Become a driver
             </TextButton>
             <LegalLine />
           </fieldset>
@@ -335,13 +335,13 @@ export function DriverLoginPage() {
   if (view === 'forgot-sent') {
     return (
       <OpeningPage nav={<BackButton onClick={() => go('login')} />} actions={<OpenInboxButton email={email.trim()} />}>
-        <div className="ro-center" style={{ paddingTop: 16 }} role="status">
+        <div className="ro-center ro-center--fill" role="status">
           <IconTile icon={<Mail size={30} />} />
           <h1 className="ro-title" style={{ marginTop: 20 }}>
             Check your email
           </h1>
           <p className="ro-body">
-            If <strong style={{ wordBreak: 'break-all' }}>{email.trim()}</strong> has a Roam Driver account, we sent a
+            If <span style={{ wordBreak: 'break-all' }}>{email.trim()}</span> has a Roam Driver account, we sent a
             link to choose a new password.
           </p>
           <p className="ro-helper" style={{ marginTop: 12 }}>
@@ -395,7 +395,7 @@ export function DriverLoginPage() {
         </div>
       )}
       <TextButton block onClick={() => go('login')} style={{ marginTop: 8 }}>
-        Already have an account? Sign in
+        <span className="ro-muted">Already have an account?</span> Sign in
       </TextButton>
     </OpeningPage>
   );

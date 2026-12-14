@@ -484,7 +484,7 @@ Same Roam Driver frame, colours, cards and style as the earlier screens in this 
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 
 - PHONE ONLY (owner, 14 Dec): there is no tablet or desktop design. On iPad and on the roamdriver.co website the app shows this same phone layout in a centred phone-width column. The web prompt file is not used.
-- NO PEOPLE (owner, 14 Dec): the app must not use apps/driver/public/images/splash-driver.png (it shows a driver). Welcome uses apps/driver/public/images/welcome-road.svg (empty road, no people). Join a fleet uses a link icon, not a people icon.
+- NO PEOPLE (owner, 14 Dec): the app must not use apps/driver/public/images/splash-driver.png (it shows a driver). Welcome uses apps/driver/public/images/welcome-road.webp (empty road, no people). Join a fleet uses a link icon, not a people icon.
 
 This section is for the builder. Do not paste it into Stitch. It lists what each control calls today, what to add, and which current file each designed screen replaces.
 

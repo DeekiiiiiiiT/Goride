@@ -137,7 +137,7 @@ export function DriverPasswordRecoveryPage() {
   if (phase === 'done') {
     return (
       <OpeningPage nav={brandNav} actions={<PrimaryButton onClick={goSignIn}>Sign in</PrimaryButton>}>
-        <div className="ro-center" style={{ paddingTop: 24 }} role="status">
+        <div className="ro-center ro-center--fill" role="status">
           <IconTile circle icon={<Check size={34} strokeWidth={2.5} />} />
           <h1 className="ro-title" style={{ marginTop: 20 }}>
             Password updated
@@ -162,7 +162,7 @@ export function DriverPasswordRecoveryPage() {
           </>
         }
       >
-        <div className="ro-center" style={{ paddingTop: 24 }}>
+        <div className="ro-center ro-center--fill">
           <IconTile warm icon={<Hourglass size={30} />} />
           <h1 className="ro-title" style={{ marginTop: 20 }}>
             This reset link has expired

@@ -5,7 +5,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import './opening.css';
 
 /** Welcome background: an empty island road at dawn. No people (owner rule, 14 Dec). */
-export const SPLASH_PHOTO = '/images/welcome-road.svg';
+export const SPLASH_PHOTO = '/images/welcome-road.webp';
 
 /* ── Brand ─────────────────────────────────────────────────────────────── */
 
@@ -55,7 +55,7 @@ export function ThemeIconButton({ glass = false }: { glass?: boolean }) {
       onClick={toggleTheme}
       aria-label="Change theme"
       title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className={`ro-iconbtn ${glass ? 'ro-iconbtn--glass' : 'ro-iconbtn--plain'}`}
+      className={glass ? 'ro-iconbtn ro-iconbtn--glass' : 'ro-iconbtn'}
     >
       {isDark ? <Sun size={22} aria-hidden /> : <Moon size={22} aria-hidden />}
     </button>
@@ -423,19 +423,21 @@ export function Sheet({
   title,
   children,
   footer,
+  className,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  className?: string;
 }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <div className="ro">
           <Dialog.Overlay className="ro-scrim" />
-          <Dialog.Content className="ro-sheet" aria-describedby={undefined}>
+          <Dialog.Content className={className ? `ro-sheet ${className}` : 'ro-sheet'} aria-describedby={undefined}>
             <div className="ro-sheet__handle" aria-hidden />
             <div className="ro-sheet__head">
               <Dialog.Title className="ro-sheet__title">{title}</Dialog.Title>

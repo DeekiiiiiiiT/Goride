@@ -517,7 +517,7 @@ export function DriverSetupFlow() {
         }
       >
         <ProgressSteps step={3} />
-        <div className="ro-center">
+        <div className="ro-center ro-center--fill">
           <IconTile icon={<Briefcase size={30} />} />
           <h1 className="ro-title" style={{ marginTop: 20 }}>
             I run a fleet
@@ -644,7 +644,7 @@ function JoinFleetScreen({
         }
       >
         <ProgressSteps step={3} />
-        <div className="ro-center" role="status">
+        <div className="ro-center ro-center--fill" role="status">
           <IconTile circle icon={<Send size={28} />} />
           <h1 className="ro-title" style={{ marginTop: 20 }}>
             Request sent

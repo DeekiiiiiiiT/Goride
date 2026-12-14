@@ -62,13 +62,13 @@ export function DriverEmailConfirmScreen({ email, onBack, onSignIn }: DriverEmai
 
   return (
     <OpeningPage nav={<BackButton onClick={onBack} />} actions={<OpenInboxButton email={email} />}>
-      <div className="ro-center" style={{ paddingTop: 16 }}>
+      <div className="ro-center ro-center--fill">
         <IconTile icon={<Mail size={30} />} />
         <h1 className="ro-title" style={{ marginTop: 20 }}>
           Check your email
         </h1>
         <p className="ro-body">
-          We sent a link to <strong style={{ wordBreak: 'break-all' }}>{email}</strong>. Open the email and tap the
+          We sent a link to <span style={{ wordBreak: 'break-all' }}>{email}</span>. Open the email and tap the
           link to confirm your account.
         </p>
         <div style={{ marginTop: 24 }}>
@@ -78,7 +78,7 @@ export function DriverEmailConfirmScreen({ email, onBack, onSignIn }: DriverEmai
             disabled={sending}
             loading={sending}
             loadingText="Sending…"
-            style={counting ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
+            style={{ width: 'auto', paddingInline: 24, ...(counting ? { opacity: 0.55, cursor: 'not-allowed' } : {}) }}
           >
             {counting ? (
               <>
@@ -99,7 +99,7 @@ export function DriverEmailConfirmScreen({ email, onBack, onSignIn }: DriverEmai
           {error && <Notice tone="error">{error}</Notice>}
         </div>
         <TextButton block onClick={onSignIn} style={{ marginTop: 8 }}>
-          Already confirmed? Sign in
+          <span className="ro-muted">Already confirmed?</span> Sign in
         </TextButton>
       </div>
     </OpeningPage>

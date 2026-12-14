@@ -3,6 +3,9 @@ import { Check, Search } from 'lucide-react';
 import { PHONE_COUNTRIES, flagEmoji, type PhoneCountry } from '../../../utils/phoneCountries';
 import { Sheet } from '../OpeningKit';
 
+/** Shown first (after the driver's own country) when nothing is typed: where most Roam drivers' numbers come from. */
+const COMMON_ISO2 = ['JM', 'US', 'CA', 'TT', 'GB'];
+
 export function CountrySheet({
   open,
   onOpenChange,
@@ -17,9 +20,15 @@ export function CountrySheet({
   const [query, setQuery] = useState('');
   const list = useMemo(() => {
     const q = query.trim().toLowerCase().replace(/^\+/, '');
-    if (!q) return PHONE_COUNTRIES;
+    if (!q) {
+      const pinned = [selected.iso2, ...COMMON_ISO2.filter(i => i !== selected.iso2)]
+        .map(i => PHONE_COUNTRIES.find(c => c.iso2 === i))
+        .filter((c): c is PhoneCountry => Boolean(c));
+      const pinnedIso = new Set(pinned.map(c => c.iso2));
+      return [...pinned, ...PHONE_COUNTRIES.filter(c => !pinnedIso.has(c.iso2))];
+    }
     return PHONE_COUNTRIES.filter(c => c.name.toLowerCase().includes(q) || c.dial.startsWith(q) || c.iso2.toLowerCase() === q);
-  }, [query]);
+  }, [query, selected.iso2]);
 
   return (
     <Sheet
@@ -29,6 +38,7 @@ export function CountrySheet({
         onOpenChange(o);
       }}
       title="Choose your country"
+      className="ro-sheet--half"
     >
       <div className="ro-search">
         <Search size={18} aria-hidden />
