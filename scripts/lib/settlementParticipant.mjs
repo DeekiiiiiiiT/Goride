@@ -23,7 +23,7 @@ export function isDriverCashPaymentTransaction(t) {
   const cat = String(t.category || "").toLowerCase();
   const type = String(t.type || "").toLowerCase();
   const desc = String(t.description || "").toLowerCase();
-  if (cat === "toll usage" || cat === "toll" || cat === "tolls") return false;
+  if (cat === "toll usage" || cat === "toll" || cat === "tolls" || cat === "toll top-up") return false;
   if (cat.includes("fuel") || type.includes("fuel")) return false;
   // Logged cash is the full record: the typed note never drops a collection (PAY-02).
   if (t.category === "Cash Collection" || t.type === "Payment_Received") return true;

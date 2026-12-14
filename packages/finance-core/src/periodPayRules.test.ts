@@ -17,8 +17,10 @@ describe('periodPayRules (PAY-03: one rule for Fleet and Roam Driver)', () => {
     expect(periodPayStatus({ ...p, cashStillHeld: 1200 })).toBe('Awaiting Cash');
   });
 
-  it('a force release makes it final', () => {
-    expect(periodMoneyUnlocked({ fuelStatus: 'pending', metadata: { forceRelease: { at: '2026-12-01' } } })).toBe(true);
+  it('a force release makes it final, and the status says so', () => {
+    const p = { fuelStatus: 'pending', metadata: { forceRelease: { at: '2026-12-01' } } };
+    expect(periodMoneyUnlocked(p)).toBe(true);
+    expect(periodPayStatus(p)).toBe('Finalized');
   });
 
   it('pending fuel status wins over an old fuelFinalized flag', () => {

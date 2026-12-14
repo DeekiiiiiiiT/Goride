@@ -54,7 +54,7 @@ export function isDriverCashPaymentTransaction(
   const type = (t.type || '').toLowerCase();
   const desc = (t.description || '').toLowerCase();
 
-  if (cat === 'toll usage' || cat === 'toll' || cat === 'tolls') return false;
+  if (cat === 'toll usage' || cat === 'toll' || cat === 'tolls' || cat === 'toll top-up') return false;
   if (cat.includes('fuel') || type.includes('fuel')) return false;
   // Logged cash is the full record: a desk collection counts whatever its typed note says
   // (a note mentioning "fuel" or "top-up" used to drop it, PAY-02).

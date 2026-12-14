@@ -19,7 +19,7 @@ export function sqlSettlementParticipantPredicate(row) {
 
   const catL = cat.toLowerCase();
   const typL = typ.toLowerCase();
-  if (["toll usage", "toll", "tolls"].includes(catL)) return false;
+  if (["toll usage", "toll", "tolls", "toll top-up"].includes(catL)) return false;
   if (catL.includes("fuel") || typL.includes("fuel")) return false;
 
   // Logged cash is the full record: the typed note never drops a collection (PAY-02).

@@ -70,8 +70,8 @@ export function applyDraftFuelToPayoutRows(
     }
 
     const fuelDeduction = Math.max(0, Number(draft.deduction) || 0);
-    const draftFleet = Math.max(0, Number(draft.fleetShare) || 0);
-    const fuelCredits = Math.max(row.fuelCredits || 0, draftFleet);
+    // Fuel credit = fuel the driver paid for (from the server), never the fleet's share (PAY-01).
+    const fuelCredits = Math.max(0, row.fuelCredits || 0);
     const tollPersonal = Math.max(0, row.personalTollCharge ?? 0);
 
     let netPayout: number;

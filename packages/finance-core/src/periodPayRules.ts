@@ -55,7 +55,7 @@ export function periodPayStatus(p: PeriodStatusLike, cashHeldEps = STATUS_CASH_H
   if (s === 'awaiting_tolls') return 'Awaiting Tolls';
   const fuelLocked = periodFuelWeekLocked(p);
   const tollsClear = periodTollsClear(p);
-  if (fuelLocked && (tollsClear || forceReleased(p))) {
+  if ((fuelLocked && tollsClear) || forceReleased(p)) {
     return Number(p.cashStillHeld) > cashHeldEps ? 'Awaiting Cash' : 'Finalized';
   }
   if (fuelLocked && !tollsClear) return 'Awaiting Tolls';

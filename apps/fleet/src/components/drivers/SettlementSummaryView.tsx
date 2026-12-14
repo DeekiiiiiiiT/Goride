@@ -71,6 +71,8 @@ export interface SettlementRow {
   alreadyPaid: number;
   /** Monthly view: the total is the saved weeks added up, not the lines above (PAY-07). */
   fromWeeks?: { weeks: number; openWeeks: number };
+  /** Balance carried to a later week at close. */
+  carried?: boolean;
 };
 
 export function payoutToSettlementRow(row: PayoutPeriodRow): SettlementRow {
@@ -151,6 +153,7 @@ export function payoutToSettlementRow(row: PayoutPeriodRow): SettlementRow {
     carriedIn: Math.max(0, row.openingCashCustody || 0),
     corrections: row.postedAdjustments || 0,
     alreadyPaid: row.settlementPaid || 0,
+    carried: Boolean(row.custodyTransferredTo),
     fromWeeks: row.settlementFromWeeks
       ? { weeks: row.settlementFromWeeks.weeks, openWeeks: row.settlementFromWeeks.openWeeks }
       : undefined,
@@ -240,10 +243,12 @@ export function SettlementSummaryView({
   // column. Shared period SSOT is useDriverPayoutPeriodRows (parent-provided
   // weeklyPeriodData preferred; otherwise rebuilds from ledger/periods).
   const summaryTotals = useMemo(() => {
-    const finalized = settlementRows.filter(r => r.isFinalized);
+    // A week carried to a later week is counted there, not twice (PAY-04).
+    const counted = settlementRows.filter((r) => !r.carried);
+    const finalized = counted.filter(r => r.isFinalized);
     return {
       totalNetPayout: finalized.reduce((s, r) => s + r.netPayout, 0),
-      totalCashOutstanding: settlementRows.reduce((s, r) => s + Math.max(0, r.cashStillHeld), 0),
+      totalCashOutstanding: counted.reduce((s, r) => s + Math.max(0, r.cashStillHeld), 0),
       // Sum of the same Settlement column (not a competing formula).
       trueSettlement: finalized.reduce((s, r) => s + r.settlement, 0),
       finalizedCount: finalized.length,
