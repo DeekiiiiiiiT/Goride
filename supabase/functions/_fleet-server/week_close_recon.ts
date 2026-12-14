@@ -13,6 +13,7 @@ import {
   type ReconSourceId,
   type RunStepId,
 } from "./recon_sources_mirror.ts";
+import { roamCardIdleForOrgWeek } from "./roam_card_idle.ts";
 import { buildReconSourceCloseBlockers } from "../../../packages/finance-core/src/closeSourceBlockers.ts";
 import type { CloseBlocker } from "../../../packages/finance-core/src/closeInvariants.ts";
 import {
@@ -265,13 +266,18 @@ export async function loadWeekCloseReconContext(
     const coverage = await fetchCoverageMap(orgId, serviceLine, def.id, week);
     coverageBySource.set(def.id, coverage);
     // R3-05: live coverage status; keep only human decisions (waived / attested_none).
+    const roamNothingIn = def.id === "fuel_card_roam" &&
+      requirement === "required" &&
+      Object.values(coverage).every((v) => v === "missing");
     const liveStatus = computeSourceStatusFromCoverage(coverage, requirement, {
-      waitingExternal: def.id === "fuel_card_roam" &&
-        requirement === "required" &&
-        Object.values(coverage).every((v) => v === "missing"),
+      waitingExternal: roamNothingIn,
+      noActivity: roamNothingIn && await roamCardIdleForOrgWeek(orgId, week),
     });
     const persistedStatus = persisted?.status as ReconSourceSnapshot["status"] | undefined;
-    const status = isReconHumanSourceStatus(persistedStatus)
+    // Roam's file can't be marked "no activity" by a person: a saved attested_none there was the
+    // system's "Not needed", so the live check wins (a statement that arrives later counts).
+    const autoRoamNone = def.id === "fuel_card_roam" && persistedStatus === "attested_none";
+    const status = isReconHumanSourceStatus(persistedStatus) && !autoRoamNone
       ? (persistedStatus as ReconSourceSnapshot["status"])
       : liveStatus;
 

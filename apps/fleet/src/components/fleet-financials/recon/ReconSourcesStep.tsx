@@ -237,6 +237,7 @@ function sourceChip(
   if (opts.checking) return { tone: 'amber', label: 'Reading file…' };
   if (opts.roamWait) return { tone: 'amber', label: 'Waiting on Roam' };
   if (source.status === 'waived') return { tone: 'amber', label: 'Skipped by approver' };
+  if (source.status === 'attested_none' && source.id === 'fuel_card_roam') return { tone: 'green', label: 'Not needed' };
   if (source.status === 'attested_none') return { tone: 'green', label: 'No activity' };
   if (source.status === 'received') {
     if (source.kind === 'native' && !source.lastUpload) return { tone: 'blue', label: 'Filled in by Roam' };
@@ -321,7 +322,10 @@ export function ReconSourceCard({
       ? 'Every day already has activity or was marked empty.'
       : `Marks only the empty (gray) days as no activity: ${formatUncoveredDayLabels(uncoveredDays)}. Green days with data are left alone.`;
   const chip = sourceChip(source, { checking: checkingAfterUpload, roamWait });
-  const help = SOURCE_HELP[source.id];
+  const help =
+    source.id === 'fuel_card_roam' && source.status === 'attested_none'
+      ? 'No money was on the Roam card this week, so Roam sends no statement.'
+      : SOURCE_HELP[source.id];
   const showAttest =
     source.requirement !== 'not_applicable'
     && Boolean(onAttestNone)

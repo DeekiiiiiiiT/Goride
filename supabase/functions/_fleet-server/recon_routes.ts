@@ -30,6 +30,7 @@ import {
   type SourceAggregateStatus,
   type SourceRequirement,
 } from "./recon_sources_mirror.ts";
+import { roamCardIdleForOrgWeek } from "./roam_card_idle.ts";
 import {
   evaluateRun,
   compositeInputsHashForStep,
@@ -383,10 +384,12 @@ async function computeRunSources(
     const coverageStarted = Date.now();
     const coverage = await fetchCoverageMap(orgId, line, def.id, weekKey);
     logReconPhase(`coverage:${def.id}`, coverageStarted, { weekKey, line });
+    const roamNothingIn = def.id === "fuel_card_roam" &&
+      requirement === "required" &&
+      Object.values(coverage).every((v) => v === "missing");
     let status = computeSourceStatusFromCoverage(coverage, requirement, {
-      waitingExternal: def.id === "fuel_card_roam" &&
-        requirement === "required" &&
-        Object.values(coverage).every((v) => v === "missing"),
+      waitingExternal: roamNothingIn,
+      noActivity: roamNothingIn && await roamCardIdleForOrgWeek(orgId, weekKey),
       // Keep approver waive across rematerialize (coverage alone cannot express waived).
       waived: priorStatus.get(def.id) === "waived",
     });

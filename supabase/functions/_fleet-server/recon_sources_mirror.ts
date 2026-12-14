@@ -281,9 +281,11 @@ const COVERED_LIKE = new Set<SourceCoverageDay>([
 export function computeSourceStatusFromCoverage(
   coverage: Record<string, string>,
   requirement: SourceRequirement,
-  opts?: { waived?: boolean; waitingExternal?: boolean },
+  opts?: { waived?: boolean; waitingExternal?: boolean; noActivity?: boolean },
 ): SourceAggregateStatus {
   if (opts?.waived) return "waived";
+  // The system knows nothing can be in this file this week (Roam card with no money).
+  if (opts?.noActivity) return "attested_none";
   if (opts?.waitingExternal) return "waiting_external";
   if (requirement === "not_applicable") return "not_applicable";
 
