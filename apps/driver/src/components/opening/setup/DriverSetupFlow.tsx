@@ -217,7 +217,16 @@ export function DriverSetupFlow() {
       await refreshProfile();
       go('drive');
     } catch (err) {
-      setError(getAuthErrorMessage(err, "We couldn't save your number. Check your connection and try again."));
+      const raw = `${(err as { code?: string })?.code ?? ''} ${err instanceof Error ? err.message : (err as { message?: string })?.message ?? ''}`;
+      if (/23505|duplicate|already/i.test(raw)) {
+        setPhoneError('This number is already on another Roam Driver account. Use a different number.');
+        phoneRef.current?.focus();
+      } else if (/23514|check constraint|invalid/i.test(raw)) {
+        setPhoneError("That number doesn't look right. Check it and try again.");
+        phoneRef.current?.focus();
+      } else {
+        setError(getAuthErrorMessage(err, "We couldn't save your number. Check your connection and try again."));
+      }
     } finally {
       setBusy(false);
     }
@@ -578,6 +587,7 @@ function JoinFleetScreen({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<{ orgName: string; tag: string } | null>(null);
+  const [acceptedCode, setAcceptedCode] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const finish = async () => {
@@ -603,15 +613,22 @@ function JoinFleetScreen({
         inputRef.current?.focus();
         return;
       }
+      // The code already worked: only finishing setup is left, so never send the code again.
+      if (acceptedCode) {
+        await finish();
+        return;
+      }
       setBusy(true);
       try {
         await api.acceptWorkforceInvite(c);
-        await onFinished();
       } catch (err) {
         setFieldError(joinErrorMessage('invite_code', err instanceof Error ? err.message : ''));
         inputRef.current?.focus();
         setBusy(false);
+        return;
       }
+      setAcceptedCode(true);
+      await finish();
       return;
     }
     const t = normalizeFleetTagName(tag);

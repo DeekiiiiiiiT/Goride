@@ -81,7 +81,7 @@ function AppContent() {
   }, []);
 
   // Signed-out opening screens can't do anything offline: say so instead of spinning.
-  if (!online && !user && (splashMinElapsed || !loading)) {
+  if (!online && !user && !loading) {
     return <NoConnectionScreen onRetry={recheckOnline} />;
   }
 
