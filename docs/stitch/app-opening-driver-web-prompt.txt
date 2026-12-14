@@ -1,0 +1,937 @@
+ROAM DRIVER — OPENING THE APP AND SIGNING IN — WEB (DESKTOP 1440 AND TABLET 768) — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- Pick Stitch "Web" when you make the new project.
+- Start a brand-new Stitch project. Use this line: "this is a completely new look, do not copy any older style".
+- First paste: copy everything from "FIRST PASTE" down to "END OF FIRST PASTE" (the intro, brand, principles, Screen 1 and Screen 2).
+- After that, paste ONE "SCREEN" block at a time, in order (Screen 3, then Screen 4, and so on). Each desktop page is followed by its matching tablet page; the two picker pop-ups are desktop only.
+- Each block is complete on its own. Never paste the last section, "FOR CLAUDE — DO NOT PASTE".
+- Every screen block draws ONE frame in DARK mode (the app opens in dark). Light mode colours are kept in BRAND IDENTITY for the builder; light-mode copies of Welcome, Sign in and About you at desktop 1440 and tablet 768 are at the end.
+
+
+==================== FIRST PASTE ====================
+
+Roam Driver — opening the app, signing in and first setup on the web (Desktop 1440 and Tablet 768, for drivers in Jamaica):
+
+Design every page a driver sees from opening the Roam Driver web app (roamdriver.co) until they reach the home screen: the opening mark, the loading screen, Welcome, Sign in (Continue with Apple, Continue with Google, or email and password), Forgot password, Set a new password from an email link, Become a driver, Create an account with email, Check your email, and the short first-time setup (About you, Your phone number, How do you drive?, Join a fleet or I run a fleet). Also draw Something went wrong (with an active trip and without one) and a No connection state for the opening pages. The driver is an everyday person in Jamaica opening the app to start their day. Everything must be short, friendly and obvious, with plain everyday words. The design must feel fresh, modern, calm and effortless, like the best consumer banking and ride-hailing apps. Draw every page at desktop 1440 × 900 and at tablet 768 × 1024, with the layout made for each size (never a squeezed phone). Every page is tall enough to show everything with no inner scrolling; draw only the screens asked for in this message. Each page is drawn as ONE frame in dark mode, since the app opens in dark mode today; light mode colours stay in BRAND IDENTITY for the builder, and light-mode copies of Welcome, Sign in and About you are at the end at desktop 1440 and tablet 768.
+
+
+BRAND IDENTITY:
+
+- Product name: "Roam Driver". Brand-new, modern Driver look that keeps the Driver colours: emerald stays the main colour everywhere.
+- Roam Driver mark: a smooth, rounded letter "R" drawn as one flowing road ribbon that finishes in a small forward navigation arrow. Colour version: white R with a mint #85f8c4 highlight on the arrow. Wordmark: "Roam Driver" in Manrope ExtraBold, sentence case (never all uppercase).
+- Brand tile: 40px rounded square (12px corners) with an emerald gradient #006948 to #00a86b and the white mark inside, next to the wordmark. On photo or brand panels, use the white mark and white wordmark directly with no tile.
+- The current splash photo (a driver in a car on a Caribbean street) may stay as the background of the left brand panel on every page, under a deep emerald gradient overlay. It must read as a warm, calm background, not a stock-photo hero. No other stock photos or fake logos.
+- Look: "fresh Caribbean emerald". Soft mint-washed light canvas, deep emerald brand panels, clean white rounded cards, a soft sunrise glow (mint #85f8c4 plus a whisper of warm gold) only on hero/brand panels, generous spacing, calm type. No glassmorphism, no 3D, no heavy gradients, no outlined boxes inside boxes.
+- Kept Driver colours (use on every page):
+  - deep emerald #006948
+  - emerald #059669
+  - splash green #006d43
+  - accent #00a86b
+  - mint #85f8c4
+- Added colours (emerald stays the main colour):
+  - sunrise gold #ffb45c — soft glow and small warm accent only (never large text or a main button)
+  - warm cream #fff7ec — soft warm surface highlight
+  - warm warning text #8a4b00 on #fff4dd
+
+LIGHT MODE:
+- Page background: #f3faf6 with a very soft mint wash top-to-bottom (#e8f8ef fading to #fbfdfc); a faint warm cream glow #fff7ec is allowed at the top edge of hero panels.
+- Card / dialog surface: #ffffff. Card border: 1px #dcebe4. Soft shadow: 0 1px 2px rgba(0,84,54,0.04), 0 12px 32px rgba(0,84,54,0.08).
+- Text primary: #0a2a20. Muted text: #4b665d. Helper/placeholder text: #5f7a71.
+- Primary button: solid #006948, white text, hover #00563b. Secondary button: #ffffff with a visible 1.5px #6b8f82 border and #0a2a20 text.
+- Input: #ffffff, 1.5px #6b8f82 border, placeholder #5f7a71. Focus: 2px #006948 border with a visible 3px focus ring in #006948 separated by a 2px white gap.
+- In-app text buttons / links: #006948. Accent #00a86b for large icons, progress and selected accents only (not small body text). Mint #85f8c4 soft fills with dark green text #003d2a. Selected cards/fields: #e6fbf2 fill with #006948 border.
+- Warm surface: #fff7ec with #8a4b00 text for gentle notices. Error: #b42318 text, #f04438 border, #fef2f0 background. Success: #05603a text on #e7f9ef.
+
+DARK MODE (the app opens in this mode today; design it fully, never a plain inversion):
+- Page background: #04130e with a soft deep emerald #0a2e21 glow near the top. Card / dialog surface: #0b2019. Raised surface and inputs: #102a21. Decorative hairline: #1f3b31. Visible input border: #4f7a68.
+- Text primary: #f1fbf6 (not pure white). Muted text: #a9c5ba. Helper/placeholder text: #8aad9f.
+- Primary button: solid #00a86b with deep ink #002017 text, hover #17bd7f. Secondary button: #102a21 with a visible 1.5px #4f7a68 border and #eaf8f1 text.
+- Inputs: #102a21 with a 1.5px #4f7a68 border, placeholder #8aad9f. Focus: 2px #85f8c4 border with a visible 3px #85f8c4 focus ring and 2px dark gap.
+- In-app text buttons / links: #85f8c4. Selected cards/fields: #0d3528 fill with #00a86b border. Mint #85f8c4 soft fills with #003d2a text.
+- Warm surface: #2a1d0c with #ffd28f text. Error: #ff8a7a text on #2b0f0c, #b94b3f border. Success: #85f8c4 on #052e22.
+- Soft warm sunrise glow #ffb45c at low opacity is allowed only on hero/brand panels.
+
+PAGE LAYOUTS (make each size its own layout; never shrink one into the other):
+
+DESKTOP 1440 × 900 (every page except launch/loading, which are full-bleed):
+- Split page. Left brand panel: 42% wide (about 605px), full height, the splash photo (driver in a car on a Caribbean street) under a deep emerald #006d43 to #006948 gradient overlay, with a soft mint #85f8c4 glow and a faint warm #ffb45c sunrise glow. Top-left (40px from the edges): white Roam Driver mark and white wordmark "Roam Driver" 28px ExtraBold. Bottom-left (48px from the edges): white headline "Your drive, your way." 44px ExtraBold Manrope on two lines, with 18px soft-white supporting line "Sign in to see your trips and earnings." under it. No buttons, no stats, no badges on the panel.
+- Right side: 58% wide page in the page colour. A 48x48px theme icon button sits top-right (40px from edges). A single form column 440px wide sits in the middle of the right side, vertically centred with at least 40px top/bottom clearance; headings are 36px ExtraBold Manrope, subtitles 17px muted, body 16px, field labels 15px SemiBold, helper text 13px, buttons and inputs 48px tall with 14px corners, primary and secondary buttons full width. Cards are white/dark surface, 16px corners, 24px padding, soft shadow. A secondary Back button (48px tall, left arrow) sits at the top-left of the right column, above the heading, when the page has a previous page.
+- Pages with longer forms (Create account, About you) keep the same 440px column and fit within 900px height with no inner scrolling.
+- Left brand panel and footer content stay fixed; never put the form in a narrow phone column.
+
+TABLET 768 × 1024 (every page except launch/loading):
+- Split page with its own compact layout. Left brand strip: 248px wide, full height, the same splash photo with the same deep emerald overlay (focal crop on the driver). Top-left (24px from edges): white Roam Driver mark and white wordmark "Roam Driver" 20px ExtraBold. Bottom-left (24px from edges): white headline "Your drive, your way." 26px ExtraBold on two lines; the supporting line is hidden on tablet.
+- Right content area: 520px wide with 32px side padding, holding a single 420px form column centred vertically with at least 32px top/bottom clearance. Theme icon button 48x48px top-right. Headings 30px ExtraBold, subtitles 16px muted, body 16px, labels 15px SemiBold, helper 13px, buttons and inputs 48px tall, cards 16px corners with 20px padding. Back button at top-left of the form column when there is a previous page. No inner scrolling; everything fits 1024px height.
+- Tablet never shrinks the desktop page into a phone; the narrower brand strip and stacked form are the tablet layout.
+
+LAUNCH AND LOADING PAGES: full-bleed edge-to-edge, no split, no header, no footer. Desktop mark about 140px wide; tablet mark about 112px wide.
+
+POP-UPS (date of birth picker and country picker on desktop): a 420px wide dialog centred over the dimmed page (55% dark scrim), surface white in light mode / #0b2019 in dark mode, 16px corners, 24px padding, title 20px Bold, close X in a 48x48px tap area, soft shadow, primary button 48px full width. Pop-ups are drawn at desktop 1440 only; on tablet the same picker opens as the same centred dialog.
+
+SHAPES, SPACING AND TYPE:
+- 8px spacing grid. Cards 16px corner radius. Fields and buttons 14px corner radius. Chips fully rounded. Buttons/inputs 48px tall on both desktop and tablet; every tap target at least 44x44px (48px preferred). Back is secondary, never red.
+- Typography: Manrope for headings and wordmark (ExtraBold/SemiBold); DM Sans for body, labels, inputs and buttons. Desktop title 36px ExtraBold; tablet title 30px ExtraBold; body 16px line-height 1.5; helper 13px; button text 16px Bold. Use tabular figures for phone numbers and countdowns (e.g. 0:42). Never use monospace type. Dates in plain words ("14 March 1994"); phone in plain format ("+1 876 555 0142").
+- Fields: visible label above; 48px input; optional leading icon; password fields have a 48x48px eye button on the right that shows or hides the password (accessible name "Show password" / "Hide password"). Helper text below in 13px. On error, the field border turns red (#f04438 light / #ff8a7a dark), an alert-circle icon plus the error sentence sits directly under that field (14px, never colour alone), and typed text is never cleared.
+- Checkbox: 24px rounded square with an emerald tick; label on the right in 15px; whole row at least 44px tall; required confirmation uses a word, not only colour.
+- Buttons look like buttons:
+  - Primary = solid emerald, white text in light mode, deep ink text in dark mode.
+  - Secondary = surface fill with a visible border and dark/light text. Back is secondary, never red.
+  - Quiet text buttons for in-app navigation (Forgot password?, Sign in, Use a different email, Already confirmed? Sign in, Get help) = #006948 text in light mode / #85f8c4 in dark mode, 16px SemiBold, at least 44px tap height, no underline. Outside links (Help, Privacy, Terms, legal links) are underlined text links.
+  - Disabled buttons stay visible at 55% opacity and never hide; a short line nearby says why. Loading buttons show a small spinner and progress words ("Signing in…", "Sending…", "Creating account…").
+  - Red is only for errors and destructive actions. There are no destructive actions in this flow.
+- Social buttons:
+  - Apple button: exactly Apple's own style. Light mode: solid black #000000 with a white Apple logo on the left and white text "Continue with Apple". Dark mode: solid white #ffffff with a black Apple logo on the left and black text "Continue with Apple". Full width, 48px tall, 14px corners, 16px SemiBold. Apple button is the same size as the Google button, placed above Google, never smaller.
+  - Google button: full width, 48px tall, same corners and text weight. Light mode: #ffffff with a 1.5px #6b8f82 border, the four-colour Google "G" on the left, dark text "Continue with Google". Dark mode: #102a21 with a 1.5px #4f7a68 border, the Google "G", light text "Continue with Google".
+  - Social buttons come first, then a divider: a thin line with "or use email" in 13px muted text in the middle. On Become a driver, "Continue with email" is a secondary outlined 48px button below the divider.
+  - Never show two of the same action on one page.
+- Errors and notices: field errors sit under their field; a general error (wrong email or password) is a soft red rounded box with an alert-circle icon and a plain sentence directly above the primary button, with the field border also red. Info/success notices are mint/emerald tinted boxes with an icon and words. Never blame the person, never show codes or "Invalid".
+- Status is never shown by colour alone: every message and selection has an icon and words plus colour. Small status dots and "online" status pills are not used anywhere. No version numbers, build labels or internal codes on any page.
+- Icons: simple rounded line icons, 20–24px (arrow-left, chevron-right, calendar, mail, lock, eye, car, users, briefcase, paper-plane, check, alert-circle, cloud-off, external-link). Meaningful icons have a text label; decorative icons are hidden from screen readers. All icons sit on at least 44px tap areas when clickable.
+- Sample data for the pages: driver Andre Campbell, email andre.campbell@gmail.com, phone +1 876 555 0142, born 14 March 1994, fleet "Island Movers" (@island_movers), invite code K7M2Q9XR. Use these details consistently.
+- Plain, warm, everyday words for Jamaican drivers. Sentence case everywhere. No luxury, corporate or technical marketing language. No jargon, no internal names, no codes.
+
+
+DESIGN PRINCIPLES (only what changes the drawing):
+- One job per page, one main action per page. The main action sits at the bottom of the form column; Back is secondary and never red.
+- Social sign-in first (Apple above Google, same size), then "or use email" divider, then the email form.
+- Plain, friendly words: short titles, one-sentence help text, buttons say what happens ("Sign in", "Send reset link", "Create account", "Continue", "Join fleet", "Request to join").
+- Desktop and tablet each get their own layout: split page with the photo panel on the left and the form on the right; the tablet uses a narrow brand strip; nothing is squeezed from a phone.
+- Every state is drawn when it matters: errors say what happened and what to do next, loading buttons show progress, success and sent states have a clear next step, and no state is a dead end.
+- Keep typed work on every error. Never clear a field. Disabled controls explain why nearby.
+- Dark mode is the main theme for every screen (the app opens in dark). Light mode colours are kept in BRAND IDENTITY and shown in the six light-mode copies at the end. Emerald is the main colour in both. Warm gold is only a gentle sunrise highlight.
+- One view per page. No status dots, no version labels, no marketing slogans, no fake stats, no extra screens beyond the ones asked for.
+- Every page is tall enough to show all its content; no inner scrolling; no sideways scrolling.
+
+
+SCREEN 1: DESKTOP 1440 — OPENING MARK (LAUNCH)
+- 1440 × 900 full-bleed page, one frame in DARK mode.
+- Solid splash green #006d43 background, edge to edge.
+- Only the Roam Driver mark centred: white flowing "R" road ribbon with a small mint #85f8c4 navigation arrow highlight, about 140px wide. No wordmark, no text, no spinner, no buttons, no status dot, no version label.
+- No photo, no gradient, no border. This is the first mark shown while the web app loads.
+
+
+SCREEN 2: TABLET 768 — OPENING MARK (LAUNCH)
+- 768 × 1024 full-bleed page, one frame in DARK mode.
+- Solid splash green #006d43 background, edge to edge.
+- Only the same white Roam Driver mark centred, about 112px wide. No wordmark, no text, no spinner, no buttons, no status dot, no version label. No photo, no gradient, no border.
+
+END OF FIRST PASTE
+
+
+==================== SCREEN 3 ====================
+
+SCREEN 3: DESKTOP 1440 — LOADING
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Full-bleed deep emerald gradient #006d43 to #006948 with a soft mint #85f8c4 glow near the top.
+- Centred white Roam Driver mark with a thin mint circular progress arc turning around it (no dots).
+- Below the mark, 16px white medium text: "Loading Roam Driver…"
+- No split page, no heading, no buttons, no version label, no status text, no photo. Scene is quiet; shown about 2 seconds on every open and again while the driver's details load.
+
+
+==================== SCREEN 4 ====================
+
+SCREEN 4: TABLET 768 — LOADING
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Full-bleed deep emerald gradient #006d43 to #006948 with a soft mint #85f8c4 glow near the top.
+- Centred white Roam Driver mark with a thin mint circular progress arc around it.
+- Below the mark, 16px white medium text: "Loading Roam Driver…"
+- No split page, no heading, no buttons, no version label, no status text, no photo.
+
+
+==================== SCREEN 5 ====================
+
+SCREEN 5: DESKTOP 1440 — WELCOME
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Left 42%: brand panel (splash photo under deep emerald overlay, white mark + "Roam Driver" wordmark top-left, white headline "Your drive, your way." and supporting line "Sign in to see your trips and earnings." bottom-left).
+- Right 58%: page with 48x48px theme icon button top-right; form column 440px centred.
+- Heading "Welcome to Roam Driver" 36px ExtraBold; subtitle "Sign in to see your trips and earnings, or become a driver to get started." 17px muted.
+- Full-width primary button "Sign in" (48px).
+- Full-width secondary outlined button "Become a driver" (48px), 12px below.
+- Footer row at the bottom of the form column, left-aligned or centred, with underlined outside links spaced apart: "Help", "Privacy", "Terms". No dots between them.
+- No version label, no online status, no premium or marketing wording, no extra card around the buttons.
+
+
+==================== SCREEN 6 ====================
+
+SCREEN 6: TABLET 768 — WELCOME
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Left 248px brand strip: splash photo under deep emerald overlay (focal crop on the driver), white mark + "Roam Driver" wordmark top-left, white headline "Your drive, your way." bottom-left (no supporting line).
+- Right content area: 48x48px theme icon button top-right; 420px form column centred.
+- Heading "Welcome to Roam Driver" 30px ExtraBold; subtitle "Sign in to see your trips and earnings, or become a driver to get started." 16px muted.
+- Full-width primary button "Sign in" (48px); full-width secondary outlined button "Become a driver" (48px), 12px below.
+- Footer row with underlined outside links "Help", "Privacy", "Terms" spaced apart. No dots, no version label, no online status, no extra card.
+
+
+==================== SCREEN 7 ====================
+
+SCREEN 7: DESKTOP 1440 — SIGN IN
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Left 42%: brand panel (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way." / "Sign in to see your trips and earnings.").
+- Right: theme icon button top-right; form column 440px centred. Secondary Back button with left arrow at the top-left of the form column (returns to Welcome).
+- Heading "Welcome back" 36px ExtraBold; subtitle "Sign in to see your trips and earnings."
+- Apple button first: "Continue with Apple" (black in light mode, white in dark mode, Apple logo, 48px, full width). 12px gap.
+- Google button second: "Continue with Google" (white with visible border in light mode, dark surface with border in dark mode, four-colour Google G, 48px, full width, same size as Apple).
+- Divider: thin line with "or use email" in 13px muted text.
+- Field "Email": filled "andre.campbell@gmail.com", type email, 48px.
+- Field "Password": label row has "Password" left and quiet text button "Forgot password?" right. Input empty with placeholder "Your password"; 48x48px eye icon button on the right.
+- Quiet text button centred: "New to Roam Driver? Become a driver".
+- Small legal line 13px muted: "By continuing, you agree to our Terms and Privacy Policy." with "Terms" and "Privacy Policy" underlined links; appears once only.
+- Primary button "Sign in" (48px, full width) at the bottom of the form column. No error shown.
+
+
+==================== SCREEN 8 ====================
+
+SCREEN 8: TABLET 768 — SIGN IN
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Left 248px brand strip (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way."); right content area with theme icon top-right and 420px form column centred, Back button with left arrow at top-left of the form column.
+- Heading "Welcome back" 30px ExtraBold; subtitle "Sign in to see your trips and earnings."
+- Apple button first "Continue with Apple" (black light / white dark, Apple logo, 48px full width); Google button second "Continue with Google" (48px full width, same size as Apple).
+- Divider "or use email".
+- Field "Email" filled "andre.campbell@gmail.com"; field "Password" empty with placeholder "Your password", label row with "Forgot password?" quiet text button on the right, 48x48px eye button inside the field.
+- Quiet text button "New to Roam Driver? Become a driver".
+- Legal line 13px muted once: "By continuing, you agree to our Terms and Privacy Policy." (underlined links).
+- Primary button "Sign in" 48px full width at the bottom of the form column. No error shown.
+
+
+==================== SCREEN 9 ====================
+
+SCREEN 9: DESKTOP 1440 — SIGN IN — WRONG EMAIL OR PASSWORD
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Same desktop Sign in split page (brand panel left; form column right with Back, heading "Welcome back", subtitle "Sign in to see your trips and earnings.", Apple and Google buttons, "or use email" divider, Email and Password fields, "Forgot password?", sign-up link, one legal line and primary "Sign in"), with email "andre.campbell@gmail.com" filled and the password filled with 8 hidden dots.
+- Password field has a red 2px border (#f04438 light / #ff8a7a dark). Directly under it, a red alert-circle icon and 14px error text: "That email and password don't match. Check them and try again."
+- Keep "Forgot password?", Apple and Google buttons, divider, sign-up link, single legal line and primary "Sign in" button. Typed email stays. No duplicate error banner at the top.
+
+
+==================== SCREEN 10 ====================
+
+SCREEN 10: TABLET 768 — SIGN IN — WRONG EMAIL OR PASSWORD
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Same tablet Sign in split page (brand strip left; 420px form column right with Back, "Welcome back", subtitle, Apple and Google buttons, "or use email", Email and Password fields, "Forgot password?", sign-up link, one legal line and primary "Sign in"), with email "andre.campbell@gmail.com" and password filled with 8 hidden dots.
+- Password field outlined red 2px; directly under it a red alert-circle icon and 14px text: "That email and password don't match. Check them and try again."
+- Everything else stays: Apple, Google, "or use email", fields, "Forgot password?", "New to Roam Driver? Become a driver", single legal line, full-width "Sign in" button. No duplicate error banner.
+
+
+==================== SCREEN 11 ====================
+
+SCREEN 11: DESKTOP 1440 — SIGN IN — SIGNING IN
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Same desktop Sign in split page (brand panel left; form column right with Back, heading "Welcome back", subtitle "Sign in to see your trips and earnings.", Apple and Google buttons, "or use email" divider, Email and Password fields, "Forgot password?", sign-up link, one legal line and primary "Sign in"), with email "andre.campbell@gmail.com" and password filled with 8 hidden dots.
+- Apple button, Google button, divider, fields, "Forgot password?", sign-up link and legal line are visible but dimmed to 55% and disabled.
+- The full-width primary button at the bottom shows a small white spinner and "Signing in…" (kept emerald, disabled). No duplicate action, no error.
+
+
+==================== SCREEN 12 ====================
+
+SCREEN 12: TABLET 768 — SIGN IN — SIGNING IN
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Same tablet Sign in page (brand strip left; 420px form column right with Back, "Welcome back", subtitle, Apple and Google buttons, "or use email" divider, Email and Password fields, "Forgot password?", sign-up link, one legal line and primary "Sign in"), with email "andre.campbell@gmail.com" and password filled with 8 hidden dots.
+- Apple and Google buttons, divider, fields, "Forgot password?", sign-up link and legal line dimmed to 55% and disabled.
+- Full-width primary button at the bottom shows a small spinner and "Signing in…" (emerald, disabled). No duplicate action, no error.
+
+
+==================== SCREEN 13 ====================
+
+SCREEN 13: DESKTOP 1440 — FORGOT PASSWORD
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Left 42%: brand panel (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way." / "Sign in to see your trips and earnings.").
+- Right: theme icon top-right; form column 440px centred; secondary Back button with left arrow top-left of the column (returns to Sign in).
+- Small 48px mint rounded-square tile with a key icon above the heading.
+- Heading "Forgot password?" 36px ExtraBold; subtitle "Enter your email and we'll send you a link to choose a new password."
+- Field "Email" filled "andre.campbell@gmail.com", 48px. Helper line 13px muted: "Use the email you signed up with."
+- Primary button "Send reset link" 48px full width at the bottom of the form column; while sending it shows a spinner and "Sending…".
+- No "Back to sign in" text link; Back is the top-left button only. No account-existence hint.
+
+
+==================== SCREEN 14 ====================
+
+SCREEN 14: TABLET 768 — FORGOT PASSWORD
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Left 248px brand strip (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way."); right content area with theme icon top-right and 420px form column centred, Back button with left arrow top-left of the column.
+- Small 48px mint rounded-square tile with a key icon above the heading.
+- Heading "Forgot password?" 30px ExtraBold; subtitle "Enter your email and we'll send you a link to choose a new password."
+- Field "Email" filled "andre.campbell@gmail.com", 48px; helper 13px muted "Use the email you signed up with."
+- Full-width primary button "Send reset link" 48px at the bottom of the form column. No "Back to sign in" text link, no account-existence hint.
+
+
+==================== SCREEN 15 ====================
+
+SCREEN 15: DESKTOP 1440 — FORGOT PASSWORD — CHECK YOUR EMAIL
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Left 42%: brand panel (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way." / "Sign in to see your trips and earnings.").
+- Right: theme icon top-right; form column 440px centred; secondary Back button with left arrow top-left of the column (returns to Sign in).
+- Centred content in the column: a 64px mint rounded-square tile with an envelope icon; heading "Check your email" 36px ExtraBold.
+- Body 16px: "If andre.campbell@gmail.com has a Roam Driver account, we sent a link to choose a new password."
+- Helper 13px muted: "The link works once and expires after a short time. Check your spam folder if you can't find it."
+- Quiet text button centred: "Use a different email" (returns to Forgot password form).
+- Primary button "Open Gmail" with an external-link icon (48px, full width) at the bottom of the form column. If the email is not Gmail, the real app shows "Open <email provider>"; this sample uses Gmail.
+- No extra duplicate heading, no second Back button.
+
+
+==================== SCREEN 16 ====================
+
+SCREEN 16: TABLET 768 — FORGOT PASSWORD — CHECK YOUR EMAIL
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Left 248px brand strip (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way."); right content area with theme icon top-right and 420px form column centred, Back button with left arrow top-left of the column.
+- Centred content: 64px mint rounded-square envelope tile; heading "Check your email" 30px ExtraBold.
+- Body 16px: "If andre.campbell@gmail.com has a Roam Driver account, we sent a link to choose a new password."
+- Helper 13px muted: "The link works once and expires after a short time. Check your spam folder if you can't find it."
+- Quiet text button "Use a different email"; full-width primary button "Open Gmail" with external-link icon (48px) at the bottom of the form column. No duplicate heading or Back.
+
+
+==================== SCREEN 17 ====================
+
+SCREEN 17: DESKTOP 1440 — SET A NEW PASSWORD — CHECKING YOUR LINK
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Full-bleed deep emerald gradient #006d43 to #006948 with a soft mint glow (same as Loading).
+- Centred white Roam Driver mark with a thin mint circular progress arc around it, about 120px wide.
+- Below the mark, 16px white text: "Checking your link…"
+- No split page, no buttons, no version label, no status text. Calm checking state shown for a moment when the reset link is opened.
+
+
+==================== SCREEN 18 ====================
+
+SCREEN 18: TABLET 768 — SET A NEW PASSWORD — CHECKING YOUR LINK
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Full-bleed deep emerald gradient #006d43 to #006948 with a soft mint glow.
+- Centred white Roam Driver mark with a thin mint circular progress arc around it, about 104px wide.
+- Below the mark, 16px white text: "Checking your link…"
+- No split page, no buttons, no version label, no status text.
+
+
+==================== SCREEN 19 ====================
+
+SCREEN 19: DESKTOP 1440 — SET A NEW PASSWORD
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Left 42%: brand panel (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way." / "Sign in to see your trips and earnings.").
+- Right: theme icon top-right; form column 440px centred; no Back button (opened from the email link). Small brand tile and wordmark "Roam Driver" at top-left of the form column.
+- Heading "Set a new password" 36px ExtraBold; subtitle "Choose a new password for your Roam Driver account."
+- Field "New password": empty, placeholder "At least 8 characters", eye icon button right, 48px. Helper line 13px muted: "Use at least 8 characters."
+- Field "Confirm new password": empty, placeholder "Type it again", eye icon button right, 48px.
+- No error shown. Full-width primary button "Update password" 48px at the bottom of the form column; while updating it shows a spinner and "Updating…". No second submit or back action.
+
+
+==================== SCREEN 20 ====================
+
+SCREEN 20: TABLET 768 — SET A NEW PASSWORD
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Left 248px brand strip (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way."); right content area with theme icon top-right and 420px form column centred; no Back button; small brand tile and wordmark "Roam Driver" at top-left of the column.
+- Heading "Set a new password" 30px ExtraBold; subtitle "Choose a new password for your Roam Driver account."
+- Field "New password" empty with placeholder "At least 8 characters", eye button right, helper 13px muted "Use at least 8 characters."; field "Confirm new password" empty with placeholder "Type it again", eye button right.
+- Full-width primary button "Update password" 48px at the bottom of the form column. No error, no second submit or back action.
+
+
+==================== SCREEN 21 ====================
+
+SCREEN 21: DESKTOP 1440 — SET A NEW PASSWORD — DONE
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Left 42%: brand panel (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way." / "Sign in to see your trips and earnings.").
+- Right: theme icon top-right; form column 440px centred; centred content: 64px mint circle with a large emerald check icon; heading "Password updated" 36px ExtraBold; body 16px "You can now sign in with your new password."
+- Full-width primary button "Sign in" 48px at the bottom of the form column. No extra Back button, no second heading, no error.
+
+
+==================== SCREEN 22 ====================
+
+SCREEN 22: TABLET 768 — SET A NEW PASSWORD — DONE
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Left 248px brand strip (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way."); right content area with theme icon top-right and 420px form column centred.
+- Centred content: 64px mint circle with large emerald check icon; heading "Password updated" 30px ExtraBold; body 16px "You can now sign in with your new password."
+- Full-width primary button "Sign in" 48px at the bottom of the form column. No extra Back button, no second heading, no error.
+
+
+==================== SCREEN 23 ====================
+
+SCREEN 23: DESKTOP 1440 — SET A NEW PASSWORD — LINK EXPIRED
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Left 42%: brand panel (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way." / "Sign in to see your trips and earnings.").
+- Right: theme icon top-right; form column 440px centred; centred content: 64px warm cream tile with a warm-gold/#8a4b00 hourglass icon (icon plus colour, not colour alone); heading "This reset link has expired" 36px ExtraBold; body 16px "Reset links only work once and expire after a short time. Request a new link and we'll email you straight away."
+- Stacked full-width actions: primary button "Send a new link" (48px) at the bottom; above it secondary outlined button "Back to sign in" (48px).
+- No email box, no extra Back icon, no duplicate heading.
+
+
+==================== SCREEN 24 ====================
+
+SCREEN 24: TABLET 768 — SET A NEW PASSWORD — LINK EXPIRED
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Left 248px brand strip (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way."); right content area with theme icon top-right and 420px form column centred.
+- Centred content: 64px warm cream tile with warm-gold/#8a4b00 hourglass icon; heading "This reset link has expired" 30px ExtraBold; body 16px "Reset links only work once and expire after a short time. Request a new link and we'll email you straight away."
+- Stacked full-width buttons: primary "Send a new link" 48px at the bottom; secondary outlined "Back to sign in" 48px above it. No email box, no extra Back icon.
+
+
+==================== SCREEN 25 ====================
+
+SCREEN 25: DESKTOP 1440 — BECOME A DRIVER
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Left 42%: brand panel (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way." / "Sign in to see your trips and earnings.").
+- Right: theme icon top-right; form column 440px centred; secondary Back button with left arrow at top-left of the column (returns to Welcome).
+- Heading "Become a driver" 36px ExtraBold; subtitle "Create your Roam Driver account. It only takes a few minutes."
+- Apple button first: "Continue with Apple" (black light / white dark, Apple logo, 48px full width). Google button second: "Continue with Google" (48px full width, same size).
+- Divider "or use email".
+- Secondary outlined button "Continue with email" 48px full width.
+- One legal line only under the buttons: "By continuing, you agree to our Terms and Privacy Policy." with underlined links. Do not repeat it anywhere else.
+- Quiet text button centred: "Already have an account? Sign in". No other primary button; Back is secondary, never red.
+
+
+==================== SCREEN 26 ====================
+
+SCREEN 26: TABLET 768 — BECOME A DRIVER
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Left 248px brand strip (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way."); right content area with theme icon top-right and 420px form column centred; Back button with left arrow top-left of the column.
+- Heading "Become a driver" 30px ExtraBold; subtitle "Create your Roam Driver account. It only takes a few minutes."
+- Apple button "Continue with Apple" (black light / white dark, Apple logo, 48px full width); Google button "Continue with Google" (48px full width, same size); divider "or use email"; secondary outlined button "Continue with email" 48px full width.
+- One legal line only: "By continuing, you agree to our Terms and Privacy Policy." (underlined links), not repeated.
+- Quiet text button "Already have an account? Sign in". No other primary button; Back secondary, never red.
+
+
+==================== SCREEN 27 ====================
+
+SCREEN 27: DESKTOP 1440 — CREATE ACCOUNT (EMAIL)
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Left 42%: brand panel (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way." / "Sign in to see your trips and earnings.").
+- Right: theme icon top-right; form column 440px centred; secondary Back button with left arrow at top-left of the column (returns to Become a driver).
+- Heading "Create your account" 36px ExtraBold; subtitle "Use your email to set up Roam Driver."
+- Field "Email": filled "andre.campbell@gmail.com", 48px.
+- Field "Password": empty, placeholder "At least 8 characters", eye button right, 48px; helper 13px muted "Use at least 8 characters."
+- Field "Confirm password": empty, placeholder "Type it again", eye button right, 48px.
+- Terms row: 24px rounded unticked checkbox and label "I agree to the Terms and Privacy Policy." with underlined links; whole row at least 44px tall.
+- Quiet text button centred: "Already have an account? Sign in".
+- Full-width primary button "Create account" 48px at the bottom of the form column. No error shown; button stays enabled and shows the field error under the relevant field on press (for example the 8-character password rule).
+
+
+==================== SCREEN 28 ====================
+
+SCREEN 28: TABLET 768 — CREATE ACCOUNT (EMAIL)
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Left 248px brand strip (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way."); right content area with theme icon top-right and 420px form column centred; Back button with left arrow top-left of the column.
+- Heading "Create your account" 30px ExtraBold; subtitle "Use your email to set up Roam Driver."
+- Field "Email" filled "andre.campbell@gmail.com"; field "Password" empty with placeholder "At least 8 characters", eye button right, helper 13px muted "Use at least 8 characters."; field "Confirm password" empty with placeholder "Type it again", eye button right.
+- Terms row: 24px rounded unticked checkbox and label "I agree to the Terms and Privacy Policy." (underlined links).
+- Quiet text button "Already have an account? Sign in".
+- Full-width primary button "Create account" 48px at the bottom of the form column. No error shown.
+
+
+==================== SCREEN 29 ====================
+
+SCREEN 29: DESKTOP 1440 — CREATE ACCOUNT — ERROR STATE
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Same desktop Create account split page (brand panel left; form column right with Back, heading "Create your account", subtitle "Use your email to set up Roam Driver.", the Email, Password and Confirm password fields, terms row, "Already have an account? Sign in" quiet link and primary "Create account").
+- Email filled "andre.campbell@gmail.com"; Password filled with 5 hidden dots and outlined red 2px; Confirm password filled with the same 5 hidden dots (normal border).
+- Directly under Password, a red alert-circle icon and 14px error text replacing the helper line: "Use at least 8 characters."
+- Terms checkbox ticked. Typed values stay in every field. No duplicate error banner at the top. Email "andre.campbell@gmail.com", Confirm password with the same 5 hidden dots, terms row, quiet "Already have an account? Sign in" link and primary "Create account" all stay in place.
+
+
+==================== SCREEN 30 ====================
+
+SCREEN 30: TABLET 768 — CREATE ACCOUNT — ERROR STATE
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Same tablet Create account page (brand strip left; 420px form column right with Back, heading "Create your account", subtitle "Use your email to set up Roam Driver.", the Email, Password and Confirm password fields, terms row, "Already have an account? Sign in" quiet link and primary "Create account").
+- Email filled "andre.campbell@gmail.com"; Password filled with 5 hidden dots and outlined red 2px; Confirm password filled with 5 hidden dots (normal border).
+- Directly under Password, red alert-circle icon and 14px text replacing the helper line: "Use at least 8 characters."
+- Terms checkbox ticked; typed values stay; no duplicate error banner; Email "andre.campbell@gmail.com", Confirm password with the same 5 hidden dots, terms row, quiet "Already have an account? Sign in" link and primary "Create account" all stay in place.
+
+
+==================== SCREEN 31 ====================
+
+SCREEN 31: DESKTOP 1440 — CHECK YOUR EMAIL
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Left 42%: brand panel (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way." / "Sign in to see your trips and earnings.").
+- Right: theme icon top-right; form column 440px centred; secondary Back button with left arrow at top-left of the column (returns to Create account). One Back only.
+- Centred content: 64px mint rounded-square tile with an envelope icon; one heading only "Check your email" 36px ExtraBold.
+- Body 16px: "We sent a link to andre.campbell@gmail.com. Open the email and tap the link to confirm your account."
+- Centred secondary outlined button "Resend email · 0:42" shown disabled (55% opacity) with tabular countdown; helper 13px muted under it: "Didn't get it? Check your spam folder, then resend when the timer ends."
+- Quiet text button centred: "Already confirmed? Sign in".
+- Full-width primary button "Open Gmail" with external-link icon (48px) at the bottom of the form column. If the email is not Gmail, the real app shows "Open <email provider>"; this sample uses Gmail.
+- No duplicated heading, no second Back button, no "try signing up again" wording.
+
+
+==================== SCREEN 32 ====================
+
+SCREEN 32: TABLET 768 — CHECK YOUR EMAIL
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Left 248px brand strip (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way."); right content area with theme icon top-right and 420px form column centred; Back button with left arrow at top-left of the column (one Back only).
+- Centred content: 64px mint rounded-square envelope tile; one heading only "Check your email" 30px ExtraBold.
+- Body 16px: "We sent a link to andre.campbell@gmail.com. Open the email and tap the link to confirm your account."
+- Centred secondary outlined button "Resend email · 0:42" disabled (55% opacity) with tabular countdown; helper 13px muted "Didn't get it? Check your spam folder, then resend when the timer ends."
+- Quiet text button "Already confirmed? Sign in"; full-width primary button "Open Gmail" with external-link icon (48px) at the bottom of the form column. No duplicate heading or Back.
+
+
+==================== SCREEN 33 ====================
+
+SCREEN 33: DESKTOP 1440 — CHECK YOUR EMAIL — RESEND READY
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Same desktop Check your email page with the same one heading "Check your email", one Back button, email "andre.campbell@gmail.com", body "We sent a link to andre.campbell@gmail.com. Open the email and tap the link to confirm your account.", "Already confirmed? Sign in" quiet text button and full-width "Open Gmail" primary button at the bottom.
+- The secondary outlined "Resend email" button is now enabled (full opacity, normal border and text) with no countdown.
+- Under it, 13px muted helper text: "We'll send another confirmation link to the same email address."
+- No countdown and no success banner in this ready state. (After a resend, show a mint success line "We sent another email to andre.campbell@gmail.com." and start the countdown again.)
+
+
+==================== SCREEN 34 ====================
+
+SCREEN 34: TABLET 768 — CHECK YOUR EMAIL — RESEND READY
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Same tablet Check your email page with the same one heading "Check your email", one Back button, email "andre.campbell@gmail.com", body "We sent a link to andre.campbell@gmail.com. Open the email and tap the link to confirm your account.", "Already confirmed? Sign in" quiet text button and full-width "Open Gmail" primary button at the bottom.
+- The secondary outlined "Resend email" button is enabled with no countdown.
+- Under it, 13px muted helper text: "We'll send another confirmation link to the same email address."
+- No countdown or success banner in this ready state.
+
+
+==================== SCREEN 35 ====================
+
+SCREEN 35: DESKTOP 1440 — ABOUT YOU
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Left 42%: brand panel (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way." / "Sign in to see your trips and earnings.").
+- Right: theme icon top-right; form column 440px centred. Top row of the column: quiet text button "Sign out" with a small exit icon on the left (secondary, never red).
+- Progress row: three short rounded bars, first filled #006948 (light) / #00a86b (dark), other two light grey, with 13px muted text "Step 1 of 3".
+- Heading "About you" 36px ExtraBold; subtitle "A few details to set up your driver profile."
+- Two fields side by side, equal width, 12px gap: "First name" filled "Andre"; "Last name" filled "Campbell". Both 48px.
+- Field "Date of birth": tappable select field 48px showing "14 March 1994" with a calendar icon on the right; helper 13px muted "Tap to pick your date of birth."
+- Section label "Gender" 15px SemiBold; two equal choice buttons side by side, 48px tall, no colour-coded gender symbols: "Male" selected (2px #006948 border, #e6fbf2 fill, small check icon and word "Male") and "Female" unselected (normal border and surface).
+- Confirmation row: 24px rounded checkbox ticked and label "I confirm this information is true and complete." at least 44px tall.
+- Full-width primary button "Continue" 48px at the bottom of the form column. No error shown. Email is not shown because it already came from the sign-in provider.
+
+
+==================== SCREEN 36 ====================
+
+SCREEN 36: TABLET 768 — ABOUT YOU
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Left 248px brand strip (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way."); right content area with theme icon top-right and 420px form column centred. Top row of the column: quiet "Sign out" text button with exit icon.
+- Progress row: three short rounded bars, first filled, other two light grey, with "Step 1 of 3".
+- Heading "About you" 30px ExtraBold; subtitle "A few details to set up your driver profile."
+- Two fields side by side: "First name" filled "Andre"; "Last name" filled "Campbell".
+- Field "Date of birth" showing "14 March 1994" with calendar icon; helper 13px muted "Tap to pick your date of birth."
+- Section label "Gender"; two equal choice buttons "Male" (selected with emerald border, mint fill, check icon) and "Female" (unselected).
+- Confirmation row: 24px rounded ticked checkbox and label "I confirm this information is true and complete."
+- Full-width primary button "Continue" 48px at the bottom of the form column. No error, no email field.
+
+
+==================== SCREEN 37 ====================
+
+SCREEN 37: DESKTOP 1440 — ABOUT YOU — AFTER APPLE RETURNS WITH HIDDEN NAME
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Left 42%: brand panel (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way." / "Sign in to see your trips and earnings.").
+- Right: theme icon top-right; form column 440px centred; top row quiet "Sign out" text button with exit icon; progress row three bars with "Step 1 of 3".
+- Heading "About you" 36px ExtraBold; subtitle "Apple didn't share your name. Add it so your fleet knows who you are."
+- Fields in this order:
+  - Two fields side by side: "First name" empty with placeholder "First name"; "Last name" empty with placeholder "Last name".
+- Then "Date of birth" filled "14 March 1994" with calendar icon; "Gender" with "Male" selected (emerald border, mint fill, check); checklist row "I confirm this information is true and complete." ticked.
+- Full-width primary button "Continue" 48px at the bottom of the form column. Only First name and Last name are asked here; no other text fields. No password, no error.
+
+
+==================== SCREEN 38 ====================
+
+SCREEN 38: TABLET 768 — ABOUT YOU — AFTER APPLE RETURNS WITH HIDDEN NAME
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Left 248px brand strip (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way."); right content area with theme icon top-right and 420px form column centred; top row quiet "Sign out" text button; progress row three bars with "Step 1 of 3".
+- Heading "About you" 30px ExtraBold; subtitle "Apple didn't share your name. Add it so your fleet knows who you are."
+- Fields: side-by-side "First name" (empty, placeholder "First name") and "Last name" (empty, placeholder "Last name"). Only these two fields are asked here; no other text fields.
+- Then "Date of birth" filled "14 March 1994" with calendar icon; "Gender" with "Male" selected; checklist row "I confirm this information is true and complete." ticked.
+- Full-width primary button "Continue" 48px at the bottom of the form column. No password, no error.
+
+
+==================== SCREEN 39 ====================
+
+SCREEN 39: DESKTOP 1440 — ABOUT YOU — DATE OF BIRTH PICKER (POP-UP)
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- The desktop About you page (brand panel left; form column right with "Sign out", "Step 1 of 3" progress bars, heading "About you", first name "Andre", last name "Campbell", date of birth "14 March 1994", gender choices, confirmation tick and "Continue") is visible behind a 55% dark scrim (dimmed, not interactive).
+- Centred dialog 420px wide, surface #ffffff light / #0b2019 dark, 16px corners, 24px padding, soft shadow.
+- Dialog header: title "Date of birth" 20px Bold; 48x48px close X at top-right.
+- Month row: chevron-left button, centred "March 1994" 18px Bold, chevron-right button; 48x48px tap areas.
+- Calendar grid: weekday letters M T W T F S S in 13px muted; day rows with 44px circular tap targets. Day 14 selected: solid #006948 circle with white "14" (light) / #00a86b circle with deep ink "14" (dark). Other March days normal text. Dates in the last 18 years and future dates muted and not tappable.
+- Helper line under calendar: "You must be at least 18 years old to drive with Roam." 13px muted.
+- Full-width primary button "Done" 48px at the bottom of the dialog. Tapping Done returns to About you with the chosen date. No second action.
+
+
+==================== SCREEN 40 ====================
+
+SCREEN 40: DESKTOP 1440 — YOUR PHONE NUMBER
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Left 42%: brand panel (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way." / "Sign in to see your trips and earnings.").
+- Right: theme icon top-right; form column 440px centred. Top row: secondary Back button with left arrow on the left (returns to About you, keeping typed input), quiet "Sign out" text button with exit icon on the right of the row.
+- Progress row: three rounded bars, two filled #006948 (light) / #00a86b (dark), third light grey, with "Step 2 of 3".
+- Heading "Your phone number" 36px ExtraBold; subtitle "We'll only use this to reach you about your trips."
+- Label "Phone number" 15px SemiBold. Phone row:
+  - Left: country selector button 48px tall, auto-width, rounded 14px, visible border, showing the Jamaica flag, "Jamaica" and "+1", with chevron-down (opens the country dialog).
+  - Right: 48px input filled "876 555 0142" (digits with spaces), numeric keyboard, autofill for phone.
+- Helper line below: "Jamaica · +1 876" 13px muted.
+- Full-width primary button "Continue" 48px at the bottom of the form column. No SMS code screen in this flow. No error shown.
+
+
+==================== SCREEN 41 ====================
+
+SCREEN 41: TABLET 768 — YOUR PHONE NUMBER
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Left 248px brand strip (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way."); right content area with theme icon top-right and 420px form column centred. Top row: secondary Back button with left arrow (returns to About you) and quiet "Sign out" text button with exit icon.
+- Progress row: three rounded bars, two filled, third light grey, with "Step 2 of 3".
+- Heading "Your phone number" 30px ExtraBold; subtitle "We'll only use this to reach you about your trips."
+- Label "Phone number"; row with country selector button 48px (Jamaica flag, "Jamaica", "+1", chevron-down) and 48px input filled "876 555 0142"; helper 13px muted "Jamaica · +1 876".
+- Full-width primary button "Continue" 48px at the bottom of the form column. No SMS code screen, no error.
+
+
+==================== SCREEN 42 ====================
+
+SCREEN 42: DESKTOP 1440 — YOUR PHONE NUMBER — COUNTRY PICKER (POP-UP)
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- The desktop Your phone number page (brand panel left; form column right with Back, "Sign out", "Step 2 of 3" progress bars, heading "Your phone number", phone row with Jamaica selector and "876 555 0142", helper "Jamaica · +1 876", and "Continue") is visible behind a 55% dark scrim (dimmed, not interactive).
+- Centred dialog 420px wide, surface #ffffff light / #0b2019 dark, 16px corners, 24px padding, soft shadow.
+- Dialog header: title "Choose your country" 20px Bold; 48x48px close X at top-right.
+- Search field: 48px rounded 14px, search icon left, placeholder "Search country or code".
+- Country list rows, each 56px tall with a 36px flag tile left, country name 16px SemiBold, dial code muted right, thin separators:
+  - "Jamaica" — +1 — selected row with #e6fbf2 wash (light) / #0d3528 wash (dark) and check icon on the right.
+  - "United States" — +1
+  - "Canada" — +1
+  - "Trinidad & Tobago" — +1
+  - "United Kingdom" — +44
+- Tapping a row selects it and closes the dialog; X closes without changing the country. No extra Done button; show these five rows fully with no inner scrolling in the picture.
+
+
+==================== SCREEN 43 ====================
+
+SCREEN 43: DESKTOP 1440 — HOW DO YOU DRIVE?
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Left 42%: brand panel (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way." / "Sign in to see your trips and earnings.").
+- Right: theme icon top-right; form column 440px centred. Top row: secondary Back button with left arrow (returns to Your phone number); quiet "Sign out" text button with exit icon.
+- Progress row: three rounded bars all filled #006948 (light) / #00a86b (dark), with "Step 3 of 3".
+- Heading "How do you drive?" 36px ExtraBold; subtitle "Choose the one that fits you best."
+- Three large choice cards stacked, 12px gaps, full width, 16px corners, 20px padding, surface white/dark, 1.5px border, whole card clickable with chevron-right:
+  1. Car icon in mint rounded square; title "On my own" 18px Bold; description "I drive with Roam Driver and I'm not part of a fleet."
+  2. Group of people icon in mint rounded square; title "Join a fleet" 18px Bold; description "I have an invite code or my fleet's tag."
+  3. Briefcase icon in mint rounded square; title "I own or run a fleet" 18px Bold; description "I manage drivers and want to set up my fleet."
+- No bottom primary button (the cards are the actions). No card preselected. No error shown.
+
+
+==================== SCREEN 44 ====================
+
+SCREEN 44: TABLET 768 — HOW DO YOU DRIVE?
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Left 248px brand strip (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way."); right content area with theme icon top-right and 420px form column centred. Top row: secondary Back button with left arrow; quiet "Sign out" text button with exit icon.
+- Progress row: three rounded bars all filled, with "Step 3 of 3".
+- Heading "How do you drive?" 30px ExtraBold; subtitle "Choose the one that fits you best."
+- Three large choice cards stacked, 12px gaps, full width, 16px corners, 20px padding, surface white/dark, 1.5px border, whole card clickable with chevron-right: car icon "On my own" / "I drive with Roam Driver and I'm not part of a fleet."; people icon "Join a fleet" / "I have an invite code or my fleet's tag."; briefcase icon "I own or run a fleet" / "I manage drivers and want to set up my fleet."
+- No bottom primary button, no card preselected, no error.
+
+
+==================== SCREEN 45 ====================
+
+SCREEN 45: DESKTOP 1440 — JOIN A FLEET — INVITE CODE
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Left 42%: brand panel (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way." / "Sign in to see your trips and earnings.").
+- Right: theme icon top-right; form column 440px centred. Top row: secondary Back button with left arrow (returns to How do you drive?); quiet "Sign out" text button with exit icon. Progress row: three rounded bars all filled, with "Step 3 of 3".
+- Heading "Join a fleet" 36px ExtraBold; subtitle "Use your fleet's invite code, or ask to join with their Fleet Tag."
+- Segmented switch, full width, 56px tall, 16px corners, surface fill with visible border, two equal tabs: "Invite code" selected (solid #006948 light / #00a86b dark fill, white/deep ink text) and "Fleet Tag" unselected. Each tab at least 44px tall.
+- Label "Invite code" 15px SemiBold. Input filled "K7M2Q9XR" in bold uppercase, letter-spacing 1px, 48px, no monospace. Helper 13px muted: "Ask your fleet admin for the 8-character code."
+- Full-width primary button "Join fleet" 48px at the bottom of the form column. No error shown.
+
+
+==================== SCREEN 46 ====================
+
+SCREEN 46: TABLET 768 — JOIN A FLEET — INVITE CODE
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Left 248px brand strip (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way."); right content area with theme icon top-right and 420px form column centred. Top row: secondary Back button with left arrow (returns to How do you drive?); quiet "Sign out" text button; progress row three bars all filled with "Step 3 of 3".
+- Heading "Join a fleet" 30px ExtraBold; subtitle "Use your fleet's invite code, or ask to join with their Fleet Tag."
+- Segmented switch 56px tall with two equal tabs: "Invite code" selected (solid emerald fill) and "Fleet Tag" unselected.
+- Label "Invite code"; input filled "K7M2Q9XR" in bold uppercase, letter-spacing 1px, 48px; helper 13px muted "Ask your fleet admin for the 8-character code."
+- Full-width primary button "Join fleet" 48px at the bottom of the form column. No error.
+
+
+==================== SCREEN 47 ====================
+
+SCREEN 47: DESKTOP 1440 — JOIN A FLEET — FLEET TAG
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Same desktop Join a fleet split page (brand panel left; form column right with Back, "Sign out", progress bars all filled with "Step 3 of 3", heading "Join a fleet", subtitle "Use your fleet's invite code, or ask to join with their Fleet Tag.", segmented switch with "Invite code" and "Fleet Tag", and primary button), but the "Fleet Tag" tab is selected (solid emerald fill) and "Invite code" is unselected.
+- Label "Fleet Tag" 15px SemiBold. Input with leading "@" prefix filled "island_movers", 48px, plain text (no monospace). Helper 13px muted: "Your fleet owner has to approve before you're linked."
+- Full-width primary button "Request to join" 48px at the bottom of the form column. Back, "Sign out" and the theme icon stay in their top-bar places. No error shown.
+
+
+==================== SCREEN 48 ====================
+
+SCREEN 48: TABLET 768 — JOIN A FLEET — FLEET TAG
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Same tablet Join a fleet page (brand strip left; 420px form column right with Back, "Sign out", progress bars all filled with "Step 3 of 3", heading "Join a fleet", subtitle "Use your fleet's invite code, or ask to join with their Fleet Tag.", segmented switch with "Invite code" and "Fleet Tag", and primary button), but "Fleet Tag" tab is selected (solid emerald fill) and "Invite code" is unselected.
+- Label "Fleet Tag"; input with leading "@" prefix filled "island_movers", 48px, plain text; helper 13px muted "Your fleet owner has to approve before you're linked."
+- Full-width primary button "Request to join" 48px at the bottom of the form column. Back, "Sign out" and the theme icon stay in their top-bar places. No error.
+
+
+==================== SCREEN 49 ====================
+
+SCREEN 49: DESKTOP 1440 — JOIN A FLEET — REQUEST SENT
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Left 42%: brand panel (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way." / "Sign in to see your trips and earnings.").
+- Right: theme icon top-right; form column 440px centred. Top row: secondary Back button with left arrow (returns to Join a fleet form); progress row three rounded bars all filled with "Step 3 of 3".
+- Centred content: 64px mint circle with a paper-plane icon; heading "Request sent" 36px ExtraBold.
+- Body 16px: "Waiting for Island Movers (@island_movers) to approve your request."
+- Soft mint info card (16px corners, 16px padding) with a small check icon and 15px text: "You can carry on as a driver while you wait. We'll link you to the fleet once they approve."
+- Full-width primary button "Continue" 48px at the bottom of the form column. Back is the top-left button only; no second Back; no error.
+
+
+==================== SCREEN 50 ====================
+
+SCREEN 50: TABLET 768 — JOIN A FLEET — REQUEST SENT
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Left 248px brand strip (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way."); right content area with theme icon top-right and 420px form column centred. Top row: secondary Back button with left arrow; progress row three bars all filled with "Step 3 of 3".
+- Centred content: 64px mint circle with paper-plane icon; heading "Request sent" 30px ExtraBold.
+- Body 16px: "Waiting for Island Movers (@island_movers) to approve your request."
+- Soft mint info card (16px corners, 16px padding) with small check icon and 15px text: "You can carry on as a driver while you wait. We'll link you to the fleet once they approve."
+- Full-width primary button "Continue" 48px at the bottom of the form column. Back only top-left; no error.
+
+
+==================== SCREEN 51 ====================
+
+SCREEN 51: DESKTOP 1440 — I RUN A FLEET
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Left 42%: brand panel (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way." / "Sign in to see your trips and earnings.").
+- Right: theme icon top-right; form column 440px centred. Top row: secondary Back button with left arrow (returns to How do you drive?); quiet "Sign out" text button with exit icon. Progress row: three rounded bars all filled with "Step 3 of 3".
+- Centred content: 64px mint rounded-square tile with a briefcase/building icon; heading "I run a fleet" 36px ExtraBold; body 16px "Set up your fleet on Roam Fleet, our app for fleet owners. It takes care of your drivers, cars and pay. You can still use Roam Driver too."
+- Soft cream info card (16px corners, 16px padding) with a small car icon and 15px text: "Your driver account stays ready. If you also drive, come back and finish setting up here."
+- Stacked full-width actions at the bottom of the form column: primary button "Create my fleet on Roam Fleet" with external-link icon 48px; above it secondary outlined button "Skip, continue as a driver" 48px. No duplicate Back.
+
+
+==================== SCREEN 52 ====================
+
+SCREEN 52: TABLET 768 — I RUN A FLEET
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Left 248px brand strip (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way."); right content area with theme icon top-right and 420px form column centred. Top row: secondary Back button with left arrow; quiet "Sign out" text button; progress row three bars all filled with "Step 3 of 3".
+- Centred content: 64px mint rounded-square tile with briefcase/building icon; heading "I run a fleet" 30px ExtraBold; body 16px "Set up your fleet on Roam Fleet, our app for fleet owners. It takes care of your drivers, cars and pay. You can still use Roam Driver too."
+- Soft cream info card (16px corners, 16px padding) with small car icon and 15px text: "Your driver account stays ready. If you also drive, come back and finish setting up here."
+- Stacked full-width buttons at the bottom of the form column: primary "Create my fleet on Roam Fleet" with external-link icon 48px; secondary outlined "Skip, continue as a driver" 48px above it. No duplicate Back.
+
+
+==================== SCREEN 53 ====================
+
+SCREEN 53: DESKTOP 1440 — SOMETHING WENT WRONG — WITH AN ACTIVE TRIP
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Full page in the soft page colour with a soft mint wash; no brand side panel, no app top bar. Centred content column 460px wide, vertically centred.
+- Small brand tile and wordmark "Roam Driver" centred near the top (quiet).
+- 72px mint circle with a rounded car icon and a small warm-gold alert badge; heading "Something went wrong" 36px ExtraBold.
+- Body 16px: "We couldn't open this screen."
+- Soft emerald/mint info card (16px corners, 16px padding) with a car icon and 15px text: "Your active trip is saved on this device. Try again to pick up where you left off. If you go to the home screen, your trip stays saved."
+- Stacked full-width buttons 48px: primary "Try again"; secondary outlined "Go to home screen"; quiet text button "Reload app". One of each action. No version label, no status dot, no error codes.
+
+
+==================== SCREEN 54 ====================
+
+SCREEN 54: TABLET 768 — SOMETHING WENT WRONG — WITH AN ACTIVE TRIP
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Full page in the soft page colour with a soft mint wash; no brand side panel, no app top bar. Centred content column 420px wide, vertically centred; small brand tile and wordmark "Roam Driver" near the top.
+- 72px mint circle with rounded car icon and small warm-gold alert badge; heading "Something went wrong" 30px ExtraBold.
+- Body 16px: "We couldn't open this screen."
+- Soft emerald/mint info card (16px corners, 16px padding) with car icon and 15px text: "Your active trip is saved on this device. Try again to pick up where you left off. If you go to the home screen, your trip stays saved."
+- Stacked full-width buttons 48px: primary "Try again"; secondary outlined "Go to home screen"; quiet text button "Reload app". No version label, no status dot, no error codes.
+
+
+==================== SCREEN 55 ====================
+
+SCREEN 55: DESKTOP 1440 — SOMETHING WENT WRONG — WITHOUT AN ACTIVE TRIP
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Same full-page error style: full page in the soft page colour with a soft mint wash, no brand side panel, no app top bar; centred content column 460px wide; small brand tile and wordmark "Roam Driver" near the top; same type scale and stacked button style.
+- 72px mint circle with a rounded wrench/car icon; heading "Something went wrong" 36px ExtraBold.
+- Body 16px: "We couldn't open this screen. Try again. If it keeps happening, contact Roam Driver support."
+- Stacked full-width buttons 48px: primary "Try again"; secondary outlined "Reload app"; quiet text button "Get help" (opens the Roam Driver help page). No active-trip card on this version. No version label, no status dot, no error codes.
+
+
+==================== SCREEN 56 ====================
+
+SCREEN 56: TABLET 768 — SOMETHING WENT WRONG — WITHOUT AN ACTIVE TRIP
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Same full-page error style: full page in the soft page colour with a soft mint wash, no brand side panel, no app top bar; centred content column 420px wide; small brand tile and wordmark "Roam Driver" near the top; same type scale and stacked button style.
+- 72px mint circle with rounded wrench/car icon; heading "Something went wrong" 30px ExtraBold.
+- Body 16px: "We couldn't open this screen. Try again. If it keeps happening, contact Roam Driver support."
+- Stacked full-width buttons 48px: primary "Try again"; secondary outlined "Reload app"; quiet text button "Get help" (opens the Roam Driver help page). No active-trip card. No version label, no status dot, no error codes.
+
+
+==================== SCREEN 57 ====================
+
+SCREEN 57: DESKTOP 1440 — NO CONNECTION
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at desktop 1440 × 900. Draw one frame in DARK mode.
+- Full page in the soft page colour, no brand side panel, no app top bar. Centred content column 460px wide, vertically centred; small brand tile and wordmark "Roam Driver" near the top.
+- 72px mint circle with a cloud-off icon; heading "No connection" 36px ExtraBold.
+- Body 16px: "You're offline. Check your internet connection and we'll try again as soon as you're back online."
+- Helper 13px muted: "Your details are safe. Use Wi-Fi or mobile data to sign in."
+- Full-width primary button "Try again" 48px (checks the connection again) centred in the column. No duplicate action, no error codes, no status dots. Shown on the opening pages when the browser is offline.
+
+
+==================== SCREEN 58 ====================
+
+SCREEN 58: TABLET 768 — NO CONNECTION
+Same Roam Driver web frame, colours and style as the earlier screens in this project, at tablet 768 × 1024. Draw one frame in DARK mode.
+- Full page in the soft page colour, no brand side panel, no app top bar. Centred content column 420px wide, vertically centred; small brand tile and wordmark "Roam Driver" near the top.
+- 72px mint circle with cloud-off icon; heading "No connection" 30px ExtraBold.
+- Body 16px: "You're offline. Check your internet connection and we'll try again as soon as you're back online."
+- Helper 13px muted: "Your details are safe. Use Wi-Fi or mobile data to sign in."
+- Full-width primary button "Try again" 48px centred in the column. No duplicate action, no error codes, no status dots.
+
+
+==================== SCREEN 59 ====================
+
+SCREEN 59: DESKTOP 1440 — LIGHT MODE — WELCOME
+Same Roam Driver frame, colours, cards and style as the earlier screens in this project, in LIGHT mode. Draw ONE frame in LIGHT mode.
+- 1440 × 900 split page. Left 42%: brand panel (splash photo under the deep emerald gradient overlay, white mark + "Roam Driver" wordmark top-left, white headline "Your drive, your way." and supporting line "Sign in to see your trips and earnings." bottom-left).
+- Right 58%: light page #f3faf6, 48x48px theme icon button top-right; form column 440px centred.
+- Heading "Welcome to Roam Driver" 36px ExtraBold in #0a2a20; subtitle "Sign in to see your trips and earnings, or become a driver to get started." 17px in #4b665d.
+- Full-width primary button "Sign in" (48px, solid #006948, white text, 14px corners).
+- Full-width secondary outlined button "Become a driver" (48px, #ffffff fill, visible 1.5px #6b8f82 border, #0a2a20 text), 12px below.
+- Footer row at the bottom of the form column with underlined outside links "Help", "Privacy", "Terms" in #006948, spaced apart. No dots, no version label, no online status, no extra card.
+
+
+==================== SCREEN 60 ====================
+
+SCREEN 60: DESKTOP 1440 — LIGHT MODE — SIGN IN
+Same Roam Driver frame, colours, cards and style as the earlier screens in this project, in LIGHT mode. Draw ONE frame in LIGHT mode.
+- 1440 × 900 split page. Left 42%: brand panel (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way." / "Sign in to see your trips and earnings.").
+- Right: light page #f3faf6, theme icon top-right, form column 440px centred. Secondary Back button with left arrow at top-left of the column (returns to Welcome).
+- Heading "Welcome back" 36px ExtraBold in #0a2a20; subtitle "Sign in to see your trips and earnings." in #4b665d.
+- Apple button first: "Continue with Apple" (48px, full width, solid black #000000, white Apple logo and white text). 12px gap.
+- Google button second: "Continue with Google" (48px, full width, same size as Apple, #ffffff with 1.5px #6b8f82 border, four-colour Google G, #0a2a20 text).
+- Divider: thin line with "or use email" in 13px muted text.
+- Field "Email": filled "andre.campbell@gmail.com", white #ffffff field, 1.5px #6b8f82 border, 48px, focus ring #006948 with 2px white gap.
+- Field "Password": label row with "Password" left and quiet text button "Forgot password?" in #006948 right; empty input with placeholder "Your password", 48px, and 48x48px eye icon button on the right.
+- Quiet text button centred in #006948: "New to Roam Driver? Become a driver".
+- Small legal line 13px muted: "By continuing, you agree to our Terms and Privacy Policy." with "Terms" and "Privacy Policy" underlined links in #006948; appears once only.
+- Full-width primary button "Sign in" (48px, solid #006948, white text) at the bottom of the form column. No error shown; Back is secondary, never red.
+
+
+==================== SCREEN 61 ====================
+
+SCREEN 61: DESKTOP 1440 — LIGHT MODE — ABOUT YOU
+Same Roam Driver frame, colours, cards and style as the earlier screens in this project, in LIGHT mode. Draw ONE frame in LIGHT mode.
+- 1440 × 900 split page. Left 42%: brand panel (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way." / "Sign in to see your trips and earnings.").
+- Right: light page #f3faf6, theme icon top-right, form column 440px centred. Top row of the column: quiet text button "Sign out" with exit icon in #006948 (never red).
+- Progress row: three short rounded bars, first filled #006948, other two light grey, with 13px muted text "Step 1 of 3".
+- Heading "About you" 36px ExtraBold in #0a2a20; subtitle "A few details to set up your driver profile." in #4b665d.
+- Two fields side by side, equal width, 12px gap: "First name" filled "Andre"; "Last name" filled "Campbell". White #ffffff fields with 1.5px #6b8f82 border, 48px.
+- Field "Date of birth": white #ffffff select field 48px with 1.5px #6b8f82 border, showing "14 March 1994" and a calendar icon on the right; helper 13px muted "Tap to pick your date of birth."
+- Section label "Gender"; two equal choice buttons side by side: "Male" selected (2px #006948 border, #e6fbf2 fill, small check icon and word "Male") and "Female" unselected (white fill, normal border).
+- Confirmation row: 24px rounded checkbox ticked in #006948 and label "I confirm this information is true and complete." in #0a2a20.
+- Full-width primary button "Continue" (48px, solid #006948, white text) at the bottom of the form column. No error; no Email field.
+
+
+==================== SCREEN 62 ====================
+
+SCREEN 62: TABLET 768 — LIGHT MODE — WELCOME
+Same Roam Driver frame, colours, cards and style as the earlier screens in this project, in LIGHT mode. Draw ONE frame in LIGHT mode.
+- 768 × 1024 split page. Left 248px brand strip: splash photo under deep emerald overlay (focal crop on the driver), white mark + "Roam Driver" wordmark top-left, white headline "Your drive, your way." bottom-left (no supporting line).
+- Right content area: light page #f3faf6, 48x48px theme icon top-right, 420px form column centred.
+- Heading "Welcome to Roam Driver" 30px ExtraBold in #0a2a20; subtitle "Sign in to see your trips and earnings, or become a driver to get started." 16px in #4b665d.
+- Full-width primary button "Sign in" (48px, solid #006948, white text, 14px corners); full-width secondary outlined button "Become a driver" (48px, #ffffff fill, visible 1.5px #6b8f82 border, #0a2a20 text), 12px below.
+- Footer row with underlined outside links "Help", "Privacy", "Terms" in #006948, spaced apart. No dots, no version label, no online status, no extra card.
+
+
+==================== SCREEN 63 ====================
+
+SCREEN 63: TABLET 768 — LIGHT MODE — SIGN IN
+Same Roam Driver frame, colours, cards and style as the earlier screens in this project, in LIGHT mode. Draw ONE frame in LIGHT mode.
+- 768 × 1024 split page. Left 248px brand strip (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way.").
+- Right content area: light page #f3faf6, theme icon top-right, 420px form column centred; secondary Back button with left arrow top-left of the column (returns to Welcome).
+- Heading "Welcome back" 30px ExtraBold in #0a2a20; subtitle "Sign in to see your trips and earnings." in #4b665d.
+- Apple button first "Continue with Apple" (48px, full width, solid black #000000, white Apple logo and text); Google button second "Continue with Google" (48px, full width, same size as Apple, #ffffff with 1.5px #6b8f82 border, four-colour Google G, #0a2a20 text).
+- Divider "or use email".
+- Field "Email" filled "andre.campbell@gmail.com" (white #ffffff field, 1.5px #6b8f82 border, 48px); field "Password" empty with placeholder "Your password", label row with quiet text button "Forgot password?" in #006948 right, 48x48px eye button inside the field.
+- Quiet text button centred in #006948: "New to Roam Driver? Become a driver".
+- Legal line 13px muted once: "By continuing, you agree to our Terms and Privacy Policy." with "Terms" and "Privacy Policy" underlined links.
+- Full-width primary button "Sign in" (48px, solid #006948, white text) at the bottom of the form column. No error shown; Back is secondary, never red.
+
+
+==================== SCREEN 64 ====================
+
+SCREEN 64: TABLET 768 — LIGHT MODE — ABOUT YOU
+Same Roam Driver frame, colours, cards and style as the earlier screens in this project, in LIGHT mode. Draw ONE frame in LIGHT mode.
+- 768 × 1024 split page. Left 248px brand strip (photo + emerald overlay, white mark + "Roam Driver" wordmark, "Your drive, your way.").
+- Right content area: light page #f3faf6, theme icon top-right, 420px form column centred; top row quiet text button "Sign out" with exit icon in #006948 (never red); progress row three short rounded bars, first filled #006948, other two light grey, with "Step 1 of 3".
+- Heading "About you" 30px ExtraBold in #0a2a20; subtitle "A few details to set up your driver profile." in #4b665d.
+- Two fields side by side, equal width: "First name" filled "Andre"; "Last name" filled "Campbell" (white #ffffff fields, 1.5px #6b8f82 border, 48px).
+- Field "Date of birth" showing "14 March 1994" with calendar icon, white #ffffff field with 1.5px #6b8f82 border, 48px; helper 13px muted "Tap to pick your date of birth."
+- Section label "Gender"; two equal choice buttons "Male" (selected: 2px #006948 border, #e6fbf2 fill, check icon and word "Male") and "Female" (unselected: white fill, normal border).
+- Confirmation row: 24px rounded checkbox ticked in #006948 and label "I confirm this information is true and complete." in #0a2a20.
+- Full-width primary button "Continue" (48px, solid #006948, white text) at the bottom of the form column. No error; no Email field.
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+This section is for the builder. Do not paste it into Stitch. It lists what each control calls today, what to add, and which current file each designed page replaces.
+
+SCREEN COUNT IN THIS FILE: 64 screen blocks. Desktop 1440: 33 screens (30 one-frame dark-mode screens: 28 pages + the date-of-birth and country-picker pop-ups at Screens 39 and 42, plus 3 light-mode copies at Screens 59-61: Welcome, Sign in, About you). Tablet 768: 31 screens (28 one-frame dark-mode pages plus 3 light-mode copies at Screens 62-64: Welcome, Sign in, About you; the two pop-ups are drawn at desktop 1440 only; on tablet the same pickers open as the same centred dialog). Light-mode colours remain in BRAND IDENTITY for the builder.
+
+CURRENT BEHAVIOUR AND BUTTON CALLS TO KEEP (add Apple; keep all existing behaviour)
+
+- App gate and loading: `apps/driver/src/App.tsx` renders `DriverSplashScreen mode="loading"` (`AuthLoadingScreen`) while `useAuth().loading` or the 2000 ms `SPLASH_MIN_MS` timer has not elapsed, or while `DriverProvider.loading` / `ActiveRideRecoveryProvider.recoveryLoaded` is not ready. Keep the ~2 second minimum and the loading gate while details load. The web opening mark is the first paint/loading state; the phone-only native launch image is specified in the phone prompt.
+- Welcome (DriverLoginPage view='welcome' rendering DriverSplashScreen): "Sign in" calls `setView('login')`; "Become a driver" calls `setView('signup')` and `setSignupSubView('main')`; "Help" currently calls `mailto:${ROAM_LEGAL.supportEmail}?subject=Help Center` where `ROAM_LEGAL.supportEmail` is `couriers@roamrush.app` (wrong for Driver — must change, see notes); "Privacy" calls `ROAM_LEGAL.privacyPolicyUrl` (`https://roamenterprise.co/privacy`); "Terms" calls `ROAM_LEGAL.termsOfServiceUrl` (`https://roamenterprise.co/terms`). Theme button: `ThemeToggleButton` -> `useTheme().toggleTheme`; storage key `roam-driver-theme`; `ThemeContext` defaults to `'dark'`.
+- Sign in (DriverLoginPage view='login'): Apple button is NEW. Google button is `GoogleSignupButton variant="login"` in `apps/driver/src/components/auth/DriverEmailSignupForm.tsx` (label today "Sign in with Google"; redesign uses "Continue with Google"): sets `sessionStorage['roam_driver_oauth_intent']='1'`, calls `supabase.auth.signInWithOAuth({ provider:'google', options:{ redirectTo:getDriverAuthRedirectUrl(), skipBrowserRedirect:native, scopes:GOOGLE_OAUTH_EMAIL_ONLY_SCOPES, queryParams:{ prompt:'select_account' } } })`, then `openNativeOAuthUrl(data.url)` (web: `window.location.assign`; Android/iOS native as in the phone prompt). On web this is shown in all browsers. Email sign-in calls `supabase.auth.signInWithPassword({ email, password })`; today errors show the raw `err.message` (replace with "That email and password don't match. Check them and try again." and keep typed text); loading uses `isLoading` and label "Signing in…"; keep double-submit prevention. "Forgot password?" today sets `forgotMode` on the login form; redesign makes it a separate page (Screen 13 desktop / 14 tablet). "Don't have an account? Sign up" today switches to `view='signup'`; redesign link reads "New to Roam Driver? Become a driver" and goes to Become a driver. Terms/privacy links: `LegalPolicyLinks` (same legal URLs as Welcome). Keep one legal line only.
+- Apple sign-in (NEW): on iPhone use Apple's own sheet (native Sign in with Apple / AuthenticationServices); on Android/web use the browser flow through Supabase with `provider:'apple'` and the same `openNativeOAuthUrl`/`skipBrowserRedirect` pattern as Google, returning to `co.roamenterprise.driver://login` (native app callback; on web the same flow returns to the current web origin `/`). Set the same `roam_driver_oauth_intent` role-attach intent before starting so the driver role is attached. Enable the Apple provider in `supabase/config.toml` (currently `[auth.external.apple] enabled = false`) and set `SUPABASE_AUTH_EXTERNAL_APPLE_SECRET`; add the redirect URLs to the Supabase allow list and `docs/auth/SUPABASE_REDIRECT_CHECKLIST.md`. Apple button must stay same size as Google, above it, never smaller; light theme black, dark theme white. Apple always returns an email (a privaterelay.appleid.com forwarding address if the driver picks "Hide my email"), so only the name can be missing. If Apple returns no name, continue to About you and ask only for First name and Last name; never re-ask for details Apple already supplied.
+- Forgot password: today `useForgotPassword('driver', { signInHref: '/' })` in `packages/auth-client/src/hooks/useForgotPassword.ts`; `sendResetEmail(email)` validates non-empty email ("Enter your email first.") and calls `requestPasswordReset(trimmed, 'driver')` in `packages/auth-client/src/requestPasswordReset.ts`, which calls `supabaseRecovery.auth.resetPasswordForEmail(email, { redirectTo: recoveryRedirectForCurrentOrigin() })`. On success today it sets notice "Password reset email sent. The link opens on ${host}." (removing this host text is required) and remembers signInHref `/`. Redesign: separate page "Send reset link"; on success show the Check your email sent state with the no-account-leak wording "If andre.campbell@gmail.com has a Roam Driver account, we sent a link to choose a new password." Keep the same `sendResetEmail` call. Buttons: "Open Gmail" uses `resolveEmailProvider(email)` in `apps/driver/src/utils/emailProviderLinks.ts` (today label "Go to Gmail") and opens `provider.inboxUrl` with `window.open(..., '_blank', 'noopener,noreferrer')`, falling back to `https://${domain}` via `getEmailDomain(email)`; keep provider labels for Yahoo/Hotmail/Outlook/iCloud/etc. "Use a different email" returns to the Forgot password form.
+- Password reset link: `AuthRecoveryGate` in `packages/auth-client/src/components/AuthRecoveryGate.tsx` renders `PasswordRecoveryPage` (`packages/auth-client/src/components/PasswordRecoveryPage.tsx`) when `isPasswordRecoveryUrl()` is true (path `/reset-password` or hash `type=recovery`). Phases today: `loading` ("Verifying reset link…" for ~800ms; drawn as Desktop Screen 17 / Tablet Screen 18), `form` (new password + confirm, both minLength 8, submit calls `supabaseRecovery.auth.updateUser({ password })`; errors "Password must be at least 8 characters." / "Passwords do not match."; Desktop Screen 19 / Tablet Screen 20), `done` ("Password updated successfully."; `window.history.replaceState({}, '', '/reset-password')`; "Sign in" link to `signInHref` `/`; Desktop Screen 21 / Tablet Screen 22), `invalid` (`recoveryRedirectError()` or "This reset link is invalid or has expired. Request a new recovery email."; "Back to sign in" link; Desktop Screen 23 / Tablet Screen 24). The auth client uses PKCE and `storageKey: sb-<project>-auth-recovery`. Add a "Send a new link" action on the expired screen that returns to Forgot password (prefill the last email if known). Keep the 8-character minimum everywhere.
+- Become a driver (DriverLoginPage view='signup', signupSubView='main'): Apple button NEW; Google button is `GoogleSignupButton variant="signup"` (label "Continue with Google", same OAuth call as sign-in); "Continue with email" calls `setSignupSubView('email')`; "Already have an account? Sign in" calls `setView('login')`. Today `LegalPolicyLinks` is rendered twice (under the Google button with "By continuing with Google, you agree to our..." and again at the bottom of the panel with "By continuing, you agree to our..."). Redesign keeps ONE legal line only: "By continuing, you agree to our Terms and Privacy Policy." Remove the duplicate.
+- Create account (DriverLoginPage signupSubView='email' rendering `DriverEmailSignupForm` in `apps/driver/src/components/auth/DriverEmailSignupForm.tsx`): submit checks terms ticked (today error "Please accept the Terms and Privacy Policy to continue."), password !== confirm ("Passwords do not match."), and today `password.length < 6` ("Use at least 6 characters for your password.") -> change to 8 everywhere (match `PasswordRecoveryPage` and the new helper "Use at least 8 characters."). Calls `supabase.auth.signUp({ email: email.trim(), password, options: { data: { role: 'driver' }, emailRedirectTo: getDriverAuthRedirectUrl() } })`; if `data.session` exists show "Account created. You are signed in." and continue to setup, otherwise call `onConfirmationRequired(email)` -> Check your email screen. Back button calls `onBack` -> `setSignupSubView('main')`. Keep terms/privacy links (`LegalPolicyAcceptanceLabel`). Friendly duplicate-email / generic server error copy needed; don't clear fields.
+- Check your email (`DriverLoginPage` signupSubView='confirm-email' rendering `DriverEmailConfirmScreen` in `apps/driver/src/components/auth/DriverEmailConfirmScreen.tsx`): props `email`, `onBack` (`setSignupSubView('email')`), `onSignIn` (`setView('login')`). Provider button uses `resolveEmailProvider(email)` and `window.open(provider.inboxUrl, '_blank', 'noopener,noreferrer')`; fallback `https://<domain>` disabled if no domain; labels today "Go to Gmail" etc -> redesign button "Open Gmail" / "Open <provider>". "Already confirmed? Sign in" calls `onSignIn`; Back calls `onBack`. Resend email is NEW: call `supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: getDriverAuthRedirectUrl() } })`; disable the button with a countdown (e.g. 45 seconds) and show the ready state when it ends; after a resend show a polite confirmation and restart the countdown; handle errors kindly. Fix the duplicate heading (current panel title "Confirm your email" + card title "Check your email") and duplicate Back (panel back + card Back) so there is one heading and one Back only. Replace "Didn't get it? Check spam or wait a minute, then try signing up again." with the countdown copy.
+- About you / Your phone number / How do you drive? — current code has two onboarding implementations that must be unified in the order About you -> Your phone number -> How do you drive?:
+  - `apps/driver/src/components/onboarding/DriverGoogleSignupWizard.tsx` (social sign-up path): steps `demographics` (`handleDemographics` saves `saveDriverOnboardingProfile` with `onboarding_complete:false, onboarding_step:GOOGLE_ONBOARDING_PHONE`), `phone` (`handlePhoneContinue`), `verify` (SMS OTP, skipped), `celebrate` ("You're almost there" Continue -> archetype; with SMS verification off this extra screen can be merged into phone Continue), `archetype` (On my own = `finishIndependent`, Join a fleet -> `fleet_join`, I own or run a fleet -> `fleet_owner_cta`), `fleet_join`, `fleet_owner_cta`.
+  - `apps/driver/src/components/onboarding/DriverHybridOnboarding.tsx` (email sign-up path): step `mode`, `fleet`, `fleet_owner_cta`, `profile` (`DriverOnboardingPage` in `apps/driver/src/components/auth/DriverOnboardingPage.tsx`, which also has an editable Email field and saves `onboarding_complete:true`). Replace both with one shared flow matching the screens. Keep `saveDriverOnboardingProfile(user, profile, {...}, { email })` in `apps/driver/src/utils/saveDriverProfile.ts` and `refreshProfile()` from `DriverContext`. Keep `signOut` from `useAuth` and `ThemeToggleButton` on the onboarding steps.
+  - About you fields: first name, last name, date of birth (`yyyy-MM-dd` saved; picker `fromYear=1920`, `toYear=currentYear-18`, disabled dates after today minus 18 years or before 1920; Google wizard checks `differenceInYears(new Date(), dob) < 18` with message "You must be at least 18 years old."), gender (`male` | `female` only per current type), certification checkbox (current copy "I certify that the information I provided is true and complete to the best of my knowledge."). Save to `driver_profiles` and continue to phone. Prefill name from the auth provider when present (Google/Apple). Email always comes from the provider (Apple returns a privaterelay.appleid.com address when the driver hides their email), so do not ask for Email on About you. For Apple, when no name came back, show First name and Last name empty (placeholders "First name" and "Last name"); the Apple-hidden page is that state.
+  - Phone number: `DriverPhoneCountryInput` in `apps/driver/src/components/auth/DriverPhoneCountryInput.tsx` (today a Popover with search, `PHONE_COUNTRIES` from `apps/driver/src/utils/phoneCountries.ts`, flag emoji, dial code, min/max digits; `normalize` filter; `onMarkManualCountry`); `useIpDefaultCountry` can preselect the country from IP, with `DEFAULT_PHONE_COUNTRY` = Jamaica. Owner wants Jamaica +1 876 as the default; change the picker to a dialog per the design; `toE164ForCountry(selectedCountry, nationalDigits)` in `apps/driver/src/utils/phoneE164.ts` builds the E.164 value. Phone save today: when `REQUIRE_PHONE_SMS_VERIFICATION` is false, `handlePhoneContinue` updates `driver_profiles` with `phone` and `onboarding_step:'g_archetype'` (do not build SMS/WhatsApp code screens — `ENABLE_PHONE_AUTH=false`, `REQUIRE_PHONE_SMS_VERIFICATION=false`, and the user asked to skip them). Keep the step after phone going straight to How do you drive?.
+  - How do you drive?: "On my own" = `finishIndependent` updates `driver_profiles` `{ mode:'independent', fleet_id:null, onboarding_complete:true, onboarding_step:null }` then `refreshProfile()` -> home; in the hybrid path it only went to profile, so unify to save the independent choice and finish setup. "Join a fleet" -> Join a fleet page (route/step `fleet` or `fleet_join`); "I own or run a fleet" -> I run a fleet page (`fleet_owner_cta`).
+- Join a fleet (`apps/driver/src/components/onboarding/shared/JoinFleetStep.tsx`, rendered by both onboarding flows): two modes `invite_code` and `fleet_tag`. Invite code submit trims + uppercases and calls `api.acceptWorkforceInvite(code)` in `apps/driver/src/services/api.ts`; on success runs `afterJoin` (`markGoogleOnboardingComplete` sets `onboarding_complete:true, onboarding_step:null` then refresh) and `onSuccess`; error today "Enter the invite code your fleet gave you." Fleet Tag normalizes with `normalizeFleetTagName` and calls `api.requestFleetJoin(tag, 'rideshare')`; the response gives `{ organization_name, fleet_tag }` (sample "Island Movers", "island_movers") and shows the request-sent state; "Request sent" Continue runs `afterJoin` then `onSuccess`; Back calls `onBack` -> How do you drive?. Error today "Enter the Fleet Tag for the fleet you want to join." or `e.message` / "Could not join fleet." Keep the input limits (code max 8, tag max 24) and friendly error copy. Both tabs switch in place; no page reload.
+- I run a fleet (`DriverHybridOnboarding` step `fleet_owner_cta` and `DriverGoogleSignupWizard` ui `fleet_owner_cta`): primary today is an external link to `defaultRoamFleetSignupUrl()` = `roamFleetSignupUrl({ from:'roamdriver' })` in `apps/driver/src/utils/googleDriverSignup.ts` (renders `<a href>` to Roam Fleet); "Skip — continue as driver only" calls `finishIndependent` (Google wizard) or `goProfile` (hybrid) — unify to finish onboarding as an independent driver and go home; Back returns to How do you drive?.
+- Something went wrong (`apps/driver/src/components/layout/AppErrorBoundary.tsx`): catches render errors (`getDerivedStateFromError`); `hasActiveTrip = Boolean(readPersistedActiveRideId())` from `apps/driver/src/utils/driverActiveRideSession.ts`. "Try again" calls `this.reset()` and `dispatchResetErrorBoundary()`; with an active trip "Go to home screen" calls `dispatchExitTripUi()` and `this.reset()`; "Reload app" calls `window.location.reload()`. It also auto-resets on `ROAM_RECONNECTED_EVENT` and `ROAM_RESET_ERROR_BOUNDARY_EVENT` in `apps/driver/src/utils/networkReconnect.ts`. Keep these actions and the active-trip detection. Add a "Get help" link using the corrected Help destination (not couriers@roamrush.app).
+- No connection (NEW, no current screen): add an opening-page offline state using `useNetworkStatus` (`apps/driver/src/hooks/useNetworkStatus.ts`) or `navigator.onLine` plus the existing `ROAM_OFFLINE_EVENT` / `ROAM_RECONNECTED_EVENT` events in `networkReconnect.ts`. Show it in the opening gate in `apps/driver/src/App.tsx` when the driver is offline on launch/sign-in, and when the connection drops while an opening page is open. "Try again" rechecks the connection and continues; do not trap the driver in an infinite spinner. `ConnectionStatusBanner` is for the signed-in shell, not these opening pages.
+- Theme: keep light and dark mode both; `ThemeProvider` in `apps/driver/src/contexts/ThemeContext.tsx` defaults to dark (`roam-driver-theme`), and pages have a theme toggle (Welcome, auth and onboarding as drawn). The new palettes in this prompt replace the current slate/emerald look.
+- Web specifics: the web app is served at production `https://roamdriver.co` (`DRIVER_PRODUCTION_ORIGIN` in `apps/driver/src/utils/driverAuthRedirect.ts`). `getDriverAuthRedirectUrl()` returns `${window.location.origin}/` on web, and native returns `co.roamenterprise.driver://login`; keep `auth.site_url` and `additional_redirect_urls` in `supabase/config.toml` as the full production + local list and update `docs/auth/SUPABASE_REDIRECT_CHECKLIST.md` if any URL is added. The phone-only native launch image and icon assets are in the phone prompt; the web opening mark is the browser first paint / loading screen. On tablet, the two picker pop-ups use the same centred dialog as desktop (not drawn as separate tablet blocks).
+
+NOTES FOR THE BUILDER (required fixes and decisions)
+
+1. Google on Android: Google is hidden on Android today (`shouldShowNativeGoogleAuth()` in `apps/driver/src/utils/openNativeOAuthUrl.ts` returns false on Android native; `GoogleSignupButton` renders null). The Play review previously had an issue with in-app Google OAuth (accounts.google.com DNS failure inside the Android WebView). Decide whether to show Google on Android again; if shown, use the external system browser (`App.openUrl` / current `openNativeOAuthUrl`) and re-test the Play review path. If Google stays hidden on Android, hide it there in the build; the Apple button stays full width and must never be smaller than the Google button where both show. On web and iOS show both. (On the web app both Apple and Google show in browsers.)
+2. Password reset link must open the app, not "localhost": `requestPasswordReset` today uses `recoveryRedirectForCurrentOrigin()`, which on the Capacitor app returns the WebView origin `https://localhost/reset-password` (and the old notice printed `${host}`, i.e. "localhost"). On native, send the reset through a real app link/deep link (production `https://roamdriver.co/reset-password` with verified App Link/Universal Link, or the app's `co.roamenterprise.driver://` scheme handled by the app) that opens the app's Set a new password screen, and add it to the Supabase redirect allow list and `docs/auth/SUPABASE_REDIRECT_CHECKLIST.md`. Never show a host name in the user copy. On web keep `<current origin>/reset-password` (production `https://roamdriver.co/reset-password`).
+3. Help link: the Welcome "Help" link currently goes to `mailto:couriers@roamrush.app` (from `ROAM_LEGAL.supportEmail` in `packages/business-config/src/legalUrls.ts`), which is a courier/Rush inbox. Change the Driver Help link to a proper Roam Driver help page or Driver support inbox (owner to confirm the address) — never couriers@roamrush.app. Apply the same corrected destination to "Get help" on Something went wrong.
+4. Password minimum is 8 everywhere: the email sign-up form currently checks `password.length < 6` and says "At least 6 characters"; change to 8 and match the reset page (`minLength={8}`, "Use at least 8 characters."). Keep the error under the field and don't clear typed input.
+5. Apple details: Apple's own sheet is used on iPhone; on Android/web use the browser OAuth flow returning to `co.roamenterprise.driver://login` (native) / current web origin (web). Supabase Apple is disabled in `supabase/config.toml` today — enable it, configure the Apple Developer Service ID/Key and redirect URLs. Apple 'Hide my email' gives a privaterelay.appleid.com address. Store and use it like any email. Apple sends the name only on the first sign-in, so save it then. About you asks only for First name and Last name when the name is missing. Add the driver role intent for Apple like Google (`roam_driver_oauth_intent`).
+6. Check your email: keep one `<h1>`/heading and one Back control. Resend email is new (call `supabase.auth.resend` as above; 45s countdown; disable while counting; announce success/error for screen readers). Keep the provider inbox button labels from `resolveEmailProvider` (Gmail/Yahoo/Outlook/iCloud/Proton/etc.) and fall back to the email domain.
+7. Other onboarding details: current Google wizard's "You're almost there" celebrate screen is not in the new design; with SMS off, phone Continue goes straight to How do you drive?. The current hybrid profile screen's editable email field is removed from About you: the email always comes from the auth provider, including Apple's private relay address. Keep the 18+ rule, certification tick, and `driver_profiles` fields. Keep sign out and theme controls on onboarding steps (sign out is secondary, never red). Picker dialogs replace the current Popovers for date of birth and country; on desktop dialogs trap focus and return it to the field.
+8. Launch and icon assets (native app; web opening mark): `apps/driver/capacitor.config.ts` currently sets SplashScreen `launchAutoHide:false`, `backgroundColor:'#006d43'`, `showSpinner:false`, status bar `style:'LIGHT'`, `backgroundColor:'#006d43'`. Replace the native splash images (`apps/driver/android/app/src/main/res/drawable*/splash.png`, `drawable-port-*`/`drawable-land-*`) and the Android adaptive icon (`mipmap-anydpi-v26/ic_launcher.xml`, `ic_launcher_round.xml`, foreground/background, mipmap PNGs) plus the iOS `ios/App/App/Base.lproj/LaunchScreen.storyboard`/AppIcon with the new mark on #006d43. Keep the mark inside the centre 66% safe circle so Android's round mask never clips it. The current master `apps/driver/public/images/brand/roam-driver-icon-master.png` is a dark square JPEG with old styling — do not reuse its background; export new assets (real PNG bytes, not a JPEG renamed .png).
+9. Status bar and safe areas: keep `StatusBar` background deep/splash green; pages respect safe areas. All buttons/inputs ≥44–48px; text resizable to 200% without clipping; no sideways scrolling at narrow widths; announce errors and sending states to screen readers (`role="alert"`, `aria-busy`); focus moves to the first error on failed submit; never rely on colour alone. Dialogs trap focus and close on Escape.
+10. Copy rules: no internal words, no "Premium Transit", "elite clientele" or "Elevate Your Drive" anywhere in the app; no status dots ("Online in Kingston") or version labels (`v0.1.0-DRV`). Use the exact redesigned sentences and button labels in the screen blocks. Dates "14 March 1994"; phone "+1 876 555 0142"; countdown "0:42".
+11. Existing phone-code screens are deliberately skipped: `DriverPhoneAuthWizard` / `ENABLE_PHONE_AUTH=false` and the OTP `verify` step of `DriverPhoneAuthWizard`/`DriverGoogleSignupWizard` are not part of this design. If SMS verification is switched on later, design those states separately; for now the phone number is saved and setup continues. The home screen is the end of this flow and is not redesigned here.
+
+TABLE: SCREEN -> FILE IT REPLACES
+
+| Screen | Current file(s) it replaces |
+| --- | --- |
+| Opening mark (launch) | `apps/driver/capacitor.config.ts` (SplashScreen/StatusBar), `apps/driver/android/app/src/main/res/drawable*/splash.png`, `drawable-port-*`/`drawable-land-*`, `mipmap-anydpi-v26/ic_launcher*.xml`, `android/app/src/main/res/mipmap-*/ic_launcher*`, `apps/driver/ios/App/App/Base.lproj/LaunchScreen.storyboard`, AppIcon assets; on web it is the first paint/loading state before `App.tsx` mounts |
+| Loading screen | `apps/driver/src/components/layout/DriverSplashScreen.tsx` (mode="loading") and AuthLoadingScreen in `apps/driver/src/App.tsx` |
+| Welcome | `apps/driver/src/components/layout/DriverSplashScreen.tsx` (mode="welcome") + `apps/driver/src/components/auth/DriverLoginPage.tsx` (view='welcome') |
+| Sign in | `apps/driver/src/components/auth/DriverLoginPage.tsx` (view='login') + `GoogleSignupButton` in `apps/driver/src/components/auth/DriverEmailSignupForm.tsx` |
+| Sign in — wrong email or password | `apps/driver/src/components/auth/DriverLoginPage.tsx` (error state in `handleEmailLogin`) |
+| Sign in — signing in | `apps/driver/src/components/auth/DriverLoginPage.tsx` (`isLoading` / "Signing in…" state) |
+| Forgot password | `apps/driver/src/components/auth/DriverLoginPage.tsx` (`forgotMode`) + `packages/auth-client/src/hooks/useForgotPassword.ts` + `packages/auth-client/src/requestPasswordReset.ts` |
+| Forgot password — check your email | `apps/driver/src/components/auth/DriverLoginPage.tsx` (`notice` state) + `useForgotPassword.ts` |
+| Set a new password — checking your link | `packages/auth-client/src/components/PasswordRecoveryPage.tsx` (phase 'loading') via `AuthRecoveryGate.tsx` in `apps/driver/src/App.tsx` |
+| Set a new password | `packages/auth-client/src/components/PasswordRecoveryPage.tsx` (phase 'form') |
+| Set a new password — done | `packages/auth-client/src/components/PasswordRecoveryPage.tsx` (phase 'done') |
+| Set a new password — link expired | `packages/auth-client/src/components/PasswordRecoveryPage.tsx` (phase 'invalid') |
+| Become a driver | `apps/driver/src/components/auth/DriverLoginPage.tsx` (view='signup', signupSubView='main') + `GoogleSignupButton` (variant='signup') + `LegalPolicyLinks` |
+| Create account (email) | `apps/driver/src/components/auth/DriverLoginPage.tsx` (signupSubView='email') + `apps/driver/src/components/auth/DriverEmailSignupForm.tsx` (`DriverEmailSignupForm`) |
+| Create account — error | `apps/driver/src/components/auth/DriverEmailSignupForm.tsx` (error state in `handleSubmit`) |
+| Check your email | `apps/driver/src/components/auth/DriverLoginPage.tsx` (signupSubView='confirm-email') + `apps/driver/src/components/auth/DriverEmailConfirmScreen.tsx` |
+| Check your email — resend ready | `apps/driver/src/components/auth/DriverEmailConfirmScreen.tsx` (new resend control; does not exist today) |
+| About you | `apps/driver/src/components/onboarding/DriverGoogleSignupWizard.tsx` (`demographics`) + `apps/driver/src/components/auth/DriverOnboardingPage.tsx` (hybrid profile form, "Your information") |
+| About you — after Apple returns with hidden name | `apps/driver/src/components/onboarding/DriverGoogleSignupWizard.tsx` (`demographics`) + new Apple handler (no Apple code today) |
+| About you — date of birth picker | `Popover` + `Calendar` in `DriverOnboardingPage.tsx` and `DriverGoogleSignupWizard.tsx` |
+| Your phone number | `DriverGoogleSignupWizard.tsx` (`phone` ui) + `apps/driver/src/components/auth/DriverPhoneCountryInput.tsx` + `apps/driver/src/hooks/useIpDefaultCountry.ts` |
+| Your phone number — country picker | `DriverPhoneCountryInput.tsx` (`Popover` country list, `PHONE_COUNTRIES`) |
+| How do you drive? | `apps/driver/src/components/onboarding/DriverHybridOnboarding.tsx` (`mode` step) + `DriverGoogleSignupWizard.tsx` (`archetype` ui) |
+| Join a fleet — Invite code | `apps/driver/src/components/onboarding/shared/JoinFleetStep.tsx` (`invite_code` mode) used by both onboarding flows |
+| Join a fleet — Fleet Tag | `JoinFleetStep.tsx` (`fleet_tag` mode) |
+| Join a fleet — request sent | `JoinFleetStep.tsx` (`requestSent` block) |
+| I run a fleet | `DriverHybridOnboarding.tsx` (`fleet_owner_cta` step) + `DriverGoogleSignupWizard.tsx` (`fleet_owner_cta` ui) |
+| Something went wrong — with an active trip | `apps/driver/src/components/layout/AppErrorBoundary.tsx` (`hasActiveTrip` branch) |
+| Something went wrong — without an active trip | `apps/driver/src/components/layout/AppErrorBoundary.tsx` (default branch) |
+| No connection | New opening-page component; gate in `apps/driver/src/App.tsx` using `useNetworkStatus`/`OfflineProvider` network events (no current screen) |
+| Light mode — Welcome, desktop 1440 (Screen 59) | Same files as Welcome: `apps/driver/src/components/layout/DriverSplashScreen.tsx` (mode="welcome") + `apps/driver/src/components/auth/DriverLoginPage.tsx` (view='welcome') |
+| Light mode — Sign in, desktop 1440 (Screen 60) | Same files as Sign in: `apps/driver/src/components/auth/DriverLoginPage.tsx` (view='login') + `GoogleSignupButton` in `apps/driver/src/components/auth/DriverEmailSignupForm.tsx` |
+| Light mode — About you, desktop 1440 (Screen 61) | Same files as About you: `apps/driver/src/components/onboarding/DriverGoogleSignupWizard.tsx` (`demographics`) + `apps/driver/src/components/auth/DriverOnboardingPage.tsx` (hybrid profile form) |
+| Light mode — Welcome, tablet 768 (Screen 62) | Same files as Welcome: `apps/driver/src/components/layout/DriverSplashScreen.tsx` (mode="welcome") + `apps/driver/src/components/auth/DriverLoginPage.tsx` (view='welcome') |
+| Light mode — Sign in, tablet 768 (Screen 63) | Same files as Sign in: `apps/driver/src/components/auth/DriverLoginPage.tsx` (view='login') + `GoogleSignupButton` in `apps/driver/src/components/auth/DriverEmailSignupForm.tsx` |
+| Light mode — About you, tablet 768 (Screen 64) | Same files as About you: `apps/driver/src/components/onboarding/DriverGoogleSignupWizard.tsx` (`demographics`) + `apps/driver/src/components/auth/DriverOnboardingPage.tsx` (hybrid profile form) |
+
+THINGS NOT DRAWN ON PURPOSE (for the builder)
+- Apple's own iPhone sign-in sheet is system UI, not an app page; only the app's Apple button and the About you "missing name" result are drawn.
+- Phone-code (SMS/WhatsApp) screens are skipped because the feature is switched off (`ENABLE_PHONE_AUTH=false`).
+- The signed-in home screen and later app screens are outside this opening flow.
+- The external Roam Fleet sign-up page is another app; only the hand-off page with its button and "Skip, continue as a driver" is drawn.
+- The two picker pop-ups are drawn at desktop 1440 only per the design rule; on tablet the same pickers open as the same centred dialog.

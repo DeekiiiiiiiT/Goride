@@ -169,6 +169,7 @@ additional_redirect_urls = [
   "https://roam-plug.vercel.app/**",
   "co.roamenterprise.fleet://login",
   "co.roamenterprise.driver://login",
+  "co.roamenterprise.driver://login/reset-password",
   "co.roamenterprise.rush://login",
   "co.roamenterprise.courier://login",
   "co.roamenterprise.partner://login",

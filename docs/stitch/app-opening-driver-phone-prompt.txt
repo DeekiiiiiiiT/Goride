@@ -1,0 +1,568 @@
+ROAM DRIVER — OPENING THE APP AND SIGNING IN — PHONE APP (390) — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+- Pick Stitch "App" (phone) when you make the new project.
+- Start a brand-new Stitch project. Use this line: "this is a completely new look, do not copy any older style".
+- First paste: copy everything from "FIRST PASTE" down to "END OF FIRST PASTE" (the intro, brand, principles, Screen 1 and Screen 2).
+- After that, paste ONE "SCREEN" block at a time, in order (Screen 3, then Screen 4, and so on).
+- Each block is complete on its own. Never paste the last section, "FOR CLAUDE — DO NOT PASTE".
+- Every screen block draws ONE frame in DARK mode (the app opens in dark). Light mode colours are kept in BRAND IDENTITY for the builder; light-mode copies of Welcome, Sign in and About you are at the end.
+
+
+==================== FIRST PASTE ====================
+
+Roam Driver — opening the app, signing in and first setup (Phone app, 390px wide, for drivers in Jamaica):
+
+Design every screen a driver sees from the moment they open the Roam Driver app until they reach the home screen: the phone launch screen, the loading screen, Welcome, Sign in (Continue with Apple, Continue with Google, or email and password), Forgot password, Set a new password from an email link, Become a driver, Create an account with email, Check your email, and the short first-time setup (About you, Your phone number, How do you drive?, Join a fleet or I run a fleet). Also draw Something went wrong (with an active trip and without one) and a No connection state for the opening screens. The driver is an everyday person in Jamaica opening the app to start their day. Everything must be short, friendly and obvious, with plain everyday words. The design must feel fresh, modern, calm and effortless, like the best consumer banking and ride-hailing apps. Every screen is 390px wide and tall enough to show everything with no inner scrolling; draw only the screens asked for in this message. Each screen is drawn as ONE frame in dark mode, since the app opens in dark mode today; light mode colours stay in BRAND IDENTITY for the builder, and light-mode copies of Welcome, Sign in and About you are at the end.
+
+
+BRAND IDENTITY:
+
+- Product name: "Roam Driver". Brand-new, modern Driver look that keeps the Driver colours: emerald stays the main colour everywhere.
+- Roam Driver mark: a smooth, rounded letter "R" drawn as one flowing road ribbon that finishes in a small forward navigation arrow. Colour version: white R with a mint #85f8c4 highlight on the arrow. Wordmark: "Roam Driver" in Manrope ExtraBold, sentence case (never all uppercase).
+- Brand tile: 40px rounded square (12px corners) with an emerald gradient #006948 to #00a86b and the white mark inside, next to the wordmark. On photo or brand panels, use the white mark and white wordmark directly with no tile.
+- The current splash photo (a driver in a car on a Caribbean street) may stay as a background on the Welcome screen under a deep emerald gradient overlay. It must read as a warm, calm background, not a stock-photo hero. No other stock photos or fake logos.
+- Look: "fresh Caribbean emerald". Soft mint-washed light canvas, deep emerald brand panels, clean white rounded cards, a soft sunrise glow (mint #85f8c4 plus a whisper of warm gold) only on hero/brand panels, generous spacing, calm type. No glassmorphism, no 3D, no heavy gradients, no outlined boxes inside boxes.
+- Kept Driver colours (use in every screen):
+  - deep emerald #006948
+  - emerald #059669
+  - splash green #006d43
+  - accent #00a86b
+  - mint #85f8c4
+- Added colours (emerald stays the main colour):
+  - sunrise gold #ffb45c — soft glow and small warm accent only (never large text or a main button)
+  - warm cream #fff7ec — soft warm surface highlight
+  - warm warning text #8a4b00 on #fff4dd
+
+LIGHT MODE:
+- Page background: #f3faf6 with a very soft mint wash top-to-bottom (#e8f8ef fading to #fbfdfc); a faint warm cream glow #fff7ec is allowed at the top edge of hero panels.
+- Card / sheet surface: #ffffff. Card border: 1px #dcebe4. Soft shadow: 0 1px 2px rgba(0,84,54,0.04), 0 12px 32px rgba(0,84,54,0.08).
+- Text primary: #0a2a20. Muted text: #4b665d. Helper/placeholder text: #5f7a71.
+- Primary button: solid #006948, white text, hover #00563b. Secondary button: #ffffff with a visible 1.5px #6b8f82 border and #0a2a20 text.
+- Input: #ffffff, 1.5px #6b8f82 border, placeholder #5f7a71. Focus: 2px #006948 border with a visible 3px focus ring in #006948 separated by a 2px white gap.
+- In-app text buttons / links: #006948. Accent #00a86b for large icons, progress and selected accents only (not small body text). Mint #85f8c4 soft fills with dark green text #003d2a. Selected cards/fields: #e6fbf2 fill with #006948 border.
+- Warm surface: #fff7ec with #8a4b00 text for gentle notices. Error: #b42318 text, #f04438 border, #fef2f0 background. Success: #05603a text on #e7f9ef.
+
+DARK MODE (the app opens in this mode today; design it fully, never a plain inversion):
+- Page background: #04130e with a soft deep emerald #0a2e21 glow near the top. Card / sheet surface: #0b2019. Raised surface and inputs: #102a21. Decorative hairline: #1f3b31. Visible input border: #4f7a68.
+- Text primary: #f1fbf6 (not pure white). Muted text: #a9c5ba. Helper/placeholder text: #8aad9f.
+- Primary button: solid #00a86b with deep ink #002017 text, hover #17bd7f. Secondary button: #102a21 with a visible 1.5px #4f7a68 border and #eaf8f1 text.
+- Inputs: #102a21 with a 1.5px #4f7a68 border, placeholder #8aad9f. Focus: 2px #85f8c4 border with a visible 3px #85f8c4 focus ring and 2px dark gap.
+- In-app text buttons / links: #85f8c4. Selected cards/fields: #0d3528 fill with #00a86b border. Mint #85f8c4 soft fills with #003d2a text.
+- Warm surface: #2a1d0c with #ffd28f text. Error: #ff8a7a text on #2b0f0c, #b94b3f border. Success: #85f8c4 on #052e22.
+- Soft warm sunrise glow #ffb45c at low opacity is allowed only on hero/brand panels.
+
+SHAPES, SPACING AND TYPE:
+- 8px spacing grid. Phone side margins 24px. Cards 16px corner radius with 20px padding. Fields and buttons 14px corner radius. Chips fully rounded. Bottom sheets have 24px top corners.
+- Phone buttons are 52px tall and full width; inputs are 52px tall; every tap target is at least 48px (icon-only controls 48x48px with a 44px minimum hit area). Back is a secondary 48x48px rounded button with a left arrow, never red.
+- Typography: Manrope for headings and wordmark (ExtraBold/SemiBold); DM Sans for body, labels, inputs and buttons. Phone: screen title 28px ExtraBold, line-height 1.15; section heading 22px Bold; body 16px, line-height 1.5; field label 15px SemiBold; helper 13px; primary button 17px Bold. Use tabular figures for phone numbers and countdowns (e.g. 0:42). Never use monospace type. Dates in plain words ("14 March 1994"); phone in plain format ("+1 876 555 0142").
+- Sticky bottom bar on form steps: a full-width 52px primary button pinned 16px above the bottom safe area (34px), with a soft fade of the page colour behind it so the content stays readable. One primary action per screen.
+- Bottom sheets: 55% dark scrim over the dimmed page, sheet surface #ffffff (light) / #0b2019 (dark), 24px top corners, a 36x4px muted drag handle, 24px padding, title 20px Bold, close X in a 48x48px tap area. Picker rows are 56px tall.
+- Fields: visible label above; 52px input; optional leading icon; password fields have a 48x48px eye button on the right that shows or hides the password (accessible name "Show password" / "Hide password"). Helper text below in 13px. On error, the field border turns red (#f04438 light / #ff8a7a dark), an alert-circle icon plus the error sentence sits directly under that field (14px, never colour alone), and typed text is never cleared.
+- Checkbox: 24px rounded square with an emerald tick; label on the right in 15px; the whole row is at least 48px tall; required confirmation uses a word, not only colour.
+- Buttons look like buttons:
+  - Primary = solid emerald, white text in light mode, deep ink text in dark mode.
+  - Secondary = surface fill with a visible border and dark/light text. Back is secondary, never red.
+  - Quiet text buttons for in-app navigation (Forgot password?, Sign in, Use a different email, Already confirmed? Sign in, Get help) = #006948 text in light mode / #85f8c4 in dark mode, 16px SemiBold, at least 48px tap height, no underline. Outside links (Help, Privacy, Terms, legal links) are underlined text links.
+  - Disabled buttons stay visible at 55% opacity and never hide; a short line nearby says why. Loading buttons show a small spinner and progress words ("Signing in…", "Sending…", "Creating account…").
+  - Red is only for errors and destructive actions. There are no destructive actions in this flow.
+- Social buttons:
+  - Apple button: exactly Apple's own style. Light mode: solid black #000000 with a white Apple logo on the left and white text "Continue with Apple". Dark mode: solid white #ffffff with a black Apple logo on the left and black text "Continue with Apple". Full width, 52px tall, 14px corners, 17px SemiBold. Apple button is the same size as the Google button, placed above Google, never smaller.
+  - Google button: full width, 52px tall, same corners and text weight. Light mode: #ffffff with a 1.5px #6b8f82 border, the four-colour Google "G" on the left, dark text "Continue with Google". Dark mode: #102a21 with a 1.5px #4f7a68 border, the Google "G", light text "Continue with Google".
+  - Social buttons come first, then a divider: a thin line with "or use email" in 13px muted text in the middle. On Become a driver, "Continue with email" is a secondary outlined 52px button below the divider.
+  - Never show two of the same action on one screen.
+- Errors and notices: field errors sit under their field; a general error (wrong email or password) is a soft red rounded box with an alert-circle icon and a plain sentence directly above the primary button, with the field border also red. Info/success notices are mint/emerald tinted boxes with an icon and words. Never blame the person, never show codes or "Invalid".
+- Status is never shown by colour alone: every message and selection has an icon and words plus colour. Small status dots and "online" status pills are not used anywhere. No version numbers, build labels or internal codes on any screen.
+- Icons: simple rounded line icons, 20–24px (arrow-left, chevron-right, calendar, mail, lock, eye, car, users, briefcase, paper-plane, check, alert-circle, cloud-off, external-link). Meaningful icons have a text label; decorative icons are hidden from screen readers. All icons sit on at least 48px tap areas when tappable.
+- Sample data for the screens: driver Andre Campbell, email andre.campbell@gmail.com, phone +1 876 555 0142, born 14 March 1994, fleet "Island Movers" (@island_movers), invite code K7M2Q9XR. Use these details consistently.
+- Plain, warm, everyday words for Jamaican drivers. Sentence case everywhere. No luxury, corporate or technical marketing language. No jargon, no internal names, no codes.
+
+
+DESIGN PRINCIPLES (only what changes the drawing):
+- One job per screen, one main action per screen. The main action sits in the sticky bottom bar on form steps; Back is secondary and never red.
+- Social sign-in first (Apple above Google, same size), then "or use email" divider, then the email form.
+- Plain, friendly words: short titles, one-sentence help text, buttons say what happens ("Sign in", "Send reset link", "Create account", "Continue", "Join fleet", "Request to join").
+- Phone screens use phone parts only: full-screen steps with a sticky bottom button, bottom sheets for pickers, 48px+ tap targets, nothing squeezed from a desktop.
+- Every state is drawn when it matters: errors say what happened and what to do next, loading buttons show progress, success and sent states have a clear next step, and no state is a dead end.
+- Keep typed work on every error. Never clear a field. Disabled controls explain why nearby.
+- Dark mode is the main theme for every screen (the app opens in dark). Light mode colours are kept in BRAND IDENTITY and shown in the three light-mode copies at the end. Emerald is the main colour in both. Warm gold is only a gentle sunrise highlight.
+- One view per screen. No status dots, no version labels, no marketing slogans, no fake stats, no extra screens beyond the ones asked for.
+- Every screen is tall enough to show all its content; no inner scrolling on the page. Bottom sheets show all their visible rows without inner scrolling in the picture.
+
+
+SCREEN 1: PHONE LAUNCH SCREEN (STILL IMAGE)
+- Full-bleed phone screen, 390px wide, one frame in DARK mode.
+- Solid splash green #006d43 background, edge to edge.
+- Only the Roam Driver mark centred: white flowing "R" road ribbon with a small mint #85f8c4 navigation arrow highlight. No wordmark, no text, no spinner, no buttons, no status dot, no version label.
+- The mark sits inside a centred safe circle with generous emerald space around it; keep the whole mark inside the centre 66% safe circle so it still reads clearly inside Android's round icon area. Mark width about 84px.
+- No photo, no gradient, no border.
+
+
+SCREEN 2: LOADING SCREEN
+- Full-bleed phone screen, one frame in DARK mode.
+- Deep emerald gradient from #006d43 to #006948 with a soft mint #85f8c4 glow near the top.
+- Centred white Roam Driver mark with a thin mint circular progress arc turning around it (no dots).
+- Below the mark, 16px white medium text: "Loading Roam Driver…"
+- No heading, no buttons, no version label, no status text, no photo. Shown about 2 seconds on every open, and again while the driver's details load.
+- Draw one frame in DARK mode; the emerald screen looks the same in either theme.
+
+END OF FIRST PASTE
+
+
+==================== SCREEN 3 ====================
+
+SCREEN 3: WELCOME
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Top half: the current splash photo (driver in a car on a Caribbean street) with a deep emerald gradient overlay (stronger at the top and bottom so white text reads). Top-left over the photo: white Roam Driver mark and white wordmark "Roam Driver". Top-right: a 48x48px translucent dark emerald round button with a white sun/moon icon (accessible name "Change theme").
+- Bottom surface card overlapping the photo, 28px top corners, white in light mode / #0b2019 in dark mode, 24px side padding: heading "Welcome to Roam Driver" 28px ExtraBold; under it 16px muted text "Sign in to see your trips and earnings, or become a driver to get started."
+- Full-width primary button "Sign in" (52px).
+- Full-width secondary outlined button "Become a driver" (52px), 12px below.
+- Footer row centred near the bottom with outside links, underlined, spaced apart: "Help", "Privacy", "Terms". Each link has at least a 48px tap height. No dots between them.
+- No version label, no online status, no premium or marketing wording.
+
+
+==================== SCREEN 4 ====================
+
+SCREEN 4: SIGN IN
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Top bar: secondary 48x48px Back button with a left arrow at top-left (returns to Welcome); 48x48px theme icon button at top-right.
+- Heading "Welcome back" 28px ExtraBold; subtitle "Sign in to see your trips and earnings."
+- Apple button first: "Continue with Apple" (black in light mode, white in dark mode, Apple logo, 52px, full width). 12px gap.
+- Google button second: "Continue with Google" (white with visible border in light mode, dark surface with border in dark mode, four-colour Google G, 52px, full width, same size as Apple).
+- Divider: thin line with "or use email" in 13px muted text.
+- Field "Email": filled with "andre.campbell@gmail.com", type email, autofill enabled, 52px.
+- Field "Password": label row has "Password" on the left and quiet text button "Forgot password?" on the right (48px tap area). Input is empty with placeholder "Your password"; 48x48px eye icon button on the right.
+- Quiet text button centred below the fields: "New to Roam Driver? Become a driver".
+- Small centred legal line in 13px muted text: "By continuing, you agree to our Terms and Privacy Policy." with "Terms" and "Privacy Policy" underlined links. This line appears once only on this screen.
+- Sticky bottom bar: primary button "Sign in" (52px, full width). Back is secondary, never red. No error is shown.
+
+
+==================== SCREEN 5 ====================
+
+SCREEN 5: SIGN IN — WRONG EMAIL OR PASSWORD
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Same Sign in screen layout: top bar with secondary Back and theme icon; Apple "Continue with Apple" then Google "Continue with Google", both full width 52px; "or use email" divider; Email filled "andre.campbell@gmail.com"; Password label row with "Forgot password?" on the right; password filled with 8 hidden dots; "New to Roam Driver? Become a driver" link; one legal line; sticky bottom primary "Sign in" button.
+- The Password field has a red 2px border (#f04438 light / #ff8a7a dark).
+- Directly under the Password field, a red alert-circle icon and 14px error text: "That email and password don't match. Check them and try again."
+- Keep the "Forgot password?" text button on the password label row, Apple and Google buttons, "New to Roam Driver? Become a driver" link, single legal line, and sticky "Sign in" button. Typed email stays in place. No duplicate error banner at the top.
+
+
+==================== SCREEN 6 ====================
+
+SCREEN 6: SIGN IN — SIGNING IN
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Same Sign in screen layout: top bar with secondary Back and theme icon; Apple "Continue with Apple" then Google "Continue with Google"; "or use email" divider; Email filled "andre.campbell@gmail.com"; Password label row with "Forgot password?" on the right; password filled with 8 hidden dots; "New to Roam Driver? Become a driver" link; one legal line; sticky bottom primary "Sign in" button.
+- Apple button, Google button, divider, fields, "Forgot password?", sign-up link and legal line are all visible but dimmed to 55% and not tappable (disabled look).
+- Sticky bottom bar: the primary button shows a small white spinner followed by "Signing in…" (kept emerald, disabled state). No duplicate sign-in action anywhere.
+- No error message.
+
+
+==================== SCREEN 7 ====================
+
+SCREEN 7: FORGOT PASSWORD
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Top bar: secondary 48x48px Back button with a left arrow (returns to Sign in); 48x48px theme icon button at top-right.
+- A small mint rounded-square tile with a key icon (48px), above the heading.
+- Heading "Forgot password?" 28px ExtraBold; subtitle "Enter your email and we'll send you a link to choose a new password."
+- Field "Email": filled with "andre.campbell@gmail.com", type email, 52px. Helper line below: "Use the email you signed up with." in 13px muted text.
+- Sticky bottom bar: primary button "Send reset link" (52px, full width). While sending, the button shows a spinner and "Sending…".
+- No "Back to sign in" text link (Back is the one way back). No account-existence hint anywhere on the screen.
+
+
+==================== SCREEN 8 ====================
+
+SCREEN 8: FORGOT PASSWORD — CHECK YOUR EMAIL
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Top bar: secondary 48x48px Back button with a left arrow (returns to Sign in); 48x48px theme icon button at top-right.
+- Centred content: a mint rounded-square tile (64px) with an envelope icon; heading "Check your email" 28px ExtraBold.
+- Body 16px: "If andre.campbell@gmail.com has a Roam Driver account, we sent a link to choose a new password."
+- Helper 13px muted: "The link works once and expires after a short time. Check your spam folder if you can't find it."
+- Quiet text button centred: "Use a different email" (returns to Forgot password form).
+- Sticky bottom bar: primary button "Open Gmail" with an external-link icon on the right of the words (52px, full width). If the email is not a Gmail address, the same button reads "Open <email provider>" in the real app; this sample uses Gmail.
+- No extra duplicate heading, no second Back button.
+
+
+==================== SCREEN 9 ====================
+
+SCREEN 9: SET A NEW PASSWORD — CHECKING YOUR LINK
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Full-bleed deep emerald gradient #006d43 to #006948 with a soft mint glow (same as the Loading screen).
+- Centred white Roam Driver mark with a thin mint circular progress arc around it.
+- Below the mark, 16px white text: "Checking your link…"
+- No buttons, no version label, no status text. This calm checking state appears for a moment when the reset link is opened.
+
+
+==================== SCREEN 10 ====================
+
+SCREEN 10: SET A NEW PASSWORD
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Top bar: 48x48px theme icon button at top-right; no Back button (opened from the email link). Small brand tile and wordmark "Roam Driver" at top-left.
+- Heading "Set a new password" 28px ExtraBold; subtitle "Choose a new password for your Roam Driver account."
+- Field "New password": empty, placeholder "At least 8 characters", eye icon button on the right, 52px. Helper line below: "Use at least 8 characters." in 13px muted text.
+- Field "Confirm new password": empty, placeholder "Type it again", eye icon button on the right, 52px.
+- No error shown in this normal state.
+- Sticky bottom bar: primary button "Update password" (52px, full width). While updating it shows a spinner and "Updating…". No second submit or back action.
+
+
+==================== SCREEN 11 ====================
+
+SCREEN 11: SET A NEW PASSWORD — DONE
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Centred content: a 64px mint circle with a large emerald check icon (icon plus colour); heading "Password updated" 28px ExtraBold; body "You can now sign in with your new password."
+- Sticky bottom bar: primary button "Sign in" (52px, full width).
+- No extra Back button, no second heading, no error.
+
+
+==================== SCREEN 12 ====================
+
+SCREEN 12: SET A NEW PASSWORD — LINK EXPIRED
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Centred content: a 64px warm cream tile with a warm-gold/#8a4b00 hourglass icon (icon plus colour, not colour alone); heading "This reset link has expired" 28px ExtraBold; body "Reset links only work once and expire after a short time. Request a new link and we'll email you straight away."
+- Stacked buttons at the bottom: primary "Send a new link" (52px, full width) in the sticky bottom bar; above it a secondary outlined button "Back to sign in" (52px, full width).
+- No email box on this screen. No extra Back icon or duplicate heading.
+
+
+==================== SCREEN 13 ====================
+
+SCREEN 13: BECOME A DRIVER
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Top bar: secondary 48x48px Back button with a left arrow (returns to Welcome); 48x48px theme icon button at top-right.
+- Heading "Become a driver" 28px ExtraBold; subtitle "Create your Roam Driver account. It only takes a few minutes."
+- Apple button first: "Continue with Apple" (black in light mode, white in dark mode, Apple logo, 52px, full width). 12px gap.
+- Google button second: "Continue with Google" (same size, 52px, full width).
+- Divider: thin line with "or use email".
+- One legal line only, directly under the divider: "By continuing, you agree to our Terms and Privacy Policy." with "Terms" and "Privacy Policy" underlined links. Do not repeat this line anywhere else on the screen.
+- Quiet text button centred: "Already have an account? Sign in".
+- Sticky bottom bar: secondary outlined button "Continue with email" (52px, full width, surface fill with visible border and dark/light text). This is the only email action on the screen. Back is secondary, never red.
+
+
+==================== SCREEN 14 ====================
+
+SCREEN 14: CREATE ACCOUNT (EMAIL)
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Top bar: secondary 48x48px Back button with a left arrow (returns to Become a driver); 48x48px theme icon button at top-right.
+- Heading "Create your account" 28px ExtraBold; subtitle "Use your email to set up Roam Driver."
+- Field "Email": filled with "andre.campbell@gmail.com", type email, 52px.
+- Field "Password": empty, placeholder "At least 8 characters", eye icon button on the right, 52px. Helper line below in 13px muted text: "Use at least 8 characters."
+- Field "Confirm password": empty, placeholder "Type it again", eye icon button on the right, 52px.
+- Terms row: a 24px rounded checkbox (unticked) and label "I agree to the Terms and Privacy Policy." with "Terms" and "Privacy Policy" underlined links; the whole row is at least 48px tall.
+- Quiet text button centred: "Already have an account? Sign in".
+- Sticky bottom bar: primary button "Create account" (52px, full width). No error shown. The button stays enabled; if pressed with a problem, show the field error under the relevant field (for example the 8-character password rule).
+
+
+==================== SCREEN 15 ====================
+
+SCREEN 15: CREATE ACCOUNT — ERROR STATE
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Same Create account layout: top bar with Back and theme icon; heading "Create your account" 28px ExtraBold; subtitle "Use your email to set up Roam Driver."; fields Email, Password (with helper "Use at least 8 characters.") and Confirm password; terms row; "Already have an account? Sign in" quiet link; sticky bottom primary "Create account" button.
+- Email filled with "andre.campbell@gmail.com". Password filled with 5 hidden dots and outlined in red 2px (#f04438 light / #ff8a7a dark). Confirm password filled with the same 5 hidden dots (no red border).
+- Directly under the Password field, a red alert-circle icon and 14px error text replacing the helper line: "Use at least 8 characters."
+- Terms checkbox is ticked. Typed values stay in every field. No duplicate error banner at the top. Email "andre.campbell@gmail.com", Confirm password with the same 5 hidden dots, Terms row, "Already have an account? Sign in" link and sticky "Create account" button all stay in place.
+
+
+==================== SCREEN 16 ====================
+
+SCREEN 16: CHECK YOUR EMAIL
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Top bar: secondary 48x48px Back button with a left arrow (returns to Create account); 48x48px theme icon button at top-right. One Back only.
+- Centred content: a 64px mint rounded-square tile with an envelope icon; one heading only "Check your email" 28px ExtraBold.
+- Body 16px: "We sent a link to andre.campbell@gmail.com. Open the email and tap the link to confirm your account."
+- Centred secondary outlined button "Resend email · 0:42" shown disabled (55% opacity) with tabular countdown; helper line under it in 13px muted text: "Didn't get it? Check your spam folder, then resend when the timer ends."
+- Quiet text button centred: "Already confirmed? Sign in".
+- Sticky bottom bar: primary button "Open Gmail" with an external-link icon (52px, full width). If the email is not a Gmail address, the same button reads "Open <email provider>" in the real app; this sample uses Gmail.
+- No duplicated heading, no second Back button, no "try signing up again" wording.
+
+
+==================== SCREEN 17 ====================
+
+SCREEN 17: CHECK YOUR EMAIL — RESEND READY
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Same Check your email screen: top bar with one Back button and theme icon; one heading "Check your email"; body "We sent a link to andre.campbell@gmail.com. Open the email and tap the link to confirm your account."; "Already confirmed? Sign in" quiet link; sticky "Open Gmail" primary button with external-link icon.
+- The secondary outlined "Resend email" button is now enabled (full opacity, normal border and text) with no countdown.
+- Under it, 13px muted helper text: "We'll send another confirmation link to the same email address."
+- No countdown, no success banner in this ready state. (After a resend, show a mint success line "We sent another email to andre.campbell@gmail.com." and start the countdown again.)
+
+
+==================== SCREEN 18 ====================
+
+SCREEN 18: ABOUT YOU
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Top bar: quiet text button "Sign out" with a small exit icon at top-left (secondary, never red, 48px tap area); 48x48px theme icon button at top-right.
+- Progress row: three short rounded bars, the first filled #006948 (light) / #00a86b (dark), the other two light grey, with 13px muted text "Step 1 of 3".
+- Heading "About you" 28px ExtraBold; subtitle "A few details to set up your driver profile."
+- Two fields side by side, equal width, 12px gap: "First name" filled "Andre"; "Last name" filled "Campbell". Both 52px.
+- Field "Date of birth": tappable select field 52px showing "14 March 1994" with a calendar icon on the right; helper line "Tap to pick your date of birth." 13px muted.
+- Section label "Gender" 15px SemiBold; two equal choice buttons side by side, 52px tall, with no colour-coded gender symbols: "Male" and "Female". "Male" is selected: 2px #006948 border, #e6fbf2 fill, a small check icon and the word "Male". "Female" is unselected: normal border and surface.
+- Terms-like confirmation row: 24px rounded checkbox (ticked) and label "I confirm this information is true and complete." at least 48px tall.
+- Sticky bottom bar: primary button "Continue" (52px, full width). No error shown. Email is not shown on this screen because it already came from the sign-in provider.
+
+
+==================== SCREEN 19 ====================
+
+SCREEN 19: ABOUT YOU — AFTER APPLE RETURNS WITH HIDDEN NAME
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Same About you onboarding shell: top-left quiet "Sign out" text button with exit icon, top-right theme icon button, three progress bars with the first filled and "Step 1 of 3", heading "About you" 28px ExtraBold.
+- Subtitle "Apple didn't share your name. Add it so your fleet knows who you are."
+- Fields, in this order:
+  - Two fields side by side: "First name" empty with placeholder "First name"; "Last name" empty with placeholder "Last name".
+- Then "Date of birth" filled "14 March 1994" with calendar icon; "Gender" with "Male" selected; checklist row "I confirm this information is true and complete." ticked.
+- Sticky bottom bar: primary button "Continue" (52px, full width).
+- Only First name and Last name are asked here; no other text fields. No password field, no error shown.
+
+
+==================== SCREEN 20 ====================
+
+SCREEN 20: ABOUT YOU — DATE OF BIRTH PICKER (BOTTOM SHEET)
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- The About you screen (top-left "Sign out", top-right theme icon, "Step 1 of 3" progress bars, heading "About you", first name "Andre", last name "Campbell", date of birth field "14 March 1994", gender choices, confirmation tick and sticky "Continue" button) is visible behind a 55% dark scrim (dimmed, not interactive).
+- Bottom sheet rising from the bottom edge, 24px top corners, surface #ffffff in light mode / #0b2019 in dark mode, 36x4px drag handle at the top centre, 24px padding.
+- Sheet header: title "Date of birth" 20px Bold; 48x48px close X button at top-right.
+- Month row: chevron-left button, centred "March 1994" 18px Bold, chevron-right button; each 48x48px.
+- Calendar grid: weekday letters M T W T F S S in 13px muted; 5 rows of days in 44px circular tap targets. Day 14 is selected: solid #006948 circle with white "14" (light) / #00a86b circle with deep ink "14" (dark). Other March days are normal text. Dates in the last 18 years and future dates are muted and not tappable (do not look selected).
+- Helper line under the calendar: "You must be at least 18 years old to drive with Roam." 13px muted.
+- Primary button "Done" full width 52px at the bottom of the sheet, 16px above the safe area. Tapping Done returns to About you with the chosen date. No second action.
+
+
+==================== SCREEN 21 ====================
+
+SCREEN 21: YOUR PHONE NUMBER
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Onboarding shell top bar: secondary 48x48px Back button with a left arrow (returns to About you, keeping what was typed); quiet text button "Sign out" with exit icon next to it on the right; 48x48px theme icon button at top-right.
+- Progress row: three rounded bars, two filled #006948 (light) / #00a86b (dark), the third light grey, with "Step 2 of 3".
+- Heading "Your phone number" 28px ExtraBold; subtitle "We'll only use this to reach you about your trips."
+- Label "Phone number" 15px SemiBold. Phone row:
+  - Left: country selector button 52px tall, auto-width, rounded 14px, visible border, showing the Jamaica flag, "Jamaica" and "+1", with a chevron-down icon (opens the country bottom sheet).
+  - Right: 52px input filled with "876 555 0142" (digits with spaces), numeric keyboard, autofill for phone.
+- Helper line below the row: "Jamaica · +1 876" in 13px muted text.
+- Sticky bottom bar: primary button "Continue" (52px, full width). No SMS code screen is part of this flow. No error shown.
+
+
+==================== SCREEN 22 ====================
+
+SCREEN 22: YOUR PHONE NUMBER — COUNTRY PICKER (BOTTOM SHEET)
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- The Your phone number screen (top bar with Back, "Sign out" and theme icon; "Step 2 of 3" progress bars; heading "Your phone number"; phone row with Jamaica selector and "876 555 0142"; helper "Jamaica · +1 876"; sticky "Continue" button) is visible behind a 55% dark scrim (dimmed, not interactive).
+- Bottom sheet from the bottom edge, 24px top corners, same surface, drag handle and 24px padding.
+- Sheet header: title "Choose your country" 20px Bold; 48x48px close X button at top-right.
+- Search field: 48px rounded 14px, search icon on the left, placeholder "Search country or code".
+- Country list rows, each 56px tall with a 36px flag tile on the left, country name 16px SemiBold, dial code muted on the right; thin separators:
+  - "Jamaica" — +1 — selected row with #e6fbf2 wash (light) / #0d3528 wash (dark) and a check icon on the right.
+  - "United States" — +1
+  - "Canada" — +1
+  - "Trinidad & Tobago" — +1
+  - "United Kingdom" — +44
+- Tapping a row selects it and closes the sheet; the X also closes without changing the country. No extra Done button. No inner scrolling in the picture; show these five rows fully.
+
+
+==================== SCREEN 23 ====================
+
+SCREEN 23: HOW DO YOU DRIVE?
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Onboarding shell top bar: secondary 48x48px Back button with a left arrow (returns to Your phone number, keeping what was typed); quiet text button "Sign out" with exit icon; 48x48px theme icon button at top-right.
+- Progress row: three rounded bars, all three filled #006948 (light) / #00a86b (dark), with "Step 3 of 3".
+- Heading "How do you drive?" 28px ExtraBold; subtitle "Choose the one that fits you best."
+- Three large choice cards stacked vertically, 12px gaps, full width, 16px corners, 20px padding, surface white/dark, 1.5px border, whole card tappable with a chevron-right icon:
+  1. Icon: car in a mint rounded square. Title "On my own" 18px Bold. Description "I drive with Roam Driver and I'm not part of a fleet."
+  2. Icon: group of people in a mint rounded square. Title "Join a fleet" 18px Bold. Description "I have an invite code or my fleet's tag."
+  3. Icon: briefcase in a mint rounded square. Title "I own or run a fleet" 18px Bold. Description "I manage drivers and want to set up my fleet."
+- No sticky bottom button (the cards are the actions). No card is preselected. No error shown.
+
+
+==================== SCREEN 24 ====================
+
+SCREEN 24: JOIN A FLEET — INVITE CODE
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Onboarding shell top bar: secondary 48x48px Back button with a left arrow (returns to How do you drive?); quiet text button "Sign out" with exit icon; 48x48px theme icon button at top-right. Progress row: three rounded bars all filled, with "Step 3 of 3".
+- Heading "Join a fleet" 28px ExtraBold; subtitle "Use your fleet's invite code, or ask to join with their Fleet Tag."
+- Segmented switch, full width, 56px tall, 16px corners, surface fill with visible border, two equal tabs: "Invite code" selected (solid #006948 light / #00a86b dark fill, white/deep ink text), "Fleet Tag" unselected (quiet text). Each tab at least 48px tall.
+- Label "Invite code" 15px SemiBold. Input filled "K7M2Q9XR" in bold uppercase, letter-spacing 1px, 52px, no monospace. Helper line below in 13px muted: "Ask your fleet admin for the 8-character code."
+- Sticky bottom bar: primary button "Join fleet" (52px, full width). No error shown.
+
+
+==================== SCREEN 25 ====================
+
+SCREEN 25: JOIN A FLEET — FLEET TAG
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Same Join a fleet screen shell: top bar with Back, quiet "Sign out" and theme icon; progress bars all filled with "Step 3 of 3"; heading "Join a fleet"; subtitle "Use your fleet's invite code, or ask to join with their Fleet Tag."; full-width segmented switch with two equal tabs, but the "Fleet Tag" tab is selected (solid emerald fill) and "Invite code" is unselected.
+- Label "Fleet Tag" 15px SemiBold. Input with a leading "@" prefix and filled value "island_movers", 52px, plain text (no monospace). Helper line below in 13px muted: "Your fleet owner has to approve before you're linked."
+- Sticky bottom bar: primary button "Request to join" (52px, full width). No error shown. Same Back, Sign out and theme actions stay in their places in the top bar.
+
+
+==================== SCREEN 26 ====================
+
+SCREEN 26: JOIN A FLEET — REQUEST SENT
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Onboarding shell top bar: secondary 48x48px Back button with a left arrow (returns to Join a fleet form); 48x48px theme icon button at top-right. Progress row: three rounded bars all filled, with "Step 3 of 3".
+- Centred content: a 64px mint circle with a paper-plane icon (icon plus colour); heading "Request sent" 28px ExtraBold.
+- Body 16px: "Waiting for Island Movers (@island_movers) to approve your request."
+- A soft mint info card (16px radius, 16px padding) with a small check icon and 15px text: "You can carry on as a driver while you wait. We'll link you to the fleet once they approve."
+- Sticky bottom bar: primary button "Continue" (52px, full width). Back is the top-left button only; no second Back. No error shown.
+
+
+==================== SCREEN 27 ====================
+
+SCREEN 27: I RUN A FLEET
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Onboarding shell top bar: secondary 48x48px Back button with a left arrow (returns to How do you drive?); quiet text button "Sign out" with exit icon; 48x48px theme icon button at top-right. Progress row: three rounded bars all filled, with "Step 3 of 3".
+- Centred content: a 64px mint rounded-square tile with a briefcase/building icon; heading "I run a fleet" 28px ExtraBold; body "Set up your fleet on Roam Fleet, our app for fleet owners. It takes care of your drivers, cars and pay. You can still use Roam Driver too."
+- A soft cream info card (16px radius, 16px padding) with a small car icon and 15px text: "Your driver account stays ready. If you also drive, come back and finish setting up here."
+- Sticky bottom bar with two stacked actions: primary button "Create my fleet on Roam Fleet" with an external-link icon (52px, full width) and, above it, secondary outlined button "Skip, continue as a driver" (52px, full width). Primary and secondary both say what happens; no duplicate Back.
+
+
+==================== SCREEN 28 ====================
+
+SCREEN 28: SOMETHING WENT WRONG — WITH AN ACTIVE TRIP
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Full-page centred content on the page background with a soft mint wash; no app top bar. Small brand tile and wordmark "Roam Driver" centred near the top (optional, quiet).
+- A 72px mint circle with a rounded car icon and a small warm-gold alert badge; heading "Something went wrong" 28px ExtraBold.
+- Body 16px: "We couldn't open this screen."
+- Soft emerald/mint info card (16px radius, 16px padding) with a car icon and 15px text: "Your active trip is saved on this phone. Try again to pick up where you left off. If you go to the home screen, your trip stays saved."
+- Stacked buttons, full width 52px: primary "Try again" in the sticky bottom bar; secondary outlined "Go to home screen" above it; quiet text button "Reload app" above that. One of each action, no duplicate. Back is absent; "Go to home screen" is the way out. No version label, no status dot, no error codes.
+
+
+==================== SCREEN 29 ====================
+
+SCREEN 29: SOMETHING WENT WRONG — WITHOUT AN ACTIVE TRIP
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Same full-page error style: full-page centred content on the page background with a soft mint wash, no app top bar, a small brand tile and wordmark "Roam Driver" near the top, and the same stacked button shape and type scale.
+- A 72px mint circle with a rounded wrench/car icon; heading "Something went wrong" 28px ExtraBold.
+- Body 16px: "We couldn't open this screen. Try again. If it keeps happening, contact Roam Driver support."
+- Stacked buttons, full width 52px: primary "Try again" in the sticky bottom bar; secondary outlined "Reload app"; quiet text button "Get help" (opens the Roam Driver help page). No active-trip card on this version. No version label, no status dot, no error codes.
+
+
+==================== SCREEN 30 ====================
+
+SCREEN 30: NO CONNECTION
+Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one frame in DARK mode.
+- Full-page centred content on the soft page background, no app top bar. Small brand tile and wordmark "Roam Driver" centred near the top (quiet).
+- A 72px mint circle with a cloud-off icon (icon plus colour); heading "No connection" 28px ExtraBold.
+- Body 16px: "You're offline. Check your internet connection and we'll try again as soon as you're back online."
+- Helper 13px muted: "Your details are safe. Use Wi-Fi or mobile data to sign in."
+- Sticky bottom bar: primary button "Try again" (52px, full width) that checks the connection again. No duplicate action, no error codes, no status dots. Shown on the opening screens when the phone is offline.
+
+
+==================== SCREEN 31 ====================
+
+SCREEN 31: LIGHT MODE — WELCOME
+Same Roam Driver frame, colours, cards and style as the earlier screens in this project, in LIGHT mode. Draw ONE frame in LIGHT mode.
+- Top half: the current splash photo (driver in a car on a Caribbean street) with the deep emerald gradient overlay; top-left white Roam Driver mark and white wordmark "Roam Driver"; top-right 48x48px translucent dark-emerald round theme button with a white sun/moon icon.
+- Bottom surface card overlapping the photo, 28px top corners, white #ffffff, 24px side padding: heading "Welcome to Roam Driver" 28px ExtraBold in #0a2a20; 16px muted #4b665d text "Sign in to see your trips and earnings, or become a driver to get started."
+- Full-width primary button "Sign in" (52px, solid #006948, white text, 14px corners).
+- Full-width secondary outlined button "Become a driver" (52px, #ffffff fill, visible 1.5px #6b8f82 border, #0a2a20 text), 12px below.
+- Footer row centred near the bottom with underlined outside links "Help", "Privacy", "Terms" in #006948, spaced apart, each at least 48px tap height. No dots between them. No version label, no online status, no premium or marketing wording.
+
+
+==================== SCREEN 32 ====================
+
+SCREEN 32: LIGHT MODE — SIGN IN
+Same Roam Driver frame, colours, cards and style as the earlier screens in this project, in LIGHT mode. Draw ONE frame in LIGHT mode.
+- Light page background #f3faf6. Top bar: secondary 48x48px Back button with left arrow (returns to Welcome) and 48x48px theme icon button at top-right. Heading "Welcome back" 28px ExtraBold in #0a2a20; subtitle "Sign in to see your trips and earnings." in #4b665d.
+- Apple button first: "Continue with Apple" (52px, full width, solid black #000000, white Apple logo and white text).
+- Google button second: "Continue with Google" (52px, full width, same size as Apple, #ffffff with 1.5px #6b8f82 border, four-colour Google G, #0a2a20 text).
+- Divider: thin line with "or use email" in 13px muted text.
+- Field "Email": filled "andre.campbell@gmail.com", white #ffffff field, 1.5px #6b8f82 border, 52px, focus ring #006948 with white gap.
+- Field "Password": label row with "Password" left and quiet text button "Forgot password?" in #006948 right; empty input with placeholder "Your password", 52px, and 48x48px eye icon button on the right.
+- Quiet text button centred in #006948: "New to Roam Driver? Become a driver".
+- Small centered legal line 13px muted: "By continuing, you agree to our Terms and Privacy Policy." with "Terms" and "Privacy Policy" underlined links in #006948; appears once only.
+- Sticky bottom bar: primary button "Sign in" (52px, full width, solid #006948, white text). Back is secondary, never red. No error shown.
+
+
+==================== SCREEN 33 ====================
+
+SCREEN 33: LIGHT MODE — ABOUT YOU
+Same Roam Driver frame, colours, cards and style as the earlier screens in this project, in LIGHT mode. Draw ONE frame in LIGHT mode.
+- Light page background #f3faf6. Top bar: quiet text button "Sign out" with exit icon in #006948 at top-left (48px tap area, never red); 48x48px theme icon button at top-right.
+- Progress row: three short rounded bars, first filled #006948, other two light grey, with 13px muted text "Step 1 of 3". Heading "About you" 28px ExtraBold in #0a2a20; subtitle "A few details to set up your driver profile." in #4b665d.
+- Two fields side by side, equal width, 12px gap: "First name" filled "Andre"; "Last name" filled "Campbell". White #ffffff fields with 1.5px #6b8f82 border, 52px.
+- Field "Date of birth": white #ffffff select field 52px with 1.5px #6b8f82 border, showing "14 March 1994" and a calendar icon on the right; helper 13px muted "Tap to pick your date of birth."
+- Section label "Gender"; two equal choice buttons "Male" (selected: 2px #006948 border, #e6fbf2 fill, small check icon and word "Male") and "Female" (unselected: white fill, normal border).
+- Confirmation row: 24px rounded checkbox ticked in #006948 and label "I confirm this information is true and complete." in #0a2a20, at least 48px tall.
+- Sticky bottom bar: primary button "Continue" (52px, full width, solid #006948, white text). No error shown; no Email field.
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+This section is for the builder. Do not paste it into Stitch. It lists what each control calls today, what to add, and which current file each designed screen replaces.
+
+SCREEN COUNT IN THIS FILE: 33 screen blocks at phone 390: 30 one-frame dark-mode screens and states (including the two bottom sheets and both Something went wrong states) plus 3 light-mode copies (Screens 31-33: Welcome, Sign in, About you). Light-mode colours remain in BRAND IDENTITY for the builder.
+
+CURRENT BEHAVIOUR AND BUTTON CALLS TO KEEP (add Apple; keep all existing behaviour)
+
+- App gate and loading: `apps/driver/src/App.tsx` renders `DriverSplashScreen mode="loading"` (`AuthLoadingScreen`) while `useAuth().loading` or the 2000 ms `SPLASH_MIN_MS` timer has not elapsed, or while `DriverProvider.loading` / `ActiveRideRecoveryProvider.recoveryLoaded` is not ready. Keep the ~2 second minimum and the loading gate while details load.
+- Welcome (DriverLoginPage view='welcome' rendering DriverSplashScreen): "Sign in" calls `setView('login')`; "Become a driver" calls `setView('signup')` and `setSignupSubView('main')`; "Help" currently calls `mailto:${ROAM_LEGAL.supportEmail}?subject=Help Center` where `ROAM_LEGAL.supportEmail` is `couriers@roamrush.app` (wrong for Driver — must change, see notes); "Privacy" calls `ROAM_LEGAL.privacyPolicyUrl` (`https://roamenterprise.co/privacy`); "Terms" calls `ROAM_LEGAL.termsOfServiceUrl` (`https://roamenterprise.co/terms`). Theme button: `ThemeToggleButton` -> `useTheme().toggleTheme`; storage key `roam-driver-theme`; `ThemeContext` defaults to `'dark'`.
+- Sign in (DriverLoginPage view='login'): Apple button is NEW. Google button is `GoogleSignupButton variant="login"` in `apps/driver/src/components/auth/DriverEmailSignupForm.tsx` (label today "Sign in with Google"; redesign uses "Continue with Google"): sets `sessionStorage['roam_driver_oauth_intent']='1'`, calls `supabase.auth.signInWithOAuth({ provider:'google', options:{ redirectTo:getDriverAuthRedirectUrl(), skipBrowserRedirect:native, scopes:GOOGLE_OAUTH_EMAIL_ONLY_SCOPES, queryParams:{ prompt:'select_account' } } })`, then `openNativeOAuthUrl(data.url)` (Android native: `App.openUrl` system browser; iOS native: `Browser.open` SFSafariViewController; web: `window.location.assign`). Google is hidden on Android native today via `shouldShowNativeGoogleAuth()` returning false on Android; it shows on iOS native and web. Email sign-in calls `supabase.auth.signInWithPassword({ email, password })`; today errors show the raw `err.message` (replace with the friendly sentence "That email and password don't match. Check them and try again." and keep typed text); loading uses `isLoading` and label "Signing in…"; keep double-submit prevention. "Forgot password?" today sets `forgotMode` on the login form; redesign makes it a separate screen (Screen 7). "Don't have an account? Sign up" today switches to `view='signup'`; redesign link reads "New to Roam Driver? Become a driver" and goes to Become a driver. Terms/privacy links: `LegalPolicyLinks` (same legal URLs as Welcome). Keep one legal line only.
+- Apple sign-in (NEW): on iPhone use Apple's own sheet (native Sign in with Apple / AuthenticationServices) and hand the Apple identity to Supabase auth; on Android/web use the browser flow through Supabase with `provider:'apple'` and the same `openNativeOAuthUrl`/`skipBrowserRedirect` pattern as Google, returning to `co.roamenterprise.driver://login` (native app callback; on web the same flow returns to the current web origin `/`). Set the same `roam_driver_oauth_intent` role-attach intent before starting so the driver role is attached. Enable the Apple provider in `supabase/config.toml` (currently `[auth.external.apple] enabled = false`) and set `SUPABASE_AUTH_EXTERNAL_APPLE_SECRET`; add the redirect URLs to the Supabase allow list and `docs/auth/SUPABASE_REDIRECT_CHECKLIST.md`. Apple button must stay same size as Google, above it, never smaller; light theme black, dark theme white. Apple always returns an email (a privaterelay.appleid.com forwarding address if the driver picks "Hide my email"), so only the name can be missing. If Apple returns no name, continue to About you and ask only for First name and Last name; never re-ask for details Apple already supplied.
+- Forgot password: today `useForgotPassword('driver', { signInHref: '/' })` in `packages/auth-client/src/hooks/useForgotPassword.ts`; `sendResetEmail(email)` validates non-empty email ("Enter your email first.") and calls `requestPasswordReset(trimmed, 'driver')` in `packages/auth-client/src/requestPasswordReset.ts`, which calls `supabaseRecovery.auth.resetPasswordForEmail(email, { redirectTo: recoveryRedirectForCurrentOrigin() })`. On success today it sets notice "Password reset email sent. The link opens on ${host}." (removing this host text is required) and remembers signInHref `/`. Redesign: separate screen "Send reset link"; on success show the Check your email sent state with the no-account-leak wording "If andre.campbell@gmail.com has a Roam Driver account, we sent a link to choose a new password." Keep the same `sendResetEmail` call. Buttons: "Open Gmail" uses `resolveEmailProvider(email)` in `apps/driver/src/utils/emailProviderLinks.ts` (today label "Go to Gmail") and opens `provider.inboxUrl` with `window.open(..., '_blank', 'noopener,noreferrer')`, falling back to `https://${domain}` via `getEmailDomain(email)`; keep provider labels for Yahoo/Hotmail/Outlook/iCloud/etc. "Use a different email" returns to the Forgot password form.
+- Password reset link: `AuthRecoveryGate` in `packages/auth-client/src/components/AuthRecoveryGate.tsx` renders `PasswordRecoveryPage` (`packages/auth-client/src/components/PasswordRecoveryPage.tsx`) when `isPasswordRecoveryUrl()` is true (path `/reset-password` or hash `type=recovery`). Phases today: `loading` ("Verifying reset link…" for ~800ms; draw as Screen 9), `form` (new password + confirm, both minLength 8, submit calls `supabaseRecovery.auth.updateUser({ password })`; errors "Password must be at least 8 characters." / "Passwords do not match."; Screen 10), `done` ("Password updated successfully."; `window.history.replaceState({}, '', '/reset-password')`; "Sign in" link to `signInHref` `/`; Screen 11), `invalid` (`recoveryRedirectError()` or "This reset link is invalid or has expired. Request a new recovery email."; "Back to sign in" link; Screen 12). The auth client uses PKCE and `storageKey: sb-<project>-auth-recovery`. Add a "Send a new link" action on the expired screen that returns to Forgot password (prefill the last email if known). Keep the 8-character minimum everywhere.
+- Become a driver (DriverLoginPage view='signup', signupSubView='main'): Apple button NEW; Google button is `GoogleSignupButton variant="signup"` (label "Continue with Google", same OAuth call as sign-in); "Continue with email" calls `setSignupSubView('email')`; "Already have an account? Sign in" calls `setView('login')`. Today `LegalPolicyLinks` is rendered twice (under the Google button with "By continuing with Google, you agree to our..." and again at the bottom of the panel with "By continuing, you agree to our..."). Redesign keeps ONE legal line only: "By continuing, you agree to our Terms and Privacy Policy." Remove the duplicate.
+- Create account (DriverLoginPage signupSubView='email' rendering `DriverEmailSignupForm` in `apps/driver/src/components/auth/DriverEmailSignupForm.tsx`): submit checks terms ticked (today error "Please accept the Terms and Privacy Policy to continue."), password !== confirm ("Passwords do not match."), and today `password.length < 6` ("Use at least 6 characters for your password.") -> change to 8 everywhere (match `PasswordRecoveryPage` and the new helper "Use at least 8 characters."). Calls `supabase.auth.signUp({ email: email.trim(), password, options: { data: { role: 'driver' }, emailRedirectTo: getDriverAuthRedirectUrl() } })`; if `data.session` exists show "Account created. You are signed in." and continue to setup, otherwise call `onConfirmationRequired(email)` -> Check your email screen. Back button calls `onBack` -> `setSignupSubView('main')`. Keep terms/privacy links (`LegalPolicyAcceptanceLabel`). Friendly duplicate-email / generic server error copy needed; don't clear fields.
+- Check your email (`DriverLoginPage` signupSubView='confirm-email' rendering `DriverEmailConfirmScreen` in `apps/driver/src/components/auth/DriverEmailConfirmScreen.tsx`): props `email`, `onBack` (`setSignupSubView('email')`), `onSignIn` (`setView('login')`). Provider button uses `resolveEmailProvider(email)` and `window.open(provider.inboxUrl, '_blank', 'noopener,noreferrer')`; fallback `https://<domain>` disabled if no domain; labels today "Go to Gmail" etc -> redesign button "Open Gmail" / "Open <provider>". "Already confirmed? Sign in" calls `onSignIn`; Back calls `onBack`. Resend email is NEW: call `supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: getDriverAuthRedirectUrl() } })`; disable the button with a countdown (e.g. 45 seconds) and show the ready state when it ends; after a resend show a polite confirmation and restart the countdown; handle errors kindly. Fix the duplicate heading (current panel title "Confirm your email" + card title "Check your email") and duplicate Back (panel back + card Back) so there is one heading and one Back only. Replace "Didn't get it? Check spam or wait a minute, then try signing up again." with the countdown copy.
+- About you / Your phone number / How do you drive? — current code has two onboarding implementations that must be unified in the order About you -> Your phone number -> How do you drive?:
+  - `apps/driver/src/components/onboarding/DriverGoogleSignupWizard.tsx` (social sign-up path): steps `demographics` (`handleDemographics` saves `saveDriverOnboardingProfile` with `onboarding_complete:false, onboarding_step:GOOGLE_ONBOARDING_PHONE`), `phone` (`handlePhoneContinue`), `verify` (SMS OTP, skipped), `celebrate` ("You're almost there" Continue -> archetype; with SMS verification off this extra screen can be merged into phone Continue), `archetype` (On my own = `finishIndependent`, Join a fleet -> `fleet_join`, I own or run a fleet -> `fleet_owner_cta`), `fleet_join`, `fleet_owner_cta`.
+  - `apps/driver/src/components/onboarding/DriverHybridOnboarding.tsx` (email sign-up path): step `mode`, `fleet`, `fleet_owner_cta`, `profile` (`DriverOnboardingPage` in `apps/driver/src/components/auth/DriverOnboardingPage.tsx`, which also has an editable Email field and saves `onboarding_complete:true`). Replace both with one shared flow matching the screens. Keep `saveDriverOnboardingProfile(user, profile, {...}, { email })` in `apps/driver/src/utils/saveDriverProfile.ts` and `refreshProfile()` from `DriverContext`. Keep `signOut` from `useAuth` and `ThemeToggleButton` on the onboarding steps.
+  - About you fields: first name, last name, date of birth (`yyyy-MM-dd` saved; picker `fromYear=1920`, `toYear=currentYear-18`, disabled dates after today minus 18 years or before 1920; Google wizard checks `differenceInYears(new Date(), dob) < 18` with message "You must be at least 18 years old."), gender (`male` | `female` only per current type), certification checkbox (current copy "I certify that the information I provided is true and complete to the best of my knowledge."). Save to `driver_profiles` and continue to phone. Prefill name from the auth provider when present (Google/Apple). Email always comes from the provider (Apple returns a privaterelay.appleid.com address when the driver hides their email), so do not ask for Email on About you. For Apple, when no name came back, show First name and Last name empty (placeholders "First name" and "Last name"); the Apple-hidden screen is that state.
+  - Phone number: `DriverPhoneCountryInput` in `apps/driver/src/components/auth/DriverPhoneCountryInput.tsx` (today a Popover with search, `PHONE_COUNTRIES` from `apps/driver/src/utils/phoneCountries.ts`, flag emoji, dial code, min/max digits; `normalize` filter; `onMarkManualCountry`); `useIpDefaultCountry` can preselect the country from IP, with `DEFAULT_PHONE_COUNTRY` = Jamaica. Owner wants Jamaica +1 876 as the default; change the picker to a bottom sheet per the design; `toE164ForCountry(selectedCountry, nationalDigits)` in `apps/driver/src/utils/phoneE164.ts` builds the E.164 value. Phone save today: when `REQUIRE_PHONE_SMS_VERIFICATION` is false, `handlePhoneContinue` updates `driver_profiles` with `phone` and `onboarding_step:'g_archetype'` (do not build SMS/WhatsApp code screens — `ENABLE_PHONE_AUTH=false`, `REQUIRE_PHONE_SMS_VERIFICATION=false`, and the user asked to skip them). Keep the step after phone going straight to How do you drive?.
+  - How do you drive?: "On my own" = `finishIndependent` updates `driver_profiles` `{ mode:'independent', fleet_id:null, onboarding_complete:true, onboarding_step:null }` then `refreshProfile()` -> home; in the hybrid path it only went to profile, so unify to save the independent choice and finish setup. "Join a fleet" -> Join a fleet screen (route/step `fleet` or `fleet_join`); "I own or run a fleet" -> I run a fleet screen (`fleet_owner_cta`).
+- Join a fleet (`apps/driver/src/components/onboarding/shared/JoinFleetStep.tsx`, rendered by both onboarding flows): two modes `invite_code` and `fleet_tag`. Invite code submit trims + uppercases and calls `api.acceptWorkforceInvite(code)` in `apps/driver/src/services/api.ts`; on success runs `afterJoin` (`markGoogleOnboardingComplete` sets `onboarding_complete:true, onboarding_step:null` then refresh) and `onSuccess`; error today "Enter the invite code your fleet gave you." Fleet Tag normalizes with `normalizeFleetTagName` and calls `api.requestFleetJoin(tag, 'rideshare')`; the response gives `{ organization_name, fleet_tag }` (sample "Island Movers", "island_movers") and shows the request-sent state; "Request sent" Continue runs `afterJoin` then `onSuccess`; Back calls `onBack` -> How do you drive?. Error today "Enter the Fleet Tag for the fleet you want to join." or `e.message` / "Could not join fleet." Keep the input limits (code max 8, tag max 24) and friendly error copy. Both tabs switch in place; no page reload.
+- I run a fleet (`DriverHybridOnboarding` step `fleet_owner_cta` and `DriverGoogleSignupWizard` ui `fleet_owner_cta`): primary today is an external link to `defaultRoamFleetSignupUrl()` = `roamFleetSignupUrl({ from:'roamdriver' })` in `apps/driver/src/utils/googleDriverSignup.ts` (renders `<a href>` to Roam Fleet); "Skip — continue as driver only" calls `finishIndependent` (Google wizard) or `goProfile` (hybrid) — unify to finish onboarding as an independent driver and go home; Back returns to How do you drive?.
+- Something went wrong (`apps/driver/src/components/layout/AppErrorBoundary.tsx`): catches render errors (`getDerivedStateFromError`); `hasActiveTrip = Boolean(readPersistedActiveRideId())` from `apps/driver/src/utils/driverActiveRideSession.ts`. "Try again" calls `this.reset()` and `dispatchResetErrorBoundary()`; with an active trip "Go to home screen" calls `dispatchExitTripUi()` and `this.reset()`; "Reload app" calls `window.location.reload()`. It also auto-resets on `ROAM_RECONNECTED_EVENT` and `ROAM_RESET_ERROR_BOUNDARY_EVENT` in `apps/driver/src/utils/networkReconnect.ts`. Keep these actions and the active-trip detection. Add a "Get help" link using the corrected Help destination (not couriers@roamrush.app).
+- No connection (NEW, no current screen): add an opening-screen offline state using `useNetworkStatus` (`apps/driver/src/hooks/useNetworkStatus.ts`) or `navigator.onLine` plus the existing `ROAM_OFFLINE_EVENT` / `ROAM_RECONNECTED_EVENT` events in `networkReconnect.ts`. Show it in the opening gate in `apps/driver/src/App.tsx` when the driver is offline on launch/sign-in, and when the connection drops while an opening screen is open. "Try again" rechecks the connection and continues; do not trap the driver in an infinite spinner. `ConnectionStatusBanner` is for the signed-in shell, not these opening screens.
+- Theme: keep light and dark mode both; `ThemeProvider` in `apps/driver/src/contexts/ThemeContext.tsx` defaults to dark (`roam-driver-theme`), and screens have a theme toggle (Welcome, auth and onboarding as drawn). The new palettes in this prompt replace the current slate/emerald look.
+
+NOTES FOR THE BUILDER (required fixes and decisions)
+
+1. Google on Android: Google is hidden on Android today (`shouldShowNativeGoogleAuth()` in `apps/driver/src/utils/openNativeOAuthUrl.ts` returns false on Android native; `GoogleSignupButton` renders null). The Play review previously had an issue with in-app Google OAuth (accounts.google.com DNS failure inside the Android WebView). Decide whether to show Google on Android again; if shown, use the external system browser (`App.openUrl` / current `openNativeOAuthUrl`) and re-test the Play review path. If Google stays hidden on Android, hide it there in the build; the Apple button stays full width and must never be smaller than the Google button where both show. On web and iOS show both.
+2. Password reset link must open the app, not "localhost": `requestPasswordReset` today uses `recoveryRedirectForCurrentOrigin()`, which on the Capacitor app returns the WebView origin `https://localhost/reset-password` (and the old notice printed `${host}`, i.e. "localhost"). On native, send the reset through a real app link/deep link (production `https://roamdriver.co/reset-password` with verified App Link/Universal Link, or the app's `co.roamenterprise.driver://` scheme handled by the app) that opens the app's Set a new password screen, and add it to the Supabase redirect allow list and `docs/auth/SUPABASE_REDIRECT_CHECKLIST.md`. Never show a host name in the user copy. On web keep `<current origin>/reset-password` (production `https://roamdriver.co/reset-password`).
+3. Help link: the Welcome "Help" link currently goes to `mailto:couriers@roamrush.app` (from `ROAM_LEGAL.supportEmail` in `packages/business-config/src/legalUrls.ts`), which is a courier/Rush inbox. Change the Driver Help link to a proper Roam Driver help page or Driver support inbox (owner to confirm the address) — never couriers@roamrush.app. Apply the same corrected destination to "Get help" on Something went wrong.
+4. Password minimum is 8 everywhere: the email sign-up form currently checks `password.length < 6` and says "At least 6 characters"; change to 8 and match the reset page (`minLength={8}`, "Use at least 8 characters."). Keep the error under the field and don't clear typed input.
+5. Apple details: Apple's own sheet is used on iPhone; on Android/web use the browser OAuth flow returning to `co.roamenterprise.driver://login` (native) / current web origin (web). Supabase Apple is disabled in `supabase/config.toml` today — enable it, configure the Apple Developer Service ID/Key and redirect URLs. Apple 'Hide my email' gives a privaterelay.appleid.com address. Store and use it like any email. Apple sends the name only on the first sign-in, so save it then. About you asks only for First name and Last name when the name is missing. Add the driver role intent for Apple like Google (`roam_driver_oauth_intent`).
+6. Check your email: keep one `<h1>`/heading and one Back control. Resend email is new (call `supabase.auth.resend` as above; 45s countdown; disable while counting; announce success/error for screen readers). Keep the provider inbox button labels from `resolveEmailProvider` (Gmail/Yahoo/Outlook/iCloud/Proton/etc.) and fall back to the email domain.
+7. Other onboarding details: current Google wizard's "You're almost there" celebrate screen is not in the new design; with SMS off, phone Continue goes straight to How do you drive?. The current hybrid profile screen's editable email field is removed from About you: the email always comes from the auth provider, including Apple's private relay address. Keep the 18+ rule, certification tick, and `driver_profiles` fields. Keep sign out and theme controls on onboarding steps (sign out is secondary, never red). Bottom sheets replace the current Popovers for date of birth and country; on phone they are bottom sheets with focus trapped inside and focus returned to the field.
+8. Launch and icon assets: `apps/driver/capacitor.config.ts` currently sets SplashScreen `launchAutoHide:false`, `backgroundColor:'#006d43'`, `showSpinner:false`, status bar `style:'LIGHT'`, `backgroundColor:'#006d43'`. Replace the native splash images (`apps/driver/android/app/src/main/res/drawable*/splash.png`, `drawable-port-*`/`drawable-land-*`) and the Android adaptive icon (`mipmap-anydpi-v26/ic_launcher.xml`, `ic_launcher_round.xml`, foreground/background, mipmap PNGs) plus the iOS `ios/App/App/Base.lproj/LaunchScreen.storyboard`/AppIcon with the new mark on #006d43. Keep the mark inside the centre 66% safe circle so Android's round mask never clips it. The current master `apps/driver/public/images/brand/roam-driver-icon-master.png` is a dark square JPEG with old styling — do not reuse its background; export new assets (real PNG bytes, not a JPEG renamed .png).
+9. Status bar and safe areas: keep `StatusBar` background deep/splash green; screens respect top and bottom safe areas. All buttons/inputs ≥48px; text resizable to 200% without clipping; no sideways scrolling at 320px; announce errors and sending states to screen readers (`role="alert"`, `aria-busy`); focus moves to the first error on failed submit; never rely on colour alone. Sticky bottom bars must not cover focused fields or the keyboard.
+10. Copy rules: no internal words, no "Premium Transit", "elite clientele" or "Elevate Your Drive" anywhere in the app; no status dots ("Online in Kingston") or version labels (`v0.1.0-DRV`). Use the exact redesigned sentences and button labels in the screen blocks. Dates "14 March 1994"; phone "+1 876 555 0142"; countdown "0:42".
+11. Existing phone-code screens are deliberately skipped: `DriverPhoneAuthWizard` / `ENABLE_PHONE_AUTH=false` and the OTP `verify` step of `DriverPhoneAuthWizard`/`DriverGoogleSignupWizard` are not part of this design. If SMS verification is switched on later, design those states separately; for now the phone number is saved and setup continues. The home screen is the end of this flow and is not redesigned here.
+
+TABLE: SCREEN -> FILE IT REPLACES
+
+| Screen | Current file(s) it replaces |
+| --- | --- |
+| 1 Phone launch screen | `apps/driver/capacitor.config.ts` (SplashScreen/StatusBar), `apps/driver/android/app/src/main/res/drawable*/splash.png`, `drawable-port-*`/`drawable-land-*`, `mipmap-anydpi-v26/ic_launcher*.xml`, `android/app/src/main/res/mipmap-*/ic_launcher*`, `apps/driver/ios/App/App/Base.lproj/LaunchScreen.storyboard`, AppIcon assets |
+| 2 Loading screen | `apps/driver/src/components/layout/DriverSplashScreen.tsx` (mode="loading") and AuthLoadingScreen in `apps/driver/src/App.tsx` |
+| 3 Welcome | `apps/driver/src/components/layout/DriverSplashScreen.tsx` (mode="welcome") + `apps/driver/src/components/auth/DriverLoginPage.tsx` (view='welcome') |
+| 4 Sign in | `apps/driver/src/components/auth/DriverLoginPage.tsx` (view='login') + `GoogleSignupButton` in `apps/driver/src/components/auth/DriverEmailSignupForm.tsx` |
+| 5 Sign in — wrong email or password | `apps/driver/src/components/auth/DriverLoginPage.tsx` (error state in `handleEmailLogin`) |
+| 6 Sign in — signing in | `apps/driver/src/components/auth/DriverLoginPage.tsx` (`isLoading` / "Signing in…" state) |
+| 7 Forgot password | `apps/driver/src/components/auth/DriverLoginPage.tsx` (`forgotMode`) + `packages/auth-client/src/hooks/useForgotPassword.ts` + `packages/auth-client/src/requestPasswordReset.ts` |
+| 8 Forgot password — check your email | `apps/driver/src/components/auth/DriverLoginPage.tsx` (`notice` state) + `useForgotPassword.ts` |
+| 9 Set a new password — checking your link | `packages/auth-client/src/components/PasswordRecoveryPage.tsx` (phase 'loading') via `AuthRecoveryGate.tsx` in `apps/driver/src/App.tsx` |
+| 10 Set a new password | `packages/auth-client/src/components/PasswordRecoveryPage.tsx` (phase 'form') |
+| 11 Set a new password — done | `packages/auth-client/src/components/PasswordRecoveryPage.tsx` (phase 'done') |
+| 12 Set a new password — link expired | `packages/auth-client/src/components/PasswordRecoveryPage.tsx` (phase 'invalid') |
+| 13 Become a driver | `apps/driver/src/components/auth/DriverLoginPage.tsx` (view='signup', signupSubView='main') + `GoogleSignupButton` (variant='signup') + `LegalPolicyLinks` |
+| 14 Create account (email) | `apps/driver/src/components/auth/DriverLoginPage.tsx` (signupSubView='email') + `apps/driver/src/components/auth/DriverEmailSignupForm.tsx` (`DriverEmailSignupForm`) |
+| 15 Create account — error | `apps/driver/src/components/auth/DriverEmailSignupForm.tsx` (error state in `handleSubmit`) |
+| 16 Check your email | `apps/driver/src/components/auth/DriverLoginPage.tsx` (signupSubView='confirm-email') + `apps/driver/src/components/auth/DriverEmailConfirmScreen.tsx` |
+| 17 Check your email — resend ready | `apps/driver/src/components/auth/DriverEmailConfirmScreen.tsx` (new resend control; does not exist today) |
+| 18 About you | `apps/driver/src/components/onboarding/DriverGoogleSignupWizard.tsx` (`demographics`) + `apps/driver/src/components/auth/DriverOnboardingPage.tsx` (hybrid profile form, "Your information") |
+| 19 About you — after Apple returns with hidden name | `apps/driver/src/components/onboarding/DriverGoogleSignupWizard.tsx` (`demographics`) + new Apple handler (no Apple code today) |
+| 20 About you — date of birth picker | `Popover` + `Calendar` in `DriverOnboardingPage.tsx` and `DriverGoogleSignupWizard.tsx` |
+| 21 Your phone number | `DriverGoogleSignupWizard.tsx` (`phone` ui) + `apps/driver/src/components/auth/DriverPhoneCountryInput.tsx` + `apps/driver/src/hooks/useIpDefaultCountry.ts` |
+| 22 Your phone number — country picker | `DriverPhoneCountryInput.tsx` (`Popover` country list, `PHONE_COUNTRIES`) |
+| 23 How do you drive? | `apps/driver/src/components/onboarding/DriverHybridOnboarding.tsx` (`mode` step) + `DriverGoogleSignupWizard.tsx` (`archetype` ui) |
+| 24 Join a fleet — Invite code | `apps/driver/src/components/onboarding/shared/JoinFleetStep.tsx` (`invite_code` mode) used by both onboarding flows |
+| 25 Join a fleet — Fleet Tag | `JoinFleetStep.tsx` (`fleet_tag` mode) |
+| 26 Join a fleet — request sent | `JoinFleetStep.tsx` (`requestSent` block) |
+| 27 I run a fleet | `DriverHybridOnboarding.tsx` (`fleet_owner_cta` step) + `DriverGoogleSignupWizard.tsx` (`fleet_owner_cta` ui) |
+| 28 Something went wrong — with an active trip | `apps/driver/src/components/layout/AppErrorBoundary.tsx` (`hasActiveTrip` branch) |
+| 29 Something went wrong — without an active trip | `apps/driver/src/components/layout/AppErrorBoundary.tsx` (default branch) |
+| 30 No connection | New opening-screen component; gate in `apps/driver/src/App.tsx` using `useNetworkStatus`/`OfflineProvider` network events (no current screen) |
+| 31 Light mode — Welcome | Same files as Screen 3: `apps/driver/src/components/layout/DriverSplashScreen.tsx` (mode="welcome") + `apps/driver/src/components/auth/DriverLoginPage.tsx` (view='welcome') |
+| 32 Light mode — Sign in | Same files as Screen 4: `apps/driver/src/components/auth/DriverLoginPage.tsx` (view='login') + `GoogleSignupButton` in `apps/driver/src/components/auth/DriverEmailSignupForm.tsx` |
+| 33 Light mode — About you | Same files as Screen 18: `apps/driver/src/components/onboarding/DriverGoogleSignupWizard.tsx` (`demographics`) + `apps/driver/src/components/auth/DriverOnboardingPage.tsx` (hybrid profile form) |
+
+THINGS NOT DRAWN ON PURPOSE (for the builder)
+- Apple's own iPhone sign-in sheet is system UI, not an app screen; only the app's Apple button and the About you "missing name" result are drawn.
+- Phone-code (SMS/WhatsApp) screens are skipped because the feature is switched off (`ENABLE_PHONE_AUTH=false`).
+- The signed-in home screen and later app screens are outside this opening flow.
+- The external Roam Fleet sign-up page is another app; only the hand-off screen with its button and "Skip, continue as a driver" is drawn.

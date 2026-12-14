@@ -22,7 +22,7 @@ Include **scheme + host + port + path** where your apps handle the post-auth lan
 | Enterprise Freight Forwarder door | `http://freight-forwarder.localhost:3003/` | `https://freight-forwarder.roamenterprise.co/` |
 | Enterprise Super Admin | `http://localhost:3001/` | `https://roamdominion.co/` (deploy `@roam/admin`) |
 | Driver | `http://localhost:3002/` | `https://roamdriver.co/` |
-| Driver (Android app) | — | `co.roamenterprise.driver://login` |
+| Driver (Android + iPhone app) | — | `co.roamenterprise.driver://login` (also used by Continue with Apple / Google) |
 | Driver admin tracker | — | Same URLs; see `docs/legal/PLAY_STORE_DRIVER_LAUNCH.md` |
 | Dash customer | `http://localhost:5174/` | `https://roamrush.app/` (or customer subdomain) |
 | Dash customer (native app) | — | `co.roamenterprise.rush://login` |
@@ -58,6 +58,7 @@ Add every production and dev recovery landing URL. See [`PASSWORD_RECOVERY.md`](
 | Enterprise Courier door | `http://courier.localhost:3003/reset-password` | `https://courier.roamenterprise.co/reset-password` |
 | Enterprise Freight Forwarder door | `http://freight-forwarder.localhost:3003/reset-password` | `https://freight-forwarder.roamenterprise.co/reset-password` |
 | Driver | `http://localhost:3002/reset-password` | `https://roamdriver.co/reset-password` |
+| Driver (phone app) | — | `co.roamenterprise.driver://login/reset-password` |
 | Rides passenger | `http://localhost:5180/reset-password` | `https://roam-s.co/reset-password` |
 | Roam Haul | `http://localhost:3004/reset-password` | `https://roamhaul.co/reset-password` |
 | Dash customer / admin | `http://localhost:5174/reset-password` | `https://roamrush.app/reset-password` |
