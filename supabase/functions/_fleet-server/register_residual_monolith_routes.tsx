@@ -2,6 +2,7 @@
  * F0 carve — full residual monolith body (helpers, nested registrars, inline routes).
  * Behavior unchanged. Boot file is kernel + this registrar + Deno.serve only.
  */
+import { makeWeekClosedCheck, moveLateRowsForward, summariseMovedRows } from "./late_rows_forward.ts";
 import { GEMINI_TEXT_MODEL } from "./gemini_models.ts";
 import type { Hono } from "npm:hono@4.3.11";
 import type { Context, Next } from "npm:hono@4.3.11";
@@ -3919,7 +3920,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
         const rbacUser = c.get("rbacUser") as RbacUser | undefined;
         const importerUserId =
           (rbacUser as any)?.userId || (rbacUser as any)?.email || undefined;
-        const enriched = Array.isArray(events)
+        let enriched = Array.isArray(events)
           ? events.map((e: any) => ({
               ...e,
               importerUserId: e?.importerUserId ?? importerUserId,
@@ -3950,6 +3951,12 @@ export function registerResidualMonolithRoutes(app: Hono) {
             }
           }
         }
+        // Late rows go forward: upload rows dated in a closed week land in the next open week,
+        // with a link back to their real date (acct-close rule 4). Never written into the closed week.
+        if (enriched.length > 0) {
+          const orgId = getOrgId(c);
+          if (orgId) enriched = (await moveLateRowsForward(enriched, makeWeekClosedCheck(orgId))).events;
+        }
         if (!confirmSignedWeek && enriched.length > 0) {
           const signed = await findSignedWeeksTouchedByEvents(enriched);
           if (signed.length > 0) {
@@ -3974,7 +3981,12 @@ export function registerResidualMonolithRoutes(app: Hono) {
             console.warn("[CanonicalLedger] cache invalidate (non-fatal):", invErr);
           }
         }
-        return c.json(result);
+        // Report only carried-forward lines that were really added (a repeat upload reports nothing).
+        const added = new Set(
+          result.details.filter((d) => d.index >= 0 && !d.skipped && !d.error).map((d) => d.index),
+        );
+        const movedForward = summariseMovedRows(enriched, (i) => added.has(i));
+        return c.json({ ...result, movedForward });
       } catch (e: any) {
         console.error("[CanonicalLedger] append route error:", e);
         return c.json({ error: e.message || "Canonical ledger append failed" }, 500);
