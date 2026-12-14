@@ -14,7 +14,11 @@ import * as fuelLogic from "./fuel_logic.ts";
 import { stampEntryCycleMetadata } from "./fuel_cycle_stamp.ts";
 import { auditLogic } from "./audit_logic.ts";
 import { projectFromFuelEntry } from "./odometer_ledger.ts";
-import { canReuseLinkedFuelEntry, fuelEntryBelongsToTransaction, isFuelReversalTx } from "./fuel_entry_link.ts";
+import {
+  canReuseLinkedFuelEntry,
+  fuelEntryBelongsToTransaction,
+  isFuelSettlementMoneyTx,
+} from "./fuel_entry_link.ts";
 import { queryFleet } from "./repos/baseRepo.ts";
 import { orgOf } from "./fleet_domains.ts";
 
@@ -247,8 +251,9 @@ export async function ensureFuelEntryForApprovedTx(
   if (cat !== "Fuel" && cat !== "Fuel Reimbursement") {
     return { fuelEntry: null, created: false, blockedNoVehicle: false };
   }
-  // An undo record cancels a payment; it is never a fill (25 Nov: 16 fake 5179KZ fills).
-  if (isFuelReversalTx(tx)) {
+  // Week-close money (driver fuel credit, share deduction, or an undo of either) is never a fill:
+  // 25 Nov 16 fake fills from undo records, 12 Dec 17 fake fills from cancelled credits (5179KZ).
+  if (isFuelSettlementMoneyTx(tx)) {
     return { fuelEntry: null, created: false, blockedNoVehicle: false };
   }
 
@@ -540,6 +545,8 @@ export async function healApprovedFuelEntriesMissingLog(
     .like("key", "transaction:%")
     .eq("value->>status", "Approved")
     .in("value->>category", ["Fuel", "Fuel Reimbursement"])
+    // Week-close credits (562 live rows) would fill the window and starve real expenses of a heal.
+    .is("value->metadata->>settlementType", null)
     .order("value->>date", { ascending: false })
     .limit(limit * 3);
 
@@ -567,8 +574,8 @@ export async function healApprovedFuelEntriesMissingLog(
   for (const row of data || []) {
     const tx = row.value;
     if (!tx?.id) continue;
-    // Undo records cancel money; they never get a fuel log line of their own.
-    if (isFuelReversalTx(tx)) continue;
+    // Week-close credits, deductions and undo records move money; they never get a fuel log line.
+    if (isFuelSettlementMoneyTx(tx)) continue;
     if (tx.metadata?.fuelEntryId) {
       const exists = linkedByKey.get(`fuel_entry:${tx.metadata.fuelEntryId}`);
       if (canReuseLinkedFuelEntry(exists, tx.id)) continue;
