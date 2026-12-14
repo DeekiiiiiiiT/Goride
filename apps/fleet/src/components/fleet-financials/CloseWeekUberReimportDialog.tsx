@@ -132,7 +132,7 @@ export async function saveUberFilesForWeek(
         `Cash refresh saved · ${result.tripCount} trip(s) · statement ${MONEY(result.statementCashTotal)}`,
       );
       // Late rows go forward: Uber money dated in a closed week was added to an open week instead.
-      for (const m of result.movedForward) {
+      for (const m of result.movedForward ?? []) {
         toast.info(movedForwardMessage(m), { duration: 15000 });
       }
     } catch (e) {
