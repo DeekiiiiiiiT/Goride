@@ -9,7 +9,9 @@ import { usePermissions } from '../../../../hooks/usePermissions';
 import { useExpenseHubFlag } from '../../../../hooks/useExpenseHub';
 import { HubDenied } from '../../expense-hub/HubStates';
 import { bf } from '../bfUi';
-import { DateFilter, periodFor, periodFromRange, type SimplePeriod } from '../DateFilter';
+import { jamaicaDay, periodContaining, rangeLabel, type ReportPeriod } from '@roam/finance-core';
+import type { SimplePeriod } from '../DateFilter';
+import { PeriodPicker, periodFromRange } from '../../PeriodPicker';
 import { hub } from './hubParts';
 import { useHubDocuments, useRefreshHub } from './hubData';
 import { ExpensesTab } from './ExpensesTab';
@@ -23,12 +25,22 @@ type Nav = (page: string, periodHint?: { startYmd: string; endYmd: string }) => 
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 
-function readOpening(initialStart?: string, initialEnd?: string): SimplePeriod {
+/**
+ * The dates the hub lists. Month / Quarter / Year run to the end of the period, so bills
+ * dated later this month still show (as the old This month button did); Custom is as picked.
+ */
+function hubDates(p: ReportPeriod, today: string): SimplePeriod {
+  const to = p.kind === 'custom' ? p.to : p.fullTo;
+  const thisMonth = p.kind === 'month' && p.from <= today && today <= p.fullTo;
+  return { preset: thisMonth ? 'this_month' : 'custom', from: p.from, to };
+}
+
+function readOpening(today: string, initialStart?: string, initialEnd?: string): ReportPeriod {
   const qs = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
   const from = String(initialStart || qs?.get('from') || '').slice(0, 10);
   const to = String(initialEnd || qs?.get('to') || '').slice(0, 10);
-  if (YMD.test(from) && YMD.test(to) && from <= to) return periodFromRange(from, to);
-  return periodFor('this_month');
+  if (YMD.test(from) && YMD.test(to) && from <= to) return periodFromRange(from, to, today);
+  return periodContaining('month', today, today);
 }
 
 export function tabFromSubview(sub?: string, vehicleId?: string): HubTab {
@@ -55,7 +67,9 @@ export function ExpenseHub({
   const flag = useExpenseHubFlag();
   const hubEnabled = flag.data?.enabled === true;
   const refreshHub = useRefreshHub();
-  const [period, setPeriod] = React.useState<SimplePeriod>(() => readOpening(initialStart, initialEnd));
+  const today = jamaicaDay(new Date().toISOString());
+  const [picked, setPicked] = React.useState<ReportPeriod>(() => readOpening(today, initialStart, initialEnd));
+  const period = React.useMemo(() => hubDates(picked, today), [picked, today]);
   const [tab, setTab] = React.useState<HubTab>(() => tabFromSubview(initialSubview, initialVehicleId));
   const [detailId, setDetailId] = React.useState<string | null>(null);
   const [newOpen, setNewOpen] = React.useState(false);
@@ -110,8 +124,11 @@ export function ExpenseHub({
               <p className={`${bf.body} ${bf.muted} mt-0.5`}>Add, approve and pay your business bills.</p>
             </div>
           </div>
-          <div className="flex flex-wrap items-start gap-3">
-            {tab !== 'recurring' ? <DateFilter value={period} onChange={setPeriod} /> : null}
+          <div className="flex flex-col items-start lg:items-end gap-2">
+          <div className="flex flex-wrap items-center lg:justify-end gap-2.5">
+            {tab !== 'recurring' ? (
+              <PeriodPicker period={picked} today={today} onChange={setPicked} testId="expense-hub-period" applyLabel="Show expenses" />
+            ) : null}
             <button type="button" className={`${bf.btn} h-11 px-4 rounded-xl`} onClick={refreshHub}>
               <RefreshCw className={`w-[18px] h-[18px] ${fetching ? 'animate-spin' : ''}`} aria-hidden />
               <span>Refresh</span>
@@ -122,6 +139,8 @@ export function ExpenseHub({
                 {primary.label}
               </button>
             ) : null}
+          </div>
+          {tab !== 'recurring' ? <span className={`${bf.small} ${bf.muted}`}>{rangeLabel(period.from, period.to)}</span> : null}
           </div>
         </section>
 
