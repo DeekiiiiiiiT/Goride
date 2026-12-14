@@ -26,10 +26,12 @@ import {
   type DriverDetailTab,
 } from '../../navigation/pageRegistry';
 import { useFeatureFlags } from '../auth/FeatureFlagContext';
-import { Button } from '../ui/button';
 import { useDriverLoadErrors } from './useDriverLoadErrors';
 import { backToDriversList, invalidDriverTabInPath } from './driverDetailNav';
 import { DriverDetailHeader } from './DriverDetailHeader';
+import { AddDriverNoteDialog } from './AddDriverNoteDialog';
+import { UpdateLicenceDialog } from './UpdateLicenceDialog';
+import './look/driversLook.css';
 import { DriverDetailTabs } from './DriverDetailTabs';
 import { useDriverDetailMutations } from './useDriverDetailMutations';
 import { TimeFilterValue } from './TimeFilterDropdown';
@@ -40,9 +42,12 @@ import {
   type ReconstructedMetrics,
 } from '../../utils/driverOperationalMetrics';
 import type { DriverDocument } from './tabs/DriverProfileTab';
+import { DriverMissingState } from './DriverStateCard';
 
 export type { ReconstructedMetrics, DriverDocument };
 export { parseTripDate, getSortedTripsInRange };
+
+// Namespace lucide — Vite HMR must not TDZ named icons on driver detail.
 
 interface DriverDetailProps {
   driverId: string;
@@ -51,6 +56,8 @@ interface DriverDetailProps {
   /** Optional seed trips — detail always fetches its own full set. */
   trips?: Trip[];
   metrics?: DriverMetrics[];
+  /** True while the platform upload figures are still loading; money tabs wait for them. */
+  metricsLoading?: boolean;
   onBack: () => void;
   /** Deep-link tab from `/drivers/:id/:tab` */
   initialTab?: DriverDetailTab | string;
@@ -58,6 +65,11 @@ interface DriverDetailProps {
   /** B-10: a still-loading or failed roster shows its own state instead of "Driver not found". */
   rosterState?: 'loading' | 'error' | 'ready';
   onRetryRoster?: () => void;
+  /** The car as the Drivers list shows it; the header's actions menu changes it. */
+  car?: { plate?: string; label?: string } | null;
+  onAssignCar?: () => void;
+  onUnassignCar?: () => void;
+  onRemove?: () => void;
 }
 
 function DriverDetailBody({
@@ -66,11 +78,16 @@ function DriverDetailBody({
   driver,
   trips = [],
   metrics: csvMetrics,
+  metricsLoading = false,
   onBack,
   initialTab,
   onTabChange,
   rosterState = 'ready',
   onRetryRoster,
+  car,
+  onAssignCar,
+  onUnassignCar,
+  onRemove,
 }: DriverDetailProps) {
   const { serviceLineParam } = useServiceLineScopeParam();
   const { v } = useVocab();
@@ -128,6 +145,18 @@ function DriverDetailBody({
   const [walletView, setWalletView] = useState<'ledger' | 'settlements'>('settlements');
   const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set(['All']));
   const [timeFilter, setTimeFilter] = useState<TimeFilterValue>({ preset: 'all' });
+  const [addNoteOpen, setAddNoteOpen] = useState(false);
+  const [updateLicenceOpen, setUpdateLicenceOpen] = useState(false);
+
+  // Add note opens the pop-up; without edit rights it shows the Notes list instead (read-only).
+  const openAddNote = () => {
+    if (canEditDrivers) {
+      setAddNoteOpen(true);
+      return;
+    }
+    setProfileSubTab('notes');
+    handleTabChange('profile');
+  };
 
   const data = useDriverDetailShellData({
     driverId,
@@ -200,16 +229,10 @@ function DriverDetailBody({
         timeFilter={timeFilter}
         setTimeFilter={setTimeFilter}
         activeTab={activeTab}
-        showOverviewDateControls={data.showOverviewDateControls}
         dateFrom={data.dateRange?.from}
         dateTo={data.dateRange?.to}
         onPeriodWeekSelect={handlePeriodWeekSelect}
-        onTripLedgerGapDiagnostic={mutations.handleTripLedgerGapDiagnostic}
-        tripGapDiagLoading={mutations.tripGapDiagLoading}
-        onAddNote={() => {
-          setProfileSubTab('notes');
-          handleTabChange('profile');
-        }}
+        onAddNote={openAddNote}
       />
 
       <DriverDetailHeader
@@ -219,14 +242,41 @@ function DriverDetailBody({
         /* B-05: same tier as the Drivers list row; trip-based tier only when the list has none. */
         tierName={driver?.tier || data.currentTier?.name || null}
         tierLoading={data.performanceLoading || !data.serverTripsLoaded}
-        lifetimeTrips={data.resolvedFinancials.lifetimeTrips}
+        /* Same completed-trips count as the Drivers list row (server roster), so both agree;
+           the saved-weeks sum only when the list has no number. */
+        lifetimeTrips={driver?.totalTrips && driver.totalTrips > 0 ? driver.totalTrips : data.resolvedFinancials.lifetimeTrips}
         performanceLoading={data.performanceLoading}
         currentRating={data.metrics.currentRating}
         ratingReady={data.serverTripsLoaded}
         tripsLabel={v('trips')}
         ratingLabel={v('rating')}
         periodCompletedCount={data.periodCompletedFromOps}
+        car={car}
+        onAssignCar={onAssignCar}
+        onUnassignCar={onUnassignCar}
+        onRemove={onRemove}
+        onCheckTrips={data.showOverviewDateControls ? mutations.handleTripLedgerGapDiagnostic : undefined}
+        checkTripsLoading={mutations.tripGapDiagLoading}
+        onAddNote={openAddNote}
+        onUpdateLicence={canEditDrivers ? () => setUpdateLicenceOpen(true) : undefined}
       />
+
+      {canEditDrivers ? (
+        <>
+          <AddDriverNoteDialog
+            open={addNoteOpen}
+            onOpenChange={setAddNoteOpen}
+            driverId={driverId}
+            driverName={driverName}
+          />
+          <UpdateLicenceDialog
+            open={updateLicenceOpen}
+            onOpenChange={setUpdateLicenceOpen}
+            driverId={driverId}
+            driver={driver}
+          />
+        </>
+      ) : null}
 
       <DriverDetailTabs
         activeTab={activeTab}
@@ -256,6 +306,7 @@ function DriverDetailBody({
         allTrips={data.allTrips}
         quotaConfig={data.quotaConfig}
         csvMetrics={csvMetrics}
+        csvMetricsLoading={metricsLoading}
         financialDateRange={data.financialDateRange}
         onPeriodWeekSelect={handlePeriodWeekSelect}
         sharedFinancialBundle={data.sharedFinancialBundle}
@@ -309,59 +360,23 @@ function DriverDetailBody({
         tripGapDiagOpen={mutations.tripGapDiagOpen}
         setTripGapDiagOpen={mutations.setTripGapDiagOpen}
         tripGapDiagResult={mutations.tripGapDiagResult}
+        onRetryTripGapDiag={mutations.handleTripLedgerGapDiagnostic}
+        tripGapDiagLoading={mutations.tripGapDiagLoading}
       />
     </div>
   );
 }
 
-/**
- * B-10: settle "loading / couldn't load / not found" before the page mounts, so its data
- * hooks never fetch for a driver who isn't there (no stray "Couldn't load" toasts).
- */
+/** B-10: loading / couldn't load / not found settle first (DriverMissingState), so the page hooks never fetch for a missing driver. */
 export function DriverDetail(props: DriverDetailProps) {
   const { driver, driverId, onBack, rosterState = 'ready', onRetryRoster } = props;
-  const handleBack = () => backToDriversList(driverId, onBack);
-
-  // B-10: a wrong id used to show a fake "Unknown · ACTIVE" driver with every tab.
-  if (!driver && rosterState === 'loading') {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center" data-testid="driver-loading" aria-busy="true">
-        <p className="text-sm text-slate-500">Loading driver…</p>
-      </div>
-    );
-  }
-  if (!driver && rosterState === 'error') {
-    return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 text-center" data-testid="driver-load-failed">
-        <div className="space-y-1">
-          <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">We couldn't load this driver</h1>
-          <p className="text-sm text-slate-500">Check your connection and try again.</p>
-        </div>
-        <div className="flex gap-3">
-          <Button variant="outline" onClick={handleBack} className="min-h-[44px]">Back to Drivers</Button>
-          {onRetryRoster ? <Button onClick={onRetryRoster} className="min-h-[44px]">Try again</Button> : null}
-        </div>
-      </div>
-    );
-  }
-  if (!driver) {
-    return (
-      <div
-        className="flex min-h-[50vh] flex-col items-center justify-center gap-4 text-center"
-        data-testid="driver-not-found"
-      >
-        <div className="space-y-1">
-          <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Driver not found</h1>
-          <p className="text-sm text-slate-500">
-            This link may be wrong, or the driver was removed from your fleet.
-          </p>
-        </div>
-        <Button onClick={handleBack} className="min-h-[44px]">
-          Back to Drivers
-        </Button>
-      </div>
-    );
-  }
-
-  return <DriverDetailBody {...props} />;
+  const missing = (
+    <DriverMissingState
+      hasDriver={!!driver}
+      rosterState={rosterState}
+      onBack={() => backToDriversList(driverId, onBack)}
+      onRetryRoster={onRetryRoster}
+    />
+  );
+  return driver ? <DriverDetailBody {...props} /> : missing;
 }

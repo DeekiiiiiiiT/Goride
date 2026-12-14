@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Assign Car</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "background": "#fbf8ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "secondary": "#006591",
+            "on-primary": "#ffffff",
+            "on-error": "#ffffff",
+            "on-secondary-container": "#004666",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-tertiary": "#ffffff",
+            "surface-variant": "#dde1ff",
+            "inverse-surface": "#2a2f47",
+            "inverse-primary": "#c3c0ff",
+            "primary-fixed": "#e2dfff",
+            "surface-container": "#ececff",
+            "on-tertiary-fixed": "#23005c",
+            "surface-bright": "#fbf8ff",
+            "on-surface-variant": "#464555",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-primary-fixed": "#0f0069",
+            "error-container": "#ffdad6",
+            "on-secondary": "#ffffff",
+            "surface-container-high": "#e5e7ff",
+            "on-surface": "#151a31",
+            "on-error-container": "#93000a",
+            "primary-container": "#4f46e5",
+            "surface-tint": "#4d44e3",
+            "surface-container-highest": "#dde1ff",
+            "surface-container-low": "#f3f2ff",
+            "inverse-on-surface": "#f0efff",
+            "surface": "#fbf8ff",
+            "on-primary-container": "#dad7ff",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-dim": "#d4d8f7",
+            "primary": "#3525cd",
+            "outline": "#777587",
+            "error": "#ba1a1a",
+            "on-primary-fixed-variant": "#3323cc",
+            "tertiary-container": "#6f3dd9",
+            "secondary-container": "#39b8fd",
+            "on-secondary-fixed": "#001e2f",
+            "on-background": "#151a31",
+            "tertiary-fixed": "#e9ddff",
+            "tertiary": "#571ac0",
+            "surface-container-lowest": "#ffffff",
+            "secondary-fixed": "#c9e6ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "outline-variant": "#c7c4d8",
+            "on-tertiary-container": "#e3d5ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "margin": "1rem",
+            "space-xl": "1.5rem",
+            "space-md": "1rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.25rem"
+          },
+          "fontFamily": {
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "plate-code": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "plate-code": ["13px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-lg": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .phone-frame-shadow {
+      box-shadow: 0 28px 60px -15px rgba(21, 26, 49, 0.16), 0 0 0 1px rgba(199, 196, 216, 0.5);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low text-on-surface min-h-screen overflow-x-hidden antialiased">
+<main class="max-w-7xl mx-auto px-4 py-8 md:py-12 flex flex-wrap lg:flex-nowrap justify-center items-start gap-10">
+<!-- LEFT FRAME: Choose a car -->
+<section class="flex flex-col items-center gap-4">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Choose a car</h2>
+<div class="relative w-[390px] h-[844px] bg-background rounded-[40px] overflow-hidden phone-frame-shadow flex flex-col">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-4 py-3 shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface font-bold tracking-tight">Drivers</span>
+</div>
+<button class="w-10 h-10 rounded-full bg-surface-container text-primary font-label-md text-label-md flex items-center justify-center" type="button">
+            MB
+          </button>
+</header>
+<!-- Dimmed Background Page Content -->
+<div class="flex-1 px-4 pt-2 pb-24 space-y-4 overflow-hidden select-none">
+<div class="bg-surface-container-lowest rounded-3xl p-5 border border-surface-variant roam-card-shadow">
+<div class="flex items-center justify-between mb-3">
+<span class="font-headline-sm text-headline-sm text-on-surface">Andre Campbell</span>
+<span class="px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Active</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Kingston Central · 4.92 ★</p>
+</div>
+<div class="bg-surface-container-lowest rounded-3xl p-5 border border-surface-variant roam-card-shadow opacity-70">
+<div class="flex items-center justify-between mb-2">
+<span class="font-headline-sm text-headline-sm text-on-surface">Samuel Reid</span>
+<span class="px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">On trip</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Toyota Probox 2020 · 1505LM</p>
+</div>
+</div>
+<!-- Scrim Overlay -->
+<div class="absolute inset-0 bg-on-surface/40 z-20"></div>
+<!-- Bottom Drawer -->
+<div class="absolute bottom-[82px] left-0 right-0 z-30 bg-surface-container-lowest rounded-t-[14px] px-4 pt-2.5 pb-4 flex flex-col shadow-2xl max-h-[670px]">
+<!-- Grab Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant mx-auto mb-3 shrink-0"></div>
+<!-- Drawer Header -->
+<div class="flex items-center justify-between mb-1 shrink-0">
+<h3 class="font-headline-md text-headline-md text-on-surface">Assign car</h3>
+<button aria-label="Close" class="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mb-3 shrink-0">Choose a car for Andre Campbell.</p>
+<!-- Search Field -->
+<div class="relative mb-3 shrink-0">
+<span class="material-symbols-outlined text-[20px] text-outline absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-1 focus:ring-primary-container outline-none transition-colors" placeholder="Search plate, make or model…" type="text"/>
+</div>
+<!-- 5 Selectable Rows (72px each) -->
+<div class="space-y-2 mb-4" id="car-list">
+<!-- Row 1: Currently assigned, greyed, not selectable -->
+<div class="h-[72px] px-3 rounded-xl bg-surface-container-low/60 border border-surface-variant/60 flex items-center justify-between gap-2.5 opacity-60 cursor-not-allowed">
+<div class="flex items-center gap-3 min-w-0">
+<img class="w-12 h-9 rounded-lg object-cover shrink-0 bg-surface-container" data-alt="A compact silver 2019 Toyota Roomy hatchback parked in a bright, sunlit urban courtyard with soft white minimalist architecture, crisp natural daylight, and subtle indigo-tinted shadows matching a clean light-mode fleet management aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCDxO4aQO3NMjknYxJyFEzC4UiWoYIvUe6Sw7x9uXLTtW-fUbNMjLTGLSp0ILyDwkjp6CyPsLOMEKC_dH3shodTPuI9gFJ2fav2kektPBf_eL6gdDvpiF8zMUvwraVbxBbX3eBOF1Q2SGpWHnJTFfu6T4lEK2reo6Vejb8hx_1bBRq4j1Rb0s5QFbn5mA7g5J3Zuibf-wCx1aXydltbhCiKz8FEUlSbPKfyneyJfR_S"/>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface truncate">Toyota Roomy 2019</p>
+<p class="font-plate-code text-plate-code text-on-surface-variant">5179KZ</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm whitespace-nowrap shrink-0">Currently assigned</span>
+</div>
+<!-- Row 2: Available, selected -->
+<button class="car-row w-full h-[72px] px-3 rounded-xl bg-primary-fixed/40 border-2 border-primary-container flex items-center justify-between gap-2.5 text-left transition-all" data-selectable="true" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<img class="w-12 h-9 rounded-lg object-cover shrink-0 bg-surface-container" data-alt="A clean white 2018 Nissan Note compact car photographed from a three-quarter front angle on a bright, sunlit minimalist asphalt lot with soft indigo ambient shadows and crisp high-key light-mode styling." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDXZ_yYs9AZuIzrWNpoGHdqnWRNYqlDi-d3_qD-KLrTma3-BROutdz4GPthvJTasJqnw1sp0_kG8YT-U2zxQoifeYGr8nvfmo4BFNlniKpNYdE0Qh6eOe8Zoqp4WH44kHEmvuiwIg7T0_TqotAngkZTOYsezjdqSamq__MuqWD3GzuF3aK3CvtbnGjWrbvaXcUhFGvQxb6swLXvySXh1SN54YpaNUdu9Nl42Ab4UvtG"/>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface truncate">Nissan Note 2018</p>
+<p class="font-plate-code text-plate-code text-on-surface-variant">2841GH</p>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="font-label-sm text-label-sm text-primary whitespace-nowrap">Available</span>
+<span class="radio-dot w-5 h-5 rounded-full border-2 border-primary-container flex items-center justify-center">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container"></span>
+</span>
+</div>
+</button>
+<!-- Row 3: Available -->
+<button class="car-row w-full h-[72px] px-3 rounded-xl bg-surface-container-lowest border border-surface-variant hover:border-outline-variant flex items-center justify-between gap-2.5 text-left transition-all" data-selectable="true" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<img class="w-12 h-9 rounded-lg object-cover shrink-0 bg-surface-container" data-alt="A sleek pearl-white 2019 Toyota Axio sedan parked in a bright, modern tropical city street under soft morning daylight, featuring clean lines and a calm, high-key light-mode aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBvyF_WnM1B-TWIwpYSsZvw0VX4JkOL-kDK9TyU6hLWhR7HCRF-UuHQtXY4J8ZDodnYLOaP1HN1y8aiYj9ye2zMzuzPCrKSFJxc94pL-30d7E4ZYLJKgXs_pQGxc8C7_Jb1RoVQ6PFZ3o6CFqgeEKE3QOi2YwHUzBSPInCjKVJcWsZ0y117NFYK-HNjjhHzzsM0vTzJd82Xeuld3Eef8uhC_Qb-AmLeo0cvgTGCjXGX"/>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface truncate">Toyota Axio 2019</p>
+<p class="font-plate-code text-plate-code text-on-surface-variant">4023CD</p>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="font-label-sm text-label-sm text-on-surface-variant whitespace-nowrap">Available</span>
+<span class="radio-dot w-5 h-5 rounded-full border-2 border-outline-variant flex items-center justify-center"></span>
+</div>
+</button>
+<!-- Row 4: Currently: Samuel Reid, greyed -->
+<div class="h-[72px] px-3 rounded-xl bg-surface-container-low/60 border border-surface-variant/60 flex items-center justify-between gap-2.5 opacity-60 cursor-not-allowed">
+<div class="flex items-center gap-3 min-w-0">
+<img class="w-12 h-9 rounded-lg object-cover shrink-0 bg-surface-container" data-alt="A practical silver 2020 Toyota Probox wagon parked in a sunlit commercial depot with clean white concrete surroundings, soft natural lighting, and a minimalist light-mode fleet aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCij37DMo60usV35LNmCb6cqASqknNIuB4hVRDc6xhc_CgHJraqbHSjRjFtiTAT3B9KckVsSdIEwaKMojF-yhu58sWU4s7hMQQ4PbzeFTPQU6Nk4mAINTrXKiIupwvagHa6mTUt1xcIs_qzfmdrK9xrbZH81Y3LTIQFUzgjI9jDC7XiqV4Ehdy7arttJ0rhrlspX5fuANS7pRJOGKnzIZ0hcJDx76ybNwVrRceqYnQ1"/>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface truncate">Toyota Probox 2020</p>
+<p class="font-plate-code text-plate-code text-on-surface-variant">1505LM</p>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant whitespace-nowrap shrink-0">Currently: Samuel Reid</span>
+</div>
+<!-- Row 5: Approval pending, greyed with clock icon -->
+<div class="h-[72px] px-3 rounded-xl bg-surface-container-low/60 border border-surface-variant/60 flex items-center justify-between gap-2.5 opacity-60 cursor-not-allowed">
+<div class="flex items-center gap-3 min-w-0">
+<img class="w-12 h-9 rounded-lg object-cover shrink-0 bg-surface-container" data-alt="A spacious 2017 Toyota Voxy minivan in metallic grey parked in a bright, airy urban driveway with crisp daylight and soft indigo-tinted shadows matching a modern light-mode UI." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCHIGH0ZA3IqqWN0iA5ypWbmUEhvjHQWCuh2Pui0LNp-I-gGX3BhF6kriwCKdfaY--wo6q6qkmK_ZNN-XBW_TEB3tbbe1gRsd5CoecSb67J5fZZ2wxU4_FYpsK_QJOeyWb550toL8aEogXO61-0zyO7zKSvjnQgRb_gVschvlkjw4FwdZ_E7-qQ-nIQ0NCP4FDyspYJ9qNebcAWhf_s8DgtOU6EYQS23VZMCTKNgQQc"/>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface truncate">Toyota Voxy 2017</p>
+<p class="font-plate-code text-plate-code text-on-surface-variant">6218FY</p>
+</div>
+</div>
+<div class="flex items-center gap-1 text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span class="font-label-sm text-label-sm whitespace-nowrap">Approval pending</span>
+</div>
+</div>
+</div>
+<!-- Footer -->
+<div class="grid grid-cols-2 gap-3 pt-1 shrink-0">
+<button class="h-12 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container transition-colors" type="button">
+              Cancel
+            </button>
+<button class="h-12 rounded-[14px] roam-dusk-gradient roam-glow font-label-md text-label-md text-on-primary transition-transform active:scale-95" type="button">
+              Assign
+            </button>
+</div>
+</div>
+<!-- Pinned BottomNavBar -->
+<nav class="absolute bottom-0 w-full z-40 flex justify-around items-center px-4 py-2 mb-3">
+<div class="w-full bg-surface-container-lowest rounded-xl shadow-lg flex justify-around items-center px-2 py-1.5">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-4 py-1.5" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[20px]">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</div>
+</nav>
+</div>
+</section>
+<!-- RIGHT FRAME: Nothing can be picked yet -->
+<section class="flex flex-col items-center gap-4">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Nothing can be picked yet</h2>
+<div class="relative w-[390px] h-[844px] bg-background rounded-[40px] overflow-hidden phone-frame-shadow flex flex-col">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-4 py-3 shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface font-bold tracking-tight">Drivers</span>
+</div>
+<button class="w-10 h-10 rounded-full bg-surface-container text-primary font-label-md text-label-md flex items-center justify-center" type="button">
+            MB
+          </button>
+</header>
+<!-- Dimmed Background Page Content -->
+<div class="flex-1 px-4 pt-2 pb-24 space-y-4 overflow-hidden select-none">
+<div class="bg-surface-container-lowest rounded-3xl p-5 border border-surface-variant roam-card-shadow">
+<div class="flex items-center justify-between mb-3">
+<span class="font-headline-sm text-headline-sm text-on-surface">Andre Campbell</span>
+<span class="px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Active</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Kingston Central · 4.92 ★</p>
+</div>
+</div>
+<!-- Scrim Overlay -->
+<div class="absolute inset-0 bg-on-surface/40 z-20"></div>
+<!-- Bottom Drawer -->
+<div class="absolute bottom-[82px] left-0 right-0 z-30 bg-surface-container-lowest rounded-t-[14px] px-4 pt-2.5 pb-4 flex flex-col shadow-2xl">
+<!-- Grab Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant mx-auto mb-3 shrink-0"></div>
+<!-- Drawer Header -->
+<div class="flex items-center justify-between mb-2 shrink-0">
+<h3 class="font-headline-md text-headline-md text-on-surface">Assign car</h3>
+<button aria-label="Close" class="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+</div>
+<!-- Centred Empty State -->
+<div class="py-10 px-4 flex flex-col items-center text-center">
+<div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-primary mb-4">
+<span class="material-symbols-outlined text-[30px]">directions_car</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-[270px] mb-3">
+              No car can be assigned yet. Cars need their catalogue approval first.
+            </p>
+<button class="h-11 px-4 rounded-xl font-label-md text-label-md text-primary-container hover:bg-surface-container transition-colors" type="button">
+              Open Vehicles
+            </button>
+</div>
+<!-- Footer -->
+<div class="grid grid-cols-2 gap-3 pt-2 items-start">
+<button class="h-12 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container transition-colors" type="button">
+              Cancel
+            </button>
+<div class="flex flex-col items-center">
+<button class="w-full h-12 rounded-[14px] bg-surface-container text-outline font-label-md text-label-md cursor-not-allowed" disabled="" type="button">
+                Assign
+              </button>
+<span class="font-body-sm text-body-sm text-outline mt-1.5">Pick a car first</span>
+</div>
+</div>
+</div>
+<!-- Pinned BottomNavBar -->
+<nav class="absolute bottom-0 w-full z-40 flex justify-around items-center px-4 py-2 mb-3">
+<div class="w-full bg-surface-container-lowest rounded-xl shadow-lg flex justify-around items-center px-2 py-1.5">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-4 py-1.5" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[20px]">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</div>
+</nav>
+</div>
+</section>
+</main>
+<script>
+    document.querySelectorAll('.car-row[data-selectable="true"]').forEach((row) => {
+      row.addEventListener('click', () => {
+        document.querySelectorAll('.car-row[data-selectable="true"]').forEach((r) => {
+          r.classList.remove('bg-primary-fixed/40', 'border-2', 'border-primary-container');
+          r.classList.add('bg-surface-container-lowest', 'border', 'border-surface-variant');
+          const dot = r.querySelector('.radio-dot');
+          dot.classList.remove('border-primary-container');
+          dot.classList.add('border-outline-variant');
+          dot.innerHTML = '';
+        });
+        row.classList.remove('bg-surface-container-lowest', 'border', 'border-surface-variant');
+        row.classList.add('bg-primary-fixed/40', 'border-2', 'border-primary-container');
+        const dot = row.querySelector('.radio-dot');
+        dot.classList.remove('border-outline-variant');
+        dot.classList.add('border-primary-container');
+        dot.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-primary-container"></span>';
+      });
+    });
+  </script>
+</body></html>

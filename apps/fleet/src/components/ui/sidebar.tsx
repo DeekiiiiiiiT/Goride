@@ -5,7 +5,7 @@ import { Slot } from "@radix-ui/react-slot";
 import { VariantProps, cva } from "class-variance-authority";
 import { Menu } from "lucide-react";
 
-import { useIsMobile } from "./use-mobile";
+import { useIsCompact } from "./use-mobile";
 import { cn } from "./utils";
 import { Button } from "./button";
 import { Input } from "./input";
@@ -89,7 +89,8 @@ function SidebarProvider({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
-  const isMobile = useIsMobile();
+  /* Phone and tablet use the drawer menu (tablet top menu doesn't fit). */
+  const isMobile = useIsCompact();
   const [openMobile, setOpenMobile] = React.useState(false);
   const [mobileNavPush, setMobileNavPush] = React.useState(false);
 

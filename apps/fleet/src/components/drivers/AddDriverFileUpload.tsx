@@ -1,8 +1,32 @@
-import React, { useRef } from 'react';
-import { Label } from '../ui/label';
-import { Check, Upload, Camera } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Camera, CheckCircle2, FileText, FileUp, Upload } from 'lucide-react';
 import { cn } from '../ui/utils';
+import './look/driversLook.css';
+import './look/B.css';
 
+/** Small preview for a picked photo; PDFs and other files get none (a page icon is shown). */
+export function useFilePreview(file: File | null): string | null {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!file || !file.type.startsWith('image/') || typeof URL.createObjectURL !== 'function') {
+      setUrl(null);
+      return;
+    }
+    const next = URL.createObjectURL(file);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [file]);
+  return url;
+}
+
+/**
+ * Photo / file picker for the Add driver steps (Stitch add_driver_step_1_upload_the_licence and
+ * add_driver_step_3_proof_of_address_and_home): a dashed area, Take photo and Upload file
+ * buttons, then a line saying what was added.
+ *
+ * - `layout="stacked"` (licence): the dashed area opens the file picker; the two buttons sit under it.
+ * - `layout="inline"` (bill): the two buttons sit inside the dashed area.
+ */
 export function AddDriverFileUpload({
   label,
   file,
@@ -11,6 +35,10 @@ export function AddDriverFileUpload({
   icon: Icon = Upload,
   required = false,
   className,
+  prompt,
+  addedText,
+  layout = 'stacked',
+  showLabel = true,
 }: {
   label: string;
   file: File | null;
@@ -19,17 +47,31 @@ export function AddDriverFileUpload({
   icon?: React.ComponentType<{ className?: string }>;
   required?: boolean;
   className?: string;
+  /** Text inside the dashed area. */
+  prompt?: string;
+  /** Line shown once a file is picked (defaults to "Added: <file name>"). */
+  addedText?: string;
+  layout?: 'stacked' | 'inline';
+  showLabel?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const preview = useFilePreview(file);
+  const labelId = React.useId();
+  const what = label.toLowerCase();
 
-  const renderHiddenInputs = () => (
+  const openFiles = () => inputRef.current?.click();
+  const openCamera = () => cameraInputRef.current?.click();
+
+  const hiddenInputs = (
     <>
       <input
         ref={inputRef}
         type="file"
         className="hidden"
         accept={accept}
+        aria-hidden="true"
+        tabIndex={-1}
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) onFileSelect(f);
@@ -42,6 +84,8 @@ export function AddDriverFileUpload({
         className="hidden"
         accept="image/*"
         capture="environment"
+        aria-hidden="true"
+        tabIndex={-1}
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) onFileSelect(f);
@@ -51,83 +95,102 @@ export function AddDriverFileUpload({
     </>
   );
 
-  if (file) {
-    return (
-      <div className={cn('space-y-2', className)}>
-        <Label
-          className={cn(
-            "text-xs font-medium uppercase text-slate-500",
-            required && "after:content-['*'] after:ml-0.5 after:text-red-500",
+  const buttons = (
+    <div className="flex w-full flex-wrap justify-center gap-3 sm:w-auto sm:justify-start">
+      <button
+        type="button"
+        className="rfd-btn rfd-btn-secondary rfd-btn-sm flex-1 sm:flex-none"
+        onClick={(e) => {
+          e.preventDefault();
+          openCamera();
+        }}
+        aria-label={`Take photo of the ${what}`}
+      >
+        <Camera className="h-5 w-5" aria-hidden="true" />
+        Take photo
+      </button>
+      <button
+        type="button"
+        className="rfd-btn rfd-btn-secondary rfd-btn-sm flex-1 sm:flex-none"
+        onClick={(e) => {
+          e.preventDefault();
+          openFiles();
+        }}
+        aria-label={`Upload file for the ${what}`}
+      >
+        <FileUp className="h-5 w-5" aria-hidden="true" />
+        Upload file
+      </button>
+    </div>
+  );
+
+  const added = file ? (
+    <div className="flex items-center gap-3" aria-live="polite">
+      {layout === 'stacked' ? (
+        <span className="flex h-10 w-[60px] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[var(--rfd-line)] bg-[var(--rfd-panel)]">
+          {preview ? (
+            <img src={preview} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <FileText className="h-5 w-5 text-[var(--rfd-muted)]" aria-hidden="true" />
           )}
-        >
-          {label}
-        </Label>
-        <div
-          className="border-2 border-dashed border-emerald-500 bg-emerald-50/50 rounded-lg p-4 flex flex-col items-center justify-center text-center gap-2 h-40 cursor-pointer transition-colors hover:bg-emerald-100/50"
-          onClick={() => inputRef.current?.click()}
-          role="button"
-          tabIndex={0}
-          aria-label={`Change ${label} file`}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              inputRef.current?.click();
-            }
-          }}
-        >
-          {renderHiddenInputs()}
-          <div className="bg-emerald-100 p-2 rounded-full">
-            <Check className="h-5 w-5 text-emerald-600" />
-          </div>
-          <div className="text-sm font-medium text-emerald-900 w-full truncate px-2">{file.name}</div>
-          <div className="text-xs text-emerald-600 font-medium">Click to change</div>
-        </div>
-      </div>
-    );
-  }
+        </span>
+      ) : null}
+      <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+      <span className="min-w-0 truncate text-sm font-medium text-emerald-700 dark:text-emerald-300">
+        {addedText ?? `Added: ${file.name}`}
+      </span>
+    </div>
+  ) : null;
 
   return (
-    <div className={cn('space-y-2', className)}>
-      <Label
-        className={cn(
-          "text-xs font-medium uppercase text-slate-500",
-          required && "after:content-['*'] after:ml-0.5 after:text-red-500",
-        )}
-      >
-        {label}
-      </Label>
-      {renderHiddenInputs()}
-      <div className="flex flex-col gap-3">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            cameraInputRef.current?.click();
-          }}
-          className="flex flex-col items-center justify-center gap-2 h-28 bg-white hover:bg-slate-50 border-2 border-slate-200 hover:border-slate-900 border-dashed rounded-xl transition-all text-slate-700 group shadow-sm hover:shadow-md"
-        >
-          <div className="bg-slate-50 p-3 rounded-full group-hover:bg-slate-900 group-hover:text-white transition-colors">
-            <Camera className="h-6 w-6" />
+    <div className={cn('space-y-3', className)}>
+      {showLabel ? (
+        <p id={labelId} className="rfdb-label">
+          {label}
+          {required ? ' (required)' : ''}
+        </p>
+      ) : null}
+      {hiddenInputs}
+      {layout === 'stacked' ? (
+        <>
+          <button
+            type="button"
+            className="rfdb-drop"
+            data-has-file={file ? 'true' : undefined}
+            aria-label={file ? `Change ${what}` : prompt || `Add ${what}`}
+            onClick={(e) => {
+              e.preventDefault();
+              openFiles();
+            }}
+          >
+            {file && preview ? (
+              <img src={preview} alt="" className="max-h-[148px] max-w-full rounded-2xl object-contain" />
+            ) : (
+              <>
+                <span className="rfdb-drop-icon">
+                  <Icon className="h-6 w-6" />
+                </span>
+                <span className="max-w-full truncate text-[15px]">
+                  {file ? file.name : prompt || `Add the ${what}`}
+                </span>
+              </>
+            )}
+          </button>
+          {buttons}
+          {added}
+        </>
+      ) : (
+        <>
+          <div className="rfdb-drop" data-has-file={file ? 'true' : undefined} style={{ minHeight: 0 }}>
+            <p className="flex items-center gap-2 text-[17px] font-semibold text-[var(--rfd-ink)]">
+              <Icon className="h-5 w-5 text-[var(--rfd-primary)]" aria-hidden="true" />
+              {prompt || label}
+            </p>
+            {buttons}
           </div>
-          <span className="text-sm font-semibold">Scan with Camera</span>
-        </button>
-        <div className="flex items-center gap-3 px-2">
-          <div className="h-px bg-slate-200 flex-1" />
-          <span className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">or</span>
-          <div className="h-px bg-slate-200 flex-1" />
-        </div>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            inputRef.current?.click();
-          }}
-          className="flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors border border-transparent hover:border-slate-200"
-        >
-          <Icon className="h-3.5 w-3.5" />
-          Upload from Device
-        </button>
-      </div>
+          {added}
+        </>
+      )}
     </div>
   );
 }

@@ -2,11 +2,8 @@
 import { formatJMD } from '../../utils/formatJMD';
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
-import { Button } from "../ui/button";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "../ui/tooltip";
-import { Loader2, DollarSign, Wallet, ArrowUpCircle, ArrowDownCircle, ChevronDown, Clock, MinusCircle, Download, Info, CheckCircle } from "lucide-react";
+import { Loader2, Download, Info } from "lucide-react";
 import { toast } from "sonner";
 import { Trip, FinancialTransaction, DriverMetrics } from '../../types/data';
 import { exportToCSV } from '../../utils/csvHelpers';
@@ -23,8 +20,8 @@ import {
 } from '../../utils/fleetBankReceive';
 import { useAuth } from '../auth/AuthContext';
 import { STATUS_SETTLED_EPS } from '@roam/finance-core';
-import { ContentVisibilityList } from './ContentVisibilityList';
-import { ListSkeleton } from '../ui/LoadingSkeletons';
+import { ContentVisibilityList, headerGutterStyle } from './ContentVisibilityList';
+import { Dash, KV, StatCard, StateBox } from './look/F';
 
 export type SettlementStatus =
   | 'Settled'
@@ -253,42 +250,18 @@ export function SettlementSummaryView({
   const renderStatusBadge = (status: SettlementStatus) => {
     switch (status) {
       case 'Settled':
-        return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
-            <CheckCircle className="h-3 w-3" /> Settled
-          </span>
-        );
+        return <span className="rfd-chip rfd-chip-dot rfd-chip-good">Settled</span>;
       case 'Company Owes':
-        return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700">
-            <ArrowUpCircle className="h-3 w-3" /> Company Owes
-          </span>
-        );
+        return <span className="rfd-chip rfd-chip-dot rfd-chip-info">Fleet owes</span>;
       case 'Driver Owes':
-        return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-medium text-rose-700">
-            <ArrowDownCircle className="h-3 w-3" /> Driver Owes
-          </span>
-        );
+        return <span className="rfd-chip rfd-chip-dot rfd-chip-bad">Driver owes</span>;
       case 'Awaiting Tolls':
-        return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-medium text-orange-800">
-            <Clock className="h-3 w-3" /> Awaiting Tolls
-          </span>
-        );
+        return <span className="rfd-chip rfd-chip-dot rfd-chip-warn">Waiting for tolls</span>;
       case 'Pending':
-        return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700">
-            <Clock className="h-3 w-3" /> Pending
-          </span>
-        );
+        return <span className="rfd-chip rfd-chip-dot rfd-chip-warn">Pending</span>;
       case 'No Activity':
       default:
-        return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">
-            <MinusCircle className="h-3 w-3" /> No Activity
-          </span>
-        );
+        return <span className="rfd-chip rfd-chip-dot rfd-chip-neutral">No activity</span>;
     }
   };
 
@@ -327,491 +300,258 @@ export function SettlementSummaryView({
   // ── Period detail overlay state ──
   const [selectedRow, setSelectedRow] = useState<SettlementRow | null>(null);
 
+  const statusChip = (row: SettlementRow) => (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      {renderStatusBadge(row.settlementStatus)}
+      {row.showOverpaidBadge ? <span className="rfd-chip rfd-chip-info">Overpaid</span> : null}
+    </span>
+  );
+  const money = (n: number) => (n > 0.005 ? fmtCurrency(n) : <Dash />);
+  const bankCell = (row: SettlementRow) => {
+    const bank = bankSettledForRow(row);
+    if (bank.kind === 'confirmed') return bank.amount > 0.005 ? fmtCurrency(bank.amount) : <Dash />;
+    if (bank.kind === 'pending') return <span className="rff-warn">Pending</span>;
+    return <Dash />;
+  };
+  const keepsCell = (row: SettlementRow) =>
+    row.isFinalized ? <span className="font-semibold">{fmtCurrency(row.netPayout)}</span> : <span className="rff-warn">Pending</span>;
+  const heldCell = (row: SettlementRow) => (
+    <span className={row.cashStillHeld > 0.005 ? '' : 'text-[var(--rfd-muted)]'}>{fmtCurrency(row.cashStillHeld)}</span>
+  );
+  const dueCell = (row: SettlementRow) => (
+    <span className={`font-semibold ${row.settlement >= 0 ? 'rff-good' : 'rff-bad'}`}>
+      {row.settlement < 0 ? '−' : ''}
+      {fmtCurrency(row.settlement)}
+    </span>
+  );
+  const openRow = (row: SettlementRow) => setSelectedRow(row);
+  const rowKeys = (row: SettlementRow) => (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openRow(row);
+    }
+  };
+
+  const cols = (
+    <colgroup>
+      <col style={{ width: 180 }} />
+      {Array.from({ length: 11 }).map((_, i) => (
+        <col key={i} />
+      ))}
+      <col style={{ width: 170 }} />
+    </colgroup>
+  );
+
+  const head = (label: string, tip: string, right = true) => (
+    <th className={right ? 'rff-r' : undefined}>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className={`inline-flex cursor-help items-center gap-1 ${right ? 'w-full justify-end' : ''}`}>
+              {label}
+              <Info className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side="top" className="max-w-[300px] text-xs">
+            {tip}
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    </th>
+  );
+
+  const hasRows = isReady && settlementRows.length > 0;
+
   // ────────────────────────────────────────────────────────────
   // Render
   // ────────────────────────────────────────────────────────────
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      {/* ── Summary cards ── */}
+      <div className="rff-phone-stack grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
+        <StatCard
+          label="Fleet owes"
+          loading={!isReady}
+          value={hasRows ? fmtCurrency(summaryTotals.totalNetPayout) : '—'}
+          sentence={
+            summaryTotals.finalizedCount > 0
+              ? `What the driver keeps after fuel, from ${summaryTotals.finalizedCount} of ${summaryTotals.totalWeeks} weeks confirmed.`
+              : 'What the driver keeps after fuel. No weeks confirmed yet.'
+          }
+        />
+        <StatCard
+          label="Cash still held"
+          loading={!isReady}
+          tone={summaryTotals.totalCashOutstanding > 0.01 ? 'bad' : undefined}
+          value={hasRows ? fmtCurrency(summaryTotals.totalCashOutstanding) : '—'}
+          sentence={
+            summaryTotals.cashActiveWeeks > 0
+              ? `Cash the driver still has, across ${summaryTotals.cashActiveWeeks} week${summaryTotals.cashActiveWeeks !== 1 ? 's' : ''} with cash.`
+              : 'No cash still held.'
+          }
+        />
+        <StatCard
+          label="Who owes whom"
+          loading={!isReady}
+          tone={hasRows ? (summaryTotals.trueSettlement >= 0 ? 'good' : 'bad') : undefined}
+          value={
+            hasRows ? `${summaryTotals.trueSettlement < 0 ? '−' : ''}${fmtCurrency(summaryTotals.trueSettlement)}` : '—'
+          }
+          sentence={
+            summaryTotals.trueSettlement >= 0
+              ? 'The net after cash is settled. Company owes driver.'
+              : 'The net after cash is settled. Driver owes company.'
+          }
+        />
+      </div>
+
+      {/* ── Settlements table ── */}
+      <section className="rff-card flex flex-col gap-5" aria-labelledby="rff-settle-title">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <CardTitle>Weekly Settlement Summary</CardTitle>
-            <CardDescription className="text-xs text-slate-500">
-              Who owes whom after fuel and tolls. Cash collection is on Cash Wallet; Uber bank received is on Business Finance → Bank & Cards → Deposits.
-            </CardDescription>
+            <h2 id="rff-settle-title" className="rfd-h3">Settlements</h2>
+            <p className="rff-sub mt-1">
+              Who owes whom after fuel and tolls. Cash collection is on Cash Wallet; Uber bank money is on Business
+              Finance → Bank &amp; Cards → Deposits.
+            </p>
           </div>
-          {isReady && settlementRows.length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleExportCSV}
-            >
-              <Download className="h-4 w-4 mr-1" />
-              Export CSV
-            </Button>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent>
-        {!isReady ? (
-          /* Placeholder rows while the settlement ledger loads */
-          <ListSkeleton rows={6} itemClassName="h-10" />
-        ) : settlementRows.length === 0 ? (
-          /* Empty state */
-          <div className="flex flex-col items-center justify-center py-16 text-slate-400">
-            <p className="text-sm font-medium">No settlement data found for this driver.</p>
-            <p className="text-xs mt-1">Settlement data appears once trips or cash activity are recorded.</p>
-          </div>
-        ) : (
-          <div className="space-y-6">
+          <div className="flex flex-wrap items-center gap-3">
             {fuelDataLoading && (
-              <p className="text-xs text-slate-400 inline-flex items-center gap-1.5">
-                <Loader2 className="h-3 w-3 animate-spin" />
-                Updating fuel deductions…
-              </p>
+              <span className="rff-sub inline-flex items-center gap-2">
+                <Loader2 className="h-4 w-4 animate-spin text-[var(--rfd-primary)]" aria-hidden="true" />
+                Updating fuel…
+              </span>
             )}
-            {/* ── Phase 5: Summary Cards ── */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-
-              {/* Card 1 — Net Payout (what company owes driver) */}
-              <Card>
-                <CardContent className="pt-6">
-                  <div className="flex items-start justify-between">
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium text-slate-500">Net Payout</p>
-                      <p className="text-2xl font-bold text-emerald-700">
-                        {fmtCurrency(summaryTotals.totalNetPayout)}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        {summaryTotals.finalizedCount > 0
-                          ? `From ${summaryTotals.finalizedCount} of ${summaryTotals.totalWeeks} weeks finalized`
-                          : 'No finalized weeks yet'}
-                      </p>
-                    </div>
-                    <div className="rounded-lg bg-emerald-50 p-2.5">
-                      <DollarSign className="h-5 w-5 text-emerald-600" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Card 2 — Cash Outstanding (what driver owes company) */}
-              <Card>
-                <CardContent className="pt-6">
-                  <div className="flex items-start justify-between">
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium text-slate-500">Cash Still Held</p>
-                      <p className={`text-2xl font-bold ${summaryTotals.totalCashOutstanding > 0.01 ? 'text-rose-700' : 'text-slate-500'}`}>
-                        {fmtCurrency(summaryTotals.totalCashOutstanding)}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        {summaryTotals.cashActiveWeeks > 0
-                          ? `Across ${summaryTotals.cashActiveWeeks} week${summaryTotals.cashActiveWeeks !== 1 ? 's' : ''} with cash activity`
-                          : 'No cash still held'}
-                      </p>
-                    </div>
-                    <div className={`rounded-lg p-2.5 ${summaryTotals.totalCashOutstanding > 0.01 ? 'bg-rose-50' : 'bg-slate-100'}`}>
-                      <Wallet className={`h-5 w-5 ${summaryTotals.totalCashOutstanding > 0.01 ? 'text-rose-600' : 'text-slate-400'}`} />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Card 3 — True Settlement (the bottom line) */}
-              <Card>
-                <CardContent className="pt-6">
-                  <div className="flex items-start justify-between">
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium text-slate-500">True Settlement</p>
-                      <p className={`text-2xl font-bold ${summaryTotals.trueSettlement >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
-                        {summaryTotals.trueSettlement < 0 ? '-' : ''}{fmtCurrency(summaryTotals.trueSettlement)}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        {summaryTotals.trueSettlement >= 0
-                          ? 'Company owes driver'
-                          : 'Driver owes company'}
-                      </p>
-                    </div>
-                    <div className={`rounded-lg p-2.5 ${summaryTotals.trueSettlement >= 0 ? 'bg-emerald-50' : 'bg-rose-50'}`}>
-                      {summaryTotals.trueSettlement >= 0
-                        ? <ArrowUpCircle className="h-5 w-5 text-emerald-600" />
-                        : <ArrowDownCircle className="h-5 w-5 text-rose-600" />}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* ── Phase 6: Settlement Table ── */}
-            <div className="border rounded-lg overflow-hidden">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-slate-50">
-                    <TableHead className="text-xs">
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="inline-flex items-center gap-1 cursor-help">
-                              Period
-                              <Info className="h-3 w-3 text-slate-400" />
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-[300px] text-xs">
-                            The weekly settlement period (Monday–Sunday). Dates come from the finalized ledger report for that week. If no ledger report exists, dates come from cash wallet activity.
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableHead>
-                    <TableHead className="text-xs text-right">
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="inline-flex items-center gap-1 cursor-help justify-end w-full">
-                              Driver Share
-                              <Info className="h-3 w-3 text-slate-400" />
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-[300px] text-xs">
-                            The driver's earned share of gross revenue for this period, before fuel. This comes
-                            from the ledger report and commission split. Personal tolls charged to the driver
-                            settle on the cash side — they are not subtracted here.
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableHead>
-                    <TableHead className="text-xs text-right">
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="inline-flex items-center gap-1 cursor-help justify-end w-full">
-                              Fuel Deduction
-                              <Info className="h-3 w-3 text-slate-400" />
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-[300px] text-xs">
-                            Amount subtracted from Driver Share to get Net Payout (driver fuel share). Share −
-                            Fuel Deduction = Net Payout when finalized. Personal tolls stay on the cash side.
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableHead>
-                    <TableHead className="text-xs text-right">
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="inline-flex items-center gap-1 cursor-help justify-end w-full">
-                              Charged to Driver
-                              <Info className="h-3 w-3 text-slate-400" />
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-[300px] text-xs">
-                            Personal / non-trip tolls billed via Toll Charge (same total as Expenses and
-                            Toll Reconciliation Charge Driver). Not subtracted from Net Payout — added into
-                            Cash Still Held so settle-up charges the driver once.
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableHead>
-                    <TableHead className="text-xs text-right">
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="inline-flex items-center gap-1 cursor-help justify-end w-full">
-                              Net Payout
-                              <Info className="h-3 w-3 text-slate-400" />
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-[300px] text-xs">
-                            Driver Share minus Fuel Deduction. The driver’s cut for the week — what they keep
-                            in the cash waterfall. Shows Pending until fuel is finalized.
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableHead>
-                    <TableHead className="text-xs text-right">
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="inline-flex items-center gap-1 cursor-help justify-end w-full">
-                              Passenger Cash
-                              <Info className="h-3 w-3 text-slate-400" />
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-[300px] text-xs">
-                            Physical cash collected this week (Uber statement cash + InDrive/Roam cash). Bank
-                            transfers are listed separately and are not included here.
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableHead>
-                    <TableHead className="text-xs text-right">
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="inline-flex items-center gap-1 cursor-help justify-end w-full">
-                              Bank Settled
-                              <Info className="h-3 w-3 text-slate-400" />
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-[300px] text-xs">
-                            Driver’s Uber bank allocation for this week. Shows Pending until the fleet org
-                            week is confirmed in Bank & Cards (wire goes to the fleet account, not the
-                            driver). Informational only — not part of cash still held.
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableHead>
-                    <TableHead className="text-xs text-right">
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="inline-flex items-center gap-1 cursor-help justify-end w-full">
-                              Cash Returned
-                              <Info className="h-3 w-3 text-slate-400" />
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-[300px] text-xs">
-                            Actual cash logged from the driver for this week (work-period or payment date). Not
-                            reduced by fleet fuel credit, cash tolls, or payment reallocation.
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableHead>
-                    <TableHead className="text-xs text-right">
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="inline-flex items-center gap-1 cursor-help justify-end w-full">
-                              Fleet Fuel Credit
-                              <Info className="h-3 w-3 text-slate-400" />
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-[300px] text-xs">
-                            Company share of finalized fuel spend — credits Cash Still Held. Not cash collected
-                            from the driver.
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableHead>
-                    <TableHead className="text-xs text-right">
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="inline-flex items-center gap-1 cursor-help justify-end w-full">
-                              Cash Toll Credit
-                              <Info className="h-3 w-3 text-slate-400" />
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-[300px] text-xs">
-                            Same dollars as Expenses Cash Tolls — plaza cash spend that credits Cash Still Held.
-                            Personal toll bills are Charged to Driver, not this credit. Synthetic / voided cash is
-                            excluded.
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableHead>
-                    <TableHead className="text-xs text-right">
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="inline-flex items-center gap-1 cursor-help justify-end w-full">
-                              Cash Still Held
-                              <Info className="h-3 w-3 text-slate-400" />
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-[300px] text-xs">
-                            Passenger cash + Charged to Driver − Cash Returned − Fleet Fuel Credit − Cash Toll
-                            Credit. Open the row for the full waterfall.
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableHead>
-                    <TableHead className="text-xs text-right">
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="inline-flex items-center gap-1 cursor-help justify-end w-full">
-                              Settlement
-                              <Info className="h-3 w-3 text-slate-400" />
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-[300px] text-xs">
-                            Who owes whom: Net Payout minus Cash Still Held. Positive = company owes driver.
-                            Negative = driver owes company.
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableHead>
-                    <TableHead className="text-xs text-center">
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="inline-flex items-center gap-1 cursor-help">
-                              Status
-                              <Info className="h-3 w-3 text-slate-400" />
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-[300px] text-xs">
-                            Current state of this week's settlement. "Pending" = the ledger report hasn't been finalized yet so Net Payout can't be computed. "Company Owes" = the company owes the driver money. "Driver Owes" = the driver owes the company (usually due to un-returned cash). "Settled" = both sides are even (settlement is within $0.01). "No Activity" = no trips or cash activity.
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                    </Table>
-                    <ContentVisibilityList
-                      items={settlementRows}
-                      maxHeightPx={480}
-                      estimateRowPx={48}
-                      getKey={(row) => format(row.periodStart, 'yyyy-MM-dd')}
-                      renderRow={(row, idx) => {
-const key = format(row.periodStart, 'yyyy-MM-dd');
-                    // Row background per spec (Phase 7 preview — subtle tinting)
-                    const rowBg =
-                      row.settlementStatus === 'Driver Owes' ? 'bg-rose-50/30'
-                      : row.settlementStatus === 'Company Owes' ? 'bg-emerald-50/30'
-                      : row.settlementStatus === 'Pending' ? 'bg-amber-50/30'
-                      : 'hover:bg-slate-50/60';
-
-                    return (
-                          <table className="w-full"><tbody>
-                      <TableRow
-                        key={key}
-                        className={`${rowBg} cursor-pointer transition-colors hover:bg-slate-100/60`}
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`Open settlement details for ${formatPeriod(row)}`}
-                        onClick={() => setSelectedRow(row)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            setSelectedRow(row);
-                          }
-                        }}
-                      >
-                        {/* Period */}
-                        <TableCell className="text-xs font-medium whitespace-nowrap">
-                          {formatPeriod(row)}
-                        </TableCell>
-
-                        {/* Driver Share */}
-                        <TableCell className="text-xs text-right tabular-nums">
-                          {row.driverShare > 0.005 ? (
-                            <span className="text-emerald-700 font-medium">{fmtCurrency(row.driverShare)}</span>
-                          ) : (
-                            <span className="text-slate-400">$0.00</span>
-                          )}
-                        </TableCell>
-
-                        {/* Fuel Deduction — payout path only (matches Share − Net) */}
-                        <TableCell className="text-xs text-right tabular-nums">
-                          {row.expenseDeductions > 0.005 ? (
-                            <span className="text-slate-700 font-medium">{fmtCurrency(row.expenseDeductions)}</span>
-                          ) : (
-                            <span className="text-slate-300">—</span>
-                          )}
-                        </TableCell>
-
-                        {/* Charged to Driver — cash-side bill (not Net Payout) */}
-                        <TableCell className="text-xs text-right tabular-nums">
-                          {row.chargedToDriver > 0.005 ? (
-                            <span className="text-rose-700 font-medium">{fmtCurrency(row.chargedToDriver)}</span>
-                          ) : (
-                            <span className="text-slate-300">—</span>
-                          )}
-                        </TableCell>
-
-                        {/* Net Payout */}
-                        <TableCell className="text-xs text-right tabular-nums">
-                          {row.isFinalized ? (
-                            <span className="text-emerald-700 font-medium">{fmtCurrency(row.netPayout)}</span>
-                          ) : (
-                            <span className="text-amber-700 font-medium">Pending</span>
-                          )}
-                        </TableCell>
-
-                        {/* Passenger Cash */}
-                        <TableCell className="text-xs text-right tabular-nums text-slate-700">
-                          {row.passengerCash > 0.005 ? fmtCurrency(row.passengerCash) : <span className="text-slate-300">—</span>}
-                        </TableCell>
-
-                        {/* Bank Settled — Pending until Fleet Financials confirm */}
-                        <TableCell className="text-xs text-right tabular-nums text-slate-500">
-                          {(() => {
-                            const bank = bankSettledForRow(row);
-                            if (bank.kind === 'confirmed') {
-                              return bank.amount > 0.005
-                                ? fmtCurrency(bank.amount)
-                                : <span className="text-slate-300">—</span>;
-                            }
-                            if (bank.kind === 'pending') {
-                              return <span className="text-amber-700 font-medium">Pending</span>;
-                            }
-                            return <span className="text-slate-300">—</span>;
-                          })()}
-                        </TableCell>
-
-                        {/* Cash Returned — actual cash logged */}
-                        <TableCell className="text-xs text-right tabular-nums">
-                          {row.cashPaid > 0.005 ? (
-                            <span className="text-emerald-700 font-medium">{fmtCurrency(row.cashPaid)}</span>
-                          ) : (
-                            <span className="text-slate-300">—</span>
-                          )}
-                        </TableCell>
-
-                        {/* Fleet Fuel Credit */}
-                        <TableCell className="text-xs text-right tabular-nums text-slate-600">
-                          {row.fuelCreditsApplied > 0.005 ? (
-                            fmtCurrency(row.fuelCreditsApplied)
-                          ) : (
-                            <span className="text-slate-300">—</span>
-                          )}
-                        </TableCell>
-
-                        {/* Cash Toll Credit */}
-                        <TableCell className="text-xs text-right tabular-nums text-slate-600">
-                          {row.cashTollCredits > 0.005 ? (
-                            fmtCurrency(row.cashTollCredits)
-                          ) : (
-                            <span className="text-slate-300">—</span>
-                          )}
-                        </TableCell>
-
-                        {/* Cash Still Held */}
-                        <TableCell className="text-xs text-right tabular-nums">
-                          <span className={row.cashStillHeld > 0.005 ? 'text-rose-700' : 'text-slate-400'}>
-                            {fmtCurrency(row.cashStillHeld)}
-                          </span>
-                        </TableCell>
-
-                        {/* Settlement */}
-                        <TableCell className="text-xs text-right tabular-nums font-semibold">
-                          <span className={row.settlement >= 0 ? 'text-emerald-700' : 'text-rose-700'}>
-                            {row.settlement < 0 ? '-' : ''}{fmtCurrency(row.settlement)}
-                          </span>
-                        </TableCell>
-
-                        {/* Status */}
-                        <TableCell className="text-xs text-center">
-                          {renderStatusBadge(row.settlementStatus)}
-                          {row.showOverpaidBadge ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-medium text-violet-700">
-                              Overpaid
-                            </span>
-                          ) : null}
-                        </TableCell>
-                      </TableRow>
-                          </tbody></table>
-                        );
-                      }}
-                    />
-            </div>
+            {hasRows && (
+              <button type="button" className="rfd-btn rfd-btn-secondary rfd-btn-sm" onClick={handleExportCSV}>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Export CSV
+              </button>
+            )}
           </div>
+        </div>
+
+        {!isReady ? (
+          <StateBox kind="loading" rows={6} text="Loading settlements" />
+        ) : settlementRows.length === 0 ? (
+          <StateBox
+            kind="empty"
+            text="No settlement data found for this driver."
+            sub="Settlement data appears once trips or cash activity are recorded."
+          />
+        ) : (
+          <>
+            {/* Desktop and tablet: header + rows line up inside one sideways scroll box. */}
+            <div className="rff-tablebox hidden overflow-x-auto md:block">
+              <div className="min-w-[1560px]">
+                <div style={headerGutterStyle(settlementRows.length)}>
+                  <table className="rff-table table-fixed">
+                    {cols}
+                    <thead>
+                      <tr>
+                        {head('Settlement week', 'The settlement week, Monday to Sunday.', false)}
+                        {head("Driver's share", "The driver's part of the fares this week, before fuel. Personal tolls are settled in the cash columns, not here.")}
+                        {head('Fuel', "The driver's part of the fuel bill, taken off their share.")}
+                        {head('Tolls charged to driver', 'Personal tag tolls billed to the driver. Added to the cash they owe, so they pay once.')}
+                        {head('Fleet owes', "What the driver keeps: driver's share minus fuel. Shows Pending until fuel is confirmed.")}
+                        {head('Cash from trips', 'Cash passengers paid this week on Uber, InDrive and Roam. Bank payments are not included.')}
+                        {head('Bank paid', "This driver's part of Uber's bank payment to the fleet. Shows Pending until you confirm it on Bank & Cards. For your info only.")}
+                        {head('Cash returned', 'Cash the driver handed in for this week.')}
+                        {head('Fuel credit', "The company's part of the fuel the driver paid for. Taken off the cash they owe.")}
+                        {head('Toll credit', 'Toll plaza cash the driver paid. Taken off the cash they owe.')}
+                        {head('Cash still held', 'Cash from trips + tolls charged − cash returned − fuel credit − toll credit. Open the row to see each step.')}
+                        {head('Who owes whom', 'Fleet owes minus cash still held. Above zero: the company owes the driver. Below zero: the driver owes the company.')}
+                        {head('Status', "Pending: the week isn't final yet. Company owes / Driver owes: who has to pay. Settled: even. No activity: no trips or cash.", false)}
+                      </tr>
+                    </thead>
+                  </table>
+                </div>
+                <ContentVisibilityList
+                  className="rff-rows"
+                  items={settlementRows}
+                  maxHeightPx={480}
+                  overflowX="hidden"
+                  estimateRowPx={56}
+                  getKey={(row) => format(row.periodStart, 'yyyy-MM-dd')}
+                  renderRow={(row) => {
+                    const rowBg =
+                      row.settlementStatus === 'Driver Owes'
+                        ? 'bg-rose-50/40'
+                        : row.settlementStatus === 'Pending'
+                          ? 'bg-amber-50/40'
+                          : '';
+                    return (
+                      <table className="rff-table table-fixed">
+                        {cols}
+                        <tbody>
+                          <tr
+                            className={`rff-click ${rowBg}`}
+                            role="button"
+                            tabIndex={0}
+                            aria-label={`Open settlement details for ${formatPeriod(row)}`}
+                            onClick={() => openRow(row)}
+                            onKeyDown={rowKeys(row)}
+                          >
+                            <td className="whitespace-nowrap font-medium">{formatPeriod(row)}</td>
+                            <td className="rff-r">
+                              {row.driverShare > 0.005 ? fmtCurrency(row.driverShare) : <span className="text-[var(--rfd-muted)]">{formatJMD(0, 2)}</span>}
+                            </td>
+                            <td className="rff-r">{row.expenseDeductions > 0.005 ? `−${fmtCurrency(row.expenseDeductions)}` : <Dash />}</td>
+                            <td className="rff-r">{money(row.chargedToDriver)}</td>
+                            <td className="rff-r">{keepsCell(row)}</td>
+                            <td className="rff-r">{money(row.passengerCash)}</td>
+                            <td className="rff-r">{bankCell(row)}</td>
+                            <td className="rff-r">{money(row.cashPaid)}</td>
+                            <td className="rff-r">{money(row.fuelCreditsApplied)}</td>
+                            <td className="rff-r">{money(row.cashTollCredits)}</td>
+                            <td className="rff-r">{heldCell(row)}</td>
+                            <td className="rff-r">{dueCell(row)}</td>
+                            <td>{statusChip(row)}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    );
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Phone: one card per week. */}
+            <ul className="space-y-3 md:hidden">
+              {settlementRows.map((row) => (
+                <li key={`m-${format(row.periodStart, 'yyyy-MM-dd')}`} className="rff-rowcard">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[16px] font-bold text-[var(--rfd-ink)]">{formatPeriod(row)}</span>
+                    {statusChip(row)}
+                  </div>
+                  <KV label="Driver's share">{fmtCurrency(row.driverShare)}</KV>
+                  <KV label="Fuel">{row.expenseDeductions > 0.005 ? `−${fmtCurrency(row.expenseDeductions)}` : '—'}</KV>
+                  <KV label="Tolls charged to driver">{money(row.chargedToDriver)}</KV>
+                  <KV label="Fleet owes" strong>{keepsCell(row)}</KV>
+                  <KV label="Cash from trips">{money(row.passengerCash)}</KV>
+                  <KV label="Bank paid">{bankCell(row)}</KV>
+                  <KV label="Cash returned">{money(row.cashPaid)}</KV>
+                  <KV label="Fuel credit">{money(row.fuelCreditsApplied)}</KV>
+                  <KV label="Toll credit">{money(row.cashTollCredits)}</KV>
+                  <KV label="Cash still held">{heldCell(row)}</KV>
+                  <KV label="Who owes whom" strong>{dueCell(row)}</KV>
+                  <button
+                    type="button"
+                    className="rfd-btn rfd-btn-secondary rfd-btn-sm mt-3 w-full"
+                    aria-label={`Open settlement details for ${formatPeriod(row)}`}
+                    onClick={() => openRow(row)}
+                  >
+                    Details
+                  </button>
+                </li>
+              ))}
+            </ul>
+
+            <p className="rff-sub">Every row opens its own detail.</p>
+          </>
         )}
-      </CardContent>
+      </section>
 
       {/* ── Period detail overlay (Sheet) ── */}
       <SettlementPeriodDetail
@@ -820,6 +560,6 @@ const key = format(row.periodStart, 'yyyy-MM-dd');
         open={!!selectedRow}
         onOpenChange={(open) => { if (!open) setSelectedRow(null); }}
       />
-    </Card>
+    </div>
   );
 }

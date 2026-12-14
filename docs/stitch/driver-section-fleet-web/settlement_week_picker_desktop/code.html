@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Andre Campbell | Drivers</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-surface": "#2a2f47",
+            "tertiary-fixed": "#e9ddff",
+            "background": "#fbf8ff",
+            "surface-container-highest": "#dde1ff",
+            "on-primary-container": "#dad7ff",
+            "on-surface": "#151a31",
+            "secondary-fixed-dim": "#89ceff",
+            "on-secondary": "#ffffff",
+            "primary-fixed-dim": "#c3c0ff",
+            "inverse-on-surface": "#f0efff",
+            "error-container": "#ffdad6",
+            "on-tertiary-container": "#e3d5ff",
+            "outline": "#777587",
+            "outline-variant": "#c7c4d8",
+            "on-background": "#151a31",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface": "#fbf8ff",
+            "surface-bright": "#fbf8ff",
+            "on-secondary-fixed": "#001e2f",
+            "on-primary-fixed": "#0f0069",
+            "surface-container": "#ececff",
+            "on-error": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "primary-container": "#4f46e5",
+            "surface-container-high": "#e5e7ff",
+            "secondary-fixed": "#c9e6ff",
+            "secondary": "#006591",
+            "surface-dim": "#d4d8f7",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-container": "#004666",
+            "surface-tint": "#4d44e3",
+            "secondary-container": "#39b8fd",
+            "inverse-primary": "#c3c0ff",
+            "on-error-container": "#93000a",
+            "tertiary-fixed-dim": "#d0bcff",
+            "primary-fixed": "#e2dfff",
+            "tertiary": "#571ac0",
+            "on-surface-variant": "#464555",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-variant": "#dde1ff",
+            "on-tertiary-fixed": "#23005c",
+            "surface-container-low": "#f3f2ff",
+            "error": "#ba1a1a",
+            "on-primary": "#ffffff",
+            "tertiary-container": "#6f3dd9",
+            "primary": "#3525cd",
+            "on-secondary-fixed-variant": "#004c6e"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1.75rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "space-xl": "1.75rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "label-sm": ["Inter"],
+            "title-md": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "label-lg": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "title-md": ["15px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.025em", "fontWeight": "800" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-card-radius {
+      border-radius: 24px;
+    }
+    .roam-inner-radius {
+      border-radius: 16px;
+    }
+    .roam-btn-radius {
+      border-radius: 14px;
+    }
+    .roam-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-atmospheric-wash {
+      background: radial-gradient(circle at 18% 12%, rgba(79, 70, 229, 0.14) 0%, transparent 45%),
+                  radial-gradient(circle at 82% 8%, rgba(14, 165, 233, 0.12) 0%, transparent 40%),
+                  linear-gradient(180deg, rgba(236, 236, 255, 0.7) 0%, rgba(251, 248, 255, 0) 100%);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background-color: #c7c4d8;
+      border-radius: 9999px;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md text-body-md antialiased min-h-screen relative overflow-x-hidden">
+<!-- Atmospheric Color Wash Backdrop -->
+<div class="fixed top-0 left-0 right-0 h-96 roam-atmospheric-wash pointer-events-none z-0"></div>
+<!-- Floating SideNavBar -->
+<aside class="fixed left-4 top-4 bottom-4 w-64 flex flex-col justify-between p-4 z-40 bg-surface-container-lowest dark:bg-inverse-surface border border-outline-variant dark:border-outline shadow-lg dark:shadow-none roam-shadow roam-card-radius">
+<div>
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 py-2 mb-5">
+<div class="w-10 h-10 rounded-xl roam-gradient flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined">directions_car</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface dark:text-inverse-on-surface">Roam Fleet</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Roam Jamaica Ltd</div>
+</div>
+</div>
+<!-- Navigation Tabs -->
+<nav class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-xl">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-surface-container-low text-primary dark:text-inverse-primary font-bold active:scale-95 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">group</span>
+<span>Drivers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-xl">directions_car</span>
+<span>Vehicles</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-xl">build</span>
+<span>Maintenance</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-xl">local_gas_station</span>
+<span>Fuel</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-xl">account_balance</span>
+<span>Business Finance</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-xl">inventory_2</span>
+<span>Inventory</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-xl">bar_chart</span>
+<span>Reports</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-xl">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Footer User Tab -->
+<div class="pt-3 border-t border-outline-variant">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200 font-label-md text-label-md" href="#">
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-lg">person</span>
+</div>
+<span>Marcia Bennett</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Area -->
+<div class="pl-72 pr-7 pt-4 pb-10 relative z-10 max-w-[1440px]">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center w-full px-6 py-3 bg-transparent dark:bg-transparent">
+<div class="flex items-center gap-4">
+<div class="relative w-80">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl">search</span>
+<input class="w-full h-11 pl-11 pr-4 bg-surface-container-lowest border border-outline-variant roam-btn-radius font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed transition-all" placeholder="Search drivers, vehicles, or trips..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="relative w-11 h-11 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-primary-container"></span>
+</button>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="px-6 mt-2 space-y-6">
+<!-- Breadcrumb -->
+<div class="flex items-center gap-2 font-label-md text-label-md text-on-surface-variant">
+<a class="hover:text-primary transition-colors" href="#">Drivers</a>
+<span class="material-symbols-outlined text-base">chevron_right</span>
+<span class="text-on-surface">Andre Campbell</span>
+</div>
+<!-- Driver Header Card -->
+<section class="bg-surface-container-lowest border border-outline-variant roam-card-radius roam-shadow p-7 flex flex-wrap items-center justify-between gap-6">
+<div class="flex items-center gap-5">
+<img class="w-20 h-20 rounded-full object-cover border-2 border-primary-fixed" data-alt="A warm, professional portrait of Andre Campbell, a friendly Caribbean fleet driver in his thirties wearing a crisp navy polo shirt. The background is a soft, bright, out-of-focus modern office environment with high-key natural daylight, matching a clean light-mode SaaS aesthetic with subtle indigo and sky blue tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAMEP-GZ0NWfTI2-GWQS8hSr_iYY7ExrbIXwX9AphK15dXcOvbpofP8bsNaJ1lIXNTDf-gtQ7Gd90NrP86s49_kciNe7DdM-PU5A9TuiU3l0Ce1JiS0tHI-RrewUOPNEiK3DesIRIZTfRc51t-5qyzgVj-fn0QqcKqnegGLVd2-R2kX_1VLT5-0ldrhGfn95lSi7dfNOLqOBWpbjVanmkVD4cm3fIoWjiH5RYktW_Q"/>
+<div>
+<div class="flex items-center gap-3">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Andre Campbell</h1>
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary-fixed text-primary font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                Active
+              </span>
+</div>
+<div class="flex flex-wrap items-center gap-4 mt-2 font-body-md text-body-md text-on-surface-variant">
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-lg">badge</span>
+                ID: DRV-1042
+              </span>
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-lg">directions_car</span>
+                2024 Toyota Corolla Cross (JM-4829)
+              </span>
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-lg">location_on</span>
+                Kingston Metro
+              </span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-12 px-5 roam-btn-radius bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low active:scale-95 transition-all duration-200 inline-flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-xl">call</span>
+<span>Contact</span>
+</button>
+<button class="h-12 px-5 roam-btn-radius roam-gradient text-on-primary font-label-lg text-label-lg shadow-md hover:opacity-95 active:scale-95 transition-all duration-200 inline-flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-xl">payments</span>
+<span>Record Payout</span>
+</button>
+</div>
+</section>
+<!-- Toolbar with Active Settlement Week Button + Open Dropdown -->
+<section class="flex flex-wrap items-center justify-between gap-4">
+<div class="flex items-center gap-3 relative">
+<!-- Active Settlement Week Button -->
+<button class="h-12 px-5 roam-btn-radius bg-surface-container-low border-2 border-primary-container text-primary font-label-lg text-label-lg inline-flex items-center gap-2.5 shadow-sm transition-all" id="settlementWeekBtn" type="button">
+<span class="material-symbols-outlined text-xl">calendar_today</span>
+<span>Settlement Week: Nov 2 – Nov 8, 2026</span>
+<span class="material-symbols-outlined text-xl">expand_less</span>
+</button>
+<button class="h-12 px-5 roam-btn-radius bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all inline-flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-xl">filter_list</span>
+<span>All Trips</span>
+</button>
+<!-- Settlement Week Picker Dropdown Panel (360 x 520) -->
+<div class="absolute left-0 top-14 w-[360px] h-[520px] bg-surface-container-lowest border border-outline-variant roam-card-radius roam-shadow p-2 z-50 flex flex-col" id="settlementWeekDropdown">
+<!-- Quiet Heading -->
+<div class="px-3 pt-2 pb-1.5 font-label-md text-label-md text-on-surface-variant">
+              Settlement week
+            </div>
+<!-- Scrollable List of 24 Weeks -->
+<div class="flex-1 overflow-y-auto custom-scrollbar pr-1 space-y-0.5" id="weekListContainer">
+<!-- Populated via JS for exact 24 weeks -->
+</div>
+<!-- Faint Divider -->
+<div class="border-t border-outline-variant my-1.5 mx-1"></div>
+<!-- Footer Custom Range Button (44px) -->
+<button class="w-full h-11 roam-btn-radius bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low active:scale-95 transition-all duration-200 flex items-center justify-center gap-2" type="button">
+<span class="material-symbols-outlined text-lg text-on-surface-variant">date_range</span>
+<span>Custom range…</span>
+</button>
+</div>
+</div>
+<div class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-base">info</span>
+<span>Showing settlement data for Nov 2 – Nov 8, 2026</span>
+</div>
+</section>
+<!-- Bento Grid Content -->
+<section class="grid grid-cols-12 gap-6">
+<!-- Weekly Settlement Summary Card (8 cols) -->
+<div class="col-span-8 bg-surface-container-lowest border border-outline-variant roam-card-radius roam-shadow p-7">
+<div class="flex items-center justify-between mb-5">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Weekly Settlement Summary</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Nov 2 – Nov 8, 2026 • Settled on Nov 9</p>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+              Paid
+            </span>
+</div>
+<div class="grid grid-cols-3 gap-4">
+<div class="bg-surface-container-low roam-inner-radius p-4">
+<div class="font-label-md text-label-md text-on-surface-variant">Gross Earnings</div>
+<div class="font-headline-md text-headline-md text-on-surface mt-1 tabular-nums">$1,420.50</div>
+<div class="font-body-sm text-body-sm text-primary mt-1">+8.4% vs prior week</div>
+</div>
+<div class="bg-surface-container-low roam-inner-radius p-4">
+<div class="font-label-md text-label-md text-on-surface-variant">Fleet &amp; Fuel Deductions</div>
+<div class="font-headline-md text-headline-md text-on-surface mt-1 tabular-nums">-$385.00</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Lease + 2 fuelups</div>
+</div>
+<div class="bg-surface-container-low roam-inner-radius p-4">
+<div class="font-label-md text-label-md text-on-surface-variant">Net Driver Payout</div>
+<div class="font-headline-md text-headline-md text-primary mt-1 tabular-nums">$1,035.50</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Direct deposit ••4812</div>
+</div>
+</div>
+</div>
+<!-- Performance & Rating Card (4 cols) -->
+<div class="col-span-4 bg-surface-container-lowest border border-outline-variant roam-card-radius roam-shadow p-7 flex flex-col justify-between">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Driver Performance</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Nov 2 – Nov 8, 2026</p>
+</div>
+<div class="space-y-4 my-4">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Completed Trips</span>
+<span class="font-title-md text-title-md text-on-surface tabular-nums">64</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Distance Driven</span>
+<span class="font-title-md text-title-md text-on-surface tabular-nums">1,148 km</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Rider Rating</span>
+<span class="font-title-md text-title-md text-primary tabular-nums">4.94 ★</span>
+</div>
+</div>
+<div class="bg-surface-container-low roam-inner-radius p-3 flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">verified</span>
+<span class="font-body-sm text-body-sm text-on-surface">Zero safety incidents this week</span>
+</div>
+</div>
+</section>
+</main>
+</div>
+<script>
+    const weeks = [
+      { label: "Nov 9 – Nov 15, 2026", isThisWeek: true, selected: false },
+      { label: "Nov 2 – Nov 8, 2026", isThisWeek: false, selected: true },
+      { label: "Oct 26 – Nov 1, 2026", isThisWeek: false, selected: false },
+      { label: "Oct 19 – Oct 25, 2026", isThisWeek: false, selected: false },
+      { label: "Oct 12 – Oct 18, 2026", isThisWeek: false, selected: false },
+      { label: "Oct 5 – Oct 11, 2026", isThisWeek: false, selected: false },
+      { label: "Sep 28 – Oct 4, 2026", isThisWeek: false, selected: false },
+      { label: "Sep 21 – Sep 27, 2026", isThisWeek: false, selected: false },
+      { label: "Sep 14 – Sep 20, 2026", isThisWeek: false, selected: false },
+      { label: "Sep 7 – Sep 13, 2026", isThisWeek: false, selected: false },
+      { label: "Aug 31 – Sep 6, 2026", isThisWeek: false, selected: false },
+      { label: "Aug 24 – Aug 30, 2026", isThisWeek: false, selected: false },
+      { label: "Aug 17 – Aug 23, 2026", isThisWeek: false, selected: false },
+      { label: "Aug 10 – Aug 16, 2026", isThisWeek: false, selected: false },
+      { label: "Aug 3 – Aug 9, 2026", isThisWeek: false, selected: false },
+      { label: "Jul 27 – Aug 2, 2026", isThisWeek: false, selected: false },
+      { label: "Jul 20 – Jul 26, 2026", isThisWeek: false, selected: false },
+      { label: "Jul 13 – Jul 19, 2026", isThisWeek: false, selected: false },
+      { label: "Jul 6 – Jul 12, 2026", isThisWeek: false, selected: false },
+      { label: "Jun 29 – Jul 5, 2026", isThisWeek: false, selected: false },
+      { label: "Jun 22 – Jun 28, 2026", isThisWeek: false, selected: false },
+      { label: "Jun 15 – Jun 21, 2026", isThisWeek: false, selected: false },
+      { label: "Jun 8 – Jun 14, 2026", isThisWeek: false, selected: false },
+      { label: "Jun 1 – Jun 7, 2026", isThisWeek: false, selected: false }
+    ];
+
+    const container = document.getElementById("weekListContainer");
+    weeks.forEach((week) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = week.selected
+        ? "w-full h-11 px-3 rounded-xl bg-surface-container-low text-primary font-label-md text-label-md flex items-center justify-between transition-colors"
+        : "w-full h-11 px-3 rounded-xl text-on-surface hover:bg-surface-container-low font-body-md text-body-md flex items-center justify-between transition-colors";
+
+      const leftGroup = document.createElement("span");
+      leftGroup.className = "flex items-center gap-2.5";
+
+      const dot = document.createElement("span");
+      dot.className = week.isThisWeek
+        ? "w-2 h-2 rounded-full bg-primary-container shrink-0"
+        : week.selected
+        ? "w-2 h-2 rounded-full bg-primary shrink-0"
+        : "w-1.5 h-1.5 rounded-full bg-outline-variant shrink-0";
+
+      const text = document.createElement("span");
+      text.className = "tabular-nums";
+      text.textContent = week.label;
+
+      leftGroup.appendChild(dot);
+      leftGroup.appendChild(text);
+      btn.appendChild(leftGroup);
+
+      if (week.isThisWeek) {
+        const chip = document.createElement("span");
+        chip.className = "px-2.5 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm";
+        chip.textContent = "This week";
+        btn.appendChild(chip);
+      } else if (week.selected) {
+        const check = document.createElement("span");
+        check.className = "material-symbols-outlined text-lg text-primary";
+        check.textContent = "check";
+        btn.appendChild(check);
+      }
+
+      container.appendChild(btn);
+    });
+  </script>
+</body></html>

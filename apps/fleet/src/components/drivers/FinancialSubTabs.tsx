@@ -1,15 +1,7 @@
 import { formatJMD } from '../../utils/formatJMD';
-import React, { useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../ui/card";
+import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
-import { Button } from "../ui/button";
-import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-} from 'recharts';
-import { SafeResponsiveContainer as ResponsiveContainer } from '../ui/SafeResponsiveContainer';
+import { useActiveTabInView } from "./look/useActiveTabInView";
 import { Trip, FinancialTransaction, QuotaConfig, LedgerDriverOverview } from '../../types/data';
 import { DriverEarningsHistory } from './DriverEarningsHistory';
 import { DriverExpensesHistory } from './DriverExpensesHistory';
@@ -21,8 +13,8 @@ import { useDriverReconciliation } from '../../hooks/useDriverReconciliation';
 import type { PayoutPeriodRow } from '../../types/driverPayoutPeriod';
 import type { CashWeekData } from '../../utils/cashSettlementCalc';
 import { endOfWeek, format, startOfWeek } from 'date-fns';
-import { PeriodWeekDropdown } from '../ui/PeriodWeekDropdown';
 import type { PeriodWeekOption } from '../../utils/periodWeekOptions';
+import { Seg, StateBox } from './look/F';
 
 type ReconScope = 'week' | 'all';
 
@@ -74,6 +66,7 @@ export function FinancialSubTabs({
   weeklyPeriodData,
   weeklyCashWeeks,
 }: FinancialSubTabsProps) {
+  const subTabsRef = useActiveTabInView();
   // Prefer parent shared bundle; fallback keeps FinancialSubTabs usable alone.
   // When parent already owns the pipeline, skip a second local core fetch.
   const localBundle = useDriverFinancialBundle(driverId, driver, {
@@ -83,7 +76,7 @@ export function FinancialSubTabs({
   const sharedPeriodsQuery = useDriverFinancialPeriods(driverId);
 
   // Toll cards: "This week" = Monday–Sunday of the Financials period end (not calendar now).
-  const [reconScope, setReconScope] = React.useState<ReconScope>('all');
+  const [reconScope, setReconScope] = React.useState<ReconScope>('week');
 
   const weekBounds = React.useMemo(() => {
     const anchor = periodTo || periodFrom || new Date();
@@ -113,158 +106,97 @@ export function FinancialSubTabs({
   });
 
   const reconciliationStatus = React.useMemo(() => {
-    if (serverReconLoading) return { label: 'Loading reconciliation…', ok: false };
-    if (!serverRecon) return { label: 'No reconciliation data', ok: false };
-    if (serverRecon.status === 'reconciled') return { label: 'Reconciled', ok: true };
+    if (serverReconLoading) return { label: 'Checking…', ok: false, tone: 'neutral' as const };
+    if (!serverRecon) return { label: 'Nothing to check yet', ok: false, tone: 'neutral' as const };
+    if (serverRecon.status === 'reconciled') return { label: 'They match', ok: true, tone: 'good' as const };
     return {
-      label: `Mismatch (delta ${serverRecon.delta.toFixed(2)})`,
+      label: `Off by ${formatJMD(Math.abs(serverRecon.delta), 2)}`,
       ok: false,
+      tone: 'bad' as const,
     };
   }, [serverRecon, serverReconLoading]);
 
   return (
-    <Tabs defaultValue="earnings" className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-5 max-w-[750px]">
-          <TabsTrigger value="earnings">Earnings</TabsTrigger>
-          <TabsTrigger value="expenses">Expenses</TabsTrigger>
-          <TabsTrigger value="settlement">Settlement</TabsTrigger>
-          <TabsTrigger value="payout">Payout</TabsTrigger>
-          <TabsTrigger value="reconciliation">Reconciliation</TabsTrigger>
-        </TabsList>
-        {periodFrom && onFinancialPeriodSelect && (
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="text-xs font-medium text-slate-500 whitespace-nowrap">Financials period</span>
-            <PeriodWeekDropdown
-              selectedStart={format(periodFrom, 'yyyy-MM-dd')}
-              selectedEnd={format(periodTo || periodFrom, 'yyyy-MM-dd')}
-              onSelect={onFinancialPeriodSelect}
-              weekCount={24}
-              allowCustomRange
-              placeholder="Select financials period"
-              buttonClassName="h-9"
-            />
-          </div>
-        )}
+    <Tabs defaultValue="earnings" className="space-y-6">
+      <div ref={subTabsRef}>
+      <TabsList aria-label="Money views" className="rff-underline">
+        <TabsTrigger value="earnings">Earnings</TabsTrigger>
+        <TabsTrigger value="expenses">Expenses</TabsTrigger>
+        <TabsTrigger value="settlement">Settlement</TabsTrigger>
+        <TabsTrigger value="payout">Payout</TabsTrigger>
+        <TabsTrigger value="reconciliation">Reconciliation</TabsTrigger>
+      </TabsList>
       </div>
 
       {/* ── Earnings Sub-Tab ── */}
       <TabsContent value="earnings" className="space-y-6">
-        <div className="grid grid-cols-1 gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Earnings Breakdown by Platform</CardTitle>
-              <CardDescription className="text-xs text-slate-500">
-                Completed trip earnings by platform for the selected financials period
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {platformBreakdownData.length > 0 ? (
-                <div className="flex flex-col md:flex-row items-center gap-6">
-                  <div
-                    className="relative w-full md:w-1/2 h-[260px]"
-                    role="img"
-                    aria-label={`Earnings by platform totaling ${formatJMD(platformTotalEarnings, 0)}. ${platformBreakdownData.map((d) => `${d.name} ${formatJMD(d.value, 0)}`).join('; ')}.`}
-                  >
-                    <table className="sr-only">
-                      <caption>Earnings by platform</caption>
-                      <thead>
-                        <tr>
-                          <th>Platform</th>
-                          <th>Earnings</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {platformBreakdownData.map((d) => (
-                          <tr key={`a11y-${d.name}`}>
-                            <td>{d.name}</td>
-                            <td>{formatJMD(d.value, 2)}</td>
-                          </tr>
-                        ))}
-                        <tr>
-                          <td>Total</td>
-                          <td>{formatJMD(platformTotalEarnings, 2)}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={platformBreakdownData}
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={65}
-                          outerRadius={90}
-                          paddingAngle={4}
-                          dataKey="value"
-                        >
-                          {platformBreakdownData.map((entry, index) => (
-                            <Cell key={`plat-${index}`} fill={entry.color} />
-                          ))}
-                        </Pie>
-                        <Tooltip
-                          formatter={(value) => {
-                            const n = typeof value === 'number' ? value : Number(value) || 0;
-                            return [formatJMD(n, 2), 'Earnings'];
-                          }}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-                    {/* Recharts center Label often gets wrong/missing cx,cy in SVG — overlay keeps total visible */}
-                    <div
-                      className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"
-                      aria-hidden
-                    >
-                      <span className="text-lg font-bold tabular-nums text-slate-900">
-                        {Number.isFinite(platformTotalEarnings) ? formatJMD(platformTotalEarnings, 0) : '—'}
-                      </span>
-                      <span className="text-[11px] text-slate-400 mt-0.5">Total Earnings</span>
-                    </div>
-                  </div>
-                  <div className="w-full md:w-1/2 space-y-2">
-                    {platformBreakdownData.map((d) => {
-                      const pct =
-                        platformTotalEarnings > 0
-                          ? (d.value / platformTotalEarnings) * 100
-                          : 0;
-                      return (
-                        <div key={d.name} className="flex items-center gap-3">
-                          <div
-                            className="w-3 h-3 rounded-full shrink-0"
-                            style={{ backgroundColor: d.color }}
-                          />
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between">
-                              <span className="text-sm font-medium text-slate-700">
-                                {d.name}
-                              </span>
-                              <span className="text-sm text-slate-600 font-medium">
-                                {formatJMD(d.value, 2)}
-                              </span>
-                            </div>
-                            <div className="w-full h-1.5 bg-slate-100 rounded-full mt-1">
-                              <div
-                                className="h-full rounded-full"
-                                style={{ width: `${pct}%`, backgroundColor: d.color }}
-                              />
-                            </div>
-                          </div>
-                          <span className="text-xs text-slate-400 w-10 text-right">
-                            {pct.toFixed(0)}%
+        <section className="rff-card" aria-labelledby="rff-earn-platform">
+          <h2 id="rff-earn-platform" className="rfd-h3 mb-6">Earnings by platform</h2>
+          {platformBreakdownData.length > 0 ? (
+            <div className="flex flex-col items-center gap-8 md:flex-row md:gap-10">
+              <div
+                className="relative flex h-[200px] w-[200px] shrink-0 items-center justify-center"
+                role="img"
+                aria-label={`Earnings by platform totaling ${formatJMD(platformTotalEarnings, 0)}. ${platformBreakdownData.map((d) => `${d.name} ${formatJMD(d.value, 0)}`).join('; ')}.`}
+              >
+                <table className="sr-only">
+                  <caption>Earnings by platform</caption>
+                  <thead>
+                    <tr>
+                      <th>Platform</th>
+                      <th>Earnings</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {platformBreakdownData.map((d) => (
+                      <tr key={`a11y-${d.name}`}>
+                        <td>{d.name}</td>
+                        <td>{formatJMD(d.value, 2)}</td>
+                      </tr>
+                    ))}
+                    <tr>
+                      <td>Total</td>
+                      <td>{formatJMD(platformTotalEarnings, 2)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <PlatformDonut data={platformBreakdownData} total={platformTotalEarnings} />
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center" aria-hidden>
+                  <span className="text-[13px] text-[var(--rfd-muted)]">Total earnings</span>
+                  <span className="rfd-num mt-0.5 text-[17px] font-bold text-[var(--rfd-ink)]">
+                    {Number.isFinite(platformTotalEarnings) ? formatJMD(platformTotalEarnings, 2) : '—'}
+                  </span>
+                </div>
+              </div>
+              <div className="flex w-full flex-1 flex-col">
+                <ul className="divide-y divide-[var(--rfd-line)]">
+                  {platformBreakdownData.map((d) => {
+                    const pct = platformTotalEarnings > 0 ? (d.value / platformTotalEarnings) * 100 : 0;
+                    return (
+                      <li key={d.name} className="flex min-h-[56px] items-center justify-between gap-4 py-3">
+                        <span className="flex min-w-0 items-center gap-3">
+                          <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: d.color }} aria-hidden />
+                          <span className="truncate text-[15px] font-medium text-[var(--rfd-ink)]">{d.name}</span>
+                        </span>
+                        <span className="flex items-center gap-4 tabular-nums md:gap-12">
+                          <span className="text-right text-[15px] font-semibold text-[var(--rfd-ink)] md:w-32">
+                            {formatJMD(d.value, 2)}
                           </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-center justify-center h-[200px] text-slate-400 text-sm">
-                  No completed trips found for earnings breakdown.
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+                          <span className="w-14 text-right text-[13px] font-semibold text-[var(--rfd-muted)]">
+                            {pct.toFixed(1)}%
+                          </span>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="rff-sub mt-4">Completed trips only.</p>
+              </div>
+            </div>
+          ) : (
+            <StateBox kind="empty" text="No completed trips this settlement week." />
+          )}
+        </section>
 
         <DriverEarningsHistory
           driverId={driverId}
@@ -316,129 +248,149 @@ export function FinancialSubTabs({
 
       {/* ── Reconciliation Sub-Tab ── */}
       <TabsContent value="reconciliation" className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-slate-500">
-            Toll disposition cards follow the scope below. Uber SSOT vs Ledger uses the exact Financials period
-            (same control as Earnings) — both sides share one from/to window.
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Seg
+            ariaLabel="Toll cards cover"
+            value={reconScope}
+            onChange={setReconScope}
+            options={[
+              { value: 'week', label: 'This week' },
+              { value: 'all', label: 'All time' },
+            ]}
+          />
+          <p className="rff-sub sm:text-right">
+            Checks that the money from trips and our records agree.
           </p>
-          <div className="flex p-1 bg-slate-100 rounded-lg">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className={`h-7 px-3 text-xs ${reconScope === 'week' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500'}`}
-              onClick={() => setReconScope('week')}
-            >
-              Financials week
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className={`h-7 px-3 text-xs ${reconScope === 'all' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500'}`}
-              onClick={() => setReconScope('all')}
-            >
-              All-time
-            </Button>
-          </div>
         </div>
 
         {/* Shared weekly period SSOT — same projection as Expenses / Settlement / Payout. */}
+        {reconScope === 'week' && !thisWeekSharedPeriod && !sharedPeriodsQuery.isLoading ? (
+          <section className="rff-card" aria-label="This settlement week">
+            <h2 className="rfd-h3">This settlement week</h2>
+            <p className="rff-sub mt-2">No toll or fuel figures for this week yet.</p>
+          </section>
+        ) : null}
         {reconScope === 'week' && thisWeekSharedPeriod && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                Weekly Financial Period
-                <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
-                  {String(thisWeekSharedPeriod.status || 'open')}
-                </span>
-              </CardTitle>
-              <CardDescription className="text-xs text-slate-500">
-                Shared projection for the Monday–Sunday week of the Financials period end (toll status: {thisWeekSharedPeriod.tollStatus || '—'}).
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="rounded-lg border border-slate-200 p-3">
-                  <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Unreimbursed tolls</p>
-                  <p className="text-lg font-bold mt-1 text-slate-800">
-                    {formatJMD(Math.max(0, (Number(thisWeekSharedPeriod.tollSpend) || 0) - (Number(thisWeekSharedPeriod.tollReimbursed) || 0)), 2)}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-slate-200 p-3">
-                  <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Unmatched</p>
-                  <p className="text-lg font-bold mt-1 text-amber-600">
-                    {Number(thisWeekSharedPeriod.tollUnmatchedCount) || 0}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-slate-200 p-3">
-                  <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Charged to driver</p>
-                  <p className="text-lg font-bold mt-1 text-rose-600">
-                    {formatJMD(Number(thisWeekSharedPeriod.tollChargedToDriver) || 0, 2)}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-slate-200 p-3">
-                  <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Fuel deduction</p>
-                  <p className="text-lg font-bold mt-1 text-slate-800">
-                    {formatJMD(Number(thisWeekSharedPeriod.fuelDeduction) || 0, 2)}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <section className="rff-card space-y-5" aria-labelledby="rff-recon-week">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 id="rff-recon-week" className="rfd-h3">This settlement week</h2>
+              <span className="rfd-chip rfd-chip-dot rfd-chip-neutral capitalize">
+                {String(thisWeekSharedPeriod.status || 'open')}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+              <ReconTile
+                label="Tolls not paid back"
+                value={formatJMD(Math.max(0, (Number(thisWeekSharedPeriod.tollSpend) || 0) - (Number(thisWeekSharedPeriod.tollReimbursed) || 0)), 2)}
+              />
+              <ReconTile
+                label="Tolls not matched"
+                value={String(Number(thisWeekSharedPeriod.tollUnmatchedCount) || 0)}
+                tone={(Number(thisWeekSharedPeriod.tollUnmatchedCount) || 0) > 0 ? 'warn' : undefined}
+              />
+              <ReconTile
+                label="Charged to driver"
+                value={formatJMD(Number(thisWeekSharedPeriod.tollChargedToDriver) || 0, 2)}
+              />
+              <ReconTile
+                label="Fuel"
+                value={formatJMD(Number(thisWeekSharedPeriod.fuelDeduction) || 0, 2)}
+              />
+            </div>
+            <p className="rff-sub">
+              Monday to Sunday. Tolls: {thisWeekSharedPeriod.tollStatus || 'not checked yet'}. Tolls nobody has
+              matched to a trip yet are left out of what the driver owes.
+            </p>
+          </section>
         )}
 
-        {/* Toll disposition — how this driver's tolls were resolved. */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              Uber Reconciliation (SSOT vs Ledger)
-              <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
-                Financials period
-              </span>
-            </CardTitle>
-            <CardDescription className="text-xs text-slate-500">
-              {reconciliationStatus.label}
-              {periodFrom
-                ? ` · exact range ${format(periodFrom, 'MMM d')}${periodTo ? ` – ${format(periodTo, 'MMM d')}` : ''} (no week widening)`
-                : ''}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="rounded-lg border border-slate-200 p-3">
-                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-                  SSOT (period projection)
-                </p>
-                <div className="pt-2 flex justify-between text-sm">
-                  <span className="font-semibold">Net Earnings</span>
-                  <span className="font-semibold">
-                    {formatJMD(serverRecon?.ssotNet ?? 0, 2)}
-                  </span>
-                </div>
-                {serverRecon?.source && (
-                  <p className="text-[10px] text-slate-400 mt-2">Source: {serverRecon.source}</p>
-                )}
-              </div>
-
-              <div className="rounded-lg border border-slate-200 p-3">
-                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-                  Ledger (period projection)
-                </p>
-                <div className="pt-2 flex justify-between text-sm">
-                  <span className="font-semibold">Net Earnings</span>
-                  <span className="font-semibold">
-                    {formatJMD(serverRecon?.ledgerNet ?? 0, 2)}
-                  </span>
-                </div>
-                {serverReconLoading && (
-                  <p className="text-[10px] text-slate-400 mt-2">Loading…</p>
-                )}
-              </div>
+        <section className="rff-card space-y-5" aria-labelledby="rff-recon-uber">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 id="rff-recon-uber" className="rfd-h3">Uber trips vs our records</h2>
+              <p className="rff-sub mt-1">
+                Uber money
+                {periodFrom
+                  ? `, ${format(periodFrom, 'MMM d')}${periodTo ? ` – ${format(periodTo, 'MMM d, yyyy')}` : ''}`
+                  : ''}
+                .
+              </p>
             </div>
-          </CardContent>
-        </Card>
+            <span className={`rfd-chip rfd-chip-dot rfd-chip-${reconciliationStatus.tone}`}>
+              {reconciliationStatus.label}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-x-12 gap-y-4">
+            <div>
+              <p className="text-[14px] font-medium text-[var(--rfd-body)]">From trips</p>
+              <p className="rff-stat-value mt-1">
+                {serverReconLoading ? <span className="rfd-skel inline-block h-8 w-36" /> : formatJMD(serverRecon?.ssotNet ?? 0, 2)}
+              </p>
+            </div>
+            <div>
+              <p className="text-[14px] font-medium text-[var(--rfd-body)]">Our records</p>
+              <p className="rff-stat-value mt-1">
+                {serverReconLoading ? <span className="rfd-skel inline-block h-8 w-36" /> : formatJMD(serverRecon?.ledgerNet ?? 0, 2)}
+              </p>
+            </div>
+          </div>
+          {serverRecon?.source && (
+            <details className="text-[14px] text-[var(--rfd-body)]">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center underline decoration-[var(--rfd-border)] underline-offset-4 hover:text-[var(--rfd-primary)]">
+                Where this comes from
+              </summary>
+              <p className="rff-sub mt-1">Source: {serverRecon.source}</p>
+            </details>
+          )}
+        </section>
       </TabsContent>
     </Tabs>
+  );
+}
+
+/** One light inner panel on the Reconciliation week card. */
+function ReconTile({ label, value, tone }: { label: string; value: string; tone?: 'warn' }) {
+  return (
+    <div className="rfd-panel flex min-h-[104px] flex-col justify-between gap-3 p-4 md:p-5">
+      <p className="text-[14px] font-medium text-[var(--rfd-body)]">{label}</p>
+      <p className={`rff-stat-value self-end ${tone === 'warn' ? 'rff-warn' : ''}`}>{value}</p>
+    </div>
+  );
+}
+
+/** 200px ring, one arc per platform (Stitch: 24px stroke on a light track). */
+function PlatformDonut({
+  data,
+  total,
+}: {
+  data: Array<{ name: string; value: number; color: string }>;
+  total: number;
+}) {
+  const r = 76;
+  const c = 2 * Math.PI * r;
+  let offset = 0;
+  return (
+    <svg className="h-full w-full -rotate-90" viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r={r} fill="none" stroke="var(--rfd-panel)" strokeWidth="24" />
+      {total > 0 &&
+        data.map((d) => {
+          const len = Math.max(0, (d.value / total) * c);
+          const el = (
+            <circle
+              key={d.name}
+              cx="100"
+              cy="100"
+              r={r}
+              fill="none"
+              stroke={d.color}
+              strokeWidth="24"
+              strokeDasharray={`${len} ${c}`}
+              strokeDashoffset={-offset}
+            />
+          );
+          offset += len;
+          return el;
+        })}
+    </svg>
   );
 }

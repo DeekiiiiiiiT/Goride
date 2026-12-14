@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Andre Campbell · Service Quality</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "background": "#fbf8ff",
+            "outline": "#777587",
+            "error-container": "#ffdad6",
+            "surface-container-low": "#f3f2ff",
+            "on-surface": "#151a31",
+            "surface-container-highest": "#dde1ff",
+            "inverse-surface": "#2a2f47",
+            "inverse-primary": "#c3c0ff",
+            "surface-tint": "#4d44e3",
+            "on-secondary-fixed": "#001e2f",
+            "on-error-container": "#93000a",
+            "tertiary-fixed": "#e9ddff",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container": "#ececff",
+            "on-primary-fixed": "#0f0069",
+            "on-tertiary-container": "#e3d5ff",
+            "surface": "#fbf8ff",
+            "on-secondary-container": "#004666",
+            "on-primary": "#ffffff",
+            "on-surface-variant": "#464555",
+            "secondary-fixed": "#c9e6ff",
+            "on-error": "#ffffff",
+            "secondary": "#006591",
+            "on-secondary-fixed-variant": "#004c6e",
+            "inverse-on-surface": "#f0efff",
+            "secondary-fixed-dim": "#89ceff",
+            "on-tertiary-fixed": "#23005c",
+            "surface-bright": "#fbf8ff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-container-high": "#e5e7ff",
+            "secondary-container": "#39b8fd",
+            "primary": "#3525cd",
+            "on-secondary": "#ffffff",
+            "error": "#ba1a1a",
+            "primary-fixed": "#e2dfff",
+            "surface-container-lowest": "#ffffff",
+            "tertiary": "#571ac0",
+            "outline-variant": "#c7c4d8",
+            "tertiary-fixed-dim": "#d0bcff",
+            "surface-variant": "#dde1ff",
+            "on-primary-container": "#dad7ff",
+            "tertiary-container": "#6f3dd9",
+            "on-tertiary": "#ffffff",
+            "primary-container": "#4f46e5",
+            "surface-dim": "#d4d8f7",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-background": "#151a31"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-lg": "1.25rem",
+            "gutter": "1rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "plate-code": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "plate-code": ["13px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased min-h-screen">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 bg-surface dark:bg-inverse-surface">
+<div class="flex justify-between items-center w-full px-4 py-3 max-w-7xl mx-auto">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center shadow-md">
+<span class="material-symbols-outlined text-on-primary text-[22px]">directions_car</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md text-on-surface dark:text-inverse-on-surface tracking-tight">Drivers</h1>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Roam Fleet</p>
+</div>
+</div>
+<button aria-label="User profile MB" class="w-11 h-11 rounded-full bg-surface-container-low text-primary font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+        MB
+      </button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="max-w-[390px] mx-auto px-4 pt-2 pb-28 space-y-4">
+<!-- Driver Context Header -->
+<div class="flex items-center justify-between pt-1">
+<div>
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">Andre Campbell</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Driver Performance &amp; Quality</p>
+</div>
+</div>
+<!-- Full-Width Week Picker (44px tap target) -->
+<button class="w-full min-h-[44px] px-4 rounded-xl bg-surface-container-lowest border border-outline-variant/50 flex items-center justify-between shadow-sm active:scale-[0.99] transition-all duration-200" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-primary text-[20px]">calendar_today</span>
+<span class="font-label-md text-label-md text-on-surface">Nov 2 – Nov 8, 2026</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">expand_more</span>
+</button>
+<!-- Scrollable Tab Strip -->
+<nav aria-label="Driver sections" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+<a class="min-h-[44px] px-4 rounded-full flex items-center whitespace-nowrap font-label-md text-label-md text-on-surface-variant bg-surface-container-low hover:bg-surface-container transition-colors" href="#">
+        Overview
+      </a>
+<a class="min-h-[44px] px-4 rounded-full flex items-center whitespace-nowrap font-label-md text-label-md text-on-surface-variant bg-surface-container-low hover:bg-surface-container transition-colors" href="#">
+        Earnings
+      </a>
+<a aria-current="page" class="min-h-[44px] px-4 rounded-full flex items-center whitespace-nowrap font-label-md text-label-md bg-gradient-to-r from-primary-container to-secondary-container text-on-primary shadow-md" href="#">
+        Service Quality
+      </a>
+<a class="min-h-[44px] px-4 rounded-full flex items-center whitespace-nowrap font-label-md text-label-md text-on-surface-variant bg-surface-container-low hover:bg-surface-container transition-colors" href="#">
+        Documents
+      </a>
+<a class="min-h-[44px] px-4 rounded-full flex items-center whitespace-nowrap font-label-md text-label-md text-on-surface-variant bg-surface-container-low hover:bg-surface-container transition-colors" href="#">
+        Vehicles
+      </a>
+</nav>
+<!-- Four Stacked Full-Width Cards (16px apart, 16px padded) -->
+<section aria-label="Service quality metrics" class="space-y-4">
+<!-- Card 1: Rating 4.7 -->
+<div class="w-full p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/40 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)]">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-md text-label-md text-on-surface-variant">Rating</span>
+<span class="material-symbols-outlined text-primary text-[22px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<div class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface mb-2">4.7</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Uber 4.8 · InDrive 4.6 · Roam 4.4</p>
+</div>
+<!-- Card 2: Trips completed 92 -->
+<div class="w-full p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/40 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)]">
+<div class="flex items-center justify-between mb-1">
+<span class="font-label-md text-label-md text-on-surface-variant">Trips completed</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">92</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">92% of trips accepted</p>
+<div class="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden mb-2">
+<div class="h-full rounded-full bg-gradient-to-r from-primary-container to-secondary-container" style="width: 92%;"></div>
+</div>
+<div class="flex justify-end">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Target 95%</span>
+</div>
+</div>
+<!-- Card 3: Trips accepted 100 -->
+<div class="w-full p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/40 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)]">
+<div class="flex items-center justify-between mb-1">
+<span class="font-label-md text-label-md text-on-surface-variant">Trips accepted</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">100</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Accepted 88% of offers</p>
+</div>
+<!-- Card 4: Cancellations 8 -->
+<div class="w-full p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/40 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)]">
+<div class="flex items-center justify-between mb-1">
+<span class="font-label-md text-label-md text-on-surface-variant">Cancellations</span>
+<span class="font-headline-sm text-headline-sm text-error">8</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">8% of trips accepted</p>
+<div class="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden mb-2">
+<div class="h-full rounded-full bg-error" style="width: 8%;"></div>
+</div>
+<div class="flex justify-end">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Target under 5%</span>
+</div>
+</div>
+</section>
+<!-- Recent trip issues -->
+<section aria-label="Recent trip issues" class="pt-2">
+<div class="flex items-center justify-between mb-3">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Recent trip issues</h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant">8 issues</span>
+</div>
+<div class="rounded-xl bg-surface-container-lowest border border-outline-variant/40 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] divide-y divide-outline-variant/30">
+<!-- Row 1 -->
+<div class="min-h-[44px] px-4 py-3 flex flex-col justify-center gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md text-on-surface">Nov 8 · 6:42 PM</span>
+<span class="px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm whitespace-nowrap">Cancelled</span>
+</div>
+<div class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant flex-wrap">
+<span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+<span class="font-label-sm text-label-sm text-on-surface">Uber</span>
+<span>·</span>
+<span>Half Way Tree Transport Centre</span>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="min-h-[44px] px-4 py-3 flex flex-col justify-center gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md text-on-surface">Nov 7 · 9:15 PM</span>
+<span class="px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm whitespace-nowrap">Cancelled</span>
+</div>
+<div class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant flex-wrap">
+<span class="w-2 h-2 rounded-full bg-secondary shrink-0"></span>
+<span class="font-label-sm text-label-sm text-on-surface">InDrive</span>
+<span>·</span>
+<span>New Kingston, Knutsford Blvd</span>
+</div>
+</div>
+<!-- Row 3 -->
+<div class="min-h-[44px] px-4 py-3 flex flex-col justify-center gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md text-on-surface">Nov 6 · 4:08 PM</span>
+<span class="px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm whitespace-nowrap">Cancelled</span>
+</div>
+<div class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant flex-wrap">
+<span class="w-2 h-2 rounded-full bg-tertiary shrink-0"></span>
+<span class="font-label-sm text-label-sm text-on-surface">Roam</span>
+<span>·</span>
+<span>Norman Manley International Airport</span>
+</div>
+</div>
+<!-- Row 4 -->
+<div class="min-h-[44px] px-4 py-3 flex flex-col justify-center gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md text-on-surface">Nov 5 · 11:24 AM</span>
+<span class="px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm whitespace-nowrap">Cancelled</span>
+</div>
+<div class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant flex-wrap">
+<span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+<span class="font-label-sm text-label-sm text-on-surface">Uber</span>
+<span>·</span>
+<span>Liguanea Plaza, Hope Rd</span>
+</div>
+</div>
+<!-- Row 5 -->
+<div class="min-h-[44px] px-4 py-3 flex flex-col justify-center gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md text-on-surface">Nov 4 · 7:50 PM</span>
+<span class="px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm whitespace-nowrap">Cancelled</span>
+</div>
+<div class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant flex-wrap">
+<span class="w-2 h-2 rounded-full bg-secondary shrink-0"></span>
+<span class="font-label-sm text-label-sm text-on-surface">InDrive</span>
+<span>·</span>
+<span>Devon House, Waterloo Rd</span>
+</div>
+</div>
+<!-- Row 6 -->
+<div class="min-h-[44px] px-4 py-3 flex flex-col justify-center gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md text-on-surface">Nov 3 · 2:15 PM</span>
+<span class="px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm whitespace-nowrap">Cancelled</span>
+</div>
+<div class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant flex-wrap">
+<span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+<span class="font-label-sm text-label-sm text-on-surface">Uber</span>
+<span>·</span>
+<span>Sovereign Centre, Barbican</span>
+</div>
+</div>
+<!-- Row 7 -->
+<div class="min-h-[44px] px-4 py-3 flex flex-col justify-center gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md text-on-surface">Nov 2 · 5:33 PM</span>
+<span class="px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm whitespace-nowrap">Cancelled</span>
+</div>
+<div class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant flex-wrap">
+<span class="w-2 h-2 rounded-full bg-tertiary shrink-0"></span>
+<span class="font-label-sm text-label-sm text-on-surface">Roam</span>
+<span>·</span>
+<span>UWI Mona Campus, Ring Rd</span>
+</div>
+</div>
+<!-- Row 8 -->
+<div class="min-h-[44px] px-4 py-3 flex flex-col justify-center gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md text-on-surface">Nov 2 · 8:05 AM</span>
+<span class="px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm whitespace-nowrap">Cancelled</span>
+</div>
+<div class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant flex-wrap">
+<span class="w-2 h-2 rounded-full bg-secondary shrink-0"></span>
+<span class="font-label-sm text-label-sm text-on-surface">InDrive</span>
+<span>·</span>
+<span>Constant Spring Rd, Manor Park</span>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav aria-label="Primary navigation" class="fixed bottom-0 w-full z-50 flex justify-around items-center px-4 py-2 mb-3">
+<div class="w-full max-w-[390px] mx-auto rounded-xl shadow-lg dark:shadow-none bg-surface-container-lowest dark:bg-inverse-surface flex justify-around items-center px-2 py-1.5">
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-4 py-2 min-h-[44px] hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface rounded-xl active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center bg-primary-container dark:bg-primary text-on-primary dark:text-on-primary rounded-xl px-4 py-2 min-h-[44px] active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-4 py-2 min-h-[44px] hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface rounded-xl active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-4 py-2 min-h-[44px] hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface rounded-xl active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</div>
+</nav>
+</body></html>

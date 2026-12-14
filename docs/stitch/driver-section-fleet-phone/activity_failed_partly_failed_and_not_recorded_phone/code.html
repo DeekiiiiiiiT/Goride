@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Activity States</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "background": "#fbf8ff",
+            "outline": "#777587",
+            "error-container": "#ffdad6",
+            "surface-container-low": "#f3f2ff",
+            "on-surface": "#151a31",
+            "surface-container-highest": "#dde1ff",
+            "inverse-surface": "#2a2f47",
+            "inverse-primary": "#c3c0ff",
+            "surface-tint": "#4d44e3",
+            "on-secondary-fixed": "#001e2f",
+            "on-error-container": "#93000a",
+            "tertiary-fixed": "#e9ddff",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container": "#ececff",
+            "on-primary-fixed": "#0f0069",
+            "on-tertiary-container": "#e3d5ff",
+            "surface": "#fbf8ff",
+            "on-secondary-container": "#004666",
+            "on-primary": "#ffffff",
+            "on-surface-variant": "#464555",
+            "secondary-fixed": "#c9e6ff",
+            "on-error": "#ffffff",
+            "secondary": "#006591",
+            "on-secondary-fixed-variant": "#004c6e",
+            "inverse-on-surface": "#f0efff",
+            "secondary-fixed-dim": "#89ceff",
+            "on-tertiary-fixed": "#23005c",
+            "surface-bright": "#fbf8ff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-container-high": "#e5e7ff",
+            "secondary-container": "#39b8fd",
+            "primary": "#3525cd",
+            "on-secondary": "#ffffff",
+            "error": "#ba1a1a",
+            "primary-fixed": "#e2dfff",
+            "surface-container-lowest": "#ffffff",
+            "tertiary": "#571ac0",
+            "outline-variant": "#c7c4d8",
+            "tertiary-fixed-dim": "#d0bcff",
+            "surface-variant": "#dde1ff",
+            "on-primary-container": "#dad7ff",
+            "tertiary-container": "#6f3dd9",
+            "on-tertiary": "#ffffff",
+            "primary-container": "#4f46e5",
+            "surface-dim": "#d4d8f7",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-background": "#151a31"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-lg": "1.25rem",
+            "gutter": "1rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "plate-code": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "plate-code": ["13px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .ambient-card {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .nav-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low text-on-surface font-body-md antialiased min-h-screen py-10 px-4">
+<div class="max-w-[1320px] mx-auto">
+<!-- Showcase Header -->
+<div class="mb-8 text-center">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">Roam Fleet — Activity States</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">390 × 844 mobile frames: Failed, Partly Failed, and Not Recorded</p>
+</div>
+<!-- Three Phone Frames Container -->
+<div class="flex flex-col xl:flex-row items-center xl:items-start justify-center gap-10">
+<!-- ========================================================= -->
+<!-- FRAME 1: Couldn't load (Failed)                           -->
+<!-- ========================================================= -->
+<div class="flex flex-col items-center">
+<span class="font-label-md text-label-md text-on-surface-variant mb-3 px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant/50">1. Couldn't load</span>
+<div class="relative w-[390px] h-[844px] bg-background rounded-[40px] border-[8px] border-inverse-surface shadow-2xl overflow-hidden flex flex-col">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-4 py-3 shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[22px]" data-icon="directions_car">directions_car</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface">Drivers</span>
+</div>
+<button class="w-11 h-11 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+              MB
+            </button>
+</header>
+<!-- Scrollable Content -->
+<main class="flex-1 overflow-y-auto px-4 pb-28 space-y-4">
+<!-- Tab Strip -->
+<div class="flex items-center gap-1 bg-surface-container-low p-1 rounded-xl">
+<button class="flex-1 min-h-[44px] rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" type="button">Overview</button>
+<button class="flex-1 min-h-[44px] rounded-lg font-label-md text-label-md bg-surface-container-lowest text-primary shadow-sm" type="button">Activity</button>
+<button class="flex-1 min-h-[44px] rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" type="button">Earnings</button>
+</div>
+<!-- Week Picker -->
+<div class="flex items-center justify-between bg-surface-container-lowest border border-outline-variant/50 rounded-xl p-1">
+<button aria-label="Previous week" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="chevron_left">chevron_left</span>
+</button>
+<button class="flex items-center gap-2 min-h-[44px] px-3 rounded-lg font-label-md text-label-md text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary" data-icon="calendar_today">calendar_today</span>
+<span>Nov 2 – Nov 8, 2026</span>
+</button>
+<button aria-label="Next week" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+<!-- Four Filters -->
+<div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+<button class="min-h-[44px] px-4 rounded-full bg-primary-container text-on-primary font-label-md text-label-md whitespace-nowrap active:scale-95 transition-all" type="button">All Lanes</button>
+<button class="min-h-[44px] px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap active:scale-95 transition-all" type="button">Roam Rush</button>
+<button class="min-h-[44px] px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap active:scale-95 transition-all" type="button">Roam Ride</button>
+<button class="min-h-[44px] px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap active:scale-95 transition-all" type="button">Completed</button>
+</div>
+<!-- Soft Rose Error Strip -->
+<div class="bg-error-container text-on-error-container rounded-2xl p-4 flex flex-col gap-3">
+<div class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" data-icon="warning">warning</span>
+<p class="font-body-sm text-body-sm font-medium leading-snug">Failed to load activity. The server took too long to answer.</p>
+</div>
+<button class="self-start min-h-[44px] px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md active:scale-95 transition-all" type="button">
+                Try again
+              </button>
+</div>
+<!-- Summary Cards (showing "…") -->
+<div class="grid grid-cols-2 gap-3">
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-4 ambient-card">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Total Trips</p>
+<p class="font-headline-md text-headline-md text-on-surface mt-1">…</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-4 ambient-card">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Roam Rush</p>
+<p class="font-headline-md text-headline-md text-on-surface mt-1">…</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-4 ambient-card">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Roam Ride</p>
+<p class="font-headline-md text-headline-md text-on-surface mt-1">…</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-4 ambient-card">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Net Payout</p>
+<p class="font-headline-md text-headline-md text-on-surface mt-1">…</p>
+</div>
+</div>
+<!-- Empty Timeline Area (no day headers) -->
+<div class="h-32"></div>
+</main>
+<!-- Pinned 4-item BottomNavBar -->
+<nav class="absolute bottom-3 left-4 right-4 z-50 flex justify-around items-center px-2 py-2 bg-surface-container-lowest rounded-xl shadow-lg">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px] rounded-xl hover:bg-surface-container transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="dashboard">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-4 py-1.5 min-h-[44px] nav-glow transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="group" data-weight="fill" style="font-variation-settings: 'FILL' 1;">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px] rounded-xl hover:bg-surface-container transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="directions_car">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px] rounded-xl hover:bg-surface-container transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="more_horiz">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</nav>
+</div>
+</div>
+<!-- ========================================================= -->
+<!-- FRAME 2: Some lanes failed (Partly Failed)                -->
+<!-- ========================================================= -->
+<div class="flex flex-col items-center">
+<span class="font-label-md text-label-md text-on-surface-variant mb-3 px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant/50">2. Some lanes failed</span>
+<div class="relative w-[390px] h-[844px] bg-background rounded-[40px] border-[8px] border-inverse-surface shadow-2xl overflow-hidden flex flex-col">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-4 py-3 shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[22px]" data-icon="directions_car">directions_car</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface">Drivers</span>
+</div>
+<button class="w-11 h-11 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+              MB
+            </button>
+</header>
+<!-- Scrollable Content -->
+<main class="flex-1 overflow-y-auto px-4 pb-28 space-y-4">
+<!-- Tab Strip -->
+<div class="flex items-center gap-1 bg-surface-container-low p-1 rounded-xl">
+<button class="flex-1 min-h-[44px] rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" type="button">Overview</button>
+<button class="flex-1 min-h-[44px] rounded-lg font-label-md text-label-md bg-surface-container-lowest text-primary shadow-sm" type="button">Activity</button>
+<button class="flex-1 min-h-[44px] rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" type="button">Earnings</button>
+</div>
+<!-- Week Picker -->
+<div class="flex items-center justify-between bg-surface-container-lowest border border-outline-variant/50 rounded-xl p-1">
+<button aria-label="Previous week" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="chevron_left">chevron_left</span>
+</button>
+<button class="flex items-center gap-2 min-h-[44px] px-3 rounded-lg font-label-md text-label-md text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary" data-icon="calendar_today">calendar_today</span>
+<span>Nov 2 – Nov 8, 2026</span>
+</button>
+<button aria-label="Next week" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+<!-- Four Filters -->
+<div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+<button class="min-h-[44px] px-4 rounded-full bg-primary-container text-on-primary font-label-md text-label-md whitespace-nowrap active:scale-95 transition-all" type="button">All Lanes</button>
+<button class="min-h-[44px] px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap active:scale-95 transition-all" type="button">Roam Rush</button>
+<button class="min-h-[44px] px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap active:scale-95 transition-all" type="button">Roam Ride</button>
+<button class="min-h-[44px] px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap active:scale-95 transition-all" type="button">Completed</button>
+</div>
+<!-- Soft Warning Strip -->
+<div class="bg-tertiary-fixed/70 text-on-tertiary-fixed rounded-2xl p-4 flex flex-col gap-3 border border-tertiary-fixed-dim">
+<div class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5 text-tertiary" data-icon="warning">warning</span>
+<p class="font-body-sm text-body-sm font-medium leading-snug">Some lanes failed to load: Roam Rush. Summary tiles show — not 0.</p>
+</div>
+<button class="self-start min-h-[44px] px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md active:scale-95 transition-all" type="button">
+                Retry
+              </button>
+</div>
+<!-- Summary Cards (Roam Rush shows "—" as neutral chip, others show loaded values) -->
+<div class="grid grid-cols-2 gap-3">
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-4 ambient-card">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Total Trips</p>
+<p class="font-headline-md text-headline-md text-on-surface mt-1">18</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-4 ambient-card">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Roam Rush</p>
+<div class="mt-1.5">
+<span class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md">—</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-4 ambient-card">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Roam Ride</p>
+<p class="font-headline-md text-headline-md text-on-surface mt-1">18</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-4 ambient-card">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Net Payout</p>
+<p class="font-headline-md text-headline-md text-on-surface mt-1">$420.00</p>
+</div>
+</div>
+<!-- Timeline (lists rows that did load) -->
+<div class="space-y-3 pt-1">
+<h2 class="font-label-md text-label-md text-on-surface-variant px-1">Sun, Nov 8</h2>
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl divide-y divide-outline-variant/30 ambient-card">
+<div class="p-4 flex items-center justify-between min-h-[60px]">
+<div>
+<p class="font-label-md text-label-md text-on-surface">Roam Ride · Kingston → Half Way Tree</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">2:14 PM · Completed</p>
+</div>
+<span class="font-label-md text-label-md text-on-surface">$24.50</span>
+</div>
+<div class="p-4 flex items-center justify-between min-h-[60px]">
+<div>
+<p class="font-label-md text-label-md text-on-surface">Roam Ride · New Kingston → Manor Park</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">11:40 AM · Completed</p>
+</div>
+<span class="font-label-md text-label-md text-on-surface">$31.00</span>
+</div>
+</div>
+</div>
+</main>
+<!-- Pinned 4-item BottomNavBar -->
+<nav class="absolute bottom-3 left-4 right-4 z-50 flex justify-around items-center px-2 py-2 bg-surface-container-lowest rounded-xl shadow-lg">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px] rounded-xl hover:bg-surface-container transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="dashboard">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-4 py-1.5 min-h-[44px] nav-glow transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="group" data-weight="fill" style="font-variation-settings: 'FILL' 1;">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px] rounded-xl hover:bg-surface-container transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="directions_car">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px] rounded-xl hover:bg-surface-container transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="more_horiz">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</nav>
+</div>
+</div>
+<!-- ========================================================= -->
+<!-- FRAME 3: Wasn't recorded (Not Recorded)                   -->
+<!-- ========================================================= -->
+<div class="flex flex-col items-center">
+<span class="font-label-md text-label-md text-on-surface-variant mb-3 px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant/50">3. Wasn't recorded</span>
+<div class="relative w-[390px] h-[844px] bg-background rounded-[40px] border-[8px] border-inverse-surface shadow-2xl overflow-hidden flex flex-col">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-4 py-3 shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[22px]" data-icon="directions_car">directions_car</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface">Drivers</span>
+</div>
+<button class="w-11 h-11 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md flex items-center justify-center active:scale-95 transition-all duration-200" type="button">
+              MB
+            </button>
+</header>
+<!-- Scrollable Content -->
+<main class="flex-1 overflow-y-auto px-4 pb-28 space-y-4">
+<!-- Tab Strip -->
+<div class="flex items-center gap-1 bg-surface-container-low p-1 rounded-xl">
+<button class="flex-1 min-h-[44px] rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" type="button">Overview</button>
+<button class="flex-1 min-h-[44px] rounded-lg font-label-md text-label-md bg-surface-container-lowest text-primary shadow-sm" type="button">Activity</button>
+<button class="flex-1 min-h-[44px] rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" type="button">Earnings</button>
+</div>
+<!-- Week Picker -->
+<div class="flex items-center justify-between bg-surface-container-lowest border border-outline-variant/50 rounded-xl p-1">
+<button aria-label="Previous week" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="chevron_left">chevron_left</span>
+</button>
+<button class="flex items-center gap-2 min-h-[44px] px-3 rounded-lg font-label-md text-label-md text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary" data-icon="calendar_today">calendar_today</span>
+<span>Nov 2 – Nov 8, 2026</span>
+</button>
+<button aria-label="Next week" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+<!-- Four Filters -->
+<div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+<button class="min-h-[44px] px-4 rounded-full bg-primary-container text-on-primary font-label-md text-label-md whitespace-nowrap active:scale-95 transition-all" type="button">All Lanes</button>
+<button class="min-h-[44px] px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap active:scale-95 transition-all" type="button">Roam Rush</button>
+<button class="min-h-[44px] px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap active:scale-95 transition-all" type="button">Roam Ride</button>
+<button class="min-h-[44px] px-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap active:scale-95 transition-all" type="button">Completed</button>
+</div>
+<!-- Small Rose Line with × icon -->
+<div class="bg-error-container/70 text-on-error-container rounded-xl px-3.5 py-1.5 flex items-center justify-between min-h-[44px]">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]" data-icon="close">close</span>
+<span class="font-body-sm text-body-sm font-medium">Couldn't export — Try again</span>
+</div>
+<button class="min-h-[44px] px-2 font-label-md text-label-md text-primary hover:underline active:scale-95 transition-all" type="button">
+                Try again
+              </button>
+</div>
+<!-- Summary Cards (all "—") -->
+<div class="grid grid-cols-2 gap-3">
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-4 ambient-card">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Total Trips</p>
+<p class="font-headline-md text-headline-md text-on-surface mt-1">—</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-4 ambient-card">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Roam Rush</p>
+<p class="font-headline-md text-headline-md text-on-surface mt-1">—</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-4 ambient-card">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Roam Ride</p>
+<p class="font-headline-md text-headline-md text-on-surface mt-1">—</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-4 ambient-card">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Net Payout</p>
+<p class="font-headline-md text-headline-md text-on-surface mt-1">—</p>
+</div>
+</div>
+<!-- Soft Grey Dashed Block (120px tall, centred) -->
+<div class="h-[120px] rounded-2xl border-2 border-dashed border-outline-variant bg-surface-container-low flex flex-col items-center justify-center text-center px-5">
+<p class="font-label-md text-label-md text-on-surface">Activity was not recorded for Sep 7 – Sep 13, 2026.</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Use the settlement week picker to choose another week.</p>
+</div>
+</main>
+<!-- Pinned 4-item BottomNavBar -->
+<nav class="absolute bottom-3 left-4 right-4 z-50 flex justify-around items-center px-2 py-2 bg-surface-container-lowest rounded-xl shadow-lg">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px] rounded-xl hover:bg-surface-container transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="dashboard">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-4 py-1.5 min-h-[44px] nav-glow transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="group" data-weight="fill" style="font-variation-settings: 'FILL' 1;">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px] rounded-xl hover:bg-surface-container transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="directions_car">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px] rounded-xl hover:bg-surface-container transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="more_horiz">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</nav>
+</div>
+</div>
+</div>
+</div>
+</body></html>

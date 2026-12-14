@@ -21,12 +21,12 @@ describe('Cash Wallet UI — cash owed only', () => {
     const src = readFileSync(join(dir, 'CashWalletWeekDetail.tsx'), 'utf8');
     expect(src).not.toMatch(/Not yet logged/);
     expect(src).not.toMatch(/from ['\"].*SettlementPeriodDetail/);
-    expect(src).toMatch(/Why this cash is owed/);
-    expect(src).toMatch(/Passenger cash/);
-    expect(src).toMatch(/Fleet fuel credit/);
-    expect(src).toMatch(/Cash toll credit/);
+    expect(src).toMatch(/How this week adds up/);
+    expect(src).toMatch(/Cash from trips/);
+    expect(src).toMatch(/Fuel credit/);
+    expect(src).toMatch(/Toll credit/);
     expect(src).toMatch(/Cash still held/);
-    expect(src).toMatch(/Net payout/);
+    expect(src).toMatch(/Driver keeps/);
     expect(src).toMatch(/Cash still owed/);
   });
 });

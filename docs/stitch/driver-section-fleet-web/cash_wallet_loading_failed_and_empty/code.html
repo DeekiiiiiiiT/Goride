@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Cash Wallet: Loading, Failed and Empty</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary": "#ffffff",
+            "surface": "#fbf8ff",
+            "on-secondary-container": "#004666",
+            "inverse-on-surface": "#f0efff",
+            "inverse-primary": "#c3c0ff",
+            "background": "#fbf8ff",
+            "surface-bright": "#fbf8ff",
+            "surface-container-lowest": "#ffffff",
+            "tertiary": "#571ac0",
+            "surface-tint": "#4d44e3",
+            "error-container": "#ffdad6",
+            "on-surface": "#151a31",
+            "on-primary-container": "#dad7ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container-highest": "#dde1ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "secondary-container": "#39b8fd",
+            "on-tertiary-fixed-variant": "#5516be",
+            "tertiary-container": "#6f3dd9",
+            "surface-container": "#ececff",
+            "outline": "#777587",
+            "on-surface-variant": "#464555",
+            "error": "#ba1a1a",
+            "primary": "#3525cd",
+            "surface-variant": "#dde1ff",
+            "secondary-fixed-dim": "#89ceff",
+            "on-background": "#151a31",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-error-container": "#93000a",
+            "tertiary-fixed-dim": "#d0bcff",
+            "primary-container": "#4f46e5",
+            "outline-variant": "#c7c4d8",
+            "on-tertiary-fixed": "#23005c",
+            "on-primary-fixed": "#0f0069",
+            "primary-fixed": "#e2dfff",
+            "inverse-surface": "#2a2f47",
+            "on-primary": "#ffffff",
+            "tertiary-fixed": "#e9ddff",
+            "surface-dim": "#d4d8f7",
+            "surface-container-high": "#e5e7ff",
+            "surface-container-low": "#f3f2ff",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#001e2f",
+            "secondary": "#006591",
+            "on-secondary": "#ffffff",
+            "on-tertiary-container": "#e3d5ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1.75rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "space-xl": "1.75rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "title-md": [
+              "Plus Jakarta Sans"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "headline-md": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-lg-mobile": [
+              "Plus Jakarta Sans"
+            ],
+            "body-lg": [
+              "Inter"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "label-lg": [
+              "Inter"
+            ],
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "label-sm": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "title-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "700"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg": [
+              "36px",
+              {
+                "lineHeight": "44px",
+                "letterSpacing": "-0.025em",
+                "fontWeight": "800"
+              }
+            ],
+            "label-lg": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-sm": [
+              "17px",
+              {
+                "lineHeight": "24px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-sm": [
+              "11px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "600"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low text-on-surface min-h-screen p-6">
+<!-- Presentation Header -->
+<header class="max-w-[1440px] mx-auto mb-6 flex items-center justify-between">
+<div>
+<p class="font-label-sm text-label-sm text-primary uppercase tracking-wider">Roam Fleet • Roam Jamaica Ltd</p>
+<h1 class="font-headline-md text-headline-md text-on-surface">Cash Wallet — Loading, Failed and Empty</h1>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant bg-surface-container-lowest px-4 py-2 rounded-full border border-outline-variant shadow-sm">
+      3 Desktop Frames (1440 × 900)
+    </span>
+</header>
+<!-- Three Desktop Frames Side by Side -->
+<main class="max-w-[1440px] mx-auto grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+<!-- ========================================================= -->
+<!-- FRAME 1: LOADING                                          -->
+<!-- ========================================================= -->
+<section class="flex flex-col gap-3">
+<div class="flex items-center justify-between px-1">
+<span class="font-headline-sm text-headline-sm text-on-surface">Loading</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">1440 × 900</span>
+</div>
+<!-- Scaled 1440x900 Viewport -->
+<div class="relative w-full aspect-[16/10] bg-surface rounded-xl border border-outline-variant shadow-lg overflow-hidden">
+<div class="w-[1440px] h-[900px] origin-top-left scale-[0.312] bg-surface relative overflow-hidden">
+<!-- Atmospheric Color Wash -->
+<div class="absolute inset-x-0 top-0 h-[360px] bg-gradient-to-br from-primary-fixed/50 via-surface to-secondary-fixed/40 pointer-events-none"></div>
+<!-- SideNavBar (Floating) -->
+<aside class="fixed left-4 top-4 bottom-4 w-64 flex flex-col justify-between p-4 z-40 bg-surface-container-lowest rounded-xl border border-outline-variant shadow-lg">
+<div>
+<div class="flex items-center gap-3 px-2 py-3 mb-4">
+<div class="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shadow-sm">R</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Roam Fleet</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Roam Jamaica Ltd</div>
+</div>
+</div>
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">dashboard</span><span>Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">group</span><span>Drivers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">directions_car</span><span>Vehicles</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">build</span><span>Maintenance</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">local_gas_station</span><span>Fuel</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-primary font-bold bg-surface-container-low">
+<span class="material-symbols-outlined text-[20px]">account_balance</span><span>Business Finance</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">inventory_2</span><span>Inventory</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">bar_chart</span><span>Reports</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">settings</span><span>Settings</span>
+</a>
+</nav>
+</div>
+<div class="pt-3 border-t border-outline-variant/50">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">person</span><span>Marcia Bennett</span>
+</a>
+</div>
+</aside>
+<!-- Main Content -->
+<div class="pl-[296px] pr-7 pt-4 pb-8 relative z-10 h-full flex flex-col">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center w-full px-2 py-3 mb-4">
+<div class="flex items-center gap-3 bg-surface-container-lowest border border-outline-variant rounded-xl px-4 h-11 w-80 shadow-sm">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">search</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Search drivers, settlements…</span>
+</div>
+<button class="w-11 h-11 rounded-xl bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant shadow-sm">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+</button>
+</header>
+<!-- Page Title -->
+<div class="mb-6">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Cash Wallet</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Weekly driver settlements, cash returned, and bank clearing</p>
+</div>
+<!-- 4 Money Cards (Skeletons) -->
+<div class="grid grid-cols-4 gap-6 mb-7">
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-6 shadow-sm">
+<div class="h-3.5 w-24 rounded-full bg-surface-container-high mb-4"></div>
+<div class="h-6 w-32 rounded-lg bg-surface-container-highest"></div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-6 shadow-sm">
+<div class="h-3.5 w-20 rounded-full bg-surface-container-high mb-4"></div>
+<div class="h-6 w-28 rounded-lg bg-surface-container-highest"></div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-6 shadow-sm">
+<div class="h-3.5 w-28 rounded-full bg-surface-container-high mb-4"></div>
+<div class="h-6 w-36 rounded-lg bg-surface-container-highest"></div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-6 shadow-sm">
+<div class="h-3.5 w-32 rounded-full bg-surface-container-high mb-4"></div>
+<div class="h-6 w-28 rounded-lg bg-surface-container-highest"></div>
+</div>
+</div>
+<!-- Cash records heading + Full-width switch -->
+<div class="mb-5">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-3">Cash records</h3>
+<div class="w-full bg-surface-container p-1.5 rounded-xl grid grid-cols-2 gap-1.5 border border-outline-variant/50">
+<button class="py-2.5 rounded-lg bg-surface-container-lowest text-primary font-label-lg text-label-lg shadow-sm">Settlements</button>
+<button class="py-2.5 rounded-lg text-on-surface-variant font-label-lg text-label-lg">Payments log</button>
+</div>
+</div>
+<!-- Quiet loading line -->
+<div class="flex items-center gap-2.5 mb-4 px-1">
+<span class="font-body-md text-body-md text-on-surface-variant">Loading cash…</span>
+<span class="flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container/70"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container/40"></span>
+</span>
+</div>
+<!-- Three Week-Card Skeletons on light lavender -->
+<div class="flex flex-col gap-4">
+<!-- Skeleton 1 -->
+<div class="bg-surface-container-low rounded-xl border border-outline-variant/60 p-6">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-3">
+<div class="h-4 w-44 rounded-full bg-surface-container-highest"></div>
+<div class="h-6 w-20 rounded-full bg-surface-container-high"></div>
+</div>
+<div class="h-7 w-28 rounded-lg bg-surface-container-highest"></div>
+</div>
+<div class="grid grid-cols-4 gap-4 pt-3 border-t border-outline-variant/40">
+<div class="h-4 w-28 rounded-full bg-surface-container-high"></div>
+<div class="h-4 w-24 rounded-full bg-surface-container-high"></div>
+<div class="h-4 w-32 rounded-full bg-surface-container-high"></div>
+<div class="h-4 w-28 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+<!-- Skeleton 2 -->
+<div class="bg-surface-container-low rounded-xl border border-outline-variant/60 p-6">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-3">
+<div class="h-4 w-40 rounded-full bg-surface-container-highest"></div>
+<div class="h-6 w-20 rounded-full bg-surface-container-high"></div>
+</div>
+<div class="h-7 w-28 rounded-lg bg-surface-container-highest"></div>
+</div>
+<div class="grid grid-cols-4 gap-4 pt-3 border-t border-outline-variant/40">
+<div class="h-4 w-28 rounded-full bg-surface-container-high"></div>
+<div class="h-4 w-24 rounded-full bg-surface-container-high"></div>
+<div class="h-4 w-32 rounded-full bg-surface-container-high"></div>
+<div class="h-4 w-28 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+<!-- Skeleton 3 -->
+<div class="bg-surface-container-low rounded-xl border border-outline-variant/60 p-6">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-3">
+<div class="h-4 w-44 rounded-full bg-surface-container-highest"></div>
+<div class="h-6 w-20 rounded-full bg-surface-container-high"></div>
+</div>
+<div class="h-7 w-28 rounded-lg bg-surface-container-highest"></div>
+</div>
+<div class="grid grid-cols-4 gap-4 pt-3 border-t border-outline-variant/40">
+<div class="h-4 w-28 rounded-full bg-surface-container-high"></div>
+<div class="h-4 w-24 rounded-full bg-surface-container-high"></div>
+<div class="h-4 w-32 rounded-full bg-surface-container-high"></div>
+<div class="h-4 w-28 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- ========================================================= -->
+<!-- FRAME 2: COULDN'T LOAD                                    -->
+<!-- ========================================================= -->
+<section class="flex flex-col gap-3">
+<div class="flex items-center justify-between px-1">
+<span class="font-headline-sm text-headline-sm text-on-surface">Couldn't load</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">1440 × 900</span>
+</div>
+<!-- Scaled 1440x900 Viewport -->
+<div class="relative w-full aspect-[16/10] bg-surface rounded-xl border border-outline-variant shadow-lg overflow-hidden">
+<div class="w-[1440px] h-[900px] origin-top-left scale-[0.312] bg-surface relative overflow-hidden">
+<!-- Atmospheric Color Wash -->
+<div class="absolute inset-x-0 top-0 h-[360px] bg-gradient-to-br from-primary-fixed/50 via-surface to-secondary-fixed/40 pointer-events-none"></div>
+<!-- SideNavBar (Floating) -->
+<aside class="fixed left-4 top-4 bottom-4 w-64 flex flex-col justify-between p-4 z-40 bg-surface-container-lowest rounded-xl border border-outline-variant shadow-lg">
+<div>
+<div class="flex items-center gap-3 px-2 py-3 mb-4">
+<div class="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shadow-sm">R</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Roam Fleet</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Roam Jamaica Ltd</div>
+</div>
+</div>
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">dashboard</span><span>Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">group</span><span>Drivers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">directions_car</span><span>Vehicles</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">build</span><span>Maintenance</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">local_gas_station</span><span>Fuel</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-primary font-bold bg-surface-container-low">
+<span class="material-symbols-outlined text-[20px]">account_balance</span><span>Business Finance</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">inventory_2</span><span>Inventory</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">bar_chart</span><span>Reports</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">settings</span><span>Settings</span>
+</a>
+</nav>
+</div>
+<div class="pt-3 border-t border-outline-variant/50">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">person</span><span>Marcia Bennett</span>
+</a>
+</div>
+</aside>
+<!-- Main Content -->
+<div class="pl-[296px] pr-7 pt-4 pb-8 relative z-10 h-full flex flex-col">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center w-full px-2 py-3 mb-4">
+<div class="flex items-center gap-3 bg-surface-container-lowest border border-outline-variant rounded-xl px-4 h-11 w-80 shadow-sm">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">search</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Search drivers, settlements…</span>
+</div>
+<button class="w-11 h-11 rounded-xl bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant shadow-sm">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+</button>
+</header>
+<!-- Page Title -->
+<div class="mb-6">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Cash Wallet</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Weekly driver settlements, cash returned, and bank clearing</p>
+</div>
+<!-- 4 Money Cards (Showing "—") -->
+<div class="grid grid-cols-4 gap-6 mb-7">
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-6 shadow-sm">
+<div class="font-label-md text-label-md text-on-surface-variant mb-2">Driver owes</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums">—</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-6 shadow-sm">
+<div class="font-label-md text-label-md text-on-surface-variant mb-2">Fleet owes</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums">—</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-6 shadow-sm">
+<div class="font-label-md text-label-md text-on-surface-variant mb-2">Cash returned</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums">—</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-6 shadow-sm">
+<div class="font-label-md text-label-md text-on-surface-variant mb-2">Awaiting bank clear</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums">—</div>
+</div>
+</div>
+<!-- Cash records heading + Full-width switch -->
+<div class="mb-5">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-3">Cash records</h3>
+<div class="w-full bg-surface-container p-1.5 rounded-xl grid grid-cols-2 gap-1.5 border border-outline-variant/50">
+<button class="py-2.5 rounded-lg bg-surface-container-lowest text-primary font-label-lg text-label-lg shadow-sm">Settlements</button>
+<button class="py-2.5 rounded-lg text-on-surface-variant font-label-lg text-label-lg">Payments log</button>
+</div>
+</div>
+<!-- Week Column: First card failed, Second card loaded normally -->
+<div class="flex flex-col gap-5">
+<!-- Failed Week Card (Soft Rose Block) -->
+<div class="bg-error-container/50 rounded-xl border border-error/25 p-6 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-error-container text-[22px]">error_outline</span>
+<span class="font-title-md text-title-md text-on-error-container">Couldn't load this week — Try again</span>
+</div>
+<button class="px-5 h-11 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center gap-2 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+<span>Try again</span>
+</button>
+</div>
+<!-- Second Week Card (Loaded normally) -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-6 shadow-sm">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-3">
+<span class="font-headline-sm text-headline-sm text-on-surface">Oct 26 – Nov 1, 2026</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                      Settled
+                    </span>
+</div>
+<div class="text-right">
+<span class="font-headline-md text-headline-md text-on-surface tabular-nums">JMD 412,500</span>
+</div>
+</div>
+<div class="grid grid-cols-4 gap-4 pt-4 border-t border-outline-variant/40">
+<div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Driver owes</div>
+<div class="font-title-md text-title-md text-on-surface tabular-nums">JMD 0</div>
+</div>
+<div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Fleet owes</div>
+<div class="font-title-md text-title-md text-on-surface tabular-nums">JMD 0</div>
+</div>
+<div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Cash returned</div>
+<div class="font-title-md text-title-md text-on-surface tabular-nums">JMD 412,500</div>
+</div>
+<div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Awaiting bank clear</div>
+<div class="font-title-md text-title-md text-on-surface tabular-nums">JMD 0</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- ========================================================= -->
+<!-- FRAME 3: NO CASH ACTIVITY                                 -->
+<!-- ========================================================= -->
+<section class="flex flex-col gap-3">
+<div class="flex items-center justify-between px-1">
+<span class="font-headline-sm text-headline-sm text-on-surface">No cash activity</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">1440 × 900</span>
+</div>
+<!-- Scaled 1440x900 Viewport -->
+<div class="relative w-full aspect-[16/10] bg-surface rounded-xl border border-outline-variant shadow-lg overflow-hidden">
+<div class="w-[1440px] h-[900px] origin-top-left scale-[0.312] bg-surface relative overflow-hidden">
+<!-- Atmospheric Color Wash -->
+<div class="absolute inset-x-0 top-0 h-[360px] bg-gradient-to-br from-primary-fixed/50 via-surface to-secondary-fixed/40 pointer-events-none"></div>
+<!-- SideNavBar (Floating) -->
+<aside class="fixed left-4 top-4 bottom-4 w-64 flex flex-col justify-between p-4 z-40 bg-surface-container-lowest rounded-xl border border-outline-variant shadow-lg">
+<div>
+<div class="flex items-center gap-3 px-2 py-3 mb-4">
+<div class="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shadow-sm">R</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Roam Fleet</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Roam Jamaica Ltd</div>
+</div>
+</div>
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">dashboard</span><span>Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">group</span><span>Drivers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">directions_car</span><span>Vehicles</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">build</span><span>Maintenance</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">local_gas_station</span><span>Fuel</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-primary font-bold bg-surface-container-low">
+<span class="material-symbols-outlined text-[20px]">account_balance</span><span>Business Finance</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">inventory_2</span><span>Inventory</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">bar_chart</span><span>Reports</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">settings</span><span>Settings</span>
+</a>
+</nav>
+</div>
+<div class="pt-3 border-t border-outline-variant/50">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">person</span><span>Marcia Bennett</span>
+</a>
+</div>
+</aside>
+<!-- Main Content -->
+<div class="pl-[296px] pr-7 pt-4 pb-8 relative z-10 h-full flex flex-col">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center w-full px-2 py-3 mb-4">
+<div class="flex items-center gap-3 bg-surface-container-lowest border border-outline-variant rounded-xl px-4 h-11 w-80 shadow-sm">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">search</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Search drivers, settlements…</span>
+</div>
+<button class="w-11 h-11 rounded-xl bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant shadow-sm">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+</button>
+</header>
+<!-- Page Title -->
+<div class="mb-6">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Cash Wallet</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Weekly driver settlements, cash returned, and bank clearing</p>
+</div>
+<!-- 4 Money Cards (Showing "—") -->
+<div class="grid grid-cols-4 gap-6 mb-7">
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-6 shadow-sm">
+<div class="font-label-md text-label-md text-on-surface-variant mb-2">Driver owes</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums">—</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-6 shadow-sm">
+<div class="font-label-md text-label-md text-on-surface-variant mb-2">Fleet owes</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums">—</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-6 shadow-sm">
+<div class="font-label-md text-label-md text-on-surface-variant mb-2">Cash returned</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums">—</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-6 shadow-sm">
+<div class="font-label-md text-label-md text-on-surface-variant mb-2">Awaiting bank clear</div>
+<div class="font-headline-md text-headline-md text-on-surface tabular-nums">—</div>
+</div>
+</div>
+<!-- Cash records heading + Full-width switch -->
+<div class="mb-5">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-3">Cash records</h3>
+<div class="w-full bg-surface-container p-1.5 rounded-xl grid grid-cols-2 gap-1.5 border border-outline-variant/50">
+<button class="py-2.5 rounded-lg bg-surface-container-lowest text-primary font-label-lg text-label-lg shadow-sm">Settlements</button>
+<button class="py-2.5 rounded-lg text-on-surface-variant font-label-lg text-label-lg">Payments log</button>
+</div>
+</div>
+<!-- Empty Week Card -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/70 p-6 shadow-sm">
+<div class="flex items-center gap-3 mb-8">
+<span class="font-headline-sm text-headline-sm text-on-surface">Nov 2 – Nov 8, 2026</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+                  No activity
+                </span>
+</div>
+<div class="flex items-center justify-center gap-2.5 py-6 text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+<span class="font-body-md text-body-md">No cash activity in this period.</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+</body></html>

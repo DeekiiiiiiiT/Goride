@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Payout Detail — Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-tint": "#4d44e3",
+            "surface": "#fbf8ff",
+            "tertiary-container": "#6f3dd9",
+            "on-secondary-fixed": "#001e2f",
+            "on-tertiary-fixed-variant": "#5516be",
+            "outline-variant": "#c7c4d8",
+            "inverse-surface": "#2a2f47",
+            "surface-dim": "#d4d8f7",
+            "on-surface-variant": "#464555",
+            "inverse-primary": "#c3c0ff",
+            "on-tertiary-fixed": "#23005c",
+            "secondary-fixed": "#c9e6ff",
+            "surface-variant": "#dde1ff",
+            "tertiary": "#571ac0",
+            "surface-bright": "#fbf8ff",
+            "error-container": "#ffdad6",
+            "primary-container": "#4f46e5",
+            "secondary-container": "#39b8fd",
+            "on-background": "#151a31",
+            "background": "#fbf8ff",
+            "on-error-container": "#93000a",
+            "surface-container-highest": "#dde1ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-primary": "#ffffff",
+            "on-primary-fixed-variant": "#3323cc",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-container": "#ececff",
+            "surface-container-high": "#e5e7ff",
+            "on-primary-fixed": "#0f0069",
+            "inverse-on-surface": "#f0efff",
+            "error": "#ba1a1a",
+            "on-tertiary-container": "#e3d5ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-surface": "#151a31",
+            "on-error": "#ffffff",
+            "on-primary-container": "#dad7ff",
+            "on-secondary-container": "#004666",
+            "surface-container-low": "#f3f2ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-tertiary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "outline": "#777587",
+            "primary": "#3525cd",
+            "tertiary-fixed": "#e9ddff",
+            "primary-fixed": "#e2dfff",
+            "surface-container-lowest": "#ffffff",
+            "secondary": "#006591"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-lg": "1.25rem",
+            "space-xl": "1.5rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "headline-lg-mobile": [
+              "Plus Jakarta Sans"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "plate-code": [
+              "Plus Jakarta Sans"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "label-sm": [
+              "Inter"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-md": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg": [
+              "36px",
+              {
+                "lineHeight": "42px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "plate-code": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "label-sm": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-sm": [
+              "17px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .tier-gold {
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+      color: #0b1026;
+    }
+    .drawer-top-radius {
+      border-top-left-radius: 14px;
+      border-top-right-radius: 14px;
+    }
+    .btn-secondary-radius {
+      border-radius: 14px;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low text-on-surface min-h-screen flex items-center justify-center antialiased overflow-x-hidden">
+<!-- Phone Frame (390x844) -->
+<div class="relative w-full max-w-[390px] h-[844px] bg-surface overflow-hidden shadow-2xl flex flex-col">
+<!-- Dimmed Payout Screen Behind -->
+<div aria-hidden="true" class="absolute inset-0 flex flex-col px-4 pt-4 pointer-events-none select-none opacity-60">
+<div class="flex items-center justify-between mb-5">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined">directions_car</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface">Payouts</span>
+</div>
+<div class="w-9 h-9 rounded-full bg-surface-container-high flex items-center justify-center font-label-md text-label-md text-on-surface">MB</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/40 mb-3">
+<div class="h-3 w-24 bg-surface-container-high rounded-full mb-2"></div>
+<div class="h-6 w-36 bg-surface-container rounded-lg"></div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/40">
+<div class="h-3 w-32 bg-surface-container-high rounded-full mb-2"></div>
+<div class="h-5 w-28 bg-surface-container rounded-lg"></div>
+</div>
+</div>
+<!-- Scrim Overlay -->
+<div class="absolute inset-0 bg-inverse-surface/45 backdrop-blur-[1px]"></div>
+<!-- Full-Height Bottom Drawer -->
+<section aria-labelledby="drawer-title" aria-modal="true" class="relative z-10 mt-10 flex-1 bg-surface-container-lowest drawer-top-radius shadow-2xl flex flex-col overflow-hidden" role="dialog">
+<!-- Grab Handle -->
+<div class="w-full flex justify-center pt-2.5 pb-1 shrink-0">
+<div class="w-9 h-1 rounded-full bg-outline-variant/70"></div>
+</div>
+<!-- Drawer Header -->
+<header class="px-4 pt-2 pb-4 border-b border-outline-variant/40 shrink-0">
+<div class="flex items-start justify-between gap-3">
+<div class="min-w-0">
+<div class="flex items-center gap-2.5 flex-wrap">
+<h1 class="font-headline-md text-headline-md text-on-surface" id="drawer-title">Payout detail</h1>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-fixed text-primary font-label-md text-label-md whitespace-nowrap">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+                Fleet owes
+              </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Nov 2 – Nov 8, 2026</p>
+</div>
+<button aria-label="Close payout detail" class="w-11 h-11 -mr-2 -mt-1 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all duration-150 shrink-0" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+</header>
+<!-- Scrollable Body -->
+<div class="flex-1 overflow-y-auto px-4 py-2 divide-y divide-outline-variant/40">
+<!-- Section 1: What the driver keeps (Open) -->
+<div class="py-2">
+<button aria-controls="panel-keeps" aria-expanded="true" class="w-full min-h-[44px] flex items-center justify-between gap-3 text-left py-2 active:scale-[0.99] transition-transform" id="toggle-keeps" type="button">
+<span class="font-headline-sm text-headline-sm text-on-surface">What the driver keeps</span>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-200 rotate-180" id="caret-keeps">expand_more</span>
+</button>
+<div class="pt-1 pb-2 space-y-2.5" id="panel-keeps">
+<div class="flex items-center justify-between gap-4 py-1">
+<span class="font-body-md text-body-md text-on-surface-variant">Fare</span>
+<span class="font-body-md text-body-md text-on-surface tabular-nums text-right">J$93,462.40</span>
+</div>
+<div class="flex items-center justify-between gap-4 py-1">
+<span class="font-body-md text-body-md text-on-surface-variant">Tier</span>
+<span class="tier-gold inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-md text-label-md whitespace-nowrap">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">workspace_premium</span>
+                Gold
+              </span>
+</div>
+<div class="flex items-center justify-between gap-4 py-1">
+<span class="font-body-md text-body-md text-on-surface-variant">Driver's share</span>
+<span class="font-body-md text-body-md text-on-surface tabular-nums text-right">J$65,042.40</span>
+</div>
+<div class="flex items-center justify-between gap-4 py-1">
+<span class="font-body-md text-body-md text-on-surface-variant">Fuel</span>
+<span class="font-body-md text-body-md text-on-surface tabular-nums text-right">−J$8,140.00</span>
+</div>
+<div class="flex items-center justify-between gap-4 py-1">
+<span class="font-body-md text-body-md text-on-surface-variant">Tolls charged to driver</span>
+<span class="font-body-md text-body-md text-on-surface tabular-nums text-right">J$1,240.00</span>
+</div>
+<div class="flex items-center justify-between gap-4 pt-2.5 mt-1 border-t border-outline-variant/40">
+<span class="font-headline-sm text-headline-sm text-on-surface">Fleet owes</span>
+<span class="font-headline-sm text-headline-sm text-on-surface tabular-nums text-right">J$30,000.00</span>
+</div>
+</div>
+</div>
+<!-- Section 2: Cash still held (Closed) -->
+<div class="py-2">
+<button aria-controls="panel-cash" aria-expanded="false" class="w-full min-h-[44px] flex items-center justify-between gap-3 text-left py-2 active:scale-[0.99] transition-transform" id="toggle-cash" type="button">
+<span class="font-headline-sm text-headline-sm text-on-surface">Cash still held</span>
+<div class="flex items-center gap-2 shrink-0">
+<span class="font-body-md text-body-md text-on-surface-variant tabular-nums">J$3,780.00</span>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-200" id="caret-cash">expand_more</span>
+</div>
+</button>
+<div class="hidden pt-1 pb-2" id="panel-cash">
+<div class="flex items-center justify-between gap-4 py-1">
+<span class="font-body-md text-body-md text-on-surface-variant">Unsettled cash fares</span>
+<span class="font-body-md text-body-md text-on-surface tabular-nums text-right">J$3,780.00</span>
+</div>
+</div>
+</div>
+<!-- Section 3: Who owes whom (Open) -->
+<div class="py-3">
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-2">Who owes whom</h2>
+<div class="flex items-center justify-between gap-4 py-1">
+<span class="font-body-md text-body-md text-on-surface-variant">Fleet pays the driver</span>
+<span class="font-headline-sm text-headline-sm text-on-surface tabular-nums text-right">−J$26,220.00</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2">
+            Marked est. where a week's fuel is still an estimate.
+          </p>
+</div>
+</div>
+<!-- Bottom Action Bar (Safe Area) -->
+<footer class="px-4 pt-3 pb-6 bg-surface-container-lowest border-t border-outline-variant/40 shrink-0">
+<button class="w-full h-11 btn-secondary-radius bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md text-body-md font-semibold hover:bg-surface-container-low active:scale-[0.98] transition-all duration-150 flex items-center justify-center" type="button">
+          Close
+        </button>
+</footer>
+</section>
+</div>
+<script>
+    function setupAccordion(buttonId, panelId, caretId) {
+      const btn = document.getElementById(buttonId);
+      const panel = document.getElementById(panelId);
+      const caret = document.getElementById(caretId);
+      if (!btn || !panel || !caret) return;
+
+      btn.addEventListener('click', () => {
+        const isExpanded = btn.getAttribute('aria-expanded') === 'true';
+        btn.setAttribute('aria-expanded', String(!isExpanded));
+        panel.classList.toggle('hidden', isExpanded);
+        caret.classList.toggle('rotate-180', !isExpanded);
+      });
+    }
+
+    setupAccordion('toggle-keeps', 'panel-keeps', 'caret-keeps');
+    setupAccordion('toggle-cash', 'panel-cash', 'caret-cash');
+  </script>
+</body></html>

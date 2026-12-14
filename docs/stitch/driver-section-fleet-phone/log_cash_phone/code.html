@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Log Cash</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-fixed-dim": "#c3c0ff",
+            "on-tertiary": "#ffffff",
+            "surface-container-low": "#f3f2ff",
+            "on-primary": "#ffffff",
+            "secondary-container": "#39b8fd",
+            "primary": "#3525cd",
+            "inverse-surface": "#2a2f47",
+            "surface-container-high": "#e5e7ff",
+            "inverse-on-surface": "#f0efff",
+            "on-background": "#151a31",
+            "secondary-fixed-dim": "#89ceff",
+            "tertiary-fixed": "#e9ddff",
+            "on-tertiary-container": "#e3d5ff",
+            "on-error": "#ffffff",
+            "primary-container": "#4f46e5",
+            "on-surface": "#151a31",
+            "error": "#ba1a1a",
+            "inverse-primary": "#c3c0ff",
+            "on-primary-container": "#dad7ff",
+            "surface-bright": "#fbf8ff",
+            "outline-variant": "#c7c4d8",
+            "secondary-fixed": "#c9e6ff",
+            "background": "#fbf8ff",
+            "surface-dim": "#d4d8f7",
+            "on-secondary-fixed": "#001e2f",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-tint": "#4d44e3",
+            "on-secondary-container": "#004666",
+            "surface-container": "#ececff",
+            "on-secondary": "#ffffff",
+            "surface": "#fbf8ff",
+            "on-error-container": "#93000a",
+            "on-tertiary-fixed-variant": "#5516be",
+            "tertiary": "#571ac0",
+            "on-surface-variant": "#464555",
+            "tertiary-container": "#6f3dd9",
+            "on-primary-fixed-variant": "#3323cc",
+            "secondary": "#006591",
+            "primary-fixed": "#e2dfff",
+            "surface-container-lowest": "#ffffff",
+            "outline": "#777587",
+            "on-tertiary-fixed": "#23005c",
+            "surface-variant": "#dde1ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-primary-fixed": "#0f0069",
+            "error-container": "#ffdad6",
+            "surface-container-highest": "#dde1ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "space-md": "1rem",
+            "space-lg": "1.25rem",
+            "space-sm": "0.5rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "plate-code": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"]
+          },
+          "fontSize": {
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "plate-code": ["13px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    .cursor-blink {
+      animation: blink 1s step-end infinite;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-surface-dim min-h-screen flex items-center justify-center p-0 sm:p-4 font-body-md text-on-surface antialiased">
+<div class="relative w-full max-w-[390px] h-[844px] bg-surface overflow-hidden sm:rounded-[32px] shadow-2xl flex flex-col">
+<!-- Background: Dimmed Cash Wallet Page -->
+<div class="flex-1 flex flex-col px-4 pt-4 pb-24 opacity-45 pointer-events-none select-none">
+<header class="flex items-center justify-between py-2 mb-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[22px]">account_balance_wallet</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md text-on-surface">Cash Wallet</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Marcus Brown • KGN-4821</p>
+</div>
+</div>
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md flex items-center justify-center">
+          MB
+        </div>
+</header>
+<div class="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/40 mb-4">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Cash still held</span>
+<div class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface mt-1">J$3,780.00</div>
+<div class="mt-3 flex items-center gap-2">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-low font-label-sm text-label-sm text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+            Settlement due Fri
+          </span>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/40 space-y-3">
+<div class="flex justify-between items-center">
+<span class="font-headline-sm text-headline-sm text-on-surface">Recent activity</span>
+<span class="font-label-sm text-label-sm text-primary">View all</span>
+</div>
+<div class="py-2 border-b border-outline-variant/30 flex justify-between items-center">
+<div>
+<p class="font-body-md text-body-md text-on-surface">Cash trip fare</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Today, 2:15 PM</p>
+</div>
+<span class="font-label-md text-label-md text-on-surface">+J$1,850.00</span>
+</div>
+<div class="py-2 flex justify-between items-center">
+<div>
+<p class="font-body-md text-body-md text-on-surface">Cash trip fare</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Today, 11:40 AM</p>
+</div>
+<span class="font-label-md text-label-md text-on-surface">+J$1,930.00</span>
+</div>
+</div>
+</div>
+<!-- Scrim Overlay -->
+<div class="absolute inset-0 bg-on-surface/40 backdrop-blur-[1.5px] z-10"></div>
+<!-- Bottom Drawer -->
+<div class="absolute inset-x-0 bottom-0 z-20 bg-surface-container-lowest rounded-t-[14px] shadow-[0_-12px_40px_-10px_rgba(21,26,49,0.22)] flex flex-col max-h-[812px]">
+<!-- Top Grab Handle -->
+<div class="pt-2.5 pb-1 flex justify-center shrink-0">
+<div class="w-9 h-1 rounded-full bg-outline-variant"></div>
+</div>
+<!-- Drawer Header -->
+<div class="px-4 pt-1 pb-2.5 flex items-center justify-between shrink-0">
+<h2 class="font-headline-md text-headline-md text-on-surface">Log cash</h2>
+<button aria-label="Close" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+</div>
+<!-- Scrollable Form Content -->
+<div class="flex-1 overflow-y-auto no-scrollbar px-4 pb-3 space-y-3">
+<!-- Explanatory Sentence (14px) -->
+<p class="text-[14px] leading-[20px] text-on-surface-variant">
+          Record cash handed in or transferred by the driver.
+        </p>
+<!-- Full-width Context Card -->
+<div class="w-full bg-surface-container-low rounded-xl px-3.5 py-2.5 flex items-center justify-between border border-primary-fixed">
+<span class="font-label-md text-label-md text-on-surface-variant">Cash still held</span>
+<span class="font-headline-sm text-headline-sm text-primary">J$3,780.00</span>
+</div>
+<!-- Stacked Full-Width Form Fields (44px+ height each) -->
+<div class="space-y-3">
+<!-- 1. Amount (Focused with indigo focus ring and "J$" prefix) -->
+<div>
+<label class="block font-label-sm text-label-sm text-primary mb-1">Amount</label>
+<div class="h-[46px] w-full rounded-xl bg-surface-container-lowest border-2 border-primary-container ring-4 ring-primary-container/15 px-3.5 flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface-variant select-none">J$</span>
+<span class="font-headline-sm text-headline-sm text-on-surface tracking-tight">2,500.00</span>
+<span class="w-[2px] h-5 bg-primary-container cursor-blink"></span>
+</div>
+</div>
+<!-- 2. Date received -->
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Date received</label>
+<div class="h-[44px] w-full rounded-xl bg-surface-container-lowest border border-outline-variant px-3.5 flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface">Oct 24, 2024</span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">calendar_today</span>
+</div>
+</div>
+<!-- 3. Type -->
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Type</label>
+<div class="h-[44px] w-full rounded-xl bg-surface-container-lowest border border-outline-variant px-3.5 flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface">Driver hand-in</span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">expand_more</span>
+</div>
+</div>
+<!-- 4. Settlement week (second line wrapping on one line) + Selected-week panel -->
+<div class="space-y-2">
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Settlement week</label>
+<div class="min-h-[48px] w-full rounded-xl bg-surface-container-lowest border border-outline-variant px-3.5 py-2 flex items-center justify-between gap-2">
+<div class="min-w-0">
+<div class="font-body-md text-body-md text-on-surface leading-tight">Week 42 • Oct 14 – Oct 20</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant truncate">Current open settlement cycle</div>
+</div>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant shrink-0">expand_more</span>
+</div>
+</div>
+<!-- Selected-week panel -->
+<div class="w-full bg-surface-container-low rounded-xl px-3.5 py-2.5 flex items-center justify-between text-on-surface-variant">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">event_available</span>
+<span class="font-body-sm text-body-sm">Remaining after log:</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">J$1,280.00</span>
+</div>
+</div>
+<!-- 5. Method -->
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Method</label>
+<div class="h-[44px] w-full rounded-xl bg-surface-container-lowest border border-outline-variant px-3.5 flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface">Cash</span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">expand_more</span>
+</div>
+</div>
+<!-- 6. Reference -->
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Reference</label>
+<div class="h-[44px] w-full rounded-xl bg-surface-container-lowest border border-outline-variant px-3.5 flex items-center">
+<span class="font-body-md text-body-md text-on-surface-variant/70">Receipt or transfer ID (optional)</span>
+</div>
+</div>
+<!-- 7. Notes -->
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Notes</label>
+<div class="h-[44px] w-full rounded-xl bg-surface-container-lowest border border-outline-variant px-3.5 flex items-center">
+<span class="font-body-md text-body-md text-on-surface-variant/70">Add a note for this receipt...</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Numeric Keypad / Number Keyboard Bar -->
+<div class="bg-surface-container-low border-t border-outline-variant/50 px-2.5 pt-2 pb-2 shrink-0">
+<div class="grid grid-cols-3 gap-1.5">
+<button class="h-[38px] rounded-lg bg-surface-container-lowest shadow-sm font-headline-sm text-headline-sm text-on-surface active:scale-95 transition-transform" type="button">1</button>
+<button class="h-[38px] rounded-lg bg-surface-container-lowest shadow-sm font-headline-sm text-headline-sm text-on-surface active:scale-95 transition-transform" type="button">2</button>
+<button class="h-[38px] rounded-lg bg-surface-container-lowest shadow-sm font-headline-sm text-headline-sm text-on-surface active:scale-95 transition-transform" type="button">3</button>
+<button class="h-[38px] rounded-lg bg-surface-container-lowest shadow-sm font-headline-sm text-headline-sm text-on-surface active:scale-95 transition-transform" type="button">4</button>
+<button class="h-[38px] rounded-lg bg-surface-container-lowest shadow-sm font-headline-sm text-headline-sm text-on-surface active:scale-95 transition-transform" type="button">5</button>
+<button class="h-[38px] rounded-lg bg-surface-container-lowest shadow-sm font-headline-sm text-headline-sm text-on-surface active:scale-95 transition-transform" type="button">6</button>
+<button class="h-[38px] rounded-lg bg-surface-container-lowest shadow-sm font-headline-sm text-headline-sm text-on-surface active:scale-95 transition-transform" type="button">7</button>
+<button class="h-[38px] rounded-lg bg-surface-container-lowest shadow-sm font-headline-sm text-headline-sm text-on-surface active:scale-95 transition-transform" type="button">8</button>
+<button class="h-[38px] rounded-lg bg-surface-container-lowest shadow-sm font-headline-sm text-headline-sm text-on-surface active:scale-95 transition-transform" type="button">9</button>
+<button class="h-[38px] rounded-lg bg-surface-container-lowest/70 font-headline-sm text-headline-sm text-on-surface active:scale-95 transition-transform" type="button">.</button>
+<button class="h-[38px] rounded-lg bg-surface-container-lowest shadow-sm font-headline-sm text-headline-sm text-on-surface active:scale-95 transition-transform" type="button">0</button>
+<button aria-label="Backspace" class="h-[38px] rounded-lg bg-surface-container-lowest/70 flex items-center justify-center text-on-surface active:scale-95 transition-transform" type="button">
+<span class="material-symbols-outlined text-[20px]">backspace</span>
+</button>
+</div>
+</div>
+<!-- Sticky Footer Pinned Above Safe Area -->
+<div class="bg-surface-container-lowest border-t border-outline-variant/40 px-4 pt-3 pb-6 shrink-0">
+<div class="flex items-center gap-[8px]">
+<button class="flex-1 h-[44px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+            Cancel
+          </button>
+<button class="flex-1 h-[44px] rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container font-label-md text-label-md text-on-primary shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] active:scale-95 transition-all" type="button">
+            Confirm receipt
+          </button>
+</div>
+</div>
+</div>
+</div>
+</body></html>

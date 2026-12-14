@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Invite Driver Drawer States</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-variant": "#dde1ff",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed": "#e9ddff",
+            "surface-container-low": "#f3f2ff",
+            "on-primary-fixed": "#0f0069",
+            "on-error": "#ffffff",
+            "tertiary": "#571ac0",
+            "on-secondary-fixed-variant": "#004c6e",
+            "secondary-fixed": "#c9e6ff",
+            "primary": "#3525cd",
+            "error": "#ba1a1a",
+            "secondary-container": "#39b8fd",
+            "on-secondary": "#ffffff",
+            "on-error-container": "#93000a",
+            "surface-container-lowest": "#ffffff",
+            "inverse-surface": "#2a2f47",
+            "primary-fixed": "#e2dfff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-surface": "#151a31",
+            "surface-container-high": "#e5e7ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-secondary-container": "#004666",
+            "on-surface-variant": "#464555",
+            "surface": "#fbf8ff",
+            "on-tertiary-fixed": "#23005c",
+            "outline": "#777587",
+            "on-background": "#151a31",
+            "secondary-fixed-dim": "#89ceff",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container-highest": "#dde1ff",
+            "inverse-primary": "#c3c0ff",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-dim": "#d4d8f7",
+            "primary-fixed-dim": "#c3c0ff",
+            "inverse-on-surface": "#f0efff",
+            "on-primary-container": "#dad7ff",
+            "primary-container": "#4f46e5",
+            "secondary": "#006591",
+            "background": "#fbf8ff",
+            "surface-container": "#ececff",
+            "tertiary-container": "#6f3dd9",
+            "on-primary": "#ffffff",
+            "surface-tint": "#4d44e3",
+            "surface-bright": "#fbf8ff",
+            "on-secondary-fixed": "#001e2f",
+            "outline-variant": "#c7c4d8",
+            "error-container": "#ffdad6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1rem",
+            "gutter": "1rem",
+            "space-lg": "1.25rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-xl": "1.5rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Inter"],
+            "plate-code": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"]
+          },
+          "fontSize": {
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "plate-code": ["13px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "headline-lg": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-ambient-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-glow-shadow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .phone-frame {
+      width: 390px;
+      height: 844px;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low text-on-surface min-h-screen py-10 px-6">
+<div class="max-w-7xl mx-auto flex flex-wrap justify-center gap-8">
+<!-- ==================== PHONE 1: EMPTY ==================== -->
+<div class="flex flex-col items-center gap-3">
+<span class="font-body-sm text-body-sm text-on-surface-variant">1. Empty</span>
+<div class="phone-frame relative bg-surface rounded-xl overflow-hidden shadow-xl border border-outline-variant flex flex-col">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-4 py-3 shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined">directions_car</span>
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">Drivers</h1>
+</div>
+<button class="w-11 h-11 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-md text-label-md flex items-center justify-center" type="button">
+            MB
+          </button>
+</header>
+<!-- Dimmed Drivers Screen Content -->
+<main class="flex-1 px-4 pt-2 pb-24 space-y-4 overflow-hidden">
+<div class="flex items-center justify-between gap-2">
+<div class="flex-1 h-11 bg-surface-container-lowest border border-outline-variant rounded-xl px-3 flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-on-surface-variant">search</span>
+<span class="font-body-sm text-body-sm">Search drivers...</span>
+</div>
+<div class="h-11 px-4 rounded-xl roam-dusk-gradient text-on-primary font-label-md text-label-md flex items-center gap-1.5">
+<span class="material-symbols-outlined">add</span>
+<span>Invite</span>
+</div>
+</div>
+<!-- Driver Card 1 -->
+<div class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant roam-ambient-shadow space-y-3">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container text-primary font-label-md text-label-md flex items-center justify-center">DC</div>
+<div>
+<p class="font-headline-sm text-headline-sm text-on-surface">Devon Campbell</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">+1 876 555 0148</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-md text-label-md">Active</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-lg border border-outline-variant bg-surface-container-lowest font-plate-code text-plate-code text-on-surface">KGN 4821</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Toyota Axio</span>
+</div>
+</div>
+<!-- Driver Card 2 -->
+<div class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant roam-ambient-shadow space-y-3">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container text-primary font-label-md text-label-md flex items-center justify-center">SR</div>
+<div>
+<p class="font-headline-sm text-headline-sm text-on-surface">Shanice Reid</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">+1 876 555 0192</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-md text-label-md">On trip</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-lg border border-outline-variant bg-surface-container-lowest font-plate-code text-plate-code text-on-surface">MBJ 9034</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Honda Fit</span>
+</div>
+</div>
+</main>
+<!-- Pinned BottomNavBar -->
+<nav class="absolute bottom-3 left-4 right-4 z-10 bg-surface-container-lowest rounded-xl shadow-lg px-2 py-1.5 flex justify-around items-center">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px]" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-sm text-label-sm">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-3 py-1.5 min-h-[44px] roam-glow-shadow" href="#">
+<span class="material-symbols-outlined">group</span>
+<span class="font-label-sm text-label-sm">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px]" href="#">
+<span class="material-symbols-outlined">directions_car</span>
+<span class="font-label-sm text-label-sm">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px]" href="#">
+<span class="material-symbols-outlined">more_horiz</span>
+<span class="font-label-sm text-label-sm">More</span>
+</a>
+</nav>
+<!-- Dimmed Backdrop -->
+<div class="absolute inset-0 bg-inverse-surface/50 z-20"></div>
+<!-- Bottom Drawer: Empty -->
+<section class="absolute inset-x-0 bottom-0 z-30 bg-surface-container-lowest rounded-t-xl px-4 pt-3 pb-6 shadow-2xl flex flex-col gap-4">
+<!-- Grab Handle -->
+<div class="w-10 h-1 bg-outline-variant rounded-full mx-auto"></div>
+<!-- Header -->
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-on-surface">Invite driver</h2>
+<button aria-label="Close" class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Description -->
+<p class="font-body-md text-body-md text-on-surface-variant">
+            Create a code for your driver to enter in the Roam Driver app during onboarding.
+          </p>
+<!-- Stacked Fields -->
+<div class="space-y-4">
+<div class="space-y-1.5">
+<label class="block font-label-md text-label-md text-on-surface">Email (optional)</label>
+<input class="w-full h-12 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0" placeholder="driver@example.com" type="email"/>
+</div>
+<div class="space-y-1.5">
+<label class="block font-label-md text-label-md text-on-surface">Phone (optional)</label>
+<div class="flex items-center h-12 rounded-xl bg-surface-container-lowest border border-outline-variant overflow-hidden focus-within:border-primary">
+<span class="px-3.5 h-full flex items-center bg-surface-container-low border-r border-outline-variant font-label-md text-label-md text-on-surface-variant">+1 876</span>
+<input class="flex-1 h-full px-3.5 border-0 bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline focus:ring-0" placeholder="555 0123" type="tel"/>
+</div>
+</div>
+</div>
+<!-- Footer Buttons -->
+<div class="pt-2 flex flex-col gap-2.5">
+<button class="w-full h-12 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container" type="button">
+              Cancel
+            </button>
+<button class="w-full h-12 rounded-xl roam-dusk-gradient font-label-md text-label-md text-on-primary roam-glow-shadow" type="button">
+              Create invite code
+            </button>
+</div>
+</section>
+</div>
+</div>
+<!-- ==================== PHONE 2: BAD EMAIL ==================== -->
+<div class="flex flex-col items-center gap-3">
+<span class="font-body-sm text-body-sm text-on-surface-variant">2. Bad email</span>
+<div class="phone-frame relative bg-surface rounded-xl overflow-hidden shadow-xl border border-outline-variant flex flex-col">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-4 py-3 shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined">directions_car</span>
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">Drivers</h1>
+</div>
+<button class="w-11 h-11 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-md text-label-md flex items-center justify-center" type="button">
+            MB
+          </button>
+</header>
+<!-- Dimmed Drivers Screen Content -->
+<main class="flex-1 px-4 pt-2 pb-24 space-y-4 overflow-hidden">
+<div class="flex items-center justify-between gap-2">
+<div class="flex-1 h-11 bg-surface-container-lowest border border-outline-variant rounded-xl px-3 flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-on-surface-variant">search</span>
+<span class="font-body-sm text-body-sm">Search drivers...</span>
+</div>
+<div class="h-11 px-4 rounded-xl roam-dusk-gradient text-on-primary font-label-md text-label-md flex items-center gap-1.5">
+<span class="material-symbols-outlined">add</span>
+<span>Invite</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant roam-ambient-shadow space-y-3">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container text-primary font-label-md text-label-md flex items-center justify-center">DC</div>
+<div>
+<p class="font-headline-sm text-headline-sm text-on-surface">Devon Campbell</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">+1 876 555 0148</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-md text-label-md">Active</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-lg border border-outline-variant bg-surface-container-lowest font-plate-code text-plate-code text-on-surface">KGN 4821</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Toyota Axio</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant roam-ambient-shadow space-y-3">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container text-primary font-label-md text-label-md flex items-center justify-center">SR</div>
+<div>
+<p class="font-headline-sm text-headline-sm text-on-surface">Shanice Reid</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">+1 876 555 0192</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-md text-label-md">On trip</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-lg border border-outline-variant bg-surface-container-lowest font-plate-code text-plate-code text-on-surface">MBJ 9034</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Honda Fit</span>
+</div>
+</div>
+</main>
+<!-- Pinned BottomNavBar -->
+<nav class="absolute bottom-3 left-4 right-4 z-10 bg-surface-container-lowest rounded-xl shadow-lg px-2 py-1.5 flex justify-around items-center">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px]" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-sm text-label-sm">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-3 py-1.5 min-h-[44px] roam-glow-shadow" href="#">
+<span class="material-symbols-outlined">group</span>
+<span class="font-label-sm text-label-sm">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px]" href="#">
+<span class="material-symbols-outlined">directions_car</span>
+<span class="font-label-sm text-label-sm">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px]" href="#">
+<span class="material-symbols-outlined">more_horiz</span>
+<span class="font-label-sm text-label-sm">More</span>
+</a>
+</nav>
+<!-- Dimmed Backdrop -->
+<div class="absolute inset-0 bg-inverse-surface/50 z-20"></div>
+<!-- Bottom Drawer: Bad email -->
+<section class="absolute inset-x-0 bottom-0 z-30 bg-surface-container-lowest rounded-t-xl px-4 pt-3 pb-6 shadow-2xl flex flex-col gap-4">
+<!-- Grab Handle -->
+<div class="w-10 h-1 bg-outline-variant rounded-full mx-auto"></div>
+<!-- Header -->
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-on-surface">Invite driver</h2>
+<button aria-label="Close" class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Description -->
+<p class="font-body-md text-body-md text-on-surface-variant">
+            Create a code for your driver to enter in the Roam Driver app during onboarding.
+          </p>
+<!-- Stacked Fields -->
+<div class="space-y-4">
+<div class="space-y-1.5">
+<label class="block font-label-md text-label-md text-on-surface">Email (optional)</label>
+<input class="w-full h-12 px-3.5 rounded-xl bg-surface-container-lowest border border-error font-body-md text-body-md text-on-surface focus:border-error focus:ring-0" type="email" value="not-an-email"/>
+<p class="font-body-sm text-body-sm text-error">Enter a valid email address</p>
+</div>
+<div class="space-y-1.5">
+<label class="block font-label-md text-label-md text-on-surface">Phone (optional)</label>
+<div class="flex items-center h-12 rounded-xl bg-surface-container-lowest border border-outline-variant overflow-hidden focus-within:border-primary">
+<span class="px-3.5 h-full flex items-center bg-surface-container-low border-r border-outline-variant font-label-md text-label-md text-on-surface-variant">+1 876</span>
+<input class="flex-1 h-full px-3.5 border-0 bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline focus:ring-0" placeholder="555 0123" type="tel"/>
+</div>
+</div>
+</div>
+<!-- Footer Buttons -->
+<div class="pt-2 flex flex-col gap-2.5">
+<button class="w-full h-12 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container" type="button">
+              Cancel
+            </button>
+<button class="w-full h-12 rounded-xl roam-dusk-gradient font-label-md text-label-md text-on-primary roam-glow-shadow" type="button">
+              Create invite code
+            </button>
+</div>
+</section>
+</div>
+</div>
+<!-- ==================== PHONE 3: CODE MADE ==================== -->
+<div class="flex flex-col items-center gap-3">
+<span class="font-body-sm text-body-sm text-on-surface-variant">3. Code made</span>
+<div class="phone-frame relative bg-surface rounded-xl overflow-hidden shadow-xl border border-outline-variant flex flex-col">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-4 py-3 shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined">directions_car</span>
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">Drivers</h1>
+</div>
+<button class="w-11 h-11 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-md text-label-md flex items-center justify-center" type="button">
+            MB
+          </button>
+</header>
+<!-- Dimmed Drivers Screen Content -->
+<main class="flex-1 px-4 pt-2 pb-24 space-y-4 overflow-hidden">
+<div class="flex items-center justify-between gap-2">
+<div class="flex-1 h-11 bg-surface-container-lowest border border-outline-variant rounded-xl px-3 flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-on-surface-variant">search</span>
+<span class="font-body-sm text-body-sm">Search drivers...</span>
+</div>
+<div class="h-11 px-4 rounded-xl roam-dusk-gradient text-on-primary font-label-md text-label-md flex items-center gap-1.5">
+<span class="material-symbols-outlined">add</span>
+<span>Invite</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant roam-ambient-shadow space-y-3">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container text-primary font-label-md text-label-md flex items-center justify-center">DC</div>
+<div>
+<p class="font-headline-sm text-headline-sm text-on-surface">Devon Campbell</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">+1 876 555 0148</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-md text-label-md">Active</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-lg border border-outline-variant bg-surface-container-lowest font-plate-code text-plate-code text-on-surface">KGN 4821</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Toyota Axio</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant roam-ambient-shadow space-y-3">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container text-primary font-label-md text-label-md flex items-center justify-center">SR</div>
+<div>
+<p class="font-headline-sm text-headline-sm text-on-surface">Shanice Reid</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">+1 876 555 0192</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-md text-label-md">On trip</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-lg border border-outline-variant bg-surface-container-lowest font-plate-code text-plate-code text-on-surface">MBJ 9034</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Honda Fit</span>
+</div>
+</div>
+</main>
+<!-- Pinned BottomNavBar -->
+<nav class="absolute bottom-3 left-4 right-4 z-10 bg-surface-container-lowest rounded-xl shadow-lg px-2 py-1.5 flex justify-around items-center">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px]" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-sm text-label-sm">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-3 py-1.5 min-h-[44px] roam-glow-shadow" href="#">
+<span class="material-symbols-outlined">group</span>
+<span class="font-label-sm text-label-sm">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px]" href="#">
+<span class="material-symbols-outlined">directions_car</span>
+<span class="font-label-sm text-label-sm">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 min-h-[44px]" href="#">
+<span class="material-symbols-outlined">more_horiz</span>
+<span class="font-label-sm text-label-sm">More</span>
+</a>
+</nav>
+<!-- Dimmed Backdrop -->
+<div class="absolute inset-0 bg-inverse-surface/50 z-20"></div>
+<!-- Bottom Drawer: Code made -->
+<section class="absolute inset-x-0 bottom-0 z-30 bg-surface-container-lowest rounded-t-xl px-4 pt-3 pb-6 shadow-2xl flex flex-col gap-4">
+<!-- Grab Handle -->
+<div class="w-10 h-1 bg-outline-variant rounded-full mx-auto"></div>
+<!-- Header -->
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-on-surface">Invite driver</h2>
+<button aria-label="Close" class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Body -->
+<div class="space-y-3">
+<p class="font-label-md text-label-md text-on-surface">Share this code</p>
+<!-- Light lavender box holding code -->
+<div class="w-full py-4 px-4 rounded-xl bg-surface-container-low border border-primary-fixed flex items-center justify-center">
+<span class="font-headline-md text-headline-md text-on-primary-fixed-variant tracking-wider">ROAM-7F2K-9XQD</span>
+</div>
+<!-- Pressed Secondary Copy Button -->
+<button class="w-full h-12 rounded-xl bg-surface-container border border-primary font-label-md text-label-md text-primary flex items-center justify-center gap-2 scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined">check</span>
+<span>Code copied</span>
+</button>
+<p class="font-body-sm text-body-sm text-on-surface-variant text-center">
+              The code works once. It expires in 7 days.
+            </p>
+</div>
+<!-- Footer Button -->
+<div class="pt-2">
+<button class="w-full h-12 rounded-xl roam-dusk-gradient font-label-md text-label-md text-on-primary roam-glow-shadow" type="button">
+              Done
+            </button>
+</div>
+</section>
+</div>
+</div>
+</div>
+</body></html>

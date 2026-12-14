@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Drivers - Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Plus+Jakarta+Sans:wght@700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface": "#fbf8ff",
+            "on-tertiary-fixed": "#23005c",
+            "surface-container-high": "#e5e7ff",
+            "surface-container": "#ececff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-surface": "#151a31",
+            "inverse-on-surface": "#f0efff",
+            "on-surface-variant": "#464555",
+            "outline-variant": "#c7c4d8",
+            "surface-container-low": "#f3f2ff",
+            "on-error-container": "#93000a",
+            "secondary-fixed-dim": "#89ceff",
+            "on-secondary-fixed": "#001e2f",
+            "surface-variant": "#dde1ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-primary": "#ffffff",
+            "primary-fixed": "#e2dfff",
+            "on-tertiary": "#ffffff",
+            "surface-dim": "#d4d8f7",
+            "secondary": "#006591",
+            "primary-container": "#4f46e5",
+            "primary": "#3525cd",
+            "on-primary-container": "#dad7ff",
+            "tertiary-fixed": "#e9ddff",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-tint": "#4d44e3",
+            "secondary-container": "#39b8fd",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#dde1ff",
+            "tertiary-container": "#6f3dd9",
+            "inverse-primary": "#c3c0ff",
+            "error": "#ba1a1a",
+            "outline": "#777587",
+            "surface-bright": "#fbf8ff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary-container": "#004666",
+            "secondary-fixed": "#c9e6ff",
+            "on-background": "#151a31",
+            "tertiary-fixed-dim": "#d0bcff",
+            "inverse-surface": "#2a2f47",
+            "tertiary": "#571ac0",
+            "background": "#fbf8ff",
+            "error-container": "#ffdad6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.25rem",
+            "space-sm": "0.5rem",
+            "gutter": "1rem",
+            "space-md": "1rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "label-sm": [
+              "Inter"
+            ],
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-lg-mobile": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "plate-code": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-md": [
+              "Plus Jakarta Sans"
+            ],
+            "body-sm": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "headline-lg": [
+              "36px",
+              {
+                "lineHeight": "42px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "label-sm": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-sm": [
+              "17px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "plate-code": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .ambient-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .interactive-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md min-h-screen flex flex-col relative overflow-x-hidden">
+<!-- Subtle Top Atmospheric Color Wash -->
+<div class="pointer-events-none fixed inset-x-0 top-0 h-72 bg-gradient-to-br from-primary-fixed/60 via-secondary-fixed/50 to-tertiary-fixed/50 blur-3xl opacity-70 -z-10"></div>
+<!-- Top App Bar -->
+<header class="bg-surface/80 backdrop-blur-md sticky top-0 z-40">
+<div class="flex justify-between items-center w-full px-4 py-3 max-w-7xl mx-auto">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-on-primary" data-icon="directions_car">directions_car</span>
+</div>
+<h1 class="text-headline-md font-headline-md text-on-surface tracking-tight">Drivers</h1>
+</div>
+<button class="w-10 h-10 rounded-full bg-surface-container text-on-surface font-label-md text-label-md flex items-center justify-center hover:bg-surface-container-high active:scale-95 transition-all duration-200" type="button">
+        MB
+      </button>
+</div>
+</header>
+<!-- Main Content Area -->
+<main class="flex-1 flex items-center justify-center px-4 pb-24">
+<div class="w-full max-w-sm bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-8 ambient-card-shadow flex flex-col items-center text-center">
+<div class="w-14 h-14 rounded-full bg-surface-container-low flex items-center justify-center mb-5">
+<span class="material-symbols-outlined text-primary" data-icon="person_off">person_off</span>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-surface mb-2">
+        We couldn't find this driver
+      </h2>
+<p class="font-body-md text-body-md text-on-surface-variant mb-6">
+        They may have been removed, or the link is wrong.
+      </p>
+<a class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-md text-label-md interactive-glow flex items-center justify-center active:scale-95 transition-all duration-200" href="#drivers">
+        Back to drivers
+      </a>
+</div>
+</main>
+<!-- Floating Bottom Navigation Bar -->
+<nav aria-label="Primary Navigation" class="fixed bottom-0 inset-x-0 z-50 px-4 mb-3 md:hidden">
+<div class="bg-surface-container-lowest rounded-xl shadow-lg flex justify-around items-center px-2 py-2">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-200" href="#dashboard">
+<span class="material-symbols-outlined mb-0.5" data-icon="dashboard">dashboard</span>
+<span class="text-label-sm font-label-sm">Dashboard</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center bg-gradient-to-r from-primary-container to-secondary-container text-on-primary rounded-xl px-4 py-2 interactive-glow active:scale-95 transition-all duration-200" href="#drivers">
+<span class="material-symbols-outlined mb-0.5" data-icon="group">group</span>
+<span class="text-label-sm font-label-sm">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-200" href="#vehicles">
+<span class="material-symbols-outlined mb-0.5" data-icon="directions_car">directions_car</span>
+<span class="text-label-sm font-label-sm">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-200" href="#more">
+<span class="material-symbols-outlined mb-0.5" data-icon="more_horiz">more_horiz</span>
+<span class="text-label-sm font-label-sm">More</span>
+</a>
+</div>
+</nav>
+</body></html>

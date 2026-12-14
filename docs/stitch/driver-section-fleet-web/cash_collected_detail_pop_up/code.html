@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Andre Campbell · Cash collected — detail</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container": "#ececff",
+            "secondary-fixed": "#c9e6ff",
+            "outline": "#777587",
+            "on-secondary": "#ffffff",
+            "tertiary": "#571ac0",
+            "on-tertiary-fixed": "#23005c",
+            "primary-fixed-dim": "#c3c0ff",
+            "primary": "#3525cd",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-secondary-container": "#004666",
+            "on-tertiary": "#ffffff",
+            "on-error-container": "#93000a",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-bright": "#fbf8ff",
+            "surface": "#fbf8ff",
+            "tertiary-container": "#6f3dd9",
+            "on-primary": "#ffffff",
+            "on-primary-container": "#dad7ff",
+            "surface-container-low": "#f3f2ff",
+            "inverse-primary": "#c3c0ff",
+            "tertiary-fixed": "#e9ddff",
+            "outline-variant": "#c7c4d8",
+            "secondary": "#006591",
+            "surface-container-high": "#e5e7ff",
+            "primary-fixed": "#e2dfff",
+            "on-primary-fixed-variant": "#3323cc",
+            "secondary-container": "#39b8fd",
+            "inverse-surface": "#2a2f47",
+            "secondary-fixed-dim": "#89ceff",
+            "primary-container": "#4f46e5",
+            "on-surface": "#151a31",
+            "background": "#fbf8ff",
+            "on-background": "#151a31",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-tint": "#4d44e3",
+            "surface-variant": "#dde1ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-container-lowest": "#ffffff",
+            "error-container": "#ffdad6",
+            "error": "#ba1a1a",
+            "surface-dim": "#d4d8f7",
+            "on-surface-variant": "#464555",
+            "surface-container-highest": "#dde1ff",
+            "on-secondary-fixed": "#001e2f",
+            "on-primary-fixed": "#0f0069",
+            "inverse-on-surface": "#f0efff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "space-xl": "1.75rem",
+            "margin": "1.75rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "title-md": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.025em", "fontWeight": "800" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "title-md": ["15px", { "lineHeight": "22px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .ambient-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .dialog-shadow {
+      box-shadow: 0 24px 64px -16px rgba(21, 26, 49, 0.28);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen antialiased overflow-hidden relative">
+<!-- Atmospheric background wash -->
+<div class="fixed inset-x-0 top-0 h-96 pointer-events-none z-0 bg-gradient-to-b from-surface-container-high/70 via-surface-container-low/40 to-transparent"></div>
+<!-- Background App Shell (Dimmed behind modal) -->
+<div class="relative z-10 min-h-screen flex">
+<!-- SideNavBar -->
+<aside class="fixed left-4 top-4 bottom-4 w-64 flex flex-col justify-between p-4 z-40 bg-surface-container-lowest dark:bg-inverse-surface rounded-xl border border-outline-variant dark:border-outline shadow-lg dark:shadow-none">
+<div class="flex flex-col gap-6">
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 pt-1">
+<div class="w-9 h-9 rounded-xl bg-primary-container flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface dark:text-inverse-on-surface">Roam Fleet</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Roam Jamaica Ltd</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md bg-surface-container-low text-primary dark:text-inverse-primary font-bold transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">group</span>
+<span>Drivers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+<span>Vehicles</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">build</span>
+<span>Maintenance</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">local_gas_station</span>
+<span>Fuel</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">account_balance</span>
+<span>Business Finance</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">inventory_2</span>
+<span>Inventory</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">bar_chart</span>
+<span>Reports</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Footer User -->
+<div class="pt-3 border-t border-outline-variant/40">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low transition-all duration-200" href="#">
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">person</span>
+</div>
+<span>Marcia Bennett</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Area -->
+<div class="flex-1 pl-72 pr-7 py-4 flex flex-col gap-6">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center w-full px-6 py-3 bg-transparent dark:bg-transparent">
+<div class="flex items-center gap-4">
+<div class="relative w-80">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2">search</span>
+<input class="w-full h-10 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none" placeholder="Search drivers, vehicles, trips..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="w-10 h-10 rounded-xl bg-surface-container-lowest border border-outline-variant/60 flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+</div>
+</header>
+<!-- Andre Campbell's Overview Tab (Background Content) -->
+<main class="px-6 flex flex-col gap-6">
+<!-- Driver Profile Header -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="w-14 h-14 rounded-2xl bg-primary-fixed flex items-center justify-center text-primary font-headline-md text-headline-md">
+              AC
+            </div>
+<div>
+<div class="flex items-center gap-3">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Andre Campbell</h1>
+<span class="px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md">Active</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Toyota Corolla · PA 4829 · Kingston Metro</p>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-11 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface">Last 30 days</button>
+</div>
+</div>
+<!-- Tabs -->
+<div class="flex items-center gap-2 border-b border-outline-variant/50 pb-3">
+<span class="px-4 py-2 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md">Overview</span>
+<span class="px-4 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md">Trips</span>
+<span class="px-4 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md">Cash Wallet</span>
+<span class="px-4 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md">Documents</span>
+</div>
+<!-- KPI Bento Grid -->
+<div class="grid grid-cols-12 gap-6">
+<div class="col-span-4 bg-surface-container-lowest rounded-3xl p-7 border border-outline-variant/40 ambient-shadow">
+<p class="font-label-md text-label-md text-on-surface-variant">Fare plus tips</p>
+<p class="font-headline-lg text-headline-lg text-on-surface mt-2 tabular-nums">J$95,642.40</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2">92 completed trips</p>
+</div>
+<div class="col-span-4 bg-surface-container-lowest rounded-3xl p-7 border border-primary/30 ambient-shadow">
+<p class="font-label-md text-label-md text-primary">Cash collected</p>
+<p class="font-headline-lg text-headline-lg text-on-surface mt-2 tabular-nums">J$21,480.00</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2">22.5% of fare plus tips</p>
+</div>
+<div class="col-span-4 bg-surface-container-lowest rounded-3xl p-7 border border-outline-variant/40 ambient-shadow">
+<p class="font-label-md text-label-md text-on-surface-variant">Net payout</p>
+<p class="font-headline-lg text-headline-lg text-on-surface mt-2 tabular-nums">J$52,840.00</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2">Settled weekly</p>
+</div>
+</div>
+</main>
+</div>
+</div>
+<!-- Soft Blurred Ink Scrim + Centred White Dialog -->
+<div aria-labelledby="dialog-title" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/35 backdrop-blur-sm p-6" role="dialog">
+<div class="w-[680px] h-[640px] bg-surface-container-lowest rounded-[28px] dialog-shadow border border-outline-variant/40 flex flex-col justify-between p-7">
+<!-- Dialog Header -->
+<div class="flex items-start justify-between gap-4">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface" id="dialog-title">Cash collected — detail</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Cash the passengers paid for completed trips in this period.</p>
+</div>
+<button aria-label="Close" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Dialog Body -->
+<div class="flex flex-col gap-5 my-auto">
+<!-- Quiet Stat Rows Panel -->
+<div class="bg-surface-container-low rounded-[16px] p-4 flex flex-col divide-y divide-outline-variant/40">
+<div class="flex items-center justify-between py-2.5 first:pt-1">
+<span class="font-body-md text-body-md text-on-surface">Total cash collected</span>
+<span class="font-headline-md text-headline-md text-on-surface tabular-nums">J$21,480.00</span>
+</div>
+<div class="flex items-center justify-between py-2.5">
+<span class="font-body-md text-body-md text-on-surface-variant">Fare plus tips</span>
+<span class="font-body-md text-body-md text-on-surface tabular-nums">J$95,642.40</span>
+</div>
+<div class="flex items-center justify-between py-2.5 last:pb-1">
+<span class="font-body-md text-body-md text-on-surface-variant">Cash as a share of fare plus tips</span>
+<span class="font-body-md text-body-md text-on-surface tabular-nums">22.5%</span>
+</div>
+</div>
+<!-- By Platform Table -->
+<div class="flex flex-col gap-2.5">
+<h3 class="font-title-md text-title-md text-on-surface">By platform</h3>
+<div class="rounded-[16px] border border-outline-variant/50 overflow-hidden">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant/50">
+<th class="py-2.5 px-4 font-label-md text-label-md text-on-surface-variant">Platform</th>
+<th class="py-2.5 px-4 font-label-md text-label-md text-on-surface-variant text-right">Cash</th>
+<th class="py-2.5 px-4 font-label-md text-label-md text-on-surface-variant text-right">Share</th>
+<th class="py-2.5 px-4 font-label-md text-label-md text-on-surface-variant text-right">Trips</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/40">
+<tr>
+<td class="py-3 px-4 font-body-md text-body-md text-on-surface">
+<span class="inline-flex items-center gap-2.5">
+<span class="w-2 h-2 rounded-full bg-on-surface"></span>
+<span>Uber</span>
+</span>
+</td>
+<td class="py-3 px-4 font-body-md text-body-md text-on-surface text-right tabular-nums">J$13,120.00</td>
+<td class="py-3 px-4 font-body-md text-body-md text-on-surface-variant text-right tabular-nums">61.1%</td>
+<td class="py-3 px-4 font-body-md text-body-md text-on-surface-variant text-right tabular-nums">54</td>
+</tr>
+<tr>
+<td class="py-3 px-4 font-body-md text-body-md text-on-surface">
+<span class="inline-flex items-center gap-2.5">
+<span class="w-2 h-2 rounded-full" style="background-color: #059669;"></span>
+<span>InDrive</span>
+</span>
+</td>
+<td class="py-3 px-4 font-body-md text-body-md text-on-surface text-right tabular-nums">J$6,760.00</td>
+<td class="py-3 px-4 font-body-md text-body-md text-on-surface-variant text-right tabular-nums">31.5%</td>
+<td class="py-3 px-4 font-body-md text-body-md text-on-surface-variant text-right tabular-nums">28</td>
+</tr>
+<tr>
+<td class="py-3 px-4 font-body-md text-body-md text-on-surface">
+<span class="inline-flex items-center gap-2.5">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span>Roam</span>
+</span>
+</td>
+<td class="py-3 px-4 font-body-md text-body-md text-on-surface text-right tabular-nums">J$1,600.00</td>
+<td class="py-3 px-4 font-body-md text-body-md text-on-surface-variant text-right tabular-nums">7.4%</td>
+<td class="py-3 px-4 font-body-md text-body-md text-on-surface-variant text-right tabular-nums">10</td>
+</tr>
+</tbody>
+<tfoot>
+<tr class="bg-surface-container-low/60 border-t border-outline-variant/60">
+<td class="py-3 px-4 font-title-md text-title-md text-on-surface">Total</td>
+<td class="py-3 px-4 font-title-md text-title-md text-on-surface text-right tabular-nums">J$21,480.00</td>
+<td class="py-3 px-4 font-title-md text-title-md text-on-surface text-right tabular-nums">100.0%</td>
+<td class="py-3 px-4 font-title-md text-title-md text-on-surface text-right tabular-nums">92</td>
+</tr>
+</tfoot>
+</table>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">For payouts and bank money, open Cash Wallet.</p>
+</div>
+</div>
+<!-- Dialog Footer -->
+<div class="flex items-center justify-end pt-2">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest text-on-surface border border-outline-variant font-label-lg text-label-lg hover:bg-surface-container-low transition-colors" type="button">
+          Close
+        </button>
+</div>
+</div>
+</div>
+</body></html>

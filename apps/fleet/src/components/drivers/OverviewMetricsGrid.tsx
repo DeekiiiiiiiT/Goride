@@ -3,26 +3,19 @@ import { useIndriveWallet, type IndriveWalletDateRange } from '../../hooks/useIn
 import { useDriverFinancialPeriods } from '../../hooks/useDriverFinancialPeriods';
 import React, { useMemo, useState } from 'react';
 import { resolvePeriodTollCashWash } from '../../utils/periodTollCashSpend';
-import {
-  DollarSign,
-  Navigation,
-  Loader2,
-  Info,
-  ChevronRight,
-  ChevronDown,
-  Banknote,
-  Ticket,
-} from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Loader2, Info, ChevronDown, ChevronUp, ChevronRight, Copy } from 'lucide-react';
+import { toast } from 'sonner';
+import { Card, CardContent } from '../ui/card';
 import { Progress } from '../ui/progress';
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '../ui/dialog';
-import { Separator } from '../ui/separator';
+import { Switch } from '../ui/switch';
 import {
   Tooltip,
   PieChart as RawPieChart,
@@ -32,6 +25,7 @@ import { SafeResponsiveContainer as ResponsiveContainer } from '../ui/SafeRespon
 import { cn } from '../ui/utils';
 import { Tooltip as UiTooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible';
+import './look/driversLook.css';
 
 // ── Shared constants (exported for use by DriverDetail.tsx) ──
 export const PLATFORM_COLORS: Record<string, string> = {
@@ -51,24 +45,39 @@ function fmtMoney(n: number) {
   return formatJMD(Number(n) || 0, 2);
 }
 
+/** '2026-12-07' → 'Dec 7, 2026' (falls back to the raw text). */
+function plainYmd(ymd: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd);
+  if (!m) return ymd;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+/** Phone: pop-ups sit at the bottom like a sheet (Stitch phone screens). */
+const SHEET_ON_PHONE =
+  'max-sm:!top-auto max-sm:!bottom-0 max-sm:!left-0 max-sm:!translate-x-0 max-sm:!translate-y-0 max-sm:!max-w-full max-sm:!rounded-b-none max-sm:!rounded-t-[28px]';
+
 function BreakdownMoneyRow({
   label,
   value,
   bold,
+  quiet,
   valueClassName,
 }: {
   label: React.ReactNode;
   value: number;
   bold?: boolean;
+  /** Smaller, muted line (a platform's cut, fees). */
+  quiet?: boolean;
   valueClassName?: string;
 }) {
   return (
-    <div className="flex justify-between gap-4">
-      <span className="text-slate-600 dark:text-slate-400">{label}</span>
+    <div className={cn('flex justify-between gap-4', quiet ? 'text-[14px]' : 'text-[15px]')}>
+      <span className={quiet ? 'text-[var(--rfd-muted)]' : 'text-[var(--rfd-body)]'}>{label}</span>
       <span
         className={cn(
-          'tabular-nums',
-          bold ? 'font-semibold text-slate-900 dark:text-slate-100' : 'font-medium',
+          'rfd-num',
+          bold ? 'font-bold text-[var(--rfd-ink)]' : quiet ? 'text-[var(--rfd-body)]' : 'font-semibold text-[var(--rfd-ink)]',
           valueClassName,
         )}
       >
@@ -81,16 +90,84 @@ function BreakdownMoneyRow({
 function DeductionRow({ label, magnitude }: { label: string; magnitude: number }) {
   if (magnitude <= 0.0001) return null;
   return (
-    <div className="flex justify-between gap-4 text-sm">
-      <span className="text-slate-600 dark:text-slate-400">{label}</span>
-      <span className="tabular-nums font-medium text-rose-700 dark:text-rose-400">
+    <div className="flex justify-between gap-4 text-[15px]">
+      <span className="text-[var(--rfd-body)]">{label}</span>
+      <span className="rfd-num font-semibold text-rose-700 dark:text-rose-400">
         −{fmtMoney(magnitude)}
       </span>
     </div>
   );
 }
 
-/** Same accordion pattern as Data Center → Roam Import reconciliation (collapsed by default). */
+function PlatformHeading({ platform }: { platform: string }) {
+  return (
+    <h3 className="flex items-center gap-2 text-[16px] font-bold text-[var(--rfd-ink)] [font-family:var(--rfd-heading)]">
+      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: getPlatformColor(platform) }} aria-hidden="true" />
+      {platform}
+    </h3>
+  );
+}
+
+/** One line inside an open row: coloured dot, platform, amount. */
+function DotLine({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex items-center justify-between gap-4 text-[15px]">
+      <span className="flex min-w-0 items-center gap-3 text-[var(--rfd-ink)]">
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: getPlatformColor(label) }} aria-hidden="true" />
+        {label}
+      </span>
+      <span className="rfd-num text-[var(--rfd-body)]">{fmtMoney(value)}</span>
+    </div>
+  );
+}
+
+/** A row of the breakdown card (Stitch: label left, amount + chevron right; opens when it has detail). */
+function SummaryRow({
+  title,
+  amount,
+  open,
+  onOpenChange,
+  children,
+}: {
+  title: string;
+  amount: number;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children?: React.ReactNode;
+}) {
+  const head = (
+    <>
+      <span className="min-w-0 text-[15px] text-[var(--rfd-ink)]">{title}</span>
+      <span className="flex shrink-0 items-center gap-3">
+        <span className="rfd-num text-[15px] font-semibold text-[var(--rfd-ink)]">{fmtMoney(amount)}</span>
+        {children ? (
+          <ChevronDown className="rfd-sum-chev h-5 w-5 text-[var(--rfd-ink)] transition-transform duration-200" aria-hidden="true" />
+        ) : (
+          <span className="hidden w-5 md:inline-block" aria-hidden="true" />
+        )}
+      </span>
+    </>
+  );
+  if (!children) {
+    return <div className="flex min-h-14 items-center justify-between gap-4 bg-[var(--rfd-panel)] px-5">{head}</div>;
+  }
+  return (
+    <Collapsible
+      open={open}
+      onOpenChange={onOpenChange}
+      className="bg-[var(--rfd-panel)] [&[data-state=open]_.rfd-sum-chev]:rotate-180"
+    >
+      <CollapsibleTrigger className="flex min-h-14 w-full items-center justify-between gap-4 px-5 text-left outline-none transition-colors hover:bg-[var(--rfd-hover)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--rfd-primary)]">
+        {head}
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className="space-y-3 px-5 pb-5 md:pl-9 md:pr-14">{children}</div>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+/** Same row look as the breakdown card; used inside the Uber detail (collapsed by default). */
 function PeriodBreakdownCollapsible({
   title,
   headerAmount,
@@ -106,21 +183,21 @@ function PeriodBreakdownCollapsible({
   return (
     <Collapsible
       defaultOpen={false}
-      className="py-1 [&[data-state=open]_.period-breakdown-chevron]:rotate-180"
+      className="[&[data-state=open]_.period-breakdown-chevron]:rotate-180"
     >
-      <CollapsibleTrigger className="flex w-full items-center justify-between gap-2 rounded-md py-2 px-1 -mx-1 text-left text-sm outline-none transition-colors hover:bg-slate-100/80 focus-visible:ring-2 focus-visible:ring-slate-300 dark:hover:bg-slate-800/60">
-        <span className="font-medium text-slate-900 dark:text-slate-100">{title}</span>
-        <span className="flex items-center gap-2 shrink-0">
+      <CollapsibleTrigger className="flex min-h-14 w-full items-center justify-between gap-4 px-5 text-left text-[15px] outline-none transition-colors hover:bg-[var(--rfd-hover)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--rfd-primary)]">
+        <span className="text-[var(--rfd-ink)]">{title}</span>
+        <span className="flex shrink-0 items-center gap-3">
           {!hideHeaderAmount && headerAmount !== undefined && (
-            <span className="font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+            <span className="rfd-num font-semibold text-[var(--rfd-ink)]">
               {fmtMoney(headerAmount)}
             </span>
           )}
-          <ChevronDown className="period-breakdown-chevron h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200" />
+          <ChevronDown className="period-breakdown-chevron h-5 w-5 shrink-0 text-[var(--rfd-ink)] transition-transform duration-200" aria-hidden="true" />
         </span>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <ul className="mb-2 mt-0.5 ml-1 space-y-1 border-l border-slate-200 pl-3 text-sm text-slate-600 dark:border-slate-600 dark:text-slate-400">
+        <ul className="space-y-2.5 px-5 pb-4 text-[15px] text-[var(--rfd-body)] md:pl-9 md:pr-14">
           {children}
         </ul>
       </CollapsibleContent>
@@ -140,12 +217,7 @@ function PeriodBreakdownSubLine({
   return (
     <li className="flex justify-between gap-4">
       <span>{label}</span>
-      <span
-        className={cn(
-          'tabular-nums font-medium text-slate-800 dark:text-slate-200',
-          valueClassName,
-        )}
-      >
+      <span className={cn('rfd-num font-medium text-[var(--rfd-ink)]', valueClassName)}>
         {fmtMoney(value)}
       </span>
     </li>
@@ -252,6 +324,280 @@ export function MetricCard({ title, value, trend, trendUp, target, progress, pro
    )
 }
 
+// ── New-look Overview card (Stitch SCREEN 14). MetricCard above stays for the Dashboard. ──
+const TIME_SEGMENTS = [
+  { key: 'available', label: 'Waiting', color: '#38bdf8', help: 'Online and free to take a trip, waiting for a request.' },
+  { key: 'toTrip', label: 'To pickup', color: '#8b5cf6', help: 'Driving to the pickup after accepting a request.' },
+  { key: 'onTrip', label: 'On trip', color: '#4f46e5', help: 'With a passenger or delivery, from pickup to drop-off.' },
+  { key: 'unavailable', label: 'Unavailable', color: '#cbd5e1', help: 'Logged in but marked unavailable, for example on a break.' },
+] as const;
+
+function trendLabel(percent: unknown, up: boolean): string | undefined {
+  const raw = String(percent ?? '').trim();
+  if (!raw || raw === 'NaN') return undefined;
+  const signed = /^[+-]/.test(raw) ? raw : `${up ? '+' : ''}${raw}`;
+  return `${signed}% vs the period before`;
+}
+
+function periodEarningsSentence(rf: any): string {
+  if (rf?.tripFallback) return 'From trip logs for these dates — the saved pay week may differ.';
+  if (rf?.readModelSource === 'driver_financial_periods') return 'The saved pay week — the same basis as Settlement.';
+  if (rf?.dataIncomplete) {
+    const missing = Array.isArray(rf.missingPlatforms) && rf.missingPlatforms.length ? `: ${rf.missingPlatforms.join(', ')}` : '';
+    return `Some money isn't recorded yet${missing}.`;
+  }
+  if (rf?.source === 'ledger') return 'Fare from completed trips in this period.';
+  return "Couldn't work this out for these dates.";
+}
+
+/**
+ * "How this is worked out" pop-up behind the ⓘ button on the Overview cards (Stitch
+ * how_this_is_worked_out_panel). One shared piece: a plain paragraph, a "Where this comes from"
+ * toggle with one line naming the dates, Copy detail and Close.
+ */
+export function HowWorkedOutDialog({
+  open,
+  onOpenChange,
+  cardTitle,
+  explanation,
+  sourceLine,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  cardTitle: string;
+  explanation: string;
+  sourceLine?: string;
+}) {
+  const [showSource, setShowSource] = useState(true);
+  const copyText = [cardTitle, explanation, sourceLine].filter(Boolean).join('\n');
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className={`rfd rfd-dialog flex w-full max-w-[560px] flex-col gap-0 sm:max-w-[560px] md:!p-9 ${SHEET_ON_PHONE}`}
+      >
+        <DialogHeader className="pr-10 text-left">
+          <DialogTitle className="!text-[24px] md:!text-[26px]">How this is worked out</DialogTitle>
+          <DialogDescription className="sr-only">{cardTitle}</DialogDescription>
+        </DialogHeader>
+        <p className="mt-6 text-[16px] leading-7 text-[var(--rfd-body)]">{explanation}</p>
+        {sourceLine ? (
+          <div className="mt-4 max-md:border-t max-md:border-[var(--rfd-line)] max-md:pt-4">
+            <button
+              type="button"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl px-0 text-[15px] font-medium text-[var(--rfd-ink)] md:min-h-10 md:bg-[var(--rfd-panel)] md:px-4"
+              aria-expanded={showSource}
+              onClick={() => setShowSource((v) => !v)}
+            >
+              Where this comes from
+              {showSource ? (
+                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+            {showSource ? (
+              <p className="mt-2 text-[15px] leading-6 text-[var(--rfd-muted)] md:text-[var(--rfd-body)]">{sourceLine}</p>
+            ) : null}
+          </div>
+        ) : null}
+        <div className="mt-8 flex flex-col gap-3 md:flex-row md:justify-end">
+          <button
+            type="button"
+            className="rfd-btn rfd-btn-secondary max-md:w-full"
+            onClick={() =>
+              navigator.clipboard
+                ?.writeText(copyText)
+                .then(() => toast.success('Copied'))
+                .catch(() => toast.error("Couldn't copy"))
+            }
+          >
+            <Copy className="h-4 w-4" aria-hidden="true" />
+            Copy detail
+          </button>
+          <DialogClose asChild>
+            <button type="button" className="rfd-btn rfd-btn-secondary max-md:w-full">
+              Close
+            </button>
+          </DialogClose>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function OverviewCard({
+  title,
+  value,
+  trend,
+  trendUp,
+  sentence,
+  tooltip,
+  sourceLine,
+  breakdown,
+  loading,
+  onOpen,
+  openLabel,
+  warn = false,
+  quietRows = false,
+  className,
+  valueClassName,
+  children,
+}: {
+  title: string;
+  value: React.ReactNode;
+  trend?: string;
+  trendUp?: boolean;
+  sentence?: string;
+  /** Plain explanation shown in the "How this is worked out" pop-up (the ⓘ button). */
+  tooltip?: string;
+  /** One plain line naming where the number comes from and its dates. */
+  sourceLine?: string;
+  breakdown?: Array<{ label: string; value: string; color: string }>;
+  loading?: boolean;
+  onOpen?: () => void;
+  openLabel?: string;
+  warn?: boolean;
+  quietRows?: boolean;
+  className?: string;
+  /** e.g. the amber rating. */
+  valueClassName?: string;
+  /** Extra content under the number (a progress bar, a note). */
+  children?: React.ReactNode;
+}) {
+  const [howOpen, setHowOpen] = useState(false);
+  return (
+    <>
+    <section
+      className={cn(
+        'rfd-card flex flex-col p-5 md:p-8',
+        onOpen && 'cursor-pointer transition-shadow hover:shadow-[0_24px_48px_-20px_rgba(79,70,229,0.35)]',
+        className,
+      )}
+      aria-label={title}
+      aria-busy={loading || undefined}
+      onClick={onOpen}
+    >
+      <div className="flex min-h-9 items-center justify-between gap-2">
+        <h3 className="text-[15px] font-semibold text-[var(--rfd-ink)] md:text-[17px] md:font-bold md:[font-family:var(--rfd-heading)]">
+          {title}
+        </h3>
+        <span className="flex items-center gap-1">
+        {tooltip ? (
+          <button
+            type="button"
+            className="rfd-icon-btn !h-9 !w-9 max-md:!h-11 max-md:!w-11"
+            aria-label={`About ${title.toLowerCase()}`}
+            title="How this is worked out"
+            onClick={(e) => {
+              e.stopPropagation();
+              setHowOpen(true);
+            }}
+            onKeyDown={(e) => e.stopPropagation()}
+          >
+            <Info className="h-5 w-5" aria-hidden="true" />
+          </button>
+        ) : null}
+        {/* Phone: the card opens with a tap; a chevron says so instead of a big button. */}
+        {onOpen ? (
+          <button
+            type="button"
+            className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--rfd-muted)] hover:bg-[var(--rfd-panel)] md:hidden"
+            aria-label={openLabel || 'Open'}
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen();
+            }}
+          >
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </button>
+        ) : null}
+        </span>
+      </div>
+      <div className="mt-1 flex flex-col items-start gap-2 md:mt-4 md:items-end md:gap-3">
+        {loading ? (
+          <span className="rfd-skel block h-10 w-3/5 md:w-2/5" aria-hidden="true" />
+        ) : (
+          <p
+            className={cn(
+              'rfd-big !text-[30px] !leading-10 md:!text-[34px] md:!leading-[42px]',
+              valueClassName,
+            )}
+          >
+            {value}
+          </p>
+        )}
+        {trend && !loading ? (
+          <span className={cn('rfd-chip rfd-chip-dot', trendUp ? 'rfd-chip-info' : 'rfd-chip-bad')}>{trend}</span>
+        ) : null}
+      </div>
+      {children && !loading ? <div className="mt-5">{children}</div> : null}
+      <div className="flex-1 md:min-h-6" aria-hidden="true" />
+      {breakdown && breakdown.length > 0 ? (
+        <ul
+          className={cn(
+            'mb-1 mt-4 space-y-2.5 border-t border-[var(--rfd-line)] pt-4 text-[15px] md:mt-0',
+            quietRows && 'order-last mb-0 mt-4',
+          )}
+        >
+          {loading
+            ? [1, 2].map((i) => <li key={i} className="rfd-skel h-4" />)
+            : breakdown.map((item) => (
+                <li key={item.label} className="flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-2 text-[var(--rfd-body)]">
+                    {quietRows ? null : (
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} aria-hidden="true" />
+                    )}
+                    {item.label}
+                  </span>
+                  <span className="rfd-num font-semibold text-[var(--rfd-ink)]">{item.value}</span>
+                </li>
+              ))}
+        </ul>
+      ) : null}
+      {/* Phone keeps the card short: the sentence (it is also in the ⓘ pop-up) and the open button
+          only show from tablet up. A warning sentence still shows on phone. */}
+      {sentence || onOpen ? (
+        <div
+          className={cn(
+            'flex-col gap-3 pt-4 md:flex md:flex-row md:flex-wrap md:items-end md:justify-between',
+            warn && sentence ? 'flex' : 'hidden',
+            !quietRows && 'border-t border-[var(--rfd-line)]',
+          )}
+        >
+          {sentence ? (
+            <p className={cn('min-w-0 flex-1 text-[15px] leading-6', warn && 'font-medium text-amber-700')}>
+              {loading ? ' ' : sentence}
+            </p>
+          ) : null}
+          {onOpen ? (
+            <button
+              type="button"
+              className="hidden min-h-11 rounded-2xl text-[15px] font-semibold text-[var(--rfd-primary)] hover:underline md:inline-flex md:items-center"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpen();
+              }}
+            >
+              {openLabel || 'Open'}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+    {tooltip ? (
+      <HowWorkedOutDialog
+        open={howOpen}
+        onOpenChange={setHowOpen}
+        cardTitle={title}
+        explanation={tooltip}
+        sourceLine={sourceLine}
+      />
+    ) : null}
+    </>
+  );
+}
+
+
 // ── Props ──
 /** Aggregated `payments_driver`-style totals for the selected range (from imported driver metrics). */
 export type UberPaymentCsvRollup = {
@@ -298,6 +644,8 @@ export function OverviewMetricsGrid({
   const [periodEarningsOpen, setPeriodEarningsOpen] = useState(false);
   const [cashCollectedOpen, setCashCollectedOpen] = useState(false);
   const [platformFeesExpanded, setPlatformFeesExpanded] = useState(false);
+  const [howWorkedOutOpen, setHowWorkedOutOpen] = useState(false);
+  const [showPlatformDetail, setShowPlatformDetail] = useState(false);
   /** Lazy-fetch InDrive fee alignment only when Period Earnings dialog is open. */
   const [feeAlignOpen, setFeeAlignOpen] = useState(false);
 
@@ -322,28 +670,11 @@ export function OverviewMetricsGrid({
     return Number(resolvePeriodTollCashWash(weekPeriod) || 0);
   }, [weekPeriod]);
 
-  // Platform breakdowns computed from resolvedFinancials (ledger-preferred)
-  const earningsBreakdown = useMemo(() =>
-    Object.entries(resolvedFinancials.platformStats)
-      .filter(([_, stats]: [string, any]) => stats.earnings > 0 || stats.completed > 0)
-      .map(([label, stats]: [string, any]) => ({
-        label,
-        value: formatJMD(stats.earnings, 2),
-        color: getPlatformColor(label)
-      })),
-    [resolvedFinancials]
-  );
-
-  const cashBreakdown = useMemo(() =>
-    Object.entries(resolvedFinancials.platformStats)
-      .filter(([_, stats]: [string, any]) => stats.cashCollected > 0)
-      .map(([label, stats]: [string, any]) => ({
-        label,
-        value: formatJMD(stats.cashCollected, 2),
-        color: '#f43f5e'
-      })),
-    [resolvedFinancials]
-  );
+  /** Dates named in the "How this is worked out" pop-ups. */
+  const datesLabel =
+    walletRange?.startDate && walletRange?.endDate
+      ? `${plainYmd(walletRange.startDate)} – ${plainYmd(walletRange.endDate)}`
+      : null;
 
   const tollsBreakdown = useMemo(() => {
     if (weekPeriod) {
@@ -373,14 +704,6 @@ export function OverviewMetricsGrid({
     ];
   }, [weekPeriod, cashWash, resolvedFinancials]);
 
-  const platformEarningsSum = useMemo(() => {
-    if (!resolvedFinancials.platformStats) return 0;
-    return Object.values(resolvedFinancials.platformStats).reduce(
-      (s: number, p: any) => s + (p?.earnings || 0),
-      0
-    );
-  }, [resolvedFinancials.platformStats]);
-
   const fareGrossMinusNet = useMemo(() => {
     const gross = Number(resolvedFinancials.totalBaseFare) || 0;
     const net = Number(resolvedFinancials.periodEarnings) || 0;
@@ -393,6 +716,19 @@ export function OverviewMetricsGrid({
     return Object.entries(statsMap)
       .filter(([, stats]) => (stats?.cashCollected || 0) > 0)
       .sort((a, b) => (b[1].cashCollected || 0) - (a[1].cashCollected || 0));
+  }, [resolvedFinancials.platformStats]);
+
+  /** Period earnings modal — what each platform earned, with its share (Stitch: the open Fare row). */
+  const earnedByPlatformRows = useMemo(() => {
+    const statsMap = (resolvedFinancials.platformStats || {}) as Record<string, { earnings?: number }>;
+    const rows = Object.entries(statsMap).filter(([, st]) => (Number(st?.earnings) || 0) > 0);
+    const total = rows.reduce((acc, [, st]) => acc + (Number(st?.earnings) || 0), 0);
+    return rows
+      .sort((a, b) => (Number(b[1].earnings) || 0) - (Number(a[1].earnings) || 0))
+      .map(([label, st]) => {
+        const v = Number(st?.earnings) || 0;
+        return [total > 0 ? `${label} · ${((v / total) * 100).toFixed(1)}%` : label, v] as [string, number];
+      });
   }, [resolvedFinancials.platformStats]);
 
   /** Admin-focused cash metrics (period ledger). */
@@ -417,6 +753,8 @@ export function OverviewMetricsGrid({
 
     return { cashTotal, accruedTripRevenue, cashVsAccruedPct, platformRows };
   }, [resolvedFinancials]);
+  /** Cash collected pop-up: each platform's share of all the cash (Stitch "Share" column). */
+  const cashPlatformTotal = cashAdminDetail.platformRows.reduce((acc, row) => acc + (Number(row.cash) || 0), 0);
 
   const platformFeesLedgerRows = useMemo(() => {
     const fees = (resolvedFinancials.platformFeesByPlatform || {}) as Record<string, number>;
@@ -496,59 +834,124 @@ export function OverviewMetricsGrid({
         open={periodEarningsOpen}
         onOpenChange={(open) => {
           setPeriodEarningsOpen(open);
-          if (!open) setPlatformFeesExpanded(false);
+          if (!open) {
+            setPlatformFeesExpanded(false);
+            setHowWorkedOutOpen(false);
+            setShowPlatformDetail(false);
+          }
         }}
       >
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-semibold tracking-tight">
-              {isToday ? "Today's earnings" : "Period earnings"} — breakdown
+        <DialogContent
+          className={`rfd rfd-dialog flex max-h-[90vh] w-full max-w-[760px] flex-col gap-0 overflow-y-auto sm:max-w-[760px] md:!p-8 ${SHEET_ON_PHONE}`}
+        >
+          <DialogHeader className="pr-10 text-left">
+            <DialogTitle className="!text-[22px] md:!text-[24px]">
+              {isToday ? "Today's earnings — breakdown" : 'Period earnings — breakdown'}
             </DialogTitle>
-            <DialogDescription className="text-left text-sm text-slate-600 dark:text-slate-400">
-              {resolvedFinancials.readModelSource === 'canonical_events' ? (
-                <>
-                  <span className="font-medium text-slate-800 dark:text-slate-200">Posted ledger</span> totals from
-                  canonical events (<span className="font-mono text-[11px]">ledger_event:*</span>) for this range. Uber
-                  rows mirror <span className="font-medium">payments_driver.csv</span> labels; statement lines take
-                  precedence over duplicate trip fare amounts in the earnings total.
-                </>
-              ) : (
-                <>
-                  Ledger totals for the selected range. Uber is grouped using the same row labels as{' '}
-                  <span className="font-medium text-slate-700 dark:text-slate-300">payments_driver.csv</span>{' '}
-                  (figures from the trip ledger and imports). Other platforms follow the same per-platform pattern as
-                  cash allocation.
-                </>
-              )}
+            <DialogDescription className="text-left !text-[15px]">
+              Where this period&apos;s money came from
+              {(resolvedFinancials.tripCount || 0) > 0
+                ? ` (${resolvedFinancials.tripCount} trip${resolvedFinancials.tripCount === 1 ? '' : 's'}).`
+                : '.'}
             </DialogDescription>
           </DialogHeader>
 
-          {resolvedFinancials.readModelSource === 'canonical_events' && (
-            <div className="rounded-md border border-indigo-100 bg-indigo-50/90 px-3 py-2 text-[11px] text-indigo-950 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-100">
-              Read model: canonical aggregation. Compare to imported CSV statement totals below when a variance banner
-              appears — that is <span className="font-medium">statement (import context)</span> vs{' '}
-              <span className="font-medium">posted ledger</span>.
-            </div>
-          )}
-
-          <div className="space-y-6 text-sm">
+          <div className="mt-5 space-y-5 text-[15px]">
             {!showFinancialValues ? (
-              <p className="text-slate-600 dark:text-slate-400">
-                Ledger data is incomplete for this period. Repair the ledger or widen filters to see a full breakdown.
+              <p className="rounded-2xl bg-[var(--rfd-panel)] px-4 py-3 text-[var(--rfd-body)]">
+                Some trips in these dates have no money recorded yet. Use Repair on the Overview page, then open this again.
               </p>
             ) : (
               <>
-                <section className="space-y-2">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Period</h3>
-                  <div className="rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-2 text-[11px] text-slate-500 dark:border-slate-800 dark:bg-slate-900/40">
-                    {(resolvedFinancials.tripCount || 0) > 0 ? (
-                      <p>Ledger trip lines: {resolvedFinancials.tripCount}</p>
-                    ) : (
-                      <p>No ledger trip lines for this filter.</p>
-                    )}
+                <div
+                  className="divide-y divide-[var(--rfd-line)] overflow-hidden rounded-[20px] border border-[var(--rfd-line)]"
+                  data-testid="period-breakdown-summary"
+                >
+                  <SummaryRow title="Fare before platform cut" amount={resolvedFinancials.totalBaseFare || 0} />
+                  <SummaryRow title="Platform cut" amount={fareGrossMinusNet} />
+                  {(resolvedFinancials.platformFees || 0) > 0 && (
+                    <SummaryRow
+                      title="Platform fees"
+                      amount={resolvedFinancials.platformFees}
+                      open={platformFeesExpanded}
+                      onOpenChange={setPlatformFeesExpanded}
+                    >
+                      {platformFeesLedgerRows.length > 0 && (
+                        <div className="space-y-2.5">
+                          <p className="text-[13px] font-semibold text-[var(--rfd-muted)]">Fees by platform</p>
+                          {platformFeesLedgerRows.map(([label, amt]) => (
+                            <DotLine key={label} label={label} value={amt as number} />
+                          ))}
+                        </div>
+                      )}
+                      {fareGapByPlatformRows.length > 0 && (
+                        <div className="space-y-2.5">
+                          <p className="text-[13px] font-semibold text-[var(--rfd-muted)]">Cut by platform</p>
+                          {fareGapByPlatformRows.map(([label, amt]) => (
+                            <DotLine key={`gap-${label}`} label={label} value={amt as number} />
+                          ))}
+                        </div>
+                      )}
+                      {platformFeesLedgerRows.length === 0 && fareGapByPlatformRows.length === 0 && (
+                        <p className="text-[14px] text-[var(--rfd-muted)]">No split by platform for these dates.</p>
+                      )}
+                    </SummaryRow>
+                  )}
+                  <SummaryRow title="Tips" amount={resolvedFinancials.totalTips || 0} />
+                  <SummaryRow title="Paid in cash" amount={resolvedFinancials.cashCollected || 0}>
+                    {cashByPlatformRows.length > 0
+                      ? cashByPlatformRows.map(([label, stats]: [string, any]) => (
+                          <DotLine key={label} label={label} value={stats.cashCollected} />
+                        ))
+                      : undefined}
+                  </SummaryRow>
+                  <div className="flex min-h-16 items-center justify-between gap-4 bg-[var(--rfd-card)] px-5 md:pr-14">
+                    <span className="text-[16px] font-bold text-[var(--rfd-ink)]">Total earned</span>
+                    <span className="rfd-num text-[17px] font-bold text-[var(--rfd-ink)]">
+                      {fmtMoney(resolvedFinancials.periodEarnings || 0)}
+                    </span>
                   </div>
-                </section>
+                  {earnedByPlatformRows.length > 1 ? (
+                    <div className="space-y-2.5 bg-[var(--rfd-card)] px-5 pb-5 pt-1 md:pr-14">
+                      <p className="text-[13px] font-semibold text-[var(--rfd-muted)]">Earned by platform</p>
+                      {earnedByPlatformRows.map(([label, amt]) => (
+                        <DotLine key={label} label={label} value={amt} />
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
 
+                {resolvedFinancials.cashSourceMismatch && (
+                  <p className="rounded-2xl bg-amber-50 px-4 py-3 text-[14px] text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+                    Uber's statement says {fmtMoney(resolvedFinancials.cashSourceMismatch.csv)} in cash, our trips say{' '}
+                    {fmtMoney(resolvedFinancials.cashSourceMismatch.ledger)}. We use our trips.
+                  </p>
+                )}
+
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    className="rfd-btn rfd-btn-secondary rfd-btn-sm whitespace-nowrap !px-3"
+                    aria-expanded={howWorkedOutOpen}
+                    onClick={() => setHowWorkedOutOpen((v) => !v)}
+                  >
+                    How is this worked out?
+                  </button>
+                  <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap text-[14px] font-medium text-[var(--rfd-body)]">
+                    Show the detail
+                    <Switch checked={showPlatformDetail} onCheckedChange={setShowPlatformDetail} />
+                  </label>
+                </div>
+
+                {howWorkedOutOpen && (
+                  <div className="space-y-2 rounded-2xl bg-[var(--rfd-panel)] px-4 py-3 text-[14px] leading-6 text-[var(--rfd-body)]">
+                    <p>{periodEarningsSentence(resolvedFinancials)}</p>
+                    <p>Financials → Earnings shows fare before the platform cut, so its numbers are higher.</p>
+                  </div>
+                )}
+
+                {showPlatformDetail && (
+                  <div className="space-y-6" data-testid="period-breakdown-detail">
                 {showUberFareBlock &&
                   (() => {
                     const u = resolvedFinancials.platformStats?.Uber;
@@ -627,21 +1030,10 @@ export function OverviewMetricsGrid({
 
                     return (
                       <section className="space-y-3">
-                        <div>
-                          <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                            <span
-                              className="h-2 w-2 shrink-0 rounded-full"
-                              style={{ backgroundColor: getPlatformColor('Uber') }}
-                            />
-                            Uber
-                          </h3>
-                          <p className="mt-0.5 text-[10px] font-normal normal-case tracking-normal text-slate-400">
-                            Labels follow payments_driver.csv
-                          </p>
-                        </div>
-                        <div className="space-y-0 divide-y divide-slate-100 rounded-lg border border-slate-100 bg-slate-50/60 p-3 dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900/40">
+                        <PlatformHeading platform="Uber" />
+                        <div className="divide-y divide-[var(--rfd-line)] overflow-hidden rounded-[20px] border border-[var(--rfd-line)] bg-[var(--rfd-panel)]">
                           {totalEarningsRow != null && (
-                            <div className="pb-2">
+                            <div className="px-5 py-4">
                               <BreakdownMoneyRow label="Total earnings" value={totalEarningsRow} bold />
                             </div>
                           )}
@@ -649,107 +1041,95 @@ export function OverviewMetricsGrid({
                           {ledgerOk ? (
                             <>
                               <PeriodBreakdownCollapsible
-                                title="Period Total Earnings"
+                                title="Earned this period"
                                 headerAmount={periodTotalEarnings}
                               >
                                 <PeriodBreakdownSubLine
-                                  label="Net fare (fare components)"
+                                  label="Fare"
                                   value={ul.fareComponents}
                                 />
                                 <PeriodBreakdownSubLine
-                                  label="Total earnings : Promotions"
+                                  label="Promotions"
                                   value={ul.promotions}
                                   valueClassName="text-indigo-700 dark:text-indigo-400"
                                 />
                                 <PeriodBreakdownSubLine
-                                  label="Total earnings : Tip"
+                                  label="Tips"
                                   value={periodTips}
                                   valueClassName="text-emerald-700 dark:text-emerald-400"
                                 />
                               </PeriodBreakdownCollapsible>
 
                               <PeriodBreakdownCollapsible
-                                title="Refunds & Expenses"
+                                title="Tolls and refunds"
                                 headerAmount={totalRefundsExpenses}
                               >
                                 <PeriodBreakdownSubLine label="Tolls" value={tollsSub} />
                                 <PeriodBreakdownSubLine
-                                  label="Toll Support Adjustment"
+                                  label="Toll support from Uber"
                                   value={tollSupportAmt}
                                 />
                               </PeriodBreakdownCollapsible>
 
                               <PeriodBreakdownCollapsible
-                                title="Adjustments from previous periods"
+                                title="Adjustments from earlier weeks"
                                 headerAmount={priorAdj}
                               >
                                 <PeriodBreakdownSubLine
-                                  label="Period Adjustment"
+                                  label="From earlier weeks"
                                   value={priorAdj}
                                   valueClassName="text-violet-700 dark:text-violet-400"
                                 />
                               </PeriodBreakdownCollapsible>
 
-                              <PeriodBreakdownCollapsible title="Payout" hideHeaderAmount>
-                                <PeriodBreakdownSubLine label="Cash Collected" value={payoutCash} />
+                              <PeriodBreakdownCollapsible title="How it was paid" hideHeaderAmount>
+                                <PeriodBreakdownSubLine label="Paid in cash" value={payoutCash} />
                                 {showPayoutBank ? (
-                                  <PeriodBreakdownSubLine label="Transferred to Bank" value={bankMag} />
+                                  <PeriodBreakdownSubLine label="Sent to bank" value={bankMag} />
                                 ) : (
                                   <li className="flex justify-between gap-4">
-                                    <span>Transferred to Bank</span>
-                                    <span className="tabular-nums font-medium text-slate-400 dark:text-slate-500">
-                                      —
-                                    </span>
+                                    <span>Sent to bank</span>
+                                    <span className="rfd-num font-medium text-[var(--rfd-muted)]">—</span>
                                   </li>
                                 )}
                               </PeriodBreakdownCollapsible>
 
-                              <div className="flex justify-between gap-4 pt-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                              <div className="flex min-h-14 items-center justify-between gap-4 bg-[var(--rfd-card)] px-5 font-bold text-[var(--rfd-ink)] md:pr-14">
                                 <span>Total</span>
-                                <span className="tabular-nums">{fmtMoney(uberGrandTotal)}</span>
+                                <span className="rfd-num">{fmtMoney(uberGrandTotal)}</span>
                               </div>
 
                               {(u?.earnings || 0) > 0.005 && (
-                                <>
-                                  <Separator className="bg-slate-200/80 dark:bg-slate-700" />
+                                <div className="bg-[var(--rfd-card)] px-5 py-4">
                                   <BreakdownMoneyRow
-                                    label="Trip earnings (ledger net, incl. tips on fare lines)"
+                                    label="Trip earnings (after Uber's cut, tips included)"
                                     value={u.earnings}
                                     bold
                                   />
-                                </>
+                                </div>
                               )}
                             </>
-                          ) : (
-                            <div className="space-y-2 pt-1">
-                              {csv && (
-                                <>
-                                  <BreakdownMoneyRow label="Total earnings (import)" value={csv.totalEarnings} />
-                                  <DeductionRow label="Refunds & expenses" magnitude={refundsMag} />
-                                  {(csv.cashCollected || 0) > 0.005 && (
-                                    <BreakdownMoneyRow
-                                      label="Cash collected (import)"
-                                      value={csv.cashCollected}
-                                    />
-                                  )}
-                                </>
+                          ) : csv ? (
+                            <div className="space-y-3 px-5 py-4">
+                              <BreakdownMoneyRow label="Total earnings (Uber statement)" value={csv.totalEarnings} />
+                              <DeductionRow label="Refunds & expenses" magnitude={refundsMag} />
+                              {(csv.cashCollected || 0) > 0.005 && (
+                                <BreakdownMoneyRow
+                                  label="Paid in cash (Uber statement)"
+                                  value={csv.cashCollected}
+                                />
                               )}
-                              {csv && (
-                                <p className="text-[10px] leading-snug text-slate-500 dark:text-slate-400">
-                                  Open the ledger-backed view for the same date range to see Period Total,
-                                  refunds split, prior-period adjustment, and payout rows in the collapsible
-                                  layout.
-                                </p>
-                              )}
+                              <p className="text-[13px] text-[var(--rfd-muted)]">
+                                These come from the Uber statement. Trip-by-trip detail shows once the trips are recorded.
+                              </p>
                             </div>
-                          )}
+                          ) : null}
 
                           {statementMismatch && (
-                            <p className="pt-2 text-[10px] leading-snug text-amber-700 dark:text-amber-500">
-                              <span className="font-semibold">Statement vs posted ledger: </span>
-                              imported &ldquo;Total earnings&rdquo; ({fmtMoney(csv!.totalEarnings)}) vs Uber
-                              components shown above ({fmtMoney(ul!.fareComponents + ul!.tips + ul!.promotions + priorAdj)}
-                              ) — date range, rounding, or read-model rules may differ.
+                            <p className="bg-amber-50 px-5 py-3 text-[14px] text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+                              Uber's statement says {fmtMoney(csv!.totalEarnings)}, but the trips add up to{' '}
+                              {fmtMoney(ul!.fareComponents + ul!.tips + ul!.promotions + priorAdj)}. The statement may
+                              cover different dates.
                             </p>
                           )}
                         </div>
@@ -763,92 +1143,54 @@ export function OverviewMetricsGrid({
                   const gap = Number(resolvedFinancials.fareGrossMinusNetByPlatform?.[platform]) || 0;
                   return (
                     <section key={platform} className="space-y-3">
-                      <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        <span
-                          className="h-2 w-2 shrink-0 rounded-full"
-                          style={{ backgroundColor: getPlatformColor(platform) }}
-                        />
-                        {platform}
-                      </h3>
-                      <div className="space-y-2 rounded-lg border border-slate-100 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-900/40">
+                      <PlatformHeading platform={platform} />
+                      <div className="space-y-3 rounded-[20px] border border-[var(--rfd-line)] bg-[var(--rfd-panel)] px-5 py-4">
                         <BreakdownMoneyRow label="Trip earnings" value={s.earnings || 0} bold />
-                        {gap > 0.005 && (
-                          <div className="flex justify-between gap-4 text-xs">
-                            <span className="text-slate-500">Gross − net on fare</span>
-                            <span className="tabular-nums text-slate-600">{fmtMoney(gap)}</span>
-                          </div>
-                        )}
-                        {fee > 0.005 && (
-                          <div className="flex justify-between gap-4 text-xs">
-                            <span className="text-slate-500">Platform fees (ledger)</span>
-                            <span className="tabular-nums text-slate-600">{fmtMoney(fee)}</span>
-                          </div>
-                        )}
+                        {gap > 0.005 && <BreakdownMoneyRow label="Platform's cut" value={gap} quiet />}
+                        {fee > 0.005 && <BreakdownMoneyRow label="Platform fees" value={fee} quiet />}
                         {(s.tolls || 0) > 0.005 && (
-                          <BreakdownMoneyRow label="Tolls & refunds on trips" value={s.tolls} />
+                          <BreakdownMoneyRow label="Tolls and refunds" value={s.tolls} />
                         )}
                         {(s.cashCollected || 0) > 0.005 && (
-                          <div className="flex justify-between gap-4 text-[11px] text-slate-500">
-                            <span>Cash collected (trips)</span>
-                            <span className="tabular-nums font-medium text-slate-600 dark:text-slate-400">
-                              {fmtMoney(s.cashCollected)}
-                            </span>
-                          </div>
+                          <BreakdownMoneyRow label="Paid in cash" value={s.cashCollected} quiet />
                         )}
                         {platform === 'InDrive' && resolvedFinancials.source === 'ledger' && rangeReady && (
-                          <div className="mt-2 rounded-md border border-emerald-200/80 bg-emerald-50/40 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/20">
-                            <p className="text-[10px] font-medium uppercase tracking-wide text-emerald-800 dark:text-emerald-400">
-                              InDrive fees — period alignment
-                            </p>
+                          <div className="rounded-2xl border border-[var(--rfd-line)] bg-[var(--rfd-card)] p-4 text-[14px]">
+                            <p className="font-semibold text-[var(--rfd-ink)]">Check InDrive fees</p>
                             {!feeAlignOpen ? (
                               <button
                                 type="button"
-                                className="mt-2 text-[11px] font-medium text-emerald-800 underline-offset-2 hover:underline dark:text-emerald-400"
+                                className="rfd-btn rfd-btn-secondary rfd-btn-sm mt-3"
                                 onClick={() => setFeeAlignOpen(true)}
                               >
-                                Load InDrive fee alignment
+                                Compare with the InDrive wallet
                               </button>
                             ) : walletLoading ? (
-                              <p className="mt-1 text-[11px] text-slate-500">
-                                Loading InDrive wallet summary…
-                              </p>
+                              <p className="mt-2 text-[var(--rfd-muted)]">Loading InDrive wallet summary…</p>
                             ) : walletError ? (
-                              <p className="mt-1 text-[11px] text-rose-600">{walletError}</p>
+                              <p className="mt-2 text-rose-700">{walletError}</p>
                             ) : walletData ? (
-                              <>
-                                <div className="mt-1 flex justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
-                                  <span>Wallet API (period fees)</span>
-                                  <span className="tabular-nums font-medium text-slate-800 dark:text-slate-200">
-                                    {fmtMoney(walletData.periodFees)}
-                                  </span>
-                                </div>
-                                <div className="flex justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
-                                  <span>Same rule from ledger rows</span>
-                                  <span className="tabular-nums font-medium text-slate-800 dark:text-slate-200">
-                                    {fmtMoney(inDriveFeesFromLedgerOverlay)}
-                                  </span>
-                                </div>
+                              <div className="mt-2 space-y-2">
+                                <BreakdownMoneyRow label="InDrive wallet says" value={walletData.periodFees} />
+                                <BreakdownMoneyRow label="Our trips say" value={inDriveFeesFromLedgerOverlay} />
                                 {!platformFilterAllPlatforms && (
-                                  <p className="mt-2 text-[10px] leading-snug text-slate-500">
-                                    Platform filter is not All — overview totals may omit InDrive; the InDrive
-                                    wallet card still includes all InDrive ledger rows for these dates.
+                                  <p className="text-[13px] leading-5 text-[var(--rfd-muted)]">
+                                    You picked one platform, so the totals above may leave InDrive out. This check still uses every InDrive trip in these dates.
                                   </p>
                                 )}
                                 {platformFilterAllPlatforms &&
                                   Math.abs(walletData.periodFees - inDriveFeesFromLedgerOverlay) <= 0.02 && (
-                                    <p className="mt-2 text-[10px] text-emerald-700 dark:text-emerald-500">
-                                      Matches the InDrive wallet card (fees or gross−net rule).
-                                    </p>
+                                    <p className="text-[13px] font-medium text-emerald-700 dark:text-emerald-400">They match.</p>
                                   )}
                                 {platformFilterAllPlatforms &&
                                   Math.abs(walletData.periodFees - inDriveFeesFromLedgerOverlay) > 0.02 && (
-                                    <p className="mt-2 text-[10px] text-amber-700 dark:text-amber-500">
-                                      Values differ — the wallet card counts cash-trip fees plus fees the bonus paid; this total is gross − net on every InDrive trip.
+                                    <p className="text-[13px] leading-5 text-amber-700 dark:text-amber-400">
+                                      They differ: the wallet counts fees on cash trips plus fees paid from the bonus; our number is InDrive's cut on every trip.
                                     </p>
                                   )}
-                              </>
+                              </div>
                             ) : (
-                              <p className="mt-1 text-[11px] text-slate-500">
+                              <p className="mt-2 text-[var(--rfd-muted)]">
                                 See Business Finance → InDrive Wallet for fee detail.
                               </p>
                             )}
@@ -858,493 +1200,276 @@ export function OverviewMetricsGrid({
                     </section>
                   );
                 })}
-
-                <section className="space-y-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    All platforms — fare & tips
-                  </h3>
-                  <div className="space-y-2 rounded-lg border border-slate-100 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-900/40">
-                    <div className="flex justify-between gap-4">
-                      <span className="text-slate-600 dark:text-slate-400">Gross fare</span>
-                      <span className="font-medium tabular-nums">
-                        {fmtMoney(resolvedFinancials.totalBaseFare || 0)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <span className="text-slate-600 dark:text-slate-400">Net fare</span>
-                      <span className="font-semibold tabular-nums">
-                        {fmtMoney(resolvedFinancials.periodEarnings)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-4 text-xs">
-                      <span className="text-slate-500">Implied on fare</span>
-                      <span className="tabular-nums text-slate-600">{fmtMoney(fareGrossMinusNet)}</span>
-                    </div>
-                    {(resolvedFinancials.platformFees || 0) > 0 && (
-                      <div className="text-xs">
-                        <button
-                          type="button"
-                          onClick={() => setPlatformFeesExpanded((e) => !e)}
-                          className="flex w-full items-center justify-between gap-3 rounded-md py-1.5 pl-1 pr-0 text-left transition-colors hover:bg-slate-100/80 dark:hover:bg-slate-800/60"
-                          aria-expanded={platformFeesExpanded}
-                        >
-                          <span className="flex min-w-0 items-center gap-1.5 text-slate-500">
-                            <ChevronRight
-                              className={cn(
-                                'h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-200',
-                                platformFeesExpanded && 'rotate-90',
-                              )}
-                              aria-hidden
-                            />
-                            Platform fee entries
-                          </span>
-                          <span className="shrink-0 tabular-nums text-slate-600">
-                            {fmtMoney(resolvedFinancials.platformFees)}
-                          </span>
-                        </button>
-                        {platformFeesExpanded && (
-                          <div className="mt-2 space-y-3 border-l border-slate-200 pl-3 ml-1.5 dark:border-slate-600">
-                            {platformFeesLedgerRows.length > 0 && (
-                              <div className="space-y-1.5">
-                                <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
-                                  Ledger platform fees
-                                </p>
-                                {platformFeesLedgerRows.map(([label, amt]) => (
-                                  <div
-                                    key={label}
-                                    className="flex justify-between gap-4 text-[11px]"
-                                  >
-                                    <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
-                                      <span
-                                        className="h-2 w-2 shrink-0 rounded-full"
-                                        style={{ backgroundColor: getPlatformColor(label) }}
-                                      />
-                                      {label}
-                                    </span>
-                                    <span className="tabular-nums font-medium text-slate-700">
-                                      {fmtMoney(amt as number)}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                            {fareGapByPlatformRows.length > 0 && (
-                              <div className="space-y-1.5">
-                                <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
-                                  Gross − net by platform
-                                </p>
-                                {fareGapByPlatformRows.map(([label, amt]) => (
-                                  <div
-                                    key={`gap-${label}`}
-                                    className="flex justify-between gap-4 text-[11px]"
-                                  >
-                                    <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
-                                      <span
-                                        className="h-2 w-2 shrink-0 rounded-full"
-                                        style={{ backgroundColor: getPlatformColor(label) }}
-                                      />
-                                      {label}
-                                    </span>
-                                    <span className="tabular-nums font-medium text-slate-700">
-                                      {fmtMoney(amt as number)}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                            {platformFeesLedgerRows.length === 0 &&
-                              fareGapByPlatformRows.length === 0 && (
-                                <p className="text-[11px] text-slate-500">
-                                  No per-platform breakdown in the ledger for this period.
-                                </p>
-                              )}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                    <Separator className="bg-slate-200/80 dark:bg-slate-700" />
-                    <div className="flex justify-between gap-4">
-                      <span className="text-slate-600 dark:text-slate-400">Tips (all platforms)</span>
-                      <span className="font-medium tabular-nums">
-                        {fmtMoney(resolvedFinancials.totalTips || 0)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-4 border-t border-slate-200 pt-2 dark:border-slate-700">
-                      <span className="text-slate-700 dark:text-slate-300">Net fare + tips</span>
-                      <span className="font-semibold tabular-nums">
-                        {fmtMoney(resolvedFinancials.periodEarnings || 0)}
-                      </span>
-                    </div>
-                    <p className="text-[11px] leading-snug text-slate-500">
-                      Sum of platform trip earnings lines: {fmtMoney(platformEarningsSum)} (includes tips on fare
-                      lines).
-                    </p>
                   </div>
-                </section>
-
-                <section className="space-y-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Cash allocation</h3>
-                  <div className="space-y-2 rounded-lg border border-slate-100 p-3 dark:border-slate-800">
-                    <div className="flex justify-between gap-4">
-                      <span className="text-slate-600 dark:text-slate-400">Total cash collected</span>
-                      <span className="font-semibold tabular-nums">{fmtMoney(resolvedFinancials.cashCollected || 0)}</span>
-                    </div>
-                    <Separator className="my-1 bg-slate-100 dark:bg-slate-800" />
-                    {cashByPlatformRows.map(([label, stats]: [string, any]) => (
-                      <div key={label} className="flex justify-between gap-4 text-xs">
-                        <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
-                          <span
-                            className="h-2 w-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: getPlatformColor(label) }}
-                          />
-                          {label}
-                        </span>
-                        <span className="tabular-nums font-medium">{fmtMoney(stats.cashCollected)}</span>
-                      </div>
-                    ))}
-                    {resolvedFinancials.cashSourceMismatch && (
-                      <p className="text-[11px] text-amber-700">
-                        CSV Uber cash {fmtMoney(resolvedFinancials.cashSourceMismatch.csv)} disagrees with
-                        ledger payout_cash {fmtMoney(resolvedFinancials.cashSourceMismatch.ledger)} — ledger wins.
-                      </p>
-                    )}
-                  </div>
-                </section>
-
-                <p className="text-[11px] leading-relaxed text-slate-500">
-                  Financials → Earnings uses <span className="font-medium text-slate-600 dark:text-slate-400">gross fare</span> per week; this view matches the overview card (net fare) plus tips context.
-                </p>
+                )}
               </>
             )}
+          </div>
+
+          <div className="mt-6 flex justify-end border-t border-[var(--rfd-line)] pt-5">
+            <DialogClose asChild>
+              <button type="button" className="rfd-btn rfd-btn-secondary max-sm:w-full">
+                Close
+              </button>
+            </DialogClose>
           </div>
         </DialogContent>
       </Dialog>
 
       <Dialog open={cashCollectedOpen} onOpenChange={setCashCollectedOpen}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-              <Banknote className="h-5 w-5 text-rose-600 shrink-0" aria-hidden />
-              Cash collected — admin detail
-            </DialogTitle>
-            <DialogDescription className="text-left text-sm text-slate-600 dark:text-slate-400">
-              Physical cash from completed trips in the ledger for{' '}
-              {walletRange?.startDate && walletRange?.endDate ? (
-                <span className="font-medium text-slate-700 dark:text-slate-300">
-                  {walletRange.startDate} → {walletRange.endDate}
-                </span>
-              ) : (
-                'the selected date range'
-              )}
-              . Does not include InDrive wallet loads, bank transfers, or payouts — use Financials, Cash Wallet, and Business Finance → InDrive Wallet for those.
+        <DialogContent
+          className={`rfd rfd-dialog flex max-h-[90vh] w-full max-w-[760px] flex-col gap-0 overflow-y-auto sm:max-w-[760px] md:!p-8 ${SHEET_ON_PHONE}`}
+        >
+          <DialogHeader className="pr-10 text-left">
+            <DialogTitle className="!text-[22px] md:!text-[24px]">Cash collected — detail</DialogTitle>
+            <DialogDescription className="text-left !text-[15px]">
+              Cash the passengers paid for completed trips
+              {walletRange?.startDate && walletRange?.endDate
+                ? `, ${plainYmd(walletRange.startDate)} – ${plainYmd(walletRange.endDate)}.`
+                : ' in this period.'}
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-6 text-sm">
+          <div className="mt-5 space-y-6 text-[15px]">
             {!showFinancialValues ? (
-              <p className="text-slate-600 dark:text-slate-400">
-                Ledger data is incomplete for this period. Repair the ledger or widen filters to see cash detail.
+              <p className="rounded-2xl bg-[var(--rfd-panel)] px-4 py-3 text-[var(--rfd-body)]">
+                Some trips in these dates have no money recorded yet. Use Repair on the Overview page, then open this again.
               </p>
             ) : (
               <>
-                <section className="space-y-3 rounded-lg border border-rose-100/80 bg-rose-50/40 p-4 dark:border-rose-900/40 dark:bg-rose-950/20">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-rose-800 dark:text-rose-300">
-                    Period summary
-                  </h3>
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="text-slate-600 dark:text-slate-400">Total cash collected</span>
-                    <span className="text-xl font-bold tabular-nums text-slate-900 dark:text-slate-100">
+                <section
+                  className="divide-y divide-[var(--rfd-line)] rounded-[20px] bg-[var(--rfd-panel)] px-5"
+                  aria-label="These dates"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+                    <span className="text-[var(--rfd-body)]">Total cash collected</span>
+                    <span className="rfd-num text-[24px] font-extrabold text-[var(--rfd-ink)] md:text-[26px]">
                       {fmtMoney(cashAdminDetail.cashTotal)}
                     </span>
                   </div>
-                  <div className="space-y-1.5 text-[11px] text-slate-600 dark:text-slate-400">
-                    <div className="flex justify-between gap-4">
-                      <span>Net fare + tips (same period, ledger)</span>
-                      <span className="tabular-nums font-medium text-slate-800 dark:text-slate-200">
-                        {fmtMoney(cashAdminDetail.accruedTripRevenue)}
+                  <div className="flex justify-between gap-4 py-4">
+                    <span className="text-[var(--rfd-body)]">Fare plus tips</span>
+                    <span className="rfd-num font-semibold text-[var(--rfd-ink)]">
+                      {fmtMoney(cashAdminDetail.accruedTripRevenue)}
+                    </span>
+                  </div>
+                  {cashAdminDetail.cashVsAccruedPct != null && (
+                    <div className="flex justify-between gap-4 py-4">
+                      <span className="text-[var(--rfd-body)]">Cash as a share of fare plus tips</span>
+                      <span className="rfd-num font-semibold text-[var(--rfd-ink)]">
+                        {cashAdminDetail.cashVsAccruedPct.toFixed(1)}%
                       </span>
                     </div>
-                    {cashAdminDetail.cashVsAccruedPct != null && (
-                      <div className="flex justify-between gap-4 border-t border-rose-200/60 pt-2 dark:border-rose-900/50">
-                        <span className="font-medium text-slate-700 dark:text-slate-300">
-                          Cash as % of net fare + tips
-                        </span>
-                        <span className="tabular-nums font-semibold text-rose-800 dark:text-rose-200">
-                          {cashAdminDetail.cashVsAccruedPct.toFixed(1)}%
-                        </span>
-                      </div>
-                    )}
-                    <p className="pt-1 leading-snug text-slate-500">
-                      Use this ratio to see how much of trip revenue was collected as cash vs digital / card in the ledger.
-                    </p>
-                  </div>
+                  )}
                 </section>
 
                 <section className="space-y-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    By platform
-                  </h3>
-                  <div className="overflow-hidden rounded-lg border border-slate-100 dark:border-slate-800">
-                    <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-2 gap-y-1 border-b border-slate-100 bg-slate-50/80 px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:bg-slate-900/50">
-                      <span>Platform</span>
-                      <span className="text-right">Cash</span>
-                      <span className="text-right">Mix</span>
-                      <span className="text-right">Trips</span>
-                    </div>
-                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {cashAdminDetail.platformRows.map((row) => (
-                        <div
-                          key={row.label}
-                          className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-x-2 px-3 py-2.5 text-xs"
-                        >
-                          <span className="flex min-w-0 items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200">
-                            <span
-                              className="h-2 w-2 shrink-0 rounded-full"
-                              style={{ backgroundColor: getPlatformColor(row.label) }}
-                            />
-                            {row.label}
-                          </span>
-                          <span className="tabular-nums text-slate-800 dark:text-slate-100">
-                            {fmtMoney(row.cash)}
-                          </span>
-                          <span className="text-right tabular-nums text-slate-600 dark:text-slate-400">
-                            {row.mixPct == null ? '—' : `${row.mixPct.toFixed(0)}%`}
-                          </span>
-                          <span className="text-right tabular-nums text-slate-600 dark:text-slate-400">
-                            {row.trips}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="border-t border-slate-100 bg-slate-50/50 px-3 py-2 text-[10px] leading-snug text-slate-500 dark:border-slate-800 dark:bg-slate-900/30">
-                      <span className="font-medium text-slate-600 dark:text-slate-400">Mix</span>: cash ÷ platform trip
-                      earnings (ledger). <span className="font-medium text-slate-600 dark:text-slate-400">Trips</span>:
-                      ledger trip lines for the platform.
-                    </div>
+                  <h3 className="text-[17px] font-bold text-[var(--rfd-ink)] [font-family:var(--rfd-heading)]">By platform</h3>
+                  <div className="overflow-x-auto rounded-[20px] border border-[var(--rfd-line)]">
+                    <table className="w-full text-[14px] md:min-w-[420px] md:text-[15px]">
+                      <thead>
+                        <tr className="bg-[var(--rfd-panel)] text-[13px] font-semibold text-[var(--rfd-muted)]">
+                          <th scope="col" className="px-2.5 py-3 first:pl-4 last:pr-4 md:px-4 text-left font-semibold">Platform</th>
+                          <th scope="col" className="px-2.5 py-3 first:pl-4 last:pr-4 md:px-4 text-right font-semibold">Cash</th>
+                          <th scope="col" className="px-2.5 py-3 first:pl-4 last:pr-4 md:px-4 text-right font-semibold">Share</th>
+                          <th scope="col" className="px-2.5 py-3 first:pl-4 last:pr-4 md:px-4 text-right font-semibold">Trips</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--rfd-line)]">
+                        {cashAdminDetail.platformRows.map((row) => (
+                          <tr key={row.label}>
+                            <td className="px-2.5 py-3.5 first:pl-4 last:pr-4 md:px-4 md:py-4">
+                              <span className="flex min-w-0 items-center gap-2 text-[var(--rfd-ink)]">
+                                <span
+                                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                  style={{ backgroundColor: getPlatformColor(row.label) }}
+                                  aria-hidden="true"
+                                />
+                                {row.label}
+                              </span>
+                            </td>
+                            <td className="rfd-num px-2.5 py-3.5 first:pl-4 last:pr-4 md:px-4 md:py-4 text-right text-[var(--rfd-ink)]">{fmtMoney(row.cash)}</td>
+                            <td className="rfd-num px-2.5 py-3.5 first:pl-4 last:pr-4 md:px-4 md:py-4 text-right text-[var(--rfd-body)]">
+                              {cashPlatformTotal > 0 ? `${((row.cash / cashPlatformTotal) * 100).toFixed(1)}%` : '—'}
+                            </td>
+                            <td className="rfd-num px-2.5 py-3.5 first:pl-4 last:pr-4 md:px-4 md:py-4 text-right text-[var(--rfd-body)]">{row.trips}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      {cashAdminDetail.platformRows.length > 1 ? (
+                        <tfoot>
+                          <tr className="border-t border-[var(--rfd-line)] bg-[var(--rfd-panel)] font-bold text-[var(--rfd-ink)]">
+                            <td className="px-2.5 py-3.5 first:pl-4 last:pr-4 md:px-4 md:py-4">Total</td>
+                            <td className="rfd-num px-2.5 py-3.5 first:pl-4 last:pr-4 md:px-4 md:py-4 text-right">{fmtMoney(cashPlatformTotal)}</td>
+                            <td className="rfd-num px-2.5 py-3.5 first:pl-4 last:pr-4 md:px-4 md:py-4 text-right">100.0%</td>
+                            <td className="rfd-num px-2.5 py-3.5 first:pl-4 last:pr-4 md:px-4 md:py-4 text-right">
+                              {cashAdminDetail.platformRows.reduce((acc, row) => acc + (Number(row.trips) || 0), 0)}
+                            </td>
+                          </tr>
+                        </tfoot>
+                      ) : null}
+                    </table>
                   </div>
                 </section>
-
-                <p className="text-[11px] leading-relaxed text-slate-500">
-                  For settlement and bank reconciliation, see <span className="font-medium">Cash Wallet</span> and{' '}
-                  <span className="font-medium">Financials</span>. This view is for trip-level cash attribution only.
-                </p>
               </>
             )}
+            <p className="text-[14px] text-[var(--rfd-body)]">
+              For payouts, bank transfers and InDrive wallet top-ups, open Cash Wallet.
+            </p>
+          </div>
+
+          <div className="mt-6 flex justify-end">
+            <DialogClose asChild>
+              <button type="button" className="rfd-btn rfd-btn-secondary max-sm:w-full">
+                Close
+              </button>
+            </DialogClose>
           </div>
         </DialogContent>
       </Dialog>
 
+      {/* Stitch tablet: earnings full width, cash + km side by side, time and tolls full width; 12-col only from xl. */}
+      <div className="rfd grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-12">
+        {/* Card 1: Period Earnings — date-range trip/overview roll-up (≠ week Ledger Gross) */}
+        <OverviewCard
+          className="md:col-span-2 xl:col-span-7"
+          title={isToday ? "Today's earnings" : 'Period earnings'}
+          tooltip="Fare from completed trips in the dates you picked. The saved pay week on Financials can differ."
+          sourceLine={`${periodEarningsSentence(resolvedFinancials)}${datesLabel ? ` Dates: ${datesLabel}.` : ''}`}
+          value={showFinancialValues ? formatJMD(resolvedFinancials.periodEarnings, 2) : '—'}
+          trend={showFinancialValues ? trendLabel(resolvedFinancials.trendPercent, resolvedFinancials.trendUp) : undefined}
+          trendUp={resolvedFinancials.trendUp}
+          sentence={periodEarningsSentence(resolvedFinancials)}
+          warn={resolvedFinancials.dataIncomplete === true}
+          loading={earningsBusy}
+          onOpen={() => setPeriodEarningsOpen(true)}
+          openLabel="Open breakdown"
+        />
 
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      {/* Card 1: Period Earnings — date-range trip/overview roll-up (≠ week Ledger Gross) */}
-      <MetricCard
-        title={isToday ? "Today's Earnings" : "Period Earnings"}
-        subtext={
-          resolvedFinancials.tripFallback
-            ? "Trip logs for selected dates — not week Ledger Gross on Settlement"
-            : resolvedFinancials.readModelSource === "driver_financial_periods"
-              ? "Saved pay week — same basis as Settlement"
-              : resolvedFinancials.source === "ledger"
-              ? `Overview period roll-up${resolvedFinancials.dataIncomplete ? `${resolvedFinancials.missingPlatforms?.length > 0 ? ` incomplete (missing: ${resolvedFinancials.missingPlatforms.join(", ")})` : " incomplete"}` : ""} · ≠ Settlement Ledger Gross`
-              : resolvedFinancials.dataIncomplete
-                ? `Ledger incomplete${resolvedFinancials.missingPlatforms?.length > 0 ? ` (missing: ${resolvedFinancials.missingPlatforms.join(", ")})` : ""}`
-                : "Unavailable"
-        }
-        value={showFinancialValues ? formatJMD(resolvedFinancials.periodEarnings, 2) : '—'}
-        trend={showFinancialValues ? `${resolvedFinancials.trendPercent}% vs prev` : undefined}
-        trendUp={resolvedFinancials.trendUp}
-        icon={<DollarSign className="h-4 w-4 text-slate-500" />}
-        loading={earningsBusy}
-        breakdown={showFinancialValues ? earningsBreakdown : []}
-        onClick={() => setPeriodEarningsOpen(true)}
-        interactiveLabel="Open period earnings breakdown and cash allocation"
-      />
+        {/* Card 2: Cash Collected — dedicated admin cash detail (per-platform split lives in the pop-up). */}
+        <OverviewCard
+          className="xl:col-span-5"
+          title="Cash collected"
+          tooltip="Passenger cash on the saved pay week — the same number as Settlements."
+          sourceLine={datesLabel ? `Cash passengers paid on completed trips, ${datesLabel}.` : undefined}
+          value={showFinancialValues ? formatJMD(resolvedFinancials.cashCollected, 2) : '—'}
+          sentence="Cash the passengers paid on these trips."
+          loading={earningsBusy}
+          onOpen={() => setCashCollectedOpen(true)}
+          openLabel="Open cash detail"
+        />
 
-      {/* Card 2: Cash Collected — dedicated admin cash detail */}
-      <MetricCard
-        title="Cash Collected"
-        value={showFinancialValues ? formatJMD(resolvedFinancials.cashCollected, 2) : '—'}
-        icon={<DollarSign className="h-4 w-4 text-slate-500" />}
-        tooltip="Passenger cash on the saved pay week — same number as Settlements"
-        loading={earningsBusy}
-        breakdown={showFinancialValues ? cashBreakdown : []}
-        onClick={() => setCashCollectedOpen(true)}
-        interactiveLabel="Open cash collected admin detail"
-      />
+        {/* Card 3: Km Driven (operational — the per-platform split is in Distance by platform). */}
+        <OverviewCard
+          className="xl:col-span-4"
+          title="Km driven"
+          value={`${metrics.totalDistance.toFixed(1)} km`}
+          sentence="Distance on this driver's trips."
+          loading={tripsBusy}
+        />
 
-      {/* Card 3: Km Driven (operational — stays on metrics) */}
-      <MetricCard
-        title="Km Driven for Period"
-        value={`${metrics.totalDistance.toFixed(1)} km`}
-        icon={<Navigation className="h-4 w-4 text-slate-500" />}
-        loading={tripsBusy}
-        breakdown={Object.entries(metrics.platformStats)
-          .filter(([_, stats]: [string, any]) => stats.distance > 0)
-          .map(([label, stats]: [string, any]) => ({
-            label,
-            value: `${stats.distance.toFixed(1)} km`,
-            color: getPlatformColor(label)
-          }))}
-      />
-
-
-      {/* Card 4: Time Metrics Donut */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium text-slate-500">Time Metrics</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div
-            className="h-[180px] w-full relative"
-            role="img"
-            aria-label={`Time metrics: ${metrics.tripRatio.totalOnline.toFixed(2)} hours online. Open ${metrics.tripRatio.available.toFixed(2)}h, enroute ${metrics.tripRatio.toTrip.toFixed(2)}h, on trip ${metrics.tripRatio.onTrip.toFixed(2)}h, unavailable ${metrics.tripRatio.unavailable.toFixed(2)}h.`}
-          >
-            {tripsBusy && (
-              <div className="absolute inset-0 bg-white/50 dark:bg-slate-900/50 flex items-center justify-center z-10 backdrop-blur-[1px]">
-                <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
+        {/* Card 4: Time Metrics Donut */}
+        <section className="rfd-card flex flex-col p-5 md:col-span-2 md:p-8 xl:col-span-4" aria-label="Time metrics">
+          <h3 className="text-[15px] font-semibold text-[var(--rfd-ink)] md:text-[17px] md:font-bold md:[font-family:var(--rfd-heading)]">
+            Time metrics
+          </h3>
+          <div className="mt-4 flex flex-1 flex-col items-center gap-5 md:flex-row md:items-center">
+            <div
+              className="relative h-[140px] w-[140px] shrink-0"
+              role="img"
+              aria-label={`Time metrics: ${metrics.tripRatio.totalOnline.toFixed(2)} hours online. Waiting ${metrics.tripRatio.available.toFixed(2)}h, to pickup ${metrics.tripRatio.toTrip.toFixed(2)}h, on trip ${metrics.tripRatio.onTrip.toFixed(2)}h, unavailable ${metrics.tripRatio.unavailable.toFixed(2)}h.`}
+            >
+              {tripsBusy ? (
+                <div className="absolute inset-0 z-10 flex items-center justify-center rounded-full bg-white/60 dark:bg-slate-900/60">
+                  <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
+                </div>
+              ) : null}
+              <ResponsiveContainer width="100%" height="100%">
+                <RawPieChart>
+                  <Pie
+                    key="pie-time"
+                    data={TIME_SEGMENTS.map((s) => ({ name: s.label, value: metrics.tripRatio[s.key], fill: s.color }))}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={52}
+                    outerRadius={68}
+                    paddingAngle={0}
+                    dataKey="value"
+                    startAngle={90}
+                    endAngle={-270}
+                    stroke="none"
+                  />
+                  <Tooltip
+                    key="tt-time"
+                    formatter={(value) => {
+                      const n = typeof value === 'number' ? value : Number(value) || 0;
+                      return [n.toFixed(2) + ' hrs', 'Duration'];
+                    }}
+                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 24px -8px rgb(79 70 229 / 0.35)' }}
+                    itemStyle={{ color: '#475569' }}
+                  />
+                </RawPieChart>
+              </ResponsiveContainer>
+              <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center">
+                <div className="rfd-num text-[22px] font-extrabold text-[var(--rfd-ink)]">
+                  {metrics.tripRatio.totalOnline.toFixed(2)}
+                </div>
+                <div className="text-[12px] font-medium text-[var(--rfd-muted)]">Hours online</div>
               </div>
-            )}
-            <table className="sr-only">
-              <caption>Time metrics breakdown</caption>
-              <thead>
-                <tr>
-                  <th>Segment</th>
-                  <th>Hours</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><td>Open</td><td>{metrics.tripRatio.available.toFixed(2)}</td></tr>
-                <tr><td>Enroute</td><td>{metrics.tripRatio.toTrip.toFixed(2)}</td></tr>
-                <tr><td>On trip</td><td>{metrics.tripRatio.onTrip.toFixed(2)}</td></tr>
-                <tr><td>Unavailable</td><td>{metrics.tripRatio.unavailable.toFixed(2)}</td></tr>
-                <tr><td>Total online</td><td>{metrics.tripRatio.totalOnline.toFixed(2)}</td></tr>
-              </tbody>
-            </table>
-            <ResponsiveContainer width="100%" height="100%">
-              <RawPieChart>
-                <Pie
-                  key="pie-time"
-                  data={[
-                    { name: 'Open Time', value: metrics.tripRatio.available, fill: '#1e3a8a' },
-                    { name: 'Enroute Time', value: metrics.tripRatio.toTrip, fill: '#fbbf24' },
-                    { name: 'On Trip Time', value: metrics.tripRatio.onTrip, fill: '#10b981' },
-                    { name: 'Unavailable Time', value: metrics.tripRatio.unavailable, fill: '#94a3b8' }
-                  ]}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={55}
-                  outerRadius={75}
-                  paddingAngle={0}
-                  dataKey="value"
-                  startAngle={90}
-                  endAngle={-270}
-                  stroke="none"
-                >
-                </Pie>
-                <Tooltip
-                  key="tt-time"
-                  formatter={(value) => {
-                    const n = typeof value === 'number' ? value : Number(value) || 0;
-                    return [n.toFixed(2) + ' hrs', 'Duration'];
-                  }}
-                  contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                  itemStyle={{ color: '#64748b' }}
-                />
-              </RawPieChart>
-            </ResponsiveContainer>
-            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center pointer-events-none">
-              <div className="text-2xl font-bold text-slate-900">{metrics.tripRatio.totalOnline.toFixed(2)}</div>
-              <div className="text-[10px] text-slate-500 font-medium uppercase tracking-wide">Hours Online</div>
             </div>
-          </div>
-          <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-1 text-center px-2">
             <TooltipProvider>
-              <UiTooltip>
-                <TooltipTrigger asChild>
-                  <div className="flex flex-col items-center gap-1 cursor-help">
-                    <span className="text-sm font-bold text-slate-900">{metrics.tripRatio.available.toFixed(2)} h</span>
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-2 h-2 rounded-full bg-[#1e3a8a]"></div>
-                      <span className="text-xs font-medium text-slate-500">Open</span>
-                    </div>
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p className="max-w-xs">The amount of time the driver was online and available to accept new trip requests (waiting for a "ping").</p>
-                </TooltipContent>
-              </UiTooltip>
-
-              <UiTooltip>
-                <TooltipTrigger asChild>
-                  <div className="flex flex-col items-center gap-1 cursor-help">
-                    <span className="text-sm font-bold text-slate-900">{metrics.tripRatio.toTrip.toFixed(2)} h</span>
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-2 h-2 rounded-full bg-[#fbbf24]"></div>
-                      <span className="text-xs font-medium text-slate-500">Enroute</span>
-                    </div>
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p className="max-w-xs">The time spent traveling to a pickup location after accepting a request.</p>
-                </TooltipContent>
-              </UiTooltip>
-
-              <UiTooltip>
-                <TooltipTrigger asChild>
-                  <div className="flex flex-col items-center gap-1 cursor-help">
-                    <span className="text-sm font-bold text-slate-900">{metrics.tripRatio.onTrip.toFixed(2)} h</span>
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-2 h-2 rounded-full bg-[#10b981]"></div>
-                      <span className="text-xs font-medium text-slate-500">On Trip</span>
-                    </div>
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p className="max-w-xs">The time spent with a passenger or delivery in the vehicle, from pickup to drop-off.</p>
-                </TooltipContent>
-              </UiTooltip>
-
-              <UiTooltip>
-                <TooltipTrigger asChild>
-                  <div className="flex flex-col items-center gap-1 cursor-help">
-                    <span className="text-sm font-bold text-slate-900">{metrics.tripRatio.unavailable.toFixed(2)} h</span>
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-2 h-2 rounded-full bg-[#94a3b8]"></div>
-                      <span className="text-xs font-medium text-slate-500">Unavail</span>
-                    </div>
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p className="max-w-xs">The time the driver was logged into the system but marked as "Unavailable" (e.g., taking a break or paused).</p>
-                </TooltipContent>
-              </UiTooltip>
+              <ul className="w-full min-w-0 flex-1 space-y-1 lg:w-auto">
+                {TIME_SEGMENTS.map((s) => (
+                  <li key={s.key} className="flex items-center justify-between gap-3 text-[15px]">
+                    <UiTooltip>
+                      <TooltipTrigger asChild>
+                        <button type="button" className="flex min-h-9 min-w-0 items-center gap-2 text-left text-[var(--rfd-body)]">
+                          <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: s.color }} aria-hidden="true" />
+                          <span className="truncate">{s.label}</span>
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p className="max-w-xs">{s.help}</p>
+                      </TooltipContent>
+                    </UiTooltip>
+                    <span className="rfd-num shrink-0 font-bold text-[var(--rfd-ink)]">{metrics.tripRatio[s.key].toFixed(2)} h</span>
+                  </li>
+                ))}
+              </ul>
             </TooltipProvider>
           </div>
-        </CardContent>
-      </Card>
+          <p className="mt-6 hidden border-t border-[var(--rfd-line)] pt-4 text-[15px] leading-6 md:block">How the driver&apos;s online time was spent.</p>
+        </section>
 
-      {/* Card 5: pay-week toll snapshot (tag / cash / charged) + Uber/support cash-risk. */}
-      <MetricCard
-        title="Tolls"
-        value={
-          showFinancialValues
-            ? weekPeriod
-              ? fmtMoney(Number(weekPeriod.tollChargedToDriver) || 0)
-              : formatJMD((resolvedFinancials.disputeRefunds || 0), 2)
-            : '—'
-        }
-        subtext={
-          weekPeriod
-            ? 'Charged to driver this pay week'
-            : 'Driver cash risk — Uber/support refunds'
-        }
-        tooltip="Tag spent vs Uber credited, cash plaza vs wash, and personal billed to the driver. Uber/support refunds are cash-risk only — plaza net lives on Business Finance P&L."
-        icon={<Ticket className="h-4 w-4 text-slate-500" />}
-        loading={tollsBusy}
-        breakdown={showFinancialValues ? tollsBreakdown : []}
-      />
-
-    </div>
+        {/* Card 5: pay-week toll snapshot (tag / cash / charged) + Uber/support cash-risk. */}
+        <OverviewCard
+          className="md:col-span-2 xl:col-span-4"
+          title="Tolls"
+          value={
+            showFinancialValues
+              ? weekPeriod
+                ? fmtMoney(Number(weekPeriod.tollChargedToDriver) || 0)
+                : formatJMD((resolvedFinancials.disputeRefunds || 0), 2)
+              : '—'
+          }
+          sentence={
+            weekPeriod
+              ? 'Tolls charged to the driver this settlement week.'
+              : 'Uber or support refunds the driver may owe back.'
+          }
+          tooltip="Tag spend against what Uber credited, cash plaza tolls and washes, and personal tolls billed to the driver. Uber/support refunds are only a cash risk here — plaza totals live on Business Finance."
+          sourceLine={
+            weekPeriod
+              ? `The settlement week starting ${plainYmd(String(weekPeriod.periodAnchor))}.`
+              : datesLabel
+                ? `Uber or support refunds, ${datesLabel}.`
+                : undefined
+          }
+          loading={tollsBusy}
+          breakdown={showFinancialValues ? tollsBreakdown : []}
+          quietRows
+        />
+      </div>
     </>
   );
 }

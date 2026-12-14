@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Drivers</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface": "#fbf8ff",
+            "tertiary-container": "#6f3dd9",
+            "on-error-container": "#93000a",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-secondary-container": "#004666",
+            "secondary": "#006591",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-dim": "#d4d8f7",
+            "on-tertiary-container": "#e3d5ff",
+            "secondary-container": "#39b8fd",
+            "on-error": "#ffffff",
+            "on-secondary": "#ffffff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-primary-fixed": "#0f0069",
+            "primary": "#3525cd",
+            "inverse-on-surface": "#f0efff",
+            "tertiary-fixed": "#e9ddff",
+            "on-background": "#151a31",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-tint": "#4d44e3",
+            "outline-variant": "#c7c4d8",
+            "error-container": "#ffdad6",
+            "surface-container": "#ececff",
+            "outline": "#777587",
+            "on-tertiary": "#ffffff",
+            "surface-variant": "#dde1ff",
+            "on-secondary-fixed": "#001e2f",
+            "on-primary-container": "#dad7ff",
+            "primary-fixed": "#e2dfff",
+            "inverse-primary": "#c3c0ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "primary-container": "#4f46e5",
+            "error": "#ba1a1a",
+            "surface-container-low": "#f3f2ff",
+            "on-primary": "#ffffff",
+            "background": "#fbf8ff",
+            "on-surface": "#151a31",
+            "on-surface-variant": "#464555",
+            "surface-container-highest": "#dde1ff",
+            "surface-bright": "#fbf8ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-high": "#e5e7ff",
+            "inverse-surface": "#2a2f47",
+            "tertiary": "#571ac0",
+            "secondary-fixed": "#c9e6ff",
+            "on-tertiary-fixed": "#23005c"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xl": "1.75rem",
+            "gutter": "1.5rem",
+            "margin": "1.75rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "title-md": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.025em", "fontWeight": "800" }],
+            "title-md": ["15px", { "lineHeight": "22px", "fontWeight": "700" }]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+      line-height: 1;
+      vertical-align: middle;
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-primary-glow {
+      box-shadow: 0 10px 24px -6px rgba(79, 70, 229, 0.35);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen relative overflow-x-hidden">
+<!-- Atmospheric Top Color Wash & Diffused Glows -->
+<div class="pointer-events-none fixed inset-x-0 top-0 h-[360px] z-0 overflow-hidden">
+<div class="absolute inset-0 bg-gradient-to-b from-surface-container-low via-surface to-transparent"></div>
+<div class="absolute -top-24 left-64 w-96 h-96 rounded-full bg-primary-fixed/40 blur-3xl"></div>
+<div class="absolute -top-16 right-24 w-80 h-80 rounded-full bg-secondary-fixed/40 blur-3xl"></div>
+</div>
+<!-- Floating Left Sidebar (264px, 24px rounded) -->
+<aside class="fixed left-4 top-4 bottom-4 w-[264px] bg-surface-container-lowest dark:bg-inverse-surface rounded-[24px] border border-outline-variant/40 dark:border-outline roam-card-shadow flex flex-col justify-between p-4 z-40">
+<div class="flex flex-col gap-5">
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 pt-1">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary shadow-sm shrink-0">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">directions_car</span>
+</div>
+<div class="min-w-0">
+<div class="font-headline-sm text-headline-sm text-on-surface dark:text-inverse-on-surface truncate">Roam Fleet</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant truncate">Roam Jamaica Ltd</div>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Main navigation" class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a aria-current="page" class="flex items-center gap-3 px-3.5 py-2.5 rounded-full font-label-md text-label-md bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-bold roam-primary-glow active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">group</span>
+<span>Drivers</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+<span>Vehicles</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">build</span>
+<span>Maintenance</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">local_gas_station</span>
+<span>Fuel</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">account_balance</span>
+<span>Business Finance</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">inventory_2</span>
+<span>Inventory</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">bar_chart</span>
+<span>Reports</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Sidebar Footer Profile -->
+<div class="pt-3 border-t border-outline-variant/40">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-surface-container-low transition-colors" href="#">
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">person</span>
+</div>
+<div class="min-w-0">
+<div class="font-label-md text-label-md text-on-surface truncate">Marcia Bennett</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant truncate">Owner</div>
+</div>
+</a>
+</div>
+</aside>
+<!-- Main Content Shell -->
+<div class="relative z-10 pl-[296px] pr-7 pb-8 min-h-screen flex flex-col">
+<!-- Slim TopNavBar -->
+<header class="flex justify-between items-center w-full py-4 bg-transparent">
+<div class="relative w-full max-w-md">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-10 pl-10 pr-16 rounded-xl bg-surface-container-lowest/90 border border-outline-variant/60 font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary-container focus:ring-[3px] focus:ring-primary-fixed transition-all" placeholder="Search drivers or vehicles" type="text"/>
+<kbd class="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-surface-container-low border border-outline-variant/50 font-label-sm text-label-sm text-on-surface-variant">Ctrl K</kbd>
+</div>
+<button aria-label="Notifications" class="relative w-10 h-10 rounded-xl bg-surface-container-lowest/90 border border-outline-variant/60 flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-tertiary-container ring-2 ring-surface-container-lowest"></span>
+</button>
+</header>
+<!-- Page Header -->
+<section class="flex flex-wrap items-end justify-between gap-4 mt-2 mb-6">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Drivers</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Everyone on your roster, how they're doing this week, and who needs you.</p>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-lg text-label-lg text-on-surface hover:bg-surface-container-low transition-colors" type="button">
+          Pending invites (2)
+        </button>
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-lg text-label-lg text-on-surface hover:bg-surface-container-low transition-colors" type="button">
+          Invite driver
+        </button>
+<button class="h-12 px-5 rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container font-label-lg text-label-lg text-on-primary roam-primary-glow flex items-center gap-2 hover:opacity-95 active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px] text-on-primary">add</span>
+<span>Add driver</span>
+</button>
+</div>
+</section>
+<!-- Main White List Card -->
+<main class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 roam-card-shadow p-7 flex-1 flex flex-col">
+<!-- Filter Bar -->
+<div class="flex flex-wrap items-center justify-between gap-3 pb-5">
+<div class="flex flex-wrap items-center gap-2.5">
+<!-- Focused Search Input holding "zzz" -->
+<div class="relative w-64">
+<span class="material-symbols-outlined text-[18px] text-primary-container absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input aria-label="Filter drivers" class="w-full h-11 pl-10 pr-9 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-primary-container ring-[3px] ring-primary-fixed font-body-md text-body-md text-on-surface focus:outline-none" type="text" value="zzz"/>
+<button aria-label="Clear search" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface-variant" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+<button class="h-11 px-3.5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant/70 font-label-md text-label-md text-on-surface flex items-center gap-1.5 hover:bg-surface-container-low transition-colors" type="button">
+<span>All statuses</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</button>
+<button class="h-11 px-3.5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant/70 font-label-md text-label-md text-on-surface flex items-center gap-1.5 hover:bg-surface-container-low transition-colors" type="button">
+<span>All tiers</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</button>
+<button class="h-11 px-3.5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant/70 font-label-md text-label-md text-on-surface flex items-center gap-1.5 hover:bg-surface-container-low transition-colors" type="button">
+<span>All performance</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</button>
+<button class="h-11 px-3.5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant/70 font-label-md text-label-md text-on-surface flex items-center gap-2 hover:bg-surface-container-low transition-colors" type="button">
+<span class="w-2 h-2 rounded-full bg-tertiary-container"></span>
+<span>Follow-ups due (3)</span>
+</button>
+<button class="h-11 px-3.5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant/70 font-label-md text-label-md text-on-surface-variant flex items-center gap-1.5 hover:bg-surface-container-low transition-colors" type="button">
+<span>Saved views</span>
+<span class="material-symbols-outlined text-[18px]">expand_more</span>
+</button>
+</div>
+<button class="h-11 px-4 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-md text-label-md text-on-surface flex items-center gap-2 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>Export</span>
+</button>
+</div>
+<!-- Table -->
+<div class="flex-1 flex flex-col">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-y border-outline-variant/40 text-on-surface-variant font-label-sm text-label-sm">
+<th class="py-3.5 pl-2 pr-3 w-10">
+<input aria-label="Select all drivers" class="w-5 h-5 rounded-md border-[1.5px] border-outline-variant text-primary-container focus:ring-primary-fixed" type="checkbox"/>
+</th>
+<th class="py-3.5 px-3">Driver</th>
+<th class="py-3.5 px-3">Status</th>
+<th class="py-3.5 px-3">Tier</th>
+<th class="py-3.5 px-3">Car</th>
+<th class="py-3.5 px-3 text-right">Earned this week</th>
+<th class="py-3.5 px-3 text-right">Trips</th>
+<th class="py-3.5 px-3 text-right">Accepted</th>
+<th aria-label="Actions" class="py-3.5 pl-3 pr-2 w-12"></th>
+</tr>
+</thead>
+</table>
+<!-- Centred Empty / No-Match State -->
+<div class="flex-1 flex flex-col items-center justify-center py-20 text-center">
+<div class="w-16 h-16 rounded-full bg-surface-container-low flex items-center justify-center text-primary-container mb-5">
+<span class="material-symbols-outlined text-[28px]">search</span>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-surface">No drivers match "zzz"</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1.5 mb-6">Check the spelling, or clear the filters.</p>
+<div class="flex items-center gap-3">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-lg text-label-lg text-on-surface hover:bg-surface-container-low transition-colors" type="button">
+              Clear search
+            </button>
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-lg text-label-lg text-on-surface hover:bg-surface-container-low transition-colors" type="button">
+              Clear all filters
+            </button>
+</div>
+</div>
+</div>
+<!-- Pager -->
+<div class="pt-5 border-t border-outline-variant/40 flex items-center justify-between">
+<div class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">Showing 0 of 0</div>
+<div class="flex items-center gap-3">
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums mr-1">Page 1 of 1</span>
+<button class="h-10 px-4 rounded-[12px] bg-surface-container-low border border-outline-variant/40 font-label-md text-label-md text-on-surface-variant/50 cursor-not-allowed" disabled="" type="button">
+            Previous
+          </button>
+<button class="h-10 px-4 rounded-[12px] bg-surface-container-low border border-outline-variant/40 font-label-md text-label-md text-on-surface-variant/50 cursor-not-allowed" disabled="" type="button">
+            Next
+          </button>
+</div>
+</div>
+</main>
+</div>
+</body></html>

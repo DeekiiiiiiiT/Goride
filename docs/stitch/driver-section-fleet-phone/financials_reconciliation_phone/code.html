@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Driver Financials</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-tint": "#4d44e3",
+            "on-tertiary": "#ffffff",
+            "error": "#ba1a1a",
+            "primary-fixed": "#e2dfff",
+            "primary-container": "#4f46e5",
+            "surface-container": "#ececff",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-error-container": "#93000a",
+            "surface-bright": "#fbf8ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-variant": "#dde1ff",
+            "on-primary": "#ffffff",
+            "surface-dim": "#d4d8f7",
+            "surface-container-high": "#e5e7ff",
+            "secondary-container": "#39b8fd",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-primary-container": "#dad7ff",
+            "outline": "#777587",
+            "on-surface": "#151a31",
+            "surface-container-low": "#f3f2ff",
+            "on-tertiary-container": "#e3d5ff",
+            "on-background": "#151a31",
+            "error-container": "#ffdad6",
+            "surface-container-lowest": "#ffffff",
+            "inverse-on-surface": "#f0efff",
+            "secondary-fixed": "#c9e6ff",
+            "on-surface-variant": "#464555",
+            "surface-container-highest": "#dde1ff",
+            "on-primary-fixed": "#0f0069",
+            "surface": "#fbf8ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "tertiary-fixed": "#e9ddff",
+            "on-error": "#ffffff",
+            "on-primary-fixed-variant": "#3323cc",
+            "primary": "#3525cd",
+            "on-secondary": "#ffffff",
+            "on-secondary-container": "#004666",
+            "on-secondary-fixed": "#001e2f",
+            "tertiary-container": "#6f3dd9",
+            "tertiary": "#571ac0",
+            "secondary": "#006591",
+            "secondary-fixed-dim": "#89ceff",
+            "inverse-surface": "#2a2f47",
+            "background": "#fbf8ff",
+            "on-tertiary-fixed": "#23005c",
+            "outline-variant": "#c7c4d8",
+            "inverse-primary": "#c3c0ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "margin": "1rem",
+            "space-lg": "1.25rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-xl": "1.5rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Plus Jakarta Sans"],
+            "plate-code": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "headline-lg": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "plate-code": ["13px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body-md antialiased overflow-x-hidden min-h-screen pb-28">
+<!-- TopAppBar -->
+<header class="bg-surface sticky top-0 z-40">
+<div class="flex justify-between items-center w-full px-4 py-3 max-w-7xl mx-auto">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight font-bold">Drivers</h1>
+</div>
+<button aria-label="User profile MB" class="w-11 h-11 rounded-full bg-surface-container flex items-center justify-center text-primary font-label-md text-label-md active:scale-95 transition-all duration-200" type="button">
+        MB
+      </button>
+</div>
+</header>
+<main class="px-4 max-w-md mx-auto space-y-4">
+<!-- Back & Driver Financials Header -->
+<section class="pt-1 space-y-3">
+<a class="inline-flex items-center gap-1.5 min-h-[44px] text-primary font-label-md text-label-md active:scale-95 transition-transform" href="#">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>Back to drivers</span>
+</a>
+<div class="flex items-center justify-between">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Driver Financials</p>
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">Andre Campbell</h2>
+</div>
+</div>
+<!-- Paused Platform & Time Filters -->
+<div class="space-y-1.5">
+<div class="flex items-center gap-2 opacity-50 pointer-events-none select-none">
+<div class="inline-flex items-center gap-1.5 h-11 px-3.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+<span>All platforms</span>
+<span class="material-symbols-outlined text-[16px]">expand_more</span>
+</div>
+<div class="inline-flex items-center gap-1.5 h-11 px-3.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+<span>Last 30 days</span>
+<span class="material-symbols-outlined text-[16px]">expand_more</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Applies to Overview and Service Quality only</p>
+</div>
+<!-- Active Full-Width Settlement Week Picker -->
+<button class="w-full min-h-[44px] px-4 rounded-xl bg-surface-container-lowest border border-outline-variant flex items-center justify-between text-on-surface font-label-md text-label-md roam-card-shadow active:scale-[0.99] transition-all" type="button">
+<span class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-primary">calendar_month</span>
+<span>Nov 2 – Nov 8, 2026</span>
+</span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">expand_more</span>
+</button>
+</section>
+<!-- Horizontally Scrollable Sub-Tab Strip -->
+<nav aria-label="Driver financial sections" class="border-b border-outline-variant/50 -mx-4 px-4">
+<div class="flex items-center gap-5 overflow-x-auto no-scrollbar h-11" id="subtab-strip">
+<a class="shrink-0 h-11 inline-flex items-center font-label-md text-label-md text-on-surface-variant whitespace-nowrap" href="#">Earnings</a>
+<a class="shrink-0 h-11 inline-flex items-center font-label-md text-label-md text-on-surface-variant whitespace-nowrap" href="#">Expenses</a>
+<a class="shrink-0 h-11 inline-flex items-center font-label-md text-label-md text-on-surface-variant whitespace-nowrap" href="#">Settlement</a>
+<a class="shrink-0 h-11 inline-flex items-center font-label-md text-label-md text-on-surface-variant whitespace-nowrap" href="#">Payout</a>
+<a class="shrink-0 h-11 inline-flex items-center font-label-md text-label-md text-primary relative whitespace-nowrap" href="#" id="active-subtab">
+<span>Reconciliation</span>
+<span class="absolute bottom-0 left-0 right-0 h-[2px] roam-dusk-gradient rounded-full"></span>
+</a>
+</div>
+</nav>
+<!-- 44px Segmented Control -->
+<div class="bg-surface-container-low p-1 rounded-xl grid grid-cols-2 gap-1 h-11">
+<button class="h-full rounded-lg bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center roam-glow transition-all" type="button">
+        This week
+      </button>
+<button class="h-full rounded-lg text-on-surface-variant font-label-md text-label-md flex items-center justify-center hover:bg-surface-container transition-all" type="button">
+        All time
+      </button>
+</div>
+<!-- Card 1: This settlement week -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 p-4 roam-card-shadow space-y-4">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">This settlement week</h3>
+<div class="grid grid-cols-2 gap-3">
+<div class="bg-surface-container-low rounded-lg p-3 flex flex-col justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Unreimbursed tolls</span>
+<span class="font-headline-sm text-headline-sm text-on-surface text-right mt-1">J$860.00</span>
+</div>
+<div class="bg-surface-container-low rounded-lg p-3 flex flex-col justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Unmatched</span>
+<span class="font-headline-sm text-headline-sm text-on-surface text-right mt-1">3</span>
+</div>
+<div class="bg-surface-container-low rounded-lg p-3 flex flex-col justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Charged to driver</span>
+<span class="font-headline-sm text-headline-sm text-on-surface text-right mt-1">J$1,240.00</span>
+</div>
+<div class="bg-surface-container-low rounded-lg p-3 flex flex-col justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Fuel</span>
+<span class="font-headline-sm text-headline-sm text-on-surface text-right mt-1">J$8,140.00</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+        Tolls nobody has matched to a trip yet are left out of what the driver owes.
+      </p>
+</section>
+<!-- Card 2: Uber statement vs our records & InDrive -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 p-4 roam-card-shadow space-y-4">
+<!-- Uber Section -->
+<div class="space-y-3">
+<div class="flex items-center justify-between gap-2">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Uber statement vs our records</h3>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Import total</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-0.5">J$58,227.00</p>
+</div>
+<div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Our records</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-0.5">J$58,227.00</p>
+</div>
+</div>
+<div class="flex items-center justify-between pt-0.5">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md whitespace-nowrap">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+            Match
+          </span>
+</div>
+<div>
+<a class="inline-flex items-center min-h-[44px] font-body-sm text-body-sm text-on-surface-variant underline underline-offset-4" href="#">
+            Where this comes from
+          </a>
+</div>
+</div>
+<hr class="border-outline-variant/50"/>
+<!-- InDrive Section -->
+<div class="space-y-3">
+<p class="font-label-md text-label-md text-on-surface-variant">InDrive statement vs our records</p>
+<div class="grid grid-cols-2 gap-3">
+<div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Import total</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-0.5">J$33,269.40</p>
+</div>
+<div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Our records</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-0.5">J$25,141.40</p>
+</div>
+</div>
+<div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-md text-label-md">
+<span class="w-2 h-2 rounded-full bg-tertiary shrink-0"></span>
+<span>Doesn't match — difference J$8,128.00</span>
+</span>
+</div>
+<div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            8 trips are still missing money. Repair them on Overview.
+          </p>
+<a class="inline-flex items-center gap-1 min-h-[44px] text-primary font-label-md text-label-md active:scale-95 transition-transform" href="#">
+<span>Open Overview</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</a>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav aria-label="Primary navigation" class="fixed bottom-0 w-full z-50 flex justify-around items-center px-4 py-2 mb-3">
+<div class="w-full max-w-md mx-auto bg-surface-container-lowest rounded-xl shadow-lg flex justify-around items-center px-2 py-1.5">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 min-h-[44px] rounded-xl hover:bg-surface-container active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-4 py-2 min-h-[44px] roam-glow active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 min-h-[44px] rounded-xl hover:bg-surface-container active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 min-h-[44px] rounded-xl hover:bg-surface-container active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</div>
+</nav>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const activeSubtab = document.getElementById('active-subtab');
+      if (activeSubtab) {
+        activeSubtab.scrollIntoView({ behavior: 'instant', inline: 'end', block: 'nearest' });
+      }
+    });
+  </script>
+</body></html>

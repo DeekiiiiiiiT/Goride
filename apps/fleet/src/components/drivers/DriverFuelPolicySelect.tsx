@@ -1,6 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Label } from '../ui/label';
-import { Badge } from '../ui/badge';
 import { Fuel, Loader2 } from 'lucide-react';
 import { useFuelScenarios } from '../../hooks/useFuelScenarios';
 import {
@@ -39,28 +37,28 @@ export function DriverFuelPolicySelect({
   const isCustom = Boolean(hit && !hit.scenario.isDefault);
 
   return (
-    <div className="space-y-1.5">
-      <Label className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-        <Fuel className="h-3.5 w-3.5" />
-        Fuel Policy
-      </Label>
-      {loading ? (
-        <div className="flex h-8 items-center gap-2 text-xs text-slate-400">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+    <div className="flex min-h-9 items-center justify-between gap-3">
+      <span className="flex items-center gap-1.5 text-[14px] text-[var(--rfd-body,#475569)]">
+        <Fuel className="h-4 w-4" aria-hidden="true" />
+        Fuel policy
+      </span>
+      {loading || !scenariosReady ? (
+        <span className="flex items-center gap-2 text-[13px] text-slate-400">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
           Loading…
-        </div>
+        </span>
       ) : (
-        <Badge
-          variant="outline"
+        <span
           className={
             isCustom
-              ? 'border-indigo-200 bg-indigo-50 text-indigo-700 font-medium'
-              : 'border-slate-200 bg-slate-50 text-slate-600 font-medium'
+              ? 'rfd-chip rfd-chip-info max-w-[180px] truncate'
+              : 'rfd-chip rfd-chip-neutral max-w-[180px] truncate'
           }
+          title={`${label}${!isCustom ? ' (default)' : ''} — change it on Fleet Policy → Schedule`}
         >
           {label}
           {!isCustom ? ' (default)' : ''}
-        </Badge>
+        </span>
       )}
     </div>
   );

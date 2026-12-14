@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Roam Fleet - How this is worked out</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error-container": "#ffdad6",
+            "on-primary-fixed": "#0f0069",
+            "surface-tint": "#4d44e3",
+            "tertiary-fixed": "#e9ddff",
+            "background": "#fbf8ff",
+            "on-surface": "#151a31",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "tertiary": "#571ac0",
+            "surface-container-highest": "#dde1ff",
+            "secondary": "#006591",
+            "error": "#ba1a1a",
+            "surface-variant": "#dde1ff",
+            "surface-container-low": "#f3f2ff",
+            "on-background": "#151a31",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container-high": "#e5e7ff",
+            "on-tertiary-container": "#e3d5ff",
+            "on-secondary-container": "#004666",
+            "tertiary-fixed-dim": "#d0bcff",
+            "surface-container": "#ececff",
+            "surface-dim": "#d4d8f7",
+            "on-primary-container": "#dad7ff",
+            "primary-container": "#4f46e5",
+            "tertiary-container": "#6f3dd9",
+            "secondary-container": "#39b8fd",
+            "surface": "#fbf8ff",
+            "on-secondary-fixed": "#001e2f",
+            "on-error-container": "#93000a",
+            "on-error": "#ffffff",
+            "primary-fixed-dim": "#c3c0ff",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-bright": "#fbf8ff",
+            "on-primary": "#ffffff",
+            "outline-variant": "#c7c4d8",
+            "surface-container-lowest": "#ffffff",
+            "on-surface-variant": "#464555",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "outline": "#777587",
+            "inverse-primary": "#c3c0ff",
+            "inverse-on-surface": "#f0efff",
+            "primary": "#3525cd",
+            "on-tertiary-fixed": "#23005c",
+            "primary-fixed": "#e2dfff",
+            "secondary-fixed": "#c9e6ff",
+            "inverse-surface": "#2a2f47"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1rem",
+            "gutter": "1rem",
+            "space-xl": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.25rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "body-sm": [
+              "Inter"
+            ],
+            "plate-code": [
+              "Plus Jakarta Sans"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "label-sm": [
+              "Inter"
+            ],
+            "headline-md": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-lg-mobile": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "plate-code": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "label-sm": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-sm": [
+              "17px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "headline-lg": [
+              "36px",
+              {
+                "lineHeight": "42px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .ambient-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .drawer-shadow {
+      box-shadow: 0 -12px 40px -12px rgba(21, 26, 49, 0.18);
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .gold-tier-gradient {
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen flex justify-center">
+<!-- Mobile Frame (390 x 844) -->
+<div class="relative w-full max-w-[390px] min-h-[844px] bg-surface overflow-hidden flex flex-col">
+<!-- Background: Andre Campbell's Overview Tab -->
+<div aria-hidden="true" class="flex-1 flex flex-col px-4 pt-3 pb-24 select-none pointer-events-none">
+<!-- Top App Bar -->
+<header class="flex items-center justify-between py-2 mb-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md text-on-surface">Andre Campbell</h1>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Driver Overview</p>
+</div>
+</div>
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center font-label-md text-label-md text-primary">
+          MB
+        </div>
+</header>
+<!-- Driver Identity & Tier Card -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 p-5 mb-4 ambient-card-shadow">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-full bg-primary-fixed flex items-center justify-center font-headline-sm text-headline-sm text-primary">
+              AC
+            </div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Andre Campbell</div>
+<div class="flex items-center gap-2 mt-1">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full gold-tier-gradient font-label-sm text-label-sm text-on-surface">
+<span class="material-symbols-outlined text-[14px]">workspace_premium</span>
+                  Gold Tier
+                </span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-container-low font-label-sm text-label-sm text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                  Active
+                </span>
+</div>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-2 pt-3 border-t border-outline-variant/30">
+<span class="px-2 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-plate-code text-plate-code text-on-surface">
+            PG 4821
+          </span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">2022 Toyota Axio · White</span>
+</div>
+</div>
+<!-- Settlement Summary Card -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 p-5 mb-4 ambient-card-shadow">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-md text-label-md text-on-surface-variant">Settlement Week</span>
+<span class="font-label-sm text-label-sm text-primary">Nov 2 – Nov 8</span>
+</div>
+<div class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface mb-1">$48,250.00</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-4">Net driver payout across 34 completed trips</p>
+<div class="bg-surface-container-low rounded-xl p-4 space-y-2.5">
+<div class="flex justify-between items-center">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Gross Trip Fares</span>
+<span class="font-label-md text-label-md text-on-surface">$61,400.00</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Tips &amp; Bonuses</span>
+<span class="font-label-md text-label-md text-on-surface">$3,850.00</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Platform Adjustments</span>
+<span class="font-label-md text-label-md text-on-surface">-$17,000.00</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Soft Blurred Ink Scrim -->
+<div class="absolute inset-0 bg-on-surface/40 backdrop-blur-sm z-20 transition-opacity duration-200" id="scrim"></div>
+<!-- Foreground: Compact Bottom Drawer -->
+<div aria-labelledby="drawer-title" aria-modal="true" class="absolute bottom-0 left-0 right-0 z-30 bg-surface-container-lowest rounded-t-xl px-4 pt-3 pb-7 drawer-shadow" id="bottom-drawer" role="dialog">
+<!-- Centered Grab Handle -->
+<div class="flex justify-center mb-4">
+<div class="w-9 h-1 rounded-full bg-outline-variant"></div>
+</div>
+<!-- Header -->
+<div class="flex items-center justify-between mb-3">
+<h2 class="font-headline-md text-headline-md text-on-surface" id="drawer-title">
+          How this is worked out
+        </h2>
+<button aria-label="Close" class="w-11 h-11 -mr-2 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all duration-150" id="header-close-btn" type="button">
+<span class="material-symbols-outlined text-[24px]">close</span>
+</button>
+</div>
+<!-- Body Paragraph -->
+<p class="font-body-md text-body-md text-on-surface-variant mb-4">
+        We add up the money from completed trips in this settlement week. When a trip has no money recorded yet, we leave it out and say so at the top of the page.
+      </p>
+<!-- Quiet Line with Small Grey Secondary Button & Expanded Source Text -->
+<div class="border-t border-outline-variant/40 pt-3 mb-5">
+<button aria-expanded="true" class="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 -ml-3 rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all duration-150" id="source-toggle-btn" type="button">
+<span>Where this comes from</span>
+<span class="material-symbols-outlined text-[18px] transition-transform duration-150" id="source-chevron">expand_less</span>
+</button>
+<p class="font-body-sm text-body-sm text-outline mt-1" id="source-text">
+          Calculated from settled trip fares, tips, and platform adjustments for Nov 2 – Nov 8, 2026.
+        </p>
+</div>
+<!-- Footer: Two Full-Width Stacked Secondary Buttons -->
+<div class="flex flex-col gap-3">
+<button class="w-full h-[52px] rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md text-body-md font-semibold text-on-surface flex items-center justify-center gap-2 hover:bg-surface-container-low active:scale-[0.99] transition-all duration-150" id="copy-detail-btn" type="button">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">content_copy</span>
+<span id="copy-detail-label">Copy detail</span>
+</button>
+<button class="w-full h-[52px] rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md text-body-md font-semibold text-on-surface flex items-center justify-center hover:bg-surface-container-low active:scale-[0.99] transition-all duration-150" id="footer-close-btn" type="button">
+          Close
+        </button>
+</div>
+</div>
+</div>
+<script>
+    const sourceToggleBtn = document.getElementById('source-toggle-btn');
+    const sourceText = document.getElementById('source-text');
+    const sourceChevron = document.getElementById('source-chevron');
+
+    sourceToggleBtn.addEventListener('click', () => {
+      const isExpanded = sourceToggleBtn.getAttribute('aria-expanded') === 'true';
+      sourceToggleBtn.setAttribute('aria-expanded', String(!isExpanded));
+      sourceText.classList.toggle('hidden');
+      sourceChevron.style.transform = isExpanded ? 'rotate(180deg)' : 'rotate(0deg)';
+    });
+
+    const copyBtn = document.getElementById('copy-detail-btn');
+    const copyLabel = document.getElementById('copy-detail-label');
+    const detailString =
+      'We add up the money from completed trips in this settlement week. When a trip has no money recorded yet, we leave it out and say so at the top of the page. Calculated from settled trip fares, tips, and platform adjustments for Nov 2 – Nov 8, 2026.';
+
+    copyBtn.addEventListener('click', async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(detailString);
+        }
+      } catch (e) {}
+      copyLabel.textContent = 'Copied';
+      setTimeout(() => {
+        copyLabel.textContent = 'Copy detail';
+      }, 1800);
+    });
+  </script>
+</body></html>

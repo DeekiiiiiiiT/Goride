@@ -81,6 +81,6 @@ describe('Awaiting Tolls drawer smoke (R4-1 / R6)', () => {
       <SettlementPeriodDetail row={baseSettlement} open onOpenChange={() => {}} />,
     );
     expect(screen.getByText(/Settlement Detail/i)).toBeTruthy();
-    expect(screen.getAllByText(/Awaiting Tolls/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Waiting for tolls/i).length).toBeGreaterThan(0);
   });
 });

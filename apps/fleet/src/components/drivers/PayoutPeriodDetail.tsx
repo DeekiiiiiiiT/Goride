@@ -1,33 +1,26 @@
 /**
  * Paycheck period detail — earned cut → cash held → Amount Due (SSOT settlement math).
  * Narration matches: Amount Due = Net Take-Home − Cash Still Held.
+ * Look: Stitch payout_detail_sheet (web: side panel from the right; phone: bottom sheet).
  */
 import React, { useState } from 'react';
 import { format } from 'date-fns';
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetDescription,
 } from '../ui/sheet';
-import { Separator } from '../ui/separator';
-import {
-  Wallet,
-  Fuel,
-  Car,
-  DollarSign,
-  Banknote,
-  TrendingDown,
-  Award,
-  Percent,
-  Scale,
-} from 'lucide-react';
+import { ChevronDown, X } from 'lucide-react';
 import type { PayoutPeriodRow } from '../../types/driverPayoutPeriod';
 import { getPeriodSettlementComponents } from '../../utils/driverSettlementMath';
 import { payoutStatusLabel } from '../../utils/computePayoutSummaryTotals';
 import { formatJMD } from '../../utils/formatJMD';
 import { payoutStatusConfig as statusConfig } from './payoutStatusConfig';
+import { useIsMobile } from '../ui/use-mobile';
+import { cn } from '../ui/utils';
 
 interface PayoutPeriodDetailProps {
   row: PayoutPeriodRow | null;
@@ -39,49 +32,79 @@ interface PayoutPeriodDetailProps {
 
 const fmt = (n: number) => formatJMD(Math.abs(n), 2);
 
+type Tone = 'ink' | 'muted' | 'bad' | 'warn' | 'good' | 'primary';
+const toneClass: Record<Tone, string> = {
+  ink: 'text-[color:var(--rfd-ink)]',
+  muted: 'text-[color:var(--rfd-muted)]',
+  bad: 'text-rose-700 dark:text-rose-300',
+  warn: 'text-amber-700 dark:text-amber-300',
+  good: 'text-emerald-700 dark:text-emerald-300',
+  primary: 'text-[color:var(--rfd-primary)]',
+};
+
 function LineItem({
-  icon,
   label,
   value,
-  valueColor,
+  tone = 'ink',
   bold,
   sub,
 }: {
-  icon?: React.ReactNode;
   label: string;
-  value: string;
-  valueColor?: string;
+  value: React.ReactNode;
+  tone?: Tone;
   bold?: boolean;
   sub?: string;
 }) {
   return (
-    <div className="flex items-start justify-between py-2">
-      <div className="flex items-center gap-2 min-w-0">
-        {icon && <span className="text-slate-400 shrink-0">{icon}</span>}
-        <div className="min-w-0">
-          <p className={`text-sm ${bold ? 'font-semibold text-slate-900' : 'text-slate-600'}`}>
-            {label}
-          </p>
-          {sub && <p className="text-[11px] text-slate-500 mt-0.5">{sub}</p>}
-        </div>
+    <div className={cn('flex items-start justify-between gap-4 py-2', bold && 'mt-1 border-t border-[color:var(--rfd-line)] pt-3')}>
+      <div className="min-w-0">
+        <p className={cn('text-[15px]', bold ? 'font-bold text-[color:var(--rfd-ink)]' : 'text-[color:var(--rfd-body)]')}>{label}</p>
+        {sub && <p className="mt-0.5 text-[13px] text-[color:var(--rfd-muted)]">{sub}</p>}
       </div>
-      <span
-        className={`text-sm tabular-nums whitespace-nowrap ml-4 ${bold ? 'font-bold' : 'font-medium'} ${
-          valueColor || 'text-slate-900'
-        }`}
-      >
+      <span className={cn('rfd-num shrink-0 whitespace-nowrap text-[15px]', bold ? 'font-bold' : 'font-medium', toneClass[tone])}>
         {value}
       </span>
     </div>
   );
 }
 
-function SectionHeader({ title, description }: { title: string; description?: string }) {
+/** A light card with a real open/close button on its title row (Stitch). */
+function Section({
+  id,
+  title,
+  open,
+  onToggle,
+  preview,
+  children,
+}: {
+  id: string;
+  title: string;
+  open: boolean;
+  onToggle: () => void;
+  preview?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="mb-1">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700">{title}</h3>
-      {description && <p className="text-[11px] text-slate-500 mt-0.5">{description}</p>}
-    </div>
+    <section className="rounded-2xl bg-[color:var(--rfd-panel)]">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={onToggle}
+        className="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl px-5 text-left focus-visible:outline-2 focus-visible:outline-[color:var(--rfd-primary)]"
+      >
+        <span className="font-[family-name:var(--rfd-heading)] text-base font-semibold text-[color:var(--rfd-ink)]">{title}</span>
+        <span className="flex items-center gap-3">
+          {!open && preview ? <span className="rfd-num text-[15px] text-[color:var(--rfd-body)]">{preview}</span> : null}
+          <ChevronDown className={cn('h-5 w-5 text-[color:var(--rfd-ink)] transition-transform', open && 'rotate-180')} aria-hidden />
+        </span>
+      </button>
+      {open ? (
+        <div id={id} className="mx-5 border-t border-[color:var(--rfd-line)] pb-4 pt-2">
+          {children}
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -91,8 +114,10 @@ export function PayoutPeriodDetail({
   onOpenChange,
   showCash = true,
 }: PayoutPeriodDetailProps) {
+  const isMobile = useIsMobile();
   const [secEarned, setSecEarned] = useState(true);
-  const [secCash, setSecCash] = useState(true);
+  const [secCash, setSecCash] = useState(false);
+  const [secOwes, setSecOwes] = useState(true);
 
   if (!row) return null;
 
@@ -110,254 +135,156 @@ export function PayoutPeriodDetail({
   const cashTollWash = Math.max(0, row.cashTollWash || 0);
   const tollPersonal = Math.max(0, row.personalTollCharge || 0);
   const netTakeHome = isEstimate || row.isFinalized ? row.netPayout : netPayoutApplied;
+  const known = row.isFinalized || isEstimate;
 
   const driverOwes = settlement < -0.005;
   const companyOwes = settlement > 0.005;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
-        <SheetHeader className="pb-2">
-          <SheetTitle className="text-base">Payout Detail</SheetTitle>
-          <SheetDescription className="text-xs">{periodLabel}</SheetDescription>
+      <SheetContent
+        side={isMobile ? 'bottom' : 'right'}
+        hideCloseButton
+        className={cn(
+          'rfd rfd-dialog !gap-0 !p-0 flex flex-col border-[color:var(--rfd-line)] bg-[color:var(--rfd-card)]',
+          isMobile ? 'max-h-[92dvh] rounded-t-[24px]' : 'w-full rounded-l-[24px] sm:!max-w-[600px]',
+        )}
+      >
+        {isMobile ? <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-[color:var(--rfd-border)]" aria-hidden /> : null}
+        <SheetHeader className="flex-row items-start justify-between gap-3 border-b border-[color:var(--rfd-line)] !px-6 !py-5 text-left">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-3">
+              <SheetTitle className="!text-[24px] !font-bold tracking-tight">Payout detail</SheetTitle>
+              <span className={`rfd-chip rfd-chip-dot rfd-chip-${cfg.tone}`}>{payoutStatusLabel(row.status)}</span>
+            </div>
+            <SheetDescription className="mt-1 !text-[15px]">{periodLabel}</SheetDescription>
+          </div>
+          <SheetClose className="rfd-icon-btn shrink-0" aria-label="Close">
+            <X className="h-5 w-5" />
+          </SheetClose>
         </SheetHeader>
 
-        <div className={`mx-4 rounded-lg px-4 py-3 flex items-center gap-3 ${cfg.bg}`}>
-          <span className={cfg.color}>{cfg.icon}</span>
-          <div>
-            <p className={`text-sm font-semibold ${cfg.color}`}>{payoutStatusLabel(row.status)}</p>
-            <p className="text-[11px] text-slate-500 mt-0.5">{cfg.description}</p>
-          </div>
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-6">
+          <p className="text-sm text-[color:var(--rfd-body)]">{cfg.description}.</p>
+
+          <Section id="payout-keeps" title="What the driver keeps" open={secEarned} onToggle={() => setSecEarned((v) => !v)}>
+            <LineItem
+              label="Fare"
+              value={fmt(row.grossRevenue)}
+              sub={`${row.tripCount} trip${row.tripCount !== 1 ? 's' : ''}`}
+            />
+            <LineItem
+              label="Tier"
+              value={
+                <span className="rfd-chip rfd-chip-dot rfd-chip-info">
+                  {row.tierName} · {row.driverSharePercent}%
+                </span>
+              }
+            />
+            <LineItem label="Driver's share" value={fmt(row.driverShare)} />
+            <LineItem
+              label={isEstimate ? 'Fuel (est.)' : 'Fuel'}
+              value={known ? (row.fuelDeduction > 0.005 ? `−${fmt(row.fuelDeduction)}` : fmt(0)) : 'Not final yet'}
+              tone={!known ? 'warn' : row.fuelDeduction > 0.005 ? 'ink' : 'muted'}
+            />
+            <LineItem
+              label="Tolls charged to driver"
+              value={fmt(tollPersonal)}
+              tone={tollPersonal > 0.005 ? 'ink' : 'muted'}
+              sub="Personal tag tolls. Settled in the cash part below."
+            />
+            <LineItem
+              label={`Driver takes home${isEstimate ? ' (est.)' : ''}`}
+              value={known ? fmt(netTakeHome) : 'Not final yet'}
+              tone={known ? 'ink' : 'warn'}
+              sub="What the driver keeps before cash is settled"
+              bold
+            />
+          </Section>
+
+          {showCash && (
+            <Section
+              id="payout-cash"
+              title="Cash still held"
+              open={secCash}
+              onToggle={() => setSecCash((v) => !v)}
+              preview={fmt(adjCashBalance)}
+            >
+              <LineItem label="Cash from trips" value={fmt(passengerCash)} sub="what passengers paid in cash" />
+              <LineItem
+                label="Cash returned"
+                value={cashReturned > 0.005 ? `−${fmt(cashReturned)}` : fmt(0)}
+                tone={cashReturned > 0.005 ? 'ink' : 'muted'}
+              />
+              <LineItem
+                label="Fuel credit"
+                value={fuelCredits > 0.005 ? `−${fmt(fuelCredits)}` : fmt(0)}
+                tone={fuelCredits > 0.005 ? 'ink' : 'muted'}
+                sub="the fleet's share of fuel"
+              />
+              <LineItem
+                label="Toll credit"
+                value={cashTollWash > 0.005 ? `−${fmt(cashTollWash)}` : fmt(0)}
+                tone={cashTollWash > 0.005 ? 'ink' : 'muted'}
+                sub="toll plaza cash the driver paid this week"
+              />
+              <LineItem
+                label="Tolls charged to driver"
+                value={tollPersonal > 0.005 ? `+${fmt(tollPersonal)}` : fmt(0)}
+                tone={tollPersonal > 0.005 ? 'ink' : 'muted'}
+                sub="tag tolls the driver pays back"
+              />
+              <LineItem
+                label={isEstimate ? 'Cash still held (est.)' : 'Cash still held'}
+                value={fmt(adjCashBalance)}
+                tone={adjCashBalance > 0.005 ? 'bad' : 'muted'}
+                bold
+              />
+            </Section>
+          )}
+
+          {showCash && (
+            <Section id="payout-owes" title="Who owes whom" open={secOwes} onToggle={() => setSecOwes((v) => !v)}>
+              <LineItem
+                label="Driver takes home"
+                value={known ? fmt(Math.max(0, netTakeHome)) : 'Not final yet'}
+                tone={known ? 'ink' : 'warn'}
+              />
+              <LineItem
+                label="Cash still held"
+                value={adjCashBalance > 0.005 ? `−${fmt(adjCashBalance)}` : fmt(0)}
+                tone={adjCashBalance > 0.005 ? 'ink' : 'muted'}
+              />
+              <div className="mt-1 flex items-start justify-between gap-4 border-t border-[color:var(--rfd-line)] pt-3">
+                <p className="text-[15px] text-[color:var(--rfd-ink)]">
+                  {!known
+                    ? 'Final amount waits for the fuel report'
+                    : companyOwes
+                      ? 'Fleet pays the driver'
+                      : driverOwes
+                        ? 'Driver pays the fleet'
+                        : 'Both sides are even'}
+                </p>
+                <p
+                  className={cn(
+                    'rfd-num shrink-0 text-[17px] font-extrabold',
+                    companyOwes ? toneClass.primary : driverOwes ? toneClass.bad : toneClass.ink,
+                  )}
+                >
+                  {settlement < 0 ? '−' : settlement > 0 ? '+' : ''}
+                  {fmt(settlement)}
+                  {isEstimate ? <span className="ml-1 text-[13px] font-semibold text-[color:var(--rfd-muted)]">est.</span> : null}
+                </p>
+              </div>
+              <p className="mt-2 text-[13px] text-[color:var(--rfd-muted)]">Marked est. where a week&apos;s fuel is still an estimate.</p>
+            </Section>
+          )}
         </div>
 
-        <div className="px-4 pt-4 pb-6 space-y-5">
-          <div>
-            <button
-              type="button"
-              className="w-full text-left"
-              onClick={() => setSecEarned((v) => !v)}
-            >
-              <SectionHeader
-                title="1. Take-home"
-                description="Driver Share − Fuel = Net Take-Home"
-              />
-            </button>
-            {secEarned && (
-              <div className="mt-1">
-                <LineItem
-                  icon={<Car className="h-4 w-4" />}
-                  label="Gross Revenue"
-                  value={fmt(row.grossRevenue)}
-                  valueColor="text-emerald-700"
-                  sub={`${row.tripCount} trip${row.tripCount !== 1 ? 's' : ''}`}
-                />
-                <LineItem
-                  icon={<Award className="h-4 w-4" />}
-                  label="Tier"
-                  value={`${row.tierName} (${row.driverSharePercent}%)`}
-                />
-                <LineItem
-                  icon={<Percent className="h-4 w-4" />}
-                  label="Driver Share"
-                  value={fmt(row.driverShare)}
-                  valueColor="text-emerald-700"
-                  bold
-                />
-                <LineItem
-                  icon={<Fuel className="h-4 w-4" />}
-                  label={isEstimate ? '− Fuel Deduction (est.)' : '− Fuel Deduction'}
-                  value={
-                    row.isFinalized || isEstimate
-                      ? row.fuelDeduction > 0.005
-                        ? `−${fmt(row.fuelDeduction)}`
-                        : fmt(0)
-                      : 'Pending'
-                  }
-                  valueColor={
-                    !row.isFinalized && !isEstimate
-                      ? 'text-amber-600'
-                      : row.fuelDeduction > 0.005
-                        ? 'text-rose-600'
-                        : 'text-slate-400'
-                  }
-                />
-                <LineItem
-                  icon={<Scale className="h-4 w-4" />}
-                  label="Charged to Driver"
-                  value={tollPersonal > 0.005 ? fmt(tollPersonal) : fmt(0)}
-                  valueColor={tollPersonal > 0.005 ? 'text-rose-700' : 'text-slate-400'}
-                  sub="Personal / non-trip tag tolls — settles on cash below, not in Net Take-Home"
-                />
-                <div
-                  className={`rounded-lg px-3 py-3 mt-2 border ${
-                    row.isFinalized || isEstimate
-                      ? 'bg-emerald-50/80 border-emerald-100'
-                      : 'bg-amber-50/80 border-amber-100'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-700">
-                        Net Take-Home{isEstimate ? ' (est.)' : ''}
-                      </p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
-                        What the driver keeps before cash settle
-                      </p>
-                    </div>
-                    <p
-                      className={`text-lg font-bold tabular-nums ${
-                        row.isFinalized || isEstimate ? 'text-emerald-700' : 'text-amber-600'
-                      }`}
-                    >
-                      {row.isFinalized || isEstimate ? fmt(netTakeHome) : 'Pending'}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {showCash && (
-            <div>
-              <button
-                type="button"
-                className="w-full text-left"
-                onClick={() => setSecCash((v) => !v)}
-              >
-                <SectionHeader
-                  title="2. Cash still held"
-                  description="Passenger cash → returns & credits"
-                />
-              </button>
-              {secCash && (
-                <div className="mt-1">
-                  <LineItem
-                    icon={<Banknote className="h-4 w-4" />}
-                    label="Passenger cash"
-                    value={fmt(passengerCash)}
-                    valueColor="text-slate-700"
-                  />
-                  <LineItem
-                    icon={<Wallet className="h-4 w-4" />}
-                    label="− Cash Returned"
-                    value={cashReturned > 0.005 ? `−${fmt(cashReturned)}` : fmt(0)}
-                    valueColor={cashReturned > 0.005 ? 'text-emerald-700' : 'text-slate-400'}
-                  />
-                  <LineItem
-                    icon={<Fuel className="h-4 w-4" />}
-                    label="− Fleet fuel credit"
-                    value={fuelCredits > 0.005 ? `−${fmt(fuelCredits)}` : fmt(0)}
-                    valueColor={fuelCredits > 0.005 ? 'text-emerald-700' : 'text-slate-400'}
-                  />
-                  <LineItem
-                    label="− Cash toll credit"
-                    value={cashTollWash > 0.005 ? `−${fmt(cashTollWash)}` : fmt(0)}
-                    valueColor={cashTollWash > 0.005 ? 'text-emerald-700' : 'text-slate-400'}
-                    sub="Same as Expenses Cash Tolls — plaza cash wash for this week"
-                  />
-                  {tollPersonal > 0.005 ? (
-                    <LineItem
-                      label="+ Personal toll charged"
-                      value={`+${fmt(tollPersonal)}`}
-                      valueColor="text-rose-700"
-                      sub="Same as Charged to Driver — company tag bill the driver owes back"
-                    />
-                  ) : (
-                    <LineItem
-                      label="+ Personal toll charged"
-                      value={fmt(0)}
-                      valueColor="text-slate-400"
-                      sub="Same as Charged to Driver when personal tag tolls are billed"
-                    />
-                  )}
-                  <Separator className="my-1" />
-                  <LineItem
-                    label={isEstimate ? 'Cash Still Held (est.)' : 'Cash Still Held'}
-                    value={fmt(adjCashBalance)}
-                    valueColor={adjCashBalance > 0.005 ? 'text-rose-700' : 'text-slate-400'}
-                    bold
-                  />
-                </div>
-              )}
-            </div>
-          )}
-
-          {showCash && (
-            <div>
-              <SectionHeader
-                title="3. Amount due"
-                description="Net Take-Home − Cash Still Held"
-              />
-              <div className="mt-2 space-y-1">
-                <LineItem
-                  icon={<DollarSign className="h-4 w-4" />}
-                  label="Net Take-Home"
-                  value={
-                    row.isFinalized || isEstimate
-                      ? netTakeHome > 0.005
-                        ? fmt(netTakeHome)
-                        : fmt(0)
-                      : 'Pending ($0)'
-                  }
-                  valueColor={
-                    row.isFinalized || isEstimate ? 'text-emerald-700' : 'text-amber-600'
-                  }
-                />
-                <LineItem
-                  icon={<TrendingDown className="h-4 w-4" />}
-                  label="− Cash Still Held"
-                  value={adjCashBalance > 0.005 ? `−${fmt(adjCashBalance)}` : fmt(0)}
-                  valueColor={adjCashBalance > 0.005 ? 'text-rose-700' : 'text-slate-400'}
-                />
-              </div>
-
-              <div
-                className={`rounded-lg px-4 py-4 mt-3 ${
-                  companyOwes ? 'bg-blue-50' : driverOwes ? 'bg-rose-50' : 'bg-emerald-50'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-start gap-2 min-w-0">
-                    <Scale
-                      className={`h-4 w-4 mt-0.5 shrink-0 ${
-                        companyOwes
-                          ? 'text-blue-600'
-                          : driverOwes
-                            ? 'text-rose-600'
-                            : 'text-emerald-600'
-                      }`}
-                    />
-                    <div>
-                      <p className="text-sm font-semibold text-slate-700">
-                        Amount Due{isEstimate ? ' (est.)' : ''}
-                      </p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
-                        {!row.isFinalized && !isEstimate
-                          ? 'Final amount pending fuel report'
-                          : companyOwes
-                            ? 'Fleet needs to pay the driver'
-                            : driverOwes
-                              ? 'Driver needs to return to company'
-                              : 'Both sides are even'}
-                      </p>
-                    </div>
-                  </div>
-                  <p
-                    className={`text-xl font-bold tabular-nums shrink-0 ${
-                      companyOwes
-                        ? 'text-blue-700'
-                        : driverOwes
-                          ? 'text-rose-700'
-                          : 'text-emerald-700'
-                    }`}
-                  >
-                    {settlement < 0 ? '−' : settlement > 0 ? '+' : ''}
-                    {fmt(settlement)}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
+        <div className="flex shrink-0 justify-end border-t border-[color:var(--rfd-line)] px-6 py-4">
+          <SheetClose asChild>
+            <button type="button" className="rfd-btn rfd-btn-secondary w-full md:w-auto">Close</button>
+          </SheetClose>
         </div>
       </SheetContent>
     </Sheet>

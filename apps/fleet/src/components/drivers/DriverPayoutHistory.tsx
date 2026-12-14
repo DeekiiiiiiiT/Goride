@@ -1,20 +1,6 @@
 import { formatJMD } from '../../utils/formatJMD';
 import React, { useEffect, useMemo, useState, startTransition } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
-import { Button } from '../ui/button';
-import {
-  Download,
-  ChevronDown,
-  DollarSign,
-  TrendingDown,
-  Clock,
-  Loader2,
-  CheckCircle,
-  Wallet,
-  Info,
-  Scale,
-} from 'lucide-react';
+import { Download, Loader2, Info } from 'lucide-react';
 import { FinancialTransaction, Trip, DriverMetrics } from '../../types/data';
 import type { MileageAdjustment } from '../../types/fuel';
 import { format } from 'date-fns';
@@ -38,8 +24,8 @@ import type { DriverFinancialBundle, DriverLike } from '../../hooks/useDriverFin
 import { useDriverFuelEntries } from '../../hooks/useDriverFuelEntries';
 import { useFuelScenarios } from '../../hooks/useFuelScenarios';
 import { useMileageAdjustments } from '../../hooks/useMileageAdjustments';
-import { ContentVisibilityList } from './ContentVisibilityList';
-import { ListSkeleton } from '../ui/LoadingSkeletons';
+import { ContentVisibilityList, headerGutterStyle } from './ContentVisibilityList';
+import { Dash, KV, Seg, StatCard, StateBox } from './look/F';
 
 interface DriverPayoutHistoryProps {
   driverId: string;
@@ -287,19 +273,28 @@ export function DriverPayoutHistory({
 
   const [selectedRow, setSelectedRow] = useState<PayoutPeriodRow | null>(null);
 
+  const periodSeg = (
+    <Seg
+      ariaLabel="Group payouts by"
+      value={periodType}
+      onChange={handlePeriodChange}
+      options={[
+        { value: 'daily', label: 'Daily' },
+        { value: 'weekly', label: 'Weekly' },
+        { value: 'monthly', label: 'Monthly' },
+      ]}
+    />
+  );
+
   if (!isReady && periodType === 'daily') {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Driver Payout</CardTitle>
-          <CardDescription className="text-xs text-slate-500">
-            Take-home after fuel, then settle against cash still held.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ListSkeleton rows={5} itemClassName="h-10" />
-        </CardContent>
-      </Card>
+      <section className="rff-card flex flex-col gap-5" aria-labelledby="rff-payout-title">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="rff-payout-title" className="rfd-h3">Payout history</h2>
+          {periodSeg}
+        </div>
+        <StateBox kind="loading" rows={5} text="Loading payouts" />
+      </section>
     );
   }
 
@@ -310,359 +305,267 @@ export function DriverPayoutHistory({
         ? 'Fleet owes driver (open weeks)'
         : 'No open balance';
 
+  const est = (row: PayoutPeriodRow) => Boolean(row.isEstimate && !row.isFinalized);
+  const estTag = <span className="ml-1 text-[12px] font-normal rff-warn">est.</span>;
+  const signed = (n: number) => `${n < -0.005 ? '−' : n > 0.005 ? '+' : ''}${money(Math.abs(n))}`;
+  const dueTone = (n: number) => (n < -0.005 ? 'rff-bad' : n > 0.005 ? 'rff-info' : 'rff-good');
+
+  const fuelCell = (row: PayoutPeriodRow) =>
+    row.isFinalized || est(row) ? (
+      <span className={row.fuelDeduction > 0.005 ? '' : 'text-[var(--rfd-muted)]'}>
+        {row.fuelDeduction > 0.005 ? `−${money(row.fuelDeduction)}` : formatJMD(0, 2)}
+        {est(row) && estTag}
+      </span>
+    ) : (
+      <Dash />
+    );
+  const tollCell = (row: PayoutPeriodRow) => {
+    const charged = Math.max(0, row.personalTollCharge ?? 0);
+    return charged > 0.005 ? money(charged) : <Dash />;
+  };
+  const keepsCell = (row: PayoutPeriodRow) =>
+    row.isFinalized || est(row) ? (
+      <span className={`font-semibold ${row.netPayout >= 0 ? '' : 'rff-bad'}`}>
+        {money(row.netPayout)}
+        {est(row) && estTag}
+      </span>
+    ) : (
+      <span className="rff-warn">Pending</span>
+    );
+  const heldCell = (row: PayoutPeriodRow) => {
+    const held = settleForRow(row).adjCashBalance;
+    return row.isFinalized || est(row) ? (
+      <span className={held > 0.005 ? '' : 'text-[var(--rfd-muted)]'}>
+        {money(held)}
+        {est(row) && estTag}
+      </span>
+    ) : (
+      <Dash />
+    );
+  };
+  const dueCell = (row: PayoutPeriodRow) => {
+    const due = settleForRow(row).settlement;
+    return row.isFinalized || est(row) ? (
+      <span className={`font-semibold ${dueTone(due)}`}>
+        {signed(due)}
+        {est(row) && estTag}
+      </span>
+    ) : (
+      <span className="rff-warn">Pending</span>
+    );
+  };
+  const statusChip = (row: PayoutPeriodRow) =>
+    row.status === 'Finalized' ? (
+      <span className="rfd-chip rfd-chip-dot rfd-chip-good">Closed</span>
+    ) : row.status === 'Awaiting Cash' ? (
+      <span className="rfd-chip rfd-chip-dot rfd-chip-info">Cash with driver</span>
+    ) : (
+      <span className="rfd-chip rfd-chip-dot rfd-chip-warn">Waiting for fuel</span>
+    );
+  const openRow = (row: PayoutPeriodRow) => setSelectedRow(row);
+  const rowKeys = (row: PayoutPeriodRow) => (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openRow(row);
+    }
+  };
+
+  const cols = (
+    <colgroup>
+      <col style={{ width: 180 }} />
+      <col />
+      <col />
+      <col />
+      <col />
+      {showCashColumns && <col />}
+      {showCashColumns && <col />}
+      <col style={{ width: 160 }} />
+    </colgroup>
+  );
+
   return (
     <div className="space-y-6">
       {(fuelDataLoading || draftLoading) && (
-        <p className="text-xs text-slate-400 inline-flex items-center gap-1.5 px-1">
-          <Loader2 className="h-3 w-3 animate-spin" />
-          {draftLoading ? 'Updating fuel estimates…' : 'Updating fuel deductions…'}
+        <p className="rff-sub inline-flex items-center gap-2 px-1">
+          <Loader2 className="h-4 w-4 animate-spin text-[var(--rfd-primary)]" aria-hidden="true" />
+          {draftLoading ? 'Updating fuel estimates…' : 'Updating fuel…'}
         </p>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-start justify-between">
-              <div className="space-y-1">
-                <p className="text-sm font-medium text-slate-500">Net Take-Home</p>
-                <p className="text-2xl font-bold text-emerald-700">
-                  {money(summaryTotals.netTakeHome)}
-                </p>
-                <p className="text-xs text-slate-400">
-                  {summaryTotals.fuelLockedCount > 0
-                    ? `${summaryTotals.fuelLockedCount} of ${summaryTotals.totalPeriods} weeks with fuel confirmed${
-                        summaryTotals.awaitingCashCount > 0
-                          ? ` (${summaryTotals.awaitingCashCount} still need cash)`
-                          : ''
-                      }`
-                    : 'No weeks with fuel confirmed yet'}
-                </p>
-              </div>
-              <div className="rounded-lg bg-emerald-50 p-2.5">
-                <DollarSign className="h-5 w-5 text-emerald-600" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="rff-phone-stack grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
+        <StatCard
+          label="Fleet owes"
+          value={money(summaryTotals.netTakeHome)}
+          sentence={
+            summaryTotals.fuelLockedCount > 0
+              ? `What the driver keeps after fuel. ${summaryTotals.fuelLockedCount} of ${summaryTotals.totalPeriods} weeks with fuel confirmed${
+                  summaryTotals.awaitingCashCount > 0 ? ` (${summaryTotals.awaitingCashCount} still need cash)` : ''
+                }.`
+              : 'What the driver keeps after fuel. No weeks with fuel confirmed yet.'
+          }
+        />
+        <StatCard
+          label="Fuel"
+          value={money(summaryTotals.fuelDeducted)}
+          sentence="Fuel taken off the driver's share, in weeks with fuel confirmed."
+        />
+        <StatCard
+          label="Who owes whom"
+          tone={summaryTotals.openBalance < -0.005 ? 'bad' : summaryTotals.openBalance > 0.005 ? 'info' : 'good'}
+          value={signed(summaryTotals.openBalance)}
+          sentence={openBalanceSub}
+        />
+      </div>
 
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-start justify-between">
-              <div className="space-y-1">
-                <p className="text-sm font-medium text-slate-500">Fuel Deducted</p>
-                <p className="text-2xl font-bold text-rose-700">
-                  {money(summaryTotals.fuelDeducted)}
-                </p>
-                <p className="text-xs text-slate-400">
-                  Driver fuel share across fuel-confirmed periods
-                </p>
-              </div>
-              <div className="rounded-lg bg-rose-50 p-2.5">
-                <TrendingDown className="h-5 w-5 text-rose-600" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      <section className="rff-card flex flex-col gap-5" aria-labelledby="rff-payout-title">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="rff-payout-title" className="rfd-h3">Payout history</h2>
+            <p className="rff-sub mt-1">What the driver keeps after fuel, then what&apos;s left after the cash they still have.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {periodSeg}
+            <button type="button" className="rfd-btn rfd-btn-secondary rfd-btn-sm" onClick={handleExport}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Export CSV
+            </button>
+          </div>
+        </div>
+        {periodType === 'daily' && (
+          <p className="rff-sub">Cash still held and Who owes whom are only worked out per week, so they show — here.</p>
+        )}
 
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-start justify-between">
-              <div className="space-y-1">
-                <p className="text-sm font-medium text-slate-500">Open Balance</p>
-                <p
-                  className={`text-2xl font-bold ${
-                    summaryTotals.openBalance < -0.005
-                      ? 'text-rose-700'
-                      : summaryTotals.openBalance > 0.005
-                        ? 'text-blue-700'
-                        : 'text-emerald-700'
-                  }`}
-                >
-                  {summaryTotals.openBalance < -0.005 ? '−' : summaryTotals.openBalance > 0.005 ? '+' : ''}
-                  {money(Math.abs(summaryTotals.openBalance))}
-                </p>
-                <p className="text-xs text-slate-400">{openBalanceSub}</p>
-              </div>
-              <div
-                className={`rounded-lg p-2.5 ${
-                  summaryTotals.openBalance < -0.005
-                    ? 'bg-rose-50'
-                    : summaryTotals.openBalance > 0.005
-                      ? 'bg-blue-50'
-                      : 'bg-emerald-50'
-                }`}
-              >
-                <Scale
-                  className={`h-5 w-5 ${
-                    summaryTotals.openBalance < -0.005
-                      ? 'text-rose-600'
-                      : summaryTotals.openBalance > 0.005
-                        ? 'text-blue-600'
-                        : 'text-emerald-600'
-                  }`}
+        {periodData.length > 0 ? (
+          <>
+            {/* Desktop and tablet: header + rows line up inside one sideways scroll box. */}
+            <div className="rff-tablebox hidden overflow-x-auto md:block">
+              <div className={showCashColumns ? 'min-w-[1080px]' : 'min-w-[860px]'}>
+                <div style={headerGutterStyle(periodData.length)}>
+                  <table className="rff-table table-fixed">
+                    {cols}
+                    <thead>
+                      <tr>
+                        <th>
+                          <HeaderTip label={periodType === 'daily' ? 'Day' : periodType === 'monthly' ? 'Month' : 'Week'} tip="Pay period. Weekly is Monday–Sunday." />
+                        </th>
+                        <th className="rff-r">
+                          <HeaderTip label="Driver's share" tip="The driver's part of the fares, before fuel." align="right" />
+                        </th>
+                        <th className="rff-r">
+                          <HeaderTip
+                            label="Fuel"
+                            tip="The driver's part of the fuel bill, taken off their share. An estimate until the week's fuel is confirmed."
+                            align="right"
+                          />
+                        </th>
+                        <th className="rff-r">
+                          <HeaderTip
+                            label="Tolls charged to driver"
+                            tip="Personal tag tolls billed to the driver. Added to the cash they owe, so they pay once."
+                            align="right"
+                          />
+                        </th>
+                        <th className="rff-r">
+                          <HeaderTip label="Fleet owes" tip="What the driver keeps: driver's share minus fuel." align="right" />
+                        </th>
+                        {showCashColumns && (
+                          <th className="rff-r">
+                            <HeaderTip
+                              label="Cash still held"
+                              tip="Passenger cash + tolls charged − cash returned − company fuel share − toll plaza cash."
+                              align="right"
+                            />
+                          </th>
+                        )}
+                        {showCashColumns && (
+                          <th className="rff-r">
+                            <HeaderTip
+                              label="Who owes whom"
+                              tip="Fleet owes minus cash still held. Plus: the fleet owes the driver. Minus: the driver owes the fleet."
+                              align="right"
+                            />
+                          </th>
+                        )}
+                        <th>
+                          <HeaderTip
+                            label="Status"
+                            tip="Waiting for fuel: the week's fuel isn't confirmed. Cash with driver: fuel is confirmed but the driver still has cash. Closed: all done."
+                          />
+                        </th>
+                      </tr>
+                    </thead>
+                  </table>
+                </div>
+                <ContentVisibilityList
+                  className="rff-rows"
+                  items={periodData}
+                  maxHeightPx={480}
+                  overflowX="hidden"
+                  estimateRowPx={56}
+                  getKey={(row, idx) => `payout-${format(row.periodStart, 'yyyy-MM-dd')}-${idx}`}
+                  renderRow={(row) => (
+                    <table className="rff-table table-fixed">
+                      {cols}
+                      <tbody>
+                        <tr
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`Open payout details for ${formatPeriodLabel(row)}`}
+                          className={`rff-click ${row.status === 'Pending' ? 'bg-amber-50/40' : ''}`}
+                          onClick={() => openRow(row)}
+                          onKeyDown={rowKeys(row)}
+                        >
+                          <td className="whitespace-nowrap font-medium">{formatPeriodLabel(row)}</td>
+                          <td className="rff-r">{money(row.driverShare)}</td>
+                          <td className="rff-r">{fuelCell(row)}</td>
+                          <td className="rff-r">{tollCell(row)}</td>
+                          <td className="rff-r">{keepsCell(row)}</td>
+                          {showCashColumns && <td className="rff-r">{heldCell(row)}</td>}
+                          {showCashColumns && <td className="rff-r">{dueCell(row)}</td>}
+                          <td>{statusChip(row)}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  )}
                 />
               </div>
             </div>
-          </CardContent>
-        </Card>
-      </div>
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Driver Payout</CardTitle>
-              <CardDescription className="text-xs text-slate-500">
-                Take-home after fuel, then settle against cash still held.
-              </CardDescription>
-            </div>
-            <Button variant="outline" size="sm" onClick={handleExport}>
-              <Download className="h-4 w-4 mr-1" />
-              Export CSV
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center gap-2">
-            {(['weekly', 'daily', 'monthly'] as PeriodType[]).map((pt) => (
-              <Button
-                key={pt}
-                variant={periodType === pt ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => handlePeriodChange(pt)}
-              >
-                {pt.charAt(0).toUpperCase() + pt.slice(1)}
-              </Button>
-            ))}
-          </div>
-          {periodType === 'daily' && (
-            <p className="text-[11px] text-slate-400">
-              Cash Still Held and Amount Due are weekly — shown as — in daily view.
+            {/* Phone: one card per period. */}
+            <ul className="space-y-3 md:hidden">
+              {periodData.map((row, idx) => (
+                <li key={`m-payout-${format(row.periodStart, 'yyyy-MM-dd')}-${idx}`} className="rff-rowcard">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[16px] font-bold text-[var(--rfd-ink)]">{formatPeriodLabel(row)}</span>
+                    {statusChip(row)}
+                  </div>
+                  <KV label="Driver's share">{money(row.driverShare)}</KV>
+                  <KV label="Fuel">{fuelCell(row)}</KV>
+                  <KV label="Tolls charged to driver">{tollCell(row)}</KV>
+                  <KV label="Fleet owes" strong>{keepsCell(row)}</KV>
+                  {showCashColumns && <KV label="Cash still held">{heldCell(row)}</KV>}
+                  {showCashColumns && <KV label="Who owes whom" strong>{dueCell(row)}</KV>}
+                  <button
+                    type="button"
+                    className="rfd-btn rfd-btn-secondary rfd-btn-sm mt-3 w-full"
+                    aria-label={`Open payout details for ${formatPeriodLabel(row)}`}
+                    onClick={() => openRow(row)}
+                  >
+                    Details
+                  </button>
+                </li>
+              ))}
+            </ul>
+
+            <p className="rff-sub inline-flex items-start gap-2">
+              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              A payout is not cash returned. Marked est. where the week&apos;s fuel is still an estimate.
             </p>
-          )}
-
-          {periodData.length > 0 && (
-            <div className="border rounded-lg overflow-hidden">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-slate-50">
-                    <TableHead className="text-xs">
-                      <HeaderTip label="Period" tip="Pay period. Weekly is Monday–Sunday." />
-                    </TableHead>
-                    <TableHead className="text-xs text-right">
-                      <HeaderTip
-                        label="Driver Share"
-                        tip="Driver’s earned cut of ledger gross before fuel."
-                        align="right"
-                      />
-                    </TableHead>
-                    <TableHead className="text-xs text-right">
-                      <HeaderTip
-                        label="Fuel Deduction"
-                        tip="Driver fuel share. Subtracted from Driver Share to get Net Take-Home. Est. until the fuel report is finalized."
-                        align="right"
-                      />
-                    </TableHead>
-                    <TableHead className="text-xs text-right">
-                      <HeaderTip
-                        label="Charged to Driver"
-                        tip="Personal / non-trip tolls billed via Toll Charge — same as Expenses and Toll Recon Charge Driver. Not subtracted from Net Take-Home; added into Cash Still Held."
-                        align="right"
-                      />
-                    </TableHead>
-                    <TableHead className="text-xs text-right">
-                      <HeaderTip
-                        label="Net Take-Home"
-                        tip="Driver Share − Fuel Deduction only. Charged to Driver tolls settle on the cash side."
-                        align="right"
-                      />
-                    </TableHead>
-                    {showCashColumns && (
-                      <TableHead className="text-xs text-right">
-                        <HeaderTip
-                          label="Cash Still Held"
-                          tip="Passenger cash + Charged to Driver − returns − fuel credit − cash toll credit."
-                          align="right"
-                        />
-                      </TableHead>
-                    )}
-                    {showCashColumns && (
-                      <TableHead className="text-xs text-right">
-                        <HeaderTip
-                          label="Amount Due"
-                          tip="Net Take-Home − Cash Still Held. Positive = fleet owes driver; negative = driver owes fleet."
-                          align="right"
-                        />
-                      </TableHead>
-                    )}
-                    <TableHead className="text-xs text-center">
-                      <HeaderTip
-                        label="Status"
-                        tip="Pending Fuel = fuel report not locked. Cash Outstanding = fuel locked but cash still held. Closed = fuel locked and cash cleared."
-                        align="center"
-                      />
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                    </Table>
-                    <ContentVisibilityList
-                      items={periodData}
-                      maxHeightPx={480}
-                      estimateRowPx={48}
-                      getKey={(row, idx) => `payout-${format(row.periodStart, 'yyyy-MM-dd')}-${idx}`}
-                      renderRow={(row, idx) => {
-const est = Boolean(row.isEstimate && !row.isFinalized);
-                    const showMoney = row.isFinalized || est;
-                    const settled = settleForRow(row);
-                    const fuelDed = row.fuelDeduction;
-                    const chargedToDriver = Math.max(0, row.personalTollCharge ?? 0);
-                    const amountDue = settled.settlement;
-                    const stillHeld = settled.adjCashBalance;
-
-                    return (
-                          <table className="w-full"><tbody>
-                      <TableRow
-                        key={idx}
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`Open payout details for ${formatPeriodLabel(row)}`}
-                        className={`cursor-pointer transition-colors hover:bg-slate-100/60 ${
-                          row.status === 'Pending'
-                            ? 'bg-amber-50/30'
-                            : row.status === 'Awaiting Cash'
-                              ? 'bg-blue-50/30'
-                              : ''
-                        }`}
-                        onClick={() => setSelectedRow(row)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            setSelectedRow(row);
-                          }
-                        }}
-                      >
-                        <TableCell className="text-xs font-medium whitespace-nowrap">
-                          {formatPeriodLabel(row)}
-                        </TableCell>
-                        <TableCell className="text-xs text-right tabular-nums font-medium">
-                          {money(row.driverShare)}
-                        </TableCell>
-                        <TableCell className="text-xs text-right tabular-nums">
-                          {showMoney ? (
-                            <span className={fuelDed > 0.005 ? 'text-rose-600' : 'text-slate-400'}>
-                              {fuelDed > 0.005 ? `−${money(fuelDed)}` : formatJMD(0, 2)}
-                              {est && (
-                                <span className="ml-1 text-[10px] text-amber-600 font-normal">
-                                  est.
-                                </span>
-                              )}
-                            </span>
-                          ) : (
-                            <span className="text-slate-300">—</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-xs text-right tabular-nums">
-                          {chargedToDriver > 0.005 ? (
-                            <span className="text-rose-700 font-medium">
-                              {money(chargedToDriver)}
-                            </span>
-                          ) : (
-                            <span className="text-slate-300">—</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-xs text-right tabular-nums font-semibold">
-                          {showMoney ? (
-                            <span
-                              className={
-                                row.netPayout >= 0 ? 'text-emerald-700' : 'text-rose-700'
-                              }
-                            >
-                              {money(row.netPayout)}
-                              {est && (
-                                <span className="ml-1 text-[10px] text-amber-600 font-normal">
-                                  est.
-                                </span>
-                              )}
-                            </span>
-                          ) : (
-                            <span className="text-amber-600 font-normal italic">Pending</span>
-                          )}
-                        </TableCell>
-                        {showCashColumns && (
-                          <TableCell className="text-xs text-right tabular-nums">
-                            {showMoney ? (
-                              <span
-                                className={
-                                  stillHeld > 0.005 ? 'text-rose-700' : 'text-slate-400'
-                                }
-                              >
-                                {money(stillHeld)}
-                                {est && (
-                                  <span className="ml-1 text-[10px] text-amber-600 font-normal">
-                                    est.
-                                  </span>
-                                )}
-                              </span>
-                            ) : (
-                              <span className="text-slate-300">—</span>
-                            )}
-                          </TableCell>
-                        )}
-                        {showCashColumns && (
-                          <TableCell className="text-xs text-right tabular-nums font-semibold">
-                            {showMoney ? (
-                              <span
-                                className={
-                                  amountDue < -0.005
-                                    ? 'text-rose-700'
-                                    : amountDue > 0.005
-                                      ? 'text-blue-700'
-                                      : 'text-emerald-700'
-                                }
-                              >
-                                {amountDue < -0.005 ? '−' : amountDue > 0.005 ? '+' : ''}
-                                {money(Math.abs(amountDue))}
-                                {est && (
-                                  <span className="ml-1 text-[10px] text-amber-600 font-normal">
-                                    est.
-                                  </span>
-                                )}
-                              </span>
-                            ) : (
-                              <span className="text-amber-600 font-normal italic">Pending</span>
-                            )}
-                          </TableCell>
-                        )}
-                        <TableCell className="text-xs text-center">
-                          {row.status === 'Finalized' ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
-                              <CheckCircle className="h-3 w-3" /> Closed
-                            </span>
-                          ) : row.status === 'Awaiting Cash' ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700">
-                              <Wallet className="h-3 w-3" /> Cash Outstanding
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700">
-                              <Clock className="h-3 w-3" /> Pending Fuel
-                            </span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                          </tbody></table>
-                        );
-                      }}
-                    />
-            </div>
-          )}
-
-          {periodData.length === 0 && (
-            <p className="text-center text-sm text-slate-400 py-8">
-              No trip or expense data found for this driver.
-            </p>
-          )}
-        </CardContent>
-      </Card>
+          </>
+        ) : (
+          <StateBox kind="empty" text="No trip or expense data found for this driver." />
+        )}
+      </section>
 
       <PayoutPeriodDetail
         row={selectedRow}

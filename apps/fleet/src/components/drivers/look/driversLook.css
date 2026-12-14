@@ -1,0 +1,488 @@
+/*
+ * Roam Fleet — new look (13 Dec 2026), scoped to the Drivers section.
+ * Source: docs/stitch/driver-section-fleet-web/roam_fleet/DESIGN.md and the brand block in
+ * docs/stitch/driver-section-fleet-web-prompt.txt. Everything hangs off `.rfd` so the rest of
+ * the app keeps its current look until the owner redesigns it.
+ */
+.rfd {
+  --rfd-canvas: #f7f8fc;
+  --rfd-ink: #0b1026;
+  --rfd-body: #475569;
+  --rfd-muted: #64748b;
+  --rfd-line: #e9ecf5;
+  --rfd-line-soft: #f0f2f8;
+  --rfd-card: #ffffff;
+  --rfd-panel: #f5f6fe;
+  --rfd-hover: #f8f9fe;
+  --rfd-border: #d7dbe8;
+  --rfd-primary: #4f46e5;
+  --rfd-sky: #0ea5e9;
+  --rfd-gradient: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+  --rfd-glow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+  --rfd-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+  --rfd-heading: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  position: relative;
+  isolation: isolate;
+  color: var(--rfd-body);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 15px;
+}
+
+.dark .rfd {
+  --rfd-canvas: #0b1026;
+  --rfd-ink: #f1f5f9;
+  --rfd-body: #cbd5e1;
+  --rfd-muted: #94a3b8;
+  --rfd-line: #26304d;
+  --rfd-line-soft: #1e2642;
+  --rfd-card: #131a33;
+  --rfd-panel: #1a2240;
+  --rfd-hover: #1a2240;
+  --rfd-border: #334066;
+  --rfd-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.6);
+}
+
+/* Soft colour wash across the top of the page, plus two blurred glows. */
+.rfd-wash {
+  pointer-events: none;
+  position: absolute;
+  inset: -16px -16px auto -16px;
+  height: 380px;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: 32px;
+  background: linear-gradient(90deg, #e0e7ff 0%, #e0f2fe 55%, #fce7f3 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 30%, transparent 100%);
+}
+.rfd-wash::before,
+.rfd-wash::after {
+  content: '';
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+}
+.rfd-wash::before { top: -80px; right: 8%; width: 520px; height: 320px; background: rgba(139, 92, 246, 0.18); }
+.rfd-wash::after { top: 40px; left: 4%; width: 420px; height: 260px; background: rgba(34, 211, 238, 0.14); }
+.dark .rfd-wash { opacity: 0.18; }
+
+.rfd-h1 {
+  font-family: var(--rfd-heading);
+  font-size: 36px;
+  line-height: 44px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--rfd-ink);
+}
+.rfd-h2 {
+  font-family: var(--rfd-heading);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--rfd-ink);
+}
+.rfd-h3 {
+  font-family: var(--rfd-heading);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+  color: var(--rfd-ink);
+}
+.rfd-num {
+  font-family: var(--rfd-heading);
+  font-variant-numeric: tabular-nums;
+}
+.rfd-big {
+  font-family: var(--rfd-heading);
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--rfd-ink);
+}
+
+.rfd-card {
+  background: var(--rfd-card);
+  border: 1px solid var(--rfd-line);
+  border-radius: 24px;
+  box-shadow: var(--rfd-shadow);
+}
+.rfd-panel {
+  background: var(--rfd-panel);
+  border-radius: 16px;
+}
+
+/* Buttons always look like buttons. */
+.rfd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color 0.15s, box-shadow 0.15s, border-color 0.15s, opacity 0.15s;
+  cursor: pointer;
+}
+.rfd-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.rfd-btn:focus-visible,
+.rfd-pill:focus-visible,
+.rfd-icon-btn:focus-visible,
+.rfd-row:focus-visible,
+.rfd-link:focus-visible {
+  outline: 2px solid var(--rfd-primary);
+  outline-offset: 2px;
+}
+.rfd-btn-primary { background: var(--rfd-gradient); color: #fff; box-shadow: var(--rfd-glow); border: 0; }
+.rfd-btn-primary:hover:not(:disabled) { filter: brightness(1.05); }
+.rfd-btn-secondary { background: var(--rfd-card); color: var(--rfd-ink); border: 1.5px solid var(--rfd-border); }
+.rfd-btn-secondary:hover:not(:disabled) { background: var(--rfd-hover); }
+.rfd-btn-danger { background: var(--rfd-card); color: #e11d48; border: 1.5px solid #f43f5e; }
+.rfd-btn-sm { min-height: 40px; padding: 0 14px; font-size: 14px; border-radius: 12px; }
+@media (max-width: 767px) {
+  .rfd-btn { min-height: 52px; }
+  .rfd-btn-sm { min-height: 44px; }
+}
+
+/* Filter pills. */
+.rfd-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  border: 1px solid var(--rfd-line);
+  background: var(--rfd-card);
+  color: var(--rfd-ink);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.rfd-pill:hover { background: var(--rfd-hover); }
+.rfd-pill[data-on='true'] { background: var(--rfd-gradient); color: #fff; border-color: transparent; box-shadow: var(--rfd-glow); }
+
+.rfd-input {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  border: 1.5px solid var(--rfd-border);
+  background: var(--rfd-card);
+  color: var(--rfd-ink);
+  font-size: 15px;
+}
+.rfd-input::placeholder { color: var(--rfd-muted); }
+.rfd-input:focus { outline: none; border-color: var(--rfd-primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18); }
+
+/* Chips: rounded pills with a dot, never wrapping. */
+.rfd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.rfd-chip-dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+}
+.rfd-chip-good { color: #047857; background: #d1fae5; }
+.rfd-chip-warn { color: #b45309; background: #fef3c7; }
+.rfd-chip-bad { color: #be123c; background: #ffe4e6; }
+.rfd-chip-info { color: #4338ca; background: #e0e7ff; }
+.rfd-chip-neutral { color: #334155; background: #f1f5f9; }
+.dark .rfd-chip-good { color: #6ee7b7; background: rgba(16, 185, 129, 0.16); }
+.dark .rfd-chip-warn { color: #fcd34d; background: rgba(245, 158, 11, 0.16); }
+.dark .rfd-chip-bad { color: #fda4af; background: rgba(244, 63, 94, 0.16); }
+.dark .rfd-chip-info { color: #c7d2fe; background: rgba(99, 102, 241, 0.2); }
+.dark .rfd-chip-neutral { color: #cbd5e1; background: rgba(148, 163, 184, 0.16); }
+
+.rfd-plate {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--rfd-border);
+  background: var(--rfd-card);
+  color: var(--rfd-ink);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.rfd-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  color: var(--rfd-muted);
+  transition: background-color 0.15s, color 0.15s;
+}
+.rfd-icon-btn:hover { background: var(--rfd-panel); color: var(--rfd-primary); }
+@media (max-width: 767px) {
+  .rfd-icon-btn { width: 44px; height: 44px; }
+}
+
+.rfd-row { transition: background-color 0.15s; cursor: pointer; }
+.rfd-row:hover { background: var(--rfd-hover); }
+
+.rfd-link { color: var(--rfd-primary); font-weight: 600; }
+.rfd-link:hover { text-decoration: underline; }
+
+.rfd-skel {
+  background: linear-gradient(90deg, var(--rfd-line-soft), var(--rfd-panel), var(--rfd-line-soft));
+  background-size: 200% 100%;
+  border-radius: 10px;
+  animation: rfd-skel 1.4s ease-in-out infinite;
+}
+.rfd-skel.rounded-full { border-radius: 9999px; }
+.rfd-skel.rounded-md { border-radius: 6px; }
+@keyframes rfd-skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+.rfd-fade { animation: rfd-fade 0.2s ease-out; }
+@keyframes rfd-fade { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rfd-skel, .rfd-fade { animation: none; }
+}
+
+/* Driver page toolbar: a small label over each 48px control (Stitch SCREEN 11). */
+.rfd-ctl { display: flex; flex-direction: column; gap: 6px; }
+.rfd-ctl-label { font-size: 13px; font-weight: 500; color: var(--rfd-body); }
+.rfd-toolbar .rfd-ctl button:not(.rfd-btn) {
+  min-height: 48px;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1.5px solid var(--rfd-border);
+  background: var(--rfd-card);
+  color: var(--rfd-ink);
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.rfd-toolbar .rfd-ctl button:not(.rfd-btn):hover { background: var(--rfd-hover); }
+
+/* Driver page tabs: a pill strip (Stitch SCREEN 11). */
+.rfd-tabs[data-slot='tabs-list'], .rfd-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  height: auto;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+.rfd-tabs > button {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--rfd-border);
+  background: var(--rfd-card);
+  color: var(--rfd-ink);
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.rfd-tabs > button:hover { background: var(--rfd-hover); }
+.rfd-tabs > button[data-state='active'] {
+  background: var(--rfd-gradient);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: var(--rfd-glow);
+}
+.rfd-tabs > button:focus-visible { outline: 2px solid var(--rfd-primary); outline-offset: 2px; }
+@media (max-width: 767px) {
+  .rfd-tabs[data-slot='tabs-list'], .rfd-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    justify-content: flex-start;
+    width: 100%;
+  }
+  /* Phone: Back and Add note share the first row; the pickers go under them. */
+  .rfd-toolbar > .rfd-ctl { order: 2; }
+  .rfd-toolbar > .rfd-btn:last-child { order: 1; margin-left: auto; }
+}
+
+/* ── Tab skin (Financials, Cash Wallet, Activity, Profile) ──
+   Gives the shared kit pieces inside these tabs the new look without
+   touching their behaviour. Only plain kit pieces are matched (a card that
+   chose its own colour keeps it). */
+.rfd-skin [data-slot='card'].bg-card {
+  background: var(--rfd-card);
+  border: 1px solid var(--rfd-line);
+  border-radius: 24px;
+  box-shadow: var(--rfd-shadow);
+}
+.rfd-skin [data-slot='card'] { border-radius: 24px; }
+.rfd-skin [data-slot='card-title'] {
+  font-family: var(--rfd-heading);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--rfd-ink);
+}
+.rfd-skin [data-slot='card-description'] { font-size: 14px; color: var(--rfd-muted); }
+.rfd-skin [data-slot='table-head'] {
+  height: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rfd-muted);
+}
+.rfd-skin [data-slot='table-cell'] { padding-top: 12px; padding-bottom: 12px; font-size: 14px; }
+.rfd-skin [data-slot='table-row'] { border-color: var(--rfd-line-soft); }
+.rfd-skin [data-slot='table-body'] [data-slot='table-row']:hover { background: var(--rfd-hover); }
+.rfd-skin [data-slot='badge'] { border-radius: 9999px; padding: 2px 10px; font-weight: 600; }
+/* Kit buttons: 44px, rounded, primary = Roam gradient. */
+.rfd-skin button.inline-flex.rounded-md:not([data-slot='tabs-trigger']):not(.rfd-btn):not(.rfd-pill):not(.rfd-icon-btn):not(.size-9):not(.w-8):not(.p-0) {
+  min-height: 44px;
+  border-radius: 14px;
+  font-weight: 600;
+}
+.rfd-skin button.bg-primary:not(.rfd-btn) {
+  background: var(--rfd-gradient);
+  color: #fff;
+  box-shadow: var(--rfd-glow);
+}
+.rfd-skin button.bg-background.border:not(.rfd-btn) {
+  background: var(--rfd-card);
+  border: 1.5px solid var(--rfd-border);
+  color: var(--rfd-ink);
+}
+/* Inner tab strips (e.g. Financials: Earnings, Expenses…) as quiet pills. */
+.rfd-skin [data-slot='tabs-list']:not(.rfd-tabs) {
+  height: auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--rfd-panel);
+}
+.rfd-skin [data-slot='tabs-list']:not(.rfd-tabs) > [data-slot='tabs-trigger'] {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rfd-body);
+}
+.rfd-skin [data-slot='tabs-list']:not(.rfd-tabs) > [data-slot='tabs-trigger'][data-state='active'] {
+  background: var(--rfd-card);
+  color: var(--rfd-primary);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.08);
+}
+
+/* Inner money views (Earnings history, Expenses, Payout, Settlement, week cards):
+   sentence-case readable labels, rounded boxes, Roam primary buttons. */
+/* Only the tiny all-caps label style; codes and plates keep their capitals. */
+.rfd-skin .uppercase.tracking-wide, .rfd-skin .uppercase.tracking-wider { text-transform: none; letter-spacing: 0; }
+.rfd-skin .text-\[10px\], .rfd-skin .text-\[11px\] { font-size: 12px; line-height: 16px; }
+.rfd-skin .rounded-lg.border, .rfd-skin .rounded-md.border:not(button):not([data-slot='badge']) { border-radius: 16px; }
+.rfd-skin button.bg-emerald-600:not(.rfd-btn),
+.rfd-skin button.bg-emerald-700:not(.rfd-btn),
+.rfd-skin button.bg-indigo-600:not(.rfd-btn) {
+  background: var(--rfd-gradient);
+  color: #fff;
+  box-shadow: var(--rfd-glow);
+}
+.rfd-skin [data-slot='table-container'] { border-radius: 16px; }
+.rfd-skin [data-slot='table-header'] [data-slot='table-row'] { background: var(--rfd-panel); }
+.rfd-skin [data-slot='table-header'] [data-slot='table-row']:hover { background: var(--rfd-panel); }
+
+/* Pop-ups in the driver section (they open outside the page, so they carry .rfd themselves). */
+.rfd-dialog[data-slot='dialog-content'],
+.rfd-dialog[data-slot='responsive-dialog-content']:not([data-vaul-drawer]),
+.rfd-dialog[data-slot='alert-dialog-content'] {
+  border-radius: 24px;
+  border: 1px solid var(--rfd-line);
+  padding: 24px;
+  box-shadow: 0 24px 60px -12px rgb(15 23 42 / 0.28);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+.rfd-dialog[data-slot='sheet-content'] { padding: 8px; }
+.rfd-dialog [data-slot='dialog-title'],
+.rfd-dialog [data-slot='alert-dialog-title'],
+.rfd-dialog [data-slot='sheet-title'] {
+  font-family: var(--rfd-heading);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: var(--rfd-ink);
+}
+.rfd-dialog [data-slot='dialog-description'],
+.rfd-dialog [data-slot='alert-dialog-description'],
+.rfd-dialog [data-slot='sheet-description'] { font-size: 14px; color: var(--rfd-body); }
+.rfd-dialog [data-slot='dialog-footer'] button,
+.rfd-dialog [data-slot='alert-dialog-footer'] button { min-height: 48px; border-radius: 14px; font-weight: 600; padding-left: 20px; padding-right: 20px; }
+.rfd-dialog [data-slot='alert-dialog-footer'] button.bg-primary { background: var(--rfd-gradient); color: #fff; box-shadow: var(--rfd-glow); }
+.rfd-dialog [data-slot='alert-dialog-footer'] button.bg-destructive,
+.rfd-dialog button.bg-destructive,
+.rfd-dialog button.bg-rose-600 { background: #e11d48; color: #fff; box-shadow: none; }
+.rfd-dialog input:not([type='checkbox']):not([type='radio']),
+.rfd-dialog [data-slot='select-trigger'] { min-height: 44px; border-radius: 12px; }
+.rfd-dialog textarea { border-radius: 12px; }
+.rfd-dialog label { font-size: 14px; font-weight: 600; color: var(--rfd-ink); }
+/* Pop-ups keep their own fixed placement (the base .rfd rule sets position: relative). */
+.rfd.rfd-dialog { position: fixed; isolation: auto; }
+
+/* Stitch: the page behind a driver-section pop-up is greyed and blurred. Scoped with :has so other screens keep their plain dim. */
+body:has(.rfd-dialog) [data-slot='dialog-overlay'],
+body:has(.rfd-dialog) [data-slot='alert-dialog-overlay'],
+body:has(.rfd-dialog) [data-slot='sheet-overlay'] {
+  background: rgba(55, 60, 90, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* .rfd-btn sets display outside Tailwind's layers, so screen-size show/hide needs its own rules. */
+.rfd-btn.hidden { display: none; }
+@media (min-width: 1280px) {
+  .rfd-btn.xl\:inline-flex { display: inline-flex; }
+  .rfd-btn.xl\:hidden { display: none; }
+}
+
+/* Date boxes that draw their own calendar icon: keep the browser's picker button, but invisible and over our icon. */
+.rfd-date-own-icon::-webkit-calendar-picker-indicator {
+  position: absolute;
+  right: 0;
+  width: 3rem;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Date boxes with our calendar icon on the left: the browser's picker button covers the whole box, invisibly,
+   so a tap anywhere opens the calendar and only one icon shows. */
+.rfd-date-left-icon::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Chips hidden on phone in the Assign car rows (unlayered .rfd-chip beats Tailwind hidden). */
+.rfd-chip.hidden { display: none; }
+@media (min-width: 640px) { .rfd-chip.sm\:inline-flex { display: inline-flex; } }

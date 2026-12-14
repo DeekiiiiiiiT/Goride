@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Drivers</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error-container": "#93000a",
+            "primary-container": "#4f46e5",
+            "tertiary-fixed-dim": "#d0bcff",
+            "tertiary-container": "#6f3dd9",
+            "on-secondary-container": "#004666",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-fixed": "#001e2f",
+            "on-background": "#151a31",
+            "surface-dim": "#d4d8f7",
+            "on-secondary-fixed-variant": "#004c6e",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-tertiary-fixed": "#23005c",
+            "on-primary-fixed-variant": "#3323cc",
+            "outline": "#777587",
+            "inverse-primary": "#c3c0ff",
+            "background": "#fbf8ff",
+            "surface-container-low": "#f3f2ff",
+            "surface-bright": "#fbf8ff",
+            "surface-variant": "#dde1ff",
+            "secondary": "#006591",
+            "on-primary-fixed": "#0f0069",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-container": "#ececff",
+            "tertiary-fixed": "#e9ddff",
+            "surface-container-highest": "#dde1ff",
+            "surface-tint": "#4d44e3",
+            "surface": "#fbf8ff",
+            "secondary-fixed-dim": "#89ceff",
+            "on-surface": "#151a31",
+            "on-primary-container": "#dad7ff",
+            "primary-fixed": "#e2dfff",
+            "secondary-container": "#39b8fd",
+            "on-primary": "#ffffff",
+            "outline-variant": "#c7c4d8",
+            "on-tertiary-fixed-variant": "#5516be",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container-high": "#e5e7ff",
+            "tertiary": "#571ac0",
+            "primary": "#3525cd",
+            "on-surface-variant": "#464555",
+            "on-tertiary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "inverse-on-surface": "#f0efff",
+            "on-error": "#ffffff",
+            "inverse-surface": "#2a2f47",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.25rem",
+            "space-xl": "1.5rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "1rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "plate-code": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "headline-lg": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "plate-code": ["13px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-ambient-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] min-h-screen bg-surface relative flex flex-col pb-24">
+<!-- TopAppBar -->
+<header class="bg-surface sticky top-0 z-40">
+<div class="flex justify-between items-center w-full px-4 py-3 max-w-7xl mx-auto">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center roam-glow">
+<span class="material-symbols-outlined text-on-primary text-[22px]" data-icon="directions_car">directions_car</span>
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight font-bold">Drivers</h1>
+</div>
+<button aria-label="User profile MB" class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant/40 flex items-center justify-center font-label-md text-label-md text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+          MB
+        </button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-4 pt-2 flex flex-col gap-4">
+<!-- Page Header Actions -->
+<section aria-label="Driver actions" class="flex flex-wrap items-center gap-2">
+<button class="h-11 px-3.5 rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-md text-label-md flex items-center gap-1.5 roam-glow active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="person_add">person_add</span>
+<span>Invite driver</span>
+</button>
+<button class="h-11 px-3.5 rounded-[14px] bg-surface-container-lowest border border-outline-variant/60 text-on-surface font-label-md text-label-md flex items-center gap-1.5 hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+<span>Add driver</span>
+</button>
+<button class="h-11 px-3.5 rounded-[14px] bg-surface-container-low text-on-surface-variant font-label-md text-label-md flex items-center gap-1.5 hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="mail">mail</span>
+<span>Pending invites (2)</span>
+</button>
+</section>
+<!-- Full Filter Bar -->
+<section aria-label="Filter drivers" class="bg-surface-container-lowest rounded-[20px] p-3 border border-surface-container roam-ambient-shadow flex flex-col gap-2.5">
+<div class="flex items-center gap-2">
+<div class="relative flex-1">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="search">search</span>
+<input aria-label="Search drivers" class="w-full h-11 pl-9 pr-3 rounded-[14px] bg-surface-container-lowest border border-outline-variant/70 text-body-sm font-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary-container focus:ring-0 focus:outline-none transition-colors" placeholder="Search drivers..." type="search"/>
+</div>
+<button aria-label="Export drivers" class="h-11 px-3.5 rounded-[14px] bg-surface-container-lowest border border-outline-variant/70 text-on-surface font-label-md text-label-md flex items-center gap-1.5 hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="download">download</span>
+<span>Export</span>
+</button>
+</div>
+<div class="grid grid-cols-3 gap-2">
+<select aria-label="Filter by status" class="h-10 px-2.5 rounded-[12px] bg-surface-container-low border border-outline-variant/50 text-label-sm font-label-sm text-on-surface focus:border-primary-container focus:ring-0">
+<option>All statuses</option>
+<option>Active</option>
+<option>Inactive</option>
+</select>
+<select aria-label="Filter by tier" class="h-10 px-2.5 rounded-[12px] bg-surface-container-low border border-outline-variant/50 text-label-sm font-label-sm text-on-surface focus:border-primary-container focus:ring-0">
+<option>All tiers</option>
+<option>Platinum</option>
+<option>Diamond</option>
+<option>Gold</option>
+</select>
+<select aria-label="Filter by performance" class="h-10 px-2.5 rounded-[12px] bg-surface-container-low border border-outline-variant/50 text-label-sm font-label-sm text-on-surface focus:border-primary-container focus:ring-0">
+<option>All performance</option>
+<option>Top rated</option>
+<option>Needs review</option>
+</select>
+</div>
+</section>
+<!-- One-line Warning Note -->
+<div class="flex items-center gap-2 px-1 text-left">
+<span class="material-symbols-outlined text-error text-[18px] shrink-0" data-icon="warning">warning</span>
+<button class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface text-left" onclick="retryLoad()" type="button">
+          Some numbers didn't load — <span class="font-label-md text-label-md text-primary-container underline underline-offset-2">Try again</span>
+</button>
+</div>
+<!-- Failed State Card -->
+<section aria-live="polite" class="bg-surface-container-lowest rounded-[24px] p-5 border border-surface-container roam-ambient-shadow flex flex-col items-center text-center my-auto">
+<div class="w-16 h-16 rounded-full bg-error-container flex items-center justify-center mb-4">
+<span class="material-symbols-outlined text-error text-[30px]" data-icon="cloud_off">cloud_off</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-1.5">Couldn't load drivers — Try again</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mb-5">Nothing has changed on your roster.</p>
+<button class="w-full h-12 rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-md text-label-md flex items-center justify-center gap-2 roam-glow active:scale-95 transition-all duration-200" id="retry-btn" onclick="retryLoad()" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="refresh">refresh</span>
+<span>Try again</span>
+</button>
+</section>
+<!-- Disabled Pager -->
+<nav aria-label="Pagination" class="flex items-center justify-between pt-1 pb-2">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Showing — of —</span>
+<div class="flex items-center gap-2">
+<button class="h-10 px-3.5 rounded-[12px] bg-surface-container-lowest border border-outline-variant/50 text-on-surface-variant/50 font-label-md text-label-md cursor-not-allowed" disabled="" type="button">
+            Previous
+          </button>
+<button class="h-10 px-3.5 rounded-[12px] bg-surface-container-lowest border border-outline-variant/50 text-on-surface-variant/50 font-label-md text-label-md cursor-not-allowed" disabled="" type="button">
+            Next
+          </button>
+</div>
+</nav>
+</main>
+<!-- Floating BottomNavBar -->
+<nav aria-label="Primary navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[358px] z-50 flex justify-around items-center px-3 py-2 mb-3 rounded-xl shadow-lg bg-surface-container-lowest">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-200" href="#dashboard">
+<span class="material-symbols-outlined text-[22px]" data-icon="dashboard">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center bg-gradient-to-r from-primary-container to-secondary-container text-on-primary rounded-xl px-4 py-2 roam-glow active:scale-95 transition-all duration-200" href="#drivers">
+<span class="material-symbols-outlined text-[22px]" data-icon="group" style="font-variation-settings: 'FILL' 1;">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-200" href="#vehicles">
+<span class="material-symbols-outlined text-[22px]" data-icon="directions_car">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-200" href="#more">
+<span class="material-symbols-outlined text-[22px]" data-icon="more_horiz">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</nav>
+</div>
+<script>
+    function retryLoad() {
+      const btn = document.getElementById('retry-btn');
+      if (!btn) return;
+      const original = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span><span>Retrying...</span>';
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.innerHTML = original;
+      }, 900);
+    }
+  </script>
+</body></html>

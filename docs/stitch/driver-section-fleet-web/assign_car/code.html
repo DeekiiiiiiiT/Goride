@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Assign Car Dialogs</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed-dim": "#89ceff",
+            "on-tertiary-container": "#e3d5ff",
+            "inverse-primary": "#c3c0ff",
+            "inverse-on-surface": "#f0efff",
+            "on-primary-container": "#dad7ff",
+            "primary-container": "#4f46e5",
+            "tertiary-container": "#6f3dd9",
+            "secondary": "#006591",
+            "on-error": "#ffffff",
+            "secondary-fixed": "#c9e6ff",
+            "on-secondary-container": "#004666",
+            "on-primary-fixed": "#0f0069",
+            "on-surface-variant": "#464555",
+            "surface-bright": "#fbf8ff",
+            "tertiary": "#571ac0",
+            "inverse-surface": "#2a2f47",
+            "outline": "#777587",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-tint": "#4d44e3",
+            "outline-variant": "#c7c4d8",
+            "primary": "#3525cd",
+            "primary-fixed": "#e2dfff",
+            "error-container": "#ffdad6",
+            "tertiary-fixed": "#e9ddff",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "on-tertiary-fixed": "#23005c",
+            "surface-container-low": "#f3f2ff",
+            "surface-container-high": "#e5e7ff",
+            "secondary-container": "#39b8fd",
+            "surface-dim": "#d4d8f7",
+            "on-surface": "#151a31",
+            "on-secondary-fixed-variant": "#004c6e",
+            "tertiary-fixed-dim": "#d0bcff",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-variant": "#dde1ff",
+            "on-error-container": "#93000a",
+            "surface-container": "#ececff",
+            "on-secondary-fixed": "#001e2f",
+            "surface": "#fbf8ff",
+            "error": "#ba1a1a",
+            "background": "#fbf8ff",
+            "on-tertiary": "#ffffff",
+            "on-background": "#151a31",
+            "surface-container-highest": "#dde1ff",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "1.75rem",
+            "space-xs": "0.25rem",
+            "margin": "1.75rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "title-md": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "label-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "title-md": ["15px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.025em", "fontWeight": "800" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-primary-btn {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+      box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.45);
+    }
+    .roam-primary-btn:hover:not(:disabled) {
+      box-shadow: 0 10px 24px -4px rgba(79, 70, 229, 0.55);
+      filter: brightness(1.04);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex items-center justify-center p-10 relative overflow-x-hidden">
+<!-- Soft atmospheric wash -->
+<div class="pointer-events-none fixed inset-x-0 top-0 h-[360px] bg-gradient-to-b from-surface-container-low/80 via-background/40 to-transparent -z-10"></div>
+<div class="pointer-events-none fixed -top-24 left-1/4 w-96 h-96 rounded-full bg-primary-fixed/40 blur-3xl -z-10"></div>
+<div class="pointer-events-none fixed -top-16 right-1/4 w-80 h-80 rounded-full bg-secondary-fixed/40 blur-3xl -z-10"></div>
+<main class="flex flex-col lg:flex-row items-start justify-center gap-10 w-full max-w-[1140px]">
+<!-- Left Dialog: Choose a car -->
+<section class="flex flex-col gap-2.5">
+<p class="font-body-sm text-body-sm text-on-surface-variant pl-1">Choose a car</p>
+<div class="w-[560px] h-[700px] bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 roam-card-shadow p-7 flex flex-col justify-between">
+<!-- Top section: Header, Subtitle, Search, List -->
+<div class="flex flex-col">
+<!-- Header -->
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-on-surface">Assign car</h2>
+<button aria-label="Close dialog" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Subtitle -->
+<p class="font-body-md text-body-md text-on-surface-variant mt-1.5">Choose a car for Andre Campbell.</p>
+<!-- Search field -->
+<div class="relative mt-5">
+<span class="material-symbols-outlined text-[20px] text-outline absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-[44px] pl-10 pr-4 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-[3px] focus:ring-primary-fixed transition-all" placeholder="Search plate, make or model…" type="text"/>
+</div>
+<!-- Five selectable rows -->
+<div aria-label="Available vehicles" class="mt-5 flex flex-col gap-2.5" role="radiogroup">
+<!-- Row 1: Currently assigned (greyed out, not selectable) -->
+<div class="h-[64px] px-3.5 rounded-[16px] border border-outline-variant/40 bg-surface-container-low/40 flex items-center justify-between gap-3 opacity-55 cursor-not-allowed select-none">
+<div class="flex items-center gap-3 min-w-0">
+<img class="w-[48px] h-[36px] rounded-lg object-cover shrink-0 bg-surface-container" data-alt="A clean silver 2019 Toyota Roomy compact MPV parked in a bright, modern Caribbean fleet lot under soft natural daylight. Crisp consumer-grade automotive photography with a light lavender and white atmospheric aesthetic, sharp focus on the vehicle's front three-quarter angle." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC8ZPfj0pjCITCbMUmhmcYXeBmtr9y7BzvsFgy5WdyyDFftyhaBxS4GarA0DrgY--ZSib_BuItapEXaPFdZPEm2HxqVfBdFsHP3ylvs4R_YzEnvz7d8fghRcQHTjuC7MUqBr6NwjCehnbvEIv1roHKNH71o2r256XuvD295TzRdpTSfNKwP9KQ55qNe3tfKoEGRZixMF5SpJg0UxuZBaAE_Xe29ec21_9nPkY2pK9o"/>
+<div class="min-w-0">
+<p class="font-title-md text-title-md text-on-surface truncate">Toyota Roomy 2019 · <span class="tabular-nums">5179KZ</span></p>
+</div>
+</div>
+<div class="flex items-center gap-2.5 shrink-0">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+                  Currently assigned
+                </span>
+<span class="w-5 h-5 rounded-full border-[1.5px] border-outline-variant bg-surface-container-lowest"></span>
+</div>
+</div>
+<!-- Row 2: Selected state -->
+<button aria-checked="true" class="h-[64px] px-3.5 rounded-[16px] border-[1.5px] border-primary-container bg-surface-container-low flex items-center justify-between gap-3 text-left transition-all" role="radio" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<img class="w-[48px] h-[36px] rounded-lg object-cover shrink-0 bg-surface-container" data-alt="A glossy pearl white 2018 Nissan Note hatchback photographed in a bright, airy commercial courtyard in Kingston. Clean modern automotive photography with soft daylight, crisp reflections, and a light indigo-tinted neutral background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCTVEI1e8okKYHt7bMSZmDnIK_yHb4Na985d4fElP5ejsiG8eNcxTQxxELXTZEu36qervUB5dyZRTsXzW_9G4EQgbB8MLx00P6fBaK-Rw6A5CfQ-6MP38vOJ2vy6IGdX_r3uWLtmdFCpmd6CGaeWYRiy5iesEjIRdVMoVxorqfdssbOkLyBcPyUchXY9Y9q8YJEgSSk52YFGtiFYc0B56-4u48vPlwVz8MlvmYleW4"/>
+<div class="min-w-0">
+<p class="font-title-md text-title-md text-on-surface truncate">Nissan Note 2018 · <span class="tabular-nums">2841GH</span></p>
+</div>
+</div>
+<div class="flex items-center gap-2.5 shrink-0">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed/60 text-on-secondary-container font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                  Available
+                </span>
+<span class="w-5 h-5 rounded-full border-[1.5px] border-primary-container bg-primary-container flex items-center justify-center">
+<span class="w-2 h-2 rounded-full bg-on-primary"></span>
+</span>
+</div>
+</button>
+<!-- Row 3: Available (unselected) -->
+<button aria-checked="false" class="h-[64px] px-3.5 rounded-[16px] border border-outline-variant/60 bg-surface-container-lowest hover:bg-surface-container-low/60 hover:border-outline-variant flex items-center justify-between gap-3 text-left transition-all" role="radio" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<img class="w-[48px] h-[36px] rounded-lg object-cover shrink-0 bg-surface-container" data-alt="A sleek metallic grey 2019 Toyota Axio sedan parked on clean light concrete under bright, diffused morning sunlight. High-key consumer fleet photography with crisp details and a modern, optimistic light-mode aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDnf98mtABfDrARV8VkUR9gVReVFeB3S5b5QOcQEh_2s6ailsYvGtta2QVd6ZNPFPOvhL4Af8IL0BSJfQRySHlQsYphBVlRdaRLEjHnJ3taZVLxw7mQlqb4faq1CiqyJPQSRAm-SEWOXzr2zrNXlLSDXrYuEvlD8qqpF641XJdsJ6AxFNA8LxAP6vJUwBEtlM3VmN24jexSby0IZGV-w1QpG94xFIZBVEn66LCcQM8"/>
+<div class="min-w-0">
+<p class="font-title-md text-title-md text-on-surface truncate">Toyota Axio 2019 · <span class="tabular-nums">4023CD</span></p>
+</div>
+</div>
+<div class="flex items-center gap-2.5 shrink-0">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed/60 text-on-secondary-container font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                  Available
+                </span>
+<span class="w-5 h-5 rounded-full border-[1.5px] border-outline-variant bg-surface-container-lowest"></span>
+</div>
+</button>
+<!-- Row 4: Currently: Samuel Reid (greyed out) -->
+<div class="h-[64px] px-3.5 rounded-[16px] border border-outline-variant/40 bg-surface-container-low/40 flex items-center justify-between gap-3 opacity-55 cursor-not-allowed select-none">
+<div class="flex items-center gap-3 min-w-0">
+<img class="w-[48px] h-[36px] rounded-lg object-cover shrink-0 bg-surface-container" data-alt="A clean white 2020 Toyota Probox utility wagon parked in a sunlit modern logistics depot. Bright, high-key automotive photography with soft shadows and a clean light-lavender and white aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCHSFqfg99yqpVXqJOrlqgM4C-kkZ1MHhFc-xsf98BOeoQxH00hCvBPDqyWlegtisMKJW4CmReyHkBmAiL6miuxpjpR_yAIU0-AQRUhxCSWlL7WxOrfgMc5ZzhnH4_77Y-Nzi4D6QOwT9Y9byJoDk7hmoOYc-a_gfUUosQynufzNwNfPLmVJHExcr7QkQicxiiep9QCe0wCOKNDNxg-jE-npnyl1fIR9aCa2DY2OL0"/>
+<div class="min-w-0">
+<p class="font-title-md text-title-md text-on-surface truncate">Toyota Probox 2020 · <span class="tabular-nums">1505LM</span></p>
+</div>
+</div>
+<div class="flex items-center gap-2.5 shrink-0">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md">
+                  Currently: Samuel Reid
+                </span>
+<span class="w-5 h-5 rounded-full border-[1.5px] border-outline-variant bg-surface-container-lowest"></span>
+</div>
+</div>
+<!-- Row 5: Approval pending (greyed out with small clock icon) -->
+<div class="h-[64px] px-3.5 rounded-[16px] border border-outline-variant/40 bg-surface-container-low/40 flex items-center justify-between gap-3 opacity-55 cursor-not-allowed select-none">
+<div class="flex items-center gap-3 min-w-0">
+<img class="w-[48px] h-[36px] rounded-lg object-cover shrink-0 bg-surface-container" data-alt="A dark blue 2017 Toyota Voxy minivan parked in a bright, clean urban fleet yard under soft daylight. Sharp three-quarter front view with modern consumer-grade polish and light-mode colour harmony." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAUGW_iD0ZxUTQHXPqBvcFfwvguwMQoF3VcytIOnLx1qBHth4zsnv8vGfSkUnKlFT15TjwbnDDJqJMlkFQfdWDp-llZuuMe6aSgHjJSuj24a2n7ZkAUeImu-0ymXFjvW72rAvhiUmUeYsrQV571KoUrtWjklvy7e2RyXe03t45cKu0BA19-tqfTkR1oUwju7jpzR2eld0-KB8tKQkltTOHaHZqDQhdzMeYoNdUBQ1k"/>
+<div class="min-w-0">
+<p class="font-title-md text-title-md text-on-surface truncate">Toyota Voxy 2017 · <span class="tabular-nums">6218FY</span></p>
+</div>
+</div>
+<div class="flex items-center gap-2.5 shrink-0">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md">
+<span class="material-symbols-outlined text-[15px]">schedule</span>
+                  Approval pending
+                </span>
+<span class="w-5 h-5 rounded-full border-[1.5px] border-outline-variant bg-surface-container-lowest"></span>
+</div>
+</div>
+</div>
+</div>
+<!-- Footer -->
+<div class="flex items-center justify-between pt-4 border-t border-outline-variant/30">
+<button class="h-[48px] px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-lg text-label-lg text-on-surface hover:bg-surface-container-low transition-colors" type="button">
+            Cancel
+          </button>
+<button class="h-[48px] px-6 rounded-[14px] roam-primary-btn font-label-lg text-label-lg text-on-primary transition-all" type="button">
+            Assign
+          </button>
+</div>
+</div>
+</section>
+<!-- Right Dialog: Nothing can be picked yet -->
+<section class="flex flex-col gap-2.5">
+<p class="font-body-sm text-body-sm text-on-surface-variant pl-1">Nothing can be picked yet</p>
+<div class="w-[480px] h-[330px] bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 roam-card-shadow p-7 flex flex-col justify-between">
+<!-- Header -->
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-on-surface">Assign car</h2>
+<button aria-label="Close dialog" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Body: Centred empty state -->
+<div class="flex flex-col items-center text-center px-6 my-auto">
+<div class="w-12 h-12 rounded-full bg-surface-container-low flex items-center justify-center text-primary-container mb-3">
+<span class="material-symbols-outlined text-[24px]">directions_car</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-[320px]">
+            No car can be assigned yet. Cars need their catalogue approval first.
+          </p>
+<button class="mt-2 font-label-lg text-label-lg text-primary-container hover:text-primary transition-colors" type="button">
+            Open Vehicles
+          </button>
+</div>
+<!-- Footer -->
+<div class="flex items-start justify-between pt-3 border-t border-outline-variant/30">
+<button class="h-[48px] px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-lg text-label-lg text-on-surface hover:bg-surface-container-low transition-colors" type="button">
+            Cancel
+          </button>
+<div class="flex flex-col items-end gap-1">
+<button class="h-[48px] px-6 rounded-[14px] bg-surface-container text-outline font-label-lg text-label-lg cursor-not-allowed" disabled="" type="button">
+              Assign
+            </button>
+<span class="font-label-sm text-label-sm text-outline">Pick a car first</span>
+</div>
+</div>
+</div>
+</section>
+</main>
+</body></html>

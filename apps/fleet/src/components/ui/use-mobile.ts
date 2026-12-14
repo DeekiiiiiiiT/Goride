@@ -23,3 +23,21 @@ export function useIsMobile() {
 
   return !!isMobile;
 }
+
+/** Phone or tablet (under 1024px): the app frame uses the phone parts (title bar, bottom bar, menu drawer). */
+const COMPACT_BREAKPOINT = 1024;
+
+export function useIsCompact() {
+  const [compact, setCompact] = React.useState(false);
+
+  React.useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mql = window.matchMedia(`(max-width: ${COMPACT_BREAKPOINT - 1}px)`);
+    const onChange = () => setCompact(window.innerWidth < COMPACT_BREAKPOINT);
+    mql.addEventListener("change", onChange);
+    onChange();
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
+
+  return compact;
+}

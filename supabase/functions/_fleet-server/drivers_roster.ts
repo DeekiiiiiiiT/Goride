@@ -265,7 +265,8 @@ async function loadTripBuckets(
       bucket.total += 1;
       if (slim.status === "Completed") bucket.completed += 1;
       else if (slim.status === "Cancelled") bucket.cancelled += 1;
-      if (slim.date === today) bucket.todaysTrips += 1;
+      // Completed only, same rule as total trips (and the SQL aggregate above).
+      if (slim.date === today && slim.status === "Completed") bucket.todaysTrips += 1;
     }
 
     if (page.length < PAGE) break;
@@ -387,15 +388,19 @@ export async function handleDriversRoster(c: Context) {
 
       // Prefer CSV-style metric if stored on the driver record
       const metricAr = d.acceptanceRate;
-      if (typeof metricAr === "number" && Number.isFinite(metricAr)) {
+      // A stored 0 is a blank import column, not a real 0% (a driver with thousands of trips
+      // showed 0% and was flagged Needs Attention). Keep the trip-based rate then.
+      if (typeof metricAr === "number" && Number.isFinite(metricAr) && metricAr > 0) {
         acceptanceRate = metricAr <= 1 ? Math.round(metricAr * 100) : Math.round(metricAr);
       }
 
       let status = normalizeStatus(d.status);
       if (status === "Active" && acceptanceRate < 70) status = "Needs Attention";
 
-      const totalTrips = trips.total > 0
-        ? trips.total
+      // Total trips = completed trips only (cancelled and still-processing rows are not trips the
+      // driver did). The driver page shows this same number, so the list and the page agree.
+      const totalTrips = trips.completed > 0
+        ? trips.completed
         : (earnings?.lifetimeTripCount ?? 0);
       const todaysTrips = trips.todaysTrips > 0
         ? trips.todaysTrips

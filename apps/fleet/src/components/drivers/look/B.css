@@ -1,0 +1,233 @@
+/*
+ * Group B pop-ups (Add driver, Invite driver, Pending invites, Assign car).
+ * Stitch: docs/stitch/driver-section-fleet-{web,phone}/{add_driver_*,invite_driver_*,pending_invites_*,assign_car*}.
+ * Builds on the tokens in ./driversLook.css (.rfd). Everything hangs off `.rfdb`.
+ */
+
+/* Our pop-ups lay out their own header / body / footer, so drop the shared 24px padding. */
+.rfdb.rfd-dialog[data-slot='dialog-content'],
+.rfdb.rfd-dialog[data-slot='responsive-dialog-content'] {
+  padding: 0;
+  gap: 0;
+  background: var(--rfd-card);
+  color: var(--rfd-body);
+}
+.rfdb.rfd-dialog[data-slot='dialog-content'],
+.rfdb.rfd-dialog[data-slot='responsive-dialog-content']:not([data-vaul-drawer]) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: 90vh;
+  border-radius: 24px;
+}
+.rfdb.rfd-dialog[data-vaul-drawer] {
+  border-radius: 24px 24px 0 0;
+}
+
+.rfdb-title {
+  font-family: var(--rfd-heading);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--rfd-ink);
+}
+.rfdb-sub {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--rfd-body);
+}
+.rfdb-section {
+  font-family: var(--rfd-heading);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+  color: var(--rfd-ink);
+}
+
+/* Fields: label over a 48px box, red line + message under it when wrong. */
+.rfdb-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--rfd-ink);
+}
+.rfdb .rfdb-input {
+  width: 100%;
+  min-height: 48px;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--rfd-border);
+  background: var(--rfd-card);
+  color: var(--rfd-ink);
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.rfdb .rfdb-input::placeholder { color: var(--rfd-muted); }
+.rfdb .rfdb-input:focus { border-color: var(--rfd-primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18); }
+.rfdb .rfdb-input[aria-invalid='true'] { border-color: #e11d48; }
+.rfdb .rfdb-input[aria-invalid='true']:focus { box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.16); }
+.rfdb .rfdb-input:disabled { opacity: 0.6; }
+.rfdb .rfdb-input.rfdb-with-icon { padding-left: 42px; }
+.rfdb-error { margin-top: 6px; font-size: 13px; line-height: 18px; color: #e11d48; }
+.rfdb-hint { margin-top: 6px; font-size: 13px; line-height: 18px; color: var(--rfd-muted); }
+.dark .rfdb-error { color: #fda4af; }
+
+/* Radix select trigger inside our pop-ups. */
+.rfdb [data-slot='select-trigger'].rfdb-input {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: none;
+}
+
+/* Progress line under the title. */
+.rfdb-progress { height: 8px; border-radius: 9999px; background: var(--rfd-panel); overflow: hidden; }
+.rfdb-progress > span { display: block; height: 100%; border-radius: 9999px; background: var(--rfd-gradient); transition: width 0.25s ease-out; }
+
+/* Dashed drop area for photos and files. */
+.rfdb-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 180px;
+  padding: 16px;
+  border-radius: 24px;
+  border: 2px dashed var(--rfd-border);
+  background: var(--rfd-panel);
+  color: var(--rfd-ink);
+  text-align: center;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.rfdb-drop[data-has-file='true'] { border-color: #10b981; }
+button.rfdb-drop:hover { border-color: var(--rfd-primary); }
+button.rfdb-drop:focus-visible { outline: 2px solid var(--rfd-primary); outline-offset: 2px; }
+.rfdb-drop-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 9999px;
+  background: var(--rfd-card);
+  color: var(--rfd-primary);
+  box-shadow: 0 4px 12px -6px rgba(79, 70, 229, 0.35);
+}
+@media (max-width: 767px) {
+  .rfdb-drop { min-height: 140px; }
+}
+
+/* Round icon over an empty state. */
+.rfdb-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 9999px;
+  background: var(--rfd-panel);
+  color: var(--rfd-primary);
+}
+
+/* Assign car: one row per car. */
+.rfdb-car {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--rfd-line);
+  background: var(--rfd-card);
+  text-align: left;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.rfdb-car:hover:not(:disabled) { background: var(--rfd-hover); border-color: var(--rfd-border); }
+.rfdb-car[aria-checked='true'] { border: 1.5px solid var(--rfd-primary); background: var(--rfd-panel); }
+.rfdb-car:disabled { opacity: 0.55; cursor: not-allowed; background: var(--rfd-hover); }
+.rfdb-car:focus-visible { outline: 2px solid var(--rfd-primary); outline-offset: 2px; }
+.rfdb-radio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--rfd-border);
+  background: var(--rfd-card);
+}
+.rfdb-car[aria-checked='true'] .rfdb-radio { border: 0; background: var(--rfd-gradient); }
+.rfdb-car[aria-checked='true'] .rfdb-radio::after { content: ''; width: 8px; height: 8px; border-radius: 9999px; background: #fff; }
+
+/* Code box after an invite code is made. */
+.rfdb-code {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 96px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--rfd-line);
+  background: var(--rfd-panel);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--rfd-ink);
+  word-break: break-all;
+  text-align: center;
+}
+@media (max-width: 767px) {
+  .rfdb-code { color: var(--rfd-primary); font-size: 22px; min-height: 72px; }
+}
+
+/* Quiet text-style action that is still a button (e.g. Cancel invite). */
+.rfdb-btn-quiet-bad {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #e11d48;
+  background: transparent;
+}
+.rfdb-btn-quiet-bad:hover:not(:disabled) { background: #fff1f2; }
+.rfdb-btn-quiet-bad:disabled { opacity: 0.5; cursor: not-allowed; }
+.dark .rfdb-btn-quiet-bad { color: #fda4af; }
+.dark .rfdb-btn-quiet-bad:hover:not(:disabled) { background: rgba(244, 63, 94, 0.12); }
+
+.rfdb-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  margin: -8px -10px 0 0;
+  border-radius: 9999px;
+  color: var(--rfd-ink);
+}
+.rfdb-x:hover { background: var(--rfd-panel); }
+.rfdb-x:focus-visible { outline: 2px solid var(--rfd-primary); outline-offset: 2px; }
+
+/* Body scrolls between a fixed header and footer on big screens. */
+.rfdb-body { min-height: 0; flex: 1 1 auto; overflow-y: auto; }
+.rfdb-foot { border-top: 1px solid var(--rfd-line); background: var(--rfd-card); }
+@media (max-width: 767px) {
+  .rfdb-foot { position: sticky; bottom: 0; z-index: 1; }
+}
+
+/* Assign car: the car the driver has now, with its Unassign button. */
+.rfdb-car-current { background: var(--rfd-hover); }

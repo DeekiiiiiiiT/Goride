@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Period Earnings Breakdown</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface-variant": "#464555",
+            "tertiary-fixed": "#e9ddff",
+            "on-tertiary": "#ffffff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "tertiary-fixed-dim": "#d0bcff",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container": "#ececff",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-container-highest": "#dde1ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "primary-container": "#4f46e5",
+            "surface-variant": "#dde1ff",
+            "on-secondary-container": "#004666",
+            "on-error-container": "#93000a",
+            "outline": "#777587",
+            "surface-container-high": "#e5e7ff",
+            "surface-tint": "#4d44e3",
+            "surface-container-lowest": "#ffffff",
+            "surface": "#fbf8ff",
+            "on-primary-fixed": "#0f0069",
+            "on-surface": "#151a31",
+            "on-background": "#151a31",
+            "secondary-fixed-dim": "#89ceff",
+            "on-tertiary-fixed": "#23005c",
+            "inverse-surface": "#2a2f47",
+            "surface-container-low": "#f3f2ff",
+            "on-secondary-fixed": "#001e2f",
+            "inverse-primary": "#c3c0ff",
+            "on-primary-container": "#dad7ff",
+            "tertiary-container": "#6f3dd9",
+            "secondary": "#006591",
+            "inverse-on-surface": "#f0efff",
+            "on-primary-fixed-variant": "#3323cc",
+            "primary-fixed": "#e2dfff",
+            "surface-dim": "#d4d8f7",
+            "on-secondary": "#ffffff",
+            "error-container": "#ffdad6",
+            "surface-bright": "#fbf8ff",
+            "outline-variant": "#c7c4d8",
+            "tertiary": "#571ac0",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "background": "#fbf8ff",
+            "on-primary": "#ffffff",
+            "secondary-container": "#39b8fd",
+            "error": "#ba1a1a",
+            "primary": "#3525cd"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-lg": "1.25rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "space-md": "1rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "body-sm": [
+              "Inter"
+            ],
+            "plate-code": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-lg-mobile": [
+              "Plus Jakarta Sans"
+            ],
+            "label-sm": [
+              "Inter"
+            ],
+            "headline-md": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "plate-code": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg": [
+              "36px",
+              {
+                "lineHeight": "42px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-sm": [
+              "17px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "label-sm": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .ambient-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .drawer-shadow {
+      box-shadow: 0 -12px 40px -12px rgba(21, 26, 49, 0.18);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- Mobile Frame Container (390x844) -->
+<div class="relative mx-auto w-full max-w-[390px] min-h-[844px] bg-surface overflow-hidden shadow-2xl flex flex-col">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-4 py-3 z-10">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-on-primary text-[22px]" data-icon="directions_car">directions_car</span>
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface font-bold tracking-tight">Drivers</h1>
+</div>
+<button aria-label="User profile MB" class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center font-label-md text-label-md text-primary active:scale-95 transition-all duration-200" type="button">
+        MB
+      </button>
+</header>
+<!-- Background Content: Andre Campbell's Overview Tab (Dimmed behind scrim) -->
+<main aria-hidden="true" class="flex-1 px-4 pt-2 pb-8 space-y-4 opacity-50 pointer-events-none select-none">
+<!-- Driver Header Card -->
+<div class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/30 ambient-card-shadow">
+<div class="flex items-start justify-between">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Driver Overview</p>
+<h2 class="font-headline-md text-headline-md text-on-surface mt-0.5">Andre Campbell</h2>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+            Active
+          </span>
+</div>
+<div class="mt-3 flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-lg border border-outline-variant bg-surface-container-lowest font-plate-code text-plate-code text-on-surface">
+            PD 4829
+          </span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Toyota Corolla Axio</span>
+</div>
+</div>
+<!-- Period Earnings Summary Card -->
+<div class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/30 ambient-card-shadow">
+<p class="font-label-sm text-label-sm text-on-surface-variant">This period's earnings</p>
+<p class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface tabular-nums mt-1">J$83,532.40</p>
+<div class="mt-4 h-10 rounded-xl bg-surface-container-low"></div>
+</div>
+</main>
+<!-- Soft Blurred Ink Scrim -->
+<div class="fixed inset-0 max-w-[390px] mx-auto bg-on-surface/40 backdrop-blur-[3px] z-20 transition-opacity duration-300"></div>
+<!-- Bottom Drawer -->
+<section aria-labelledby="drawer-title" aria-modal="true" class="fixed bottom-0 left-0 right-0 max-w-[390px] mx-auto z-30 bg-surface-container-lowest rounded-t-[14px] drawer-shadow flex flex-col max-h-[800px]" role="dialog">
+<!-- Centred Grab Handle -->
+<div class="w-full pt-2.5 pb-1 flex justify-center">
+<div class="w-10 h-1 rounded-full bg-outline-variant/70"></div>
+</div>
+<!-- Drawer Header -->
+<div class="px-4 pt-2 pb-3 flex items-start justify-between gap-3">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface" id="drawer-title">
+            Period earnings — breakdown
+          </h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+            Where this period's money came from.
+          </p>
+</div>
+<button aria-label="Close breakdown" class="w-8 h-8 -mr-1 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-200" id="drawer-close-x" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="close">close</span>
+</button>
+</div>
+<!-- Scrollable Body -->
+<div class="px-4 overflow-y-auto flex-1">
+<!-- Light Lavender Panel (#f3f2ff / surface-container-low) with 16px rounded corners -->
+<div class="bg-surface-container-low rounded-[16px] overflow-hidden border border-outline-variant/30">
+<!-- Row 1: Fare (Open/Expanded) -->
+<div class="border-b border-outline-variant/40">
+<button aria-expanded="true" class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between text-left hover:bg-surface-container/60 transition-colors" onclick="toggleRow('fare-details', this)" type="button">
+<span class="font-body-md text-body-md text-on-surface font-medium">Fare</span>
+<div class="flex items-center gap-2">
+<span class="font-body-md text-body-md text-on-surface font-semibold tabular-nums">J$93,462.40</span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant transition-transform duration-200 rotate-180" data-icon="keyboard_arrow_down">keyboard_arrow_down</span>
+</div>
+</button>
+<!-- Expanded Platform Breakdown -->
+<div class="px-4 pb-3 pt-0.5 space-y-2.5" id="fare-details">
+<!-- Uber -->
+<div class="flex items-center justify-between pl-2">
+<div class="flex items-center gap-2.5">
+<span class="w-2 h-2 rounded-full bg-[#111827] shrink-0"></span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Uber</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">J$58,227.00 · 62.3%</span>
+</div>
+<!-- InDrive -->
+<div class="flex items-center justify-between pl-2">
+<div class="flex items-center gap-2.5">
+<span class="w-2 h-2 rounded-full bg-[#22c55e] shrink-0"></span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">InDrive</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">J$25,141.40 · 26.9%</span>
+</div>
+<!-- Roam -->
+<div class="flex items-center justify-between pl-2">
+<div class="flex items-center gap-2.5">
+<span class="w-2 h-2 rounded-full bg-primary-container shrink-0"></span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Roam</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">J$10,094.00 · 10.8%</span>
+</div>
+</div>
+</div>
+<!-- Row 2: Platform fees -->
+<div class="border-b border-outline-variant/40">
+<button aria-expanded="false" class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between text-left hover:bg-surface-container/60 transition-colors" type="button">
+<span class="font-body-md text-body-md text-on-surface">Platform fees</span>
+<div class="flex items-center gap-2">
+<span class="font-body-md text-body-md text-on-surface tabular-nums">−J$12,750.00</span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant" data-icon="keyboard_arrow_down">keyboard_arrow_down</span>
+</div>
+</button>
+</div>
+<!-- Row 3: Tips -->
+<div class="border-b border-outline-variant/40">
+<button aria-expanded="false" class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between text-left hover:bg-surface-container/60 transition-colors" type="button">
+<span class="font-body-md text-body-md text-on-surface">Tips</span>
+<div class="flex items-center gap-2">
+<span class="font-body-md text-body-md text-on-surface tabular-nums">J$2,180.00</span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant" data-icon="keyboard_arrow_down">keyboard_arrow_down</span>
+</div>
+</button>
+</div>
+<!-- Row 4: Adjustments from earlier weeks -->
+<div class="border-b border-outline-variant/40">
+<button aria-expanded="false" class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between text-left hover:bg-surface-container/60 transition-colors" type="button">
+<span class="font-body-md text-body-md text-on-surface pr-2">Adjustments from earlier weeks</span>
+<div class="flex items-center gap-2 shrink-0">
+<span class="font-body-md text-body-md text-on-surface tabular-nums">J$640.00</span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant" data-icon="keyboard_arrow_down">keyboard_arrow_down</span>
+</div>
+</button>
+</div>
+<!-- Row 5: Cash -->
+<div class="border-b border-outline-variant/40">
+<button aria-expanded="false" class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between text-left hover:bg-surface-container/60 transition-colors" type="button">
+<span class="font-body-md text-body-md text-on-surface">Cash</span>
+<div class="flex items-center gap-2">
+<span class="font-body-md text-body-md text-on-surface tabular-nums">J$21,480.00</span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant" data-icon="keyboard_arrow_down">keyboard_arrow_down</span>
+</div>
+</button>
+</div>
+<!-- Row 6: Total (Bold on white background, no caret) -->
+<div class="bg-surface-container-lowest min-h-[48px] px-4 py-3 flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">Total</span>
+<span class="font-headline-sm text-headline-sm text-on-surface tabular-nums">J$83,532.40</span>
+</div>
+</div>
+<!-- Secondary Action & Detail Toggle -->
+<div class="mt-4 flex items-center justify-between gap-3">
+<button class="px-3.5 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+            How is this worked out?
+          </button>
+<label class="inline-flex items-center gap-2 cursor-pointer select-none">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Show the detail</span>
+<button aria-checked="false" class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-outline-variant transition-colors duration-200 ease-in-out focus:outline-none" id="detail-toggle" onclick="toggleSwitch(this)" role="switch" type="button">
+<span class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-container-lowest shadow ring-0 transition duration-200 ease-in-out translate-x-0"></span>
+</button>
+</label>
+</div>
+</div>
+<!-- Footer: Full-width secondary Close button (52px tall) above safe area -->
+<div class="px-4 pt-4 pb-6 bg-surface-container-lowest">
+<button class="w-full h-[52px] rounded-xl border border-outline-variant bg-surface-container-lowest font-label-md text-label-md text-on-surface hover:bg-surface-container-low active:scale-[0.99] transition-all duration-200" id="drawer-close-btn" type="button">
+          Close
+        </button>
+</div>
+</section>
+</div>
+<script>
+    function toggleRow(targetId, btn) {
+      const target = document.getElementById(targetId);
+      const isExpanded = btn.getAttribute('aria-expanded') === 'true';
+      const icon = btn.querySelector('[data-icon="keyboard_arrow_down"]');
+      if (isExpanded) {
+        target.classList.add('hidden');
+        btn.setAttribute('aria-expanded', 'false');
+        icon.classList.remove('rotate-180');
+      } else {
+        target.classList.remove('hidden');
+        btn.setAttribute('aria-expanded', 'true');
+        icon.classList.add('rotate-180');
+      }
+    }
+
+    function toggleSwitch(btn) {
+      const isChecked = btn.getAttribute('aria-checked') === 'true';
+      const knob = btn.querySelector('span');
+      if (isChecked) {
+        btn.setAttribute('aria-checked', 'false');
+        btn.classList.remove('bg-primary-container');
+        btn.classList.add('bg-outline-variant');
+        knob.classList.remove('translate-x-4');
+        knob.classList.add('translate-x-0');
+      } else {
+        btn.setAttribute('aria-checked', 'true');
+        btn.classList.remove('bg-outline-variant');
+        btn.classList.add('bg-primary-container');
+        knob.classList.remove('translate-x-0');
+        knob.classList.add('translate-x-4');
+      }
+    }
+  </script>
+</body></html>

@@ -35,8 +35,8 @@ test.describe('Fleet driver detail smoke', () => {
     await driverRow.click();
     await expect(page).toHaveURL(/\/drivers\//, { timeout: 30_000 });
 
-    await expect(page.getByText(/Total Lifetime/i).first()).toBeVisible({ timeout: 30_000 });
-    const lifetimeNearby = page.locator('text=/Total Lifetime/i').first().locator('xpath=ancestor::*[1]');
+    await expect(page.getByText(/Total trips/i).first()).toBeVisible({ timeout: 30_000 });
+    const lifetimeNearby = page.locator('text=/Total trips/i').first().locator('xpath=ancestor::*[1]');
     await expect(lifetimeNearby.getByText(/[\d,]|—/)).toBeVisible({ timeout: 15_000 });
 
     const financialsTab = page

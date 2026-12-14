@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Andre Campbell · Service Quality</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-container": "#39b8fd",
+            "surface-dim": "#d4d8f7",
+            "on-surface": "#151a31",
+            "on-primary-fixed-variant": "#3323cc",
+            "tertiary-container": "#6f3dd9",
+            "surface-tint": "#4d44e3",
+            "surface-variant": "#dde1ff",
+            "on-secondary-container": "#004666",
+            "surface-container-low": "#f3f2ff",
+            "background": "#fbf8ff",
+            "tertiary-fixed": "#e9ddff",
+            "surface-bright": "#fbf8ff",
+            "primary": "#3525cd",
+            "on-background": "#151a31",
+            "on-secondary-fixed": "#001e2f",
+            "surface-container-high": "#e5e7ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "inverse-on-surface": "#f0efff",
+            "on-primary": "#ffffff",
+            "surface": "#fbf8ff",
+            "surface-container-highest": "#dde1ff",
+            "on-primary-fixed": "#0f0069",
+            "tertiary": "#571ac0",
+            "tertiary-fixed-dim": "#d0bcff",
+            "primary-container": "#4f46e5",
+            "inverse-primary": "#c3c0ff",
+            "on-surface-variant": "#464555",
+            "primary-fixed": "#e2dfff",
+            "secondary": "#006591",
+            "on-tertiary-container": "#e3d5ff",
+            "on-tertiary": "#ffffff",
+            "inverse-surface": "#2a2f47",
+            "on-error-container": "#93000a",
+            "secondary-fixed": "#c9e6ff",
+            "outline": "#777587",
+            "on-tertiary-fixed": "#23005c",
+            "on-secondary": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-error": "#ffffff",
+            "secondary-fixed-dim": "#89ceff",
+            "on-primary-container": "#dad7ff",
+            "error": "#ba1a1a",
+            "outline-variant": "#c7c4d8",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-container-lowest": "#ffffff",
+            "surface-container": "#ececff",
+            "on-secondary-fixed-variant": "#004c6e"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "margin": "1.75rem",
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "1.75rem"
+          },
+          "fontFamily": {
+            "body-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "title-md": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "label-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "title-md": ["15px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.025em", "fontWeight": "800" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #fbf8ff;
+      color: #151a31;
+      overflow-x: hidden;
+    }
+    .roam-ambient-wash {
+      background: radial-gradient(circle at 18% 0%, rgba(79, 70, 229, 0.10) 0%, rgba(57, 184, 253, 0.08) 42%, rgba(251, 248, 255, 0) 75%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-primary-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .metric-32 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 32px;
+      line-height: 38px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .status-amber-text { color: #d97706; }
+    .status-amber-bg { background-color: #d97706; }
+    .status-emerald-text { color: #059669; }
+    .status-emerald-bg { background-color: #059669; }
+    .status-emerald-tint { background-color: rgba(5, 150, 105, 0.10); }
+    .status-rose-text { color: #e11d48; }
+    .status-rose-bg { background-color: #e11d48; }
+    .status-rose-tint { background-color: rgba(225, 29, 72, 0.10); }
+    .dot-uber { background-color: #151a31; }
+    .dot-indrive { background-color: #059669; }
+    .dot-roam { background-color: #4f46e5; }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen relative antialiased">
+<!-- Atmospheric top wash -->
+<div class="roam-ambient-wash fixed inset-x-0 top-0 h-[360px] pointer-events-none z-0"></div>
+<!-- Floating Left SideNavBar -->
+<aside class="fixed left-4 top-4 bottom-4 w-64 flex flex-col justify-between p-4 z-40 bg-surface-container-lowest dark:bg-inverse-surface rounded-xl border border-outline-variant dark:border-outline shadow-lg dark:shadow-none roam-card-shadow">
+<div>
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 py-2 mb-5">
+<div class="w-10 h-10 rounded-xl roam-primary-gradient flex items-center justify-center text-on-primary shrink-0">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">directions_car</span>
+</div>
+<div class="min-w-0">
+<div class="font-headline-sm text-headline-sm text-on-surface dark:text-inverse-on-surface truncate">Roam Fleet</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant truncate">Roam Jamaica Ltd</div>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Main Navigation" class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md bg-surface-container-low text-primary dark:text-inverse-primary font-bold active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">group</span>
+<span>Drivers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+<span>Vehicles</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">build</span>
+<span>Maintenance</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">local_gas_station</span>
+<span>Fuel</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">account_balance</span>
+<span>Business Finance</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">inventory_2</span>
+<span>Inventory</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">bar_chart</span>
+<span>Reports</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Footer User -->
+<div class="pt-3 border-t border-surface-container">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">person</span>
+</div>
+<span class="truncate">Marcia Bennett</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Shell -->
+<div class="pl-[288px] pr-7 pb-10 relative z-10 max-w-[1440px]">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center w-full px-6 py-3 bg-transparent dark:bg-transparent">
+<!-- Search Bar on Left -->
+<div class="relative w-80">
+<span class="material-symbols-outlined text-[20px] text-outline absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed transition-all" placeholder="Search drivers, vehicles, trips..." type="text"/>
+</div>
+<!-- Trailing Icon Actions -->
+<div class="flex items-center gap-3">
+<button aria-label="Notifications" class="relative w-10 h-10 rounded-xl bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="w-2 h-2 rounded-full bg-primary-container absolute top-2.5 right-2.5"></span>
+</button>
+</div>
+</header>
+<!-- Main Canvas -->
+<main class="px-6 pt-2 space-y-6">
+<!-- Driver Header -->
+<section class="bg-surface-container-lowest rounded-[24px] border border-surface-container p-6 roam-card-shadow">
+<div class="flex flex-wrap items-center justify-between gap-4">
+<div class="flex items-center gap-4">
+<a aria-label="Back to Drivers" class="w-10 h-10 rounded-xl bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</a>
+<div class="w-14 h-14 rounded-2xl bg-primary-fixed text-primary flex items-center justify-center font-headline-md text-headline-md shrink-0">
+              AC
+            </div>
+<div>
+<div class="flex items-center gap-3">
+<h1 class="font-headline-md text-headline-md text-on-surface">Andre Campbell</h1>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label-md text-label-md status-emerald-tint status-emerald-text">
+<span class="w-1.5 h-1.5 rounded-full status-emerald-bg"></span>
+                  Active
+                </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                ID #DRV-1042 · Toyota Axio (PJ 4829) · Kingston Metro
+              </p>
+</div>
+</div>
+<!-- Toolbar -->
+<div class="flex flex-wrap items-center gap-3">
+<!-- Platform Filter (Enabled) -->
+<div class="relative">
+<select aria-label="Platform filter" class="h-12 pl-4 pr-9 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed cursor-pointer">
+<option selected="">All platforms</option>
+<option>Uber</option>
+<option>InDrive</option>
+<option>Roam</option>
+</select>
+</div>
+<!-- Time Filter (Enabled) -->
+<div class="relative">
+<select aria-label="Time filter" class="h-12 pl-4 pr-9 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed cursor-pointer">
+<option selected="">All day</option>
+<option>Morning (6 AM – 12 PM)</option>
+<option>Afternoon (12 PM – 6 PM)</option>
+<option>Evening (6 PM – 12 AM)</option>
+</select>
+</div>
+<!-- Settlement Week Picker -->
+<button class="h-12 px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface inline-flex items-center gap-2 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary">calendar_today</span>
+<span>Nov 2 – Nov 8, 2026</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</button>
+<!-- Add Note Button -->
+<button class="h-12 px-5 rounded-[14px] roam-primary-gradient font-label-lg text-label-lg text-on-primary inline-flex items-center gap-2 hover:opacity-95 active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]">edit_note</span>
+<span>Add note</span>
+</button>
+</div>
+</div>
+<!-- Tab Strip -->
+<div class="flex items-center gap-1 mt-6 pt-4 border-t border-surface-container overflow-x-auto">
+<a class="px-4 py-2 rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors whitespace-nowrap" href="#">Overview</a>
+<a class="px-4 py-2 rounded-xl font-label-md text-label-md bg-surface-container-low text-primary font-bold whitespace-nowrap" href="#">Service Quality</a>
+<a class="px-4 py-2 rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors whitespace-nowrap" href="#">Financials</a>
+<a class="px-4 py-2 rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors whitespace-nowrap" href="#">Activity</a>
+<a class="px-4 py-2 rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors whitespace-nowrap" href="#">Cash Wallet</a>
+<a class="px-4 py-2 rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors whitespace-nowrap" href="#">Profile</a>
+</div>
+</section>
+<!-- 4 Metric Cards in 2 Columns, 16px apart, Equal Height -->
+<section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- Card 1: Rating -->
+<div class="bg-surface-container-lowest rounded-[24px] border border-surface-container p-7 roam-card-shadow flex flex-col justify-between h-full">
+<div>
+<div class="font-title-md text-title-md text-on-surface-variant">Rating</div>
+<div class="flex items-center gap-2 mt-2">
+<span class="metric-32 status-amber-text tabular-nums">4.7</span>
+<span class="material-symbols-outlined text-[28px] status-amber-text" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Last 4 weeks</div>
+</div>
+<div class="mt-5 pt-4 border-t border-surface-container space-y-2.5">
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<div class="flex items-center gap-2 text-on-surface">
+<span class="w-2 h-2 rounded-full dot-uber"></span>
+<span>Uber</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface tabular-nums">4.8</span>
+</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<div class="flex items-center gap-2 text-on-surface">
+<span class="w-2 h-2 rounded-full dot-indrive"></span>
+<span>InDrive</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface tabular-nums">4.6</span>
+</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<div class="flex items-center gap-2 text-on-surface">
+<span class="w-2 h-2 rounded-full dot-roam"></span>
+<span>Roam</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface tabular-nums">4.4</span>
+</div>
+</div>
+</div>
+<!-- Card 2: Trips completed -->
+<div class="bg-surface-container-lowest rounded-[24px] border border-surface-container p-7 roam-card-shadow flex flex-col justify-between h-full">
+<div>
+<div class="font-title-md text-title-md text-on-surface-variant">Trips completed</div>
+<div class="metric-32 text-on-surface tabular-nums mt-2">92</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">92% of trips accepted</div>
+</div>
+<div class="mt-5 pt-4 border-t border-surface-container">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-md text-label-md text-on-surface">92% of trips accepted</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full rounded-full status-emerald-bg" style="width: 92%;"></div>
+</div>
+<div class="font-body-sm text-body-sm text-outline mt-2.5">Target 95%</div>
+</div>
+</div>
+<!-- Card 3: Trips accepted -->
+<div class="bg-surface-container-lowest rounded-[24px] border border-surface-container p-7 roam-card-shadow flex flex-col justify-between h-full">
+<div>
+<div class="font-title-md text-title-md text-on-surface-variant">Trips accepted</div>
+<div class="metric-32 text-on-surface tabular-nums mt-2">100</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Accepted 88% of offers</div>
+</div>
+<div class="mt-5 pt-4 border-t border-surface-container">
+<div class="font-body-sm text-body-sm text-outline">114 offers came in this week</div>
+</div>
+</div>
+<!-- Card 4: Cancellations -->
+<div class="bg-surface-container-lowest rounded-[24px] border border-surface-container p-7 roam-card-shadow flex flex-col justify-between h-full">
+<div>
+<div class="font-title-md text-title-md text-on-surface-variant">Cancellations</div>
+<div class="metric-32 text-on-surface tabular-nums mt-2">8</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">8% of trips accepted</div>
+</div>
+<div class="mt-5 pt-4 border-t border-surface-container">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-md text-label-md text-on-surface">8% of trips accepted</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full rounded-full status-amber-bg" style="width: 8%;"></div>
+</div>
+<div class="font-body-sm text-body-sm text-outline mt-2.5">Target under 5%</div>
+</div>
+</div>
+</section>
+<!-- Recent trip issues Card (Full Width) -->
+<section class="bg-surface-container-lowest rounded-[24px] border border-surface-container p-7 roam-card-shadow">
+<div class="mb-4">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Recent trip issues</h2>
+<p class="font-body-sm text-body-sm text-outline mt-0.5">8 cancelled trips this week</p>
+</div>
+<div class="divide-y divide-surface-container">
+<!-- Row 1 -->
+<div class="h-[52px] flex items-center justify-between gap-4">
+<div class="flex items-center gap-3 min-w-0 font-body-md text-body-md text-on-surface">
+<span class="font-semibold tabular-nums">Nov 8, 2026</span>
+<span class="text-outline">·</span>
+<span class="text-on-surface-variant tabular-nums">7:06 PM</span>
+<span class="text-outline">·</span>
+<span class="inline-flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full dot-uber"></span>
+<span>Uber</span>
+</span>
+<span class="text-outline">·</span>
+<span class="text-on-surface truncate">Half Way Tree</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label-md text-label-md status-rose-tint status-rose-text shrink-0">
+<span class="w-1.5 h-1.5 rounded-full status-rose-bg"></span>
+              Cancelled
+            </span>
+</div>
+<!-- Row 2 -->
+<div class="h-[52px] flex items-center justify-between gap-4">
+<div class="flex items-center gap-3 min-w-0 font-body-md text-body-md text-on-surface">
+<span class="font-semibold tabular-nums">Nov 7, 2026</span>
+<span class="text-outline">·</span>
+<span class="text-on-surface-variant tabular-nums">3:22 PM</span>
+<span class="text-outline">·</span>
+<span class="inline-flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full dot-indrive"></span>
+<span>InDrive</span>
+</span>
+<span class="text-outline">·</span>
+<span class="text-on-surface truncate">Papine</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label-md text-label-md status-rose-tint status-rose-text shrink-0">
+<span class="w-1.5 h-1.5 rounded-full status-rose-bg"></span>
+              Cancelled
+            </span>
+</div>
+<!-- Row 3 -->
+<div class="h-[52px] flex items-center justify-between gap-4">
+<div class="flex items-center gap-3 min-w-0 font-body-md text-body-md text-on-surface">
+<span class="font-semibold tabular-nums">Nov 6, 2026</span>
+<span class="text-outline">·</span>
+<span class="text-on-surface-variant tabular-nums">9:14 AM</span>
+<span class="text-outline">·</span>
+<span class="inline-flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full dot-uber"></span>
+<span>Uber</span>
+</span>
+<span class="text-outline">·</span>
+<span class="text-on-surface truncate">Constant Spring</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label-md text-label-md status-rose-tint status-rose-text shrink-0">
+<span class="w-1.5 h-1.5 rounded-full status-rose-bg"></span>
+              Cancelled
+            </span>
+</div>
+<!-- Row 4 -->
+<div class="h-[52px] flex items-center justify-between gap-4">
+<div class="flex items-center gap-3 min-w-0 font-body-md text-body-md text-on-surface">
+<span class="font-semibold tabular-nums">Nov 5, 2026</span>
+<span class="text-outline">·</span>
+<span class="text-on-surface-variant tabular-nums">6:48 PM</span>
+<span class="text-outline">·</span>
+<span class="inline-flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full dot-roam"></span>
+<span>Roam</span>
+</span>
+<span class="text-outline">·</span>
+<span class="text-on-surface truncate">New Kingston</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label-md text-label-md status-rose-tint status-rose-text shrink-0">
+<span class="w-1.5 h-1.5 rounded-full status-rose-bg"></span>
+              Cancelled
+            </span>
+</div>
+<!-- Row 5 -->
+<div class="h-[52px] flex items-center justify-between gap-4">
+<div class="flex items-center gap-3 min-w-0 font-body-md text-body-md text-on-surface">
+<span class="font-semibold tabular-nums">Nov 4, 2026</span>
+<span class="text-outline">·</span>
+<span class="text-on-surface-variant tabular-nums">12:36 PM</span>
+<span class="text-outline">·</span>
+<span class="inline-flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full dot-uber"></span>
+<span>Uber</span>
+</span>
+<span class="text-outline">·</span>
+<span class="text-on-surface truncate">Portmore</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label-md text-label-md status-rose-tint status-rose-text shrink-0">
+<span class="w-1.5 h-1.5 rounded-full status-rose-bg"></span>
+              Cancelled
+            </span>
+</div>
+<!-- Row 6 -->
+<div class="h-[52px] flex items-center justify-between gap-4">
+<div class="flex items-center gap-3 min-w-0 font-body-md text-body-md text-on-surface">
+<span class="font-semibold tabular-nums">Nov 3, 2026</span>
+<span class="text-outline">·</span>
+<span class="text-on-surface-variant tabular-nums">8:05 AM</span>
+<span class="text-outline">·</span>
+<span class="inline-flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full dot-indrive"></span>
+<span>InDrive</span>
+</span>
+<span class="text-outline">·</span>
+<span class="text-on-surface truncate">Mona</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label-md text-label-md status-rose-tint status-rose-text shrink-0">
+<span class="w-1.5 h-1.5 rounded-full status-rose-bg"></span>
+              Cancelled
+            </span>
+</div>
+<!-- Row 7 -->
+<div class="h-[52px] flex items-center justify-between gap-4">
+<div class="flex items-center gap-3 min-w-0 font-body-md text-body-md text-on-surface">
+<span class="font-semibold tabular-nums">Nov 2, 2026</span>
+<span class="text-outline">·</span>
+<span class="text-on-surface-variant tabular-nums">5:52 PM</span>
+<span class="text-outline">·</span>
+<span class="inline-flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full dot-uber"></span>
+<span>Uber</span>
+</span>
+<span class="text-outline">·</span>
+<span class="text-on-surface truncate">Cross Roads</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label-md text-label-md status-rose-tint status-rose-text shrink-0">
+<span class="w-1.5 h-1.5 rounded-full status-rose-bg"></span>
+              Cancelled
+            </span>
+</div>
+<!-- Row 8 -->
+<div class="h-[52px] flex items-center justify-between gap-4">
+<div class="flex items-center gap-3 min-w-0 font-body-md text-body-md text-on-surface">
+<span class="font-semibold tabular-nums">Nov 2, 2026</span>
+<span class="text-outline">·</span>
+<span class="text-on-surface-variant tabular-nums">7:18 AM</span>
+<span class="text-outline">·</span>
+<span class="inline-flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full dot-roam"></span>
+<span>Roam</span>
+</span>
+<span class="text-outline">·</span>
+<span class="text-on-surface truncate">Duhaney Park</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label-md text-label-md status-rose-tint status-rose-text shrink-0">
+<span class="w-1.5 h-1.5 rounded-full status-rose-bg"></span>
+              Cancelled
+            </span>
+</div>
+</div>
+</section>
+</main>
+</div>
+</body></html>

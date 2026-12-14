@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Mobile Reference Sheet (6 States)</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-fixed": "#e2dfff",
+            "outline": "#777587",
+            "secondary": "#006591",
+            "on-surface-variant": "#464555",
+            "on-secondary-fixed": "#001e2f",
+            "outline-variant": "#c7c4d8",
+            "inverse-surface": "#2a2f47",
+            "surface-bright": "#fbf8ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-fixed": "#23005c",
+            "surface-container-highest": "#dde1ff",
+            "on-surface": "#151a31",
+            "surface-container": "#ececff",
+            "surface-tint": "#4d44e3",
+            "on-tertiary-fixed-variant": "#5516be",
+            "primary": "#3525cd",
+            "on-secondary": "#ffffff",
+            "surface-variant": "#dde1ff",
+            "surface-container-low": "#f3f2ff",
+            "inverse-on-surface": "#f0efff",
+            "secondary-fixed-dim": "#89ceff",
+            "on-primary": "#ffffff",
+            "on-primary-container": "#dad7ff",
+            "inverse-primary": "#c3c0ff",
+            "on-tertiary-container": "#e3d5ff",
+            "primary-container": "#4f46e5",
+            "on-primary-fixed": "#0f0069",
+            "on-background": "#151a31",
+            "tertiary-container": "#6f3dd9",
+            "on-error-container": "#93000a",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-tertiary": "#ffffff",
+            "error-container": "#ffdad6",
+            "tertiary-fixed": "#e9ddff",
+            "on-primary-fixed-variant": "#3323cc",
+            "secondary-fixed": "#c9e6ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "error": "#ba1a1a",
+            "surface-dim": "#d4d8f7",
+            "secondary-container": "#39b8fd",
+            "tertiary": "#571ac0",
+            "on-secondary-container": "#004666",
+            "background": "#fbf8ff",
+            "on-error": "#ffffff",
+            "surface": "#fbf8ff",
+            "surface-container-high": "#e5e7ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.25rem",
+            "space-xl": "1.5rem",
+            "space-sm": "0.5rem",
+            "margin": "1rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "plate-code": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "plate-code": ["13px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-lg": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-card {
+      background-color: #ffffff;
+      border: 1px solid #eef0f6;
+      border-radius: 24px;
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.22);
+    }
+    .roam-inner-panel {
+      background-color: #f5f6fe;
+      border-radius: 16px;
+    }
+    .roam-btn-secondary {
+      background-color: #ffffff;
+      border: 1.5px solid #d7dbe8;
+      color: #151a31;
+      border-radius: 14px;
+    }
+    .roam-phone-frame {
+      width: 390px;
+      height: 844px;
+      border-radius: 36px;
+      box-shadow: 0 24px 60px -16px rgba(21, 26, 49, 0.16), 0 0 0 1px rgba(199, 196, 216, 0.55);
+    }
+    .roam-emerald-circle {
+      background-color: #d1fae5;
+      color: #059669;
+    }
+    .roam-emerald-dot {
+      background-color: #059669;
+    }
+    .roam-tier-gold {
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+      color: #151a31;
+    }
+    .roam-tier-diamond {
+      background: linear-gradient(135deg, #22d3ee 0%, #3b82f6 100%);
+      color: #ffffff;
+    }
+    .roam-active-pill-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased py-10 px-6">
+<header class="max-w-[1280px] mx-auto mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div>
+<p class="font-label-sm text-label-sm text-primary uppercase tracking-wider mb-1">Roam Fleet · Mobile Reference Sheet</p>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Connectivity, Loading &amp; Empty States</h1>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">6 × 390 × 844px · 16px canvas padding · 44px tap targets</p>
+</header>
+<main class="max-w-[1280px] mx-auto grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-12 justify-items-center">
+<!-- ========================================================= -->
+<!-- FRAME 1: OFFLINE                                          -->
+<!-- ========================================================= -->
+<section class="flex flex-col items-start">
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">Offline</p>
+<div class="roam-phone-frame relative bg-surface overflow-hidden flex flex-col">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-4 py-3 shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface">Roam Fleet</span>
+</div>
+<button class="w-11 h-11 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md flex items-center justify-center">MB</button>
+</header>
+<!-- Full-width calm light lavender banner -->
+<div class="w-full bg-surface-container px-4 py-2.5 flex items-center gap-2.5 shrink-0">
+<span class="material-symbols-outlined text-[18px] text-primary">cloud_off</span>
+<span class="font-body-sm text-body-sm text-on-surface">You're offline. Showing what was last loaded.</span>
+</div>
+<!-- Driver page content with numbers still shown -->
+<div class="flex-1 overflow-y-auto px-4 pt-4 pb-24 space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Driver Overview</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Oct 14 – 20</span>
+</div>
+<div class="roam-card p-5 space-y-4">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Weekly Earnings</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low font-label-sm text-label-sm text-on-surface">
+<span class="w-2 h-2 rounded-full roam-emerald-dot"></span>Active
+              </span>
+</div>
+<div class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">JMD 148,500</div>
+<div class="roam-inner-panel p-3.5 grid grid-cols-2 gap-3">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Completed Trips</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-0.5">64</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Online Hours</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-0.5">42.5 hrs</p>
+</div>
+</div>
+</div>
+<div class="roam-card p-5 space-y-3">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Assigned Vehicle</span>
+<span class="roam-tier-gold inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">workspace_premium</span>Gold
+              </span>
+</div>
+<div class="flex items-center gap-2.5">
+<span class="px-2 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest font-plate-code text-plate-code text-on-surface">PM 4821</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">2022 Toyota Corolla</span>
+</div>
+</div>
+</div>
+<!-- Pinned BottomNavBar -->
+<nav class="absolute bottom-3 left-3 right-3 z-50 bg-surface-container-lowest rounded-xl shadow-lg flex justify-around items-center px-2 py-1.5">
+<a class="min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[22px]">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a class="min-h-[44px] flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-4 py-1.5 roam-active-pill-glow" href="#">
+<span class="material-symbols-outlined text-[22px]">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[22px]">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</nav>
+</div>
+</section>
+<!-- ========================================================= -->
+<!-- FRAME 2: BACK ONLINE                                      -->
+<!-- ========================================================= -->
+<section class="flex flex-col items-start">
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">Back online</p>
+<div class="roam-phone-frame relative bg-surface overflow-hidden flex flex-col">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-4 py-3 shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface">Roam Fleet</span>
+</div>
+<button class="w-11 h-11 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md flex items-center justify-center">MB</button>
+</header>
+<!-- Back online banner with tick icon & secondary Try again button -->
+<div class="w-full bg-surface-container px-4 py-2 flex items-center justify-between gap-2 shrink-0">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">Back online. Try again</span>
+</div>
+<button class="roam-btn-secondary min-h-[44px] px-3.5 font-label-md text-label-md shrink-0 active:scale-95 transition-transform">Try again</button>
+</div>
+<!-- Driver page content -->
+<div class="flex-1 overflow-y-auto px-4 pt-4 pb-24 space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Driver Overview</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Oct 14 – 20</span>
+</div>
+<div class="roam-card p-5 space-y-4">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Weekly Earnings</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low font-label-sm text-label-sm text-on-surface">
+<span class="w-2 h-2 rounded-full roam-emerald-dot"></span>Active
+              </span>
+</div>
+<div class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">JMD 148,500</div>
+<div class="roam-inner-panel p-3.5 grid grid-cols-2 gap-3">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Completed Trips</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-0.5">64</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Online Hours</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-0.5">42.5 hrs</p>
+</div>
+</div>
+</div>
+<div class="roam-card p-5 space-y-3">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Assigned Vehicle</span>
+<span class="roam-tier-gold inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">workspace_premium</span>Gold
+              </span>
+</div>
+<div class="flex items-center gap-2.5">
+<span class="px-2 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest font-plate-code text-plate-code text-on-surface">PM 4821</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">2022 Toyota Corolla</span>
+</div>
+</div>
+</div>
+<!-- Pinned BottomNavBar -->
+<nav class="absolute bottom-3 left-3 right-3 z-50 bg-surface-container-lowest rounded-xl shadow-lg flex justify-around items-center px-2 py-1.5">
+<a class="min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[22px]">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a class="min-h-[44px] flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-4 py-1.5 roam-active-pill-glow" href="#">
+<span class="material-symbols-outlined text-[22px]">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[22px]">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</nav>
+</div>
+</section>
+<!-- ========================================================= -->
+<!-- FRAME 3: CHANGING THE WEEK                                -->
+<!-- ========================================================= -->
+<section class="flex flex-col items-start">
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">Changing the week</p>
+<div class="roam-phone-frame relative bg-surface overflow-hidden flex flex-col">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-4 py-3 shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface">Roam Fleet</span>
+</div>
+<button class="w-11 h-11 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md flex items-center justify-center">MB</button>
+</header>
+<!-- Week Toolbar with small indigo "Updating…" -->
+<div class="px-4 pt-2 pb-1 flex items-center justify-between shrink-0">
+<div class="flex items-center gap-2.5">
+<button class="min-h-[44px] px-3 rounded-xl bg-surface-container-lowest border border-outline-variant/60 flex items-center gap-1.5 font-label-md text-label-md text-on-surface">
+<span>Oct 7 – 13</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</button>
+<span class="font-label-sm text-label-sm text-primary">Updating…</span>
+</div>
+</div>
+<!-- Overview cards at 60% opacity with old numbers still in place -->
+<div class="flex-1 overflow-y-auto px-4 pt-3 pb-24 space-y-4 opacity-60">
+<div class="roam-card p-5 space-y-4">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Weekly Earnings</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low font-label-sm text-label-sm text-on-surface">
+<span class="w-2 h-2 rounded-full roam-emerald-dot"></span>Active
+              </span>
+</div>
+<div class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">JMD 148,500</div>
+<div class="roam-inner-panel p-3.5 grid grid-cols-2 gap-3">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Completed Trips</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-0.5">64</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Online Hours</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-0.5">42.5 hrs</p>
+</div>
+</div>
+</div>
+<div class="roam-card p-5 space-y-3">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Tier Performance</span>
+<span class="roam-tier-diamond inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">workspace_premium</span>Diamond
+              </span>
+</div>
+<div class="grid grid-cols-2 gap-3 pt-1">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Acceptance</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-0.5">96%</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Rating</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-0.5">4.94</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Pinned BottomNavBar -->
+<nav class="absolute bottom-3 left-3 right-3 z-50 bg-surface-container-lowest rounded-xl shadow-lg flex justify-around items-center px-2 py-1.5">
+<a class="min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[22px]">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a class="min-h-[44px] flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-4 py-1.5 roam-active-pill-glow" href="#">
+<span class="material-symbols-outlined text-[22px]">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[22px]">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</nav>
+</div>
+</section>
+<!-- ========================================================= -->
+<!-- FRAME 4: LOADING A BLOCK                                  -->
+<!-- ========================================================= -->
+<section class="flex flex-col items-start">
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">Loading a block</p>
+<div class="roam-phone-frame relative bg-surface overflow-hidden flex flex-col">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-4 py-3 shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface">Roam Fleet</span>
+</div>
+<button class="w-11 h-11 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md flex items-center justify-center">MB</button>
+</header>
+<!-- Content -->
+<div class="flex-1 overflow-y-auto px-4 pt-4 pb-24 space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Driver Overview</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Oct 14 – 20</span>
+</div>
+<!-- Loading card at normal height with "Loading…" in quiet text at top left and grey skeleton shapes -->
+<div class="roam-card p-5 space-y-4">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Loading…</span>
+</div>
+<!-- Skeleton title -->
+<div class="h-4 w-32 rounded-lg bg-surface-container animate-pulse"></div>
+<!-- Skeleton number -->
+<div class="h-9 w-48 rounded-xl bg-surface-container animate-pulse"></div>
+<!-- Skeleton sentence -->
+<div class="h-4 w-full rounded-lg bg-surface-container animate-pulse"></div>
+</div>
+<!-- Normal card below -->
+<div class="roam-card p-5 space-y-3">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Assigned Vehicle</span>
+<span class="roam-tier-gold inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">workspace_premium</span>Gold
+              </span>
+</div>
+<div class="flex items-center gap-2.5">
+<span class="px-2 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest font-plate-code text-plate-code text-on-surface">PM 4821</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">2022 Toyota Corolla</span>
+</div>
+</div>
+</div>
+<!-- Pinned BottomNavBar -->
+<nav class="absolute bottom-3 left-3 right-3 z-50 bg-surface-container-lowest rounded-xl shadow-lg flex justify-around items-center px-2 py-1.5">
+<a class="min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[22px]">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a class="min-h-[44px] flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-4 py-1.5 roam-active-pill-glow" href="#">
+<span class="material-symbols-outlined text-[22px]">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[22px]">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</nav>
+</div>
+</section>
+<!-- ========================================================= -->
+<!-- FRAME 5: A BLOCK THAT FAILED                              -->
+<!-- ========================================================= -->
+<section class="flex flex-col items-start">
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">A block that failed</p>
+<div class="roam-phone-frame relative bg-surface overflow-hidden flex flex-col">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-4 py-3 shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface">Roam Fleet</span>
+</div>
+<button class="w-11 h-11 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md flex items-center justify-center">MB</button>
+</header>
+<!-- Content -->
+<div class="flex-1 overflow-y-auto px-4 pt-4 pb-24 space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Driver Overview</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Oct 14 – 20</span>
+</div>
+<!-- Failed card at normal height with dashes where numbers go -->
+<div class="roam-card p-5 space-y-4">
+<div class="flex items-center justify-between gap-2">
+<span class="font-body-sm text-body-sm text-error">Couldn't load this week — Try again</span>
+<button class="roam-btn-secondary min-h-[44px] px-3.5 font-label-md text-label-md shrink-0 active:scale-95 transition-transform">Try again</button>
+</div>
+<div class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface-variant">—</div>
+<div class="roam-inner-panel p-3.5 grid grid-cols-2 gap-3">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Completed Trips</p>
+<p class="font-headline-sm text-headline-sm text-on-surface-variant mt-0.5">—</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Online Hours</p>
+<p class="font-headline-sm text-headline-sm text-on-surface-variant mt-0.5">—</p>
+</div>
+</div>
+</div>
+<!-- Complete and normal card below -->
+<div class="roam-card p-5 space-y-3">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Assigned Vehicle</span>
+<span class="roam-tier-gold inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">workspace_premium</span>Gold
+              </span>
+</div>
+<div class="flex items-center gap-2.5">
+<span class="px-2 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest font-plate-code text-plate-code text-on-surface">PM 4821</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">2022 Toyota Corolla</span>
+</div>
+</div>
+</div>
+<!-- Pinned BottomNavBar -->
+<nav class="absolute bottom-3 left-3 right-3 z-50 bg-surface-container-lowest rounded-xl shadow-lg flex justify-around items-center px-2 py-1.5">
+<a class="min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[22px]">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a class="min-h-[44px] flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-4 py-1.5 roam-active-pill-glow" href="#">
+<span class="material-symbols-outlined text-[22px]">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[22px]">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</nav>
+</div>
+</section>
+<!-- ========================================================= -->
+<!-- FRAME 6: A BLOCK THAT IS REALLY EMPTY                     -->
+<!-- ========================================================= -->
+<section class="flex flex-col items-start">
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">A block that is really empty</p>
+<div class="roam-phone-frame relative bg-surface overflow-hidden flex flex-col">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-4 py-3 shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface">Roam Fleet</span>
+</div>
+<button class="w-11 h-11 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md flex items-center justify-center">MB</button>
+</header>
+<!-- Content -->
+<div class="flex-1 overflow-y-auto px-4 pt-4 pb-24 space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Cancelled Trips</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Oct 14 – 20</span>
+</div>
+<!-- Empty card: green tick in soft emerald circle + "No cancelled trips in this period." and nothing else -->
+<div class="roam-card p-6 flex flex-col items-center justify-center text-center gap-3">
+<div class="w-11 h-11 rounded-full roam-emerald-circle flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">check</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface">No cancelled trips in this period.</p>
+</div>
+</div>
+<!-- Pinned BottomNavBar -->
+<nav class="absolute bottom-3 left-3 right-3 z-50 bg-surface-container-lowest rounded-xl shadow-lg flex justify-around items-center px-2 py-1.5">
+<a class="min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[22px]">dashboard</span>
+<span class="font-label-sm text-label-sm mt-0.5">Dashboard</span>
+</a>
+<a class="min-h-[44px] flex flex-col items-center justify-center bg-primary-container text-on-primary rounded-xl px-4 py-1.5 roam-active-pill-glow" href="#">
+<span class="material-symbols-outlined text-[22px]">group</span>
+<span class="font-label-sm text-label-sm mt-0.5">Drivers</span>
+</a>
+<a class="min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vehicles</span>
+</a>
+<a class="min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-xl" href="#">
+<span class="material-symbols-outlined text-[22px]">more_horiz</span>
+<span class="font-label-sm text-label-sm mt-0.5">More</span>
+</a>
+</nav>
+</div>
+</section>
+</main>
+</body></html>

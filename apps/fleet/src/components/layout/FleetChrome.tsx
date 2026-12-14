@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../auth/AuthContext";
 import { api, getLastFleetCoreLatencyMs } from "../../services/api";
+import { CarFront, LayoutGrid, MoreHorizontal, Users } from "lucide-react";
+import { useSidebar } from "../ui/sidebar";
 
 function useClock() {
   const [now, setNow] = useState(() => new Date());
@@ -19,7 +21,7 @@ export function FleetStatusStrip({ onNavigate }: { onNavigate?: (page: string) =
   const who = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "You";
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Jamaica";
   return (
-    <div className="hidden shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-slate-950 px-4 py-2 text-slate-100 md:flex">
+    <div className="hidden shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-slate-950 px-4 py-2 text-slate-100 lg:flex">
       <form
         className="flex min-w-0 flex-1 items-center gap-2"
         onSubmit={(event) => {
@@ -84,7 +86,7 @@ export function FleetFooter() {
   }, []);
   if (hideForFindPartsResults) return null;
   return (
-    <footer className="hidden shrink-0 items-center justify-between border-t border-slate-200 bg-white px-4 py-1 text-[11px] tracking-wide text-slate-500 md:flex dark:border-slate-800 dark:bg-slate-950">
+    <footer className="hidden shrink-0 items-center justify-between border-t border-slate-200 bg-white px-4 py-1 text-[11px] tracking-wide text-slate-500 lg:flex dark:border-slate-800 dark:bg-slate-950">
       <span>LATENCY: {latency ?? 0}ms</span>
       <span>STATUS: {status}</span>
       <span>© {new Date().getFullYear()} Roam Fleet</span>
@@ -93,12 +95,12 @@ export function FleetFooter() {
 }
 
 const PHONE = [
-  { id: "maintenance-hub", label: "Maint" },
-  { id: "vehicles", label: "Vehicles" },
-  { id: "drivers", label: "Drivers" },
-  { id: "reports", label: "Reports" },
+  { id: "dashboard", label: "Dashboard", Icon: LayoutGrid },
+  { id: "drivers", label: "Drivers", Icon: Users },
+  { id: "vehicles", label: "Vehicles", Icon: CarFront },
 ] as const;
 
+/** Phone bottom bar: a floating card with three main places and More (opens the full menu). */
 export function FleetPhoneNav({
   currentPage,
   onNavigate,
@@ -106,18 +108,37 @@ export function FleetPhoneNav({
   currentPage?: string;
   onNavigate?: (page: string) => void;
 }) {
+  const { openMobile, setOpenMobile } = useSidebar();
+  const item = (on: boolean) =>
+    `flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-[13px] font-semibold transition-colors ${
+      on ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30" : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+    }`;
   return (
-    <nav className="flex shrink-0 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom,0px)] dark:border-slate-800 dark:bg-slate-950" aria-label="Maint · Vehicles · Drivers · Reports">
-      {PHONE.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          className={currentPage === item.id ? "min-h-11 flex-1 text-sm font-semibold" : "min-h-11 flex-1 text-sm text-slate-500"}
-          onClick={() => onNavigate?.(item.id)}
-        >
-          {item.label}
+    <div className="shrink-0 px-3 pb-[max(10px,env(safe-area-inset-bottom,0px))] pt-2 md:mx-auto md:w-full md:max-w-[560px]">
+      <nav
+        className="flex gap-1 rounded-[22px] bg-white p-1.5 shadow-[0_6px_24px_rgba(55,60,90,0.14)] ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800"
+        aria-label="Main"
+      >
+        {PHONE.map(({ id, label, Icon }) => {
+          const on = currentPage === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              className={item(on)}
+              aria-current={on ? "page" : undefined}
+              onClick={() => onNavigate?.(id)}
+            >
+              <Icon className="h-5 w-5" aria-hidden="true" />
+              {label}
+            </button>
+          );
+        })}
+        <button type="button" className={item(openMobile)} aria-haspopup="menu" onClick={() => setOpenMobile(true)}>
+          <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+          More
         </button>
-      ))}
-    </nav>
+      </nav>
+    </div>
   );
 }

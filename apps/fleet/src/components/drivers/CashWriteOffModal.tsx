@@ -11,12 +11,9 @@ import {
   ResponsiveDialogDescription as DialogDescription,
   ResponsiveDialogFooter as DialogFooter,
 } from '../ui/responsive-dialog';
-import { Button } from '../ui/button';
-import { Input } from '../ui/input';
-import { Label } from '../ui/label';
-import { Textarea } from '../ui/textarea';
 import { toast } from 'sonner';
-import { Loader2, Ban } from 'lucide-react';
+import { Loader2, Calendar } from 'lucide-react';
+import { formatJMD } from '../../utils/formatJMD';
 import { format } from 'date-fns';
 import {
   isSettlementPeriodEnded,
@@ -55,15 +52,17 @@ export function CashWriteOffModal({
   weekLabel,
 }: CashWriteOffModalProps) {
   const [amount, setAmount] = useState('');
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [reason, setReason] = useState('');
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [reasonMissing, setReasonMissing] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
-    setDate(new Date().toISOString().split('T')[0]);
+    setDate(format(new Date(), 'yyyy-MM-dd'));
     setReason('');
+    setReasonMissing(false);
     setNotes('');
     // Round to cents so HTML max= and prefilled amount never disagree (float noise).
     const rounded = Math.round(Math.max(0, Number(maxAmount) || 0) * 100) / 100;
@@ -85,11 +84,15 @@ export function CashWriteOffModal({
       return;
     }
     if (parsed > cap + 0.005) {
-      toast.error(`Cannot write off more than cash still owed (${cap.toFixed(2)})`);
+      toast.error(`You can write off at most ${formatJMD(cap, 2)} (the cash still owed)`);
+      return;
+    }
+    if (!date) {
+      toast.error('Pick the effective date');
       return;
     }
     if (!workPeriodStart || !workPeriodEnd) {
-      toast.error('Settlement Week is required');
+      toast.error('Pick the settlement week');
       return;
     }
     if (
@@ -108,6 +111,7 @@ export function CashWriteOffModal({
     }
     const reasonTrim = reason.trim();
     if (!reasonTrim) {
+      setReasonMissing(true);
       toast.error('A reason is required for write-offs');
       return;
     }
@@ -131,94 +135,115 @@ export function CashWriteOffModal({
     }
   };
 
+  const fieldLabel = 'mb-2 block text-sm font-semibold text-[color:var(--rfd-ink)]';
+  const fieldBox = 'rfd-input flex h-12 items-center px-4 text-[15px]';
+
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Ban className="h-4 w-4 text-slate-600" />
-            Write off cash
-          </DialogTitle>
-          <DialogDescription>
-            Forgive cash still owed by {driverName}. This is a company loss — it does not count as cash collected.
+      <DialogContent className="rfd rfd-dialog max-h-[92dvh] overflow-y-auto sm:max-w-[680px] md:p-8">
+        <DialogHeader className="space-y-1 text-left">
+          <DialogTitle className="!text-[24px] md:!text-[26px] !font-bold tracking-tight">Write off cash</DialogTitle>
+          <DialogDescription className="text-[15px] text-[color:var(--rfd-body)]">
+            Forgive cash {driverName} still owes. This is a company loss and does not count as cash returned.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
-            <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">Settlement Week</p>
-            <p className="font-medium text-slate-800 mt-0.5">{periodDisplay}</p>
-            <p className="text-xs text-slate-500 mt-1">
-              Max writable: <span className="font-semibold tabular-nums">{cap.toFixed(2)}</span>
+        <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-5">
+          <div className="rounded-2xl border border-[color:var(--rfd-line)] bg-[color:var(--rfd-panel)] px-5 py-4">
+            <p className="text-[15px] font-bold text-[color:var(--rfd-ink)]">{periodDisplay}</p>
+            <p className="mt-0.5 text-sm text-[color:var(--rfd-body)]">
+              Most you can write off: <span className="rfd-num font-semibold">{formatJMD(cap, 2)}</span>
             </p>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="writeoff-amount">Amount</Label>
-            <Input
-              id="writeoff-amount"
-              type="number"
-              step="0.01"
-              min="0"
-              max={cap > 0 ? cap.toFixed(2) : undefined}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              required
-            />
+          <div>
+            <label htmlFor="writeoff-amount" className={fieldLabel}>Amount</label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-[color:var(--rfd-body)]">
+                J$
+              </span>
+              <input
+                id="writeoff-amount"
+                type="number"
+                step="0.01"
+                min="0"
+                inputMode="decimal"
+                max={cap > 0 ? cap.toFixed(2) : undefined}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                required
+                className={`${fieldBox} rfd-num pl-12 text-right`}
+              />
+            </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="writeoff-date">Effective date</Label>
-            <Input
-              id="writeoff-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-            />
+          <div>
+            <label htmlFor="writeoff-date" className={fieldLabel}>Effective date</label>
+            <div className="relative [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none">
+              <Calendar className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--rfd-muted)]" aria-hidden />
+              <input
+                id="writeoff-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+                className={`${fieldBox} rfd-date-left-icon pl-11`}
+              />
+            </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="writeoff-reason">Reason (required)</Label>
-            <Textarea
+          <div>
+            <label htmlFor="writeoff-reason" className={fieldLabel}>Reason (required)</label>
+            <input
               id="writeoff-reason"
               value={reason}
-              onChange={(e) => setReason(e.target.value)}
+              onChange={(e) => {
+                setReason(e.target.value);
+                if (e.target.value.trim()) setReasonMissing(false);
+              }}
               placeholder="Why is this balance being written off?"
-              rows={2}
               required
+              aria-invalid={reasonMissing || undefined}
+              aria-describedby={reasonMissing ? 'writeoff-reason-error' : undefined}
+              className={`${fieldBox} ${reasonMissing ? '!border-rose-600 focus:!shadow-[0_0_0_3px_rgba(225,29,72,0.18)]' : ''}`}
             />
+            {reasonMissing ? (
+              <p id="writeoff-reason-error" className="mt-2 text-sm font-medium text-rose-700 dark:text-rose-300">
+                Enter a reason for this write-off
+              </p>
+            ) : null}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="writeoff-notes">Notes (optional)</Label>
-            <Textarea
+          <div>
+            <label htmlFor="writeoff-notes" className={fieldLabel}>Notes (optional)</label>
+            <textarea
               id="writeoff-notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Extra context for the audit trail"
-              rows={2}
+              placeholder="Anything else worth keeping."
+              rows={3}
+              className="rfd-input min-h-[96px] resize-none px-4 py-3"
             />
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
+          <DialogFooter className="mt-2 flex-col-reverse gap-3 border-t border-[color:var(--rfd-line)] pt-5 sm:flex-row sm:justify-between">
+            <button type="button" className="rfd-btn rfd-btn-secondary w-full sm:w-auto" onClick={onClose} disabled={isSubmitting}>
               Cancel
-            </Button>
-            <Button
+            </button>
+            <button
               type="submit"
               disabled={isSubmitting || cap < 0.005}
-              className="bg-slate-800 hover:bg-slate-900"
+              className="rfd-btn w-full border-0 bg-red-700 text-white hover:bg-red-800 sm:w-auto"
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                   Saving…
                 </>
               ) : (
-                'Write off'
+                'Write off cash'
               )}
-            </Button>
+            </button>
           </DialogFooter>
         </form>
       </DialogContent>
