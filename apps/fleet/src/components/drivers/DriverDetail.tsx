@@ -31,7 +31,6 @@ import { backToDriversList, invalidDriverTabInPath } from './driverDetailNav';
 import { DriverDetailHeader } from './DriverDetailHeader';
 import { AddDriverNoteDialog } from './AddDriverNoteDialog';
 import { UpdateLicenceDialog } from './UpdateLicenceDialog';
-import * as Lucide from 'lucide-react';
 import './look/driversLook.css';
 import { DriverDetailTabs } from './DriverDetailTabs';
 import { useDriverDetailMutations } from './useDriverDetailMutations';
@@ -43,12 +42,12 @@ import {
   type ReconstructedMetrics,
 } from '../../utils/driverOperationalMetrics';
 import type { DriverDocument } from './tabs/DriverProfileTab';
+import { DriverMissingState } from './DriverStateCard';
 
 export type { ReconstructedMetrics, DriverDocument };
 export { parseTripDate, getSortedTripsInRange };
 
 // Namespace lucide — Vite HMR must not TDZ named icons on driver detail.
-const { AlertTriangle: AlertTriangleIcon, Loader2: Loader2Icon, UserX: UserXIcon } = Lucide;
 
 interface DriverDetailProps {
   driverId: string;
@@ -368,60 +367,16 @@ function DriverDetailBody({
   );
 }
 
-/**
- * B-10: settle "loading / couldn't load / not found" before the page mounts, so its data
- * hooks never fetch for a driver who isn't there (no stray "Couldn't load" toasts).
- */
+/** B-10: loading / couldn't load / not found settle first (DriverMissingState), so the page hooks never fetch for a missing driver. */
 export function DriverDetail(props: DriverDetailProps) {
   const { driver, driverId, onBack, rosterState = 'ready', onRetryRoster } = props;
-  const handleBack = () => backToDriversList(driverId, onBack);
-
-  // B-10: a wrong id used to show a fake "Unknown · ACTIVE" driver with every tab.
-  const card = (testId: string, icon: React.ReactNode, title: string, text: string, actions: React.ReactNode, busy = false) => (
-    <div className="rfd flex min-h-[60vh] items-center justify-center px-1 py-6 md:p-4" data-testid={testId} aria-busy={busy || undefined}>
-      <div className="rfd-card w-full max-w-[700px] px-6 py-10 text-center md:px-12 md:py-12">
-        <span
-          className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-indigo-50 text-[var(--rfd-primary)] dark:bg-indigo-500/15 dark:text-indigo-200 [&>svg]:h-7 [&>svg]:w-7"
-          aria-hidden="true"
-        >
-          {icon}
-        </span>
-        <h1 className="rfd-h2 mt-6 !text-[24px] !leading-8 md:!text-[28px] md:!leading-9">{title}</h1>
-        <p className="mt-2 text-[16px] leading-6 text-[var(--rfd-body)]">{text}</p>
-        {actions ? (
-          <div className="mt-8 flex flex-col-reverse justify-center gap-3 sm:flex-row [&>button]:w-full sm:[&>button]:w-auto">
-            {actions}
-          </div>
-        ) : null}
-      </div>
-    </div>
+  const missing = (
+    <DriverMissingState
+      hasDriver={!!driver}
+      rosterState={rosterState}
+      onBack={() => backToDriversList(driverId, onBack)}
+      onRetryRoster={onRetryRoster}
+    />
   );
-
-  // B-10: a wrong id used to show a fake "Unknown · ACTIVE" driver with every tab.
-  if (!driver && rosterState === 'loading') {
-    return card('driver-loading', <Loader2Icon className="h-6 w-6 animate-spin" />, 'Loading driver…', 'This only takes a moment.', null, true);
-  }
-  if (!driver && rosterState === 'error') {
-    return card(
-      'driver-load-failed',
-      <AlertTriangleIcon className="h-6 w-6" />,
-      "We couldn't load this driver",
-      'Check your connection and try again.',
-      <>
-        <button type="button" className="rfd-btn rfd-btn-secondary" onClick={handleBack}>Back to drivers</button>
-        {onRetryRoster ? <button type="button" className="rfd-btn rfd-btn-primary" onClick={onRetryRoster}>Try again</button> : null}
-      </>,
-    );
-  }
-  if (!driver) {
-    return card(
-      'driver-not-found',
-      <UserXIcon className="h-6 w-6" />,
-      "We couldn't find this driver",
-      'They may have been removed, or the link is wrong.',
-      <button type="button" className="rfd-btn rfd-btn-primary" onClick={handleBack}>Back to drivers</button>,
-    );
-  }
-
-  return <DriverDetailBody {...props} />;
+  return driver ? <DriverDetailBody {...props} /> : missing;
 }

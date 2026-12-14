@@ -26,6 +26,7 @@ import {
 } from '../ui/alert-dialog';
 import * as Lucide from 'lucide-react';
 import { toast } from 'sonner';
+import { formatJMD } from '../../utils/formatJMD';
 
 const { AlertTriangle, Copy, FileX2, History, Loader2, Undo2 } = Lucide;
 
@@ -371,8 +372,8 @@ export function DriverDetailModals({
 const SHEET_ON_PHONE =
   'max-sm:!top-auto max-sm:!bottom-0 max-sm:!left-0 max-sm:!translate-x-0 max-sm:!translate-y-0 max-sm:!max-w-full max-sm:!rounded-b-none max-sm:!rounded-t-[28px]';
 
-const MONEY = (n: number) =>
-  `J$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/** Size only (no minus sign): the words around it say which way the money goes. */
+const MONEY = (n: number) => formatJMD(Math.abs(n), 2);
 
 /** '2026-11-02' + '2026-11-08' → 'Nov 2 – Nov 8, 2026'. */
 function plainWeek(start?: unknown, end?: unknown): string | null {
