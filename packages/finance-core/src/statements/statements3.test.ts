@@ -39,6 +39,26 @@ describe('Cash Flow (done-test 3)', () => {
     expect(keptCashOn(lines, '2026-10-01', 50000, '2026-10-31')).toBe(cf.closingCash);
   });
 
+  it('Complete only when each statement adds up: opening + its lines = closing (FS-02)', () => {
+    const tied = buildCashFlow({ from: '2026-10-01', to: '2026-10-31', ...base, statements: [{ ...statements[0], linesTotal: 32300 }] });
+    expect(tied.untied).toEqual([]);
+    expect(tied.matchesBank).toBe(true);
+    const short = buildCashFlow({ from: '2026-10-01', to: '2026-10-31', ...base, statements: [{ ...statements[0], linesTotal: 30000 }] });
+    expect(short.untied).toEqual([{ accountId: 'a', periodFrom: '2026-10-01', periodTo: '2026-10-31', off: 2300 }]);
+    expect(short.matchesBank).toBe(false);
+  });
+
+  it('car loan and tax payments get their own groups, not running costs (FS-08)', () => {
+    const extra: BankLineLike[] = [
+      { ...line('2026-10-10', -45000, 'spending', 'recorded', 'expense_doc'), category: 'vehicle payment' },
+      { ...line('2026-10-11', -9000, 'spending', 'recorded', 'expense_doc'), category: 'tax payment' },
+    ];
+    const cf = buildCashFlow({ from: '2026-10-01', to: '2026-10-31', ...base, lines: [...lines, ...extra] });
+    expect(cf.groups.find((g) => g.key === 'loans')!.total).toBe(-45000);
+    expect(cf.groups.find((g) => g.key === 'tax')!.total).toBe(-9000);
+    expect(cf.groups.find((g) => g.key === 'running')!.lines.some((l) => l.amount === -45000)).toBe(false);
+  });
+
   it('a later period opens with your opening cash + kept lines before it', () => {
     const cf = buildCashFlow({ from: '2026-10-07', to: '2026-10-31', ...base });
     expect(cf.openingCash).toBe(50000 + 318000 - 88000);

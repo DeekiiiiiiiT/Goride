@@ -69,6 +69,7 @@ function toStatement(u: Row): BankStatementLike {
     periodTo: String(u.period_to).slice(0, 10),
     openingBalance: n(u.opening_balance),
     closingBalance: n(u.closing_balance),
+    linesTotal: u.lines_total == null ? null : n(u.lines_total),
   };
 }
 
@@ -93,6 +94,7 @@ export async function loadBank(orgId: string, from: string, to: string): Promise
         kind: String(l.kind || ""),
         status: String(l.status || ""),
         linkType: l.link_type ? String(l.link_type) : null,
+        category: l.category ? String(l.category) : null,
         count: n(l.n) || 1,
       })),
       notBusiness: nb.map((l) => ({ postedOn: String(l.posted_on).slice(0, 10), amount: n(l.amount) })),
@@ -161,7 +163,17 @@ async function tollTagBalances(orgId: string): Promise<number | null> {
   return total;
 }
 
-type BalanceExtras = { owedToDrivers: number; unpaidBills: number; payoutsOnTheWay: number; billsPaidAhead: number; parts: number | null };
+type BalanceExtras = {
+  owedToDrivers: number;
+  /** What drivers owe the fleet on the day (cash they hold, less pay they are owed); null = older database. */
+  owedByDrivers: number | null;
+  /** Toll tag money after the day (top-ups less crossings); taken off today's tag balances. */
+  tagChangeAfter: number;
+  unpaidBills: number;
+  payoutsOnTheWay: number;
+  billsPaidAhead: number;
+  parts: number | null;
+};
 
 /** Owed to drivers, bills not paid, payouts on the way and parts in store, added up by the database. */
 async function balanceExtras(orgId: string, asAt: string): Promise<BalanceExtras> {
@@ -169,11 +181,13 @@ async function balanceExtras(orgId: string, asAt: string): Promise<BalanceExtras
   if (error) {
     // Not on the database yet: leave these lines out rather than fail the whole sheet.
     console.warn(`[statements] balance extras: ${error.message}`);
-    return { owedToDrivers: 0, unpaidBills: 0, payoutsOnTheWay: 0, billsPaidAhead: 0, parts: null };
+    return { owedToDrivers: 0, owedByDrivers: null, tagChangeAfter: 0, unpaidBills: 0, payoutsOnTheWay: 0, billsPaidAhead: 0, parts: null };
   }
   const d = (data || {}) as Row;
   return {
     owedToDrivers: r2(n(d.owedToDrivers)),
+    owedByDrivers: d.owedByDrivers == null ? null : r2(n(d.owedByDrivers)),
+    tagChangeAfter: r2(n(d.tagChangeAfter)),
     unpaidBills: r2(n(d.unpaidBills)),
     payoutsOnTheWay: r2(n(d.payoutsOnTheWay)),
     billsPaidAhead: r2(n(d.billsPaidAhead)),
@@ -270,6 +284,19 @@ function coveredToOf(statements: BankStatementLike[]): string | null {
   return statements.reduce<string | null>((m, s) => (!m || s.periodTo > m ? s.periodTo : m), null);
 }
 
+/** Ranges of at most 366 days covering from..to (the totals read refuses more than 400 days). */
+export function yearChunks(from: string, to: string): Array<{ from: string; to: string }> {
+  const out: Array<{ from: string; to: string }> = [];
+  let cursor = from;
+  for (let i = 0; i < 100 && cursor <= to; i++) {
+    const end = new Date(Date.parse(`${cursor}T00:00:00Z`) + 365 * 86400000).toISOString().slice(0, 10);
+    const chunkTo = end < to ? end : to;
+    out.push({ from: cursor, to: chunkTo });
+    cursor = new Date(Date.parse(`${chunkTo}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+  }
+  return out;
+}
+
 export async function buildBalanceSheetReport(orgId: string, asAt: string, today: string): Promise<{ fleetName: string; asAt: string; booksStart: string; sheet: BalanceSheet; truncated: boolean }> {
   const setup = await loadSetup(orgId);
   const booksStart = buildSetupView(setup, today).booksStart;
@@ -277,8 +304,10 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
   // Cash with drivers is what is still held now: the month up to asAt, not every week since the start.
   const monthStart = `${asAt.slice(0, 8)}01` < start ? start : `${asAt.slice(0, 8)}01`;
   const dayBeforeStart = new Date(Date.parse(`${booksStart}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
-  const [slice, recent, bank, tags, owed, fleetName, extras, gas, startExtras, ownExpenses] = await Promise.all([
-    loadBusinessSlice(orgId, start, asAt, null),
+  // Profit since the books started, added up a year at a time so old books never hit the
+  // 400-day limit of the totals read (FS-05).
+  const [slices, recent, bank, tags, owed, fleetName, extras, gas, startExtras, ownExpenses] = await Promise.all([
+    Promise.all(yearChunks(start, asAt).map((ch) => loadBusinessSlice(orgId, ch.from, ch.to, null))),
     loadBusinessSlice(orgId, monthStart, asAt, null),
     loadBank(orgId, start, asAt),
     tollTagBalances(orgId),
@@ -289,7 +318,10 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
     setup.books ? balanceExtras(orgId, dayBeforeStart) : Promise.resolve(null),
     expensesPaidByYou(orgId, start, asAt),
   ]);
-  const pnl = buildProfitLoss(toInput(slice, setup), null);
+  const profitSinceStartSum = slices.reduce(
+    (s, sl) => s + buildProfitLoss(toInput(sl, setup), null).profitBeforeTax,
+    0,
+  );
   const since = bank.lines.filter((l) => l.postedOn >= start && l.postedOn <= asAt);
   const lineCount = (l: BankLineLike) => Math.max(1, Math.round(n(l.count ?? 1)));
   // Only the lines you kept count: your opening cash at bank + kept lines since the books' start.
@@ -305,7 +337,9 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
     cashAtBank: balance.amount,
     bankCoveredTo: balance.coveredTo,
     cashWithDrivers: recent.driverCash.stillHeld,
-    tollTagBalances: tags,
+    owedByDrivers: extras.owedByDrivers,
+    // Today's tag balances taken back to the day (FS-04).
+    tollTagBalances: tags == null ? null : asAt >= today ? tags : r2(tags - extras.tagChangeAfter),
     owedToOwner: owed,
     gasCardBalance: gas,
     partsInStore: extras.parts,
@@ -314,7 +348,7 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
     unpaidBills: extras.unpaidBills,
     billsPaidAhead: extras.billsPaidAhead,
     billsPaidAheadAtStart: startExtras ? startExtras.billsPaidAhead : 0,
-    profitSinceStart: booksStart <= asAt ? pnl.profitBeforeTax : 0,
+    profitSinceStart: booksStart <= asAt ? Math.round(profitSinceStartSum * 100) / 100 : 0,
     expensesPaidByYou: ownExpenses.total,
     unsortedLines: since.filter((l) => !SORTED_BANK_STATUSES.has(l.status)).reduce((s, l) => s + lineCount(l), 0),
     activeVehicleIds: setup.vehicles.filter((v) => String(v.status || "").toLowerCase() !== "inactive").map((v) => String(v.id)),

@@ -123,6 +123,28 @@ function activePlatforms(rows: FinanceTotalsPlatform[]): FinanceTotalsPlatform[]
   return (rows || []).filter((r) => !(platformFee(r) < 0.005 && n(r.fareGross) + n(r.tips) < 0.005));
 }
 
+/**
+ * Add this period's share of each spread-over-months bill back under the bill's own category
+ * (the totals read leaves the one-off payment out), so every P&L line reads its own category
+ * (LEDGER-04 / FS-06).
+ */
+export function withSpreadBillCategories(
+  categories: Array<{ kind: string; category: string; amount: number }>,
+  coverageByBill: Record<string, number> | null | undefined,
+  coveredCategories: Record<string, string> | null | undefined,
+): Array<{ kind: string; category: string; amount: number }> {
+  const out = (categories || []).map((c) => ({ ...c }));
+  for (const [bill, amountRaw] of Object.entries(coverageByBill || {})) {
+    const amount = n(amountRaw);
+    if (Math.abs(amount) < 0.005) continue;
+    const category = String(coveredCategories?.[bill] || 'Fixed overhead');
+    const hit = out.find((c) => c.kind === 'fixed' && c.category === category);
+    if (hit) hit.amount = r2(n(hit.amount) + amount);
+    else out.push({ kind: 'fixed', category, amount: r2(amount) });
+  }
+  return out;
+}
+
 const LICENCE_RE = /licen[cs]e|fitness|registration|permit/i;
 const INSURANCE_RE = /insur/i;
 
@@ -163,15 +185,17 @@ export function pnlPieces(p: PnlPeriodInput): Pieces {
     ? byPlatform.map((x) => `${x.name} J$${Math.round(x.amount).toLocaleString('en-US')}`).join(' · ')
     : null;
 
+  // Each line reads its own category (LEDGER-04 / FS-06). Anything in "fixed" that no category
+  // explains (rounding, or a cost with no category) goes to Other costs, never to Insurance,
+  // so the lines still add up to Overview money out.
   const fixedCats = (p.categories || []).filter((c) => c.kind === 'fixed');
-  const licencesRaw = r2(fixedCats.filter((c) => LICENCE_RE.test(c.category)).reduce((s, c) => s + n(c.amount), 0));
-  const otherFixedRaw = r2(
-    fixedCats.filter((c) => !LICENCE_RE.test(c.category) && !INSURANCE_RE.test(c.category)).reduce((s, c) => s + n(c.amount), 0),
-  );
+  const sumOf = (pick: (c: { category: string }) => boolean) =>
+    r2(fixedCats.filter(pick).reduce((s, c) => s + n(c.amount), 0));
+  const licences = sumOf((c) => LICENCE_RE.test(c.category));
+  const insurance = sumOf((c) => !LICENCE_RE.test(c.category) && INSURANCE_RE.test(c.category));
+  const otherFixedRaw = sumOf((c) => !LICENCE_RE.test(c.category) && !INSURANCE_RE.test(c.category));
   const fixed = n(p.moneyOut.fixed);
-  const licences = r2(Math.max(0, Math.min(licencesRaw, fixed)));
-  const otherFixed = r2(Math.max(0, Math.min(otherFixedRaw, fixed - licences)));
-  const insurance = r2(Math.max(0, fixed - licences - otherFixed));
+  const otherFixed = r2(otherFixedRaw + (fixed - licences - insurance - otherFixedRaw));
 
   return {
     fares,

@@ -15,6 +15,8 @@ export type BankLineLike = {
   kind: string;
   status: string;
   linkType: string | null;
+  /** The bill's category when the line paid a bill (lower case). */
+  category?: string | null;
   /** How many bank lines this row adds up (rows from the database are already summed). */
   count?: number;
 };
@@ -26,9 +28,11 @@ export type BankStatementLike = {
   periodTo: string;
   openingBalance: number;
   closingBalance: number;
+  /** Total of every line on this statement (any status). When given, the statement must tie. */
+  linesTotal?: number | null;
 };
 
-export type CashFlowGroupKey = 'running' | 'equipment' | 'loanYou' | 'unsorted';
+export type CashFlowGroupKey = 'running' | 'equipment' | 'loans' | 'tax' | 'loanYou' | 'unsorted';
 
 export type CashFlowLine = { key: string; label: string; note: string | null; amount: number; count: number };
 
@@ -44,6 +48,8 @@ export type CashFlowStatement = {
   /** Whole months of the period with no bank statement. */
   missing: Array<{ from: string; to: string }>;
   matchesBank: boolean;
+  /** Statements in the period whose opening + lines ≠ closing (a line is missing or doubled). */
+  untied: Array<{ accountId: string; periodFrom: string; periodTo: string; off: number }>;
   unsortedCount: number;
   /** Latest day the uploaded statements reach (null = none). */
   coveredTo: string | null;
@@ -158,7 +164,12 @@ export function buildCashFlow(input: {
     }
     if (!isKept(l)) continue; // Not business: not fleet money, never used.
     change += amount;
+    // Cars, loans and tax are not running costs: each gets its own group (FS-08 / TAX-04).
+    const cat = String(l.category || '').toLowerCase();
     if (l.status === 'transfer') add('loanYou', 'Transfers between your accounts', null, amount, count);
+    else if (/vehicle payment|car loan|loan/.test(cat)) add('loans', 'Car loan payments', null, amount, count);
+    else if (/vehicle purchase|car purchase|equipment/.test(cat)) add('equipment', 'Cars and equipment bought', null, amount, count);
+    else if (/tax payment/.test(cat)) add('tax', 'Tax paid', null, amount, count);
     else add('running', runningLabel(l), null, amount, count);
   }
   change = r2(change);
@@ -166,6 +177,8 @@ export function buildCashFlow(input: {
   const order: Array<{ key: CashFlowGroupKey; title: string }> = [
     { key: 'running', title: 'Running the cars' },
     { key: 'equipment', title: 'Cars and equipment' },
+    { key: 'loans', title: 'Car loans' },
+    { key: 'tax', title: 'Tax' },
     { key: 'loanYou', title: 'Transfers' },
   ];
   const groups: CashFlowGroup[] = order
@@ -197,6 +210,17 @@ export function buildCashFlow(input: {
     missing.push({ from, to: until });
   }
 
+  // A statement ties when its opening balance plus all its lines equals its closing balance (FS-02).
+  const untied = chains.flat()
+    .filter((s) => s.linesTotal != null)
+    .map((s) => ({
+      accountId: s.accountId,
+      periodFrom: s.periodFrom,
+      periodTo: s.periodTo,
+      off: r2(n(s.closingBalance) - n(s.openingBalance) - n(s.linesTotal)),
+    }))
+    .filter((s) => Math.abs(s.off) > 0.01);
+
   const openingCash = keptCashOn(input.lines, booksStart, input.openingAtStart, addDays(from, -1));
   const closingCash = r2(openingCash + change);
   return {
@@ -206,7 +230,8 @@ export function buildCashFlow(input: {
     workedOutClosing: closingCash,
     change,
     missing,
-    matchesBank: missing.length === 0 && unsortedCount === 0,
+    matchesBank: missing.length === 0 && unsortedCount === 0 && untied.length === 0,
+    untied,
     unsortedCount,
     coveredTo,
   };

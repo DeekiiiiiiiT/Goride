@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildBusinessFinanceSummary, type FinanceTotals } from '../businessFinanceSummary.ts';
-import { buildProfitLoss, pnlPieces, type PnlPeriodInput } from './profitLoss.ts';
+import { buildProfitLoss, pnlPieces, withSpreadBillCategories, type PnlPeriodInput } from './profitLoss.ts';
 import { buildStatementNotes } from './notes.ts';
 
 function totals(over: Partial<FinanceTotals['money']> = {}): FinanceTotals {
@@ -84,11 +84,23 @@ describe('Profit & Loss statement', () => {
     expect(x.insurance + x.licences + x.otherCosts).toBe(cur.moneyOut.fixed + cur.moneyOut.other);
   });
 
-  it('gives insurance whatever is left of fixed after spreading (never more than fixed)', () => {
-    const cur = input(totals({ fixed: 3000 }));
+  it('reads insurance from its own category; anything unexplained goes to other costs (LEDGER-04)', () => {
+    const cur = input(totals({ fixed: 10500 }));
     const x = pnlPieces(cur);
+    expect(x.insurance).toBe(6000);
     expect(x.licences).toBe(2500);
-    expect(x.insurance + x.licences + (x.otherCosts - cur.moneyOut.other)).toBe(3000);
+    expect(x.insurance + x.licences + (x.otherCosts - cur.moneyOut.other)).toBe(10500);
+  });
+
+  it('adds a spread bill back under its own category (FS-06)', () => {
+    const cats = withSpreadBillCategories(
+      [{ kind: 'fixed', category: 'Insurance', amount: 1000 }, { kind: 'operating', category: 'Other', amount: 50 }],
+      { billA: 2000, billB: 300 },
+      { billA: 'Insurance', billB: 'Licence' },
+    );
+    expect(cats).toContainEqual({ kind: 'fixed', category: 'Insurance', amount: 3000 });
+    expect(cats).toContainEqual({ kind: 'fixed', category: 'Licence', amount: 300 });
+    expect(cats).toContainEqual({ kind: 'operating', category: 'Other', amount: 50 });
   });
 
   it('works out gross profit and profit before tax with depreciation and interest', () => {

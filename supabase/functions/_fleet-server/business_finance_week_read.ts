@@ -10,8 +10,6 @@ import { OPS_HTTP_PREFIX } from "./ops_http_prefix.ts";
 import {
   latestStatements,
   periodSealStatus,
-  sumStatementAmount,
-  type StatementFact,
 } from "../../../packages/finance-core/src/businessWeekFacts.ts";
 import { periodKeyFor, nextPeriodAnchor } from "../../../packages/finance-core/src/periodKey.ts";
 import { uberWeekNeedsStatement } from "../../../packages/finance-core/src/businessStatement.ts";
@@ -54,6 +52,8 @@ type WeekRead = {
   courierIn: number;
   courierOut: number;
   coverageRecognised: number;
+  /** This range's share of each spread bill, by bill (contract) id. */
+  coverageByBill: Record<string, number>;
   coveredSourceIds: string[];
   /** Closed Driver Settlements amount the company owes. */
   closedAmountOwed: number;
@@ -78,6 +78,7 @@ function emptyRead(): WeekRead {
     courierIn: 0,
     courierOut: 0,
     coverageRecognised: 0,
+    coverageByBill: {},
     coveredSourceIds: [],
     closedAmountOwed: 0,
     bankDeposits: 0,
@@ -93,89 +94,35 @@ export async function loadBusinessFinanceWeekRead(
   orgId: string,
   startYmd: string,
   endYmd: string,
+  serviceLine: string | null = null,
 ): Promise<WeekRead> {
   const out = emptyRead();
   const weeks = weekKeysBetween(startYmd, endYmd);
   out.earningsHeld = weeks.some((week) => uberWeekNeedsStatement(week));
   const sb = getServiceClient();
-  const ledger = sb.schema("ledger");
 
-  const { data: statementRows } = await ledger
-    .from("week_statements")
-    .select("kind, driver_id, week_key, version, status, amounts_minor")
-    .eq("organization_id", orgId)
-    .gte("week_key", startYmd)
-    .lte("week_key", endYmd)
-    .limit(5000);
-  const facts: StatementFact[] = (statementRows || []).map((row) => ({
-    kind: String((row as { kind?: string }).kind || ""),
-    driverId: String((row as { driver_id?: string }).driver_id || ""),
-    weekKey: ymd((row as { week_key?: string }).week_key),
-    version: Number((row as { version?: number }).version) || 1,
-    status: String((row as { status?: string }).status || ""),
-    amountsMinor: ((row as { amounts_minor?: Record<string, number> }).amounts_minor || {}) as Record<string, number>,
-  }));
-  const latest = latestStatements(facts);
-  out.weekStatus = periodSealStatus(latest, weeks);
-  out.sealedCompanyShare = sumStatementAmount(latest, "fuel", "companyShare");
-  out.sealedFuelSpend = sumStatementAmount(latest, "fuel", "totalSpend");
-  out.sealedEarningsGross = sumStatementAmount(latest, "earnings", "gross");
-  out.sealedTollNet = sumStatementAmount(latest, "toll", "netLoss");
-  const fuelRows = latest.filter((row) => row.kind === "fuel");
-  out.companyFuelSealed = fuelRows.length > 0 && fuelRows.every((row) => row.status === "closed");
-
-  const { data: movements } = await ledger
-    .from("settlement_movements")
-    .select("id, kind, status, amount_minor, reverses_movement_id, period_anchor")
-    .eq("organization_id", orgId)
-    .gte("period_anchor", startYmd)
-    .lte("period_anchor", endYmd)
-    .limit(5000);
-  const reversedKind = new Map<string, string>();
-  for (const row of movements || []) {
-    const id = String((row as { id?: string }).id || "");
-    if (id) reversedKind.set(id, String((row as { kind?: string }).kind || ""));
-  }
-  let paidMinor = 0;
-  let collectedMinor = 0;
-  for (const row of movements || []) {
-    if (String((row as { status?: string }).status || "") !== "posted") continue;
-    const amount = Number((row as { amount_minor?: number }).amount_minor) || 0;
-    const kind = String((row as { kind?: string }).kind || "");
-    if (kind === "pay") paidMinor += amount;
-    else if (kind === "collect") collectedMinor += amount;
-    else if (kind === "reverse") {
-      const target = reversedKind.get(String((row as { reverses_movement_id?: string }).reverses_movement_id || ""));
-      if (target === "collect") collectedMinor -= amount;
-      else paidMinor -= amount;
-    }
-  }
-  out.movementPays = Math.round(Math.max(0, paidMinor)) / 100;
-  out.movementCollects = Math.round(Math.max(0, collectedMinor)) / 100;
-
-  const { data: fuelPeriods } = await sb
-    .from("fuel_reconciliation_period")
-    .select("company_share, total_spend, status, week_start")
-    .eq("org_id", orgId)
-    .gte("week_start", startYmd)
-    .lte("week_start", endYmd);
-  let engine = 0;
-  for (const row of fuelPeriods || []) {
-    engine += Number((row as { company_share?: number }).company_share) || 0;
-  }
-  out.engineCompanyShare = Math.round(engine * 100) / 100;
-
-  const { data: topUps } = await sb
-    .from("ledger_entries")
-    .select("amount_minor, entry_type")
-    .eq("organization_id", orgId)
-    .in("entry_type", ["toll_top_up", "tag_top_up"])
-    .gte("effective_at", `${startYmd}T00:00:00.000Z`)
-    .lte("effective_at", `${endYmd}T23:59:59.999Z`)
-    .limit(2000);
-  let topMinor = 0;
-  for (const row of topUps || []) topMinor += Math.abs(Number((row as { amount_minor?: number }).amount_minor) || 0);
-  out.tagTopUps = minor(topMinor);
+  // The database adds up the sealed statements, settlement movements, fuel engine and tag
+  // top-ups (CLAUDE.md ledger rule; LEDGER-06). A week that crosses the range edge counts only
+  // its days inside the range, weighted by fares (LEDGER-02 / FS-01).
+  const { data: sums, error: sumsError } = await sb.rpc("svc_business_finance_week_sums", {
+    p_org: orgId,
+    p_from: startYmd,
+    p_to: endYmd,
+    p_service_line: serviceLine,
+  });
+  if (sumsError) throw new Error(`week sums failed: ${sumsError.message}`);
+  const w = (sums || {}) as Record<string, unknown>;
+  const num = (v: unknown) => Math.round((Number(v) || 0) * 100) / 100;
+  out.weekStatus = w.weekStatus === "Closed" ? "Closed" : "Open";
+  out.companyFuelSealed = w.companyFuelSealed === true;
+  out.sealedCompanyShare = num(w.sealedCompanyShare);
+  out.sealedFuelSpend = num(w.sealedFuelSpend);
+  out.sealedEarningsGross = num(w.sealedEarningsGross);
+  out.sealedTollNet = num(w.sealedTollNet);
+  out.movementPays = num(w.movementPays);
+  out.movementCollects = num(w.movementCollects);
+  out.engineCompanyShare = num(w.engineCompanyShare);
+  out.tagTopUps = num(w.tagTopUps);
 
   try {
     const { data: rush, error: rushError } = await sb.rpc("svc_rush_fleet_week_money", {
@@ -214,11 +161,17 @@ export async function loadBusinessFinanceWeekRead(
     });
     if (lineError) throw lineError;
     const ids = new Set<string>();
+    const byCover = new Map<string, number>();
     let recognised = 0;
     for (const row of coverage || []) {
-      recognised += Number((row as { amount?: number }).amount) || 0;
+      const amount = Number((row as { amount?: number }).amount) || 0;
+      recognised += amount;
       const code = String((row as { line_code?: string }).line_code || "");
-      if (code.startsWith("prepaid:")) ids.add(code.slice("prepaid:".length));
+      if (code.startsWith("prepaid:")) {
+        const coverId = code.slice("prepaid:".length);
+        ids.add(coverId);
+        byCover.set(coverId, (byCover.get(coverId) || 0) + amount);
+      }
     }
     out.coverageRecognised = Math.round(recognised * 100) / 100;
     const { data: covers, error: coverError } = ids.size
@@ -226,6 +179,11 @@ export async function loadBusinessFinanceWeekRead(
       : { data: [], error: null };
     if (coverError) throw coverError;
     out.coveredSourceIds = (covers || []).map((row) => String((row as { contract_id?: string }).contract_id || "")).filter(Boolean);
+    for (const row of (covers || []) as Array<{ id?: string; contract_id?: string }>) {
+      const bill = String(row.contract_id || "");
+      const amount = byCover.get(String(row.id || "")) || 0;
+      if (bill && amount) out.coverageByBill[bill] = Math.round(((out.coverageByBill[bill] || 0) + amount) * 100) / 100;
+    }
   } catch (err) {
     console.warn("[business-finance] coverage read skipped", err);
   }
@@ -341,7 +299,7 @@ export async function loadBusinessFinanceSummary(
   to: string,
   serviceLine: string | null,
 ): Promise<BusinessFinanceSummary> {
-  const weekRead = await loadBusinessFinanceWeekRead(orgId, from, to);
+  const weekRead = await loadBusinessFinanceWeekRead(orgId, from, to, serviceLine);
   const sb = getServiceClient();
   const { data, error } = await sb.rpc("svc_business_finance_totals", {
     p_org: orgId,

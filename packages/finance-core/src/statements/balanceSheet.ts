@@ -44,6 +44,11 @@ export type BalanceSheetInput = {
   cashAtBank: number | null;
   bankCoveredTo: string | null;
   cashWithDrivers: number;
+  /**
+   * What drivers owe the fleet on asAt, week by week: cash they hold less pay they are owed (FS-04).
+   * When given it replaces Cash with drivers, which counts cash on weeks already settled.
+   */
+  owedByDrivers?: number | null;
   tollTagBalances: number | null;
   owedToOwner: number;
   /** Prepaid fuel left on Roam gas cards; null = no Roam gas cards. */
@@ -164,10 +169,12 @@ export function buildBalanceSheet(i: BalanceSheetInput): BalanceSheet {
   ];
   const shortTerm: BsLine[] = [
     { key: 'bank', label: 'Cash at bank', note: i.cashAtBank == null ? 'No bank statement for this day yet' : 'Your opening cash at bank plus the bank lines you kept', amount: r2(n(i.cashAtBank)), page: 'fleet-financials' },
-    { key: 'drivers', label: 'Cash with drivers', note: 'Collected and not handed in yet', amount: r2(n(i.cashWithDrivers)), page: 'driver-settlements' },
+    i.owedByDrivers != null
+      ? { key: 'drivers', label: 'Owed by drivers', note: 'Cash drivers still hold, less pay they are owed', amount: r2(n(i.owedByDrivers)), page: 'driver-settlements' }
+      : { key: 'drivers', label: 'Cash with drivers', note: 'Collected and not handed in yet', amount: r2(n(i.cashWithDrivers)), page: 'driver-settlements' },
   ];
   if (i.tollTagBalances != null) {
-    shortTerm.push({ key: 'tags', label: 'Toll tag balances', note: 'Latest balance on each tag', amount: r2(i.tollTagBalances), page: 'toll-tags' });
+    shortTerm.push({ key: 'tags', label: 'Toll tag balances', note: 'Balance on each tag on this day', amount: r2(i.tollTagBalances), page: 'toll-tags' });
   }
   if (i.gasCardBalance != null) {
     shortTerm.push({ key: 'gas', label: 'Gas card balance', note: 'Prepaid fuel left on your Roam gas cards', amount: r2(i.gasCardBalance), page: 'fuel-cards' });
