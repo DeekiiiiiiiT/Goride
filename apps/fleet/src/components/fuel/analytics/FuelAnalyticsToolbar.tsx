@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../ui/select';
-import { PeriodWeekDropdown } from '../../ui/PeriodWeekDropdown';
+import { DatesPeriodButton } from '../../reports/PeriodButton';
 import type { PeriodPreset, BusinessFinancePeriod } from '../../business-finance/types';
 
 type Props = {
@@ -42,15 +42,13 @@ export function FuelAnalyticsToolbar({
     <div className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-800 dark:bg-slate-900">
       <div className="space-y-0.5">
         <label className="text-[11px] text-slate-500">Period</label>
-        <PeriodWeekDropdown
-          selectedStart={period.startYmd}
-          selectedEnd={period.endYmd}
-          placeholder="Select week period"
-          allowCustomRange
-          buttonClassName="h-11 min-h-11 text-sm"
-          onSelect={(week) => {
-            onCustomStart(week.startDate);
-            onCustomEnd(week.endDate);
+        <DatesPeriodButton
+          start={period.startYmd}
+          end={period.endYmd}
+          testId="fuel-analytics-period"
+          onDates={(from, to) => {
+            onCustomStart(from);
+            onCustomEnd(to);
             onPreset('custom');
           }}
         />

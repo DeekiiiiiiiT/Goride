@@ -4,21 +4,9 @@
  */
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, FileBarChart, RefreshCw } from 'lucide-react';
-import {
-  addMonths,
-  comparePeriod,
-  customPeriod,
-  daysBetween,
-  dayLabel,
-  jamaicaDay,
-  periodContaining,
-  periodTitle,
-  rangeLabel,
-  shiftPeriod,
-  type ReportPeriod,
-} from '@roam/finance-core';
-import { Dialog, fieldClass, Segmented } from '../../reports/Overlay';
+import { ArrowLeft, Download, FileBarChart, RefreshCw } from 'lucide-react';
+import { addMonths, comparePeriod, dayLabel, jamaicaDay, periodContaining, periodTitle, rangeLabel, type ReportPeriod } from '@roam/finance-core';
+import { PeriodPicker } from '../PeriodPicker';
 import { cx, r } from '../../reports/reportsUi';
 import { useCashFlow, useProfitLoss } from './statementsApi';
 import { ProfitLossTab } from './ProfitLossTab';
@@ -41,14 +29,6 @@ const TABS: Array<{ key: TabKey; label: string }> = [
   { key: 'setup', label: 'Set up' },
 ];
 
-type Kind = 'month' | 'quarter' | 'year' | 'custom';
-const KINDS: Array<{ value: Kind; label: string }> = [
-  { value: 'month', label: 'Month' },
-  { value: 'quarter', label: 'Quarter' },
-  { value: 'year', label: 'Year' },
-  { value: 'custom', label: 'Custom' },
-];
-
 type Saved = { tab: TabKey; period: ReportPeriod };
 
 function loadSaved(today: string): Saved {
@@ -63,47 +43,9 @@ function loadSaved(today: string): Saved {
   }
 }
 
-function CustomDialog({ period, today, onClose, onApply }: {
-  period: ReportPeriod;
-  today: string;
-  onClose: () => void;
-  onApply: (p: ReportPeriod) => void;
-}) {
-  const [from, setFrom] = useState(period.from);
-  const [to, setTo] = useState(period.to);
-  const ok = /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) && from <= to && to <= today && daysBetween(from, to) <= 400;
-  return (
-    <Dialog
-      title="Pick your own dates"
-      subtitle="Up to 400 days."
-      onClose={onClose}
-      width={480}
-      footer={
-        <>
-          <button type="button" className={r.btn} onClick={onClose}>Cancel</button>
-          <button type="button" className={r.btnPrimary} disabled={!ok} onClick={() => onApply(customPeriod(from, to))}>Show statements</button>
-        </>
-      }
-    >
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <label className="space-y-1.5">
-          <span className={r.label}>From</span>
-          <input type="date" className={fieldClass} value={from} max={today} onChange={(e) => setFrom(e.target.value)} />
-        </label>
-        <label className="space-y-1.5">
-          <span className={r.label}>To</span>
-          <input type="date" className={fieldClass} value={to} max={today} onChange={(e) => setTo(e.target.value)} />
-        </label>
-      </div>
-      {!ok && from && to ? <p className={cx(r.small, r.red, 'mt-3')}>Pick a start before the end, no later than today, up to 400 days.</p> : null}
-    </Dialog>
-  );
-}
-
 export function StatementsPage({ onNavigate }: { onNavigate?: (page: string) => void }) {
   const today = jamaicaDay(new Date().toISOString());
   const [state, setState] = useState<Saved>(() => loadSaved(today));
-  const [custom, setCustom] = useState(false);
   const [exporting, setExporting] = useState(false);
   const qc = useQueryClient();
 
@@ -123,17 +65,6 @@ export function StatementsPage({ onNavigate }: { onNavigate?: (page: string) => 
   const refreshing = pl.isFetching || cf.isFetching;
   const refresh = () => void qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0] || '').startsWith('fs-') });
   const cmp = comparePeriod(period, today);
-  const nextDisabled = period.kind === 'custom' || period.fullTo >= today;
-
-  const setKind = (k: Kind) => {
-    if (k === 'custom') {
-      setCustom(true);
-      return;
-    }
-    setState((s) => ({ ...s, period: periodContaining(k, s.period.to, today) }));
-  };
-  const step = (dir: -1 | 1) => setState((s) => ({ ...s, period: shiftPeriod(s.period, dir, today) }));
-
   return (
     <div className={r.page} data-testid="statements-page">
       <main className={cx(r.main, 'pb-28 sm:pb-8')}>
@@ -158,18 +89,7 @@ export function StatementsPage({ onNavigate }: { onNavigate?: (page: string) => 
 
             <div className="flex flex-col items-start lg:items-end gap-2">
               <div className="flex flex-wrap items-center gap-2.5">
-                <Segmented<Kind> value={period.kind === 'week' ? 'month' : (period.kind as Kind)} options={KINDS} onChange={setKind} />
-                <div className="inline-flex items-center gap-1">
-                  <button type="button" className={r.round} aria-label="Previous period" onClick={() => step(-1)} disabled={period.kind === 'custom'}>
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <span className={cx(r.label, 'px-2 min-w-[120px] text-center')} data-testid="statements-period">
-                    {periodTitle(period)}
-                  </span>
-                  <button type="button" className={r.round} aria-label="Next period" onClick={() => step(1)} disabled={nextDisabled}>
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
+                <PeriodPicker period={period} today={today} onChange={(p) => setState((s) => ({ ...s, period: p }))} testId="statements-period" />
                 <button type="button" className={r.btn} onClick={refresh} disabled={refreshing}>
                   <RefreshCw className={cx('w-4 h-4', refreshing && 'animate-spin')} /> Refresh
                 </button>
@@ -227,17 +147,6 @@ export function StatementsPage({ onNavigate }: { onNavigate?: (page: string) => 
 
       {exporting ? <ExportDialog period={period} today={today} onClose={() => setExporting(false)} /> : null}
 
-      {custom ? (
-        <CustomDialog
-          period={period}
-          today={today}
-          onClose={() => setCustom(false)}
-          onApply={(p) => {
-            setCustom(false);
-            setState((s) => ({ ...s, period: p }));
-          }}
-        />
-      ) : null}
     </div>
   );
 }

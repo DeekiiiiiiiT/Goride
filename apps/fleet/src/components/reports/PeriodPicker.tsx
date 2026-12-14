@@ -1,7 +1,10 @@
 /** Reports — period picker (Stitch Screen 8 + review fixes). */
 import { useState } from 'react';
-import { customPeriod, daysBetween, periodContaining, rangeLabel, type ReportPeriod, type ReportPeriodKind } from '@roam/finance-core';
-import { usePeriodList, type CompareMode } from './reportsApi';
+import { customPeriod, daysBetween, periodContaining, periodTitle, rangeLabel, shiftPeriod, type ReportPeriod, type ReportPeriodKind } from '@roam/finance-core';
+import { usePeriodList, type CompareMode, type PeriodListItem } from './reportsApi';
+
+/** A list row; status is null when the list was built in the app. */
+type Row = Omit<PeriodListItem, 'status'> & { status: PeriodListItem['status'] | null };
 import { Dialog, fieldClass, Segmented } from './Overlay';
 import { CardError, CardSkeleton, Chip, cx, r } from './reportsUi';
 
@@ -13,18 +16,38 @@ const KINDS: Array<{ value: ReportPeriodKind; label: string }> = [
   { value: 'custom', label: 'Custom' },
 ];
 
+/**
+ * The last periods of a kind, built in the app. Used when the server list can't be read
+ * (people without Reports access on Fuel / Analytics pages): same periods, no Checked label.
+ */
+function localPeriods(kind: Exclude<ReportPeriodKind, 'custom'>, today: string): Row[] {
+  const count = kind === 'week' ? 16 : kind === 'month' ? 13 : kind === 'quarter' ? 8 : 4;
+  const out: Row[] = [];
+  let p = periodContaining(kind, today, today);
+  for (let i = 0; i < count; i++) {
+    out.push({ ...p, title: periodTitle(p), status: null });
+    p = shiftPeriod(p, -1, today);
+  }
+  return out;
+}
+
 export function PeriodPicker({
   period,
   compare,
   today,
   onClose,
   onApply,
+  showCompare = true,
+  applyLabel = 'Show report',
 }: {
   period: ReportPeriod;
   compare: CompareMode;
   today: string;
   onClose: () => void;
   onApply: (p: ReportPeriod, compare: CompareMode) => void;
+  /** Hide 'Compare with' where nothing is compared (e.g. fuel Transaction Logs). */
+  showCompare?: boolean;
+  applyLabel?: string;
 }) {
   const [kind, setKind] = useState<ReportPeriodKind>(period.kind);
   const [picked, setPicked] = useState<ReportPeriod | null>(period.kind === 'custom' ? null : period);
@@ -32,6 +55,7 @@ export function PeriodPicker({
   const [to, setTo] = useState(period.kind === 'custom' ? period.to : '');
   const [cmp, setCmp] = useState<CompareMode>(compare);
   const list = usePeriodList(kind === 'custom' ? 'month' : kind, kind !== 'custom');
+  const items: Row[] | undefined = list.data ?? (list.isError && kind !== 'custom' ? localPeriods(kind, today) : undefined);
 
   const customOk = /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) && from <= to && to <= today && daysBetween(from, to) <= 400;
   const choice: ReportPeriod | null = kind === 'custom' ? (customOk ? customPeriod(from, to) : null) : picked && picked.kind === kind ? picked : null;
@@ -48,7 +72,7 @@ export function PeriodPicker({
             Cancel
           </button>
           <button type="button" className={r.btnPrimary} disabled={!choice} onClick={() => choice && onApply(choice, cmp)}>
-            Show report
+            {applyLabel}
           </button>
         </>
       }
@@ -77,15 +101,15 @@ export function PeriodPicker({
               <p className={cx(r.small, r.red, 'sm:col-span-2')}>Pick a start day on or before the end day, not after today, and no more than 400 days apart.</p>
             ) : null}
           </div>
-        ) : list.isLoading ? (
+        ) : list.isLoading && !items ? (
           <CardSkeleton lines={5} />
-        ) : list.isError || !list.data ? (
+        ) : !items ? (
           <CardError title="The list of periods" error={list.error} onRetry={() => void list.refetch()} />
         ) : (
           <div className="max-h-[360px] overflow-y-auto -mx-1 px-1 space-y-1.5">
-            {list.data.map((it) => {
+            {items.map((it) => {
               const sel = choice && choice.from === it.from && choice.kind === it.kind;
-              const chip =
+              const chip = !it.status ? null :
                 it.status.state === 'checked' ? (
                   <Chip tone="green">Checked</Chip>
                 ) : it.status.state === 'draft' ? (
@@ -121,6 +145,7 @@ export function PeriodPicker({
           </div>
         )}
 
+        {showCompare ? (
         <label className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
           <span className={cx(r.label, 'shrink-0')}>Compare with</span>
           <select className={cx(fieldClass, 'sm:max-w-[260px]')} value={cmp} onChange={(e) => setCmp(e.target.value as CompareMode)}>
@@ -129,6 +154,7 @@ export function PeriodPicker({
             <option value="none">None</option>
           </select>
         </label>
+        ) : null}
       </div>
     </Dialog>
   );

@@ -1,14 +1,7 @@
 import { Sheet, SheetContent, SheetTrigger } from '../../ui/sheet';
-import type { TripAnalyticsState, AnalyticsPreset, HeatMeasure } from './tripAnalyticsModel';
+import type { TripAnalyticsState, HeatMeasure } from './tripAnalyticsModel';
+import { DatesPeriodButton } from '../../reports/PeriodButton';
 
-const PRESETS: { id: AnalyticsPreset; label: string }[] = [
-  { id: 'today', label: 'Today' },
-  { id: 'yesterday', label: 'Yesterday' },
-  { id: 'last7', label: 'Last 7 days' },
-  { id: 'last30', label: 'Last 30 days' },
-  { id: 'month', label: 'This month' },
-  { id: 'custom', label: 'Custom' },
-];
 
 type Option = { id: string; label: string };
 
@@ -28,17 +21,13 @@ export function TripAnalyticsToolbar({
   const set = (patch: Partial<TripAnalyticsState>) => onChange({ ...state, ...patch });
   return (
     <div className="sticky top-0 z-20 space-y-3 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-sm backdrop-blur">
-      <div className="flex flex-wrap gap-2">
-        {PRESETS.map((preset) => (
-          <button
-            key={preset.id}
-            type="button"
-            className={`min-h-11 rounded-lg px-3 text-sm font-medium ${state.preset === preset.id ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}`}
-            onClick={() => set({ preset: preset.id })}
-          >
-            {preset.label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-2">
+        <DatesPeriodButton
+          start={state.from}
+          end={state.to}
+          testId="trip-analytics-period"
+          onDates={(from, to) => set({ preset: 'custom', from, to })}
+        />
         <label className="ml-auto flex min-h-11 items-center gap-2 text-sm text-slate-700">
           <input
             type="checkbox"
@@ -48,12 +37,6 @@ export function TripAnalyticsToolbar({
           Compare to previous period
         </label>
       </div>
-      {state.preset === 'custom' ? (
-        <div className="flex flex-wrap gap-2">
-          <input className="min-h-11 rounded-lg border px-3" type="date" value={state.from} onChange={(e) => set({ from: e.target.value })} />
-          <input className="min-h-11 rounded-lg border px-3" type="date" value={state.to} onChange={(e) => set({ to: e.target.value })} />
-        </div>
-      ) : null}
       <div className="md:hidden">
         <Sheet>
           <SheetTrigger className="min-h-11 w-full rounded-lg bg-slate-100 text-sm font-medium">Filters</SheetTrigger>

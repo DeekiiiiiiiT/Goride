@@ -1,17 +1,24 @@
 import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BarChart3, RefreshCw } from 'lucide-react';
+import { jamaicaDay, periodContaining } from '@roam/finance-core';
 import { api } from '../../services/api';
+import { DatesPeriodButton } from '../reports/PeriodButton';
 import { Button } from '../ui/button';
 import { ValueSkeleton } from '../ui/LoadingSkeletons';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 
 export function CourierAnalyticsPage() {
+  // Same date button as Reports; opens on this week (Mon–Sun).
+  const [dates, setDates] = React.useState(() => {
+    const p = periodContaining('week', jamaicaDay(new Date().toISOString()), jamaicaDay(new Date().toISOString()));
+    return { from: p.from, to: p.fullTo };
+  });
   const { data, isLoading, refetch, isFetching } = useQuery({
-    queryKey: ['courier-analytics', 'rush'],
+    queryKey: ['courier-analytics', 'rush', dates.from, dates.to],
     queryFn: async () => {
       const [tripsRes, drivers, summary] = await Promise.all([
-        api.getTripsFiltered({ platform: 'Roam Rush', limit: 500 }),
+        api.getTripsFiltered({ platform: 'Roam Rush', limit: 500, startDate: dates.from, endDate: dates.to }),
         api.getDrivers(),
         api.getRushDeliverySettlementSummary().catch(() => null),
       ]);
@@ -39,7 +46,7 @@ export function CourierAnalyticsPage() {
   const kpis = useMemo(
     () => [
       { label: 'Active couriers', value: String(data?.activeCouriers ?? 0) },
-      { label: 'Deliveries (recent)', value: String(data?.deliveries7d ?? 0) },
+      { label: 'Deliveries', value: String(data?.deliveries7d ?? 0) },
       {
         label: 'On-time %',
         value: data?.onTimePct != null ? `${Math.round(data.onTimePct)}%` : '—',
@@ -65,10 +72,13 @@ export function CourierAnalyticsPage() {
             Completion rate and courier performance from live delivery data.
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <DatesPeriodButton start={dates.from} end={dates.to} testId="courier-analytics-period" onDates={(from, to) => setDates({ from, to })} />
         <Button variant="outline" className="min-h-11" disabled={isFetching} onClick={() => refetch()}>
           <RefreshCw className={`mr-2 h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
           Refresh
         </Button>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
