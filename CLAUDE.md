@@ -30,6 +30,16 @@ Several sessions run at once. Your work must never show up in, or break, another
 - **After you merge to main, update the main folder** so the owner's localhost:3000 shows what's live: `git -C C:/Roam/Goride pull --ff-only`. This is the one change allowed in that folder. If it refuses (the folder is on another branch, or files would clash), change nothing and tell the owner why.
 - When the work is live or dropped: stop your servers, then **ask the owner** before deleting anything, the same way you ask before putting work live. Name the folder and branch you want to remove. Only after a clear yes, remove the worktree and the merged branch, and say in one line what you removed.
 
+## Test copy (fake data)
+
+Testing, QA and screen checks by agents run on the local test copy, never on live data or the Play reviewer account.
+
+- Start: `pnpm testcopy` (in a worktree: `pnpm testcopy --built`; only some apps: `--only=fleet,driver`). Also `pnpm testcopy:reset`, `testcopy:check`, `testcopy:stop`.
+- Links: Dominion 5180, Roam Fleet 5181, Roam Driver 5182, Roam Plug 5183.
+- Logins (all `@local.test`): `testfleet-owner`, `testfleet-manager`, `testfleet-driver`, `testfleet-independent`, `testplug-customer`, `testdominion-owner`. Passwords are only in `%USERPROFILE%\.roam-testcopy\logins.json`: read them from there, never copy them into the repo, chat or reports.
+- Never rebuild, reset or restart the test copy while another session may be using it; if it's broken, stop and say so.
+- If the fake data doesn't match how live works, that's a test-copy gap: check live read-only, then fix the seed (`supabase/tests/testcopy_fleet_company_checks.sql`), not the app.
+
 ## GitHub and Vercel
 
 Use the command-line tools from the shell: `gh` for GitHub and `vercel` for Vercel. Both are already signed in. There is no MCP server for either.
