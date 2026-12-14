@@ -140,3 +140,12 @@ describe('orgMainLine and sourcesForLine', () => {
     expect(deliveryDesk).not.toContain('toll_usage');
   });
 });
+
+describe('computeSourceStatusFromCoverage noActivity', () => {
+  it('marks a source nothing can be in as no activity', () => {
+    expect(computeSourceStatusFromCoverage({ '2026-11-30': 'missing' }, 'required', { noActivity: true, waitingExternal: true })).toBe('attested_none');
+  });
+  it('waived still wins', () => {
+    expect(computeSourceStatusFromCoverage({ '2026-11-30': 'missing' }, 'required', { waived: true, noActivity: true })).toBe('waived');
+  });
+});

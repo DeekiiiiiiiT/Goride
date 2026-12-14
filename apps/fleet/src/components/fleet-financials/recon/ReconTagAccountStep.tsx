@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { fromMoneyMinor, computeTagAccountRollForward } from '@roam/finance-core';
 import { Loader2, CheckCircle2, AlertTriangle, Eye } from 'lucide-react';
 import { ReconTagAccountOpeningResetDialog } from './ReconTagAccountOpeningResetDialog';
+import { ReconUnexplainedTagUse } from './ReconUnexplainedTagUse';
 import type { ReconRunPayload } from '../../../services/reconApi';
 import {
   fetchTagAccountRollForward,
@@ -400,6 +401,17 @@ export function ReconTagAccountStep({
         >
           Set starting balance from statement
         </Button>
+      ) : null}
+
+      {!weekClosed && !showConfirmCard && !hasOpeningReset && hasStatement && !tied && (liveRoll?.varianceMinor ?? 0) < 0 ? (
+        <ReconUnexplainedTagUse
+          weekKey={weekKey}
+          gapMinor={Math.abs(liveRoll?.varianceMinor ?? 0)}
+          onAdded={() => {
+            void rollQuery.refetch();
+            onRefresh();
+          }}
+        />
       ) : null}
 
       {!showConfirmCard && !hasOpeningReset && hasStatement && !tied ? (
