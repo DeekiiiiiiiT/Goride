@@ -100,6 +100,8 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          # Apple sign-in is on in Supabase (15 Dec); Plug shows its button only with this.
+          VITE_PLUG_APPLE: "1"
         run: |
           # Live Supabase refuses the old eyJ… anon key; only the sb_publishable_ key works.
           case "$VITE_SUPABASE_PUBLISHABLE_KEY" in
