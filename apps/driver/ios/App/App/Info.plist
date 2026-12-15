@@ -37,23 +37,17 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Roam Driver uses the camera for trip and delivery photos.</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Roam Driver uses your location during a trip, including while the app is in the background, so riders can see your arrival.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Roam Driver uses your location to navigate trips and show riders where you are.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Roam Driver uses your photos when you attach a trip image.</string>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>location</string>
-	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

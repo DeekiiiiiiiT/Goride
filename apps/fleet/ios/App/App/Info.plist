@@ -35,15 +35,19 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Roam Fleet uses the camera when you take a photo of a receipt, licence or document to attach.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Roam Fleet uses your location to show vehicles and trips on the map.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Roam Fleet uses your photos when you attach a receipt, licence or document.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

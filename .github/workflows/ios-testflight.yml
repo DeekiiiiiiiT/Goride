@@ -1,0 +1,118 @@
+# iPhone build → TestFlight, on GitHub's own Mac machines (no Mac needed).
+# Run it by hand: GitHub → Actions → "iPhone build to TestFlight" → Run workflow → pick the app.
+#
+# Secrets the owner adds (Settings → Secrets and variables → Actions). Never printed:
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8      App Store Connect API key (Admin role)
+#   IOS_DIST_P12_BASE64, IOS_DIST_P12_PASSWORD  Apple Distribution certificate (made by scripts/ios/make-ios-certificate.ps1)
+# Already there: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY (public browser values baked into the app).
+# Provisioning profiles are fetched or made on each run from the API key; nothing to add for them.
+name: iPhone build to TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Which app
+        type: choice
+        required: true
+        options:
+          - fleet
+          - driver
+          - plug
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight-${{ inputs.app }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 75
+    env:
+      TEAM_ID: N34T7M39ZD
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Pick the app
+        id: app
+        run: |
+          case "${{ inputs.app }}" in
+            fleet)  echo "dir=apps/fleet";  echo "pkg=@roam/fleet";  echo "bundle=co.roamenterprise.fleet" ;;
+            driver) echo "dir=apps/driver"; echo "pkg=@roam/driver"; echo "bundle=co.roamenterprise.driver" ;;
+            plug)   echo "dir=apps/plug";   echo "pkg=@roam/plug";   echo "bundle=co.roam.plug" ;;
+            *) echo "Unknown app"; exit 1 ;;
+          esac >> "$GITHUB_OUTPUT"
+
+      - name: Check the secrets are there
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          IOS_DIST_P12_BASE64: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          IOS_DIST_P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+        run: |
+          missing=""
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 IOS_DIST_P12_BASE64 IOS_DIST_P12_PASSWORD; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing GitHub secrets:$missing"
+            exit 1
+          fi
+
+      - name: Pick Xcode
+        run: |
+          # Apple only takes uploads built with the newest SDK, so use the newest Xcode on the machine.
+          newest="$(ls -d /Applications/Xcode_[0-9]*.app | grep -v -i beta | sort -V | tail -1)"
+          echo "Using $newest"
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the app's web part
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: pnpm --filter "${{ steps.app.outputs.pkg }}" run build:mobile
+
+      - name: Copy it into the iPhone project
+        working-directory: ${{ steps.app.outputs.dir }}
+        run: npx cap sync ios
+
+      - name: Sign, build and upload to TestFlight
+        working-directory: scripts/ios
+        env:
+          APP_DIR: ${{ github.workspace }}/${{ steps.app.outputs.dir }}
+          BUNDLE_ID: ${{ steps.app.outputs.bundle }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          IOS_DIST_P12_BASE64: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          IOS_DIST_P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          FASTLANE_SKIP_UPDATE_CHECK: '1'
+          FASTLANE_HIDE_CHANGELOG: '1'
+        run: fastlane release
+
+      - name: Keep the build log if it failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-log-${{ inputs.app }}
+          path: ~/Library/Logs/gym/*.log
+          if-no-files-found: ignore
+          retention-days: 7
