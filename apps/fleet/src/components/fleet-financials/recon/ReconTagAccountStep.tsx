@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fromMoneyMinor, computeTagAccountRollForward } from '@roam/finance-core';
-import { Loader2, CheckCircle2, AlertTriangle, Eye } from 'lucide-react';
+import { Loader2, CheckCircle2, AlertTriangle, Eye, HelpCircle } from 'lucide-react';
 import { ReconTagAccountOpeningResetDialog } from './ReconTagAccountOpeningResetDialog';
 import { ReconUnexplainedTagUse } from './ReconUnexplainedTagUse';
 import type { ReconRunPayload } from '../../../services/reconApi';
@@ -97,6 +97,26 @@ export function ReconTagAccountStep({
         payload: { statementClosingMinor: closingMinor, ...(confirmedExpected ? { confirmedExpected: true } : {}) },
       });
       setStatementInput(String(fromMoneyMinor(closingMinor as import('@roam/finance-core').MoneyMinor)));
+      setEditing(false);
+      await rollQuery.refetch();
+      onRefresh();
+    } catch (err) {
+      reportTagAccountSaveError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** "I don't know": keep no balance for this week; next week's check covers both weeks. */
+  const postBalanceUnknown = async () => {
+    setBusy(true);
+    try {
+      await postRunEvent(line, weekKey, {
+        kind: 'tag_account_statement_closing',
+        expectedVersion: run.run.version,
+        payload: { statementClosingMinor: null, balanceUnknown: true },
+      });
+      setStatementInput('');
       setEditing(false);
       await rollQuery.refetch();
       onRefresh();
@@ -213,8 +233,10 @@ export function ReconTagAccountStep({
   const savedMinor = data.statementClosingMinor;
   const hasOpeningReset = data.openingReset != null;
   const previousOpeningMinor = data.baselineOpeningMinor ?? data.openingMinor;
+  const showUnknownCard =
+    hasPrior && !editing && !hasOpeningReset && savedMinor == null && data.balanceUnknown === true;
   const showConfirmCard =
-    hasPrior && !editing && !hasOpeningReset && (savedMinor == null || data.ties);
+    hasPrior && !editing && !hasOpeningReset && !showUnknownCard && (savedMinor == null || data.ties);
   const staleConfirm =
     hasPrior && savedMinor != null && !data.ties && data.statementConfirmedFromExpected === true;
   const showResetOffer =
@@ -311,7 +333,20 @@ export function ReconTagAccountStep({
               <Button type="button" variant="outline" disabled={busy} onClick={() => setEditing(true)}>
                 TransJam shows a different balance
               </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => void postBalanceUnknown()}
+                data-testid="tag-balance-unknown"
+              >
+                I don&apos;t know
+              </Button>
             </div>
+            <p className="text-xs text-slate-500">
+              Can&apos;t see this week&apos;s TransJam balance any more? Choose I don&apos;t know. Next week&apos;s
+              balance check will cover this week too.
+            </p>
           </div>
         ) : (
           <div
@@ -331,6 +366,23 @@ export function ReconTagAccountStep({
         )
       ) : null}
 
+      {showUnknownCard ? (
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
+          data-testid="tag-unknown-card"
+        >
+          <p className="flex items-start gap-2 text-sm text-slate-700">
+            <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+            <span>
+              Balance not checked this week. Next week&apos;s TransJam check will cover this week too.
+            </span>
+          </p>
+          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setEditing(true)}>
+            Enter the balance
+          </Button>
+        </div>
+      ) : null}
+
       {staleConfirm && !editing ? (
         <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" data-testid="tag-stale-confirm">
           <p>
@@ -343,7 +395,7 @@ export function ReconTagAccountStep({
         </div>
       ) : null}
 
-      {showConfirmCard ? null : (
+      {showConfirmCard || showUnknownCard ? null : (
       <div className="space-y-2 rounded-xl border border-slate-200 p-4">
         <Label htmlFor="tag-statement-closing">Statement closing balance</Label>
         <div className="flex flex-wrap gap-2">
@@ -359,6 +411,17 @@ export function ReconTagAccountStep({
           <Button type="button" variant="secondary" disabled={busy || statementMinor == null} onClick={() => void saveStatement()}>
             Save closing
           </Button>
+          {hasPrior && !hasOpeningReset && !weekClosed ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => void postBalanceUnknown()}
+              data-testid="tag-balance-unknown-typed"
+            >
+              I don&apos;t know
+            </Button>
+          ) : null}
         </div>
         {hasStatement && liveRoll.varianceMinor != null ? (
           <div
