@@ -283,7 +283,7 @@ export async function loadWeekCloseReconContext(
 
     // R4-05: live volume (same as wizard materialize) so late rows flip STEP_STALE.
     const volume = await sourceVolumeMetrics(orgId, def.id, week);
-    sourceSnaps.push({ id: def.id, status, inputHash: coverageInputHash(coverage, volume) });
+    sourceSnaps.push({ id: def.id, status, inputHash: coverageInputHash(coverage, volume), requirement });
     evidenceSources.push({
       id: def.id,
       label: def.label,

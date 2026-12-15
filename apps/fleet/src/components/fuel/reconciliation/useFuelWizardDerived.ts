@@ -19,7 +19,7 @@ import { evaluateFuelWeekClosableClient } from '../../../utils/fuelWeekClosableG
 import { stopToStopClosableFlagsFromReports } from '../../../utils/stopToStopClosableFlags';
 import { FUEL_SPEND_EPS } from '../../../utils/fuelMoneyEpsilon';
 import { isFuelDataQualityFlagged } from '../../../utils/fuelDataQualityReview';
-import { sumGasCardSpendForReport, sumPaidByDriverForReport } from '../../../utils/fuelPaidByDriver';
+import { sumCompanyPaidForReport, sumGasCardSpendForReport, sumPaidByDriverForReport } from '../../../utils/fuelPaidByDriver';
 import { isEntryInInclusiveYmdRange } from '../../../utils/fuelWeekPeriod';
 import { precomputeFuelFillDrivers } from '@roam/fuel-core';
 import type {
@@ -206,6 +206,7 @@ export function useFuelWizardDerived(input: {
         weekTrips,
         sumGasCard: sumGasCardSpendForReport,
         sumPaidByDriver: sumPaidByDriverForReport,
+        sumCompanyPaid: sumCompanyPaidForReport,
       }),
     [liveReports, fuelEntries, vehicles, fuelCards, weekTrips],
   );

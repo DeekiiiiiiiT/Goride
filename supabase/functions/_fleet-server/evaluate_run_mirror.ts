@@ -18,6 +18,8 @@ export type ReconSourceSnapshot = {
   id: ReconSourceId;
   status: SourceAggregateStatus;
   inputHash?: string | null;
+  /** An optional source with nothing in it never holds a step (30 Nov: no Roam app trips locked step 6). */
+  requirement?: string | null;
 };
 
 export type StepCounts = {
@@ -98,6 +100,11 @@ const SOURCE_BLOCKS = new Set<SourceAggregateStatus>([
   "waiting_external",
 ]);
 
+function sourceBlocks(s: ReconSourceSnapshot): boolean {
+  if (!SOURCE_BLOCKS.has(s.status)) return false;
+  return !(s.requirement === "optional" && s.status === "missing");
+}
+
 function feedsByStep(): Map<RunStepId, ReconSourceId[]> {
   const map = new Map<RunStepId, ReconSourceId[]>();
   for (const def of RECON_SOURCES) {
@@ -146,7 +153,7 @@ function pickStage(steps: EvaluatedStep[]): EvaluateRunStage {
 }
 
 function pickNextAction(steps: EvaluatedStep[], sources: ReconSourceSnapshot[]): NextAction {
-  const blockingSource = sources.find((s) => SOURCE_BLOCKS.has(s.status));
+  const blockingSource = sources.find((s) => sourceBlocks(s));
   if (blockingSource) {
     return {
       kind: "source",
@@ -226,7 +233,7 @@ export function evaluateRun(input: {
     const feeding = FEEDS_BY_STEP.get(stepId) ?? [];
     const blockingSource = feeding
       .map((id) => sources.find((s) => s.id === id))
-      .find((s) => s && SOURCE_BLOCKS.has(s.status));
+      .find((s) => s && sourceBlocks(s));
 
     let status: StepStatus;
     let lockedBy: EvaluatedStep["lockedBy"];
