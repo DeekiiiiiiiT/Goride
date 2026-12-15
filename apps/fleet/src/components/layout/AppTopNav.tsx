@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronDown, LogOut } from 'lucide-react';
+import { ChevronDown, LogOut, Trash2 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
 import {
@@ -28,6 +28,7 @@ type Props = {
   currentPage?: string;
   onNavigate?: (page: string) => void;
   onLogout?: () => void;
+  onDeleteAccount?: () => void;
 };
 
 function TopLink({
@@ -137,6 +138,7 @@ export function AppTopNav({
   currentPage = 'dashboard',
   onNavigate,
   onLogout,
+  onDeleteAccount,
 }: Props) {
   const nav = useFleetNavModel();
   const account = useAccountIdentity();
@@ -348,6 +350,16 @@ export function AppTopNav({
                 </>
               ) : null}
               <DropdownMenuSeparator />
+              {onDeleteAccount ? (
+                <DropdownMenuItem
+                  className="text-slate-700 dark:text-slate-200"
+                  onClick={() => onDeleteAccount()}
+                  data-testid="fleet-delete-account"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete my account
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuItem
                 className="text-rose-600 focus:text-rose-700"
                 onClick={() => onLogout?.()}

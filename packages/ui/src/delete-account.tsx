@@ -1,0 +1,457 @@
+/**
+ * "Delete my account" — one flow for Roam Fleet, Roam Driver and Roam Plug (Apple 5.1.1(v)).
+ * docs/account-deletion-plan.md §4. The server does the deleting (identity /account/delete);
+ * this screen only explains, asks for the word DELETE, and calls it.
+ *
+ * Phone: a full-screen page with the buttons stuck to the bottom. Tablet/desktop: a centred dialog.
+ */
+import * as React from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { AlertTriangle, ArrowLeft, Check, Loader2, Minus, X } from "lucide-react";
+
+import { cn } from "./utils";
+
+export const ACCOUNT_DELETED_FLAG = "roam-account-deleted";
+const CONFIRM_WORD = "DELETE";
+
+export type DeleteAccountCheck = {
+  canDelete: boolean;
+  blocker: "owns_company" | null;
+  company: { id: string; name: string; otherPeople: number } | null;
+  usesApple: boolean;
+};
+
+export type DeleteAccountDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** e.g. https://<project>.supabase.co/functions/v1 */
+  functionsBaseUrl: string;
+  /** The project's public (anon) key, sent as `apikey`. */
+  apiKey: string;
+  getAccessToken: () => Promise<string | null>;
+  /** Called after the account is gone: sign out and go to the sign-in screen. */
+  onDeleted: () => void | Promise<void>;
+  /** Extra lines under "What goes" for this app. */
+  extraGoes?: string[];
+  /** Fleet: open Team → hand over ownership. */
+  onHandOver?: () => void;
+  contactHref: string;
+  /** Driver on iPhone: get a one-time Apple code so the server can cancel Apple's link. */
+  confirmWithApple?: () => Promise<{ code: string; clientId: string } | null>;
+};
+
+type Step = "checking" | "check_failed" | "info" | "blocked" | "confirm";
+
+class HttpError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+    public body: Record<string, unknown> | null,
+  ) {
+    super(message);
+  }
+}
+
+async function call(
+  props: Pick<DeleteAccountDialogProps, "functionsBaseUrl" | "apiKey" | "getAccessToken">,
+  path: string,
+  init: RequestInit = {},
+): Promise<Record<string, unknown>> {
+  const token = await props.getAccessToken();
+  if (!token) throw new HttpError(401, "Please sign in again.", null);
+  const res = await fetch(`${props.functionsBaseUrl.replace(/\/$/, "")}/identity${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+      apikey: props.apiKey,
+      ...(init.headers || {}),
+    },
+  });
+  const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!res.ok) {
+    const message = typeof body?.message === "string" ? body.message : "Something went wrong. Try again.";
+    throw new HttpError(res.status, message, body);
+  }
+  return body || {};
+}
+
+/** Remember for the sign-in screen that the account was just deleted. */
+export function markAccountDeleted(): void {
+  try {
+    sessionStorage.setItem(ACCOUNT_DELETED_FLAG, "1");
+  } catch {
+    /* private mode */
+  }
+  window.dispatchEvent(new Event(ACCOUNT_DELETED_FLAG));
+}
+
+export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
+  const { open, onOpenChange } = props;
+  const [step, setStep] = React.useState<Step>("checking");
+  const [check, setCheck] = React.useState<DeleteAccountCheck | null>(null);
+  const [word, setWord] = React.useState("");
+  const [deleting, setDeleting] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [apple, setApple] = React.useState<{ code: string; clientId: string } | null>(null);
+  const inFlight = React.useRef(false);
+  const propsRef = React.useRef(props);
+  propsRef.current = props;
+
+  const runCheck = React.useCallback(async () => {
+    setStep("checking");
+    setError(null);
+    try {
+      const data = (await call(propsRef.current, "/account/deletion-check")) as unknown as DeleteAccountCheck;
+      setCheck(data);
+      setStep(data.canDelete ? "info" : "blocked");
+    } catch (e) {
+      setError(e instanceof HttpError && e.status === 401 ? e.message : "We couldn't check your account. Try again.");
+      setStep("check_failed");
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!open) return;
+    setWord("");
+    setApple(null);
+    setDeleting(false);
+    void runCheck();
+  }, [open, runCheck]);
+
+  const needsApple = Boolean(check?.usesApple && props.confirmWithApple);
+  const wordOk = word.trim().toUpperCase() === CONFIRM_WORD;
+  const canPressDelete = wordOk && !deleting && (!needsApple || Boolean(apple));
+
+  const finish = async () => {
+    markAccountDeleted();
+    onOpenChange(false);
+    await propsRef.current.onDeleted();
+  };
+
+  const doDelete = async () => {
+    // A ref, not state: two fast taps arrive before React re-renders the disabled button.
+    if (!canPressDelete || inFlight.current) return;
+    inFlight.current = true;
+    setDeleting(true);
+    setError(null);
+    try {
+      await call(propsRef.current, "/account/delete", {
+        method: "POST",
+        body: JSON.stringify({
+          confirm: CONFIRM_WORD,
+          appleAuthorizationCode: apple?.code,
+          appleClientId: apple?.clientId,
+        }),
+      });
+      await finish();
+    } catch (e) {
+      // A retry after the first try already worked: the server says the account is gone (410).
+      // A plain 401 only means signed out, and is shown as an error, never as "deleted".
+      if (e instanceof HttpError && e.status === 410) {
+        await finish();
+        return;
+      }
+      if (e instanceof HttpError && e.status === 409) {
+        const company = (e.body?.company as DeleteAccountCheck["company"]) ?? null;
+        setCheck((c) => ({ canDelete: false, blocker: "owns_company", company, usesApple: c?.usesApple ?? false }));
+        setStep("blocked");
+      } else {
+        setError("Your account wasn't deleted. Try again.");
+      }
+      setDeleting(false);
+    } finally {
+      inFlight.current = false;
+    }
+  };
+
+  const askApple = async () => {
+    setError(null);
+    try {
+      const got = await propsRef.current.confirmWithApple?.();
+      if (got) setApple(got);
+    } catch {
+      setError("Apple didn't confirm. Try again.");
+    }
+  };
+
+  const close = () => {
+    if (!deleting) onOpenChange(false);
+  };
+
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={(o) => (o ? onOpenChange(true) : close())}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-[100] bg-black/50" />
+        <DialogPrimitive.Content
+          data-testid="delete-account-dialog"
+          onEscapeKeyDown={(e) => deleting && e.preventDefault()}
+          onPointerDownOutside={(e) => deleting && e.preventDefault()}
+          className={cn(
+            "fixed z-[101] flex flex-col bg-white text-slate-900 shadow-xl outline-none dark:bg-slate-900 dark:text-slate-100",
+            "inset-0 h-[100dvh] w-full",
+            "sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100%-2rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border sm:border-slate-200 dark:sm:border-slate-700",
+          )}
+          style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
+        >
+          <div className="flex min-h-14 items-center gap-2 border-b border-slate-200 px-2 dark:border-slate-700">
+            {step === "confirm" ? (
+              <button
+                type="button"
+                onClick={() => !deleting && setStep("info")}
+                disabled={deleting}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-slate-100 disabled:opacity-40 dark:hover:bg-slate-800"
+                aria-label="Back"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </button>
+            ) : (
+              <span className="w-11" />
+            )}
+            <DialogPrimitive.Title className="flex-1 text-center text-base font-semibold">
+              {step === "blocked" ? "Hand over your company first" : step === "confirm" ? "Confirm" : "Delete your account?"}
+            </DialogPrimitive.Title>
+            <button
+              type="button"
+              onClick={close}
+              disabled={deleting}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-slate-100 disabled:opacity-40 dark:hover:bg-slate-800"
+              aria-label="Close"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto px-5 py-6">
+            {step === "checking" ? (
+              <div className="flex flex-col items-center gap-3 py-12 text-sm text-slate-600 dark:text-slate-300" role="status">
+                <Loader2 className="h-6 w-6 animate-spin" />
+                Checking your account…
+              </div>
+            ) : null}
+
+            {step === "check_failed" ? (
+              <div className="flex flex-col items-center gap-3 py-12 text-center text-sm" role="alert">
+                <AlertTriangle className="h-6 w-6 text-amber-500" />
+                <p>{error}</p>
+              </div>
+            ) : null}
+
+            {step === "info" ? (
+              <div className="space-y-5 text-sm leading-6">
+                <DialogPrimitive.Description className="text-slate-600 dark:text-slate-300">
+                  This deletes your Roam account in every Roam app. It can't be undone. You can sign up again later
+                  with the same email or phone, as a new account.
+                </DialogPrimitive.Description>
+                <section>
+                  <h3 className="mb-2 font-semibold">What goes</h3>
+                  <ul className="space-y-1.5">
+                    {[
+                      "Your sign-in",
+                      "Your name, phone, email and photo",
+                      "Your saved settings and notifications",
+                      ...(props.extraGoes || []),
+                    ].map((line) => (
+                      <li key={line} className="flex gap-2">
+                        <Minus className="mt-1 h-4 w-4 shrink-0 text-rose-600" aria-hidden />
+                        {line}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+                <section>
+                  <h3 className="mb-2 font-semibold">What stays</h3>
+                  <p className="flex gap-2 text-slate-600 dark:text-slate-300">
+                    <Check className="mt-1 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
+                    Trips, pay, fuel, tolls and money records a company must keep by law stay with that company. Your
+                    name stays on them only where the company needs it. You can't see them any more.
+                  </p>
+                </section>
+              </div>
+            ) : null}
+
+            {step === "blocked" ? (
+              <div className="space-y-4 text-sm leading-6" role="alert">
+                <DialogPrimitive.Description>
+                  You own <strong>{check?.company?.name || "a company"}</strong>. It has{" "}
+                  {check?.company?.otherPeople === 1 ? "1 other person" : `${check?.company?.otherPeople ?? 0} other people`}.
+                </DialogPrimitive.Description>
+                <p className="text-slate-600 dark:text-slate-300">
+                  Before you delete your account, hand the company to another staff member, or contact us to close it.
+                  Nothing has been changed.
+                </p>
+              </div>
+            ) : null}
+
+            {step === "confirm" ? (
+              <div className="space-y-5 text-sm leading-6">
+                <DialogPrimitive.Description className="text-slate-600 dark:text-slate-300">
+                  Type DELETE to confirm. Your account is deleted straight away.
+                </DialogPrimitive.Description>
+                <label className="block">
+                  <span className="mb-1.5 block font-medium">Type DELETE</span>
+                  <input
+                    value={word}
+                    onChange={(e) => setWord(e.target.value)}
+                    disabled={deleting}
+                    autoFocus
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base tracking-widest outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/30 dark:border-slate-600 dark:bg-slate-800"
+                    data-testid="delete-account-word"
+                  />
+                </label>
+                {needsApple ? (
+                  <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                    <p className="mb-2">You signed in with Apple. Confirm with Apple so we can also remove Roam from your Apple ID.</p>
+                    <button
+                      type="button"
+                      onClick={askApple}
+                      disabled={deleting || Boolean(apple)}
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-black px-4 font-medium text-white disabled:opacity-60"
+                    >
+                      {apple ? <Check className="h-4 w-4" /> : null}
+                      {apple ? "Confirmed with Apple" : "Confirm with Apple"}
+                    </button>
+                  </div>
+                ) : null}
+                {error ? (
+                  <p className="rounded-lg bg-rose-50 px-3 py-2 text-rose-700 dark:bg-rose-950 dark:text-rose-300" role="alert">
+                    {error}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
+          <div
+            className="flex flex-col-reverse gap-2 border-t border-slate-200 px-5 pt-3 sm:flex-row sm:justify-end dark:border-slate-700"
+            style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))" }}
+          >
+            {step === "checking" ? (
+              <button type="button" onClick={close} className={secondaryBtn}>
+                Cancel
+              </button>
+            ) : null}
+            {step === "check_failed" ? (
+              <>
+                <button type="button" onClick={close} className={secondaryBtn}>
+                  Close
+                </button>
+                <button type="button" onClick={() => void runCheck()} className={primaryBtn}>
+                  Try again
+                </button>
+              </>
+            ) : null}
+            {step === "info" ? (
+              <>
+                <button type="button" onClick={() => setStep("confirm")} className={dangerOutlineBtn}>
+                  Continue
+                </button>
+                <button type="button" onClick={close} className={primaryBtn}>
+                  Keep my account
+                </button>
+              </>
+            ) : null}
+            {step === "blocked" ? (
+              <>
+                <button type="button" onClick={close} className={secondaryBtn}>
+                  Close
+                </button>
+                <a href={props.contactHref} className={secondaryBtn}>
+                  Contact us
+                </a>
+                {props.onHandOver ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenChange(false);
+                      props.onHandOver?.();
+                    }}
+                    className={primaryBtn}
+                  >
+                    Hand over ownership
+                  </button>
+                ) : null}
+              </>
+            ) : null}
+            {step === "confirm" ? (
+              <button
+                type="button"
+                onClick={() => void doDelete()}
+                disabled={!canPressDelete}
+                className={dangerBtn}
+                data-testid="delete-account-confirm"
+              >
+                {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                {deleting ? "Deleting…" : "Delete my account"}
+              </button>
+            ) : null}
+          </div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+}
+
+const baseBtn =
+  "inline-flex h-12 min-w-[44px] items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed";
+const primaryBtn = cn(baseBtn, "bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200");
+const secondaryBtn = cn(
+  baseBtn,
+  "border border-slate-300 bg-white text-slate-900 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800",
+);
+const dangerOutlineBtn = cn(
+  baseBtn,
+  "border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-950",
+);
+const dangerBtn = cn(baseBtn, "bg-rose-600 text-white hover:bg-rose-700 disabled:bg-rose-300 dark:disabled:bg-rose-900");
+
+/** Banner on the sign-in screen right after a deletion. Mount once at the app root. */
+export function AccountDeletedNotice({ className }: { className?: string }) {
+  const [show, setShow] = React.useState(false);
+  React.useEffect(() => {
+    const pick = () => {
+      try {
+        if (sessionStorage.getItem(ACCOUNT_DELETED_FLAG) === "1") {
+          sessionStorage.removeItem(ACCOUNT_DELETED_FLAG);
+          setShow(true);
+        }
+      } catch {
+        setShow(true);
+      }
+    };
+    pick();
+    window.addEventListener(ACCOUNT_DELETED_FLAG, pick);
+    return () => window.removeEventListener(ACCOUNT_DELETED_FLAG, pick);
+  }, []);
+  React.useEffect(() => {
+    if (!show) return;
+    const t = window.setTimeout(() => setShow(false), 10_000);
+    return () => window.clearTimeout(t);
+  }, [show]);
+  if (!show) return null;
+  return (
+    <div
+      role="status"
+      data-testid="account-deleted-notice"
+      className={cn(
+        "fixed inset-x-3 z-[200] mx-auto flex max-w-md items-center gap-3 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-lg",
+        className,
+      )}
+      style={{ top: "calc(env(safe-area-inset-top, 0px) + 0.75rem)" }}
+    >
+      <Check className="h-5 w-5 shrink-0 text-emerald-400" aria-hidden />
+      <span className="flex-1">Your account is deleted.</span>
+      <button
+        type="button"
+        onClick={() => setShow(false)}
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10"
+        aria-label="Dismiss"
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}

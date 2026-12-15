@@ -28,6 +28,7 @@ import {
   FolderKanban,
   Package,
   Wallet,
+  Trash2,
 } from 'lucide-react';
 import { NavItem } from './nav/NavItem';
 import { NavSection } from './nav/NavSection';
@@ -54,12 +55,14 @@ type AppSidebarProps = {
   currentPage?: string;
   onNavigate?: (page: string) => void;
   onLogout?: () => void;
+  onDeleteAccount?: () => void;
 };
 
 export function AppSidebar({
   currentPage = 'dashboard',
   onNavigate,
   onLogout,
+  onDeleteAccount,
 }: AppSidebarProps) {
   const nav = useFleetNavModel();
   const account = useAccountIdentity();
@@ -418,6 +421,21 @@ export function AppSidebar({
                 </Button>
               </div>
             )}
+            {!pushOpen && onDeleteAccount ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-2 h-11 w-full justify-start gap-2 text-sm text-slate-700 dark:text-slate-200"
+                onClick={() => {
+                  setOpenMobile(false);
+                  onDeleteAccount();
+                }}
+                data-testid="fleet-delete-account-drawer"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden />
+                Delete my account
+              </Button>
+            ) : null}
           </SidebarFooter>
         </div>
 

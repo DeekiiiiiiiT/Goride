@@ -25,6 +25,7 @@ import { requirePlatformAdmin } from "../_shared/platformAdmin.ts";
 import { registerPlaceAdmin } from "./place_admin.ts";
 import { registerPriceEngineAdmin } from "./price_engine_admin.ts";
 import { serviceKey } from "../_shared/serviceKey.ts";
+import { deleteOwnAccount } from "../_shared/accountDeletion.ts";
 import {
   buildExplorerPhotoKey,
   EXPLORER_PHOTO_CONTENT_TYPE,
@@ -786,13 +787,17 @@ app.get("/me/export", async (c) => {
 
 app.delete("/me", async (c) => {
   try {
+    // Same shared flow as Roam Fleet and Roam Driver (identity /account/delete): never a hard
+    // delete, which would cascade a Fleet company this person owns. docs/account-deletion-plan.md
     const user = await requireExplorer(c);
-    const sb = admin();
-    const userHash = await hashExplorerUser(user.id, userPepper());
-    await sb.schema("places").from("plug_price_report").delete().eq("reporter_hash", userHash);
-    await sb.schema("places").from("place_evidence").delete().eq("user_hash", userHash);
-    const { error } = await sb.auth.admin.deleteUser(user.id);
-    if (error) throw error;
+    const token = (c.req.header("Authorization") || "").replace(/^Bearer\s+/i, "");
+    try {
+      const result = await deleteOwnAccount(admin(), user, token);
+      if (!result.ok) return c.json({ error: result.message, code: result.code, company: result.company }, 409);
+    } catch (err) {
+      console.error("[explorer] account delete failed", user.id, err instanceof Error ? err.message : "unknown");
+      return c.json({ error: "Your account wasn't deleted. Try again." }, 500);
+    }
     return c.json({ ok: true });
   } catch (err) {
     return c.json({ error: err instanceof Error ? err.message : "Could not delete account" }, 400);

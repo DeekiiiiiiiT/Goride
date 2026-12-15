@@ -16,6 +16,7 @@ import { AuthRecoveryGate, TestCopyBar, isPasswordRecoveryUrl } from '@roam/auth
 import { DriverAdminPortal } from './admin/DriverAdminPortal';
 import { DriverLoadingScreen, NoConnectionScreen } from './components/opening/OpeningStatusScreens';
 import { Toaster } from 'sonner';
+import { AccountDeletedNotice } from '@roam/ui';
 
 const SPLASH_MIN_MS = 2000;
 
@@ -136,6 +137,7 @@ export default function App() {
                   <AppErrorBoundary>
                     <AppContent />
                     <Toaster position="top-center" />
+                    <AccountDeletedNotice />
                   </AppErrorBoundary>
                 </OfflineProvider>
               </AuthProvider>
