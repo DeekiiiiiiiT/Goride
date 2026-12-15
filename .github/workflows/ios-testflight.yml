@@ -15,6 +15,7 @@ on:
       - 'ios-fleet-*'
       - 'ios-driver-*'
       - 'ios-plug-*'
+      - 'ios-adhoc-*'
   workflow_dispatch:
     inputs:
       app:
@@ -50,7 +51,11 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
         run: |
           app="$PICKED"
+          adhoc=0
           if [ -z "$app" ]; then app="$(echo "$REF_NAME" | cut -d- -f2)"; fi
+          # ios-adhoc-<app>-N: a build that installs straight onto the owner's registered iPhone (no TestFlight).
+          if [ "$app" = "adhoc" ]; then adhoc=1; app="$(echo "$REF_NAME" | cut -d- -f3)"; fi
+          echo "adhoc=$adhoc" >> "$GITHUB_OUTPUT"
           echo "name=$app" >> "$GITHUB_OUTPUT"
           case "$app" in
             fleet)  echo "dir=apps/fleet";  echo "pkg=@roam/fleet";  echo "bundle=co.roamenterprise.fleet" ;;
@@ -126,7 +131,17 @@ jobs:
           IOS_DIST_P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
           FASTLANE_SKIP_UPDATE_CHECK: '1'
           FASTLANE_HIDE_CHANGELOG: '1'
+          ADHOC: ${{ steps.app.outputs.adhoc }}
+          IOS_TEST_UDID: ${{ vars.IOS_TEST_UDID }}
         run: fastlane release
+
+      - name: Keep the iPhone-only build
+        if: steps.app.outputs.adhoc == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: adhoc-${{ steps.app.outputs.name }}
+          path: ${{ steps.app.outputs.dir }}/ios/App/output/App.ipa
+          retention-days: 14
 
       - name: Keep the build log if it failed
         if: failure()

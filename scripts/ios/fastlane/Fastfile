@@ -32,11 +32,20 @@ platform :ios do
     )
     File.delete(p12_path)
 
-    # App Store profile for this app: reuses a valid one, makes one if there is none.
+    adhoc = ENV['ADHOC'] == '1'
+    if adhoc
+      udid = ENV['IOS_TEST_UDID'].to_s.strip
+      UI.user_error!('IOS_TEST_UDID repo variable is empty') if udid.empty?
+      register_devices(api_key: api_key, team_id: team_id, devices: { "Owner iPhone" => udid })
+    end
+
+    # App Store profile (or, for ad-hoc, a profile listing the registered iPhone): reuses or makes one.
     profile_name = sigh(
       api_key: api_key,
       app_identifier: bundle_id,
       team_id: team_id,
+      adhoc: adhoc,
+      force: adhoc,
       readonly: false,
       skip_install: false
     ) && lane_context[SharedValues::SIGH_NAME]
@@ -67,7 +76,7 @@ platform :ios do
       **source,
       scheme: 'App',
       configuration: 'Release',
-      export_method: 'app-store',
+      export_method: adhoc ? 'ad-hoc' : 'app-store',
       output_directory: out_dir,
       output_name: 'App.ipa',
       clean: true,
@@ -78,6 +87,8 @@ platform :ios do
         provisioningProfiles: { bundle_id => profile_name }
       }
     )
+
+    next if adhoc
 
     upload_to_testflight(
       api_key: api_key,
