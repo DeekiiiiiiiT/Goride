@@ -24,6 +24,7 @@
     "@capacitor/core": "^7.6.5",
     "@roam/api-client": "workspace:*",
     "@roam/auth-client": "workspace:*",
+    "@roam/business-config": "workspace:*",
     "@roam/design-tokens": "workspace:*",
     "@roam/plug-core": "workspace:*",
     "@roam/types": "workspace:*",
