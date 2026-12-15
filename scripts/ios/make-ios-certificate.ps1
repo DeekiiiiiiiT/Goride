@@ -102,7 +102,10 @@ switch ($Step) {
     if (-not $IssuerId) {
       $IssuerId = Read-Host 'Paste the Issuer ID from the App Store Connect keys page, then press Enter'
     }
-    if ($IssuerId.Trim() -notmatch '^[0-9a-fA-F-]{36}$') { throw 'That does not look like an Issuer ID (it has 36 letters, numbers and dashes).' }
+    # Pasting often brings extra spaces or words along; keep just the ID itself.
+    $m = [regex]::Match($IssuerId, '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')
+    if (-not $m.Success) { throw 'That does not look like an Issuer ID (it has 36 letters, numbers and dashes).' }
+    $IssuerId = $m.Value
     Save-Secret 'ASC_KEY_ID' $KeyId.Trim()
     Save-Secret 'ASC_ISSUER_ID' $IssuerId.Trim()
     Save-Secret 'ASC_KEY_P8' ([IO.File]::ReadAllText($p8.FullName))
