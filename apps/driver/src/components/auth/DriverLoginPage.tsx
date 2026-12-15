@@ -1,371 +1,401 @@
-import React, { useState } from 'react';
-import { AlertCircle, Loader2, Mail, Lock, Eye, EyeOff } from 'lucide-react';
-import { LegalPolicyLinks } from '@roam/ui';
-import { useForgotPassword } from '@roam/auth-client';
+import React, { useEffect, useRef, useState } from 'react';
+import { KeyRound, Mail } from 'lucide-react';
+import { ROAM_LEGAL } from '@roam/business-config/legalUrls';
 import { supabase } from '../../utils/supabase/client';
 import { ENABLE_PHONE_AUTH } from '../../utils/driverAuthSignup';
+import {
+  DRIVER_HELP_HREF,
+  lastResetEmail,
+  sendDriverResetEmail,
+} from '../../utils/driverPasswordReset';
 import { DriverPhoneAuthWizard } from './DriverPhoneAuthWizard';
-import { DriverEmailSignupForm, GoogleSignupButton } from './DriverEmailSignupForm';
+import { DriverEmailSignupForm } from './DriverEmailSignupForm';
 import { DriverEmailConfirmScreen } from './DriverEmailConfirmScreen';
-import { DriverSplashScreen } from '../layout/DriverSplashScreen';
-import { shouldShowNativeGoogleAuth } from '../../utils/openNativeOAuthUrl';
+import {
+  BackButton,
+  Field,
+  Heading,
+  IconTile,
+  Notice,
+  OpeningPage,
+  PasswordInput,
+  PrimaryButton,
+  RoamDriverMark,
+  SPLASH_PHOTO,
+  SecondaryButton,
+  TextButton,
+  TextInput,
+  ThemeIconButton,
+  Wordmark,
+} from '../opening/OpeningKit';
+import { SocialButtons } from '../opening/SocialButtons';
+import { OpenInboxButton } from '../opening/OpenInboxButton';
 
-type AuthView = 'welcome' | 'login' | 'signup';
+type View = 'welcome' | 'login' | 'forgot' | 'forgot-sent' | 'signup' | 'signup-email' | 'confirm-email';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function LegalLine() {
+  return (
+    <p className="ro-legal">
+      By continuing, you agree to our{' '}
+      <a href={ROAM_LEGAL.termsOfServiceUrl} target="_blank" rel="noopener noreferrer">
+        Terms
+      </a>{' '}
+      and{' '}
+      <a href={ROAM_LEGAL.privacyPolicyUrl} target="_blank" rel="noopener noreferrer">
+        Privacy Policy
+      </a>
+      .
+    </p>
+  );
+}
+
+/** Plain words for a failed email sign-in. The wrong-password sentence never says which one was wrong. */
+export function friendlySignInError(raw: string): { field: 'password' | 'general'; message: string } {
+  if (/invalid login credentials|invalid.*password|invalid.*email/i.test(raw)) {
+    return { field: 'password', message: "That email and password don't match. Check them and try again." };
+  }
+  if (/email not confirmed/i.test(raw)) {
+    return { field: 'general', message: 'Confirm your email first. Open the link we sent you, then sign in.' };
+  }
+  if (/too many|rate limit/i.test(raw)) {
+    return { field: 'general', message: 'Too many tries. Wait a minute, then try again.' };
+  }
+  if (/network|fetch|offline/i.test(raw)) {
+    return { field: 'general', message: "We couldn't reach Roam. Check your connection and try again." };
+  }
+  return { field: 'general', message: "We couldn't sign you in. Try again in a moment." };
+}
+
+function initialView(): View {
+  if (typeof window === 'undefined') return 'welcome';
+  const v = new URLSearchParams(window.location.search).get('view');
+  if (v === 'login' || v === 'forgot' || v === 'signup') return v;
+  return 'welcome';
+}
 
 export function DriverLoginPage() {
-  const [view, setView] = useState<AuthView>('welcome');
-  const [signupSubView, setSignupSubView] = useState<'main' | 'email' | 'confirm-email'>('main');
-  const [pendingConfirmEmail, setPendingConfirmEmail] = useState('');
-  const [loginMethod, setLoginMethod] = useState<'email' | 'phone'>('email');
-  const [email, setEmail] = useState('');
+  const [view, setView] = useState<View>(initialView);
+  const [email, setEmail] = useState(() => (initialView() === 'forgot' ? lastResetEmail() : ''));
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const {
-    forgotMode,
-    setForgotMode,
-    notice,
-    setNotice,
-    forgotLoading,
-    sendResetEmail,
-  } = useForgotPassword('driver', { signInHref: '/' });
+  const [signingIn, setSigningIn] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [generalError, setGeneralError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [pendingConfirmEmail, setPendingConfirmEmail] = useState('');
+  const [usePhone, setUsePhone] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
-  const resetToWelcome = () => {
-    setView('welcome');
-    setSignupSubView('main');
-    setPendingConfirmEmail('');
-    setLoginMethod('email');
-    setError(null);
+  // Drop ?view=… once read so a reload starts at Welcome.
+  useEffect(() => {
+    if (window.location.search.includes('view=')) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, []);
+
+  const go = (next: View) => {
+    setGeneralError(null);
+    setEmailError(null);
+    setPasswordError(null);
+    setView(next);
+    window.scrollTo(0, 0);
   };
 
-  const handleEmailLogin = async (e: React.FormEvent) => {
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (forgotMode) {
-      setError(null);
-      setNotice(null);
-      const err = await sendResetEmail(email);
-      if (err) setError(err);
+    if (signingIn) return;
+    setGeneralError(null);
+    setEmailError(null);
+    setPasswordError(null);
+    if (!EMAIL_RE.test(email.trim())) {
+      setEmailError('Enter the email you signed up with.');
+      emailRef.current?.focus();
       return;
     }
-    setIsLoading(true);
-    setError(null);
+    if (!password) {
+      setPasswordError('Enter your password.');
+      passwordRef.current?.focus();
+      return;
+    }
+    setSigningIn(true);
     try {
-      const { error: signErr } = await supabase.auth.signInWithPassword({ email, password });
-      if (signErr) throw signErr;
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) throw error;
     } catch (err: unknown) {
-      console.error('Auth error:', err);
-      setError(err instanceof Error ? err.message : 'Authentication failed');
+      const friendly = friendlySignInError(err instanceof Error ? err.message : '');
+      if (friendly.field === 'password') {
+        setPasswordError(friendly.message);
+        passwordRef.current?.focus();
+      } else {
+        setGeneralError(friendly.message);
+      }
     } finally {
-      setIsLoading(false);
+      setSigningIn(false);
+    }
+  };
+
+  const handleSendReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (sending) return;
+    setEmailError(null);
+    setGeneralError(null);
+    if (!EMAIL_RE.test(email.trim())) {
+      setEmailError(email.trim() ? 'Check your email address and try again.' : 'Enter your email first.');
+      emailRef.current?.focus();
+      return;
+    }
+    setSending(true);
+    try {
+      await sendDriverResetEmail(email);
+      go('forgot-sent');
+    } catch (err: unknown) {
+      const raw = err instanceof Error ? err.message : '';
+      setGeneralError(
+        /too many|rate limit|seconds/i.test(raw)
+          ? 'Too many tries. Wait a minute, then try again.'
+          : "We couldn't send the link. Check your connection and try again.",
+      );
+    } finally {
+      setSending(false);
     }
   };
 
   if (view === 'welcome') {
     return (
-      <DriverSplashScreen
-        onSignIn={() => {
-          setView('login');
-          setError(null);
-        }}
-        onBecomeDriver={() => {
-          setView('signup');
-          setSignupSubView('main');
-          setError(null);
+      <OpeningPage
+        hidePhoneTopbar
+        flush
+        phoneHero={
+          <div className="ro-welcome__hero">
+            <img className="ro-brand__photo" src={SPLASH_PHOTO} alt="" fetchPriority="high" decoding="async" />
+            <div className="ro-brand__overlay" />
+            <div className="ro-welcome__hero-bar">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                <RoamDriverMark size={36} />
+                <Wordmark />
+              </span>
+              <ThemeIconButton glass />
+            </div>
+          </div>
+        }
+      >
+        <div className="ro-welcome__card">
+          <Heading
+            title="Welcome to Roam Driver"
+            subtitle="Sign in to see your trips and earnings, or become a driver to get started."
+          />
+          <div className="ro-stack" style={{ gap: 12 }}>
+            <PrimaryButton onClick={() => go('login')}>Sign in</PrimaryButton>
+            <SecondaryButton onClick={() => go('signup')}>Become a driver</SecondaryButton>
+          </div>
+          <nav className="ro-footlinks" aria-label="Help and legal">
+            <a className="ro-outlink" href={DRIVER_HELP_HREF}>
+              Help
+            </a>
+            <a className="ro-outlink" href={ROAM_LEGAL.privacyPolicyUrl} target="_blank" rel="noopener noreferrer">
+              Privacy
+            </a>
+            <a className="ro-outlink" href={ROAM_LEGAL.termsOfServiceUrl} target="_blank" rel="noopener noreferrer">
+              Terms
+            </a>
+          </nav>
+        </div>
+      </OpeningPage>
+    );
+  }
+
+  if (view === 'login') {
+    return (
+      <OpeningPage
+        busy={signingIn}
+        nav={<BackButton onClick={() => go('welcome')} />}
+        actions={
+          <PrimaryButton type="submit" form="driver-signin" loading={signingIn} loadingText="Signing in…">
+            Sign in
+          </PrimaryButton>
+        }
+      >
+        <Heading title="Welcome back" subtitle="Sign in to see your trips and earnings." />
+        {ENABLE_PHONE_AUTH && usePhone ? (
+          <DriverPhoneAuthWizard
+            shouldCreateUser={false}
+            requireTerms={false}
+            onVerified={() => setGeneralError(null)}
+            onCancel={() => setUsePhone(false)}
+          />
+        ) : (
+          <fieldset
+            disabled={signingIn}
+            style={{ border: 0, margin: 0, padding: 0, minWidth: 0, opacity: signingIn ? 0.55 : 1 }}
+          >
+            <SocialButtons disabled={signingIn} />
+            <form id="driver-signin" noValidate onSubmit={e => void handleSignIn(e)} className="ro-stack">
+              <Field id="driver-email" label="Email" error={emailError}>
+                {aria => (
+                  <TextInput
+                    {...aria}
+                    ref={emailRef}
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field
+                id="driver-password"
+                label="Password"
+                error={passwordError}
+                labelAction={<TextButton onClick={() => go('forgot')}>Forgot password?</TextButton>}
+              >
+                {aria => (
+                  <PasswordInput
+                    {...aria}
+                    ref={passwordRef}
+                    autoComplete="current-password"
+                    placeholder="Your password"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                  />
+                )}
+              </Field>
+            </form>
+            {ENABLE_PHONE_AUTH && (
+              <TextButton block onClick={() => setUsePhone(true)}>
+                Sign in with phone instead
+              </TextButton>
+            )}
+            <TextButton block onClick={() => go('signup')} style={{ marginTop: 8 }}>
+              <span className="ro-muted">New to Roam Driver?</span> Become a driver
+            </TextButton>
+            <LegalLine />
+          </fieldset>
+        )}
+        {generalError && (
+          <div style={{ marginTop: 16 }}>
+            <Notice tone="error">{generalError}</Notice>
+          </div>
+        )}
+      </OpeningPage>
+    );
+  }
+
+  if (view === 'forgot') {
+    return (
+      <OpeningPage
+        busy={sending}
+        nav={<BackButton onClick={() => go('login')} />}
+        actions={
+          <PrimaryButton type="submit" form="driver-forgot" loading={sending} loadingText="Sending…">
+            Send reset link
+          </PrimaryButton>
+        }
+      >
+        <div style={{ marginBottom: 20 }}>
+          <IconTile size={48} icon={<KeyRound size={24} />} />
+        </div>
+        <Heading
+          title="Forgot password?"
+          subtitle="Enter your email and we'll send you a link to choose a new password."
+        />
+        <form id="driver-forgot" noValidate onSubmit={e => void handleSendReset(e)}>
+          <Field id="driver-forgot-email" label="Email" error={emailError} helper="Use the email you signed up with.">
+            {aria => (
+              <TextInput
+                {...aria}
+                ref={emailRef}
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                placeholder="you@example.com"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+              />
+            )}
+          </Field>
+        </form>
+        {generalError && (
+          <div style={{ marginTop: 16 }}>
+            <Notice tone="error">{generalError}</Notice>
+          </div>
+        )}
+      </OpeningPage>
+    );
+  }
+
+  if (view === 'forgot-sent') {
+    return (
+      <OpeningPage nav={<BackButton onClick={() => go('login')} />} actions={<OpenInboxButton email={email.trim()} />}>
+        <div className="ro-center ro-center--fill" role="status">
+          <IconTile icon={<Mail size={30} />} />
+          <h1 className="ro-title" style={{ marginTop: 20 }}>
+            Check your email
+          </h1>
+          <p className="ro-body">
+            If <span style={{ wordBreak: 'break-all' }}>{email.trim()}</span> has a Roam Driver account, we sent a
+            link to choose a new password.
+          </p>
+          <p className="ro-helper" style={{ marginTop: 12 }}>
+            The link works once and expires after a short time. Check your spam folder if you can&apos;t find it.
+          </p>
+          <TextButton block onClick={() => go('forgot')} style={{ marginTop: 16 }}>
+            Use a different email
+          </TextButton>
+        </div>
+      </OpeningPage>
+    );
+  }
+
+  if (view === 'signup-email') {
+    return (
+      <DriverEmailSignupForm
+        onBack={() => go('signup')}
+        onSignIn={() => go('login')}
+        initialEmail={email}
+        onEmailChange={setEmail}
+        onConfirmationRequired={confirmedEmail => {
+          setPendingConfirmEmail(confirmedEmail);
+          setEmail(confirmedEmail);
+          go('confirm-email');
         }}
       />
     );
   }
 
-  const panelTitle =
-    view === 'login'
-      ? ENABLE_PHONE_AUTH && loginMethod === 'phone'
-        ? 'Sign in with phone'
-        : 'Sign In to Dashboard'
-      : signupSubView === 'confirm-email'
-        ? 'Confirm your email'
-        : signupSubView === 'email'
-          ? 'Create your account'
-          : 'Become a Driver';
+  if (view === 'confirm-email') {
+    return (
+      <DriverEmailConfirmScreen
+        email={pendingConfirmEmail}
+        onBack={() => go('signup-email')}
+        onSignIn={() => go('login')}
+      />
+    );
+  }
 
-  const showGoogle = shouldShowNativeGoogleAuth();
-  const panelSubtext =
-    view === 'login'
-      ? ENABLE_PHONE_AUTH && loginMethod === 'phone'
-        ? 'Enter the code sent to your phone.'
-        : ENABLE_PHONE_AUTH
-          ? showGoogle
-            ? 'Sign in with Google, email, or phone.'
-            : 'Sign in with email or phone.'
-          : showGoogle
-            ? 'Sign in with Google or email.'
-            : 'Sign in with your email and password.'
-      : signupSubView === 'confirm-email'
-        ? 'Check your inbox for a confirmation link.'
-        : null;
-
+  // Become a driver
   return (
-    <DriverSplashScreen
-      panel={
-        <>
-          <button type="button" className="driver-splash__back-btn" onClick={resetToWelcome}>
-            ← Back
-          </button>
-
-          <div className="driver-splash__value-prop">
-            <h2 className="driver-splash__headline">{panelTitle}</h2>
-            {panelSubtext && <p className="driver-splash__subtext">{panelSubtext}</p>}
-          </div>
-
-          {error && (
-            <div className="driver-splash__error">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {notice && (
-            <div className="driver-splash__error" style={{ color: '#6ee7b7', borderColor: 'rgba(16,185,129,0.3)' }}>
-              <span>{notice}</span>
-            </div>
-          )}
-
-          {view === 'signup' && signupSubView === 'confirm-email' && (
-            <DriverEmailConfirmScreen
-              email={pendingConfirmEmail}
-              onBack={() => {
-                setSignupSubView('email');
-                setError(null);
-              }}
-              onSignIn={() => {
-                setView('login');
-                setSignupSubView('main');
-                setPendingConfirmEmail('');
-                setError(null);
-              }}
-            />
-          )}
-
-          {view === 'signup' && signupSubView === 'email' && (
-            <DriverEmailSignupForm
-              onBack={() => {
-                setSignupSubView('main');
-                setError(null);
-              }}
-              onConfirmationRequired={confirmedEmail => {
-                setPendingConfirmEmail(confirmedEmail);
-                setSignupSubView('confirm-email');
-                setError(null);
-              }}
-            />
-          )}
-
-          {view === 'signup' && signupSubView === 'main' && (
-            <div className="driver-splash__auth-form">
-              <GoogleSignupButton onError={msg => setError(msg || null)} />
-              {showGoogle && (
-                <>
-                  <LegalPolicyLinks
-                    variant="sentence"
-                    order="terms-first"
-                    className="driver-splash__terms"
-                    beforePrivacy="By continuing with Google, you agree to our "
-                    privacyClassName="underline underline-offset-2"
-                    termsClassName="underline underline-offset-2"
-                  />
-                  .
-                </>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setError(null);
-                  setSignupSubView('email');
-                }}
-                className={showGoogle ? 'driver-splash__btn-secondary' : 'driver-splash__btn-primary'}
-              >
-                Continue with email
-              </button>
-              {ENABLE_PHONE_AUTH && (
-                <>
-                  <div className="driver-splash__or-row">
-                    <div className="driver-splash__or-line" aria-hidden />
-                    <span className="driver-splash__or-text">or phone</span>
-                    <div className="driver-splash__or-line" aria-hidden />
-                  </div>
-                  <DriverPhoneAuthWizard
-                    shouldCreateUser
-                    requireTerms
-                    onVerified={() => setError(null)}
-                    onCancel={resetToWelcome}
-                  />
-                </>
-              )}
-            </div>
-          )}
-
-          {view === 'login' && loginMethod === 'email' && (
-            <div className="driver-splash__auth-form">
-              <GoogleSignupButton variant="login" onError={msg => setError(msg || null)} />
-              {showGoogle && (
-                <div className="driver-splash__or-row">
-                  <div className="driver-splash__or-line" aria-hidden />
-                  <span className="driver-splash__or-text">or email</span>
-                  <div className="driver-splash__or-line" aria-hidden />
-                </div>
-              )}
-              <form onSubmit={e => void handleEmailLogin(e)} className="driver-splash__auth-form">
-                <div className="driver-splash__field">
-                  <label htmlFor="driver-email">Email</label>
-                  <div className="driver-splash__input-wrap">
-                    <Mail className="driver-splash__input-icon" />
-                    <input
-                      id="driver-email"
-                      type="email"
-                      value={email}
-                      onChange={e => setEmail(e.target.value)}
-                      placeholder="driver@email.com"
-                      required
-                      className="driver-splash__input"
-                    />
-                  </div>
-                </div>
-
-                <div className="driver-splash__field">
-                  <div className="flex items-center justify-between gap-2">
-                    <label htmlFor="driver-password">Password</label>
-                    {!forgotMode ? (
-                      <button
-                        type="button"
-                        className="driver-splash__link-btn"
-                        style={{ fontSize: '0.75rem', margin: 0 }}
-                        onClick={() => {
-                          setForgotMode(true);
-                          setError(null);
-                          setNotice(null);
-                        }}
-                      >
-                        Forgot password?
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="driver-splash__link-btn"
-                        style={{ fontSize: '0.75rem', margin: 0 }}
-                        onClick={() => {
-                          setForgotMode(false);
-                          setError(null);
-                        }}
-                      >
-                        Back to sign in
-                      </button>
-                    )}
-                  </div>
-                  {!forgotMode && (
-                  <div className="driver-splash__input-wrap">
-                    <Lock className="driver-splash__input-icon" />
-                    <input
-                      id="driver-password"
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={e => setPassword(e.target.value)}
-                      placeholder="Enter your password"
-                      required
-                      className="driver-splash__input driver-splash__input--password"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="driver-splash__toggle-password"
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </div>
-                  )}
-                </div>
-
-                <button type="submit" disabled={isLoading || forgotLoading} className="driver-splash__btn-primary">
-                  {isLoading || forgotLoading ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      {forgotMode ? 'Sending…' : 'Signing in…'}
-                    </>
-                  ) : forgotMode ? (
-                    'Send reset email'
-                  ) : (
-                    'Sign In'
-                  )}
-                </button>
-              </form>
-
-              {ENABLE_PHONE_AUTH && (
-                <button
-                  type="button"
-                  className="driver-splash__link-btn"
-                  onClick={() => {
-                    setLoginMethod('phone');
-                    setError(null);
-                  }}
-                >
-                  Sign in with phone instead
-                </button>
-              )}
-            </div>
-          )}
-
-          {ENABLE_PHONE_AUTH && view === 'login' && loginMethod === 'phone' && (
-            <div className="driver-splash__auth-form">
-              <DriverPhoneAuthWizard
-                shouldCreateUser={false}
-                requireTerms={false}
-                onVerified={() => setError(null)}
-                onCancel={() => {
-                  setLoginMethod('email');
-                  setError(null);
-                }}
-              />
-            </div>
-          )}
-
-          {view === 'login' && (
-            <button
-              type="button"
-              className="driver-splash__link-btn"
-              onClick={() => {
-                setView('signup');
-                setSignupSubView('main');
-                setError(null);
-              }}
-            >
-              Don&apos;t have an account? Sign up
-            </button>
-          )}
-
-          {view === 'signup' && signupSubView === 'main' && (
-            <button
-              type="button"
-              className="driver-splash__link-btn"
-              onClick={() => {
-                setView('login');
-                setSignupSubView('main');
-                setError(null);
-              }}
-            >
-              Already have an account? Sign in
-            </button>
-          )}
-
-          <LegalPolicyLinks
-            variant="sentence"
-            order="terms-first"
-            className="driver-splash__terms"
-            beforePrivacy="By continuing, you agree to our "
-            privacyClassName="underline underline-offset-2"
-            termsClassName="underline underline-offset-2"
-          />
-        </>
-      }
-    />
+    <OpeningPage
+      nav={<BackButton onClick={() => go('welcome')} />}
+      actions={<SecondaryButton onClick={() => go('signup-email')}>Continue with email</SecondaryButton>}
+    >
+      <Heading title="Become a driver" subtitle="Create your Roam Driver account. It only takes a few minutes." />
+      <SocialButtons />
+      <LegalLine />
+      {ENABLE_PHONE_AUTH && (
+        <div style={{ marginTop: 16 }}>
+          <DriverPhoneAuthWizard shouldCreateUser requireTerms onVerified={() => undefined} onCancel={() => go('welcome')} />
+        </div>
+      )}
+      <TextButton block onClick={() => go('login')} style={{ marginTop: 8 }}>
+        <span className="ro-muted">Already have an account?</span> Sign in
+      </TextButton>
+    </OpeningPage>
   );
 }

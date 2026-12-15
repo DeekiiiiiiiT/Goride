@@ -1,8 +1,14 @@
 import { Capacitor } from '@capacitor/core';
 import { handleDriverAuthCallbackUrl } from './utils/driverAuthCallback';
 import { isDriverAuthCallbackUrl } from './utils/driverAuthRedirect';
+import { isDriverNativeResetUrl, openNativeResetUrl } from './utils/driverPasswordReset';
 
 async function finishNativeAuthFromUrl(url: string): Promise<void> {
+  if (isDriverNativeResetUrl(url)) {
+    // The reset code belongs to the recovery client: let the Set a new password screen use it.
+    openNativeResetUrl(url);
+    return;
+  }
   if (!isDriverAuthCallbackUrl(url)) return;
   const handled = await handleDriverAuthCallbackUrl(url);
   if (!handled) return;

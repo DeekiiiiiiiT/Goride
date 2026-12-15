@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { shouldSkipOauthSurfaceWrite } from '@roam/auth-client';
 import { supabase } from '../utils/supabase/client';
@@ -23,10 +23,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  // Id of the driver already on screen: a refresh for the same person (saved name, new token)
+  // must not blank the app with the loading screen, or setup restarts at step 1.
+  const shownUserId = useRef<string | null>(null);
 
   useEffect(() => {
     const applySession = async (session: Session | null) => {
       if (!session?.user) {
+        shownUserId.current = null;
         setSession(null);
         setUser(null);
         return;
@@ -34,6 +38,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const patchedUser = await ensureDriverSurface(session.user);
       setSession(patchedUser === session.user ? session : { ...session, user: patchedUser });
       setUser(patchedUser);
+      shownUserId.current = patchedUser.id;
       sessionStorage.removeItem(DRIVER_OAUTH_INTENT_KEY);
     };
 
@@ -62,7 +67,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       const needsSurfacePatch =
-        Boolean(session?.user) && !shouldSkipOauthSurfaceWrite(session!.user, 'driver');
+        Boolean(session?.user) &&
+        session!.user.id !== shownUserId.current &&
+        !shouldSkipOauthSurfaceWrite(session!.user, 'driver');
       if (needsSurfacePatch) setLoading(true);
       void applySession(session).finally(() => setLoading(false));
     });
@@ -73,6 +80,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   const signOut = async () => {
+    shownUserId.current = null;
     setSession(null);
     setUser(null);
     setLoading(false);

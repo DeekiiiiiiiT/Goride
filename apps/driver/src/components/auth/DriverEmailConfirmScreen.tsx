@@ -1,7 +1,11 @@
-import React from 'react';
-import { ExternalLink, Mail, ArrowLeft } from 'lucide-react';
-import { Button } from '@roam/ui';
-import { resolveEmailProvider, getEmailDomain } from '../../utils/emailProviderLinks';
+import React, { useEffect, useState } from 'react';
+import { Mail } from 'lucide-react';
+import { supabase } from '../../utils/supabase/client';
+import { getDriverAuthRedirectUrl } from '../../utils/driverAuthRedirect';
+import { BackButton, IconTile, Notice, OpeningPage, SecondaryButton, TextButton } from '../opening/OpeningKit';
+import { OpenInboxButton } from '../opening/OpenInboxButton';
+
+export const RESEND_WAIT_SECONDS = 45;
 
 interface DriverEmailConfirmScreenProps {
   email: string;
@@ -9,72 +13,95 @@ interface DriverEmailConfirmScreenProps {
   onSignIn: () => void;
 }
 
-export function DriverEmailConfirmScreen({ email, onBack, onSignIn }: DriverEmailConfirmScreenProps) {
-  const provider = resolveEmailProvider(email);
-  const domain = getEmailDomain(email);
+export function formatCountdown(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
 
-  const openInbox = () => {
-    if (provider) {
-      window.open(provider.inboxUrl, '_blank', 'noopener,noreferrer');
-      return;
-    }
-    if (domain) {
-      window.open(`https://${domain}`, '_blank', 'noopener,noreferrer');
+export function DriverEmailConfirmScreen({ email, onBack, onSignIn }: DriverEmailConfirmScreenProps) {
+  const [wait, setWait] = useState(RESEND_WAIT_SECONDS);
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = window.setTimeout(() => setWait(s => Math.max(0, s - 1)), 1000);
+    return () => window.clearTimeout(t);
+  }, [wait]);
+
+  const resend = async () => {
+    if (wait > 0 || sending) return;
+    setSending(true);
+    setError(null);
+    setSent(false);
+    try {
+      const { error: err } = await supabase.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: getDriverAuthRedirectUrl() },
+      });
+      if (err) throw err;
+      setSent(true);
+      setWait(RESEND_WAIT_SECONDS);
+    } catch (err: unknown) {
+      const raw = err instanceof Error ? err.message : '';
+      setError(
+        /too many|rate limit|seconds/i.test(raw)
+          ? 'Too many emails in a short time. Wait a minute, then try again.'
+          : "We couldn't send another email. Check your connection and try again.",
+      );
+      setWait(RESEND_WAIT_SECONDS);
+    } finally {
+      setSending(false);
     }
   };
 
+  const counting = wait > 0;
+
   return (
-    <div className="space-y-6">
-      <div className="text-center">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 dark:bg-emerald-500/15">
-          <Mail className="h-7 w-7 text-emerald-600 dark:text-emerald-400" />
+    <OpeningPage nav={<BackButton onClick={onBack} />} actions={<OpenInboxButton email={email} />}>
+      <div className="ro-center ro-center--fill">
+        <IconTile icon={<Mail size={30} />} />
+        <h1 className="ro-title" style={{ marginTop: 20 }}>
+          Check your email
+        </h1>
+        <p className="ro-body">
+          We sent a link to <span style={{ wordBreak: 'break-all' }}>{email}</span>. Open the email and tap the
+          link to confirm your account.
+        </p>
+        <div style={{ marginTop: 24 }}>
+          <SecondaryButton
+            onClick={() => void resend()}
+            aria-disabled={counting || undefined}
+            disabled={sending}
+            loading={sending}
+            loadingText="Sending…"
+            style={{ width: 'auto', paddingInline: 24, ...(counting ? { opacity: 0.55, cursor: 'not-allowed' } : {}) }}
+          >
+            {counting ? (
+              <>
+                Resend email · <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCountdown(wait)}</span>
+              </>
+            ) : (
+              'Resend email'
+            )}
+          </SecondaryButton>
+          <p className="ro-helper" style={{ marginTop: 8 }}>
+            {counting
+              ? "Didn't get it? Check your spam folder, then resend when the timer ends."
+              : "We'll send another confirmation link to the same email address."}
+          </p>
         </div>
-        <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Check your email</h2>
-        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-          We sent a confirmation link to
-        </p>
-        <p className="mt-1 break-all text-sm font-semibold text-slate-900 dark:text-white">{email}</p>
-        <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
-          Open the message from Roam and tap the link to activate your driver account.
-        </p>
+        <div aria-live="polite" style={{ marginTop: sent || error ? 12 : 0 }}>
+          {sent && <Notice tone="success">We sent another email to {email}.</Notice>}
+          {error && <Notice tone="error">{error}</Notice>}
+        </div>
+        <TextButton block onClick={onSignIn} style={{ marginTop: 8 }}>
+          <span className="ro-muted">Already confirmed?</span> Sign in
+        </TextButton>
       </div>
-
-      {provider ? (
-        <Button
-          type="button"
-          className="btn-touch w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500"
-          onClick={openInbox}
-        >
-          <ExternalLink className="mr-2 h-4 w-4" />
-          {provider.buttonLabel}
-        </Button>
-      ) : (
-        <Button type="button" variant="outline" className="btn-touch w-full" onClick={openInbox} disabled={!domain}>
-          {domain ? `Open ${domain}` : 'Open your email app'}
-        </Button>
-      )}
-
-      <p className="text-center text-xs text-slate-500 dark:text-slate-400">
-        Didn&apos;t get it? Check spam or wait a minute, then try signing up again.
-      </p>
-
-      <div className="flex flex-col gap-2 pt-1">
-        <button
-          type="button"
-          onClick={onSignIn}
-          className="w-full text-sm font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
-        >
-          Already confirmed? Sign in
-        </button>
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex w-full items-center justify-center gap-1 text-sm text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back
-        </button>
-      </div>
-    </div>
+    </OpeningPage>
   );
 }

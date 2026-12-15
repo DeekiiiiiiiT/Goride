@@ -1,11 +1,12 @@
 import React, { Component, type ErrorInfo, type ReactNode } from 'react';
 import {
+  dispatchExitTripUi,
   dispatchResetErrorBoundary,
   ROAM_RECONNECTED_EVENT,
   ROAM_RESET_ERROR_BOUNDARY_EVENT,
 } from '../../utils/networkReconnect';
 import { readPersistedActiveRideId } from '../../utils/driverActiveRideSession';
-import { dispatchExitTripUi } from '../../utils/networkReconnect';
+import { SomethingWentWrongScreen } from '../opening/OpeningStatusScreens';
 
 interface Props {
   children: ReactNode;
@@ -50,48 +51,18 @@ export class AppErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
-      const hasActiveTrip = Boolean(readPersistedActiveRideId());
-
       return (
-        <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-slate-100 px-6 text-center safe-x safe-t safe-b dark:bg-slate-900">
-          <p className="text-lg font-semibold text-slate-900 dark:text-white">Something went wrong</p>
-          <p className="mt-2 max-w-sm text-sm text-slate-600 dark:text-slate-300">
-            {hasActiveTrip
-              ? 'Your active trip is saved on this device. Try again — you should not need to reload the whole app.'
-              : 'Please try again. If the problem continues, contact support.'}
-          </p>
-          <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-            <button
-              type="button"
-              className="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-700 touch-manipulation"
-              onClick={() => {
-                this.reset();
-                dispatchResetErrorBoundary();
-              }}
-            >
-              Try again
-            </button>
-            {hasActiveTrip ? (
-              <button
-                type="button"
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 touch-manipulation dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
-                onClick={() => {
-                  dispatchExitTripUi();
-                  this.reset();
-                }}
-              >
-                Go to home screen
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 touch-manipulation dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
-              onClick={() => window.location.reload()}
-            >
-              Reload app
-            </button>
-          </div>
-        </div>
+        <SomethingWentWrongScreen
+          hasActiveTrip={Boolean(readPersistedActiveRideId())}
+          onTryAgain={() => {
+            this.reset();
+            dispatchResetErrorBoundary();
+          }}
+          onGoHome={() => {
+            dispatchExitTripUi();
+            this.reset();
+          }}
+        />
       );
     }
     return this.props.children;

@@ -6,16 +6,15 @@ import { ThemeProvider } from './contexts/ThemeContext';
 import { NavigationPreferenceProvider } from './contexts/NavigationPreferenceContext';
 import { OfflineProvider } from './components/providers/OfflineProvider';
 import { DriverLoginPage } from './components/auth/DriverLoginPage';
-import { DriverHybridOnboarding } from './components/onboarding/DriverHybridOnboarding';
-import { DriverGoogleSignupWizard } from './components/onboarding/DriverGoogleSignupWizard';
+import { DriverPasswordRecoveryPage } from './components/auth/DriverPasswordRecoveryPage';
+import { DriverSetupFlow } from './components/opening/setup/DriverSetupFlow';
 import { DriverShell } from './components/layout/DriverShell';
 import { AppErrorBoundary } from './components/layout/AppErrorBoundary';
 import { ActiveRideRecoveryProvider, useActiveRideRecovery } from './contexts/ActiveRideRecoveryContext';
-import { needsGoogleExtendedSignup } from './utils/googleDriverSignup';
 import { BrowserRouter } from 'react-router-dom';
-import { AuthRecoveryGate, TestCopyBar } from '@roam/auth-client';
+import { AuthRecoveryGate, TestCopyBar, isPasswordRecoveryUrl } from '@roam/auth-client';
 import { DriverAdminPortal } from './admin/DriverAdminPortal';
-import { DriverSplashScreen } from './components/layout/DriverSplashScreen';
+import { DriverLoadingScreen, NoConnectionScreen } from './components/opening/OpeningStatusScreens';
 import { Toaster } from 'sonner';
 
 const SPLASH_MIN_MS = 2000;
@@ -31,29 +30,33 @@ const queryClient = new QueryClient({
   },
 });
 
-function AuthLoadingScreen() {
-  return <DriverSplashScreen mode="loading" />;
+/** Online/offline for the opening screens (the signed-in shell has its own banner). */
+function useBrowserOnline(): [boolean, () => void] {
+  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+  return [online, () => setOnline(navigator.onLine)];
 }
 
 function AuthenticatedDriverRouteInner() {
-  const { user } = useAuth();
   const { profile, loading } = useDriver();
   const { recoveryLoaded } = useActiveRideRecovery();
 
   if (loading || !recoveryLoaded) {
-    return <AuthLoadingScreen />;
+    return <DriverLoadingScreen />;
   }
 
-  if (needsGoogleExtendedSignup(user, profile)) {
-    return <DriverGoogleSignupWizard />;
-  }
-
-  if (profile === null) {
-    return <DriverHybridOnboarding />;
-  }
-
-  if (!profile.onboardingComplete) {
-    return <DriverHybridOnboarding />;
+  // One setup flow for every new driver (email, Google or Apple).
+  if (profile === null || !profile.onboardingComplete) {
+    return <DriverSetupFlow />;
   }
 
   return <DriverShell />;
@@ -70,14 +73,20 @@ function AuthenticatedDriverRoute() {
 function AppContent() {
   const { user, loading } = useAuth();
   const [splashMinElapsed, setSplashMinElapsed] = useState(false);
+  const [online, recheckOnline] = useBrowserOnline();
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSplashMinElapsed(true), SPLASH_MIN_MS);
     return () => window.clearTimeout(timer);
   }, []);
 
+  // Signed-out opening screens can't do anything offline: say so instead of spinning.
+  if (!online && !user && !loading) {
+    return <NoConnectionScreen onRetry={recheckOnline} />;
+  }
+
   if (loading || !splashMinElapsed) {
-    return <AuthLoadingScreen />;
+    return <DriverLoadingScreen />;
   }
 
   if (!user) {
@@ -93,6 +102,18 @@ function AppContent() {
 
 export default function App() {
   const isAdmin = window.location.pathname.startsWith('/admin');
+
+  // Driver's own Set a new password screen; the admin portal keeps the shared one.
+  if (!isAdmin && isPasswordRecoveryUrl()) {
+    return (
+      <>
+        <TestCopyBar />
+        <ThemeProvider>
+          <DriverPasswordRecoveryPage />
+        </ThemeProvider>
+      </>
+    );
+  }
 
   return (
     <>

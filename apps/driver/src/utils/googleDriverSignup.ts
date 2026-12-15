@@ -1,30 +1,9 @@
-import type { User } from '@supabase/supabase-js';
 import { roamFleetSignupUrl } from '@roam/api-client';
-import { userHasGoogleIdentity } from '@roam/auth-client';
-import type { DriverProfile } from '../contexts/DriverContext';
 
-/** After demographics saved (row exists, phone step next). */
+/** Setup step marker: About you saved, phone number next. */
 export const GOOGLE_ONBOARDING_PHONE = 'g_phone';
-/** Phone saved (verified when SMS is enabled); archetype + fleet CTA next. */
+/** Setup step marker: phone saved, "How do you drive?" next. */
 export const GOOGLE_ONBOARDING_ARCHETYPE = 'g_archetype';
-
-/** Set true once Supabase SMS / phone auth is configured to require OTP on signup. */
-export const REQUIRE_PHONE_SMS_VERIFICATION = false;
-
-export { userHasGoogleIdentity };
-
-/**
- * Google sign-in users must complete extended onboarding (demographics, phone, archetype)
- * until `driver_profiles.onboarding_complete` is true and Google-specific steps are cleared.
- */
-export function needsGoogleExtendedSignup(user: User | null, profile: DriverProfile | null): boolean {
-  if (!user || !userHasGoogleIdentity(user)) return false;
-  if (profile?.onboardingComplete) return false;
-  if (!profile) return true;
-  const step = profile.onboardingStep ?? '';
-  if (step === GOOGLE_ONBOARDING_PHONE || step === GOOGLE_ONBOARDING_ARCHETYPE) return true;
-  return false;
-}
 
 export function defaultRoamFleetSignupUrl(): string {
   return roamFleetSignupUrl({ from: 'roamdriver' });
