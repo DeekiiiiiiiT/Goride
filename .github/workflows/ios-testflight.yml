@@ -110,7 +110,7 @@ jobs:
 
       - name: Copy it into the iPhone project
         working-directory: ${{ steps.app.outputs.dir }}
-        run: npx cap sync ios
+        run: pnpm exec cap sync ios
 
       - name: Sign, build and upload to TestFlight
         working-directory: scripts/ios
