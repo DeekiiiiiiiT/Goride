@@ -15,7 +15,7 @@ jobs:
         id: pick
         run: |
           t="${GITHUB_REF_NAME#ios-beta-}"
-          app="${t%-*}"; build="${t##*-}"
+          app="$(echo $t | cut -d- -f1)"; build="$(echo $t | cut -d- -f2)"
           case "$app" in
             fleet) bundle=co.roamenterprise.fleet ;;
             driver) bundle=co.roamenterprise.driver ;;
