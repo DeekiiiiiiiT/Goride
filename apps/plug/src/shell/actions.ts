@@ -4,6 +4,7 @@ import { plugSend, publicGet } from '../api';
 import { currentPath, pathNeedsAccount } from '../nav';
 import { readQueue } from '../offline';
 import { kindFor } from './act-kind';
+import { OPEN_DELETE_ACCOUNT_EVENT } from '../PlugDeleteAccount';
 import { catalogCoversYear, pinFix, type CatalogVehicle } from './facts';
 import {
   controlLabel,
@@ -703,17 +704,9 @@ export async function handlePlugClick(el: HTMLElement) {
     }
     return;
   }
-  if (path === '/account/privacy' && /delete account/i.test(blob)) {
-    const ok = await rt.confirm('Delete your account? This number will not open the old garage.');
-    if (!ok) return;
-    try {
-      await plugSend('/me', 'DELETE');
-      await rt.signOut();
-      sessionStorage.removeItem('plug-profile-done');
-      rt.go('/welcome');
-    } catch (err) {
-      rt.toast(err instanceof Error ? err.message : 'Could not delete the account');
-    }
+  // Delete my account: the shared Roam flow (PlugDeleteAccount.tsx). docs/account-deletion-plan.md
+  if (path === '/account/privacy' && act === 'delete-my-account-and-data') {
+    window.dispatchEvent(new Event(OPEN_DELETE_ACCOUNT_EVENT));
     return;
   }
   if ((/apply/i.test(label) || /show \d+ stations/i.test(blob)) && (path === '/filters' || path === '/explore')) {
