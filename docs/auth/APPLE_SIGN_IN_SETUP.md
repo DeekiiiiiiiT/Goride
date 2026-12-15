@@ -66,6 +66,25 @@ That's it. Open roamfleet.co, press **Continue with Apple**, and sign in.
 
 ---
 
+## Part 4 — Let "Delete my account" cancel the Apple link
+
+Apple asks apps to cancel a person's Apple link when they delete their account. The server does this
+with the same `.p8` key from Part 1, step 4. Do this once, when Apple sign-in is switched on.
+
+In the Supabase dashboard → **Edge Functions → Secrets**, add:
+
+| Name | Value |
+|---|---|
+| `APPLE_TEAM_ID` | your Team ID (Part 1, step 1) |
+| `APPLE_KEY_ID` | the key's Key ID (Part 1, step 4) |
+| `APPLE_PRIVATE_KEY` | the whole text of the `.p8` file, including the BEGIN and END lines |
+| `APPLE_CLIENT_IDS` | `co.roamenterprise.driver` (add other app ids with commas if they get the iPhone Apple sheet) |
+
+Without these the account is still deleted; only the Apple link stays until the person removes it in
+their iPhone Settings → Apple ID → Sign in with Apple.
+
+---
+
 ## Every 6 months
 
 Apple's secret stops working 6 months after you make it. Before the date the script printed,

@@ -58,3 +58,4 @@ export * from './catalog-search-picker';
 export * from './odometer-scanner';
 export * from './use-mobile';
 export * from './visually-hidden';
+export * from './delete-account';
