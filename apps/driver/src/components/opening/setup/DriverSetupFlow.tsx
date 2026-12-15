@@ -219,10 +219,10 @@ export function DriverSetupFlow() {
       go('drive');
     } catch (err) {
       const raw = `${(err as { code?: string })?.code ?? ''} ${err instanceof Error ? err.message : (err as { message?: string })?.message ?? ''}`;
-      if (/23505|duplicate|already/i.test(raw)) {
+      if (/23505|duplicate key/i.test(raw)) {
         setPhoneError('This number is already on another Roam Driver account. Use a different number.');
         phoneRef.current?.focus();
-      } else if (/23514|check constraint|invalid/i.test(raw)) {
+      } else if (/23514|check constraint/i.test(raw)) {
         setPhoneError("That number doesn't look right. Check it and try again.");
         phoneRef.current?.focus();
       } else {
