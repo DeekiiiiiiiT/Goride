@@ -52,6 +52,21 @@ export function DriverPasswordRecoveryPage() {
       if (session && (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN')) setPhase('form');
     });
     void (async () => {
+      // A reset sent from the Supabase dashboard (not from this app) carries the session in the
+      // link itself (#access_token=…&type=recovery). The app's own links use ?code=…, which the
+      // recovery client reads by itself.
+      const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const accessToken = hash.get('access_token');
+      const refreshToken = hash.get('refresh_token');
+      if (accessToken && refreshToken && hash.get('type') === 'recovery') {
+        window.history.replaceState({}, '', window.location.pathname);
+        const { error: setError } = await supabaseRecovery.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+        if (cancelled) return;
+        return setPhase(setError ? 'invalid' : 'form');
+      }
       const { data, error } = await supabaseRecovery.auth.getSession();
       if (cancelled) return;
       if (error) return setPhase('invalid');

@@ -26,12 +26,25 @@ interface DriverEmailSignupFormProps {
   onSignIn: () => void;
   /** Called when Supabase requires email confirmation (no session yet). */
   onConfirmationRequired: (email: string) => void;
+  /** Email typed earlier (kept when the driver goes Back and returns). */
+  initialEmail?: string;
+  onEmailChange?: (email: string) => void;
 }
 
 type Errors = Partial<Record<'email' | 'password' | 'confirm' | 'terms' | 'general', string>>;
 
-export function DriverEmailSignupForm({ onBack, onSignIn, onConfirmationRequired }: DriverEmailSignupFormProps) {
-  const [email, setEmail] = useState('');
+export function DriverEmailSignupForm({
+  onBack,
+  onSignIn,
+  onConfirmationRequired,
+  initialEmail = '',
+  onEmailChange,
+}: DriverEmailSignupFormProps) {
+  const [email, setEmailState] = useState(initialEmail);
+  const setEmail = (value: string) => {
+    setEmailState(value);
+    onEmailChange?.(value);
+  };
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(false);

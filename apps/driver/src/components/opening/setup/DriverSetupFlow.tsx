@@ -124,6 +124,7 @@ export function DriverSetupFlow() {
   const [digits, setDigits] = useState(() => nationalFromProfile(profile?.phone, DEFAULT_PHONE_COUNTRY));
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
+  const joinDraft = useRef<JoinDraft>({ mode: 'invite_code', code: '', tag: '' });
 
   useEffect(() => {
     if (geoReady && !manualCountry && !profile?.phone) setCountry(ipCountry);
@@ -549,6 +550,10 @@ export function DriverSetupFlow() {
   /* ── Join a fleet ──────────────────────────────────────────────────── */
   return (
     <JoinFleetScreen
+      draft={joinDraft.current}
+      onDraftChange={d => {
+        joinDraft.current = d;
+      }}
       onBack={() => go('drive')}
       signOutButton={signOutBtn}
       onFinished={async () => {
@@ -571,18 +576,28 @@ export function joinErrorMessage(mode: 'invite_code' | 'fleet_tag', raw: string)
     : "We couldn't find a fleet with that tag. Check the spelling with your fleet owner.";
 }
 
+type JoinDraft = { mode: 'invite_code' | 'fleet_tag'; code: string; tag: string };
+
 function JoinFleetScreen({
+  draft,
+  onDraftChange,
   onBack,
   signOutButton,
   onFinished,
 }: {
+  /** Kept by the parent so Back and returning keeps what was typed. */
+  draft: JoinDraft;
+  onDraftChange: (draft: JoinDraft) => void;
   onBack: () => void;
   signOutButton: React.ReactNode;
   onFinished: () => Promise<void>;
 }) {
-  const [mode, setMode] = useState<'invite_code' | 'fleet_tag'>('invite_code');
-  const [code, setCode] = useState('');
-  const [tag, setTag] = useState('');
+  const [mode, setMode] = useState<JoinDraft['mode']>(draft.mode);
+  const [code, setCode] = useState(draft.code);
+  const [tag, setTag] = useState(draft.tag);
+  useEffect(() => {
+    onDraftChange({ mode, code, tag });
+  }, [onDraftChange, mode, code, tag]);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

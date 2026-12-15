@@ -358,6 +358,8 @@ export function DriverLoginPage() {
       <DriverEmailSignupForm
         onBack={() => go('signup')}
         onSignIn={() => go('login')}
+        initialEmail={email}
+        onEmailChange={setEmail}
         onConfirmationRequired={confirmedEmail => {
           setPendingConfirmEmail(confirmedEmail);
           setEmail(confirmedEmail);
