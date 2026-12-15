@@ -36,7 +36,8 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    # Intel Macs: the Apple-chip pool is often full ("job was not acquired").
+    runs-on: macos-15-intel
     timeout-minutes: 75
     env:
       TEAM_ID: N34T7M39ZD
