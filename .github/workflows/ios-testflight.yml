@@ -1,5 +1,6 @@
 # iPhone build → TestFlight, on GitHub's own Mac machines (no Mac needed).
-# Run it by hand: GitHub → Actions → "iPhone build to TestFlight" → Run workflow → pick the app.
+# Run it by hand: GitHub → Actions → "iPhone build to TestFlight" → Run workflow → pick the app
+# (once this file is on main), or push a tag named ios-<app>-<anything>, e.g. ios-fleet-1.
 #
 # Secrets the owner adds (Settings → Secrets and variables → Actions). Never printed:
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8      App Store Connect API key (Admin role)
@@ -9,6 +10,11 @@
 name: iPhone build to TestFlight
 
 on:
+  push:
+    tags:
+      - 'ios-fleet-*'
+      - 'ios-driver-*'
+      - 'ios-plug-*'
   workflow_dispatch:
     inputs:
       app:
@@ -24,7 +30,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-testflight-${{ inputs.app }}
+  group: ios-testflight-${{ github.ref }}-${{ inputs.app }}
   cancel-in-progress: false
 
 jobs:
@@ -39,8 +45,14 @@ jobs:
 
       - name: Pick the app
         id: app
+        env:
+          PICKED: ${{ inputs.app }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          case "${{ inputs.app }}" in
+          app="$PICKED"
+          if [ -z "$app" ]; then app="$(echo "$REF_NAME" | cut -d- -f2)"; fi
+          echo "name=$app" >> "$GITHUB_OUTPUT"
+          case "$app" in
             fleet)  echo "dir=apps/fleet";  echo "pkg=@roam/fleet";  echo "bundle=co.roamenterprise.fleet" ;;
             driver) echo "dir=apps/driver"; echo "pkg=@roam/driver"; echo "bundle=co.roamenterprise.driver" ;;
             plug)   echo "dir=apps/plug";   echo "pkg=@roam/plug";   echo "bundle=co.roam.plug" ;;
@@ -112,7 +124,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: ios-build-log-${{ inputs.app }}
+          name: ios-build-log-${{ steps.app.outputs.name }}
           path: ~/Library/Logs/gym/*.log
           if-no-files-found: ignore
           retention-days: 7
