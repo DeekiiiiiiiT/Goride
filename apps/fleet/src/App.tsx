@@ -7,7 +7,6 @@ import { LoginPage } from './components/auth/LoginPage';
 import { FleetOwnerSignupPage } from './components/auth/signup/FleetOwnerSignupPage';
 import { FleetOwnerSignupComplete } from './components/auth/signup/FleetOwnerSignupComplete';
 import { isFleetPortalUser } from './utils/fleetOwnerUser';
-import { PassengerFleetSurfaceGate } from './components/auth/PassengerFleetSurfaceGate';
 import { AppLayout } from './components/layout/AppLayout';
 import { Dashboard } from './components/dashboard/Dashboard';
 import { SettingsPage } from './components/settings/SettingsPage';
@@ -40,7 +39,7 @@ import { usePermissions } from './hooks/usePermissions';
 import { useReconV2 } from './hooks/useReconV2';
 import { useServiceLineScope } from './contexts/ServiceLineScopeContext';
 
-import { isPassengerOnlyMetadataRole, TestCopyBar } from '@roam/auth-client';
+import { TestCopyBar } from '@roam/auth-client';
 
 type SettlementsHubTab = 'cash' | 'close-week' | 'restatements' | 'disputes';
 type WeekReconciliationHubTab = 'fuel' | 'tolls';
@@ -695,10 +694,6 @@ function AppContent() {
       return <FleetSigningIn />;
   }
 
-  if (user && isPassengerOnlyMetadataRole(user.user_metadata?.role as string | undefined)) {
-    return <PassengerFleetSurfaceGate user={user} onSignOut={signOut} />;
-  }
-
   const signupPath =
     typeof window !== 'undefined' &&
     (window.location.pathname === '/signup' || window.location.pathname.startsWith('/signup/'));
@@ -763,6 +758,18 @@ function AppContent() {
       window.location.pathname !== '/'
     ) {
       window.history.replaceState(null, '', '/');
+    }
+    // Signed in, but no Fleet account yet: set one up with this same sign-in.
+    // Never name or hint at any other Roam account the login may have.
+    // (teamAccess null = the access check failed; show sign-in rather than offer a second fleet.)
+    // Roam Enterprise owners can't be made through the Fleet setup steps.
+    if (!IS_ENTERPRISE_PRODUCT && teamAccess && needsProvision) {
+      return (
+        <FleetOwnerSignupComplete
+          fromRoamdriver={fromRoamdriver}
+          initialLine={initialSignupLine}
+        />
+      );
     }
     return <LoginPage />;
   }

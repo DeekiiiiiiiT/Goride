@@ -69,6 +69,8 @@ const ASSIGNABLE_ROLES = new Set([
   "fleet_manager",
   "fleet_accountant",
   "fleet_viewer",
+  // Kept (never granted here) so a Roam Rides login that creates a fleet keeps its rider role.
+  "passenger",
 ]);
 
 async function assignUserRoles(
@@ -174,15 +176,13 @@ export async function provisionFleetOwner(
   const legacyRole =
     (typeof appMetaExisting.role === "string" && appMetaExisting.role) ||
     (typeof meta.role === "string" ? meta.role : "");
-  if (legacyRole === "passenger") {
-    return { ok: false, error: "Passenger accounts cannot create a fleet on Roam Fleet.", status: 403 };
-  }
-
+  // Only a login already set up on the other product line is refused (no line recorded = new here).
+  const hasRecordedLine = typeof meta.productLine === "string" || typeof meta.businessType === "string";
   const existingLine = inferProductLineFromUser(meta);
-  if (existingLine === "enterprise" && productLine === "fleet") {
+  if (hasRecordedLine && existingLine === "enterprise" && productLine === "fleet") {
     return {
       ok: false,
-      error: "This account is registered on Roam Enterprise. Use roamenterprise.co for fleet management.",
+      error: "This account can't be used to create a fleet here. Sign in with a different account.",
       status: 403,
     };
   }

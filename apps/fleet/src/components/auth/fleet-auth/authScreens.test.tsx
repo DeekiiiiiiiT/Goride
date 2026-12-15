@@ -39,7 +39,6 @@ import { FleetOwnerSignupPage } from '../signup/FleetOwnerSignupPage';
 import { FleetOwnerSignupComplete } from '../signup/FleetOwnerSignupComplete';
 import { StaffInvitePage } from './StaffInvitePage';
 import { WrongProductLineGate } from '../WrongProductLineGate';
-import { PassengerFleetSurfaceGate } from '../PassengerFleetSurfaceGate';
 import { PlatformMaintenanceSplash } from '../../PlatformMaintenanceSplash';
 import { FleetSigningIn } from './FleetSigningIn';
 import { startFleetOAuth } from './fleetOAuth';
@@ -133,13 +132,12 @@ describe('after sign-in screens', () => {
     expect(screen.getByRole('button', { name: 'Use a different account' })).toBeTruthy();
   });
 
-  it('wrong app, rider account, maintenance and signing in render', () => {
-    const { unmount } = render(<WrongProductLineGate expectedProductLine="enterprise" email="deeki@islandcabs.com" onSignOut={signOut} />);
-    expect(screen.getByRole('button', { name: /Open Roam Enterprise/ })).toBeTruthy();
+  it('wrong app never names another app; maintenance and signing in render', () => {
+    const { unmount, container } = render(<WrongProductLineGate expectedProductLine="enterprise" email="deeki@islandcabs.com" onSignOut={signOut} />);
+    expect(screen.getByRole('heading', { name: "This account can't be used here" })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+    expect(container.textContent).not.toMatch(/Enterprise|Rides|Haul|rider/i);
     unmount();
-    const r2 = render(<PassengerFleetSurfaceGate user={user} onSignOut={signOut} />);
-    expect(screen.getByRole('heading', { name: 'This is a rider account' })).toBeTruthy();
-    r2.unmount();
     const r3 = render(<PlatformMaintenanceSplash />);
     expect(screen.getByRole('button', { name: /Check again/ })).toBeTruthy();
     r3.unmount();

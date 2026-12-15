@@ -201,7 +201,7 @@ export function LoginPage() {
 
       if (!res.ok) {
         if (res.status === 403 && data?.wrongProductLine) {
-          setError({ title: 'Wrong app.', body: data.error || 'Please sign in on the correct Roam app.' });
+          setError({ title: "Can't sign in here.", body: data.error || 'Sign in with a different account.' });
           return;
         }
         if (data?.retryAfterSec) {

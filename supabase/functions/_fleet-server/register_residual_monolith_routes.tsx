@@ -9880,17 +9880,16 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
       // Fleet portal: admin / fleet_owner on the login, or an active staff seat
       // (manager / accountant / viewer). Staff roles come from seats only.
+      // A correct sign-in with no Fleet access yet is let in: the app takes it straight
+      // to "Create your fleet" with the same login. Never say what else the login is used for.
       const ownerLogin = userCanAccessFleetPortal(data.user);
       const seatAccess = ownerLogin ? null : await resolveLoginAccess(data.user);
-      if (!ownerLogin && !seatAccess?.portal) {
+      // Roam Enterprise has no self-serve setup: keep turning away logins with no access there.
+      if (!ownerLogin && !seatAccess?.portal && resolveProductLine(c) !== 'fleet') {
         await anonClient.auth.signOut();
         await recordFailedAttempt(clientIp, 'fleet');
         await recordFailedAttempt(email.toLowerCase(), 'fleet');
-        const userRole = data?.user?.user_metadata?.role;
-        console.log(`[FleetLogin] Non-fleet account ${email} (role: ${userRole}) rejected from fleet portal`);
-        return c.json({
-          error: "Invalid email or password.",
-        }, 401);
+        return c.json({ error: "Invalid email or password." }, 401);
       }
 
       const userRole = seatAccess?.staffRole ?? data?.user?.user_metadata?.role ?? 'admin';
@@ -9899,15 +9898,15 @@ export function registerResidualMonolithRoutes(app: Hono) {
       // A staff seat carries its own product line; owners keep the login's.
       const ownerProductLine = seatAccess?.productLine
         ?? inferProductLineFromUser(data.user?.user_metadata as Record<string, unknown>);
-      if (ownerProductLine !== loginProductLine) {
+      // Only a login that already runs a business on the other product line is turned away;
+      // a login with no business yet sets one up here.
+      if ((ownerLogin || seatAccess?.portal) && ownerProductLine !== loginProductLine) {
         await anonClient.auth.signOut();
         await recordFailedAttempt(clientIp, 'fleet');
         await recordFailedAttempt(email.toLowerCase(), 'fleet');
         console.log(`[FleetLogin] Product line mismatch ${email}: user=${ownerProductLine} portal=${loginProductLine}`);
         return c.json({
-          error: loginProductLine === 'fleet'
-            ? "This account is registered on Roam Enterprise. Sign in at roamenterprise.co"
-            : "This account is registered on Roam Fleet. Sign in at roamfleet.co",
+          error: "This account can't be used here. Sign in with a different account.",
           wrongProductLine: true,
           expectedProductLine: ownerProductLine,
         }, 403);
