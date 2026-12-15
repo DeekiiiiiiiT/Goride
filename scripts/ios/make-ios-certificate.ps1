@@ -11,7 +11,7 @@
            Finds the downloaded distribution.cer, packs it with the key and saves it to GitHub
            as IOS_DIST_P12_BASE64 + IOS_DIST_P12_PASSWORD (random password, never shown).
 
-  Step 3   ... -Step apikey -KeyId ABC123DEFG -IssuerId 00000000-0000-0000-0000-000000000000
+  Step 3   ... -Step apikey   (finds AuthKey_<KeyId>.p8 in Downloads, asks for the Issuer ID)
            Finds the downloaded AuthKey_<KeyId>.p8 and saves ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8.
 #>
 param(
@@ -92,9 +92,17 @@ switch ($Step) {
   }
 
   'apikey' {
-    if (-not $KeyId -or -not $IssuerId) { throw 'Give -KeyId and -IssuerId (both shown on the App Store Connect keys page).' }
-    $p8 = Get-ChildItem -Path @($downloads, $dir) -Filter "AuthKey_$KeyId.p8" -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $p8) { throw "AuthKey_$KeyId.p8 not found in $downloads" }
+    # The Key ID is in the downloaded file's name (AuthKey_<KeyId>.p8), so it need not be typed.
+    $filter = if ($KeyId) { "AuthKey_$KeyId.p8" } else { 'AuthKey_*.p8' }
+    $p8 = Get-ChildItem -Path @($downloads, $dir) -Filter $filter -ErrorAction SilentlyContinue |
+      Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if (-not $p8) { throw "No AuthKey_....p8 file found in $downloads. Download the key from App Store Connect first." }
+    if (-not $KeyId) { $KeyId = $p8.BaseName -replace '^AuthKey_', '' }
+    Write-Host "Using key file $($p8.Name)"
+    if (-not $IssuerId) {
+      $IssuerId = Read-Host 'Paste the Issuer ID from the App Store Connect keys page, then press Enter'
+    }
+    if ($IssuerId.Trim() -notmatch '^[0-9a-fA-F-]{36}$') { throw 'That does not look like an Issuer ID (it has 36 letters, numbers and dashes).' }
     Save-Secret 'ASC_KEY_ID' $KeyId.Trim()
     Save-Secret 'ASC_ISSUER_ID' $IssuerId.Trim()
     Save-Secret 'ASC_KEY_P8' ([IO.File]::ReadAllText($p8.FullName))
