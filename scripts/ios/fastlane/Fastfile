@@ -116,6 +116,14 @@ lane :beta_review do
   group = step.call('find Public group') do
     app.get_beta_groups(filter: { name: 'Public' }).first || UI.user_error!('Public group not found')
   end
+  c = Spaceship::ConnectAPI
+  safe = lambda { |n, &b| begin; UI.message(n + ': ' + b.call.inspect[0, 1500]); rescue => e; UI.error(n + ' read failed: ' + e.message); end }
+  safe.call('beta app localizations') { app.get_beta_app_localizations.map { |l| [l.locale, l.description.to_s[0, 40], l.feedback_email.to_s.empty? ? 'no email' : 'email set', l.privacy_policy_url] } }
+  safe.call('review detail') { r = c.get_beta_app_review_detail(filter: { app: app.id }).first; r && { phone: r.contact_phone, email_set: !r.contact_email.to_s.empty?, first: r.contact_first_name, demo_required: r.demo_account_required, demo_name: r.demo_account_name } }
+  safe.call('build beta detail') { d = build.build_beta_detail; d && [d.internal_build_state, d.external_build_state] }
+  safe.call('build localizations') { build.get_beta_build_localizations.map { |l| [l.locale, l.whats_new.to_s[0, 30]] } }
+  safe.call('existing review submissions') { c.get_beta_app_review_submissions(filter: { build: build.id }).map { |x| x.beta_review_state } }
+  safe.call('app primary locale') { app.primary_locale }
   step.call('add build to Public group') { build.add_beta_groups(beta_groups: [group]) }
   step.call('submit for beta review') { build.post_beta_app_review_submission }
 end
