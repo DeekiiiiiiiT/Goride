@@ -44,10 +44,8 @@ platform :ios do
       api_key: api_key,
       app_identifier: bundle_id,
       team_id: team_id,
-      adhoc: adhoc,
-      force: adhoc,
-      readonly: false,
-      skip_install: false
+      skip_install: false,
+      **(adhoc ? { adhoc: true, force: true } : { readonly: false })
     ) && lane_context[SharedValues::SIGH_NAME]
 
     update_code_signing_settings(
