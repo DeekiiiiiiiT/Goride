@@ -60,8 +60,11 @@ platform :ios do
     build_number = (latest + 1).to_s
     UI.message("Build number #{build_number}")
 
+    # CocoaPods apps have a workspace; Swift-package apps (Driver) build straight from the project.
+    source = File.exist?(File.join(app_dir, 'ios/App/Podfile')) ? { workspace: workspace } : { project: project }
+
     build_app(
-      workspace: workspace,
+      **source,
       scheme: 'App',
       configuration: 'Release',
       export_method: 'app-store',
