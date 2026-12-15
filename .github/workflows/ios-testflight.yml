@@ -100,7 +100,13 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-        run: pnpm --filter "${{ steps.app.outputs.pkg }}" run build:mobile
+        run: |
+          # Live Supabase refuses the old eyJ… anon key; only the sb_publishable_ key works.
+          case "$VITE_SUPABASE_PUBLISHABLE_KEY" in
+            sb_publishable_*) ;;
+            *) echo "::error::SUPABASE_PUBLISHABLE_KEY secret is not an sb_publishable_ key"; exit 1 ;;
+          esac
+          pnpm --filter "${{ steps.app.outputs.pkg }}" run build:mobile
 
       - name: Copy it into the iPhone project
         working-directory: ${{ steps.app.outputs.dir }}
