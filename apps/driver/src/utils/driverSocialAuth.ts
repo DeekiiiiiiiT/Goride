@@ -13,22 +13,38 @@ export function usesNativeAppleSheet(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios';
 }
 
+let providerSettings: Promise<Record<string, boolean> | null> | null = null;
+
+/** Which sign-in providers are switched on in Supabase (asked once per app open). null = could not tell. */
+function loadProviderSettings(): Promise<Record<string, boolean> | null> {
+  providerSettings ??= fetch(`${supabaseUrl}/auth/v1/settings`, {
+    headers: { apikey: publicAnonKey },
+  })
+    .then(async res =>
+      res.ok ? (((await res.json()) as { external?: Record<string, boolean> }).external ?? null) : null,
+    )
+    .catch(() => null)
+    .then(external => {
+      // Could not tell (offline): ask again next time instead of hiding Apple for the whole visit.
+      if (!external) providerSettings = null;
+      return external;
+    });
+  return providerSettings;
+}
+
+/** True only when Supabase says the provider is switched on (Apple stays hidden until the owner turns it on). */
+export async function isSocialProviderEnabled(provider: DriverSocialProvider): Promise<boolean> {
+  const external = await loadProviderSettings();
+  return external?.[provider] === true;
+}
+
 /**
  * A switched-off provider makes Supabase show a raw error page after the redirect, so ask
  * first and keep the driver on our page with a plain message. If the check fails, carry on.
  */
 async function assertProviderEnabled(provider: DriverSocialProvider): Promise<void> {
-  let enabled: boolean | undefined;
-  try {
-    const res = await fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: publicAnonKey } });
-    if (res.ok) {
-      const data = (await res.json()) as { external?: Record<string, boolean> };
-      enabled = data.external?.[provider];
-    }
-  } catch {
-    /* network hiccup: let the sign-in decide */
-  }
-  if (enabled === false) throw new Error('provider is not enabled');
+  const external = await loadProviderSettings();
+  if (external && external[provider] === false) throw new Error('provider is not enabled');
 }
 
 function randomNonce(): string {
@@ -95,7 +111,10 @@ export async function startDriverSocialSignIn(provider: DriverSocialProvider): P
         redirectTo: getDriverAuthRedirectUrl(),
         skipBrowserRedirect: native,
         ...(provider === 'google'
-          ? { scopes: GOOGLE_OAUTH_EMAIL_ONLY_SCOPES, queryParams: { prompt: 'select_account' } }
+          ? {
+              scopes: GOOGLE_OAUTH_EMAIL_ONLY_SCOPES,
+              queryParams: { prompt: 'select_account' },
+            }
           : { scopes: 'name email' }),
       },
     });

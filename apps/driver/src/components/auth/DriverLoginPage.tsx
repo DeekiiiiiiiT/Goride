@@ -18,7 +18,6 @@ import {
   IconTile,
   Notice,
   OpeningPage,
-  OrDivider,
   PasswordInput,
   PrimaryButton,
   RoamDriverMark,
@@ -233,7 +232,6 @@ export function DriverLoginPage() {
             style={{ border: 0, margin: 0, padding: 0, minWidth: 0, opacity: signingIn ? 0.55 : 1 }}
           >
             <SocialButtons disabled={signingIn} />
-            <OrDivider />
             <form id="driver-signin" noValidate onSubmit={e => void handleSignIn(e)} className="ro-stack">
               <Field id="driver-email" label="Email" error={emailError}>
                 {aria => (
@@ -387,7 +385,6 @@ export function DriverLoginPage() {
     >
       <Heading title="Become a driver" subtitle="Create your Roam Driver account. It only takes a few minutes." />
       <SocialButtons />
-      <OrDivider />
       <LegalLine />
       {ENABLE_PHONE_AUTH && (
         <div style={{ marginTop: 16 }}>
