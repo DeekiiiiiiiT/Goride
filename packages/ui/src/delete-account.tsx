@@ -9,7 +9,6 @@ import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { AlertTriangle, ArrowLeft, Check, Loader2, Minus, X } from "lucide-react";
 
-import { accountDeletionMailto } from "@roam/business-config";
 import { cn } from "./utils";
 
 export const ACCOUNT_DELETED_FLAG = "roam-account-deleted";
@@ -36,8 +35,7 @@ export type DeleteAccountDialogProps = {
   extraGoes?: string[];
   /** Fleet: open Team → hand over ownership. */
   onHandOver?: () => void;
-  /** Default: the privacy inbox with subject "Account deletion request". */
-  contactHref?: string;
+  contactHref: string;
   /** Driver on iPhone: get a one-time Apple code so the server can cancel Apple's link. */
   confirmWithApple?: () => Promise<{ code: string; clientId: string } | null>;
 };
@@ -361,7 +359,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
                 <button type="button" onClick={close} className={secondaryBtn}>
                   Close
                 </button>
-                <a href={props.contactHref ?? accountDeletionMailto()} className={secondaryBtn}>
+                <a href={props.contactHref} className={secondaryBtn}>
                   Contact us
                 </a>
                 {props.onHandOver ? (

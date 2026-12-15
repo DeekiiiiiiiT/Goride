@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getSupabaseFunctionsBaseUrl, publicAnonKey } from '@roam/api-client';
-import { AccountDeletedNotice, DeleteAccountDialog } from '@roam/ui';
+import { accountDeletionMailto } from '@roam/business-config/legalUrls.ts';
+import { AccountDeletedNotice, DeleteAccountDialog } from '@roam/ui/delete-account.tsx';
 import { useAuth } from './auth';
 import { supabasePlugApp } from './authClient';
 
@@ -31,6 +32,7 @@ export function PlugDeleteAccount() {
         open={open}
         onOpenChange={setOpen}
         functionsBaseUrl={getSupabaseFunctionsBaseUrl()}
+        contactHref={accountDeletionMailto()}
         apiKey={publicAnonKey}
         getAccessToken={accessToken}
         onDeleted={async () => {
