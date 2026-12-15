@@ -810,6 +810,10 @@ export async function buildFuelWeekClosableInputForPeriod(
   // N-1 / N-2: thin odometer chain + unattributed fills (from stamps and/or entry derive).
   let stampedUnattributed = 0;
   let odometerChainUnusable = false;
+  // Server-made week reports that priced every fill from the odometer chain (which reaches back
+  // past the week's own fills). When they did, the in-week fill count below is not a reason to block.
+  let spendSnaps = 0;
+  let pricedSnaps = 0;
   for (const s of snaps) {
     const spend = Number(s.totalGasCardCost) || Number(s.totalSpend) || 0;
     const smeta =
@@ -823,12 +827,20 @@ export async function buildFuelWeekClosableInputForPeriod(
         : {};
     const src = String(calc.efficiencySource || "");
     if (spend > 0.009 && src && src !== "odometer") odometerChainUnusable = true;
+    if (spend > 0.009) {
+      const v3 =
+        smeta.fuelV3 && typeof smeta.fuelV3 === "object" ? (smeta.fuelV3 as Record<string, unknown>) : null;
+      const priced = v3 ? v3.pricing === "odometer" && v3.previewOnly !== true : src === "odometer";
+      spendSnaps += 1;
+      if (priced) pricedSnaps += 1;
+    }
   }
+  const snapsPricedByOdometer = spendSnaps > 0 && pricedSnaps === spendSnaps;
   // R-3: price from entries — ignore client stamp.
   const derived = deriveWindowMoneyFromEntries(
     weekEntries as Parameters<typeof deriveWindowMoneyFromEntries>[0],
   );
-  if (derived?.odometerChainUnusable && totalSpend > 0.009) {
+  if (derived?.odometerChainUnusable && totalSpend > 0.009 && !snapsPricedByOdometer) {
     odometerChainUnusable = true;
   }
   const unattributedCost = Math.max(

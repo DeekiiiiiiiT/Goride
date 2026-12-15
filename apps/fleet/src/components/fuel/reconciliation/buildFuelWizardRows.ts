@@ -245,6 +245,8 @@ export type MoneyStripTotals = {
   totalSpend: number;
   gasCard: number;
   cashFromEarnings: number;
+  /** Fills the company paid another way (petty cash, own pocket, bank). */
+  companyPaid: number;
   company: number;
   driver: number;
   leakage: number;
@@ -269,12 +271,14 @@ export function buildMoneyStrip(input: {
     ctx: { vehicles: Vehicle[]; fuelCards: FuelCard[]; trips: Trip[] },
   ) => number;
   sumPaidByDriver: typeof sumPaidByDriverForReport;
+  sumCompanyPaid?: typeof sumPaidByDriverForReport;
 }): MoneyStripTotals {
-  const { liveReports, fuelEntries, vehicles, fuelCards, weekTrips, sumGasCard, sumPaidByDriver } =
+  const { liveReports, fuelEntries, vehicles, fuelCards, weekTrips, sumGasCard, sumPaidByDriver, sumCompanyPaid } =
     input;
   const paidByDriverCtx = { vehicles, fuelCards, trips: weekTrips };
   let gasCard = 0;
   let cashFromEarnings = 0;
+  let companyPaid = 0;
   let totalSpend = 0;
   let company = 0;
   let driver = 0;
@@ -285,6 +289,7 @@ export function buildMoneyStrip(input: {
   for (const r of liveReports) {
     gasCard += sumGasCard(fuelEntries, r, vehicles, paidByDriverCtx);
     cashFromEarnings += sumPaidByDriver(fuelEntries, r, vehicles, paidByDriverCtx);
+    if (sumCompanyPaid) companyPaid += sumCompanyPaid(fuelEntries, r, vehicles, paidByDriverCtx);
     totalSpend += Number(r.totalGasCardCost) || 0;
     company += Number(r.companyShare) || 0;
     driver += Number(r.driverShare) || 0;
@@ -297,6 +302,7 @@ export function buildMoneyStrip(input: {
     totalSpend,
     gasCard,
     cashFromEarnings,
+    companyPaid,
     company,
     driver,
     leakage,

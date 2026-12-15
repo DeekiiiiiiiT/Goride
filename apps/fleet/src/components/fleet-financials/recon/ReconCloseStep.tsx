@@ -200,7 +200,12 @@ export function ReconCloseStep({
   const renderItem = (b: CloseItem, i: number) => {
     const step = wizardStepForBlockerCode(b.code);
     const who = b.driverId ? drivers.get(b.driverId)?.name : null;
-    const amount = b.delta != null && Math.abs(b.delta) > MONEY_EPS ? MONEY(b.delta) : null;
+    // Upload-input items count days, not money (30 Nov: 7 skipped days showed as "off by J$7.00").
+    const codeUp = String(b.code || '').toUpperCase();
+    const isSource = codeUp.startsWith('SOURCE_');
+    const isCount = isSource || codeUp === 'STEP_STALE';
+    const amount = isCount || b.delta == null || Math.abs(b.delta) <= MONEY_EPS ? null : MONEY(b.delta);
+    const days = isSource && b.delta != null && b.delta > 0 ? Math.round(b.delta) : null;
     return (
       <li key={`${b.code}-${b.driverId ?? ''}-${b.sourceId ?? ''}-${i}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2">
         <span className="text-sm text-[#0b1c30]">
@@ -208,6 +213,7 @@ export function ReconCloseStep({
           {itemLabel(b)}
           {who ? ` — ${who}` : ''}
           {amount ? ` (off by ${amount})` : ''}
+          {days ? ` (${days} day${days === 1 ? '' : 's'})` : ''}
         </span>
         {onGoToStep && step && step !== 'close' ? (
           <button

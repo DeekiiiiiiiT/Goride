@@ -29,6 +29,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip';
 export function FuelWeekMoneyStrip({
   gasCard,
   cashFromEarnings,
+  companyPaid = 0,
   totalSpend,
   company,
   driver,
@@ -46,6 +47,8 @@ export function FuelWeekMoneyStrip({
   checks?: { waiting: number; totalFills: number; possibleFills: number };
   gasCard: number;
   cashFromEarnings: number;
+  /** Fills the company paid another way (petty cash, the owner's own pocket, bank). */
+  companyPaid?: number;
   totalSpend: number;
   company: number;
   driver: number;
@@ -62,7 +65,7 @@ export function FuelWeekMoneyStrip({
   const [whyOpen, setWhyOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(true);
   const [allocParty, setAllocParty] = useState<FuelPartyAllocationParty | null>(null);
-  const sourcesTie = Math.abs(gasCard + cashFromEarnings - totalSpend) <= FUEL_SPEND_EPS;
+  const sourcesTie = Math.abs(gasCard + cashFromEarnings + companyPaid - totalSpend) <= FUEL_SPEND_EPS;
   const overExplainedResidual = leakage < -FUEL_SPEND_EPS;
   const splitTie = overExplainedResidual
     ? Math.abs(company + driver + leakage - totalSpend) <= FUEL_SPEND_EPS
@@ -137,12 +140,15 @@ export function FuelWeekMoneyStrip({
         <div className="space-y-2.5">
           {moneyRow('Gas card (company paid)', gasCard)}
           {moneyRow('Cash from earnings', cashFromEarnings)}
+          {companyPaid > FUEL_SPEND_EPS ? (
+            <div data-testid="fuel-why-company-paid">{moneyRow('Paid by you (cash or bank)', companyPaid)}</div>
+          ) : null}
           {moneyRow('Total fuel bought', totalSpend, 'total')}
         </div>
         {tiePill(
           sourcesTie,
-          'Gas card + cash equals the total',
-          'Gas card + cash does not equal the total',
+          'The ways it was paid add up to the total',
+          'The ways it was paid do not add up to the total',
         )}
       </section>
 
@@ -200,7 +206,7 @@ export function FuelWeekMoneyStrip({
 
       <p className="rounded-xl border border-[#3525cd]/15 bg-[#3525cd]/5 px-4 py-3 text-xs leading-relaxed text-slate-600">
         Gas card is company-paid fuel. Cash from earnings is what drivers already paid from their
-        pocket. Company keeps vs driver charge is who pays after policy rules. Timing and
+        pocket. Paid by you is fuel you paid another way, like petty cash or your own pocket. Company keeps vs driver charge is who pays after policy rules. Timing and
         unexplained leftovers are carved out before settle-up — they are not a third payer.
       </p>
     </div>
@@ -417,6 +423,15 @@ export function FuelWeekMoneyStrip({
                     {formatFuelMoney(cashFromEarnings)}
                   </span>
                 </div>
+                {companyPaid > FUEL_SPEND_EPS ? (
+                  <div className="flex items-center justify-between gap-2" data-testid="fuel-source-company-paid">
+                    <span className="inline-flex items-center gap-1.5 text-slate-600">
+                      <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden />
+                      Paid by you (cash or bank)
+                    </span>
+                    <span className="font-semibold tabular-nums">{formatFuelMoney(companyPaid)}</span>
+                  </div>
+                ) : null}
               </div>
             )}
           </div>

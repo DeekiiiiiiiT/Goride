@@ -69,6 +69,27 @@ describe('Week result (Stitch screens 1–3)', () => {
     expect(screen.getByTestId('week-result-fleet-profit').textContent).toBe('−J$17,900');
   });
 
+  it('a week with no fares says so instead of talking about trips (30 Nov)', () => {
+    render(
+      <WeekResultCards
+        result={{
+          ...week28Sep,
+          revenueMinor: 0,
+          expensesMinor: 250000,
+          profitMinor: -250000,
+          fleetProfitMinor: -237610,
+          driverProfitMinor: -12390,
+          marginPercent: null,
+          fleetSharePercent: null,
+          driverSharePercent: null,
+        }}
+      />,
+    );
+    const note = screen.getByTestId('week-result-loss-note').textContent ?? '';
+    expect(note).toContain('No fares this week');
+    expect(note).not.toContain('paid for their trips');
+  });
+
   it('screen 3: still adding up shows the labels, placeholders and the 2-minute line', () => {
     render(<WeekResultCards result={null} />);
     expect(screen.getByText('Revenue')).toBeTruthy();

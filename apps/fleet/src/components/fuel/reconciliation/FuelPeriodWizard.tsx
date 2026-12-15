@@ -453,7 +453,11 @@ function FuelPeriodWizardInner({
     dispositions,
   });
 
-  const needsOdometerChainAck = reportsHaveOdometerChainUnusable(liveReports);
+  // The server also checks the fills themselves; when it asks for this review, show the box too,
+  // or Finalize fuel stays grey with nothing to press (30 Nov week).
+  const needsOdometerChainAck =
+    reportsHaveOdometerChainUnusable(liveReports) ||
+    (serverBlockers ?? []).some((b) => b.code === 'odometer_chain_unusable');
   const needsUnattributedAck = isUnattributedBeyondGate(
     strip.totalSpend,
     strip.unattributedFill,
@@ -1376,6 +1380,7 @@ function FuelPeriodWizardInner({
   const moneyStripProps = {
     gasCard: strip.gasCard,
     cashFromEarnings: strip.cashFromEarnings,
+    companyPaid: strip.companyPaid,
     totalSpend: strip.totalSpend,
     company: strip.company,
     driver: strip.driver,

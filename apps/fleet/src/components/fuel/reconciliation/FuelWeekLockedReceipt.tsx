@@ -21,9 +21,15 @@ export function FuelWeekLockedReceipt({
   onBack: () => void;
   onReopen?: () => void;
 }) {
-  const gasCard = Number(period.gasCardSpend) || 0;
+  const storedGasCard = Number(period.gasCardSpend) || 0;
   const cash = Number(period.cashFromEarnings) || 0;
-  const total = Number(period.totalSpend) || gasCard + cash;
+  const total = Number(period.totalSpend) || storedGasCard + cash;
+  // Weeks saved before the payer split have neither number: treat the whole spend as gas card, as before.
+  // Otherwise whatever neither the card nor the driver paid, the company paid another way (petty cash,
+  // own pocket) — not the gas card (30 Nov: J$2,000 own pocket showed as card and the box went red).
+  const noSplitSaved = storedGasCard <= 0 && cash <= 0;
+  const gasCard = noSplitSaved ? total : storedGasCard;
+  const companyPaid = noSplitSaved ? 0 : Math.max(0, total - storedGasCard - cash);
   return (
     <div className="space-y-4">
       <button
@@ -41,8 +47,9 @@ export function FuelWeekLockedReceipt({
         </p>
         <div className="mt-4">
           <FuelWeekMoneyStrip
-            gasCard={gasCard || total}
+            gasCard={gasCard}
             cashFromEarnings={cash}
+            companyPaid={companyPaid}
             totalSpend={total}
             company={period.companyShare}
             driver={period.driverShare}
