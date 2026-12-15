@@ -2,6 +2,29 @@ import { describe, expect, it } from 'vitest';
 import { evaluateRun, hiddenLaneSteps } from './evaluateRun.ts';
 
 describe('evaluateRun', () => {
+  it('an optional source with nothing in it does not lock its step (30 Nov: no Roam app trips)', () => {
+    const result = evaluateRun({
+      sources: [
+        { id: 'roam_trips', status: 'missing', requirement: 'optional' },
+        { id: 'uber_bundle', status: 'attested_none', requirement: 'required' },
+      ],
+      stepCounts: { sources: { actionable: 0, informational: 0 } },
+      completedSteps: [],
+    });
+    const trips = result.steps.find((s) => s.id === 'trips_earnings');
+    expect(trips?.lockedBy?.id).not.toBe('roam_trips');
+    expect(result.nextAction.targetId).not.toBe('roam_trips');
+  });
+
+  it('a required source that is missing still locks its step', () => {
+    const result = evaluateRun({
+      sources: [{ id: 'toll_usage', status: 'missing', requirement: 'required' }],
+      stepCounts: { sources: { actionable: 0, informational: 0 } },
+      completedSteps: [],
+    });
+    expect(result.steps.find((s) => s.id === 'tolls')?.lockedBy?.id).toBe('toll_usage');
+  });
+
   it('locks tolls while toll usage source is missing', () => {
     const result = evaluateRun({
       sources: [

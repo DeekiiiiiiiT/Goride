@@ -752,6 +752,7 @@ async function computeWeekDesk(
     id: s.id,
     status: s.status,
     inputHash: s.inputHash,
+    requirement: s.requirement,
   }));
   const completedSteps = stepRows
     .filter((r) => r.completed_at)
