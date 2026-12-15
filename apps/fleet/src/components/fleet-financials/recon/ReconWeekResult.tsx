@@ -188,7 +188,10 @@ export function WeekResultCards({ result }: { result: WeekResult | null }) {
           </div>
         ) : (
           <p className="mt-6 flex items-center gap-2 text-sm text-[#47464c]" data-testid="week-result-loss-note">
-            <Info className="h-4 w-4 shrink-0" aria-hidden /> Drivers were still paid for their trips, so the fleet carried the loss.
+            <Info className="h-4 w-4 shrink-0" aria-hidden />{' '}
+            {result && result.revenueMinor <= 0
+              ? 'No fares this week, so the costs show as a loss. Fuel bought this week often paid for trips in the week before.'
+              : 'Drivers were still paid for their trips, so the fleet carried the loss.'}
           </p>
         )}
       </div>
