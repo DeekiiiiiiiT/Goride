@@ -90,7 +90,14 @@ Nothing is saved or sent anywhere.
 6. **Authentication** → **URL Configuration** → **Redirect URLs** should already have
    `co.roamenterprise.driver://login`, `co.roamenterprise.driver://login/reset-password` and `https://roamdriver.co/**`.
 
-Check: roamdriver.co → **Sign in** now shows **Continue with Apple**.
+Check: roamdriver.co → **Sign in** now shows **Continue with Apple**, and a real Apple sign-in lands on the
+Driver home screen (tested 15 Dec 2026).
+
+If it goes wrong:
+- Apple's page says **invalid_client**: the Services ID's **Sign In with Apple** box is not ticked or its Configure
+  was never saved. Redo Part 1 step 2.4–2.5 (the last **Save** is easy to miss), wait 5 minutes, try again.
+- You land on **roamfleet.co** with `bad_oauth_state` / "OAuth state has expired": the Apple tab was left open too
+  long. Start again from roamdriver.co in a new tab and finish without waiting.
 
 ---
 
