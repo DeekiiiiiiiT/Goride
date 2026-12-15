@@ -155,12 +155,13 @@ async function oldTollRecordsTagWeekMinor(
 }
 
 async function loadStoredStatementClosing(runId: string): Promise<{
-  minor: number;
+  minor: number | null;
   confirmedExpected: boolean;
+  balanceUnknown: boolean;
 } | null> {
   const reset = await loadActiveOpeningResetForRun(runId);
   if (reset) {
-    return { minor: reset.statementClosingMinor, confirmedExpected: false };
+    return { minor: reset.statementClosingMinor, confirmedExpected: false, balanceUnknown: false };
   }
   const { data } = await reconDb()
     .from("run_events")
@@ -170,12 +171,15 @@ async function loadStoredStatementClosing(runId: string): Promise<{
     .order("at", { ascending: false })
     .limit(1);
   const payload = data?.[0]?.payload as
-    | { statementClosingMinor?: number; confirmedExpected?: boolean }
+    | { statementClosingMinor?: number | null; confirmedExpected?: boolean; balanceUnknown?: boolean }
     | undefined;
+  // "I don't know": no balance is kept for this week, so the next week's check covers it too
+  // (loadPriorTagClosingMinor skips it and the next week's opening carries this week).
+  if (payload?.balanceUnknown === true) return { minor: null, confirmedExpected: false, balanceUnknown: true };
   if (payload?.statementClosingMinor == null) return null;
   const n = Number(payload.statementClosingMinor);
   if (!Number.isFinite(n)) return null;
-  return { minor: Math.round(n), confirmedExpected: payload.confirmedExpected === true };
+  return { minor: Math.round(n), confirmedExpected: payload.confirmedExpected === true, balanceUnknown: false };
 }
 
 export type TagAccountRollResponse = {
@@ -188,6 +192,8 @@ export type TagAccountRollResponse = {
   tagUsageMinor: number;
   statementClosingMinor: number | null;
   statementConfirmedFromExpected: boolean;
+  /** The user said they can't read this week's TransJam balance; next week's check covers it. */
+  balanceUnknown: boolean;
   expectedClosingMinor: number;
   varianceMinor: number | null;
   ties: boolean;
@@ -281,6 +287,7 @@ export async function tagAccountRollFor(
       tagUsageMinor: baselineOpening.tagUsageMinor,
       statementClosingMinor: after.statementClosingMinor,
       statementConfirmedFromExpected: false,
+      balanceUnknown: false,
       expectedClosingMinor: after.expectedClosingMinor,
       varianceMinor: after.varianceMinor,
       ties: after.ties,
@@ -298,6 +305,7 @@ export async function tagAccountRollFor(
     tagUsageMinor: baselineOpening.tagUsageMinor,
     statementClosingMinor: opts.ignoreOpeningReset ? null : statementClosingMinor,
     statementConfirmedFromExpected: stored?.confirmedExpected === true,
+    balanceUnknown: stored?.balanceUnknown === true,
     expectedClosingMinor: baselineRoll.expectedClosingMinor,
     varianceMinor: baselineRoll.varianceMinor,
     ties: baselineRoll.ties,

@@ -377,6 +377,8 @@ export type TagAccountRollForwardPayload = {
   statementClosingMinor: number | null;
   /** WRA-48: the saved closing is the worked-out balance the user confirmed (not typed). */
   statementConfirmedFromExpected?: boolean;
+  /** "I don't know" was chosen: no balance kept; next week's check covers this week too. */
+  balanceUnknown?: boolean;
   expectedClosingMinor: number;
   varianceMinor: number | null;
   ties: boolean;
