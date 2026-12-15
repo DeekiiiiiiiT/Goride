@@ -127,5 +127,13 @@ lane :beta_review do
   safe.call('age rating') { info = app.fetch_edit_app_info || app.fetch_live_app_info; d = info && info.fetch_age_rating_declaration; d && d.to_h rescue (d && d.instance_variables.map { |v| [v, d.instance_variable_get(v)] }) }
   safe.call('app store versions') { app.get_app_store_versions.map { |v| [v.version_string, v.app_store_state] } }
   step.call('add build to Public group') { build.add_beta_groups(beta_groups: [group]) }
-  step.call('submit for beta review') { build.post_beta_app_review_submission }
+  require 'net/http'
+  require 'json'
+  uri = URI('https://api.appstoreconnect.apple.com/v1/betaAppReviewSubmissions')
+  req = Net::HTTP::Post.new(uri, 'Content-Type' => 'application/json', 'Authorization' => 'Bearer ' + Spaceship::ConnectAPI.token.text)
+  req.body = { data: { type: 'betaAppReviewSubmissions', relationships: { build: { data: { type: 'builds', id: build.id } } } } }.to_json
+  res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |h| h.request(req) }
+  UI.message('RAW status ' + res.code)
+  UI.message('RAW body ' + res.body.to_s[0, 3000])
+  UI.user_error!('beta review submission refused') unless res.code.to_i < 300
 end
