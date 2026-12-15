@@ -124,6 +124,8 @@ lane :beta_review do
   safe.call('build localizations') { build.get_beta_build_localizations.map { |l| [l.locale, l.whats_new.to_s[0, 30]] } }
   safe.call('existing review submissions') { c.get_beta_app_review_submissions(filter: { build: build.id }).map { |x| x.beta_review_state } }
   safe.call('app primary locale') { app.primary_locale }
+  safe.call('age rating') { info = app.fetch_edit_app_info || app.fetch_live_app_info; d = info && info.fetch_age_rating_declaration; d && d.to_h rescue (d && d.instance_variables.map { |v| [v, d.instance_variable_get(v)] }) }
+  safe.call('app store versions') { app.get_app_store_versions.map { |v| [v.version_string, v.app_store_state] } }
   step.call('add build to Public group') { build.add_beta_groups(beta_groups: [group]) }
   step.call('submit for beta review') { build.post_beta_app_review_submission }
 end
