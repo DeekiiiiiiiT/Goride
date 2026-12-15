@@ -123,6 +123,24 @@ export function sumGasCardSpendForReport(
     .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
 }
 
+/**
+ * Fills the company paid some other way (petty cash, the owner's own pocket, bank): counted in the
+ * week's fuel spend but neither a gas-card charge nor money the driver fronted.
+ */
+export function sumCompanyPaidForReport(
+  entries: FuelEntry[],
+  report: Pick<WeeklyFuelReport, 'weekStart' | 'weekEnd' | 'driverId' | 'vehicleId' | 'vehicleIds'>,
+  vehicles: Vehicle[] = [],
+  ctx?: DriverWeekAttributionContext,
+): number {
+  const attribution: DriverWeekAttributionContext = ctx || { vehicles };
+  return entriesBelongingToDriverWeekReport(entries, report, attribution)
+    .filter((e) => countsInFuelLogSpend(e))
+    .filter((e) => !isOutOfPocketFuelEntry(e))
+    .filter((e) => !isGasCardFuelEntry(e) && !isJaaStatementLedgerRow(e))
+    .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+}
+
 /** Estimated total fill spend from recon category buckets (card + cash combined). */
 export function getReportTotalFuelSpend(report: {
   rideShareCost?: number;

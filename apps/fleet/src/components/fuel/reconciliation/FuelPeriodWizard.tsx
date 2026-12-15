@@ -1380,6 +1380,7 @@ function FuelPeriodWizardInner({
   const moneyStripProps = {
     gasCard: strip.gasCard,
     cashFromEarnings: strip.cashFromEarnings,
+    companyPaid: strip.companyPaid,
     totalSpend: strip.totalSpend,
     company: strip.company,
     driver: strip.driver,
