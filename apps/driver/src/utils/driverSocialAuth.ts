@@ -141,3 +141,19 @@ export function socialSignInErrorMessage(provider: DriverSocialProvider, err: un
   }
   return `We couldn't sign you in with ${name}. Try again, or use your email.`;
 }
+
+/**
+ * Delete my account (Apple 5.1.1(v)): on iPhone, ask Apple for a fresh one-time code so the server
+ * can cancel Apple's link to Roam. docs/account-deletion-plan.md §4. null = not available here.
+ */
+export async function appleCodeForAccountDeletion(): Promise<{ code: string; clientId: string } | null> {
+  if (!usesNativeAppleSheet()) return null;
+  const { SignInWithApple } = await import('@capacitor-community/apple-sign-in');
+  const result = await SignInWithApple.authorize({
+    clientId: 'co.roamenterprise.driver',
+    redirectURI: getDriverAuthRedirectUrl(),
+    scopes: '',
+  });
+  const code = result.response.authorizationCode;
+  return code ? { code, clientId: 'co.roamenterprise.driver' } : null;
+}

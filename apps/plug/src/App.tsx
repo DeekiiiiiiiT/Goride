@@ -5,6 +5,7 @@ import { AuthProvider } from './auth';
 import { plugSend } from './api';
 import { readQueue, removeJob } from './offline';
 import { PlugShell } from './shell/provider';
+import { PlugDeleteAccount } from './PlugDeleteAccount';
 import { ExploreGate, GarageGate, InboxGate, PartsGate, SavedGate } from './screens/gates';
 import { AccountScreen } from './screens/generated/AccountScreen';
 import { ApprovedScreen } from './screens/generated/ApprovedScreen';
@@ -89,6 +90,7 @@ export default function App() {
       <HashRouter>
         <PlugShell>
           <SyncOffline />
+          <PlugDeleteAccount />
           <Routes>
             <Route path="/" element={<SplashScreen />} />
             <Route path="/welcome" element={<WelcomeScreen />} />

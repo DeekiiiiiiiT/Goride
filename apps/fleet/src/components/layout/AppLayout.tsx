@@ -1,5 +1,8 @@
 import React from 'react';
-import { syncCatalog } from '@roam/api-client';
+import { getSupabaseFunctionsBaseUrl, publicAnonKey, syncCatalog } from '@roam/api-client';
+import { DeleteAccountDialog } from '@roam/ui';
+import { supabase } from '../../utils/supabase/client';
+import { SUPPORT_EMAIL } from '../auth/fleet-auth/AuthKit';
 import { Toaster } from 'sonner';
 import { SidebarProvider, SidebarTrigger } from '../ui/sidebar';
 import { useIsCompact, useIsMobile } from '../ui/use-mobile';
@@ -9,6 +12,11 @@ import { AppTopNav } from './AppTopNav';
 import { FleetFooter, FleetPhoneNav, FleetStatusStrip } from './FleetChrome';
 import { resolveNavPageTitle } from './fleetNavModel';
 import { useFleetNavModel } from './useFleetNavModel';
+
+async function fleetAccessToken(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
+}
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -23,6 +31,8 @@ export function AppLayout({ children, currentPage, onNavigate, onLogout }: AppLa
   const compact = useIsCompact();
   const nav = useFleetNavModel();
   const pageTitle = resolveNavPageTitle(nav, currentPage) ?? 'Roam Fleet';
+  const [deleteOpen, setDeleteOpen] = React.useState(false);
+  const openDelete = React.useCallback(() => setDeleteOpen(true), []);
 
   React.useEffect(() => {
     syncCatalog('fleet');
@@ -50,6 +60,7 @@ export function AppLayout({ children, currentPage, onNavigate, onLogout }: AppLa
             currentPage={currentPage}
             onNavigate={onNavigate}
             onLogout={onLogout}
+            onDeleteAccount={openDelete}
           />
         </div>
 
@@ -62,6 +73,7 @@ export function AppLayout({ children, currentPage, onNavigate, onLogout }: AppLa
               currentPage={currentPage}
               onNavigate={onNavigate}
               onLogout={onLogout}
+              onDeleteAccount={openDelete}
             />
           </div>
 
@@ -81,6 +93,16 @@ export function AppLayout({ children, currentPage, onNavigate, onLogout }: AppLa
           {compact ? <FleetPhoneNav currentPage={currentPage} onNavigate={onNavigate} /> : null}
         </main>
       </div>
+      <DeleteAccountDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        functionsBaseUrl={getSupabaseFunctionsBaseUrl()}
+        apiKey={publicAnonKey}
+        getAccessToken={fleetAccessToken}
+        onDeleted={() => onLogout?.()}
+        onHandOver={() => onNavigate?.('settings')}
+        contactHref={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Please close my company')}`}
+      />
       <Toaster
         position={isMobile ? 'top-center' : 'top-right'}
         richColors

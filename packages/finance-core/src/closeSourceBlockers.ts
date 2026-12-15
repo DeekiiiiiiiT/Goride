@@ -105,8 +105,11 @@ export function buildReconSourceCloseBlockers(input: {
     if (!code) continue;
 
     // Optional sources only warn when partially/missing — never hard-block until enforce.
+    // An optional source with nothing in it never blocks, enforced or not: it means there was nothing
+    // (30 Nov: no Roam app trips blocked Close week). Same rule as the week steps (evaluateRun).
     if (src.requirement === 'optional' && code !== 'SOURCE_WAIVED' && code !== 'SOURCE_ATTESTED_NONE') {
-      if (!enforce && (code === 'SOURCE_MISSING' || code === 'SOURCE_PARTIAL')) continue;
+      if (code === 'SOURCE_MISSING') continue;
+      if (!enforce && code === 'SOURCE_PARTIAL') continue;
     }
 
     const label = src.label || sourceLabel(src.sourceId);

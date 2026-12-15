@@ -189,13 +189,13 @@ export function FuelDataQualityStep({
         <div className="space-y-3 rounded border border-amber-200 bg-amber-50 px-4 py-3">
           {odometerChainReviewed ? (
             <p className="text-sm text-amber-950">
-              Thin odometer chain acknowledged — timing stays unmeasurable; categories unchanged.
+              Odometer readings reviewed. This week is worked out from the fills you have.
             </p>
           ) : (
             <>
               <p className="text-sm text-amber-950">
-                Not enough odometered fills to measure tank timing. Categories stay as-is; timing and
-                fills-without-odometer carves stay $0.
+                Not enough fills with a scanned odometer this week to measure the tank exactly. The
+                split still works from the fills you have. Add a short reason to carry on.
               </p>
               <label className="block space-y-1">
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-amber-900">
@@ -205,7 +205,7 @@ export function FuelDataQualityStep({
                   className="min-h-[72px] w-full rounded-md border border-amber-200 bg-white px-3 py-2 text-sm"
                   value={odometerChainNote}
                   onChange={(e) => onOdometerChainNoteChange?.(e.target.value)}
-                  placeholder="Why are you continuing with an unmeasurable tank window?"
+                  placeholder="For example: odometer typed in Fleet, no photo"
                 />
               </label>
               <Button
