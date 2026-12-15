@@ -554,6 +554,19 @@ describe('checkCloseInvariants (§6.4)', () => {
     expect(canCloseWeek(blockers)).toBe(false);
   });
 
+  it('an optional source with nothing in it never blocks close, even enforced (30 Nov: Roam app trips)', () => {
+    const out = buildReconSourceCloseBlockers({
+      week: '2026-11-30',
+      sources: [
+        { sourceId: 'roam_trips', label: 'Roam app trips', status: 'missing', requirement: 'optional' },
+        { sourceId: 'uber_bundle', label: 'Uber weekly reports', status: 'missing', requirement: 'required' },
+      ],
+      enforce: true,
+    });
+    expect(out.find((b) => b.sourceId === 'roam_trips')).toBeUndefined();
+    expect(out.find((b) => b.sourceId === 'uber_bundle')?.code).toBe('SOURCE_MISSING');
+  });
+
   it('P4: SOURCE_MISSING from sourceBlockers is warn until SOURCE_ENFORCE', () => {
     const sourceBlockers = buildReconSourceCloseBlockers({
       week: '2026-08-31',
