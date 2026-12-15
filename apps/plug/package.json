@@ -25,6 +25,7 @@
     "@capacitor/ios": "^7.6.8",
     "@roam/api-client": "workspace:*",
     "@roam/auth-client": "workspace:*",
+    "@roam/business-config": "workspace:*",
     "@roam/design-tokens": "workspace:*",
     "@roam/plug-core": "workspace:*",
     "@roam/types": "workspace:*",
