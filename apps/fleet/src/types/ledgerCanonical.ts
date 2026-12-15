@@ -115,4 +115,14 @@ export interface AppendCanonicalLedgerResult {
     error?: string;
     skipped?: boolean;
   }>;
+  /** Upload rows dated in a closed week, moved by the server into the next open week. */
+  movedForward?: LateRowsMoved[];
+}
+
+export interface LateRowsMoved {
+  driverId: string;
+  fromWeek: string;
+  toWeek: string;
+  rows: number;
+  amount: number;
 }

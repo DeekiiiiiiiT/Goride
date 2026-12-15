@@ -23,6 +23,7 @@ import { buildCanonicalImportEvents, tripDateBounds } from './buildCanonicalImpo
 import { buildPaymentLedgerCanonicalEvents } from './buildPaymentLedgerCanonicalEvents';
 import { validateMergedImportPreview } from './importValidation';
 import type { Trip } from '../types/data';
+import type { LateRowsMoved } from '../types/ledgerCanonical';
 import {
   assertUberCashRefreshBundle,
   isYmdInWeek,
@@ -70,13 +71,60 @@ export type UberCashRefreshPreview = {
   overwriteTripCount: number;
 };
 
+export type MovedForwardLine = LateRowsMoved & { driverName: string };
+
 export type CommitUberImportResult = {
+  /** Uber rows dated in a closed week that were added to the next open week instead. */
+  movedForward: MovedForwardLine[];
   batchId: string;
   tripCount: number;
   statementCashTotal: number;
   tripCashTotal: number;
   preview: UberCashRefreshPreview;
 };
+
+/** One line per driver and week; names come from the uploaded payment rows. */
+export function summariseMovedForward(
+  moved: LateRowsMoved[],
+  lines: Array<{ driverId?: string; driverFirstName?: string; driverLastName?: string }>,
+): MovedForwardLine[] {
+  const names = new Map<string, string>();
+  for (const l of lines) {
+    const id = String(l.driverId || '');
+    const name = [l.driverFirstName, l.driverLastName].filter(Boolean).join(' ').trim();
+    if (id && name && !names.has(id)) names.set(id, name);
+  }
+  const byKey = new Map<string, MovedForwardLine>();
+  for (const m of moved) {
+    const key = `${m.driverId}|${m.fromWeek}|${m.toWeek}`;
+    const cur = byKey.get(key);
+    if (cur) {
+      cur.rows += m.rows;
+      cur.amount = Math.round((cur.amount + m.amount) * 100) / 100;
+    } else {
+      byKey.set(key, { ...m, driverName: names.get(m.driverId) || 'Driver' });
+    }
+  }
+  return [...byKey.values()];
+}
+
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "30 Nov" from 2026-11-30. */
+export function shortDay(ymd: string): string {
+  const [, m, d] = String(ymd).slice(0, 10).split('-').map(Number);
+  if (!m || !d) return String(ymd);
+  return `${d} ${SHORT_MONTHS[m - 1]}`;
+}
+
+/** "1 Uber adjustment from the closed week of 30 Nov was added to the week of 7 Dec: −J$1,190.15 (Kenny Brown)." */
+export function movedForwardMessage(m: MovedForwardLine): string {
+  const sign = m.amount < 0 ? '−' : '';
+  const money = Math.abs(m.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const lines = m.rows === 1 ? '1 Uber adjustment' : `${m.rows} Uber adjustments`;
+  const verb = m.rows === 1 ? 'was' : 'were';
+  return `${lines} from the closed week of ${shortDay(m.fromWeek)} ${verb} added to the week of ${shortDay(m.toWeek)}: ${sign}J$${money} (${m.driverName}).`;
+}
 
 async function chunkedImport<T>(
   items: T[],
@@ -169,10 +217,8 @@ export async function previewUberCashRefresh(
     );
   }
 
-  const paymentLines = (merged.paymentLedgerLines || []).filter((l) => {
-    const ymd = String((l as { date?: string; tripDate?: string }).date || (l as { tripDate?: string }).tripDate || '').slice(0, 10);
-    return !ymd || isYmdInWeek(ymd, wk);
-  });
+  // Every payment row goes in. Rows dated in a closed week are moved forward by the server.
+  const paymentLines = merged.paymentLedgerLines || [];
 
   const statementCashTotal = Object.values(merged.uberStatementsByDriverId || {}).reduce(
     (s, t) => s + Math.abs(Number(t?.cashCollected) || 0),
@@ -283,12 +329,10 @@ export async function commitUberCashRefresh(
   } = await supabase.auth.getSession();
   const uploadedBy = session?.user?.email?.trim() || session?.user?.id || undefined;
 
-  const paymentLines = (merged.paymentLedgerLines || []).filter((l) => {
-    const ymd = String(
-      (l as { date?: string }).date || (l as { tripDate?: string }).tripDate || '',
-    ).slice(0, 10);
-    return !ymd || isYmdInWeek(ymd, wk);
-  });
+  // Uber's payments file can span two weeks. Every row is sent on its own date
+  // (reportingAt); the server moves rows dated in a closed week into the next open week
+  // and reports them in movedForward (late_rows_forward.ts).
+  const paymentLines = merged.paymentLedgerLines || [];
   const usesLineSsot = paymentLines.length > 0;
   const tripsForSave = inWeek.map((t) => ({
     ...t,
@@ -361,16 +405,22 @@ export async function commitUberCashRefresh(
       : event,
   );
 
+  const moved: LateRowsMoved[] = [];
+  const keepMoved = (r: { movedForward?: LateRowsMoved[] } | undefined) => {
+    if (Array.isArray(r?.movedForward)) moved.push(...r.movedForward);
+  };
   if (canonicalEvents.length > 0) {
     let confirmSignedWeek = false;
     const CANONICAL_APPEND_MAX = 200;
     for (let i = 0; i < canonicalEvents.length; i += CANONICAL_APPEND_MAX) {
       const chunk = canonicalEvents.slice(i, i + CANONICAL_APPEND_MAX);
       try {
-        await api.appendCanonicalLedgerEvents(chunk, {
-          confirmSignedWeek,
-          confirmDuplicateFile: false,
-        });
+        keepMoved(
+          await api.appendCanonicalLedgerEvents(chunk, {
+            confirmSignedWeek,
+            confirmDuplicateFile: false,
+          }),
+        );
       } catch (err: any) {
         if (err?.code === 'DUPLICATE_FILE_HASH') {
           if (closeWeekMode) {
@@ -394,7 +444,7 @@ export async function commitUberCashRefresh(
           );
           if (!ok) throw err;
           confirmSignedWeek = true;
-          await api.appendCanonicalLedgerEvents(chunk, { confirmSignedWeek: true });
+          keepMoved(await api.appendCanonicalLedgerEvents(chunk, { confirmSignedWeek: true }));
           continue;
         }
         throw err;
@@ -436,6 +486,7 @@ export async function commitUberCashRefresh(
   });
 
   return {
+    movedForward: summariseMovedForward(moved, paymentLines),
     batchId,
     tripCount: tripsForSave.length,
     statementCashTotal: preview.statementCashTotal,
