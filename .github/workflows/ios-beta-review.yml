@@ -1,0 +1,39 @@
+name: iOS beta review (external TestFlight)
+
+# Push a tag like ios-beta-fleet-6 to send that build to the "Public"
+# external TestFlight group and submit it for Beta App Review.
+on:
+  push:
+    tags: ['ios-beta-*']
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pick app and build
+        id: pick
+        run: |
+          t="${GITHUB_REF_NAME#ios-beta-}"
+          app="${t%-*}"; build="${t##*-}"
+          case "$app" in
+            fleet) bundle=co.roamenterprise.fleet ;;
+            driver) bundle=co.roamenterprise.driver ;;
+            plug) bundle=co.roam.plug ;;
+            *) echo "Unknown app $app"; exit 1 ;;
+          esac
+          echo "bundle=$bundle" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+      - run: gem install fastlane --no-document
+      - name: Submit for beta review
+        working-directory: scripts/ios
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUNDLE_ID: ${{ steps.pick.outputs.bundle }}
+          BUILD_NUMBER: ${{ steps.pick.outputs.build }}
+        run: fastlane beta_review

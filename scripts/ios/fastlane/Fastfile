@@ -88,3 +88,25 @@ platform :ios do
     )
   end
 end
+
+lane :beta_review do
+  api_key = app_store_connect_api_key(
+    key_id: ENV.fetch('ASC_KEY_ID'),
+    issuer_id: ENV.fetch('ASC_ISSUER_ID'),
+    key_content: ENV.fetch('ASC_KEY_P8'),
+    in_house: false
+  )
+  upload_to_testflight(
+    api_key: api_key,
+    app_identifier: ENV.fetch('BUNDLE_ID'),
+    app_platform: 'ios',
+    build_number: ENV.fetch('BUILD_NUMBER'),
+    app_version: '1.0',
+    distribute_only: true,
+    distribute_external: true,
+    groups: ['Public'],
+    notify_external_testers: true,
+    changelog: 'Please test: create an account, sign in, look around the main screens, then delete the account in Settings > Delete my account.',
+    skip_waiting_for_build_processing: true
+  )
+end
