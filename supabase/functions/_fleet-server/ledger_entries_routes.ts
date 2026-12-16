@@ -3,7 +3,7 @@
  * Behind FEATURE_FLAGS.LEDGER_READ_MODEL or env LEDGER_READ_MODEL=1.
  */
 import type { Hono } from "npm:hono@4.3.11";
-import { requireAuth } from "./rbac_middleware.ts";
+import { requireAuth, requirePermission } from "./rbac_middleware.ts";
 import { getOrgId } from "./org_scope.ts";
 import { getServiceClient } from "./service_client.ts";
 import { FEATURE_FLAGS, isFeatureEnabled } from "./feature_flags.ts";
@@ -108,7 +108,7 @@ export function registerLedgerEntriesRoutes(app: Hono) {
     });
   });
 
-  app.post("/make-server-37f42386/ledger/export", requireAuth({ requireOrg: true }), async (c) => {
+  app.post("/make-server-37f42386/ledger/export", requireAuth({ requireOrg: true }), requirePermission("data.export"), async (c) => {
     const orgId = getOrgId(c);
     if (!(await readModelEnabled(orgId))) {
       return c.json({ error: "ledger_read_model_disabled" }, 404);

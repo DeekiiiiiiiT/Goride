@@ -554,6 +554,11 @@ jobs:
           supabase/functions/_fleet-server/recon_statement_coverage.test.ts
           supabase/functions/_shared/edgeKernel.test.ts
 
+      - name: Deno test fleet tenant route scope
+        run: >
+          deno test --allow-read --allow-env
+          supabase/functions/_fleet-server/tenant_route_scope.test.ts
+
       - name: Deno test background week projection
         run: >
           deno test --allow-read --allow-env

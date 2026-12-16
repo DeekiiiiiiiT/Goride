@@ -9,8 +9,15 @@ import type { Context, Next } from "npm:hono@4.3.11";
 import { streamText } from "npm:hono@4.3.11/streaming";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { registerTripAnalyticsRoutes } from "./trip_analytics_routes.ts";
-import { searchTripsFromFacts, tripCrossFleetMfaResponse, tripStatsFromFacts } from "./trip_facts_read.ts";
+import { orgFromTripRequest, searchTripsFromFacts, tripCrossFleetMfaResponse, tripStatsFromFacts } from "./trip_facts_read.ts";
 import { fromKvStore } from "./fleet_sql_bridge.ts";
+import {
+  batchBelongsToCaller,
+  otherTenantRecord,
+  recordInTenantScope,
+  scopeBulkDeleteRows,
+  validateBulkDeleteKeys,
+} from "./tenant_route_scope.ts";
 import { findRepeatFuelSave, isSameFuelSaveResent } from "./fuel_tx_repeat_save.ts";
 import {
   captureIdOf,
@@ -449,6 +456,57 @@ export function registerResidualMonolithRoutes(app: Hono) {
     Deno.env.get("SUPABASE_URL")!,
     requireServiceKey()
   );
+
+  /** 404 when an id-keyed record is missing or owned by another company. */
+  async function denyMissingOrOtherTenant(c: Context, key: string): Promise<Response | null> {
+    if (!getOrgId(c)) return null;
+    const existing = await kv.get(key);
+    if (!existing || !belongsToOrg(existing as Record<string, unknown>, c)) {
+      return c.json({ error: "Not found" }, 404);
+    }
+    return null;
+  }
+
+  /** 403 when an upsert would overwrite another company's record. */
+  async function denyOtherTenantOverwrite(c: Context, key: string): Promise<Response | null> {
+    const orgId = getOrgId(c);
+    if (!orgId) return null;
+    const existing = await kv.get(key);
+    if (existing && !belongsToOrg(existing as Record<string, unknown>, c)) {
+      return c.json({ error: "Forbidden" }, 403);
+    }
+    return null;
+  }
+
+  /** 404 when a vehicle id is missing or owned by another company. */
+  async function denyOtherTenantVehicle(c: Context, vehicleId: string): Promise<Response | null> {
+    const orgId = getOrgId(c);
+    if (!orgId) return null;
+    const vehicle = await kv.get(`vehicle:${vehicleId}`);
+    if (!vehicle || !belongsToOrg(vehicle as Record<string, unknown>, c)) {
+      return c.json({ error: "Vehicle not found" }, 404);
+    }
+    return null;
+  }
+
+  /** 403 when a vendor's linked pending transactions include another company's row. */
+  async function denyLinkedTransactionsOutsideTenant(
+    c: Context,
+    vendor: Record<string, unknown>,
+  ): Promise<Response | null> {
+    const orgId = getOrgId(c);
+    if (!orgId) return null;
+    const ids = Array.isArray(vendor.transactionIds) ? vendor.transactionIds : [];
+    for (const rawId of ids) {
+      const txId = String(rawId || "").trim();
+      if (!txId) continue;
+      const tx = await kv.get(`transaction:${txId}`);
+      if (tx && !belongsToOrg(tx as Record<string, unknown>, c)) {
+        return c.json({ error: "Forbidden" }, 403);
+      }
+    }
+    return null;
+  }
 
   /** Keeps Postgres `driver_profiles` aligned with KV + auth (service role bypasses RLS). */
   async function upsertDriverProfileFromServer(opts: {
@@ -974,9 +1032,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
           .select("value", { count: deepOffset ? "estimated" : "exact" })
           .like("key", "trip:%");
 
-      // Organization + domain filters (R-02 shared builder)
-      const rbacOrgId = getOrgId(c);
-      const effectiveOrgId = organizationId || rbacOrgId;
+      // Organization + domain filters (R-02 shared builder).
+      // Never let a caller choose another company's org via the body.
+      const effectiveOrgId = orgFromTripRequest(c, body);
       const useStrict = await isFeatureEnabled(FEATURE_FLAGS.STRICT_ORG_FILTER, effectiveOrgId);
       const { applyTripFilters, resolveTripDriverFilter } = await import("./trip_search_filters.ts");
       const resolvedDrivers = await resolveTripDriverFilter({ driverId, driverName, driverIds });
@@ -1066,7 +1124,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // Full filtered-set CSV export (F-08) — cap 10k; same filters as /trips/search
-  app.post("/make-server-37f42386/trips/export", requireAuth({ requireOrg: true }), async (c) => {
+  app.post("/make-server-37f42386/trips/export", requireAuth({ requireOrg: true }), requirePermission('data.export'), async (c) => {
     const requestId = crypto.randomUUID();
     c.header("X-Request-Id", requestId);
     try {
@@ -1085,8 +1143,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           sortKey, sortDir,
         } = body;
         let query = fromKvStore().select("value", { count: "exact" }).like("key", "trip:%");
-        const rbacOrgId = getOrgId(c);
-        const effectiveOrgId = organizationId || rbacOrgId;
+        const effectiveOrgId = orgFromTripRequest(c, body);
         const useStrict = await isFeatureEnabled(FEATURE_FLAGS.STRICT_ORG_FILTER, effectiveOrgId);
         const { applyTripFilters, resolveTripDriverFilter } = await import("./trip_search_filters.ts");
         const resolvedDrivers = await resolveTripDriverFilter({ driverId, driverName });
@@ -1163,9 +1220,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
           driverName,
       } = filters;
       
-      // Organization scoping: use feature-flag controlled strict filtering
-      const rbacOrgId = getOrgId(c);
-      const effectiveOrgId = organizationId || rbacOrgId;
+      // Organization scoping: session company only (body org cannot switch fleets).
+      const effectiveOrgId = orgFromTripRequest(c, filters);
       const useStrict = await isFeatureEnabled(FEATURE_FLAGS.STRICT_ORG_FILTER, effectiveOrgId);
       
       // Strict mode with no org context: return zeros
@@ -1558,6 +1614,15 @@ export function registerResidualMonolithRoutes(app: Hono) {
       // Wholesale overwrite previously wiped Spend to $0 while reimbursed stayed.
       const { mergeTripForImport } = await import("./trip_import_merge.ts");
       const existingTrips = await kv.mget(keys);
+      const callerOrgId = getOrgId(c);
+      if (
+        callerOrgId &&
+        existingTrips.some((existing) =>
+          otherTenantRecord(existing as Record<string, unknown> | null, callerOrgId)
+        )
+      ) {
+        return c.json({ error: "Forbidden" }, 403);
+      }
       const mergedTrips = processedTrips.map((t: any, i: number) =>
         mergeTripForImport(t as Record<string, unknown>, existingTrips[i] as Record<string, unknown> | null),
       );
@@ -1698,11 +1763,14 @@ export function registerResidualMonolithRoutes(app: Hono) {
       // This fixes the issue where only the first 1000 records were being deleted
       const prefixes = ["trip:", "batch:", "driver_metric:", "vehicle_metric:", "transaction:"];
       const counts: Record<string, number> = {};
+      const orgId = getOrgId(c);
 
       for (const prefix of prefixes) {
-          const { count, error } = await fromKvStore()
+          let deleteQuery = fromKvStore()
               .delete({ count: 'exact' })
               .like("key", `${prefix}%`);
+          if (orgId) deleteQuery = deleteQuery.eq("value->>organizationId", orgId);
+          const { count, error } = await deleteQuery;
               
           if (error) {
               console.error(`Error deleting prefix ${prefix}:`, error);
@@ -1714,7 +1782,11 @@ export function registerResidualMonolithRoutes(app: Hono) {
       // KV wipe does not delete fleet.trips. Remove the rows so the facts trigger runs.
       try {
         const { getServiceClient } = await import("./service_client.ts");
-        const wiped = await getServiceClient().from("fleet_trips").delete().neq("id", "");
+        let wipeQuery = getServiceClient().from("fleet_trips").delete();
+        wipeQuery = orgId
+          ? wipeQuery.eq("organization_id", orgId)
+          : wipeQuery.neq("id", "");
+        const wiped = await wipeQuery;
         if (wiped.error) console.error("[DELETE /trips] fleet.trips wipe failed", wiped.error.message);
       } catch (wipeErr) {
         console.error("[DELETE /trips] fleet.trips wipe failed", wipeErr);
@@ -1722,8 +1794,33 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
       // Canonical ledger: trip + transaction rows (trips + transaction:* wiped above)
       try {
-        await deleteAllCanonicalLedgerBySourceType("trip");
-        await deleteAllCanonicalLedgerBySourceType("transaction");
+        if (orgId) {
+          for (const sourceType of ["trip", "transaction"] as const) {
+            while (true) {
+              const { data: ledgerRows, error: ledgerQueryErr } = await supabase
+                .from("ledger_entries")
+                .select("reference_id")
+                .eq("organization_id", orgId)
+                .eq("reference_type", sourceType)
+                .not("reference_id", "is", null)
+                .limit(500);
+              if (ledgerQueryErr) throw ledgerQueryErr;
+              const ids = [
+                ...new Set(
+                  ((ledgerRows || []) as Array<{ reference_id?: string }>)
+                    .map((row) => String(row.reference_id || "").trim())
+                    .filter(Boolean),
+                ),
+              ];
+              if (ids.length === 0) break;
+              const deleted = await deleteCanonicalLedgerBySource(sourceType, ids);
+              if (deleted.deleted === 0) break;
+            }
+          }
+        } else {
+          await deleteAllCanonicalLedgerBySourceType("trip");
+          await deleteAllCanonicalLedgerBySourceType("transaction");
+        }
       } catch (ledgerErr: any) {
         console.warn("[DELETE /trips] Ledger cleanup failed (non-fatal):", ledgerErr?.message);
       }
@@ -1750,8 +1847,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
     const id = c.req.param("id");
     try {
       const existing = await kv.get(`trip:${id}`);
-      const orgId = getOrgId(c);
-      if (existing && orgId && existing.organizationId && String(existing.organizationId) !== String(orgId)) {
+      if (!existing || !belongsToOrg(existing as Record<string, unknown>, c)) {
         return c.json({ error: "Trip not found" }, 404);
       }
 
@@ -1813,6 +1909,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
       const stamped = metrics.map((m: Record<string, unknown>) => stampOrg({ ...m }, c));
       const keys = stamped.map((m) => `driver_metric:${m.id}`);
+      const existingMetrics = await kv.mget(keys);
+      if (existingMetrics.some((m) => otherTenantRecord(m, getOrgId(c)))) {
+        return c.json({ error: "Forbidden" }, 403);
+      }
       await kv.mset(keys, stamped);
       
       // Invalidate dashboard cache (driver metrics affect dashboard)
@@ -1879,6 +1979,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
       const stamped = metrics.map((m: Record<string, unknown>) => stampOrg({ ...m }, c));
       const keys = stamped.map((m) => `vehicle_metric:${m.id}`);
+      const existingMetrics = await kv.mget(keys);
+      if (existingMetrics.some((m) => otherTenantRecord(m, getOrgId(c)))) {
+        return c.json({ error: "Forbidden" }, 403);
+      }
       await kv.mset(keys, stamped);
       
       // Invalidate dashboard cache (vehicle metrics affect dashboard)
@@ -2189,7 +2293,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
     requirePermission("fuel.edit_entry"),
     async (c) => {
       try {
-        const vehicles = (await kv.getByPrefix("vehicle:")) || [];
+        const vehicles = filterByOrg((await kv.getByPrefix("vehicle:")) || [], c);
         let driversSynced = 0;
 
         for (const vehicle of vehicles) {
@@ -2213,6 +2317,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
   app.delete("/make-server-37f42386/vehicles/:id", requireAuth(), requirePermission('vehicles.delete'), async (c) => {
     const id = c.req.param("id");
     try {
+      const existing = await kv.get(`vehicle:${id}`);
+      if (!existing || !belongsToOrg(existing as Record<string, unknown>, c)) {
+        return c.json({ error: "Vehicle not found" }, 404);
+      }
       await kv.del(`vehicle:${id}`);
       return c.json({ success: true });
     } catch (e: any) {
@@ -2333,6 +2441,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
           id: finalId,
           driverId: driver.driverId || finalId, // Allow distinct legacy ID
       };
+      const existingDriver = await kv.get(`driver:${finalId}`);
+      if (otherTenantRecord(existingDriver, getOrgId(c))) {
+        return c.json({ error: "Forbidden" }, 403);
+      }
       await stampDriverHomePin(newDriver);
 
       // Phase 4: Use stampRecord to include productLine for data isolation
@@ -2870,6 +2982,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
           transaction.id = crypto.randomUUID();
       }
       const previousTransaction = await kv.get(`transaction:${transaction.id}`);
+      if (otherTenantRecord(previousTransaction, getOrgId(c))) {
+        return c.json({ error: "Transaction not found" }, 404);
+      }
       if (!transaction.timestamp) {
           transaction.timestamp = new Date().toISOString();
       }
@@ -3769,6 +3884,29 @@ export function registerResidualMonolithRoutes(app: Hono) {
         if (!sourceType || sourceIds.length === 0) {
           return c.json({ error: "sourceType and non-empty sourceIds[] required" }, 400);
         }
+        if (sourceIds.length > 500) {
+          return c.json({ error: "At most 500 sourceIds per request" }, 400);
+        }
+        if (getOrgId(c)) {
+          for (let i = 0; i < sourceIds.length; i += 100) {
+            const chunk = sourceIds.slice(i, i + 100);
+            const { data: ledgerRows, error: ledgerReadErr } = await supabase
+              .from("ledger_entries")
+              .select("organization_id")
+              .eq("reference_type", sourceType)
+              .in("reference_id", chunk);
+            if (ledgerReadErr) {
+              return c.json({ error: ledgerReadErr.message }, 500);
+            }
+            if (
+              (ledgerRows || []).some((row: { organization_id?: string | null }) =>
+                !belongsToOrg({ organizationId: row.organization_id }, c)
+              )
+            ) {
+              return c.json({ error: "Forbidden" }, 403);
+            }
+          }
+        }
         const result = await deleteCanonicalLedgerBySource(sourceType, sourceIds);
         return c.json({ success: true, ...result });
       } catch (e: any) {
@@ -3812,6 +3950,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // ─── POST /ledger/purge-legacy-all — Delete all `ledger:%` KV rows (one-time cleanup) ─────
   app.post("/make-server-37f42386/ledger/purge-legacy-all", requireAuth(), requirePermission("data.backfill"), async (c) => {
     try {
+      const rbacUser = c.get("rbacUser") as RbacUser | undefined;
+      if (!rbacUser || !hasPlatformOwnerAccess(rbacUser)) {
+        return c.json({ error: "Forbidden — platform owner required" }, 403);
+      }
       const body = await c.req.json().catch(() => ({}));
       const dryRun = body?.dryRun === true;
       if (!dryRun && body?.confirm !== "DELETE_ALL_LEGACY_LEDGER_KV") {
@@ -4072,7 +4214,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           return c.json({ error: "Batch not found" }, 404);
         }
         if (!belongsToOrg(batchRow as Record<string, unknown>, c)) {
-          return c.json({ error: "Forbidden" }, 403);
+          return c.json({ error: "Batch not found" }, 404);
         }
 
         const orgId = getOrgId(c);
@@ -4596,7 +4738,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       console.log('[FuelCredit Backfill] Starting backfill of historical approved fuel reimbursements...');
 
       // Fetch all transactions
-      const allTransactions = await kv.getByPrefix('transaction:');
+      const allTransactions = filterByOrg(await kv.getByPrefix('transaction:'), c);
       
       // Filter for approved fuel reimbursements that are NOT already wallet credits themselves
       const approvedFuelReimbursements = allTransactions.filter((tx: any) =>
@@ -4673,7 +4815,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
     try {
       console.log('[Backfill RideShare] Starting paymentSource backfill scan...');
 
-      const allTransactions = await kv.getByPrefix('transaction:');
+      const allTransactions = filterByOrg(await kv.getByPrefix('transaction:'), c);
 
       // Find approved fuel transactions that should be rideshare_cash (match 'Cash' or 'RideShare Cash')
       const targets = allTransactions.filter((tx: any) =>
@@ -4760,7 +4902,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       // 1. Trips → fare_earning for all platforms (Uber included; payment_line is raw grain only)
       if (allowedTypes.has('trips')) {
         console.log('[CanonicalBackfill] Processing trips...');
-        const allTrips = await kv.getByPrefix('trip:');
+        const allTrips = filterByOrg(await kv.getByPrefix('trip:'), c);
         stats.trips.scanned = allTrips.length;
 
         const batch: Record<string, unknown>[] = [];
@@ -4795,7 +4937,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       // 2. Fuel entries → fuel_expense
       if (allowedTypes.has('fuel')) {
         console.log('[CanonicalBackfill] Processing fuel entries...');
-        const allFuel = await kv.getByPrefix('fuel_entry:');
+        const allFuel = filterByOrg(await kv.getByPrefix('fuel_entry:'), c);
         stats.fuel.scanned = allFuel.length;
 
         const batch: Record<string, unknown>[] = [];
@@ -5118,7 +5260,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
 
   // Storage Upload Endpoint
-  app.post("/make-server-37f42386/upload", async (c) => {
+  app.post("/make-server-37f42386/upload", requireAuth({ allowAnon: true }), async (c) => {
     try {
       const body = await c.req.parseBody();
       const file = body['file'];
@@ -5153,8 +5295,21 @@ export function registerResidualMonolithRoutes(app: Hono) {
         sourceType &&
         sourceId;
 
-      // /upload bypasses requireAuth middleware — resolve org from form or JWT for ephemeral
-      let resolvedOrgId = formOrgId || getOrgId(c) || '';
+      // The signed-in company is authoritative; a form orgId may not switch companies.
+      const callerOrg = getOrgId(c);
+      if (!callerOrg && (formOrgId || sourceId)) {
+        return c.json({ error: "Unauthorized" }, 401);
+      }
+      if (callerOrg && formOrgId && formOrgId !== callerOrg) {
+        return c.json({ error: "Forbidden" }, 403);
+      }
+      if (callerOrg && sourceId && (sourceType === "transaction" || sourceType === "fuel_entry")) {
+        const sourceRecord = await kv.get(`${sourceType}:${sourceId}`);
+        if (sourceRecord && !belongsToOrg(sourceRecord as Record<string, unknown>, c)) {
+          return c.json({ error: "Forbidden" }, 403);
+        }
+      }
+      let resolvedOrgId = callerOrg || formOrgId || '';
       if (useEphemeral && !resolvedOrgId) {
         const token = c.req.header('Authorization')?.replace(/^Bearer\s+/i, '');
         if (token) {
@@ -5425,6 +5580,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (!adj.id) {
           adj.id = crypto.randomUUID();
       }
+      const existing = await kv.get(`fuel_adjustment:${adj.id}`);
+      if (otherTenantRecord(existing, getOrgId(c))) {
+        return c.json({ error: "Forbidden" }, 403);
+      }
       await kv.set(`fuel_adjustment:${adj.id}`, stampOrg(adj, c));
       return c.json({ success: true, data: adj });
     } catch (e: any) {
@@ -5435,6 +5594,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
   app.delete("/make-server-37f42386/mileage-adjustments/:id", requireAuth(), requirePermission('vehicles.edit'), async (c) => {
     const id = c.req.param("id");
     try {
+      const existing = await kv.get(`fuel_adjustment:${id}`);
+      if (!existing || !belongsToOrg(existing as Record<string, unknown>, c)) {
+        return c.json({ error: "Adjustment not found" }, 404);
+      }
       await kv.del(`fuel_adjustment:${id}`);
       return c.json({ success: true });
     } catch (e: any) {
@@ -5504,6 +5667,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (!batch.id) {
           batch.id = crypto.randomUUID();
       }
+      const existingBatch = await kv.get(`batch:${batch.id}`);
+      if (otherTenantRecord(existingBatch, getOrgId(c))) {
+        return c.json({ error: "Batch not found" }, 404);
+      }
       // Default to processing so failed mid-import commits never look completed
       if (!batch.status) batch.status = "processing";
       await kv.set(`batch:${batch.id}`, stampOrg(batch, c));
@@ -5545,7 +5712,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
         return c.json({ error: "Batch not found" }, 404);
       }
       if (!belongsToOrg(existing as Record<string, unknown>, c)) {
-        return c.json({ error: "Forbidden" }, 403);
+        return c.json({ error: "Batch not found" }, 404);
       }
       const patch = await c.req.json();
       if (!patch || typeof patch !== "object") {
@@ -5612,7 +5779,12 @@ export function registerResidualMonolithRoutes(app: Hono) {
   app.delete("/make-server-37f42386/batches/:id", requireAuth(), requirePermission('data.backfill'), async (c) => {
     const batchId = c.req.param("id");
     const rbacUser = c.get('rbacUser') as { userId?: string; email?: string } | undefined;
+    const orgId = getOrgId(c);
     try {
+      const batchRecord = await kv.get(`batch:${batchId}`);
+      if (!batchBelongsToCaller(batchRecord, orgId)) {
+        return c.json({ error: `Batch ${batchId} not found` }, 404);
+      }
       console.log(`[Batch delete] Starting cascade delete for batch ${batchId}`);
 
       // ── 0. Canonical money rows in ledger.entries for this batch
@@ -5638,10 +5810,12 @@ export function registerResidualMonolithRoutes(app: Hono) {
       let deletedDisputeRefundKeys = 0;
       let deletedDisputeRefundDedupKeys = 0;
       try {
-        const keyed = await fromKvStore()
+        let keyedQuery = fromKvStore()
             .select("key, value")
             .like("key", "dispute-refund:%")
             .eq("value->>batchId", batchId);
+        if (orgId) keyedQuery = keyedQuery.eq("value->>organizationId", orgId);
+        const keyed = await keyedQuery;
           const rows = (keyed.data || []) as Array<{ key: string; value: any }>;
           const filtered = rows.filter((r) =>
             r.key.startsWith("dispute-refund:") && !r.key.startsWith("dispute-refund-dedup")
@@ -5871,17 +6045,24 @@ export function registerResidualMonolithRoutes(app: Hono) {
       console.log(`[Batch delete] Vehicle metrics: ${deletedVehicleMetrics} deleted, ${skippedVehicleMetrics} shared/skipped`);
 
       // ── 5. Ghost Data Cleanup (head counts — no full load)
-      const remainingTrips = await countBy("trips");
-      const remainingTx = await countBy("transactions");
+      const remainingTrips = await countBy("trips", orgId ? { org: orgId } : {});
+      const remainingTx = await countBy("transactions", orgId ? { org: orgId } : {});
       if (remainingTrips === 0 && remainingTx === 0) {
         console.log("[Batch delete] No source data remaining. Running ghost metrics cleanup...");
         for (const domain of ["driver_metrics", "vehicle_metrics"] as const) {
-          const res = await queryFleet(domain, { withKeys: true, limit: 5000, order: { col: "legacy_kv_id", ascending: true } });
+          const res = await queryFleet(domain, {
+            org: orgId || undefined,
+            withKeys: true,
+            limit: 5000,
+            order: { col: "legacy_kv_id", ascending: true },
+          });
           const keys = (res.data as Array<{ key: string }>).map((d) => d.key);
           for (let i = 0; i < keys.length; i += 100) await kv.mdel(keys.slice(i, i + 100));
         }
         // organization_metric remains on KV (unmapped)
-        const orgMetrics = await fromKvStore().select("key").like("key", "organization_metric:%");
+        let orgMetricsQuery = fromKvStore().select("key").like("key", "organization_metric:%");
+        if (orgId) orgMetricsQuery = orgMetricsQuery.eq("value->>organizationId", orgId);
+        const orgMetrics = await orgMetricsQuery;
         const orgKeys = ((orgMetrics.data || []) as Array<{ key: string }>).map((d) => d.key);
         for (let i = 0; i < orgKeys.length; i += 100) await kv.mdel(orgKeys.slice(i, i + 100));
       }
@@ -5932,13 +6113,17 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // ---------------------------------------------------------------------------
   app.get("/make-server-37f42386/batches/:id/delete-preview", requireAuth(), requirePermission('data.backfill'), async (c) => {
     const batchId = c.req.param("id");
+    const orgId = getOrgId(c);
     try {
       const batchRecord = await kv.get(`batch:${batchId}`);
-      if (!batchRecord) {
+      if (!batchBelongsToCaller(batchRecord, orgId)) {
         return c.json({ error: `Batch ${batchId} not found` }, 404);
       }
 
-      const tripRows = await listByBatch("trips", batchId) as Record<string, unknown>[];
+      const rawTripRows = await listByBatch("trips", batchId) as Record<string, unknown>[];
+      const tripRows = orgId
+        ? rawTripRows.filter((row) => recordInTenantScope(row, orgId))
+        : rawTripRows;
       const tripCount = tripRows.length;
       const driverIdSet = new Set<string>();
       const vehicleIdSet = new Set<string>();
@@ -5947,7 +6132,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
         if (v?.vehicleId) vehicleIdSet.add(String(v.vehicleId));
       }
 
-      const transactionCount = await countBy("transactions", { eq: { batch_id: batchId } });
+      const transactionCount = await countBy("transactions", {
+        ...(orgId ? { org: orgId } : {}),
+        eq: { batch_id: batchId },
+      });
 
       let ledgerCount = 0;
       try {
@@ -6001,10 +6189,12 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
 
       // dispute-refund remains on KV (unmapped)
-      const drPreview = await fromKvStore()
+      let drPreviewQuery = fromKvStore()
         .select("key")
         .like("key", "dispute-refund:%")
         .eq("value->>batchId", batchId);
+      if (orgId) drPreviewQuery = drPreviewQuery.eq("value->>organizationId", orgId);
+      const drPreview = await drPreviewQuery;
       const disputeRefundCount = ((drPreview.data || []) as Array<{ key: string }>).filter(
         (r) => r.key.startsWith("dispute-refund:") && !r.key.startsWith("dispute-refund-dedup"),
       ).length;
@@ -6039,15 +6229,18 @@ export function registerResidualMonolithRoutes(app: Hono) {
       
       const start = new Date(startDate).toISOString();
       const end = new Date(endDate).toISOString();
+      const orgId = getOrgId(c);
       
       const items: any[] = [];
 
       if (type === 'upload') {
-          const { data: batchData } = await fromKvStore()
+          let batchQuery = fromKvStore()
               .select("value")
               .like("key", "batch:%")
               .gte("value->>uploadDate", start)
               .lte("value->>uploadDate", end);
+          if (orgId) batchQuery = batchQuery.eq("value->>organizationId", orgId);
+          const { data: batchData } = await batchQuery;
 
           const targetBatches = batchData?.map((d: any) => d.value) || [];
           const batchIds = targetBatches.map((b: any) => b.id);
@@ -6060,6 +6253,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
                       .like("key", "trip:%")
                       .in("value->>batchId", batchIds);
                   
+                  if (orgId) query = query.eq("value->>organizationId", orgId);
                   if (driverId) query = query.eq("value->>driverId", driverId);
                   
                   const { data: trips } = await query;
@@ -6083,6 +6277,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
                       .like("key", "transaction:%")
                       .in("value->>batchId", batchIds);
                   
+                  if (orgId) query = query.eq("value->>organizationId", orgId);
                   if (driverId) query = query.eq("value->>driverId", driverId);
                   
                   const { data: txs } = await query;
@@ -6110,6 +6305,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
                   .or(`value->>date.gte.${start},value->>requestTime.gte.${start}`)
                   .or(`value->>date.lte.${end},value->>requestTime.lte.${end}`);
               
+              if (orgId) query = query.eq("value->>organizationId", orgId);
               if (driverId) query = query.eq("value->>driverId", driverId);
               
               const { data: trips } = await query;
@@ -6133,6 +6329,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
                   .gte("value->>date", start)
                   .lte("value->>date", end);
               
+              if (orgId) query = query.eq("value->>organizationId", orgId);
               if (driverId) query = query.eq("value->>driverId", driverId);
               
               const { data: txs } = await query;
@@ -6166,14 +6363,31 @@ export function registerResidualMonolithRoutes(app: Hono) {
       
       // Mode 1: Direct Deletion by Keys
       if (keys && Array.isArray(keys) && keys.length > 0) {
+          if (
+              keys.length > 5000 ||
+              keys.some((key: unknown) => typeof key !== "string" || !key.trim())
+          ) {
+              return c.json({ error: "keys must be up to 5000 non-empty strings" }, 400);
+          }
           const filesByBucket = new Map<string, string[]>();
           const chunkSize = 100;
-          
+          const allValues: unknown[] = [];
+
           for (let i = 0; i < keys.length; i += chunkSize) {
               const chunkKeys = keys.slice(i, i + chunkSize);
               const chunkValues = await kv.mget(chunkKeys);
-              
-              (chunkValues || []).forEach((item: any) => {
+              allValues.push(...(chunkValues || []));
+          }
+
+          const scopeCheck = validateBulkDeleteKeys(keys, allValues, getOrgId(c));
+          if (!scopeCheck.ok) {
+              return c.json({ error: "Forbidden" }, scopeCheck.status);
+          }
+
+          for (let i = 0; i < keys.length; i += chunkSize) {
+              const chunkKeys = keys.slice(i, i + chunkSize);
+              const chunkValues = allValues.slice(i, i + chunkSize);
+              chunkValues.forEach((item: any) => {
                   if (!item) return;
                   for (const { bucket, path } of collectStoragePathsFromRecord(item)) {
                       if (!path) return;
@@ -6181,7 +6395,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
                       filesByBucket.get(bucket)!.push(path);
                   }
               });
-              
+
               await kv.mdel(chunkKeys);
           }
 
@@ -6210,15 +6424,18 @@ export function registerResidualMonolithRoutes(app: Hono) {
       
       const start = new Date(startDate).toISOString();
       const end = new Date(endDate).toISOString();
+      const orgId = getOrgId(c);
       
       const candidates: { key: string, data: any, type: 'trip' | 'transaction' | 'fuel_entry' }[] = [];
 
       if (type === 'upload') {
-          const { data: batchData } = await fromKvStore()
+          let batchQuery = fromKvStore()
               .select("value")
               .like("key", "batch:%")
               .gte("value->>uploadDate", start)
               .lte("value->>uploadDate", end);
+          if (orgId) batchQuery = batchQuery.eq("value->>organizationId", orgId);
+          const { data: batchData } = await batchQuery;
 
           const batchIds = batchData?.map((d: any) => d.value.id) || [];
           
@@ -6226,6 +6443,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
               // Trips
               if (targets.includes('trips')) {
                   let query = fromKvStore().select("key, value->id, value->date, value->requestTimestamp, value->platform, value->pickupLocation, value->dropoffLocation, value->amount, value->driverId, value->driverName").like("key", "trip:%").in("value->>batchId", batchIds);
+                  if (orgId) query = query.eq("value->>organizationId", orgId);
                   if (driverId) query = query.eq("value->>driverId", driverId);
                   const { data } = await query;
                   (data || []).forEach((d: any) => candidates.push({ key: d.key, data: d, type: 'trip' }));
@@ -6233,6 +6451,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
               // Fuel Entries
               if (targets.includes('fuel')) {
                   let query = fromKvStore().select("key, value->id, value->date, value->amount, value->driverId, value->driverName, value->category, value->description, value->receiptUrl, value->invoiceUrl").like("key", "fuel_entry:%").in("value->>batchId", batchIds);
+                  if (orgId) query = query.eq("value->>organizationId", orgId);
                   if (driverId) query = query.eq("value->>driverId", driverId);
                   const { data } = await query;
                   (data || []).forEach((d: any) => candidates.push({ key: d.key, data: d, type: 'fuel_entry' }));
@@ -6240,6 +6459,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
               // Transactions (Tolls/Other)
               if (targets.includes('transactions') || targets.includes('tolls')) {
                   let query = fromKvStore().select("key, value->id, value->date, value->timestamp, value->amount, value->driverId, value->driverName, value->category, value->description, value->receiptUrl, value->invoiceUrl").like("key", "transaction:%").in("value->>batchId", batchIds);
+                  if (orgId) query = query.eq("value->>organizationId", orgId);
                   if (driverId) query = query.eq("value->>driverId", driverId);
                   const { data } = await query;
                   (data || []).forEach((d: any) => {
@@ -6256,6 +6476,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
               let query = fromKvStore().select("key, value->id, value->date, value->requestTimestamp, value->platform, value->pickupLocation, value->dropoffLocation, value->amount, value->driverId, value->driverName").like("key", "trip:%")
                   .or(`value->>date.gte.${start},value->>requestTime.gte.${start}`)
                   .or(`value->>date.lte.${end},value->>requestTime.lte.${end}`);
+              if (orgId) query = query.eq("value->>organizationId", orgId);
               if (driverId) query = query.eq("value->>driverId", driverId);
               const { data } = await query;
               (data || []).forEach((d: any) => candidates.push({ key: d.key, data: d, type: 'trip' }));
@@ -6264,6 +6485,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           if (targets.includes('transactions') || targets.includes('tolls') || targets.includes('fuel')) {
               let query = fromKvStore().select("key, value->id, value->date, value->timestamp, value->amount, value->driverId, value->driverName, value->category, value->description, value->receiptUrl, value->invoiceUrl").like("key", "transaction:%")
                   .gte("value->>date", start).lte("value->>date", end);
+              if (orgId) query = query.eq("value->>organizationId", orgId);
               if (driverId) query = query.eq("value->>driverId", driverId);
               const { data } = await query;
               (data || []).forEach((d: any) => {
@@ -6278,6 +6500,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           if (targets.includes('fuel')) {
               let query = fromKvStore().select("key, value->id, value->date, value->amount, value->driverId, value->driverName, value->category, value->description, value->receiptUrl, value->invoiceUrl").like("key", "fuel_entry:%")
                   .gte("value->>date", start).lte("value->>date", end);
+              if (orgId) query = query.eq("value->>organizationId", orgId);
               if (driverId) query = query.eq("value->>driverId", driverId);
               const { data } = await query;
               (data || []).forEach((d: any) => candidates.push({ key: d.key, data: d, type: 'fuel_entry' }));
@@ -6434,6 +6657,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (!integration.id) {
           return c.json({ error: "Integration ID is required" }, 400);
       }
+      const existingIntegration = await kv.get(`integration:${integration.id}`);
+      if (otherTenantRecord(existingIntegration, getOrgId(c))) {
+        return c.json({ error: "Forbidden" }, 403);
+      }
       // Uber Fleet credentials must live in Deno env — reject browser secret posts.
       if (integration.id === "uber") {
         const { credentials: _drop, ...safe } = integration;
@@ -6468,6 +6695,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const budget = await c.req.json();
       if (!budget.id) {
           budget.id = crypto.randomUUID();
+      }
+      const existingBudget = await kv.get(`budget:${budget.id}`);
+      if (otherTenantRecord(existingBudget, getOrgId(c))) {
+        return c.json({ error: "Forbidden" }, 403);
       }
       await kv.set(`budget:${budget.id}`, stampOrg(budget, c));
       return c.json({ success: true, data: budget });
@@ -6580,6 +6811,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
       expense.updatedAt = new Date().toISOString();
 
       const key = `fixed_expense:${expense.vehicleId}:${expense.id}`;
+      const existingExpense = await kv.get(key);
+      if (otherTenantRecord(existingExpense, getOrgId(c))) {
+        return c.json({ error: "Forbidden" }, 403);
+      }
       await kv.set(key, stampOrg(expense, c));
 
       // A rule edit replaces its generated ledger schedule. We post through a
@@ -6606,6 +6841,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
     if (!vehicleId || !id) return c.json({ error: "Vehicle ID and expense ID are required" }, 400);
     try {
       const key = `fixed_expense:${vehicleId}:${id}`;
+      const existing = await kv.get(key);
+      if (!existing || !belongsToOrg(existing as Record<string, unknown>, c)) {
+        return c.json({ error: "Fixed expense not found" }, 404);
+      }
       await kv.del(key);
       // Keep incurred history; remove today/future scheduled occurrences.
       const tomorrow = new Date();
@@ -6851,7 +7090,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // Fleet Sync Endpoint (Mega-JSON Persistence)
-  app.post("/make-server-37f42386/fleet/sync", async (c) => {
+  app.post("/make-server-37f42386/fleet/sync", requireAuth({ requireOrg: true }), async (c) => {
     try {
       const { drivers, vehicles, financials, trips, metadata, insights } = await c.req.json();
 
@@ -6862,6 +7101,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
           // Deduplicate drivers by driverId to avoid "ON CONFLICT DO UPDATE command cannot affect row a second time"
           const uniqueDrivers = Array.from(new Map(drivers.map(d => [d.driverId, d])).values());
           const driverKeys = uniqueDrivers.map((d: any) => `driver_metric:${d.driverId}`);
+          const existingDrivers = await kv.mget(driverKeys);
+          if (existingDrivers.some((row) => otherTenantRecord(row, getOrgId(c)))) {
+              return c.json({ error: "Forbidden" }, 403);
+          }
           operations.push(kv.mset(driverKeys, uniqueDrivers));
       }
 
@@ -6870,6 +7113,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
           // Deduplicate vehicles by plateNumber or vehicleId
           const uniqueVehicles = Array.from(new Map(vehicles.map(v => [v.plateNumber || v.vehicleId, v])).values());
           const vehicleKeys = uniqueVehicles.map((v: any) => `vehicle_metric:${v.plateNumber || v.vehicleId}`);
+          const existingVehicles = await kv.mget(vehicleKeys);
+          if (existingVehicles.some((row) => otherTenantRecord(row, getOrgId(c)))) {
+              return c.json({ error: "Forbidden" }, 403);
+          }
           operations.push(kv.mset(vehicleKeys, uniqueVehicles));
       }
 
@@ -6920,6 +7167,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
           const tripKeys = uniqueTrips.map((t: any) => `trip:${t.id}`);
           const tripValues = uniqueTrips.map((t: any) => stampWriteOrg(t));
+          const existingTrips = await kv.mget(tripKeys);
+          if (existingTrips.some((row) => otherTenantRecord(row, getOrgId(c)))) {
+              return c.json({ error: "Forbidden" }, 403);
+          }
 
           // Match POST /trips: await trip KV write BEFORE ledger. Queueing trip mset in
           // Promise.all runs it concurrently with the ledger loop and can race / lose writes.
@@ -6938,16 +7189,26 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
 
       // 4. Financials (Singleton)
+      const syncOrgId = getOrgId(c);
       if (financials) {
-          operations.push(kv.set("organization_metrics:current", financials));
+          operations.push(kv.set(
+              syncOrgId ? `organization_metrics:${syncOrgId}` : "organization_metrics:current",
+              financials,
+          ));
       }
 
       // 5. Metadata & Insights
       if (metadata) {
-          operations.push(kv.set("import_metadata:current", metadata));
+          operations.push(kv.set(
+              syncOrgId ? `import_metadata:${syncOrgId}` : "import_metadata:current",
+              metadata,
+          ));
       }
       if (insights) {
-          operations.push(kv.set("import_insights:current", insights));
+          operations.push(kv.set(
+              syncOrgId ? `import_insights:${syncOrgId}` : "import_insights:current",
+              insights,
+          ));
       }
 
       await Promise.all(operations);
@@ -6979,17 +7240,19 @@ export function registerResidualMonolithRoutes(app: Hono) {
       try {
           const orgId = getOrgId(c);
           const key = orgId ? `organization_metrics:${orgId}` : "organization_metrics:current";
-          const data = await kv.get(key) || await kv.get("organization_metrics:current");
+          const data = await kv.get(key);
           return c.json(data || {});
       } catch(e: any) {
           return c.json({ error: e.message }, 500);
       }
   });
 
-  app.post("/make-server-37f42386/financials", async (c) => {
+  app.post("/make-server-37f42386/financials", requireAuth({ allowAnon: true }), async (c) => {
       try {
           const data = await c.req.json();
-          await kv.set("organization_metrics:current", data);
+          const orgId = getOrgId(c);
+          const key = orgId ? `organization_metrics:${orgId}` : "organization_metrics:current";
+          await kv.set(key, data);
           return c.json({ success: true, data });
       } catch(e: any) {
           return c.json({ error: e.message }, 500);
@@ -7146,6 +7409,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
   app.get("/make-server-37f42386/odometer/current/:vehicleId", requireAuth(), async (c) => {
     try {
       const vehicleId = c.req.param("vehicleId");
+      const denied = await denyOtherTenantVehicle(c, vehicleId);
+      if (denied) return denied;
       const current = await getCurrentOdometer(vehicleId);
       return c.json(current);
     } catch (e: any) {
@@ -7156,6 +7421,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
   app.get("/make-server-37f42386/odometer/ledger/:vehicleId", requireAuth(), async (c) => {
     try {
       const vehicleId = c.req.param("vehicleId");
+      const denied = await denyOtherTenantVehicle(c, vehicleId);
+      if (denied) return denied;
       const result = await listOdometerLedger(vehicleId, {
         source: c.req.query("source") || null,
         from: c.req.query("from") || null,
@@ -7174,9 +7441,17 @@ export function registerResidualMonolithRoutes(app: Hono) {
   app.post("/make-server-37f42386/odometer/backfill", requireAuth({ requireOrg: true }), async (c) => {
     try {
       const body = await c.req.json().catch(() => ({}));
+      const callerOrg = getOrgId(c);
+      const requestedOrg =
+        typeof body?.organizationId === "string" ? body.organizationId.trim() : "";
+      if (callerOrg && requestedOrg && requestedOrg !== callerOrg) {
+        return c.json({ error: "Forbidden" }, 403);
+      }
+      const organizationId = callerOrg || requestedOrg;
+      if (!organizationId) return c.json({ error: "Organization required" }, 400);
       const stats = await backfillOdometerLedger({
         dryRun: !!body?.dryRun,
-        organizationId: body?.organizationId || getOrgId(c),
+        organizationId,
       });
       return c.json({ success: true, stats });
     } catch (e: any) {
@@ -7197,6 +7472,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
   app.get("/make-server-37f42386/odometer-history/:vehicleId", requireAuth(), async (c) => {
     try {
       const vehicleId = c.req.param("vehicleId");
+      const denied = await denyOtherTenantVehicle(c, vehicleId);
+      if (denied) return denied;
       const { data } = await listOdometerLedger(vehicleId, { limit: 5000, offset: 0 });
       return c.json(filterByOrg(data, c));
     } catch (e: any) {
@@ -7208,6 +7485,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
     try {
       const reading = await c.req.json();
       if (!reading.vehicleId) return c.json({ error: "Vehicle ID required" }, 400);
+      const denied = await denyOtherTenantVehicle(c, String(reading.vehicleId));
+      if (denied) return denied;
       const stamped = stampOrg(reading, c);
       if (!stamped.id) stamped.id = crypto.randomUUID();
       if (!stamped.createdAt) stamped.createdAt = new Date().toISOString();
@@ -7457,6 +7736,24 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (!vehicleId) return c.json({ error: "vehicleId query param required" }, 400);
 
       try {
+          const { data: readingRow, error: readingErr } = await fleetDb()
+            .from(fleetTable("odometer_readings"))
+            .select("id, organization_id")
+            .eq("id", id)
+            .maybeSingle();
+          if (readingErr) throw readingErr;
+          if (!readingRow) return c.json({ error: "Reading not found" }, 404);
+          if (
+            getOrgId(c) &&
+            !belongsToOrg(
+              { organizationId: (readingRow as { organization_id?: string | null }).organization_id },
+              c,
+            )
+          ) {
+            return c.json({ error: "Reading not found" }, 404);
+          }
+          const deniedVehicle = await denyOtherTenantVehicle(c, vehicleId);
+          if (deniedVehicle) return deniedVehicle;
           // Soft-void ledger row (never hard-delete mileage history)
           await voidOdometerReading({ id }, reason);
 
@@ -7483,7 +7780,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // Update generic anchor (Fuel, Check-in, etc)
-  app.patch("/make-server-37f42386/anchors/:id", async (c) => {
+  app.patch("/make-server-37f42386/anchors/:id", requireAuth(), async (c) => {
       const id = c.req.param("id");
       const { date, value, type, vehicleId } = await c.req.json();
       let key = "";
@@ -7511,7 +7808,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
       try {
           const entry = await kv.get(key);
-          if (!entry) return c.json({ error: "Entry not found" }, 404);
+          if (!entry || !belongsToOrg(entry as Record<string, unknown>, c)) {
+              return c.json({ error: "Entry not found" }, 404);
+          }
 
           // Update fields
           if (date) entry.date = date;
@@ -7522,20 +7821,26 @@ export function registerResidualMonolithRoutes(app: Hono) {
               if (entry.value !== undefined) entry.value = numVal;
               if (entry.mileage !== undefined) entry.mileage = numVal; // Service logs often use mileage
           }
-          
-          await kv.set(key, stampOrg(entry, c));
 
           // Optional: Update associated Transaction if it exists (for Fuel Logs)
+          let tx: any = null;
           if (entry.transactionId) {
               const txKey = `transaction:${entry.transactionId}`;
-              const tx = await kv.get(txKey);
-              if (tx) {
-                  if (date) tx.date = date.split('T')[0]; // Transactions use YYYY-MM-DD
-                  // We don't update time on transaction usually, or complex to parse
-                  // Also, odometer is sometimes on transaction
-                  if (value && tx.odometer !== undefined) tx.odometer = Number(value);
-                  await kv.set(txKey, stampOrg(tx, c));
+              tx = await kv.get(txKey);
+              if (tx && !belongsToOrg(tx as Record<string, unknown>, c)) {
+                  return c.json({ error: "Entry not found" }, 404);
               }
+          }
+
+          await kv.set(key, stampOrg(entry, c));
+
+          if (entry.transactionId && tx) {
+              const txKey = `transaction:${entry.transactionId}`;
+              if (date) tx.date = date.split('T')[0]; // Transactions use YYYY-MM-DD
+              // We don't update time on transaction usually, or complex to parse
+              // Also, odometer is sometimes on transaction
+              if (value && tx.odometer !== undefined) tx.odometer = Number(value);
+              await kv.set(txKey, stampOrg(tx, c));
           }
 
           return c.json({ success: true, data: entry });
@@ -8496,12 +8801,14 @@ export function registerResidualMonolithRoutes(app: Hono) {
     }
   });
 
-  app.post("/make-server-37f42386/fuel-disputes", async (c) => {
+  app.post("/make-server-37f42386/fuel-disputes", requireAuth(), async (c) => {
     try {
       const dispute = await c.req.json();
       if (!dispute.id) {
           dispute.id = crypto.randomUUID();
       }
+      const denied = await denyOtherTenantOverwrite(c, `fuel_dispute:${dispute.id}`);
+      if (denied) return denied;
       if (!dispute.createdAt) {
           dispute.createdAt = new Date().toISOString();
       }
@@ -8512,9 +8819,11 @@ export function registerResidualMonolithRoutes(app: Hono) {
     }
   });
 
-  app.delete("/make-server-37f42386/fuel-disputes/:id", async (c) => {
+  app.delete("/make-server-37f42386/fuel-disputes/:id", requireAuth(), async (c) => {
     const id = c.req.param("id");
     try {
+      const denied = await denyMissingOrOtherTenant(c, `fuel_dispute:${id}`);
+      if (denied) return denied;
       await kv.del(`fuel_dispute:${id}`);
       return c.json({ success: true });
     } catch (e: any) {
@@ -8583,7 +8892,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
       
       // Key structure: equipment:{vehicleId}:{itemId}
-      await kv.set(`equipment:${item.vehicleId}:${item.id}`, stampOrgRequired(item, c));
+      const equipmentKey = `equipment:${item.vehicleId}:${item.id}`;
+      const denied = await denyOtherTenantOverwrite(c, equipmentKey);
+      if (denied) return denied;
+      await kv.set(equipmentKey, stampOrgRequired(item, c));
       return c.json({ success: true, data: item });
     } catch (e: any) {
       return c.json({ error: e.message }, 500);
@@ -8596,6 +8908,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
     try {
       const blocked = await legacyFleetInventoryApiRetired(c);
       if (blocked) return blocked;
+      const denied = await denyMissingOrOtherTenant(c, `equipment:${vehicleId}:${id}`);
+      if (denied) return denied;
       await kv.del(`equipment:${vehicleId}:${id}`);
       return c.json({ success: true });
     } catch (e: any) {
@@ -9099,6 +9413,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
             }
           });
           const keys = stampedItems.map((item: any) => `equipment:${item.vehicleId}:${item.id}`);
+          const existingEquipment = await kv.mget(keys);
+          if (existingEquipment.some((row) => otherTenantRecord(row, getOrgId(c)))) {
+            return c.json({ error: "Forbidden" }, 403);
+          }
           await kv.mset(keys, stampedItems);
 
           return c.json({
@@ -9230,6 +9548,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
           if (blocked) return blocked;
           const t = await c.req.json();
           if (!t.id) t.id = crypto.randomUUID();
+          const denied = await denyOtherTenantOverwrite(c, `template:equipment:${t.id}`);
+          if (denied) return denied;
           const stamped = stampOrgRequired(t, c);
           await kv.set(`template:equipment:${stamped.id}`, stamped);
           return c.json({ success: true, data: stamped });
@@ -9277,7 +9597,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
     }
   });
 
-  app.post("/make-server-37f42386/check-ins", async (c) => {
+  app.post("/make-server-37f42386/check-ins", requireAuth(), async (c) => {
     try {
       let checkIn = await c.req.json();
       if (!checkIn.driverId || !checkIn.weekStart || !checkIn.odometer) {
@@ -9301,6 +9621,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
         }, 400);
       }
 
+      const deniedVehicle = await denyOtherTenantVehicle(c, String(checkIn.vehicleId));
+      if (deniedVehicle) return deniedVehicle;
       const custodyOk = await assertVehicleCustodyForCheckIn(String(checkIn.vehicleId));
       if (!custodyOk.ok) {
         return c.json({ error: custodyOk.error }, custodyOk.status);
@@ -9314,6 +9636,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
       
       // Key: checkin:{id}
       const key = `checkin:${checkIn.id}`;
+      const deniedOverwrite = await denyOtherTenantOverwrite(c, key);
+      if (deniedOverwrite) return deniedOverwrite;
       
       // Log manual overrides for review
       if (checkIn.method === 'manual_override') {
@@ -9353,7 +9677,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
     }
   });
 
-  app.post("/make-server-37f42386/check-ins/review", async (c) => {
+  app.post("/make-server-37f42386/check-ins/review", requireAuth(), async (c) => {
     try {
       const { checkInId, status, managerNotes } = await c.req.json();
       
@@ -9364,7 +9688,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const key = `checkin:${checkInId}`;
       const checkIn = await kv.get(key);
       
-      if (!checkIn) {
+      if (!checkIn || !belongsToOrg(checkIn as Record<string, unknown>, c)) {
           return c.json({ error: "Check-in not found" }, 404);
       }
 
@@ -9381,9 +9705,11 @@ export function registerResidualMonolithRoutes(app: Hono) {
     }
   });
 
-  app.delete("/make-server-37f42386/check-ins/:id", async (c) => {
+  app.delete("/make-server-37f42386/check-ins/:id", requireAuth(), async (c) => {
     const id = c.req.param("id");
     try {
+      const denied = await denyMissingOrOtherTenant(c, `checkin:${id}`);
+      if (denied) return denied;
       await kv.del(`checkin:${id}`);
       return c.json({ success: true });
     } catch (e: any) {
@@ -9397,16 +9723,19 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // ---------------------------------------------------------------------------
   // Admin Diagnostic: Scan for entries corrupted by the type-overwrite bug
   // ---------------------------------------------------------------------------
-  app.get("/make-server-37f42386/admin/scan-corrupted-types", async (c) => {
+  app.get("/make-server-37f42386/admin/scan-corrupted-types", requireAuth(), requirePermission("data.backfill"), async (c) => {
     try {
       const { data, error } = await fromKvStore()
         .select("key, value")
         .like("key", "fuel_entry:%");
 
       if (error) throw error;
+      const scopedRows = (data || []).filter((row: any) =>
+        !getOrgId(c) || recordInTenantScope(row.value, getOrgId(c))
+      );
 
       const suspects: any[] = [];
-      for (const row of (data || [])) {
+      for (const row of scopedRows) {
         const entry = row.value;
         if (!entry) continue;
 
@@ -9466,7 +9795,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       suspects.sort((a: any, b: any) => (b.date || '').localeCompare(a.date || ''));
 
       return c.json({
-        totalEntriesScanned: (data || []).length,
+        totalEntriesScanned: scopedRows.length,
         suspectsFound: suspects.length,
         suspects
       });
@@ -9477,13 +9806,22 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // Admin Diagnostic: Fix corrupted types — PATCH selected entries back to Reimbursement
-  app.post("/make-server-37f42386/admin/fix-corrupted-types", async (c) => {
+  app.post("/make-server-37f42386/admin/fix-corrupted-types", requireAuth(), requirePermission("data.backfill"), async (c) => {
     try {
       const body = await c.req.json();
       const entryIds: string[] = body.entryIds;
 
       if (!entryIds || !Array.isArray(entryIds) || entryIds.length === 0) {
         return c.json({ error: 'entryIds array is required' }, 400);
+      }
+      if (!Array.isArray(entryIds) || entryIds.length > 500) {
+        return c.json({ error: 'entryIds must contain at most 500 items' }, 400);
+      }
+      const entryKeys = entryIds.map((entryId) => `fuel_entry:${entryId}`);
+      const entryValues = await kv.mget(entryKeys);
+      const scopeCheck = validateBulkDeleteKeys(entryKeys, entryValues, getOrgId(c));
+      if (!scopeCheck.ok) {
+        return c.json({ error: "Forbidden" }, scopeCheck.status);
       }
 
       const results: any[] = [];
@@ -9534,15 +9872,18 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // ---------------------------------------------------------------------------
   // Admin Diagnostic: Scan for entries with stale integrityStatus flags
   // ---------------------------------------------------------------------------
-  app.get("/make-server-37f42386/admin/scan-anomaly-flags", async (c) => {
+  app.get("/make-server-37f42386/admin/scan-anomaly-flags", requireAuth(), requirePermission("data.backfill"), async (c) => {
     try {
       const { data, error } = await fromKvStore()
         .select("key, value")
         .like("key", "fuel_entry:%");
 
       if (error) throw error;
+      const scopedRows = (data || []).filter((row: any) =>
+        !getOrgId(c) || recordInTenantScope(row.value, getOrgId(c))
+      );
 
-      const allEntries = (data || []).map((row: any) => row.value).filter(Boolean);
+      const allEntries = scopedRows.map((row: any) => row.value).filter(Boolean);
       const byVehicle: Record<string, any[]> = {};
       for (const e of allEntries) {
         const vid = e.vehicleId || 'unknown';
@@ -9558,7 +9899,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
 
       const flagged: any[] = [];
-      for (const row of (data || [])) {
+      for (const row of scopedRows) {
         const entry = row.value;
         if (!entry) continue;
 
@@ -9602,7 +9943,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       flagged.sort((a: any, b: any) => (b.date || '').localeCompare(a.date || ''));
 
       return c.json({
-        totalEntriesScanned: (data || []).length,
+        totalEntriesScanned: scopedRows.length,
         flaggedCount: flagged.length,
         flagged
       });
@@ -9613,13 +9954,22 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // Admin Diagnostic: Clear anomaly flags — PATCH selected entries to valid/Clear
-  app.post("/make-server-37f42386/admin/fix-anomaly-flags", async (c) => {
+  app.post("/make-server-37f42386/admin/fix-anomaly-flags", requireAuth(), requirePermission("data.backfill"), async (c) => {
     try {
       const body = await c.req.json();
       const entryIds: string[] = body.entryIds;
 
       if (!entryIds || !Array.isArray(entryIds) || entryIds.length === 0) {
         return c.json({ error: 'entryIds array is required' }, 400);
+      }
+      if (!Array.isArray(entryIds) || entryIds.length > 500) {
+        return c.json({ error: 'entryIds must contain at most 500 items' }, 400);
+      }
+      const entryKeys = entryIds.map((entryId) => `fuel_entry:${entryId}`);
+      const entryValues = await kv.mget(entryKeys);
+      const scopeCheck = validateBulkDeleteKeys(entryKeys, entryValues, getOrgId(c));
+      if (!scopeCheck.ok) {
+        return c.json({ error: "Forbidden" }, scopeCheck.status);
       }
 
       const results: any[] = [];
@@ -9681,6 +10031,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
     requirePermission("data.backfill"),
     async (c) => {
       try {
+        const rbacUser = c.get("rbacUser") as RbacUser | undefined;
+        if (!rbacUser || !hasPlatformOwnerAccess(rbacUser)) {
+          return c.json({ error: "Forbidden — platform owner required" }, 403);
+        }
         const body = await c.req.json().catch(() => ({}));
         const dryRun = body?.dryRun !== false;
         const privileged = new Set([
@@ -9785,10 +10139,14 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // ---------------------------------------------------------------------------
 
   // POST /backfill-org-ids — One-time migration: stamp organizationId on all KV records
-  // Protected by data.backfill permission (platform_owner / fleet_owner only)
+  // Platform owner only: this is a cross-company backfill.
   // Safe to run multiple times (idempotent).
   app.post("/make-server-37f42386/backfill-org-ids", requireAuth(), requirePermission('data.backfill'), async (c) => {
     try {
+      const rbacUser = c.get("rbacUser") as RbacUser | undefined;
+      if (!rbacUser || !hasPlatformOwnerAccess(rbacUser)) {
+        return c.json({ error: "Forbidden — platform owner required" }, 403);
+      }
       const { organizationId } = await c.req.json();
       if (!organizationId) {
         return c.json({ error: "organizationId is required in the request body" }, 400);
@@ -11829,8 +12187,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const rbacUser = c.get('rbacUser') as RbacUser;
       const mfaBlock = platformMfaRequiredResponse(c, rbacUser);
       if (mfaBlock) return mfaBlock;
-      if (!hasPlatformOwnerAccess(rbacUser) && rbacUser.resolvedRole !== 'fleet_owner') {
-        return c.json({ error: "Forbidden — platform owner or fleet owner required" }, 403);
+      if (!hasPlatformOwnerAccess(rbacUser)) {
+        return c.json({ error: "Forbidden — platform owner required" }, 403);
       }
 
       const body = await c.req.json().catch(() => ({}));
@@ -11997,8 +12355,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const rbacUser = c.get('rbacUser') as RbacUser;
       const mfaBlock = platformMfaRequiredResponse(c, rbacUser);
       if (mfaBlock) return mfaBlock;
-      if (!hasPlatformOwnerAccess(rbacUser) && rbacUser.resolvedRole !== 'fleet_owner') {
-        return c.json({ error: "Forbidden — platform owner or fleet owner required" }, 403);
+      if (!hasPlatformOwnerAccess(rbacUser)) {
+        return c.json({ error: "Forbidden — platform owner required" }, 403);
       }
 
       const body = await c.req.json().catch(() => ({}));
@@ -12110,8 +12468,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const rbacUser = c.get('rbacUser') as RbacUser;
       const mfaBlock = platformMfaRequiredResponse(c, rbacUser);
       if (mfaBlock) return mfaBlock;
-      if (!hasPlatformOwnerAccess(rbacUser) && rbacUser.resolvedRole !== 'fleet_owner') {
-        return c.json({ error: "Forbidden — platform owner or fleet owner required" }, 403);
+      if (!hasPlatformOwnerAccess(rbacUser)) {
+        return c.json({ error: "Forbidden — platform owner required" }, 403);
       }
 
       const body = await c.req.json().catch(() => ({}));
@@ -13654,6 +14012,24 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (!prefix || typeof prefix !== "string") {
         return c.json({ error: "Missing required 'prefix' parameter" }, 400);
       }
+      const orgId = getOrgId(c);
+
+      // A narrowed prefix/key pointing outside the caller's company is refused
+      // even when date filters below would hide the other company's row.
+      if (orgId && !prefix.endsWith(":")) {
+        const probe = await fromKvStore()
+          .select("key, value")
+          .like("key", `${prefix}%`)
+          .limit(50);
+        if (probe.error) {
+          return c.json({ error: "Database query failed" }, 500);
+        }
+        const probeRows = (probe.data || []) as Array<{ key: string; value: unknown }>;
+        const probeScope = scopeBulkDeleteRows(probeRows, prefix, orgId);
+        if (!probeScope.ok) {
+          return c.json({ error: "Forbidden" }, probeScope.status);
+        }
+      }
 
       const SAFETY_LIMIT = 50000;
       const PAGE_SIZE = 1000;
@@ -13695,6 +14071,16 @@ export function registerResidualMonolithRoutes(app: Hono) {
         if (page.length < PAGE_SIZE) break;
         offset += PAGE_SIZE;
       }
+
+      const scopedRows = scopeBulkDeleteRows(
+        rows as Array<{ key: string; value: unknown }>,
+        prefix,
+        orgId,
+      );
+      if (!scopedRows.ok) {
+        return c.json({ error: "Forbidden" }, scopedRows.status);
+      }
+      rows = scopedRows.rows;
 
       console.log(`bulk-delete-preview: fetched ${rows.length} total rows for prefix "${prefix}"`);
 
@@ -13746,46 +14132,53 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (keys.length > 5000) {
         return c.json({ error: "Too many items (max 5000). Please use narrower filters." }, 400);
       }
+      if (keys.some((key: unknown) => typeof key !== "string" || !key.trim())) {
+        return c.json({ error: "Every key must be a non-empty string" }, 400);
+      }
 
       const CHUNK_SIZE = 100;
       const filesByBucket = new Map<string, string[]>();
+      const values: unknown[] = [];
 
+      // Read every key before deleting anything, then refuse the whole batch
+      // if any key belongs to another company.
       for (let i = 0; i < keys.length; i += CHUNK_SIZE) {
         const chunk = keys.slice(i, i + CHUNK_SIZE);
+        const chunkValues = await kv.mget(chunk);
+        values.push(...(chunkValues || []));
+      }
+      const scopeCheck = validateBulkDeleteKeys(keys, values, getOrgId(c));
+      if (!scopeCheck.ok) {
+        return c.json({ error: "Forbidden" }, scopeCheck.status);
+      }
 
-        // If cleanupStorage requested, fetch values first to find file references
-        if (cleanupStorage) {
-          try {
-            const values = await kv.mget(chunk);
-            (values || []).forEach((item: any) => {
-              if (!item) return;
-              for (const { bucket, path } of collectStoragePathsFromRecord(item)) {
-                if (path) {
-                  if (!filesByBucket.has(bucket)) filesByBucket.set(bucket, []);
-                  filesByBucket.get(bucket)!.push(path);
-                }
-              }
-            });
-          } catch (fetchErr: any) {
-            console.log(`bulk-delete-execute: storage scan warning (non-fatal): ${fetchErr.message}`);
-          }
+      for (let i = 0; i < values.length; i++) {
+        const item = values[i] as any;
+        if (!item) continue;
+        for (const { bucket, path } of collectStoragePathsFromRecord(item)) {
+          if (!path) continue;
+          if (!filesByBucket.has(bucket)) filesByBucket.set(bucket, []);
+          filesByBucket.get(bucket)!.push(path);
         }
+      }
 
-        // Delete the KV entries
-        await kv.mdel(chunk);
+      for (let i = 0; i < keys.length; i += CHUNK_SIZE) {
+        await kv.mdel(keys.slice(i, i + CHUNK_SIZE));
       }
 
       // Cleanup storage files if any were found
       let filesDeletedCount = 0;
       const allPaths: string[] = [];
-      for (const [, paths] of filesByBucket) {
-        allPaths.push(...paths);
-      }
-      for (const [bucket, paths] of filesByBucket) {
-        const res = await removeStoredFiles(supabase, bucket, paths);
-        filesDeletedCount += res.removed;
-        for (const msg of res.errors) {
-          console.log(`bulk-delete-execute: storage cleanup warning (non-fatal): ${msg}`);
+      if (cleanupStorage) {
+        for (const [, paths] of filesByBucket) {
+          allPaths.push(...paths);
+        }
+        for (const [bucket, paths] of filesByBucket) {
+          const res = await removeStoredFiles(supabase, bucket, paths);
+          filesDeletedCount += res.removed;
+          for (const msg of res.errors) {
+            console.log(`bulk-delete-execute: storage cleanup warning (non-fatal): ${msg}`);
+          }
         }
       }
       if (cleanupStorage && allPaths.length) {
@@ -13857,20 +14250,21 @@ export function registerResidualMonolithRoutes(app: Hono) {
               })
           }));
           
-          // Calculate summary statistics
+          const scopedVendors = filterByOrg(enrichedVendors, c);
+          // Calculate summary statistics for the caller's company only
           const summary = {
-              total: enrichedVendors.length,
-              pending: enrichedVendors.filter((v: any) => v.status === 'pending').length,
-              resolved: enrichedVendors.filter((v: any) => v.status === 'resolved').length,
-              totalAmountAtRisk: enrichedVendors
+              total: scopedVendors.length,
+              pending: scopedVendors.filter((v: any) => v.status === 'pending').length,
+              resolved: scopedVendors.filter((v: any) => v.status === 'resolved').length,
+              totalAmountAtRisk: scopedVendors
                   .filter((v: any) => v.status === 'pending')
                   .reduce((sum: number, v: any) => sum + (v.metadata?.totalAmount || 0), 0)
           };
           
-          console.log(`[UnverifiedVendors] Returning ${enrichedVendors.length} vendors, ${summary.pending} pending`);
+          console.log(`[UnverifiedVendors] Returning ${scopedVendors.length} vendors, ${summary.pending} pending`);
           
           return c.json({
-              vendors: filterByOrg(enrichedVendors, c),
+              vendors: scopedVendors,
               summary
           });
       } catch (error: any) {
@@ -13970,7 +14364,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // POST /unverified-vendors - Create unverified vendor from transaction
-  app.post("/make-server-37f42386/unverified-vendors", async (c) => {
+  app.post("/make-server-37f42386/unverified-vendors", requireAuth(), async (c) => {
       try {
           const body = await c.req.json();
           const { transactionId, vendorName, sourceType } = body;
@@ -13988,12 +14382,21 @@ export function registerResidualMonolithRoutes(app: Hono) {
           }
           
           console.log(`[UnverifiedVendors] Creating vendor "${vendorName}" for transaction ${transactionId}`);
+
+          const transaction = await kv.get(`transaction:${transactionId}`);
+          if (!transaction || !belongsToOrg(transaction as Record<string, unknown>, c)) {
+              return c.json({ error: 'Transaction not found' }, 404);
+          }
           
           const vendor = await unverifiedVendor.createOrUpdateUnverifiedVendor(
               transactionId,
               vendorName,
               sourceType
           );
+          if (vendor && !vendor.organizationId && (transaction as { organizationId?: string }).organizationId) {
+              vendor.organizationId = (transaction as { organizationId?: string }).organizationId;
+              await kv.set(`unverified_vendor:${vendor.id}`, vendor);
+          }
           
           console.log(`[UnverifiedVendors] Vendor created/updated: ${vendor.id}`);
           
@@ -14010,7 +14413,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // POST /unverified-vendors/bulk - Bulk create vendors from multiple transactions
-  app.post("/make-server-37f42386/unverified-vendors/bulk", async (c) => {
+  app.post("/make-server-37f42386/unverified-vendors/bulk", requireAuth(), async (c) => {
       try {
           const body = await c.req.json();
           const { transactions } = body;
@@ -14032,6 +14435,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
                   return c.json({ 
                       error: `Invalid sourceType for transaction ${tx.id}` 
                   }, 400);
+              }
+              const transaction = await kv.get(`transaction:${tx.id}`);
+              if (!transaction || !belongsToOrg(transaction as Record<string, unknown>, c)) {
+                  return c.json({ error: `Transaction ${tx.id} not found` }, 404);
               }
           }
           
@@ -14058,7 +14465,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // PUT /unverified-vendors/:id/resolve - Resolve vendor to existing station
-  app.put("/make-server-37f42386/unverified-vendors/:id/resolve", async (c) => {
+  app.put("/make-server-37f42386/unverified-vendors/:id/resolve", requireAuth(), async (c) => {
       try {
           const vendorId = c.req.param("id");
           const body = await c.req.json();
@@ -14073,6 +14480,13 @@ export function registerResidualMonolithRoutes(app: Hono) {
                   error: 'Station ID and resolvedBy are required' 
               }, 400);
           }
+
+          const vendor = await kv.get(`unverified_vendor:${vendorId}`);
+          if (!vendor || !belongsToOrg(vendor as Record<string, unknown>, c)) {
+              return c.json({ error: 'Vendor not found' }, 404);
+          }
+          const linkedDenied = await denyLinkedTransactionsOutsideTenant(c, vendor);
+          if (linkedDenied) return linkedDenied;
           
           console.log(`[UnverifiedVendors] Resolving vendor ${vendorId} to station ${stationId}`);
           
@@ -14097,7 +14511,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // POST /unverified-vendors/:id/create-station - Create new station from vendor
-  app.post("/make-server-37f42386/unverified-vendors/:id/create-station", async (c) => {
+  app.post("/make-server-37f42386/unverified-vendors/:id/create-station", requireAuth(), async (c) => {
       try {
           const vendorId = c.req.param("id");
           const body = await c.req.json();
@@ -14118,6 +14532,13 @@ export function registerResidualMonolithRoutes(app: Hono) {
                   error: 'resolvedBy is required' 
               }, 400);
           }
+
+          const vendor = await kv.get(`unverified_vendor:${vendorId}`);
+          if (!vendor || !belongsToOrg(vendor as Record<string, unknown>, c)) {
+              return c.json({ error: 'Vendor not found' }, 404);
+          }
+          const linkedDenied = await denyLinkedTransactionsOutsideTenant(c, vendor);
+          if (linkedDenied) return linkedDenied;
           
           console.log(`[UnverifiedVendors] Creating new station from vendor ${vendorId}: "${stationData.name}"`);
           
@@ -14142,7 +14563,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // DELETE /unverified-vendors/:id - Reject/dismiss vendor
-  app.delete("/make-server-37f42386/unverified-vendors/:id", async (c) => {
+  app.delete("/make-server-37f42386/unverified-vendors/:id", requireAuth(), async (c) => {
       try {
           const vendorId = c.req.param("id");
           const body = await c.req.json();
@@ -14163,6 +14584,13 @@ export function registerResidualMonolithRoutes(app: Hono) {
                   error: 'action must be "flag" or "dismiss"' 
               }, 400);
           }
+
+          const existingVendor = await kv.get(`unverified_vendor:${vendorId}`);
+          if (!existingVendor || !belongsToOrg(existingVendor as Record<string, unknown>, c)) {
+              return c.json({ error: 'Vendor not found' }, 404);
+          }
+          const linkedDenied = await denyLinkedTransactionsOutsideTenant(c, existingVendor);
+          if (linkedDenied) return linkedDenied;
           
           console.log(`[UnverifiedVendors] Rejecting vendor ${vendorId}: ${reason}`);
 
@@ -14190,7 +14618,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // ---------------------------------------------------------------------------
 
   // PUT /unverified-vendors/:vendorId/transactions/:txId/resolve - Resolve single transaction to station
-  app.put("/make-server-37f42386/unverified-vendors/:vendorId/transactions/:txId/resolve", async (c) => {
+  app.put("/make-server-37f42386/unverified-vendors/:vendorId/transactions/:txId/resolve", requireAuth(), async (c) => {
       try {
           const vendorId = c.req.param("vendorId");
           const txId = c.req.param("txId");
@@ -14205,7 +14633,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           
           // Get vendor
           const vendor = await kv.get(`unverified_vendor:${vendorId}`);
-          if (!vendor) {
+          if (!vendor || !belongsToOrg(vendor as Record<string, unknown>, c)) {
               return c.json({ error: 'Vendor not found' }, 404);
           }
           
@@ -14217,7 +14645,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           
           // Get transaction
           const transaction = await kv.get(`transaction:${txId}`);
-          if (!transaction) {
+          if (!transaction || !belongsToOrg(transaction as Record<string, unknown>, c)) {
               return c.json({ error: 'Transaction not found' }, 404);
           }
           
@@ -14280,11 +14708,14 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // POST /unverified-vendors/repair-resolved - One-time repair for transactions resolved before resolvedTransactionIds tracking
-  app.post("/make-server-37f42386/unverified-vendors/repair-resolved", async (c) => {
+  app.post("/make-server-37f42386/unverified-vendors/repair-resolved", requireAuth(), requirePermission("data.backfill"), async (c) => {
       try {
           console.log('[Repair] Scanning for orphaned resolved transactions...');
-          const allTransactions = await kv.getByPrefix('transaction:');
-          const allVendors = await kv.getByPrefix('unverified_vendor:');
+          const orgId = getOrgId(c);
+          const allTransactions = ((await kv.getByPrefix('transaction:')) as Record<string, unknown>[])
+              .filter((tx) => !orgId || recordInTenantScope(tx, orgId));
+          const allVendors = ((await kv.getByPrefix('unverified_vendor:')) as Record<string, unknown>[])
+              .filter((vendor) => !orgId || recordInTenantScope(vendor, orgId));
           
           let repaired = 0;
           
@@ -14334,7 +14765,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // POST /unverified-vendors/:vendorId/transactions/:txId/create-station - Create station from single transaction
-  app.post("/make-server-37f42386/unverified-vendors/:vendorId/transactions/:txId/create-station", async (c) => {
+  app.post("/make-server-37f42386/unverified-vendors/:vendorId/transactions/:txId/create-station", requireAuth(), async (c) => {
       try {
           const vendorId = c.req.param("vendorId");
           const txId = c.req.param("txId");
@@ -14349,13 +14780,13 @@ export function registerResidualMonolithRoutes(app: Hono) {
           
           // Get vendor
           const vendor = await kv.get(`unverified_vendor:${vendorId}`);
-          if (!vendor) {
+          if (!vendor || !belongsToOrg(vendor as Record<string, unknown>, c)) {
               return c.json({ error: 'Vendor not found' }, 404);
           }
           
           // Get transaction
           const transaction = await kv.get(`transaction:${txId}`);
-          if (!transaction) {
+          if (!transaction || !belongsToOrg(transaction as Record<string, unknown>, c)) {
               return c.json({ error: 'Transaction not found' }, 404);
           }
           
@@ -14440,7 +14871,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // DELETE /unverified-vendors/:vendorId/transactions/:txId - Reject single transaction
-  app.delete("/make-server-37f42386/unverified-vendors/:vendorId/transactions/:txId", async (c) => {
+  app.delete("/make-server-37f42386/unverified-vendors/:vendorId/transactions/:txId", requireAuth(), async (c) => {
       try {
           const vendorId = c.req.param("vendorId");
           const txId = c.req.param("txId");
@@ -14455,13 +14886,13 @@ export function registerResidualMonolithRoutes(app: Hono) {
           
           // Get vendor
           const vendor = await kv.get(`unverified_vendor:${vendorId}`);
-          if (!vendor) {
+          if (!vendor || !belongsToOrg(vendor as Record<string, unknown>, c)) {
               return c.json({ error: 'Vendor not found' }, 404);
           }
           
           // Get transaction
           const transaction = await kv.get(`transaction:${txId}`);
-          if (!transaction) {
+          if (!transaction || !belongsToOrg(transaction as Record<string, unknown>, c)) {
               return c.json({ error: 'Transaction not found' }, 404);
           }
           
@@ -14515,14 +14946,14 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // POST /migrate-legacy-vendors - Phase 8: Scan for orphaned transactions (individual review mode)
-  app.post("/make-server-37f42386/migrate-legacy-vendors", async (c) => {
+  app.post("/make-server-37f42386/migrate-legacy-vendors", requireAuth(), async (c) => {
       try {
           const body = await c.req.json();
           const { dryRun = true } = body;
           
           console.log(`[Migration] Scanning for orphaned transactions`);
           
-          const result = await unverifiedVendor.migrateLegacyVendors(dryRun);
+          const result = await unverifiedVendor.migrateLegacyVendors(dryRun, getOrgId(c));
           
           console.log(`[Migration] Scan complete: ${result.preview.reviewQueueCount} transactions need review`);
           
@@ -14539,7 +14970,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // POST /process-migration-transaction - Phase 8: Process individual orphaned transaction
-  app.post("/make-server-37f42386/process-migration-transaction", async (c) => {
+  app.post("/make-server-37f42386/process-migration-transaction", requireAuth(), async (c) => {
       try {
           const body = await c.req.json();
           const { transactionId, action, data } = body;
@@ -14551,6 +14982,11 @@ export function registerResidualMonolithRoutes(app: Hono) {
           }
           
           console.log(`[Migration] Processing transaction ${transactionId} with action: ${action}`);
+
+          const transaction = await kv.get(`transaction:${transactionId}`);
+          if (!transaction || !belongsToOrg(transaction as Record<string, unknown>, c)) {
+              return c.json({ error: 'Transaction not found' }, 404);
+          }
           
           const result = await unverifiedVendor.processMigrationTransaction(
               transactionId,
