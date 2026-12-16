@@ -30,6 +30,8 @@ export function VehicleListCard({
   badge,
   onDelete,
   trackerChip,
+  driverRow,
+  menu,
 }: {
   vehicle: Vehicle;
   onOpen: (id: string) => void;
@@ -39,6 +41,10 @@ export function VehicleListCard({
   badge?: React.ReactNode;
   /** Tracker chip next to the plate (Where is it now, Stitch Screen 5). */
   trackerChip?: React.ReactNode;
+  /** Who drives it (avatar, name, custody line), Stitch Vehicles list. */
+  driverRow?: React.ReactNode;
+  /** The ⋯ actions button; replaces the bare delete button when given. */
+  menu?: React.ReactNode;
 }) {
   const picture = vehicle.picture;
   const status = picture?.status ?? "none";
@@ -50,7 +56,7 @@ export function VehicleListCard({
 
   return (
     <article
-      className="group flex cursor-pointer flex-col rounded-[20px] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.04)] transition-all hover:shadow-[0_4px_16px_rgba(0,0,0,0.08)] md:p-6 dark:bg-[#1c1c1e] dark:shadow-none dark:ring-1 dark:ring-[#3a3a3d]"
+      className="group flex cursor-pointer flex-col rounded-3xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.04)] ring-1 ring-[#e9ecf5] transition-all hover:shadow-[0_8px_24px_-8px_rgba(79,70,229,0.25)] md:p-5 dark:bg-[#1c1c1e] dark:shadow-none dark:ring-[#3a3a3d]"
       onClick={() => onOpen(vehicle.id)}
       data-testid="vehicle-list-card"
     >
@@ -109,7 +115,8 @@ export function VehicleListCard({
             {subtitle ? <span className="text-[13px] text-[#47464c] dark:text-[#a1a1aa]">{subtitle}</span> : null}
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+        {driverRow ? <div className="border-b border-[#eef0f6] pb-3 pt-1 dark:border-[#2a2a2d]">{driverRow}</div> : null}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
           {colour ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e5eeff] px-2.5 py-1 text-[12px] font-medium text-[#0b1c30] dark:bg-[#2a2a2d] dark:text-[#fafafa]">
               <span
@@ -125,7 +132,7 @@ export function VehicleListCard({
             </span>
           )}
           <div className="flex items-center gap-1.5">
-            {onDelete ? (
+            {!menu && onDelete ? (
               <button
                 type="button"
                 aria-label={`Delete ${vehicle.make} ${vehicle.model} ${vehicle.licensePlate}`}
@@ -150,6 +157,7 @@ export function VehicleListCard({
             >
               {vehicle.status || "Inactive"}
             </span>
+            {menu ? <span onClick={(e) => e.stopPropagation()}>{menu}</span> : null}
           </div>
         </div>
       </div>

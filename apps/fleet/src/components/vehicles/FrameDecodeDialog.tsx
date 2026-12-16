@@ -14,11 +14,15 @@ type Decoded = {
   matches?: Array<{ id?: string; make?: string; model?: string; chassis_code?: string | null; engine_code?: string | null }>;
 };
 
-export function FrameDecodeButton() {
+export function FrameDecodeButton({ className, children }: { className?: string; children?: React.ReactNode } = {}) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => setOpen(true)}>Decode frames</Button>
+      {className ? (
+        <button type="button" className={className} onClick={() => setOpen(true)}>{children ?? 'Decode frame numbers'}</button>
+      ) : (
+        <Button type="button" variant="outline" onClick={() => setOpen(true)}>Decode frames</Button>
+      )}
       <FrameDecodeDialog open={open} onOpenChange={setOpen} />
     </>
   );
