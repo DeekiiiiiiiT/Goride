@@ -179,12 +179,19 @@ export function setStrictOrgIsolationForTests(enabled: boolean): void {
  * Read the platform switch fresh from KV. The middleware calls this once per
  * request so turning the switch off takes effect on the next request.
  */
+// Read the switch from the database at most once per 15 s per server instance,
+// so it does not add a query to every request. Off/on takes effect within 15 s.
+const STRICT_ORG_REFRESH_MS = 15_000;
+let strictOrgRefreshedAt = 0;
+
 export async function refreshStrictOrgIsolationFlag(): Promise<boolean> {
+  if (Date.now() - strictOrgRefreshedAt < STRICT_ORG_REFRESH_MS) return cachedStrictOrgIsolation;
   try {
     const { FEATURE_FLAGS, getFeatureFlag } = await import("./feature_flags.ts");
     const flag = await getFeatureFlag(FEATURE_FLAGS.STRICT_ORG_ISOLATION);
     const enabled = flag?.enabled === true;
     cachedStrictOrgIsolation = enabled;
+    strictOrgRefreshedAt = Date.now();
     if (flag) {
       featureFlagCache.set(STRICT_ORG_ISOLATION_CACHE_KEY, flag, 30_000);
     } else {
