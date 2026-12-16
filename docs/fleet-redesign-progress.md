@@ -116,3 +116,9 @@ Rideshare only. Delivery views stay as they are and show only to companies with 
 - Unused old components to delete in a clean-up pass: `ExecutiveDashboard`, `FleetMetricCards`, `FinancialsView`, `DriverPerformanceView`, `VehiclePerformanceView`, `RealTimeView`, `PredictiveAnalyticsPanel`, `FleetMap`, `CheckInReviewModal`, `FixedExpensesManager`, old Business Finance tabs (`OverviewTab`, `PnLTab`, root `ExpensesTab`, `OwedToOwnerCard`), `SettlementPeriodNotes`, `EditAnomalyDialog`.
 - Pages with no web address (refresh goes to the Dashboard): Tag Inventory, Owed to drivers, Business Finance pages, InDrive Wallet, Ledgers — fix in their sections.
 - The "best on desktop" banner must stay hidden under 1024px.
+
+## Fuel screen check (16 Dec, test copy, testfleet-owner)
+
+16 of 17 checks pass after fixes (880a49f60): 5 pages desktop 1440, 5 pages phone 393, nothing past the phone edge, Add fuel choice (phone sheet + desktop), Known fill full-screen, Add Card full-screen, New Policy full-screen with stacked percent rows. New Policy at desktop size not confirmed (screenshot caught mid-open).
+Fixed in the check: phone Add fuel button was off-screen; week picker arrows cut off; tab strips cut on the left; 16px pop-up close → 44px; policy percent boxes too narrow; "$" → J$; titles "Fuel Cards" / "Configuration" as in Stitch.
+Could not run: anything that needs fuel rows. The test company has no fills, cards or flags this week, so the waiting card, phone row cards, ⋯ menus, Fix numbers, Fill details, pump map and Integrity flag sheets were not seen. Next: add a few fills + 1 card + 1 flag to the test-copy seed, then check those.
