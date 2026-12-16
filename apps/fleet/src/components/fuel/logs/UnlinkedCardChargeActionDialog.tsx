@@ -243,7 +243,7 @@ export function UnlinkedCardChargeActionDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className={(action === 'adopt' || action === 'link' ? 'sm:max-w-xl' : 'sm:max-w-md') + ' rounded-2xl border-0 p-6 sm:p-8'}>
+      <DialogContent className={(action === 'adopt' || action === 'link' ? 'sm:max-w-xl' : 'sm:max-w-md') + ' rounded-[24px] border-0 p-6 sm:p-8 ' + (action === 'adopt' || action === 'link' ? 'rfu rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0' : 'rfu rounded-[24px] border-[#e9ecf5] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]')}>
         <DialogHeader>
           <DialogTitle className="text-[22px] font-semibold tracking-tight text-slate-900 dark:text-zinc-50">{title}</DialogTitle>
           <DialogDescription className="text-[15px] text-slate-500 dark:text-zinc-400">

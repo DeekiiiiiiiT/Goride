@@ -172,7 +172,7 @@ export function PumpMapOverlay({
 
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? null : onClose())}>
-      <DialogContent className="max-w-[960px] gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[960px]" hideCloseButton>
+      <DialogContent className="max-w-[960px] gap-0 overflow-hidden p-0 sm:max-w-[960px] rfu rounded-[24px] border-[#e9ecf5] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]" hideCloseButton>
         <div className="flex items-start justify-between gap-4 px-6 pb-4 pt-6">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
@@ -182,7 +182,7 @@ export function PumpMapOverlay({
               <DialogTitle className="text-xl font-semibold text-[#0a0a0a] dark:text-zinc-50">{carTitle}</DialogTitle>
               <PumpChip result={shown.result} />
             </div>
-            <DialogDescription className="mt-3 text-[15px] text-[#47464c] dark:text-zinc-400">
+            <DialogDescription className="mt-3 text-[15px] text-slate-500 dark:text-zinc-400">
               {[stationName, whenLabel, amountLabel].filter(Boolean).join(' · ')}
             </DialogDescription>
           </div>
@@ -215,12 +215,12 @@ export function PumpMapOverlay({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {facts.map((f) => (
               <div key={f.label} className="rounded-xl border border-slate-200 bg-white px-5 py-4 dark:border-zinc-800 dark:bg-[#2a2a2d]">
-                <p className="text-sm text-[#47464c] dark:text-zinc-400">{f.label}</p>
+                <p className="text-sm text-slate-500 dark:text-zinc-400">{f.label}</p>
                 <p className="mt-1 text-xl font-semibold tabular-nums text-[#0a0a0a] dark:text-zinc-50">{f.value}</p>
               </div>
             ))}
           </div>
-          <p className="mt-4 text-sm text-[#47464c] dark:text-zinc-400">Location comes from the tracker in this vehicle.</p>
+          <p className="mt-4 text-sm text-slate-500 dark:text-zinc-400">Location comes from the tracker in this vehicle.</p>
         </div>
       </DialogContent>
     </Dialog>

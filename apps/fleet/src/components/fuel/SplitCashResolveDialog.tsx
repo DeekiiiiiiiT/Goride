@@ -98,7 +98,7 @@ export function SplitCashResolveDialog({
     <span
       className={
         'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ' +
-        (on ? 'bg-black ring-4 ring-black/10 dark:bg-zinc-50' : 'bg-[#e6eeff] dark:bg-zinc-800')
+        (on ? 'bg-gradient-to-r from-indigo-600 to-sky-500 ring-4 ring-indigo-500/15' : 'bg-indigo-50 dark:bg-zinc-800')
       }
     >
       <span className={'h-2 w-2 rounded-full ' + (on ? 'bg-white dark:bg-zinc-900' : 'bg-[#c9c5cd]')} />
@@ -107,7 +107,7 @@ export function SplitCashResolveDialog({
   const cardClass = (on: boolean, disabled?: boolean) =>
     'flex w-full items-start gap-3 rounded-xl p-4 text-left transition-all ' +
     (disabled
-      ? 'cursor-not-allowed bg-[#eff4ff]/70 opacity-60 dark:bg-zinc-900/60'
+      ? 'cursor-not-allowed bg-slate-50/70 opacity-60 dark:bg-zinc-900/60'
       : on
         ? 'bg-white shadow-sm ring-2 ring-black dark:bg-zinc-900 dark:ring-zinc-50'
         : 'bg-white shadow-sm ring-1 ring-[#e6eeff] hover:bg-[#f8f9ff] dark:bg-zinc-900 dark:ring-zinc-800');
@@ -122,41 +122,41 @@ export function SplitCashResolveDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl border-0 bg-white p-6 sm:max-w-[560px] sm:p-8 dark:bg-[#2a2a2d]">
+      <DialogContent className="max-h-[92vh] overflow-y-auto border-0 bg-white p-6 sm:max-w-[560px] sm:p-8 dark:bg-slate-900 rfu rounded-[24px] border-[#e9ecf5] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]">
         <DialogHeader className="text-left">
-          <DialogTitle className="flex items-center gap-2 text-[24px] font-semibold tracking-tight text-[#0d1c2e] dark:text-zinc-50">
+          <DialogTitle className="flex items-center gap-2 text-[24px] font-semibold tracking-tight text-slate-900 dark:text-zinc-50">
             <span className="material-symbols-outlined text-[24px]">balance</span>
             Decide what to pay
           </DialogTitle>
-          <DialogDescription className="text-left text-[15px] text-[#47464c] dark:text-zinc-400">
+          <DialogDescription className="text-left text-[15px] text-slate-500 dark:text-zinc-400">
             {when}
             {tx.driverName ? (
               <>
                 {' · '}
-                <span className="font-semibold text-[#0d1c2e] dark:text-zinc-100">{tx.driverName}</span>
+                <span className="font-semibold text-slate-900 dark:text-zinc-100">{tx.driverName}</span>
               </>
             ) : null}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-2 rounded-2xl bg-[#eff4ff] p-5 dark:bg-zinc-900/50">
+        <div className="flex flex-col gap-2 rounded-2xl bg-slate-50 p-5 dark:bg-zinc-900/50">
           <div className={row}>
-            <span className="text-[#47464c] dark:text-zinc-400">Pump total</span>
-            <span className="font-semibold tabular-nums text-[#0d1c2e] dark:text-zinc-50">{formatFuelMoney(pump)}</span>
+            <span className="text-slate-500 dark:text-zinc-400">Pump total</span>
+            <span className="font-semibold tabular-nums text-slate-900 dark:text-zinc-50">{formatFuelMoney(pump)}</span>
           </div>
           <div className={row}>
-            <span className="text-[#47464c] dark:text-zinc-400">Gas card charge</span>
-            <span className="font-semibold tabular-nums text-[#0d1c2e] dark:text-zinc-50">
+            <span className="text-slate-500 dark:text-zinc-400">Gas card charge</span>
+            <span className="font-semibold tabular-nums text-slate-900 dark:text-zinc-50">
               {Number.isFinite(statement) ? formatFuelMoney(statement) : '—'}
             </span>
           </div>
           <div className={row}>
-            <span className="text-[#47464c] dark:text-zinc-400">Worked-out cash</span>
-            <span className="tabular-nums text-[#0d1c2e] dark:text-zinc-50">
+            <span className="text-slate-500 dark:text-zinc-400">Worked-out cash</span>
+            <span className="tabular-nums text-slate-900 dark:text-zinc-50">
               {Number.isFinite(derived) ? (
                 <span className="font-semibold">{formatFuelMoney(derived)}</span>
               ) : (
-                <span className="italic text-[#47464c]">— (can&apos;t be worked out)</span>
+                <span className="italic text-slate-500">— (can&apos;t be worked out)</span>
               )}
             </span>
           </div>
@@ -169,7 +169,7 @@ export function SplitCashResolveDialog({
               <span className="font-semibold tabular-nums text-[#ba1a1a]">{formatFuelMoney(Math.abs(delta))}</span>
             </div>
           ) : null}
-          <div className="flex items-center justify-between text-[13px] text-[#47464c] dark:text-zinc-400">
+          <div className="flex items-center justify-between text-[13px] text-slate-500 dark:text-zinc-400">
             <span>Allowed difference</span>
             <span className="tabular-nums">{formatFuelMoney(tol)}</span>
           </div>
@@ -178,7 +178,7 @@ export function SplitCashResolveDialog({
               The price a litre at the pump looks high — double-check before paying a large cash amount.
             </div>
           ) : null}
-          {rehomeLine ? <div className="mt-1 text-[13px] text-[#47464c]">{rehomeLine}</div> : null}
+          {rehomeLine ? <div className="mt-1 text-[13px] text-slate-500">{rehomeLine}</div> : null}
           {blockedLine ? (
             <div className="mt-1 rounded-xl bg-[#fffbeb] px-3 py-2 text-[13px] text-[#92400e]">{blockedLine}</div>
           ) : null}
@@ -196,14 +196,14 @@ export function SplitCashResolveDialog({
             {radio(choice === 'accept_derived')}
             <span className="min-w-0 flex-1">
               <span className="flex items-center justify-between gap-2">
-                <span className="text-[15px] font-semibold text-[#0d1c2e] dark:text-zinc-50">Pay the worked-out cash</span>
+                <span className="text-[15px] font-semibold text-slate-900 dark:text-zinc-50">Pay the worked-out cash</span>
                 {acceptDisabled ? (
-                  <span className="rounded bg-[#e6eeff] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#47464c]">Unavailable</span>
+                  <span className="rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Unavailable</span>
                 ) : (
-                  <span className="text-[15px] font-semibold tabular-nums text-[#0d1c2e] dark:text-zinc-50">{formatFuelMoney(derived)}</span>
+                  <span className="text-[15px] font-semibold tabular-nums text-slate-900 dark:text-zinc-50">{formatFuelMoney(derived)}</span>
                 )}
               </span>
-              <span className="mt-0.5 block text-[13px] text-[#47464c] dark:text-zinc-400">
+              <span className="mt-0.5 block text-[13px] text-slate-500 dark:text-zinc-400">
                 Pay what the statement says the cash part was, then approve it in Review Queue.
               </span>
               {acceptDisabled ? (
@@ -230,15 +230,15 @@ export function SplitCashResolveDialog({
           >
             {radio(choice === 'enter_cash')}
             <span className="min-w-0 flex-1">
-              <span className="text-[15px] font-semibold text-[#0d1c2e] dark:text-zinc-50">Pay a different cash amount</span>
-              <span className="mt-0.5 block text-[13px] text-[#47464c] dark:text-zinc-400">Type the cash amount to pay the driver.</span>
+              <span className="text-[15px] font-semibold text-slate-900 dark:text-zinc-50">Pay a different cash amount</span>
+              <span className="mt-0.5 block text-[13px] text-slate-500 dark:text-zinc-400">Type the cash amount to pay the driver.</span>
               {choice === 'enter_cash' ? (
-                <span className="mt-3 block rounded-lg bg-[#eff4ff] p-3 dark:bg-zinc-800">
-                  <label htmlFor="split-manual-cash" className="mb-1 block text-[12px] font-semibold uppercase tracking-wider text-[#47464c]">
+                <span className="mt-3 block rounded-lg bg-slate-50 p-3 dark:bg-zinc-800">
+                  <label htmlFor="split-manual-cash" className="mb-1 block text-[12px] font-semibold uppercase tracking-wider text-slate-500">
                     Cash to pay the driver
                   </label>
                   <span className="flex items-center rounded-md bg-white px-3 py-2 ring-1 ring-[#c9c5cd] focus-within:ring-2 focus-within:ring-black dark:bg-zinc-900">
-                    <span className="mr-1 text-[15px] font-semibold text-[#47464c]">J$</span>
+                    <span className="mr-1 text-[15px] font-semibold text-slate-500">J$</span>
                     <Input
                       id="split-manual-cash"
                       type="number"
@@ -266,18 +266,18 @@ export function SplitCashResolveDialog({
             {radio(choice === 'void')}
             <span className="min-w-0 flex-1">
               <span className="text-[15px] font-semibold text-[#ba1a1a]">Pay no cash for this fill</span>
-              <span className="mt-0.5 block text-[13px] text-[#47464c] dark:text-zinc-400">The driver is not paid for the cash part.</span>
+              <span className="mt-0.5 block text-[13px] text-slate-500 dark:text-zinc-400">The driver is not paid for the cash part.</span>
             </span>
           </button>
         </div>
 
         {needsReason ? (
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="split-resolve-reason" className="flex items-center justify-between text-[15px] font-medium text-[#0d1c2e] dark:text-zinc-100">
+            <label htmlFor="split-resolve-reason" className="flex items-center justify-between text-[15px] font-medium text-slate-900 dark:text-zinc-100">
               <span>
                 Why? <span className="text-[#ba1a1a]">*</span>
               </span>
-              <span className="text-[12px] font-normal text-[#47464c]">At least 8 characters</span>
+              <span className="text-[12px] font-normal text-slate-500">At least 8 characters</span>
             </label>
             <Textarea
               id="split-resolve-reason"
@@ -285,7 +285,7 @@ export function SplitCashResolveDialog({
               onChange={(e) => setReason(e.target.value)}
               placeholder="e.g. Card charge includes a car wash, no cash was paid."
               rows={3}
-              className="rounded-xl border-0 bg-[#eff4ff] dark:bg-zinc-900"
+              className="rounded-xl border-0 bg-slate-50 dark:bg-zinc-900"
             />
           </div>
         ) : null}
@@ -298,7 +298,7 @@ export function SplitCashResolveDialog({
               reset();
               onOpenChange(false);
             }}
-            className="min-h-[44px] rounded-xl bg-white px-5 text-[13px] font-medium text-[#0d1c2e] shadow-sm ring-1 ring-[#c9c5cd] hover:bg-[#e6eeff] disabled:opacity-40 dark:bg-zinc-900 dark:text-zinc-100"
+            className="min-h-[44px] rounded-xl bg-white px-5 text-[13px] font-medium text-slate-900 shadow-sm ring-1 ring-[#c9c5cd] hover:bg-indigo-50 disabled:opacity-40 dark:bg-zinc-900 dark:text-zinc-100"
           >
             Back
           </button>
@@ -321,7 +321,7 @@ export function SplitCashResolveDialog({
             }}
             className={
               'min-h-[44px] rounded-xl px-6 text-[13px] font-medium text-white shadow-md disabled:opacity-40 ' +
-              (choice === 'void' ? 'bg-[#ba1a1a] hover:bg-[#93000a]' : 'bg-black hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900')
+              (choice === 'void' ? 'bg-[#ba1a1a] hover:bg-[#93000a]' : 'bg-gradient-to-r from-indigo-600 to-sky-500 shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110')
             }
           >
             {busy ? 'Saving…' : choice === 'void' ? 'Pay no cash' : 'Save decision'}

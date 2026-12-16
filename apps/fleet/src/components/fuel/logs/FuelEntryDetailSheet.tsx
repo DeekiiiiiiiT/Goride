@@ -158,7 +158,7 @@ export function FuelEntryDetailSheet({
       <DialogContent
         hideCloseButton
         aria-describedby="fuel-entry-detail-desc"
-        className="left-auto right-0 top-0 flex h-[100dvh] max-h-[100dvh] w-full max-w-[480px] translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-white p-0 shadow-2xl sm:max-w-[480px] sm:rounded-l-2xl dark:bg-slate-900"
+        className="left-auto right-0 top-0 flex h-[100dvh] max-h-[100dvh] w-full max-w-[480px] translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-white p-0 shadow-2xl sm:max-w-[480px] sm:rounded-l-[24px] dark:bg-slate-900 rfu max-md:top-auto max-md:bottom-0 max-md:h-auto max-md:max-h-[92dvh] max-md:max-w-full max-md:rounded-t-[28px]"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 px-6 pt-6">

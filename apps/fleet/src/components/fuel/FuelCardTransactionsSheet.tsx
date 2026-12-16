@@ -287,7 +287,7 @@ export function FuelCardTransactionsSheet({
         className={cn(
           'flex flex-col gap-0 overflow-hidden p-0',
           isMobile
-            ? 'inset-x-0 h-[58vh] max-h-[58vh] w-full rounded-t-2xl border-t safe-b'
+            ? 'rfu inset-x-0 h-[85dvh] max-h-[85dvh] w-full rounded-t-[28px] border-t safe-b'
             : 'w-full sm:max-w-[min(1100px,96vw)]',
         )}
         onPointerDownOutside={allowSheetOutside}

@@ -716,7 +716,7 @@ export function SubmitExpenseModal({ isOpen, onClose, onSave, drivers, vehicles,
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className={aiReviewData ? "sm:max-w-[800px]" : (activeTab === 'bulk' ? "sm:max-w-[1100px]" : "sm:max-w-[650px]")}>
+            <DialogContent className={"max-h-[92vh] overflow-y-auto rfu rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0 " + (aiReviewData ? "sm:max-w-[800px]" : (activeTab === 'bulk' ? "sm:max-w-[1100px]" : "sm:max-w-[650px]"))}>
                 <DialogHeader>
                     <div className="flex items-center justify-between mr-8">
                         <div>
