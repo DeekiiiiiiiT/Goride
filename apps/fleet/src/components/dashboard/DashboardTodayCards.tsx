@@ -23,12 +23,19 @@ type Props = {
   yesterday?: { activeDrivers: number; earnings: number } | null;
 };
 
-/** "+12% vs yesterday" — only when yesterday had something to compare with. */
-function vsYesterday(today: number, before: number | undefined): { text: string; up: boolean } | null {
+/**
+ * Today is still running, so a drop against all of yesterday is not real yet.
+ * Ahead of yesterday → "+12% vs yesterday"; otherwise just show yesterday's number, no arrow.
+ */
+function vsYesterday(
+  today: number,
+  before: number | undefined,
+  show: (n: number) => string,
+): { text: string; up: boolean; neutral?: boolean } | null {
   if (before == null || before <= 0) return null;
   const pct = Math.round(((today - before) / before) * 100);
-  if (pct === 0) return { text: 'Same as yesterday', up: true };
-  return { text: `${pct > 0 ? '+' : '−'}${Math.abs(pct)}% vs yesterday`, up: pct > 0 };
+  if (pct > 0) return { text: `+${pct}% vs yesterday`, up: true };
+  return { text: `Yesterday: ${show(before)}`, up: false, neutral: true };
 }
 
 export function formatJmd(amount: number): string {
@@ -59,7 +66,7 @@ function StatCard({
   label: string;
   value: string;
   helper: string;
-  trend?: { text: string; up: boolean } | null;
+  trend?: { text: string; up: boolean; neutral?: boolean } | null;
   loading: boolean;
   failed: boolean;
   onRetry: () => void;
@@ -104,7 +111,7 @@ function StatCard({
             </p>
           ) : trend ? (
             <p className={cn('mt-1 flex items-center gap-1 text-[13px] font-semibold', trend.up ? 'text-emerald-700' : 'text-slate-600')}>
-              {trend.up ? <ArrowUp className="h-3.5 w-3.5" aria-hidden /> : <ArrowDown className="h-3.5 w-3.5" aria-hidden />}
+              {trend.neutral ? null : trend.up ? <ArrowUp className="h-3.5 w-3.5" aria-hidden /> : <ArrowDown className="h-3.5 w-3.5" aria-hidden />}
               {trend.text}
             </p>
           ) : (
@@ -132,7 +139,7 @@ export function DashboardTodayCards({ numbers, loading, failed, onRetry, vehicle
         label="Active drivers today"
         value={String(drivers)}
         helper={drivers > 0 ? 'Drove at least one trip today' : 'No trips yet today'}
-        trend={drivers > 0 ? vsYesterday(drivers, yesterday?.activeDrivers) : null}
+        trend={drivers > 0 ? vsYesterday(drivers, yesterday?.activeDrivers, (n) => `${n} driver${n === 1 ? '' : 's'}`) : null}
         loading={loading}
         failed={failed}
         onRetry={onRetry}
@@ -166,7 +173,7 @@ export function DashboardTodayCards({ numbers, loading, failed, onRetry, vehicle
         label="Today's earnings"
         value={formatJmd(n?.earningsToday ?? 0)}
         helper={trips > 0 ? `From ${trips} trip${trips === 1 ? '' : 's'}` : 'No trips yet today'}
-        trend={trips > 0 ? vsYesterday(n?.earningsToday ?? 0, yesterday?.earnings) : null}
+        trend={trips > 0 ? vsYesterday(n?.earningsToday ?? 0, yesterday?.earnings, formatJmd) : null}
         loading={loading}
         failed={failed}
         onRetry={onRetry}

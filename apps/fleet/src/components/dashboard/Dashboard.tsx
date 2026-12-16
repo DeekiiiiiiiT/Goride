@@ -682,12 +682,23 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
             void (async () => {
               try {
                 // Undo = put the car back as it was, unless someone else got it meanwhile.
-                const latest = (await api.getVehicles() as any[]).find((v) => v?.id === vehicle.id);
-                if (latest?.currentDriverId) {
+                const all = (await api.getVehicles()) as any[];
+                const latest = all.find((v) => v?.id === vehicle.id);
+                if (!latest || latest.currentDriverId) {
                   toast.error('That car has a new driver now, so it was not given back.');
                   return;
                 }
-                await api.saveVehicle(vehicle);
+                if (all.some((v) => v?.id !== vehicle.id && v?.currentDriverId === driverId)) {
+                  toast.error('This driver has another car now, so the old one was not given back.');
+                  return;
+                }
+                // Only the driver fields go back; anything else changed on the car meanwhile stays.
+                await api.saveVehicle({
+                  ...latest,
+                  currentDriverId: vehicle.currentDriverId,
+                  currentDriverName: vehicle.currentDriverName,
+                  driverAssignmentHistory: vehicle.driverAssignmentHistory,
+                });
                 await refreshAssignmentCaches();
                 toast.success('Car given back');
               } catch {
