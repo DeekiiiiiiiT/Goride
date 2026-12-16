@@ -99,7 +99,7 @@ export function FuelTelematicsPanel({ vehicles, fuelEntries, weekStart = null, w
   // Driving, idle, last seen and the day-by-day list open under a row (nothing from before is lost).
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-[#2a2a2d]">
+      <section className="rounded-2xl bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-slate-900">
         <div className="mb-4 flex items-center justify-between gap-4">
           <h2 className="text-lg font-semibold tracking-[-0.01em] text-[#1a1a28] dark:text-zinc-50">GPS km this week</h2>
           <Button
@@ -129,7 +129,7 @@ export function FuelTelematicsPanel({ vehicles, fuelEntries, weekStart = null, w
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-[#c9c5cd]/40 text-xs font-medium text-[#47464c] dark:text-zinc-400">
+                <tr className="border-b border-slate-200/40 text-xs font-medium text-slate-500 dark:text-zinc-400">
                   <th className="py-3 pr-4">Car</th>
                   <th className="px-4 py-3 text-right">GPS km</th>
                   <th className="px-4 py-3 text-right">Odometer km</th>
@@ -166,7 +166,7 @@ export function FuelTelematicsPanel({ vehicles, fuelEntries, weekStart = null, w
                             </span>
                           ) : null}
                         </td>
-                        <td className="py-4 pl-4 text-right tabular-nums text-[#47464c] dark:text-zinc-400">
+                        <td className="py-4 pl-4 text-right tabular-nums text-slate-500 dark:text-zinc-400">
                           {w.differenceKm == null ? (
                             '—'
                           ) : (
@@ -197,7 +197,7 @@ export function FuelTelematicsPanel({ vehicles, fuelEntries, weekStart = null, w
                       {isOpen && (
                         <tr className="bg-[#f8fafc] dark:bg-zinc-900/50">
                           <td colSpan={5} className="px-4 py-4">
-                            <p className="mb-3 text-[13px] text-[#47464c] dark:text-zinc-400">
+                            <p className="mb-3 text-[13px] text-slate-500 dark:text-zinc-400">
                               {w.daysTracked} of {daysInRange} days tracked · Driving {minutesLabel(w.movingMinutes)} · Idle{' '}
                               {minutesLabel(w.idleMinutes)} · Last seen {lastSeenLabel(w.lastFixAt)}
                             </p>
@@ -214,7 +214,7 @@ export function FuelTelematicsPanel({ vehicles, fuelEntries, weekStart = null, w
                                 </thead>
                                 <tbody>
                                   {w.days.map((d) => (
-                                    <tr key={d.day} className="border-t border-[#c9c5cd]/25">
+                                    <tr key={d.day} className="border-t border-slate-200/25">
                                       <td className="py-2">{dayLabel(d.day)}</td>
                                       <td className="py-2 text-right tabular-nums">{km(d.distanceKm)}</td>
                                       <td className="py-2 text-right tabular-nums">{minutesLabel(d.movingMinutes)}</td>
