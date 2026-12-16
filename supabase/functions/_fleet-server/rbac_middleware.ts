@@ -18,6 +18,7 @@ import { resolveAccess, type AccessDecision, type AccessSeat, type OpenMembershi
 import { hasPermission as catalogHasPermission } from "../../../packages/auth-client/src/permissions.ts";
 import { runAsMasterActor } from "./master_actor.ts";
 import { requireServiceKey } from "../_shared/serviceKey.ts";
+import { refreshStrictOrgIsolationFlag } from "./org_scope_policy.ts";
 
 // ---------------------------------------------------------------------------
 // 1. Types
@@ -516,6 +517,16 @@ export function requireAuth(options?: RequireAuthOptions) {
     ) {
       await next();
       return;
+    }
+
+    // Refresh the strict company isolation switch once per request. Turning it
+    // off takes effect on the next request (instant rollback, switch defaults OFF).
+    try {
+      const strictOrgIsolation = await refreshStrictOrgIsolationFlag();
+      c.set("strictOrgIsolation", strictOrgIsolation);
+    } catch (err) {
+      console.warn("[RBAC] strict_org_isolation flag refresh failed; keeping it OFF", err);
+      c.set("strictOrgIsolation", false);
     }
 
     const authHeader = c.req.header('Authorization');

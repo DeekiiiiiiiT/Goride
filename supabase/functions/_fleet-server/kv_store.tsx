@@ -8,6 +8,11 @@ CREATE TABLE kv_store_37f42386 (
 
 import { createClient } from "jsr:@supabase/supabase-js@2.119.2";
 import { serviceKey } from "../_shared/serviceKey.ts";
+import {
+  isSharedCatalogueKind,
+  isStrictOrgIsolationEnabled,
+  sharedCatalogueKindForPrefix,
+} from "./org_scope_policy.ts";
 
 /** Raw client — ephemeral KV keys only; mapped domains use readMappedKvKey / dual-write. */
 const client = () =>
@@ -303,12 +308,22 @@ export const getByPrefixForOrg = async (prefix: string, orgId: string | null): P
   const supabase = client();
   const out: any[] = [];
   let from = 0;
+  const strict = isStrictOrgIsolationEnabled();
+  const shared = isSharedCatalogueKind(sharedCatalogueKindForPrefix(prefix));
   for (;;) {
-    const { data, error } = await supabase
+    let q = supabase
       .from("kv_store_37f42386")
       .select("key, value")
-      .like("key", prefix + "%")
-      .or(`value->>organizationId.eq.${orgId},value->>organizationId.is.null,value->>organizationId.eq.roam-default-org`)
+      .like("key", prefix + "%");
+    if (strict && !shared) {
+      q = q.eq("value->>organizationId", orgId);
+    } else {
+      // Switch OFF (legacy main) or shared catalogue read: own + unclaimed rows.
+      q = q.or(
+        `value->>organizationId.eq.${orgId},value->>organizationId.is.null,value->>organizationId.eq.roam-default-org`,
+      );
+    }
+    const { data, error } = await q
       .order("key", { ascending: true })
       .range(from, from + KV_PAGE_SIZE - 1);
     if (error) throw new Error(error.message);

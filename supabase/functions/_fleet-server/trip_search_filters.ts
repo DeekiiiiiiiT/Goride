@@ -2,6 +2,7 @@
  * Shared trip filter application for /trips/search, /trips/stats, /trips/export (R-02).
  * Canonical behavior matches /trips/search (Processing expand + date clear).
  */
+import { isStrictOrgIsolationEnabled } from "./org_scope_policy.ts";
 
 export type TripFilterBody = {
   driverId?: string;
@@ -44,16 +45,19 @@ export function applyTripFilters(
     serviceLine,
   } = body;
   const { effectiveOrgId, useStrict } = ctx;
+  const isolationOn = isStrictOrgIsolationEnabled();
 
   if (effectiveOrgId) {
-    if (useStrict) {
+    if (isolationOn || useStrict) {
+      // Strict company data: exact stamp only.
       query = query.eq("value->>organizationId", effectiveOrgId);
     } else {
+      // Switch OFF: legacy main behavior (own + unclaimed trips).
       query = query.or(
         `value->>organizationId.eq.${effectiveOrgId},value->>organizationId.is.null`,
       );
     }
-  } else if (useStrict) {
+  } else if (isolationOn || useStrict) {
     return { query, startDate, endDate, empty: true };
   }
 

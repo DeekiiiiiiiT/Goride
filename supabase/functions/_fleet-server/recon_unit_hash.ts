@@ -1,6 +1,11 @@
 import { getServiceClient } from "./service_client.ts";
 import { periodEndForAnchor } from "../../../packages/finance-core/src/periodKey.ts";
 import { canonicalFactLines, sha256Hex } from "./recon_projection.ts";
+import {
+  isSharedCatalogueKind,
+  isStrictOrgIsolationEnabled,
+  sharedCatalogueKindForDomain,
+} from "./org_scope_policy.ts";
 
 const DRIVER_WEEK_STATEMENT_KINDS = ["earnings", "fuel", "toll"] as const;
 
@@ -9,13 +14,17 @@ function sb() {
 }
 
 async function policyVersion(orgId: string): Promise<string> {
-  const { data } = await sb()
+  let q: any = sb()
     .from("fleet_earnings_policies")
     .select("updated_at")
-    .eq("organization_id", orgId)
     .order("updated_at", { ascending: false })
     .limit(1)
-    .maybeSingle();
+  if (isStrictOrgIsolationEnabled() && isSharedCatalogueKind(sharedCatalogueKindForDomain("earnings_policies"))) {
+    q = q.or(`organization_id.eq.${orgId},organization_id.is.null,organization_id.eq.roam-default-org`);
+  } else {
+    q = q.eq("organization_id", orgId);
+  }
+  const { data } = await q.maybeSingle();
   return String((data as { updated_at?: string } | null)?.updated_at || "");
 }
 

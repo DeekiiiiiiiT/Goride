@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { shouldShowNativeGoogleAuth } from '../../utils/openNativeOAuthUrl';
 import {
   isSocialProviderEnabled,
   socialSignInErrorMessage,
@@ -9,14 +8,13 @@ import {
 import { AppleButton, GoogleButton, Notice, OrDivider } from './OpeningKit';
 
 /**
- * Apple above Google, same size, then the "or use email" line. Apple shows only once it is switched on
- * in Supabase. Google stays hidden on the Android app (Play review: in-app Google sign-in failed there).
- * With no button to show, nothing is drawn (not even the divider).
+ * Apple above Google, same size, then the "or use email" line. Both show on every device (Android,
+ * iPhone, web) so drivers can use whichever they like. Apple shows once it is switched on in Supabase.
  */
 export function SocialButtons({ disabled }: { disabled?: boolean }) {
   const [busy, setBusy] = useState<DriverSocialProvider | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const showGoogle = shouldShowNativeGoogleAuth();
+  const showGoogle = true;
   const [showApple, setShowApple] = useState(false);
 
   useEffect(() => {

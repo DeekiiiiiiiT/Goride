@@ -20,9 +20,3 @@ export async function openNativeOAuthUrl(url: string): Promise<void> {
   const { Browser } = await import('@capacitor/browser');
   await Browser.open({ url });
 }
-
-/** Google OAuth button is hidden on Android Play builds — email/password is the review path. */
-export function shouldShowNativeGoogleAuth(): boolean {
-  if (!Capacitor.isNativePlatform()) return true;
-  return Capacitor.getPlatform() !== 'android';
-}

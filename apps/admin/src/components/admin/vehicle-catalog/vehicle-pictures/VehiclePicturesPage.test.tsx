@@ -67,7 +67,10 @@ beforeEach(() => {
   api.listPictures.mockResolvedValue(list());
   api.getPicture.mockResolvedValue(detail());
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("helpers", () => {
   it("made line, restore window, upload checks, budget sentence", () => {
@@ -139,6 +142,10 @@ describe("VehiclePicturesPage", () => {
   });
 
   it("D2 → Looks wrong → Regenerate (D3); Remove is blocked while apps use it; no fleet data", async () => {
+    // The sample's old version was retired 16 Nov 2026; "Restore previous" only shows for 30 days.
+    // Pin the clock (Date only, timers stay real) so the test doesn't expire with the calendar.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-20T00:00:00Z"));
     api.ratePicture.mockResolvedValue({ ok: true });
     api.regeneratePicture.mockResolvedValue({ ok: true });
     render(<VehiclePicturesPage isOwner onBack={vi.fn()} />);

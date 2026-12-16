@@ -247,7 +247,7 @@ async function loadPlazasFromPlaces(
         ...(direction ? { direction } : {}),
         ...(parish ? { parish } : {}),
       };
-      if (!recordBelongsToOrg(raw, organizationId)) continue;
+      if (!recordBelongsToOrg(raw, organizationId, "toll_plazas")) continue;
       const id = String((row as { id?: string }).id || "");
       const legacyKey = String((row as { legacy_kv_id?: string | null }).legacy_kv_id || `toll_plaza:${id}`);
       const parsed = parseKvTollPlaza(legacyKey, raw);
@@ -307,7 +307,7 @@ export async function loadTollPlazas(
       for (const row of data ?? []) {
         const raw = row.value as Record<string, unknown> | null;
         if (!raw || typeof raw !== "object") continue;
-        if (!recordBelongsToOrg(raw, organizationId)) continue;
+        if (!recordBelongsToOrg(raw, organizationId, "toll_plazas")) continue;
         const parsed = parseKvTollPlaza(row.key, raw);
         if (parsed && parsed.status === "active") {
           plazas.push(parsed);
