@@ -326,41 +326,50 @@ export function DashboardDriverTable({
                   key={row.id}
                   className="rounded-3xl bg-white p-4 shadow-[0_10px_30px_-18px_rgba(30,41,90,0.35)] ring-1 ring-[#e9ecf5]"
                 >
-                  <div className="flex items-start gap-3">
-                    <PersonAvatar row={row} size="md" />
-                    <div className="min-w-0 flex-1">
-                      <p className="break-words text-[16px] font-bold leading-snug text-slate-900">{displayName}</p>
-                      <p className="text-[13px] text-slate-500">{phone}</p>
+                  <div className="flex gap-3">
+                    {/* Driver picture on top, their car below */}
+                    <div className="flex shrink-0 flex-col items-center gap-2">
+                      <PersonAvatar row={row} size="md" />
+                      <span
+                        className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500 ring-1 ring-[#e9ecf5]"
+                        aria-hidden
+                      >
+                        <Car className="h-5 w-5" />
+                      </span>
                     </div>
-                    <StatusChip status={row.status} />
-                  </div>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => setSheet({ row, mode: 'car' })}
-                    aria-label={`Change car for ${displayName}`}
-                    className="mt-3 flex min-h-[48px] w-full items-center gap-2 rounded-2xl bg-slate-50 px-3 text-left disabled:opacity-60"
-                  >
-                    <span className="min-w-0 flex-1">{carWords(row)}</span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
-                  </button>
-                  <div className="mt-3 flex gap-2">
-                    <button
-                      type="button"
-                      className={cn(secondaryBtn, 'flex-1')}
-                      onClick={() => onOpenDriver?.(row.id)}
-                    >
-                      <Eye className="h-4 w-4" />
-                      Open
-                    </button>
-                    <button
-                      type="button"
-                      className={cn(secondaryBtn, 'w-[52px] px-0')}
-                      aria-label={`More for ${displayName}`}
-                      onClick={() => setSheet({ row, mode: 'actions' })}
-                    >
-                      <MoreHorizontal className="h-5 w-5" />
-                    </button>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start gap-2">
+                        <button
+                          type="button"
+                          className="min-h-[44px] min-w-0 flex-1 text-left"
+                          onClick={() => onOpenDriver?.(row.id)}
+                        >
+                          <span className="block break-words text-[16px] font-bold leading-snug text-slate-900">{displayName}</span>
+                          <span className="block text-[13px] text-slate-500">{phone}</span>
+                        </button>
+                        <StatusChip status={row.status} />
+                      </div>
+                      <div className="mt-2 flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setSheet({ row, mode: 'car' })}
+                          aria-label={`Change car for ${displayName}`}
+                          className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2 rounded-2xl bg-slate-50 px-3 text-left disabled:opacity-60"
+                        >
+                          <span className="min-w-0 flex-1">{carWords(row)}</span>
+                          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+                        </button>
+                        <button
+                          type="button"
+                          className={cn(secondaryBtn, 'w-12 shrink-0 px-0')}
+                          aria-label={`More for ${displayName}`}
+                          onClick={() => setSheet({ row, mode: 'actions' })}
+                        >
+                          <MoreHorizontal className="h-5 w-5" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </li>
               );
