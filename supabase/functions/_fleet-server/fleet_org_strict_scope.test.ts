@@ -303,5 +303,5 @@ Deno.test("one shared list, one switch, platform-only flag and switch-aware SQL"
   }
   assert(migration.includes("fleet.strict_org_isolation_enabled()"));
   assert(migration.includes("feature_flag:strict_org_isolation"));
-  assert(migration.includes("NOT fleet.strict_org_isolation_enabled()"));
+  assert(migration.includes("NOT (SELECT fleet.strict_org_isolation_enabled())"));
 });

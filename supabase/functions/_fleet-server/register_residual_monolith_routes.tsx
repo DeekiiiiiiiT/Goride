@@ -10232,6 +10232,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
         cursor,
         runId,
         prefixes,
+        ownerDecisionOrgId: typeof body.ownerOrganizationId === "string" ? body.ownerOrganizationId : null,
         actor: rbacUser.email || rbacUser.userId || "Platform Admin",
       });
       await logAdminAction({
@@ -12444,6 +12445,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
         cursor,
         runId,
         prefixes,
+        ownerDecisionOrgId: typeof body.ownerOrganizationId === "string" ? body.ownerOrganizationId : null,
         actor: rbacUser.email || rbacUser.userId || "Platform Admin",
       });
       await logAdminAction({

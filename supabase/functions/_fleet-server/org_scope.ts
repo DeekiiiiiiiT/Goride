@@ -212,7 +212,11 @@ export function filterRecordsByOrganizationId<T extends Record<string, unknown>>
 ): T[] {
   const id = String(orgId || "").trim();
   if (!id) return records;
-  return records.filter((r) => recordVisibleToOrg(r, id, options));
+  return records.filter((r) => {
+    // Older rows may carry the company as orgId / org_id instead of organizationId.
+    const rid = r.organizationId ?? r.orgId ?? r.org_id;
+    return recordVisibleToOrg({ ...r, organizationId: rid }, id, options);
+  });
 }
 
 export function filterByOrg<T extends Record<string, unknown>>(

@@ -77,7 +77,7 @@ CREATE OR REPLACE FUNCTION "public"."fleet_fare_earnings_by_driver"("p_org_id" "
       p_org_id IS NULL
       OR f.organization_id = p_org_id
       OR (
-        NOT fleet.strict_org_isolation_enabled()
+        NOT (SELECT fleet.strict_org_isolation_enabled())
         AND (
           f.organization_id IS NULL
           OR lower(f.organization_id) = 'roam-default-org'
@@ -122,7 +122,7 @@ CREATE OR REPLACE FUNCTION "public"."fleet_operational_rollup_by_driver"("p_org_
   WHERE (
     p_org_id IS NULL
     OR d.organization_id::text = p_org_id
-    OR (NOT fleet.strict_org_isolation_enabled() AND d.organization_id IS NULL)
+    OR (NOT (SELECT fleet.strict_org_isolation_enabled()) AND d.organization_id IS NULL)
   )
     AND (p_from IS NULL OR d.period_end >= p_from)
     AND (p_to IS NULL OR d.period_anchor <= p_to)
@@ -163,7 +163,7 @@ CREATE OR REPLACE FUNCTION "public"."fleet_period_earnings_by_driver"("p_org_id"
       p_org_id IS NULL
       OR p.organization_id::text = p_org_id
       OR (
-        NOT fleet.strict_org_isolation_enabled()
+        NOT (SELECT fleet.strict_org_isolation_enabled())
         AND (
           p.organization_id IS NULL
           OR lower(p.organization_id::text) = 'roam-default-org'
@@ -222,7 +222,7 @@ BEGIN
       AND length(trim(t.driver_id)) > 0
       AND (
         t.organization_id = trim(p_org_id)
-        OR (NOT fleet.strict_org_isolation_enabled() AND t.organization_id IS NULL)
+        OR (NOT (SELECT fleet.strict_org_isolation_enabled()) AND t.organization_id IS NULL)
       )
       AND COALESCE(
         t.date,
@@ -402,7 +402,7 @@ AS $function$
       p_org_id IS NULL
       OR t.organization_id = p_org_id
       OR (
-        NOT fleet.strict_org_isolation_enabled()
+        NOT (SELECT fleet.strict_org_isolation_enabled())
         AND (
           t.organization_id IS NULL
           OR lower(t.organization_id) = 'roam-default-org'

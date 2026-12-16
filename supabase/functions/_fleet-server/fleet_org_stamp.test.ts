@@ -9,6 +9,7 @@ import {
   isUnstampedOrgValue,
   isUsableOrgStamp,
   OWNER_UNLINKED_DECISIONS,
+  ownerDecisionForSource,
   restoreOrgFields,
   stampOrgFields,
 } from "./fleet_org_stamp.ts";
@@ -89,7 +90,19 @@ Deno.test("stamping sources cover key prefixes and fleet tables without retired 
   assertEquals(labels.has("table:equipment"), false);
   assertEquals(labels.has("table:inventory"), false);
   assertEquals(OWNER_UNLINKED_DECISIONS[0].prefix, "budget:");
-  assertEquals(OWNER_UNLINKED_DECISIONS[0].companyName, "deekiiiiiii's Fleet");
+  // Owner decisions name the company by id in the request, never by name in code.
+  assert(OWNER_UNLINKED_DECISIONS.every((d) => !("companyName" in d)));
+  const byTable = new Set(OWNER_UNLINKED_DECISIONS.map((d) => d.table).filter(Boolean));
+  assert(byTable.has("earnings_policies"), "old earnings policies are the owner's, not shared");
+  assert(byTable.has("integrations"), "the old Uber integration (credentials) is the owner's, not shared");
+  assertEquals(
+    ownerDecisionForSource({ kind: "table", label: "table:integrations", table: "integrations", domain: null, payload: true, linkColumns: [] })?.table,
+    "integrations",
+  );
+  assertEquals(
+    ownerDecisionForSource({ kind: "table", label: "table:toll_plazas", table: "toll_plazas", domain: null, payload: true, linkColumns: [] }),
+    undefined,
+  );
 });
 
 Deno.test("stamping routes require platform owner, dry run, batching, pause, cursor and undo", () => {
@@ -108,6 +121,7 @@ Deno.test("stamping routes require platform owner, dry run, batching, pause, cur
     "pauseMs",
     "cursor",
     "runId",
+    "ownerOrganizationId",
   ]) {
     assert(route.includes(needle), `backfill route missing ${needle}`);
   }

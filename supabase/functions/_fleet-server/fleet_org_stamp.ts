@@ -127,13 +127,28 @@ const UNMAPPED_TABLES = new Set(["equipment", "inventory"]); // retired views
  * Explicit owner decisions for otherwise-unlinked company records.
  * Shared/catalogue records are never stamped (see sharedKindForSource).
  */
-export const OWNER_UNLINKED_DECISIONS = [
-  {
-    prefix: "budget:",
-    companyName: "deekiiiiiii's Fleet",
-    note: "owner decision: old unlinked budgets belong to the sole Fleet company",
-  },
-] as const;
+export const OWNER_UNLINKED_DECISIONS: ReadonlyArray<{
+  prefix?: string;
+  table?: string;
+  note: string;
+}> = [
+  { prefix: "budget:", note: "owner decision: old unlinked budgets belong to the sole Fleet company" },
+  // The live earnings policies and the Uber integration (which holds credentials)
+  // were made by the sole Fleet company before stamping; they are not shared defaults.
+  { table: "earnings_policies", note: "owner decision: old earnings policies belong to the sole Fleet company" },
+  { prefix: "earnings_policy:", note: "owner decision: old earnings policies belong to the sole Fleet company" },
+  { table: "integrations", note: "owner decision: the old integration (with credentials) belongs to the sole Fleet company" },
+  { prefix: "integration:", note: "owner decision: the old integration (with credentials) belongs to the sole Fleet company" },
+];
+
+/** The owner decision that applies to this source, if any. */
+export function ownerDecisionForSource(source: StampSource) {
+  return OWNER_UNLINKED_DECISIONS.find((d) =>
+    source.kind === "kv"
+      ? Boolean(d.prefix && source.prefix.startsWith(d.prefix))
+      : Boolean(d.table && source.table === d.table)
+  );
+}
 
 function sharedKindForSource(source: StampSource): SharedCatalogueKind | null {
   if (source.kind === "kv") return sharedCatalogueKindForPrefix(source.prefix);
@@ -793,6 +808,8 @@ export type OrgStampOptions = {
   actor?: string;
   /** Optional prefix filter, e.g. ["driver:", "trip:"]. */
   prefixes?: string[] | null;
+  /** Company id for owner-decision records (old budgets, policies, integration). Omit = they stay "can't tell". */
+  ownerDecisionOrgId?: string | null;
 };
 
 export type OrgStampResult = {
@@ -919,7 +936,11 @@ export async function runOrgStampBatch(
   const fetchSize = Math.min(100, Math.max(batchSize, 25));
   while (cursor.s < sources.length && processed < limit) {
     const source = sources[cursor.s];
-    const sharedCatalogueKind = sharedKindForSource(source);
+    const ownerDecision = ownerDecisionForSource(source);
+    const ownerDecisionOrg = String(options.ownerDecisionOrgId || "").trim();
+    const ownerDecisionActive = Boolean(ownerDecision && ownerDecisionOrg && maps.knownOrgs.has(ownerDecisionOrg));
+    // An owner decision outranks the shared-catalogue skip for its own records.
+    const sharedCatalogueKind = ownerDecisionActive ? null : sharedKindForSource(source);
     const page = await fetchSourcePage(sb, source, cursor.k, fetchSize);
     if (page.error) {
       throw page.error;
@@ -981,20 +1002,15 @@ export async function runOrgStampBatch(
       let resolvedOrgs = orgs;
       let resolvedReason = reason;
       let decisionNote: string | undefined;
-      if (orgs.length === 0 && source.kind === "kv" && key) {
-        const decision = OWNER_UNLINKED_DECISIONS.find((d) => key.startsWith(d.prefix));
-        if (decision) {
-          const targetName = decision.companyName.trim().toLowerCase();
-          const matching = [...maps.orgNames.entries()]
-            .filter(([id, name]) => maps.knownOrgs.has(id) && String(name || "").trim().toLowerCase() === targetName)
-            .map(([id]) => id);
-          if (matching.length === 1) {
-            resolvedOrgs = matching;
-            resolvedReason = "";
-            decisionNote = `${decision.note}: ${decision.companyName}`;
-          } else if (matching.length > 1) {
-            resolvedReason = `owner decision company name matches more than one company: ${decision.companyName}`;
-          }
+      if (orgs.length === 0 && ownerDecision) {
+        if (ownerDecisionActive) {
+          resolvedOrgs = [ownerDecisionOrg];
+          resolvedReason = "";
+          decisionNote = `${ownerDecision.note}: ${maps.orgNames.get(ownerDecisionOrg) || ownerDecisionOrg}`;
+        } else if (ownerDecisionOrg) {
+          resolvedReason = "owner decision company id is not a known company";
+        } else {
+          resolvedReason = "owner decision needs ownerOrganizationId in the request";
         }
       }
       processed++;
