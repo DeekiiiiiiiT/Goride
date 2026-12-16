@@ -30,28 +30,34 @@ export type KpiTile = {
 type Tone = NonNullable<KpiTile['tone']>;
 
 const toneCard: Record<Tone, string> = {
-  default: 'bg-white dark:bg-[#2a2a2d]',
-  warning: 'bg-[#fffbeb] dark:bg-[#451a03]',
-  danger: 'bg-[#ffdad6] dark:bg-[#450a0a]',
-  success: 'bg-white dark:bg-[#2a2a2d]',
+  default: 'bg-white dark:bg-slate-900',
+  warning: 'bg-white dark:bg-slate-900',
+  danger: 'bg-white dark:bg-slate-900',
+  success: 'bg-white dark:bg-slate-900',
 };
 const toneText: Record<Tone, string> = {
-  default: 'text-[#47464c] dark:text-zinc-400',
+  default: 'text-slate-500 dark:text-zinc-400',
   warning: 'text-[#b45309] dark:text-[#fbbf24]',
   danger: 'text-[#ba1a1a] dark:text-[#f87171]',
   success: 'text-[#069669] dark:text-[#34d399]',
 };
 const toneValue: Record<Tone, string> = {
-  default: 'text-[#0d1c2e] dark:text-zinc-50',
+  default: 'text-slate-900 dark:text-zinc-50',
   warning: 'text-[#b45309] dark:text-[#fbbf24]',
   danger: 'text-[#ba1a1a] dark:text-[#f87171]',
   success: 'text-[#069669] dark:text-[#34d399]',
 };
+const toneEdge: Record<Tone, string> = {
+  default: 'bg-gradient-to-r from-indigo-600 to-sky-500',
+  warning: 'bg-amber-500',
+  danger: 'bg-rose-500',
+  success: 'bg-emerald-500',
+};
 const toneIcon: Record<Tone, string> = {
-  default: 'bg-[#eff4ff] text-[#47464c] dark:bg-zinc-800 dark:text-zinc-300',
-  warning: 'bg-[#fde68a]/60 text-[#b45309]',
-  danger: 'bg-white text-[#ba1a1a]',
-  success: 'bg-[#82f5c1] text-[#00714e]',
+  default: 'bg-indigo-50 text-indigo-600 dark:bg-zinc-800 dark:text-zinc-300',
+  warning: 'bg-amber-50 text-amber-600',
+  danger: 'bg-rose-50 text-rose-600',
+  success: 'bg-emerald-50 text-emerald-600',
 };
 
 export function FuelLogKpiRow({
@@ -65,8 +71,8 @@ export function FuelLogKpiRow({
   return (
     <div
       className={cn(
-        'grid gap-3 sm:gap-4',
-        tiles.length <= 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2 lg:grid-cols-4',
+        'grid gap-2.5 sm:gap-5',
+        tiles.length <= 3 ? 'grid-cols-3' : 'grid-cols-2 lg:grid-cols-4',
       )}
     >
       {tiles.map((t) => {
@@ -90,19 +96,20 @@ export function FuelLogKpiRow({
                 : undefined
             }
             className={cn(
-              'flex flex-col gap-1 rounded-2xl p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] transition-colors sm:p-6',
+              'relative flex min-w-0 flex-col gap-1 overflow-hidden rounded-[20px] border border-[#e9ecf5] p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.04)] transition-colors sm:rounded-[24px] sm:p-5 dark:border-slate-800',
               toneCard[tone],
-              clickable && 'cursor-pointer hover:ring-2 hover:ring-[#c9c5cd]',
-              t.active && 'ring-2 ring-[#b45309]',
+              clickable && 'cursor-pointer hover:ring-2 hover:ring-indigo-200',
+              t.active && 'ring-2 ring-amber-500',
             )}
           >
+            <span aria-hidden className={cn('absolute inset-x-0 top-0 h-1', toneEdge[tone])} />
             <div className="flex items-start justify-between gap-2">
-              <span className={cn('text-[12px] font-semibold uppercase tracking-wider', toneText[tone])}>{t.label}</span>
+              <span className={cn('text-[12px] font-semibold sm:text-[13px]', toneText[tone])}>{t.label}</span>
               {t.icon ? (
                 <span
                   aria-hidden
                   className={cn(
-                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
+                    'hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:flex',
                     toneIcon[tone],
                   )}
                 >
@@ -110,30 +117,30 @@ export function FuelLogKpiRow({
                 </span>
               ) : null}
             </div>
-            <div className={cn('truncate text-[24px] font-bold leading-tight tabular-nums sm:text-[32px]', toneValue[tone])}>
+            <div className={cn('whitespace-nowrap text-[17px] font-extrabold leading-tight tracking-[-0.02em] tabular-nums sm:text-[32px] max-[380px]:text-[15px]', toneValue[tone])}>
               {t.value}
-              {t.unit ? <span className="ml-1.5 text-[15px] font-medium text-[#47464c] dark:text-zinc-400">{t.unit}</span> : null}
+              {t.unit ? <span className="ml-1 text-[12px] sm:ml-1.5 sm:text-[15px] font-medium text-slate-500 dark:text-zinc-400">{t.unit}</span> : null}
             </div>
             {t.split ? (
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[13px] leading-tight">
                 <span>
-                  <span className="text-[#47464c] dark:text-zinc-400">Cash</span>{' '}
-                  <span className="font-semibold tabular-nums text-[#0d1c2e] dark:text-zinc-100">{t.split.cash}</span>
+                  <span className="text-slate-500 dark:text-zinc-400">Cash</span>{' '}
+                  <span className="font-semibold tabular-nums text-slate-900 dark:text-zinc-100">{t.split.cash}</span>
                 </span>
                 <span>
-                  <span className="text-[#47464c] dark:text-zinc-400">Gas Card</span>{' '}
-                  <span className="font-semibold tabular-nums text-[#0d1c2e] dark:text-zinc-100">{t.split.gasCard}</span>
+                  <span className="text-slate-500 dark:text-zinc-400">Gas Card</span>{' '}
+                  <span className="font-semibold tabular-nums text-slate-900 dark:text-zinc-100">{t.split.gasCard}</span>
                 </span>
                 {t.split.companyPaid ? (
                   <span>
-                    <span className="text-[#47464c] dark:text-zinc-400">Company paid</span>{' '}
-                    <span className="font-semibold tabular-nums text-[#0d1c2e] dark:text-zinc-100">{t.split.companyPaid}</span>
+                    <span className="text-slate-500 dark:text-zinc-400">Company paid</span>{' '}
+                    <span className="font-semibold tabular-nums text-slate-900 dark:text-zinc-100">{t.split.companyPaid}</span>
                   </span>
                 ) : null}
               </div>
             ) : null}
             {t.hint ? (
-              <div className={cn('truncate text-[13px] leading-tight', toneText[tone])} title={t.hint}>
+              <div className={cn('line-clamp-2 text-[11px] leading-[14px] sm:text-[13px] sm:leading-tight', toneText[tone])} title={t.hint}>
                 {t.hint}
               </div>
             ) : null}

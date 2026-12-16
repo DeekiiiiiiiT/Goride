@@ -150,7 +150,7 @@ export function FuelCyclesPanel({
               <AccordionItem
                 key={cycle.id}
                 value={cycle.id}
-                className="overflow-hidden rounded-2xl border-0 bg-white px-4 py-1 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] ring-1 ring-[#e6eeff] transition-colors hover:bg-[#f8f9ff] sm:px-6 dark:bg-[#2a2a2d] dark:ring-zinc-800"
+                className="overflow-hidden rounded-2xl border-0 bg-white px-4 py-1 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] ring-1 ring-[#e6eeff] transition-colors hover:bg-[#f8f9ff] sm:px-6 dark:bg-slate-900 dark:ring-zinc-800"
               >
                 <AccordionTrigger
                   className="hover:no-underline py-3 gap-2"
@@ -237,7 +237,7 @@ export function FuelCyclesPanel({
                       </Tooltip>
                     ) : cycle.status === 'Active' ? (
                       <div className="flex flex-col items-start gap-1 lg:items-end">
-                        <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-[#e6eeff] px-3 py-1 text-[12px] font-semibold text-[#0d1c2e] dark:bg-zinc-800 dark:text-zinc-100">
+                        <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-[12px] font-semibold text-slate-900 dark:bg-zinc-800 dark:text-zinc-100">
                           <span className="h-1.5 w-1.5 rounded-full bg-[#47464c]" /> Still filling
                         </span>
                       </div>
@@ -277,13 +277,13 @@ export function FuelCyclesPanel({
                     <Button
                       variant="outline"
                       size="sm"
-                      className="min-h-[44px] gap-1.5 rounded-xl border-0 bg-white px-5 text-[13px] font-medium shadow-sm ring-1 ring-[#c9c5cd] dark:bg-zinc-900"
+                      className="min-h-[44px] gap-1.5 rounded-xl border-0 bg-white px-5 text-[13px] font-medium shadow-sm ring-1 ring-slate-200 dark:bg-zinc-900"
                       onClick={() => onViewFills(cycle.id, cycle.vehicleId)}
                     >
                       View fills
                     </Button>
                   </div>
-                  <div className="mb-4 grid grid-cols-2 gap-6 rounded-xl bg-[#eff4ff] p-4 sm:grid-cols-5 dark:bg-zinc-900/50">
+                  <div className="mb-4 grid grid-cols-2 gap-6 rounded-xl bg-slate-50 p-4 sm:grid-cols-5 dark:bg-zinc-900/50">
                     <div>
                       <p className="text-[11px] font-bold text-slate-400 uppercase">Odometer</p>
                       <p className="text-sm tabular-nums">
@@ -317,7 +317,7 @@ export function FuelCyclesPanel({
                     </div>
                   </div>
                   <Table>
-                    <TableHeader className="sticky top-0 z-10 bg-[#eff4ff] dark:bg-zinc-900">
+                    <TableHeader className="sticky top-0 z-10 bg-slate-50 dark:bg-zinc-900">
                       <TableRow>
                         <TableHead className="h-8 text-[11px]">Date</TableHead>
                         <TableHead className="h-8 text-[11px]">Type</TableHead>
@@ -420,16 +420,16 @@ export function FuelCyclesPanel({
       {(trustedCycles.length > 0 || exceptionCycles.length > 0) && (
         <div className="mt-2 grid grid-cols-1 gap-4 lg:grid-cols-2">
           {trustedCycles.length > 0 && (
-            <div className="order-2 flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-[#2a2a2d]">
+            <div className="order-2 flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-slate-900">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-[17px] font-semibold text-[#0d1c2e] dark:text-zinc-50">How far a litre goes</h3>
-                  <p className="text-[13px] text-[#47464c] dark:text-zinc-400">Km a litre for each full tank</p>
+                  <h3 className="text-[17px] font-semibold text-slate-900 dark:text-zinc-50">How far a litre goes</h3>
+                  <p className="text-[13px] text-slate-500 dark:text-zinc-400">Km a litre for each full tank</p>
                 </div>
                 {([...trustedCycles].filter((c) => c.status !== 'Active' && c.efficiency > 0).sort((a, b) => String(b.endDate).localeCompare(String(a.endDate)))[0]?.efficiency) ? (
                   <span className="text-right text-[28px] font-bold tabular-nums text-[#069669]">
                     {([...trustedCycles].filter((c) => c.status !== 'Active' && c.efficiency > 0).sort((a, b) => String(b.endDate).localeCompare(String(a.endDate)))[0]?.efficiency as number).toFixed(1)}
-                    <span className="ml-1 text-[13px] font-medium text-[#47464c]">km/L latest</span>
+                    <span className="ml-1 text-[13px] font-medium text-slate-500">km/L latest</span>
                   </span>
                 ) : null}
               </div>
@@ -437,7 +437,7 @@ export function FuelCyclesPanel({
             </div>
           )}
           <div ref={exceptionQueueRef} className="order-1">
-            <h3 className="mb-2 flex items-center gap-2 text-[17px] font-semibold text-[#0d1c2e] dark:text-zinc-50"><span className="material-symbols-outlined text-[20px] text-[#b45309]">warning</span>Needs a look</h3>
+            <h3 className="mb-2 flex items-center gap-2 text-[17px] font-semibold text-slate-900 dark:text-zinc-50"><span className="material-symbols-outlined text-[20px] text-[#b45309]">warning</span>Needs a look</h3>
             <FuelExceptionQueue
               cycles={exceptionCycles}
               period={periodBounds}

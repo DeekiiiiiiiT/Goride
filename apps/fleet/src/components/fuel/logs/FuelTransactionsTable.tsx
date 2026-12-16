@@ -255,7 +255,7 @@ export function FuelTransactionsTable({
   return (
     <>
       <Table>
-        <TableHeader className="sticky top-0 z-10 bg-[#eff4ff] dark:bg-zinc-900 [&_th]:h-14 [&_th]:text-[12px] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-[#47464c] [&_th]:dark:text-zinc-400">
+        <TableHeader className="sticky top-0 z-10 bg-slate-50 dark:bg-zinc-900 [&_th]:h-14 [&_th]:text-[12px] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-slate-500 [&_th]:dark:text-zinc-400">
           <TableRow>
             <TableHead className="hidden w-10 md:table-cell">
               <Checkbox
@@ -265,7 +265,7 @@ export function FuelTransactionsTable({
               />
             </TableHead>
             <TableHead>
-              <button type="button" className="uppercase tracking-wider hover:text-[#0d1c2e]" onClick={() => onToggleSort('date')}>
+              <button type="button" className="uppercase tracking-wider hover:text-slate-900" onClick={() => onToggleSort('date')}>
                 Date{sortIndicator('date')}
               </button>
             </TableHead>
@@ -277,12 +277,12 @@ export function FuelTransactionsTable({
             <TableHead className="hidden md:table-cell">Car</TableHead>
             <TableHead className="hidden md:table-cell">Driver</TableHead>
             <TableHead className="hidden md:table-cell">
-              <button type="button" className="uppercase tracking-wider hover:text-[#0d1c2e]" onClick={() => onToggleSort('liters')}>
+              <button type="button" className="uppercase tracking-wider hover:text-slate-900" onClick={() => onToggleSort('liters')}>
                 Litres{sortIndicator('liters')}
               </button>
             </TableHead>
             <TableHead className="hidden md:table-cell">
-              <button type="button" className="uppercase tracking-wider hover:text-[#0d1c2e]" onClick={() => onToggleSort('odometer')}>
+              <button type="button" className="uppercase tracking-wider hover:text-slate-900" onClick={() => onToggleSort('odometer')}>
                 Odometer{sortIndicator('odometer')}
               </button>
             </TableHead>
@@ -293,7 +293,7 @@ export function FuelTransactionsTable({
               Since last fill
             </TableHead>
             <TableHead>
-              <button type="button" className="uppercase tracking-wider hover:text-[#0d1c2e]" onClick={() => onToggleSort('amount')}>
+              <button type="button" className="uppercase tracking-wider hover:text-slate-900" onClick={() => onToggleSort('amount')}>
                 Cost{sortIndicator('amount')}
               </button>
             </TableHead>
@@ -413,7 +413,7 @@ export function FuelTransactionsTable({
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col gap-0.5">
-                      <span className="text-[15px] font-medium text-[#0d1c2e] dark:text-zinc-50">{formatFuelLogDayLabel(entry.date)}</span>
+                      <span className="text-[15px] font-medium text-slate-900 dark:text-zinc-50">{formatFuelLogDayLabel(entry.date)}</span>
                       {entryTimeLabel && (
                         <span className="text-[11px] font-medium tabular-nums text-slate-500">
                           {entryTimeLabel}
@@ -436,7 +436,7 @@ export function FuelTransactionsTable({
                   <TableCell>
                     <div className="flex flex-col gap-0.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e6eeff] px-2.5 py-1 text-[12px] font-semibold text-[#0d1c2e] dark:bg-zinc-800 dark:text-zinc-100">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-[12px] font-semibold text-slate-900 dark:bg-zinc-800 dark:text-zinc-100">
                           {getTypeIcon(paidByLabel)}
                           {paidByLabel}
                         </span>
@@ -661,7 +661,7 @@ export function FuelTransactionsTable({
                         tankCap > 0 ? Math.min(100, (displayLiters / tankCap) * 100) : 0;
                       return (
                         <div className="flex min-w-[50px] flex-col gap-1">
-                          <span className="text-xs font-medium">{displayLiters.toFixed(1)} L</span>
+                          <span className="whitespace-nowrap text-xs font-medium">{displayLiters.toFixed(1)}&nbsp;L</span>
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <div className="h-1.5 w-12 cursor-help overflow-hidden rounded-full border border-slate-200/50 bg-slate-100">
@@ -693,7 +693,7 @@ export function FuelTransactionsTable({
                     })()}
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
-                    <span className="text-[15px] font-medium tabular-nums text-[#0d1c2e] dark:text-zinc-50">
+                    <span className="text-[15px] font-medium tabular-nums text-slate-900 dark:text-zinc-50">
                       {(() => {
                         if (entry.odometer != null && Number(entry.odometer) > 0) {
                           return Number(entry.odometer).toLocaleString();
@@ -754,7 +754,7 @@ export function FuelTransactionsTable({
                       );
                     })()}
                   </TableCell>
-                  <TableCell className="text-[15px] font-semibold tabular-nums text-[#0d1c2e] dark:text-zinc-50">
+                  <TableCell className="text-[15px] font-semibold tabular-nums text-slate-900 dark:text-zinc-50">
                     {isSplit ? (
                       formatFuelMoney(displayAmount)
                     ) : (entry.metadata as { awaitingCardStatement?: boolean })?.awaitingCardStatement ? (
@@ -876,7 +876,7 @@ export function FuelTransactionsTable({
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            className="min-h-[40px] whitespace-nowrap rounded-xl bg-black px-4 text-[13px] font-medium text-white shadow-md hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900"
+                            className="min-h-[40px] whitespace-nowrap rounded-[14px] bg-gradient-to-r from-indigo-600 to-sky-500 px-4 text-[13px] font-medium text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110"
                             onClick={() => onUnlinkedChargeAction(entry, 'adopt')}
                             title="Add the odometer and station, and keep it as a fill"
                           >
@@ -884,7 +884,7 @@ export function FuelTransactionsTable({
                           </button>
                           <button
                             type="button"
-                            className="hidden min-h-[40px] whitespace-nowrap rounded-xl bg-white px-4 text-[13px] font-medium text-[#0d1c2e] shadow-sm ring-1 ring-[#c9c5cd] hover:bg-[#e6eeff] lg:inline-flex lg:items-center dark:bg-zinc-900 dark:text-zinc-100"
+                            className="hidden min-h-[40px] whitespace-nowrap rounded-xl bg-white px-4 text-[13px] font-medium text-slate-900 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50 lg:inline-flex lg:items-center dark:bg-zinc-900 dark:text-zinc-100"
                             onClick={() => onUnlinkedChargeAction(entry, 'link')}
                           >
                             Link to a fill

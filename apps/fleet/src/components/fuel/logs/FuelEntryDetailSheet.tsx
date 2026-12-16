@@ -49,8 +49,8 @@ export type FuelEntryDetailSheetProps = {
 function Row({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
     <div className={cn('flex items-start justify-between gap-4 py-2', className)}>
-      <span className="shrink-0 text-[15px] text-[#47464c] dark:text-zinc-400">{label}</span>
-      <div className="text-right text-[15px] font-medium tabular-nums text-[#0d1c2e] dark:text-zinc-50">{children}</div>
+      <span className="shrink-0 text-[15px] text-slate-500 dark:text-zinc-400">{label}</span>
+      <div className="text-right text-[15px] font-medium tabular-nums text-slate-900 dark:text-zinc-50">{children}</div>
     </div>
   );
 }
@@ -58,7 +58,7 @@ function Row({ label, children, className }: { label: string; children: React.Re
 function Section({ icon, title, children }: { icon: string; title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h4 className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wider text-[#47464c] dark:text-zinc-400">
+      <h4 className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
         <span className="material-symbols-outlined text-[18px]">{icon}</span>
         {title}
       </h4>
@@ -149,24 +149,24 @@ export function FuelEntryDetailSheet({
 
   const close = () => onOpenChange(false);
   const secondaryBtn =
-    'min-h-[44px] rounded-xl bg-white px-5 text-[13px] font-medium text-[#0d1c2e] shadow-sm ring-1 ring-[#c9c5cd] hover:bg-[#e6eeff] disabled:opacity-40 dark:bg-zinc-900 dark:text-zinc-100';
-  const bigLabel = 'text-[12px] font-semibold uppercase tracking-wider text-[#47464c] dark:text-zinc-400';
-  const bigValue = 'text-[24px] font-bold leading-tight tabular-nums text-[#0d1c2e] dark:text-zinc-50';
+    'min-h-[44px] rounded-xl bg-white px-5 text-[13px] font-medium text-slate-900 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-40 dark:bg-zinc-900 dark:text-zinc-100';
+  const bigLabel = 'text-[12px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400';
+  const bigValue = 'text-[24px] font-bold leading-tight tabular-nums text-slate-900 dark:text-zinc-50';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         hideCloseButton
         aria-describedby="fuel-entry-detail-desc"
-        className="left-auto right-0 top-0 flex h-[100dvh] max-h-[100dvh] w-full max-w-[480px] translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-white p-0 shadow-2xl sm:max-w-[480px] sm:rounded-l-2xl dark:bg-[#2a2a2d]"
+        className="left-auto right-0 top-0 flex h-[100dvh] max-h-[100dvh] w-full max-w-[480px] translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-white p-0 shadow-2xl sm:max-w-[480px] sm:rounded-l-2xl dark:bg-slate-900"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 px-6 pt-6">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <DialogTitle className="text-[24px] font-semibold tracking-tight text-[#0d1c2e] dark:text-zinc-50">{title}</DialogTitle>
+              <DialogTitle className="text-[24px] font-semibold tracking-tight text-slate-900 dark:text-zinc-50">{title}</DialogTitle>
               {isSplitFill ? (
-                <span className="rounded-full bg-[#e6eeff] px-3 py-1 text-[12px] font-semibold text-[#0d1c2e] dark:bg-zinc-800 dark:text-zinc-100">
+                <span className="rounded-full bg-indigo-50 px-3 py-1 text-[12px] font-semibold text-slate-900 dark:bg-zinc-800 dark:text-zinc-100">
                   Gas card + cash
                 </span>
               ) : src !== 'driver-portal' ? (
@@ -176,7 +176,7 @@ export function FuelEntryDetailSheet({
                 </span>
               ) : null}
             </div>
-            <DialogDescription id="fuel-entry-detail-desc" className="mt-1 text-[15px] text-[#47464c] dark:text-zinc-400">
+            <DialogDescription id="fuel-entry-detail-desc" className="mt-1 text-[15px] text-slate-500 dark:text-zinc-400">
               {subtitle}
             </DialogDescription>
           </div>
@@ -184,7 +184,7 @@ export function FuelEntryDetailSheet({
             type="button"
             onClick={close}
             aria-label="Close"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eff4ff] text-[#0d1c2e] hover:bg-[#e6eeff] dark:bg-zinc-800 dark:text-zinc-100"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-slate-900 hover:bg-slate-50 dark:bg-zinc-800 dark:text-zinc-100"
           >
             <span aria-hidden className="material-symbols-outlined text-[20px] leading-none">close</span>
           </button>
@@ -192,7 +192,7 @@ export function FuelEntryDetailSheet({
 
         <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
           {/* Big numbers */}
-          <div className="rounded-2xl bg-[#eff4ff] p-5 dark:bg-zinc-900/50">
+          <div className="rounded-2xl bg-slate-50 p-5 dark:bg-zinc-900/50">
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-3 sm:col-span-1">
                 <div className={bigLabel}>{isSplitFill ? 'Pump total' : 'Total'}</div>
@@ -204,11 +204,11 @@ export function FuelEntryDetailSheet({
               </div>
               <div>
                 <div className={bigLabel}>Price</div>
-                <div className="pt-1 text-[17px] font-semibold tabular-nums text-[#0d1c2e] dark:text-zinc-50">
+                <div className="pt-1 text-[17px] font-semibold tabular-nums text-slate-900 dark:text-zinc-50">
                   {pricePerLiter > 0 ? (
                     <>
                       {formatFuelMoney(pricePerLiter)}
-                      <span className="ml-1 text-[13px] font-normal text-[#47464c]">a litre</span>
+                      <span className="ml-1 text-[13px] font-normal text-slate-500">a litre</span>
                     </>
                   ) : (
                     '—'
@@ -221,10 +221,10 @@ export function FuelEntryDetailSheet({
                 <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#dce9ff] dark:bg-zinc-800">
                   <div className="h-full rounded-full bg-[#0d1c2e] dark:bg-zinc-100" style={{ width: `${fillPct}%` }} />
                 </div>
-                <div className="mt-2 flex items-center justify-between text-[13px] text-[#47464c] dark:text-zinc-400">
+                <div className="mt-2 flex items-center justify-between text-[13px] text-slate-500 dark:text-zinc-400">
                   <span className="flex items-center gap-1">
                     <span className="material-symbols-outlined text-[16px]">local_gas_station</span>
-                    <span className="font-semibold text-[#0d1c2e] dark:text-zinc-100">{fillPct.toFixed(0)}%</span> of the tank
+                    <span className="font-semibold text-slate-900 dark:text-zinc-100">{fillPct.toFixed(0)}%</span> of the tank
                   </span>
                   <span>Tank: {tank.toFixed(1)} L</span>
                 </div>
@@ -239,10 +239,10 @@ export function FuelEntryDetailSheet({
 
           {/* Paid two ways (split fill) */}
           {hasFillGroup ? (
-            <section className="flex flex-col gap-2 rounded-2xl bg-[#eff4ff] p-5 dark:bg-zinc-900/50">
-              <h4 className="flex items-center justify-between text-[12px] font-semibold uppercase tracking-wider text-[#0d1c2e] dark:text-zinc-100">
+            <section className="flex flex-col gap-2 rounded-2xl bg-slate-50 p-5 dark:bg-zinc-900/50">
+              <h4 className="flex items-center justify-between text-[12px] font-semibold uppercase tracking-wider text-slate-900 dark:text-zinc-100">
                 Paid two ways
-                <span className="material-symbols-outlined text-[18px] text-[#47464c]">account_balance_wallet</span>
+                <span className="material-symbols-outlined text-[18px] text-slate-500">account_balance_wallet</span>
               </h4>
               {splitBreakdown ? (
                 <>
@@ -250,7 +250,7 @@ export function FuelEntryDetailSheet({
                     {splitBreakdown.statementAmount != null ? (
                       <>
                         {formatFuelMoney(splitBreakdown.statementAmount)}
-                        <span className="block text-[13px] font-normal text-[#47464c]">(from the statement)</span>
+                        <span className="block text-[13px] font-normal text-slate-500">(from the statement)</span>
                       </>
                     ) : (
                       <span className="rounded-full bg-[#fffbeb] px-3 py-1 text-[12px] font-semibold text-[#b45309]">Waiting on statement</span>
@@ -275,7 +275,7 @@ export function FuelEntryDetailSheet({
                           : "The card and the pump don't agree"}
                       </div>
                       {splitTolerance != null ? (
-                        <div className="flex justify-between px-1 text-[13px] text-[#47464c]">
+                        <div className="flex justify-between px-1 text-[13px] text-slate-500">
                           <span>Allowed difference</span>
                           <span className="tabular-nums">{formatFuelMoney(splitTolerance)}</span>
                         </div>
@@ -287,7 +287,7 @@ export function FuelEntryDetailSheet({
                   ) : null}
                 </>
               ) : (
-                <p className="text-[15px] text-[#47464c]">Linked to another fill at the same pump stop.</p>
+                <p className="text-[15px] text-slate-500">Linked to another fill at the same pump stop.</p>
               )}
             </section>
           ) : null}
@@ -343,13 +343,13 @@ export function FuelEntryDetailSheet({
           {entry.notes ? (
             <section className="rounded-2xl bg-[#fffbeb] p-5 dark:bg-[#451a03]/60">
               <h4 className="mb-1 text-[12px] font-semibold uppercase tracking-wider text-[#b45309]">Note</h4>
-              <p className="text-[15px] text-[#0d1c2e] dark:text-zinc-100">{entry.notes}</p>
+              <p className="text-[15px] text-slate-900 dark:text-zinc-100">{entry.notes}</p>
             </section>
           ) : null}
         </div>
 
         {/* Bottom bar */}
-        <div className="flex flex-col gap-3 border-t border-[#e6eeff] bg-white px-6 py-4 dark:border-zinc-800 dark:bg-[#2a2a2d]">
+        <div className="flex flex-col gap-3 border-t border-[#e6eeff] bg-white px-6 py-4 dark:border-zinc-800 dark:bg-slate-900">
           {editGate.kind === 'awaiting_card_readonly' || editGate.kind === 'awaiting_cash_readonly' ? (
             <div className="rounded-xl bg-[#fffbeb] px-4 py-3 text-[13px] text-[#92400e]">{editGate.reason}</div>
           ) : null}
@@ -359,7 +359,7 @@ export function FuelEntryDetailSheet({
             </div>
           ) : null}
           {lockMessage ? (
-            <div className="flex items-center gap-2 text-[13px] text-[#47464c] dark:text-zinc-400">
+            <div className="flex items-center gap-2 text-[13px] text-slate-500 dark:text-zinc-400">
               <span className="material-symbols-outlined text-[18px]">lock</span>
               {lockMessage}
             </div>
@@ -373,7 +373,7 @@ export function FuelEntryDetailSheet({
                   close();
                   onResolveSplitCash(entry);
                 }}
-                className="flex min-h-[44px] items-center gap-2 rounded-xl bg-black px-6 text-[13px] font-medium text-white shadow-md hover:bg-zinc-800 disabled:opacity-40 dark:bg-zinc-50 dark:text-zinc-900"
+                className="flex min-h-[44px] items-center gap-2 rounded-[14px] bg-gradient-to-r from-indigo-600 to-sky-500 px-6 text-[13px] font-medium text-white shadow-md hover:brightness-110 disabled:opacity-40 dark:bg-zinc-50 dark:text-zinc-900"
               >
                 <span className="material-symbols-outlined text-[18px]">price_check</span> Decide pay
               </button>
