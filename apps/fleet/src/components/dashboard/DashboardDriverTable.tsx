@@ -331,10 +331,14 @@ export function DashboardDriverTable({
                     <div className="flex shrink-0 flex-col items-center gap-2">
                       <PersonAvatar row={row} size="md" />
                       <span
-                        className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500 ring-1 ring-[#e9ecf5]"
+                        className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-slate-500 ring-1 ring-[#e9ecf5]"
                         aria-hidden
                       >
-                        <Car className="h-5 w-5" />
+                        {row.vehicleImage ? (
+                          <img src={row.vehicleImage} alt="" className="h-full w-full object-cover" loading="lazy" />
+                        ) : (
+                          <Car className="h-5 w-5" />
+                        )}
                       </span>
                     </div>
                     <div className="min-w-0 flex-1">

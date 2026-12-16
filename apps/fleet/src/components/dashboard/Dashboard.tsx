@@ -38,6 +38,14 @@ import {
 } from './DashboardDriverTable';
 import { DashboardTodayCards, type DashboardTodayNumbers } from './DashboardTodayCards';
 import { orderDrivers, type DriverOrderFacts } from './driverOrder';
+import { vehiclePictureSrc } from '@roam/roam-shared';
+
+/** The car's made picture (same one the Vehicles page shows), else the old upload. */
+function carPictureUrl(v: { image?: string | null; picture?: { status?: string; url?: string | null } | null } | null | undefined): string | undefined {
+  if (!v) return undefined;
+  if (v.picture?.status === 'ready' && v.picture.url) return vehiclePictureSrc(v.picture.url, 'card')?.src ?? undefined;
+  return v.image || undefined;
+}
 import {
   DashboardCourierTable,
   type DashboardCourierRow,
@@ -234,7 +242,7 @@ function normalizeCourierRow(
     vehicleId: assignedVehicle?.id,
     vehicleLabel: vehicleMissing ? 'Unassigned' : fromVehicle || 'Unassigned',
     licensePlate: assignedVehicle?.licensePlate || '',
-    vehicleImage: assignedVehicle?.image || undefined,
+    vehicleImage: carPictureUrl(assignedVehicle),
   };
 }
 
@@ -477,7 +485,7 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
           vehicleId: assigned?.id,
           vehicleLabel: fromVehicle || fromRoster || 'Unassigned',
           licensePlate: assigned?.licensePlate || '',
-          vehicleImage: assigned?.image || undefined,
+          vehicleImage: carPictureUrl(assigned),
           vin: assigned?.vin || '',
         };
       });
