@@ -49,7 +49,7 @@ export function LogCashTrigger({ variant, onClick, visible = true }: TriggerProp
       <Button
         type="button"
         variant="outline"
-        className="h-10 rounded-lg border-emerald-200 bg-white px-4 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 dark:border-emerald-900/50 dark:bg-transparent dark:text-emerald-400 dark:hover:bg-emerald-950/40"
+        className="h-12 rounded-[14px] border-[1.5px] border-emerald-200 bg-white px-5 text-[15px] font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
         onClick={onClick}
       >
         <Banknote className="mr-2 h-4 w-4" />
