@@ -118,7 +118,7 @@ function StatCard({
 
 /**
  * Today numbers for the whole company (not filtered by the Rideshare/Delivery switch).
- * Desktop/tablet: 4 cards. Phone: 3 short cards (vehicles live in the ⋯ sheet).
+ * Desktop/tablet: 4 cards. Phone: only Today's earnings.
  */
 export function DashboardTodayCards({ numbers, loading, failed, onRetry, vehiclesLoading, yesterday }: Props) {
   const n = numbers;
@@ -136,6 +136,7 @@ export function DashboardTodayCards({ numbers, loading, failed, onRetry, vehicle
         loading={loading}
         failed={failed}
         onRetry={onRetry}
+        className="max-md:hidden"
       />
       <StatCard
         tone="sky"
@@ -157,6 +158,7 @@ export function DashboardTodayCards({ numbers, loading, failed, onRetry, vehicle
         loading={loading}
         failed={failed}
         onRetry={onRetry}
+        className="max-md:hidden"
       />
       <StatCard
         tone="indigo"

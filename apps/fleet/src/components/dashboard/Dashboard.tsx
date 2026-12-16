@@ -948,7 +948,7 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
       </div>
 
       {/* Line switch + today caption */}
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div className={cn('flex-col gap-3 md:flex md:flex-row md:items-center md:justify-between', showTabs ? 'flex' : 'hidden')}>
         {showTabs ? (
           <div
             role="tablist"
@@ -979,10 +979,7 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
         ) : (
           <span />
         )}
-        <p className="text-[14px] text-slate-500">
-          <span className="max-md:hidden">{todayCaption()}</span>
-          <span className="md:hidden">Fleet · {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
-        </p>
+        <p className="text-[14px] text-slate-500 max-md:hidden">{todayCaption()}</p>
       </div>
 
       <DashboardTodayCards
