@@ -122,3 +122,9 @@ Rideshare only. Delivery views stay as they are and show only to companies with 
 16 of 17 checks pass after fixes (880a49f60): 5 pages desktop 1440, 5 pages phone 393, nothing past the phone edge, Add fuel choice (phone sheet + desktop), Known fill full-screen, Add Card full-screen, New Policy full-screen with stacked percent rows. New Policy at desktop size not confirmed (screenshot caught mid-open).
 Fixed in the check: phone Add fuel button was off-screen; week picker arrows cut off; tab strips cut on the left; 16px pop-up close → 44px; policy percent boxes too narrow; "$" → J$; titles "Fuel Cards" / "Configuration" as in Stitch.
 Could not run: anything that needs fuel rows. The test company has no fills, cards or flags this week, so the waiting card, phone row cards, ⋯ menus, Fix numbers, Fill details, pump map and Integrity flag sheets were not seen. Next: add a few fills + 1 card + 1 flag to the test-copy seed, then check those.
+
+### Fuel check with fake data (16 Dec, later)
+Seed now adds 3 fuel cards (2 on cars, 1 lost) and flags car 3's latest fill ("More litres than the tank holds"); both loaded into the running test copy without a reset.
+Checked and passing: Fuel Cards phone cards + ⋯ sheet + card details sheet, Fuel Cards desktop table, Transaction Logs phone fill cards + ⋯ sheet + Fill details, Transaction Logs desktop rows, Fuel Integrity phone flag list + flag sheet, Driver claim form on phone.
+Fixed: Driver claim form was 3 squeezed columns on phone → one column, title above tabs; "$" → J$ in claim labels, card details sheet and flag help.
+Not runnable here: Review Queue items (only Driver-app claims wait there; an owner claim is Save & Approve). Seed gap: seeded fills show "Cash" and "Unknown Station" though the seed means gas card + a station name.

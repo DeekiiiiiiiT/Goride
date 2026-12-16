@@ -64,7 +64,7 @@ function entryYmd(entry: FuelEntry): string {
 
 function money(n: number | undefined | null): string {
   if (n == null || Number.isNaN(Number(n))) return '—';
-  return `$${Number(n).toFixed(2)}`;
+  return `J$${Number(n).toLocaleString('en-JM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function liters(n: number | undefined | null): string {
@@ -363,11 +363,11 @@ export function FuelCardTransactionsSheet({
                   </div>
                   <div className="rounded-lg border bg-slate-50 px-2 py-1.5">
                     <p className="text-[10px] font-bold uppercase text-slate-400">Fuel spend</p>
-                    <p className="text-base font-bold text-slate-800">{loading ? tileValueSkeleton : `$${totals.spend.toFixed(0)}`}</p>
+                    <p className="text-base font-bold text-slate-800">{loading ? tileValueSkeleton : `J$${Math.round(totals.spend).toLocaleString('en-JM')}`}</p>
                     {!loading && (
                     <p className="mt-0.5 text-[10px] leading-tight text-slate-500">
-                      ${totals.statementFuelTotal.toFixed(0)} statement · $
-                      {totals.opsGasCardTotal.toFixed(0)} in logs
+                      J${Math.round(totals.statementFuelTotal).toLocaleString('en-JM')} statement · J$
+                      {Math.round(totals.opsGasCardTotal).toLocaleString('en-JM')} in logs
                       {totals.unlinked > 0.009 ? (
                         <span className="font-semibold text-amber-800">
                           {' '}

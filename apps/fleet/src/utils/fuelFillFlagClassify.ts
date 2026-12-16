@@ -389,7 +389,7 @@ export const FUEL_FLAG_CATEGORY_LEGEND: FuelFlagCategoryLegendItem[] = [
   {
     id: 'Outlier',
     title: 'Price outliers',
-    body: 'Paid $/L high versus this station’s recent median for the period.',
+    body: 'Paid J$ a litre is high versus this station’s recent median for the period.',
     detailTitle: 'Price outliers',
     rows: [
       {
