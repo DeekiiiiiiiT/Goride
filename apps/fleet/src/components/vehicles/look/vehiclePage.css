@@ -1,0 +1,54 @@
+/* Stitch Vehicles — vehicle page look. Scoped to .rvp so nothing outside the vehicle page changes. */
+.rvp [data-slot="card"] {
+  border-radius: 24px;
+  border-color: #e9ecf5;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04);
+}
+.rvp [data-slot="card-title"] { font-weight: 700; letter-spacing: -0.01em; }
+.rvp [data-slot="tabs-list"] {
+  display: flex;
+  justify-content: flex-start;
+  height: auto;
+  width: 100%;
+  gap: 4px;
+  overflow-x: auto;
+  border-radius: 16px;
+  background: #fff;
+  padding: 8px;
+  box-shadow: inset 0 0 0 1px #e9ecf5;
+  scrollbar-width: none;
+}
+.rvp [data-slot="tabs-list"] > [data-slot="tabs-trigger"] {
+  flex: 0 0 auto;
+  min-height: 44px;
+  border-radius: 9999px;
+  border: 0;
+  padding: 0 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #334155;
+}
+.rvp [data-slot="tabs-list"] > [data-slot="tabs-trigger"]:hover { background: #f8fafc; }
+.rvp [data-slot="tabs-list"] > [data-slot="tabs-trigger"][data-state="active"] {
+  background-image: linear-gradient(to right, #4f46e5, #0ea5e9);
+  color: #fff;
+  box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+}
+/* Inner tab strips (e.g. Odometer sub tabs) stay quieter. */
+.rvp [data-slot="tabs-content"] [data-slot="tabs-list"] { padding: 4px; border-radius: 9999px; background: #f1f5f9; box-shadow: none; width: fit-content; max-width: 100%; display: inline-flex; }
+.rvp [data-slot="tabs-content"] [data-slot="tabs-list"] > [data-slot="tabs-trigger"][data-state="active"] {
+  background: #e0e7ff; background-image: none; color: #4338ca; box-shadow: none;
+}
+.rvp button.rounded-md { border-radius: 14px; }
+.rvp table thead tr { background: #f5f6fe; }
+.rvp table tbody tr { border-color: #f0f2f8; }
+.dark .rvp [data-slot="tabs-list"] { background: #0f172a; box-shadow: inset 0 0 0 1px #1e293b; }
+.dark .rvp [data-slot="card"] { border-color: #1e293b; }
+/* Main (primary) buttons in the tabs use the Roam dusk gradient. */
+.rvp button.bg-primary {
+  background-image: linear-gradient(to right, #4f46e5, #0ea5e9);
+  color: #fff;
+  border-radius: 14px;
+  box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+}
+.rvp button.bg-primary:hover { filter: brightness(1.1); }

@@ -85,7 +85,7 @@ export function VehicleDetailHeader({
   return (
       /* --- Header Section --- */
       <div className="grid grid-cols-1 gap-6">
-          <Card className="overflow-hidden border-indigo-100 shadow-sm">
+          <Card className="overflow-hidden rounded-3xl border-0 shadow-none ring-1 ring-[#e9ecf5]">
              <div className="flex flex-col md:flex-row h-full">
                  {/* Studio picture (Stitch F14): shared picture for this car + colour, or the outline. */}
                  <div className="md:w-[42%] relative flex flex-col gap-2 bg-white p-6 dark:bg-slate-900">
@@ -111,7 +111,7 @@ export function VehicleDetailHeader({
                                      <MakerLogo make={vehicle.make} size={28} />
                                    </span>
                                    <div className="min-w-0">
-                                     <h1 className="text-[30px] font-semibold leading-tight tracking-tight text-[#0b1c30] dark:text-slate-50">
+                                     <h1 className="text-[26px] md:text-[32px] font-extrabold leading-tight tracking-tight text-[#0b1c30] dark:text-slate-50">
                                        {vehicle.make} {vehicle.model}
                                      </h1>
                                      <p className="text-[15px] text-[#47464c] dark:text-slate-400">
@@ -173,70 +173,74 @@ export function VehicleDetailHeader({
                                  <span
                                    className={
                                      vehicle.status === 'Active'
-                                       ? 'inline-flex items-center gap-1.5 rounded-full bg-[#85f8c4]/30 px-3 py-1 text-[13px] font-semibold uppercase tracking-wide text-[#069669] dark:bg-[#064e3b] dark:text-[#34d399]'
-                                       : 'inline-flex items-center gap-1.5 rounded-full bg-[#e5eeff] px-3 py-1 text-[13px] font-semibold uppercase tracking-wide text-[#47464c] dark:bg-[#2a2a2d] dark:text-slate-300'
+                                       ? 'inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[13px] font-semibold text-emerald-700 dark:bg-[#064e3b] dark:text-[#34d399]'
+                                       : 'inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-[13px] font-semibold text-rose-700 dark:bg-[#2a2a2d] dark:text-slate-300'
                                    }
                                  >
-                                   <span className={`h-2 w-2 rounded-full ${vehicle.status === 'Active' ? 'bg-[#069669]' : 'bg-[#94a3b8]'}`} />
+                                   <span className={`h-2 w-2 rounded-full ${vehicle.status === 'Active' ? 'bg-emerald-500' : 'bg-rose-400'}`} />
                                    {vehicle.status}
                                  </span>
                                  <div>
-                                   <p className="text-sm text-slate-500">Lifetime Earnings</p>
-                                   <p className="text-2xl font-bold text-emerald-600">${vehicle.metrics.totalLifetimeEarnings.toLocaleString()}</p>
+                                   <p className="text-[12px] text-slate-500">Lifetime earnings</p>
+                                   <p className="text-2xl font-bold tabular-nums text-emerald-600">
+                                     J${(vehicle.metrics?.totalLifetimeEarnings ?? 0).toLocaleString('en-JM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                   </p>
                                  </div>
                              </div>
                          </div>
                          
-                             <div className="mt-6 flex items-center gap-4">
-                                 <div className="flex items-center gap-3 bg-indigo-50 p-3 rounded-lg border border-indigo-100 pr-8">
-                                     <div className="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600">
-                                         <Activity className="h-5 w-5" />
+                             <div className="mt-6 flex flex-col gap-3 xl:flex-row xl:items-stretch">
+                                 <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#eff4ff] p-4 dark:bg-indigo-500/10">
+                                     <div className={vehicle.currentDriverId ? 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-600 to-sky-500 text-sm font-bold text-white' : 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-indigo-600'}>
+                                         {vehicle.currentDriverId && vehicle.currentDriverName
+                                           ? vehicle.currentDriverName.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('')
+                                           : <Activity className="h-5 w-5" aria-hidden />}
                                      </div>
-                                     <div>
-                                         <p className="text-xs text-indigo-600 font-semibold uppercase tracking-wider">Current Driver</p>
-                                         <p className="font-medium text-slate-900">{vehicle.currentDriverName || 'Unassigned'}</p>
+                                     <div className="min-w-0 flex-1">
+                                         <p className="text-[12px] font-semibold text-slate-500">Current driver</p>
+                                         <p className="text-[17px] font-bold text-slate-900 dark:text-slate-100">{vehicle.currentDriverName || 'Unassigned'}</p>
                                          {chip ? (
-                                           <Badge variant="outline" className={`mt-1 text-[10px] ${chip.className}`}>
+                                           <Badge variant="outline" className={`mt-1 rounded-full text-[12px] ${chip.className}`}>
                                              {chip.label}
                                            </Badge>
                                          ) : null}
                                      </div>
-                                     <Button 
-                                        variant="outline" 
-                                        size="sm" 
-                                        className="ml-4 h-8 text-xs bg-white"
+                                     <button
+                                        type="button"
+                                        className="inline-flex min-h-[44px] items-center rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-4 text-sm font-semibold text-slate-900 hover:bg-slate-50"
                                         onClick={onAssignDriver}
                                      >
-                                         Change Driver
-                                     </Button>
+                                         {vehicle.currentDriverId ? 'Change driver' : 'Assign driver'}
+                                     </button>
                                      {canHandOver ? (
-                                       <Button
-                                         size="sm"
-                                         className="ml-2 h-8 text-xs bg-indigo-600 hover:bg-indigo-700"
+                                       <button
+                                         type="button"
+                                         className="inline-flex min-h-[44px] items-center rounded-[14px] bg-gradient-to-r from-indigo-600 to-sky-500 px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110"
                                          onClick={() => setHandoverOpen(true)}
                                        >
                                          Mark handed over
-                                       </Button>
+                                       </button>
                                      ) : null}
                                  </div>
 
-                                 <div className="flex items-center gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200 pr-8">
-                                    <div className="h-10 w-10 rounded-full bg-slate-200 flex items-center justify-center text-slate-600">
+                                 <div className="flex items-center gap-3 rounded-2xl bg-white p-4 ring-1 ring-[#e9ecf5] dark:bg-slate-900">
+                                    <div className="h-11 w-11 shrink-0 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">
                                         <Tag className="h-5 w-5" />
                                     </div>
                                     <div>
-                                        <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Toll Tag</p>
+                                        <p className="text-[12px] font-semibold text-slate-500">Toll tag</p>
                                         <p className="font-medium text-slate-900">
-                                            {vehicle.tollTagId ? `${vehicle.tollTagProvider} ${vehicle.tollTagId}` : 'None Assigned'}
+                                            {vehicle.tollTagId ? `${vehicle.tollTagProvider} ${vehicle.tollTagId}` : 'None assigned'}
                                         </p>
                                     </div>
                                     {vehicle.tollTagId && (
                                         <Button 
                                             variant="ghost" 
                                             size="sm" 
-                                            className="ml-4 h-8 w-8 p-0 text-slate-400 hover:text-red-600"
+                                            className="ml-2 h-11 w-11 rounded-full p-0 text-slate-500 hover:bg-rose-50 hover:text-rose-700"
                                             onClick={handleUnassignTag}
-                                            title="Unlink Tag"
+                                            title="Unlink toll tag"
+                                            aria-label="Unlink toll tag"
                                         >
                                             <Unlink className="h-4 w-4" />
                                         </Button>
@@ -263,12 +267,12 @@ export function VehicleDetailHeader({
                                  }}
                                />
                              </div>
-                             <div className="mt-3 max-w-lg rounded-lg border border-slate-200 bg-slate-50 p-3">
-                               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                             <div className="mt-3 max-w-lg rounded-2xl bg-[#f5f6fe] p-4 dark:bg-slate-800/50">
+                               <p className="text-[12px] font-semibold text-slate-500">
                                  Jamaica fitness class
                                </p>
                                <p className="mt-1 text-xs text-slate-500">
-                                 Used by Expense Hub Fitness permit rules.
+                                 Used for fitness permit rules.
                                </p>
                                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                                  <div className="space-y-1.5">
@@ -297,7 +301,7 @@ export function VehicleDetailHeader({
                                        }
                                      }}
                                    >
-                                     <SelectTrigger className="min-h-10 bg-white">
+                                     <SelectTrigger className="min-h-11 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white">
                                        <SelectValue placeholder="Not set" />
                                      </SelectTrigger>
                                      <SelectContent>
@@ -329,7 +333,7 @@ export function VehicleDetailHeader({
                                        }
                                      }}
                                    >
-                                     <SelectTrigger className="min-h-10 bg-white">
+                                     <SelectTrigger className="min-h-11 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white">
                                        <SelectValue placeholder="Not set" />
                                      </SelectTrigger>
                                      <SelectContent>

@@ -92,7 +92,7 @@ export function VehicleDetailKmTrackingTab({ analytics, vehicle }: VehicleDetail
                                               <p className="text-xs text-slate-400">Avg Km / Day</p>
                                           </div>
                                           <div>
-                                              <p className="text-2xl font-bold text-slate-700">{(analytics.metrics.earningsPerKm * (analytics.metrics.totalDistance / 30)).toLocaleString(undefined, {style: 'currency', currency: 'USD'})}</p>
+                                              <p className="text-2xl font-bold text-slate-700">{(analytics.metrics.earningsPerKm * (analytics.metrics.totalDistance / 30)).toLocaleString('en-JM', { style: 'currency', currency: 'JMD' }).replace(/^JMD\s*|^\$/, 'J$')}</p>
                                               <p className="text-xs text-slate-400">Est. Daily Rev</p>
                                           </div>
                                       </div>
