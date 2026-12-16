@@ -204,7 +204,7 @@ Deno.test("switch OFF: exact legacy main behaviour (unstamped visible, old stric
 
     // Legacy strict_org_filter still drives filterByOrgSafe when the new switch is OFF.
     featureFlagCache.set("flag:strict_org_filter", { enabled: true, updatedAt: new Date().toISOString() }, 60_000);
-    const app = new Hono<{ Variables: { rbacUser: RbacUser } }>();
+    const app = new Hono<{ Variables: { rbacUser: RbacUser; strictOrgIsolation: boolean } }>();
     app.get("/safe", async (c) => {
       c.set("rbacUser", user("fleet_owner", ORG_A));
       c.set("strictOrgIsolation", false);
