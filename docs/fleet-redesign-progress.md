@@ -1,6 +1,6 @@
 # Roam Fleet redesign — progress
 
-Last updated: 16 Dec 2026 (late: Fuel phone screens all done and checked).
+Last updated: 16 Dec 2026 (late: Fuel phone + web Stitch screens done and checked; build next).
 
 **Why:** the iPhone App Store build of Roam Fleet shows most screens as squeezed desktop pages, and Apple will reject that. Every Fleet screen gets the new Stitch look for desktop (1440) and phone (390); tablets use the desktop layout, adjusted in code. Drivers and sign-in were done earlier (live in PR #118, #122, #130).
 
@@ -12,10 +12,10 @@ Last updated: 16 Dec 2026 (late: Fuel phone screens all done and checked).
 |---|---|---|
 | 1. App frame + Dashboard | Done | **Done** (not live) |
 | 2. Vehicles | Done | **Done** (not live) |
-| 3. Fuel | Phone **done** (63 of 63, checked 16 Dec); **web: owner making next** | Not started |
+| 3. Fuel | Phone **done** (63 of 63); web **54 of 55** (Screen 79 missing); both checked 16 Dec | Not started |
 | 4–15 (Settings → Data Center) | **Not made yet** | Not started |
 
-**Next chat starts here:** the owner is making the 55 Fuel **web** screens by hand (`02-fuel-web.txt`, a new desktop "Web" project) and will say when they're done. Then count all 55 against the prompt and check them the same way (faces/logos/non-Jamaica/garbled words/cut-off text), then build Fuel phone + desktop together, the same way as Dashboard and Vehicles (owner chose web first, 16 Dec). Putting Dashboard + Vehicles live is a separate step, only when the owner says so (code review first).
+**Next chat starts here:** Fuel Stitch screens are made and checked (phone 63/63, web 54/55). Build Fuel phone + desktop together, the same way as Dashboard and Vehicles, using the code-fix lists below. Web Screen 79 (Fill details drawer, Waiting on statement) was not made: build it from the Cash/Split fill drawers plus phone screen 56, unless the owner makes it. Putting Dashboard + Vehicles live is a separate step, only when the owner says so (code review first).
 
 ### Fuel phone Stitch screens (16 Dec)
 
@@ -33,6 +33,19 @@ Last updated: 16 Dec 2026 (late: Fuel phone screens all done and checked).
   - Check the receipt details: drawn as a sheet, prompt says full-screen step → build as full-screen step.
   - One set of words: version categories ("Uber trips / Driving to pickups" vs "Ride Share / Company Ops"), one date style, "Clear search" as a button.
   - Station names (Rubis, TotalEnergies, Texaco, Shell…), Uber and JAA appear as plain text only: fine, real data.
+### Fuel web Stitch screens (16 Dec)
+
+- Export: `C:\Users\deeki\Downloads\stitch_roam_fleet_fuel_managementsfsfsd64545645\stitch_roam_fleet_fuel_management`. 54 of 55: **Screen 79 missing** (see above).
+- **Check (16 Dec): no people, logos, side menu or bottom bar; all match their names. Nothing needs redrawing; fix in code:**
+  - Plain `$` → J$ in pages behind pop-ups: Assign driver ($14,820, $3.48), Delete standard split blocked ($320.00, $45.00/wk). "Why are you making this change?" shows US toll tags ("E-ZPass & SunPass"): ignore, the real page is behind it.
+  - Cut-off/squeezed: Odometer column + litres "L" wrapping (Transactions, offline), km and km/L stacked (Full tanks), "92.4 L" wrap (Fuel Cards), Station column (card details Transactions), last column (Stop to stop), "no drivers match" message under the footer (version schedule).
+  - Long dialogs (Known fill single, Edit known fill, Driver claim single, Edit driver claim): body scrolls, Save/Cancel footer stays visible.
+  - Review Queue page + its 4 dialogs leave an empty strip on the right → full width. Its top bar has 3 extra items: keep the app's real top bar (desktop navbar untouched).
+  - Flag legend Price outliers: add a close X.
+  - Pump map: road labels covered; the app draws the real map.
+  - Drawing data mistakes (not rules): Stop to stop mixes two cars' rows; Fuel Cards Sept End J$22,000.00 vs J$21,999.80. The app shows real numbers.
+  - Words: one set of driving kinds (Rules says "Uber trips / Driving to pickups"; Schedule + version pop-ups say "Ride Share / Company Ops / Repositioning") → use what the code saves. Configuration tabs: Rules, Schedule, Tolls (not "Audit Log").
+
 - DSH test (16 Dec): DSH made Screens 2–4 through its Stitch tools, then the owner stopped it (it used a lot of DeepSeek credit). DSH now has all 3 Stitch accounts (`stitch` = deeki, `stitch-livewareint`, `stitch-promocomcast`). Owner makes screens by hand from now on.
 
 ## What Dashboard + Vehicles got (16 Dec, on the branch)
