@@ -1,4 +1,5 @@
 import * as kv from './kv_store.tsx';
+import { recordVisibleToOrg } from './org_scope.ts';
 
 /**
  * Phase 6: Unverified Vendor Management
@@ -104,11 +105,15 @@ export async function createOrUpdateUnverifiedVendor(
     if (!transaction) {
       throw new Error('Transaction not found');
     }
+    const transactionOrgId =
+      typeof transaction.organizationId === "string" ? transaction.organizationId : null;
     
     // Check if vendor already exists for this name
     const allVendors = await kv.getByPrefix('unverified_vendor:');
     let existingVendor = allVendors.find((v: any) => 
-      v.name.toLowerCase() === vendorName.toLowerCase() && v.status === 'pending'
+      v.name.toLowerCase() === vendorName.toLowerCase() &&
+      v.status === 'pending' &&
+      (v.organizationId || null) === (transactionOrgId || null)
     );
     
     const now = new Date().toISOString();
@@ -147,6 +152,7 @@ export async function createOrUpdateUnverifiedVendor(
         name: vendorName,
         status: 'pending',
         createdAt: now,
+        organizationId: transactionOrgId,
         transactionIds: [transactionId],
         sourceType,
         metadata: {
@@ -397,13 +403,15 @@ export async function createStationFromVendor(
  * @param dryRun - If true, only preview what would be migrated without making changes
  * @returns Migration preview or execution results
  */
-export async function migrateLegacyVendors(dryRun: boolean = true): Promise<any> {
+export async function migrateLegacyVendors(dryRun: boolean = true, orgId?: string | null): Promise<any> {
   try {
     console.log(`[Migration] Starting legacy vendor migration (dryRun: ${dryRun})`);
     
     // Step 1: Discover orphaned transactions
-    const allTransactions = await kv.getByPrefix('transaction:');
-    const allFuelEntries = await kv.getByPrefix('fuel_entry:');
+    const scopeRows = <T extends Record<string, unknown>>(rows: T[]): T[] =>
+      orgId ? rows.filter((row) => recordVisibleToOrg(row, orgId)) : rows;
+    const allTransactions = scopeRows(await kv.getByPrefix('transaction:'));
+    const allFuelEntries = scopeRows(await kv.getByPrefix('fuel_entry:'));
     
     // Criteria for orphaned transactions:
     // 1. Category is 'Fuel' or 'Fuel Reimbursement'

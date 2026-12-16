@@ -80,6 +80,7 @@ import {
   projectionReadsEventsForTolls,
 } from "./period_projection_flags.ts";
 import { isFeatureEnabled, FEATURE_FLAGS } from "./feature_flags.ts";
+import { filterRecordsByOrganizationId } from "./org_scope.ts";
 import { publishWeekStatement, getLatestWeekStatement, getLatestWeekStatements, PROJECTION_READS_WEEK_STATEMENTS } from "./week_statements.ts";
 import { shouldSkipUnchangedStatement } from "./week_statements_guard.ts";
 import { statementAmountMajor } from "../../../packages/finance-core/src/weekStatement.ts";
@@ -744,8 +745,12 @@ export async function loadRebuildContext(
   }
 
   const prefs: any = prefsEH || {};
-  const earningsPolicies = (Array.isArray(policyItemsRaw) ? policyItemsRaw : []).filter(
-    (p: any) => p && typeof p === "object" && p.id,
+  const earningsPolicies = filterRecordsByOrganizationId(
+    (Array.isArray(policyItemsRaw) ? policyItemsRaw : []).filter(
+      (p: any) => p && typeof p === "object" && p.id,
+    ),
+    organizationIdEarly,
+    { kind: "earnings_policies" },
   );
   const legacyEarnings = {
     tiers: prefs.tiers?.length ? prefs.tiers : DEFAULT_TIERS_EH,

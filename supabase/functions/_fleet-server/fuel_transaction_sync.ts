@@ -7,15 +7,13 @@ import {
   enrichRecordWithDriverVehicle,
   expandDriverIdVariants,
 } from "./driver_vehicle_assignment.ts";
+import { recordBelongsToOrg } from "../_shared/orgRecordScope.ts";
 
 function orgMatches(
   record: Record<string, unknown>,
   organizationId?: string | null,
 ): boolean {
-  if (!organizationId) return true;
-  const ro = record.organizationId;
-  if (ro == null || ro === "") return true;
-  return String(ro) === String(organizationId);
+  return recordBelongsToOrg(record, organizationId);
 }
 
 function isFuelCategory(category: unknown): boolean {

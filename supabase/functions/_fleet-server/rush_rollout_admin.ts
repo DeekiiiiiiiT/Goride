@@ -77,6 +77,12 @@ export function canMutateFeatureFlag(
   flagName: string,
   targetOrgId?: string | null,
 ): { allowed: boolean; reason?: string } {
+  if (flagName === FEATURE_FLAGS.STRICT_ORG_ISOLATION) {
+    if (!hasPlatformStaffAccess(user) && !hasPlatformOwnerAccess(user)) {
+      return { allowed: false, reason: "The strict org isolation switch requires platform staff" };
+    }
+    return { allowed: true };
+  }
   if (isRushRolloutFlag(flagName)) {
     if (!hasPlatformOwnerAccess(user)) {
       return { allowed: false, reason: "Rush rollout flags require platform owner" };

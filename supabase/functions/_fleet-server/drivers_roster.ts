@@ -8,6 +8,7 @@ import * as kv from "./kv_store.tsx";
 import { fromKvStore } from "./fleet_sql_bridge.ts";
 import { requireAuth } from "./rbac_middleware.ts";
 import { filterByOrgSafe, getOrgId } from "./org_scope.ts";
+import { isStrictOrgIsolationEnabled } from "./org_scope_policy.ts";
 import { shouldReadTable, listByOrg } from "./repos/baseRepo.ts";
 import { getServiceClient } from "./service_client.ts";
 import { aggregateCanonicalFareEarningsByDriver } from "./ledger_driver_events.ts";
@@ -239,7 +240,11 @@ async function loadTripBuckets(
       .order("legacy_kv_id", { ascending: true })
       .range(offset, offset + PAGE - 1);
     if (orgId) {
-      query = query.or(`organization_id.eq.${orgId},organization_id.is.null`);
+      if (isStrictOrgIsolationEnabled()) {
+        query = query.eq("organization_id", orgId);
+      } else {
+        query = query.or(`organization_id.eq.${orgId},organization_id.is.null`);
+      }
     }
     const { data, error } = await query;
     if (error) throw error;

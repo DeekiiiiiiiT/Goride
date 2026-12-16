@@ -46,6 +46,12 @@ const CACHE_TTL_MS = 30_000; // 30 seconds in-memory cache
 export const FEATURE_FLAGS = {
   STRICT_AUTH: "strict_auth",
   STRICT_ORG_FILTER: "strict_org_filter",
+  /**
+   * New company-isolation rule with shared catalogue reads.
+   * OFF = today's behaviour; ON = company data strict, shared catalogue readable
+   * by every company, shared records editable only by platform staff.
+   */
+  STRICT_ORG_ISOLATION: "strict_org_isolation",
   PRODUCT_LINE_FILTER: "product_line_filter",
   /** Unlinked trip credits first, then dispute top-ups; allocation-backed balances. */
   CORRECT_TOLL_SETTLEMENT_ORDER: "correct_toll_settlement_order",
@@ -239,6 +245,12 @@ export async function setFeatureFlag(
   if (memCache.featureFlagCache) {
     memCache.featureFlagCache.invalidate(cacheKey);
   }
+  if (flagName === FEATURE_FLAGS.STRICT_ORG_ISOLATION) {
+    try {
+      const policy = await import("./org_scope_policy.ts");
+      policy.applyStrictOrgIsolationFlag(enabled);
+    } catch { /* policy module optional during early boot */ }
+  }
 
   console.log(`[FeatureFlags] Set ${flagName} to ${enabled}`, {
     enabledForOrgs: flag.enabledForOrgs?.length ?? 0,
@@ -430,6 +442,12 @@ export async function initializeDefaultFlags(): Promise<void> {
       description: "Exclude records without organizationId from fleet views",
     },
     {
+      name: FEATURE_FLAGS.STRICT_ORG_ISOLATION,
+      enabled: false,
+      description:
+        "Strict company isolation with shared catalogue reads; OFF keeps legacy visibility",
+    },
+    {
       name: FEATURE_FLAGS.PRODUCT_LINE_FILTER,
       enabled: false,
       description: "Filter data by product line (fleet vs enterprise)",
@@ -571,6 +589,7 @@ export async function emergencyDisableAll(updatedBy?: string): Promise<void> {
 
   await setFeatureFlag(FEATURE_FLAGS.STRICT_AUTH, false, { updatedBy });
   await setFeatureFlag(FEATURE_FLAGS.STRICT_ORG_FILTER, false, { updatedBy });
+  await setFeatureFlag(FEATURE_FLAGS.STRICT_ORG_ISOLATION, false, { updatedBy });
   await setFeatureFlag(FEATURE_FLAGS.PRODUCT_LINE_FILTER, false, { updatedBy });
   await setFeatureFlag(FEATURE_FLAGS.CORRECT_TOLL_SETTLEMENT_ORDER, false, { updatedBy });
 
