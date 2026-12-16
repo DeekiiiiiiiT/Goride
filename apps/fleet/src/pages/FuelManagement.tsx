@@ -2586,13 +2586,14 @@ function FuelManagementInner({
 
       {activeTab === 'cards' && (
         <div className="space-y-4">
-            <div className="flex justify-between items-center">
-                <div className="space-y-1 text-sm text-slate-500">
+            <div className="flex flex-col-reverse gap-3 md:flex-row md:justify-between md:items-center">
+                <div className="space-y-1 text-[13px] md:text-sm text-slate-500">
                   {selfServePrograms.length === 0
                     ? 'Statement CSV for Roam Fuels cards is uploaded by Roam.'
                     : 'Self-serve fuel cards: add your cards and upload your own statement CSV in Imports.'}
                 </div>
                 <Button
+                  className="h-12 rounded-[14px] px-5 max-md:h-[52px] max-md:w-full max-md:rounded-2xl"
                   onClick={() => {
                     setEditingCard(null);
                     setIsCardModalOpen(true);
