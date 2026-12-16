@@ -947,6 +947,8 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
         {headerActions}
       </div>
 
+      {/* Phone: switch, earnings and search stay at the top while the driver list scrolls under them */}
+      <div className="space-y-3 max-md:sticky max-md:-top-4 max-md:z-20 max-md:-mx-4 max-md:-mt-4 max-md:bg-[#f6f7fc] max-md:px-4 max-md:pb-3 max-md:pt-4 md:contents md:space-y-6 dark:max-md:bg-slate-900">
       {/* Line switch + today caption */}
       <div className={cn('flex-col gap-3 md:flex md:flex-row md:items-center md:justify-between', showTabs ? 'flex' : 'hidden')}>
         {showTabs ? (
@@ -1022,6 +1024,7 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
         >
           <MoreHorizontal className="h-5 w-5" />
         </button>
+      </div>
       </div>
 
       {activeLine === 'delivery' ? (

@@ -118,7 +118,7 @@ function StatCard({
 
 /**
  * Today numbers for the whole company (not filtered by the Rideshare/Delivery switch).
- * Desktop/tablet: 4 cards. Phone: only Today's earnings.
+ * Desktop/tablet: 4 cards. Phone: one thin Today's earnings bar.
  */
 export function DashboardTodayCards({ numbers, loading, failed, onRetry, vehiclesLoading, yesterday }: Props) {
   const n = numbers;
@@ -170,8 +170,26 @@ export function DashboardTodayCards({ numbers, loading, failed, onRetry, vehicle
         loading={loading}
         failed={failed}
         onRetry={onRetry}
-        className="max-md:col-span-2"
+        className="max-md:hidden"
       />
+      {/* Phone: one thin earnings bar */}
+      <div
+        className="col-span-2 flex min-h-[56px] items-center justify-between gap-3 rounded-2xl bg-white px-4 py-2 shadow-[0_10px_30px_-18px_rgba(30,41,90,0.35)] ring-1 ring-[#e9ecf5] md:hidden"
+        aria-busy={loading || undefined}
+      >
+        <span className="text-[15px] font-semibold text-slate-600">Today's earnings</span>
+        {loading ? (
+          <span aria-hidden className="h-6 w-24 animate-pulse rounded-lg bg-slate-100" />
+        ) : failed ? (
+          <button type="button" onClick={onRetry} className="min-h-[44px] text-[14px] font-semibold text-indigo-700">
+            Couldn't load — Try again
+          </button>
+        ) : (
+          <span className="text-[20px] font-extrabold tracking-tight text-slate-900 tabular-nums">
+            {formatJmd(n?.earningsToday ?? 0)}
+          </span>
+        )}
+      </div>
     </div>
   );
 }
