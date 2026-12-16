@@ -108,7 +108,7 @@ function StatCard({
               {trend.text}
             </p>
           ) : (
-            <p className="mt-1 text-[13px] text-slate-500">{helper}</p>
+            <p className="mt-1 text-[13px] text-slate-500 max-md:hidden">{helper}</p>
           )}
         </>
       )}

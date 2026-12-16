@@ -979,7 +979,10 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
         ) : (
           <span />
         )}
-        <p className="text-[14px] text-slate-500">{todayCaption()}</p>
+        <p className="text-[14px] text-slate-500">
+          <span className="max-md:hidden">{todayCaption()}</span>
+          <span className="md:hidden">Fleet · {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+        </p>
       </div>
 
       <DashboardTodayCards
@@ -1056,7 +1059,7 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
       )}
 
       <section className="md:rounded-3xl md:bg-white md:p-6 md:shadow-[0_10px_30px_-18px_rgba(30,41,90,0.35)] md:ring-1 md:ring-[#e9ecf5]">
-        <div className="mb-4 flex items-center gap-3">
+        <div className="mb-4 hidden items-center gap-3 md:flex">
           <h3 className="text-[20px] font-bold text-slate-900 md:text-[22px]">
             {showDelivery ? 'Couriers' : 'Rideshare drivers'}
           </h3>

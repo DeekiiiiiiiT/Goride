@@ -771,8 +771,10 @@ export function AddVehicleFlow({
           title={isFit ? "Drop a photo or PDF of the Certificate of Fitness here" : "Drop a photo or PDF of the Motor Vehicle Registration here"}
           onFile={(f) => void (isFit ? onFitnessFile(f) : onRegistrationFile(f))}
         />
-        <PrivacyLine />
-        <TipChips />
+        <div className="space-y-6 max-md:hidden">
+          <PrivacyLine />
+          <TipChips />
+        </div>
         <FlowFooter onCancel={requestCancel} hint={isUpdate ? undefined : `Step ${isFit ? 1 : 2} of 5`}>
           {!isFit && !isUpdate ? (
             <FlowButton tone="secondary" onClick={() => setScreen("checkFitness")}>
