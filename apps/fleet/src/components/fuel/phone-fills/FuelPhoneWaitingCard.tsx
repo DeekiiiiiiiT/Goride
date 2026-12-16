@@ -47,7 +47,30 @@ export function useFuelPhoneOutbox(): { rows: Row[]; total: number } {
   return state;
 }
 
-/** Stitch screen 2 — three tiles at the top of the Review Queue. */
+/** Stitch Review Queue tiles — white cards with a coloured top edge. Phone: 3 small tiles in a row. */
+function ReviewTile({ label, n, unit, note, icon, edge, iconTone }: {
+  label: string; n: number; unit: string; note: string; icon: string; edge: string; iconTone: string;
+}) {
+  return (
+    <div className="relative overflow-hidden rounded-[20px] md:rounded-[24px] border border-[#e9ecf5] bg-white p-3 md:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
+      <div className={`absolute inset-x-0 top-0 h-1 ${edge}`} />
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[12px] md:text-[13px] font-semibold text-slate-500 dark:text-slate-400">{label}</p>
+          <div className="flex items-baseline gap-1.5 pt-1">
+            <span className="text-[22px] md:text-[32px] font-extrabold leading-none tracking-[-0.02em] tabular-nums text-slate-900 dark:text-slate-50">{n}</span>
+            <span className="hidden md:inline text-[13px] text-slate-500">{unit}</span>
+          </div>
+          <p className="pt-1 text-[11px] leading-[14px] md:text-[13px] md:leading-[18px] text-slate-500 dark:text-slate-400">{note}</p>
+        </div>
+        <span className={`hidden md:flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconTone}`}>
+          <span className="material-symbols-outlined text-[22px]">{icon}</span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function FuelReviewTiles({
   needsLook,
   waitingFills,
@@ -59,45 +82,24 @@ export function FuelReviewTiles({
   waitingDrivers: number;
   ready: number;
 }) {
-  const tile = 'flex flex-col justify-between rounded-xl p-5 shadow-sm';
-  const head = 'text-[12px] font-semibold uppercase tracking-wider';
+  const fills = (n: number) => (n === 1 ? 'fill' : 'fills');
   return (
-    <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-      <div className={`${tile} ${needsLook ? 'bg-[#ffdad6]/40 text-[#ba1a1a]' : 'bg-[#eff4ff] text-[#47464c]'} dark:bg-zinc-800/60`}>
-        <div className="mb-2 flex items-center justify-between">
-          <span className={head}>Needs a look</span>
-          <span className="material-symbols-outlined text-[20px]">warning</span>
-        </div>
-        <div className="mb-1 flex items-baseline gap-2">
-          <span className="text-[32px] font-bold leading-none tabular-nums">{needsLook}</span>
-          <span className="text-[12px] font-semibold">{needsLook === 1 ? 'fill' : 'fills'}</span>
-        </div>
-        <p className="text-[13px] font-medium">{needsLook ? "Photos the app couldn't read" : 'Nothing to check'}</p>
-      </div>
-      <div className={`${tile} ${waitingFills ? 'bg-[#ffdbca]/30 text-[#cf6721]' : 'bg-[#eff4ff] text-[#47464c]'} dark:bg-zinc-800/60`}>
-        <div className="mb-2 flex items-center justify-between">
-          <span className={head}>Waiting on phones</span>
-          <span className="material-symbols-outlined text-[20px]">phonelink_ring</span>
-        </div>
-        <div className="mb-1 flex items-baseline gap-2">
-          <span className="text-[32px] font-bold leading-none tabular-nums">{waitingFills}</span>
-          <span className="text-[12px] font-semibold">{waitingFills === 1 ? 'fill' : 'fills'}</span>
-        </div>
-        <p className="text-[13px] font-medium">
-          {waitingFills ? `On ${plural(waitingDrivers, "driver's phone", "drivers' phones")}` : 'Nothing waiting'}
-        </p>
-      </div>
-      <div className={`${tile} bg-[#eff4ff] text-[#47464c] dark:bg-zinc-800/60 dark:text-zinc-300`}>
-        <div className="mb-2 flex items-center justify-between">
-          <span className={head}>Ready to approve</span>
-          <span className="material-symbols-outlined text-[20px]">verified</span>
-        </div>
-        <div className="mb-1 flex items-baseline gap-2">
-          <span className={`text-[32px] font-bold leading-none tabular-nums ${ready ? 'text-[#0d1c2e] dark:text-zinc-50' : ''}`}>{ready}</span>
-          <span className="text-[12px] font-semibold">{ready === 1 ? 'fill' : 'fills'}</span>
-        </div>
-        <p className="text-[13px]">{ready ? 'In Pending below' : 'Nothing to approve'}</p>
-      </div>
+    <div className="mb-6 grid grid-cols-3 gap-2.5 md:gap-5">
+      <ReviewTile
+        label="Needs a look" n={needsLook} unit={fills(needsLook)} icon="warning"
+        note={needsLook ? "Photos the app couldn't read" : 'Nothing to check'}
+        edge={needsLook ? 'bg-rose-500' : 'bg-slate-200'} iconTone="bg-rose-50 text-rose-600"
+      />
+      <ReviewTile
+        label="Waiting on phones" n={waitingFills} unit={fills(waitingFills)} icon="smartphone"
+        note={waitingFills ? `On ${plural(waitingDrivers, "driver's phone", "drivers' phones")}` : 'Nothing waiting'}
+        edge={waitingFills ? 'bg-amber-500' : 'bg-slate-200'} iconTone="bg-amber-50 text-amber-600"
+      />
+      <ReviewTile
+        label="Ready to approve" n={ready} unit={fills(ready)} icon="verified"
+        note={ready ? 'In Pending below' : 'Nothing to approve'}
+        edge="bg-gradient-to-r from-indigo-600 to-sky-500" iconTone="bg-indigo-50 text-indigo-600"
+      />
     </div>
   );
 }
@@ -107,13 +109,13 @@ export function FuelPhoneWaitingCard({ rows, vehicles = {} }: { rows: Row[]; veh
   if (!rows.length) return null;
   const total = rows.reduce((s, r) => s + (r.pendingCount || 0), 0);
   return (
-    <div className="relative mb-8 overflow-hidden rounded-xl bg-white p-5 shadow-sm sm:p-7 dark:bg-[#2a2a2d]">
-      <div className="absolute inset-y-0 left-0 w-1.5 bg-[#cf6721]" />
-      <div className="mb-6 flex flex-wrap items-center gap-3">
-        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#ffdbca]/60 text-[#cf6721]">
+    <div className="relative mb-6 overflow-hidden rounded-[24px] border border-[#e9ecf5] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.04)] sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+      <div className="absolute inset-y-0 left-0 w-1 bg-amber-500" />
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
           <span className="material-symbols-outlined text-[24px]">smartphone</span>
         </span>
-        <h3 className="text-[20px] font-semibold leading-7 tracking-tight text-[#0d1c2e] dark:text-zinc-50">Fills waiting on drivers' phones</h3>
+        <h3 className="text-[17px] md:text-[22px] font-bold leading-7 tracking-[-0.01em] text-slate-900 dark:text-slate-50">Fills waiting on drivers' phones</h3>
         <span className="flex items-center gap-1.5 rounded-full bg-[#ffdbca]/70 px-3 py-1 text-[13px] font-semibold text-[#763300]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#cf6721]" />
           {plural(rows.length, 'driver')} · {plural(total, 'fill')} waiting
@@ -124,16 +126,16 @@ export function FuelPhoneWaitingCard({ rows, vehicles = {} }: { rows: Row[]; veh
           const name = r.driverName || 'Driver';
           const v = r.vehicleId ? vehicles[r.vehicleId] : undefined;
           return (
-            <div key={r.driverId} className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-[#eff4ff] px-4 py-4 sm:px-5 dark:bg-zinc-800/60">
-              <div className="flex min-w-[220px] flex-1 items-center gap-4">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#dce9ff] text-[15px] font-semibold text-[#46445b] dark:bg-zinc-700 dark:text-zinc-200">
+            <div key={r.driverId} className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl bg-slate-50 px-4 py-4 sm:px-5 dark:bg-slate-800/60">
+              <div className="flex min-w-0 basis-full sm:basis-auto sm:min-w-[220px] flex-1 items-center gap-4">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-100 to-sky-100 text-[15px] font-bold text-indigo-700 dark:bg-zinc-700 dark:text-zinc-200">
                   {initials(name)}
                 </span>
                 <div className="flex flex-col">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[17px] font-semibold text-[#0d1c2e] dark:text-zinc-50">{name}</span>
                     {v?.plate ? (
-                      <span className="rounded-md bg-[#dce9ff] px-2 py-0.5 text-[13px] font-bold tracking-wider text-[#0d1c2e] dark:bg-zinc-700 dark:text-zinc-100">{v.plate}</span>
+                      <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[13px] font-bold tracking-wider text-[#0d1c2e] dark:bg-zinc-700 dark:text-zinc-100">{v.plate}</span>
                     ) : null}
                   </div>
                   {v?.car ? (
@@ -158,7 +160,7 @@ export function FuelPhoneWaitingCard({ rows, vehicles = {} }: { rows: Row[]; veh
           );
         })}
       </div>
-      <p className="mt-5 flex items-center gap-2 text-[15px] text-[#0d1c2e] dark:text-zinc-200">
+      <p className="mt-4 flex items-center gap-2 text-[13px] text-slate-500 dark:text-slate-400">
         <span className="material-symbols-outlined text-[18px] text-[#006c4a]">cloud_sync</span>
         They send by themselves when the phone has signal.
       </p>

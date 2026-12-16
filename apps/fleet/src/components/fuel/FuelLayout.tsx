@@ -3,6 +3,7 @@ import { cn } from '../ui/utils';
 import { FuelServiceLineTabs } from './FuelServiceLineTabs';
 import { FuelDriftBanner } from './FuelDriftBanner';
 import { usePermissions } from '../../hooks/usePermissions';
+import './fuelLook.css';
 
 /** The 5 Fuel pages, in the Stitch phone pill order. Tab id → App page id `fuel-<tab>`. */
 const FUEL_PAGES: { tab: string; label: string }[] = [
