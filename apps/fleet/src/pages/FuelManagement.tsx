@@ -2239,7 +2239,7 @@ function FuelManagementInner({
       pageTitle = "Review Queue";
       pageDescription = "Approve or reject driver fuel receipts. Create fill-ups from Transaction Logs.";
   } else if (activeTab === 'cards') {
-      pageTitle = "Card Inventory";
+      pageTitle = "Fuel Cards";
       pageDescription = "Manage gas cards and their assignments.";
   } else if (activeTab === 'logs') {
       pageTitle = "Transaction Logs";
@@ -2249,7 +2249,7 @@ function FuelManagementInner({
       // Stitch fuel_integrity_fills_this_week_gps_km: title and week picker on one row, no subtitle.
       pageDescription = "";
   } else if (activeTab === 'configuration') {
-      pageTitle = "Fleet Policy Configuration";
+      pageTitle = "Configuration";
       pageDescription = "Manage company and driver expense splits for fuel.";
   }
 

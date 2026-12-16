@@ -6,6 +6,7 @@
 }
 .rfu [data-slot="card-title"] { font-weight: 700; letter-spacing: -0.01em; }
 .rfu [data-slot="tabs-list"] {
+  justify-content: flex-start;
   height: auto;
   max-width: 100%;
   overflow-x: auto;
@@ -44,4 +45,20 @@
 .dark .rfu table thead tr { background: #111827; }
 @media (max-width: 767px) {
   .rfu [data-slot="tabs-list"] > [data-slot="tabs-trigger"] { min-height: 44px; }
+}
+
+/* Pop-up close button: 44px touch target on phone (Fuel pop-ups only). */
+@media (max-width: 767px) {
+  .rfu > button.absolute.top-4.right-4:has(> .sr-only) {
+    top: 8px;
+    right: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 9999px;
+    opacity: 1;
+    background: #f1f5f9;
+  }
 }

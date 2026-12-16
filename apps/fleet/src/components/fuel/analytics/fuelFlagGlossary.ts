@@ -46,7 +46,7 @@ export const FUEL_FLAG_BY_CODE: Record<string, FuelFlagGlossaryEntry> = {
   price_outlier: {
     code: 'price_outlier',
     title: 'Station median outlier',
-    meaning: 'Paid $/L is high versus this station’s recent median for the period.',
+    meaning: 'Paid J$ a litre is high versus this station’s recent median for the period.',
   },
 };
 

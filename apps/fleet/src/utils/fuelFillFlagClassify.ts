@@ -402,4 +402,4 @@ export const FUEL_FLAG_CATEGORY_LEGEND: FuelFlagCategoryLegendItem[] = [
 ];
 
 export const FUEL_FLAG_RECON_NOTE =
-  'Week health and lock blockers (disputes, unexplained $, thin odometer) → Week Reconciliation.';
+  'Week health and lock blockers (disputes, unexplained money, thin odometer) → Week Reconciliation.';

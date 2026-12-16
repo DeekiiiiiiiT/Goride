@@ -182,8 +182,8 @@ export function FuelLogToolbar({
       {afterTabs && activeView !== 'awaiting' ? <div className="mb-2">{afterTabs}</div> : null}
 
       {/* Awaiting statement loads its own backlog — week, search and filters don't apply. */}
-      <div className={activeView === 'awaiting' ? 'hidden' : 'flex items-center justify-between gap-4 rounded-2xl bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-slate-900'}>
-        <div className="flex items-center gap-2 flex-1 flex-wrap">
+      <div className={activeView === 'awaiting' ? 'hidden' : 'flex items-center justify-between gap-4 max-md:flex-col max-md:items-stretch rounded-[24px] border border-[#e9ecf5] bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-slate-900'}>
+        <div className="flex min-w-0 items-center gap-2 flex-1 flex-wrap">
           <div className="relative hidden w-full max-w-[400px] md:block">
             <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <Input
@@ -344,7 +344,7 @@ export function FuelLogToolbar({
             )}
           </div>
           {(onDateRangeChange || onAddFuel) && (
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 max-md:w-full">
               {onDateRangeChange && (
                 <DatesPeriodButton
                   start={periodStart}
@@ -364,7 +364,7 @@ export function FuelLogToolbar({
                 <Button
                   size="sm"
                   onClick={onAddFuel}
-                  className="h-9 shrink-0 bg-slate-900 text-white hover:bg-slate-800 md:hidden"
+                  className="order-first h-[52px] w-full shrink-0 rounded-2xl bg-gradient-to-r from-indigo-600 to-sky-500 text-[15px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110 md:hidden"
                 >
                   <Plus className="h-4 w-4 mr-1.5" />
                   Add fuel

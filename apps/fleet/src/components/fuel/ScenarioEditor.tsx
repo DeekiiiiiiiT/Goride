@@ -264,13 +264,13 @@ export function ScenarioEditor({
                                 <div className="space-y-3">
                                     <Label className="text-slate-700">Company covers by category</Label>
                                     {GRANULAR_FIELDS.map(({ key, label }) => (
-                                        <div key={key} className="flex items-center gap-3">
-                                            <span className="w-28 text-sm text-slate-600 shrink-0">{label}</span>
+                                        <div key={key} className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:flex-nowrap">
+                                            <span className="basis-full text-sm font-medium text-slate-700 sm:w-28 sm:shrink-0 sm:basis-auto sm:font-normal sm:text-slate-600">{label}</span>
                                             <Input
                                                 type="number"
                                                 min={0}
                                                 max={100}
-                                                className="h-9 w-20"
+                                                className="h-11 w-20 shrink-0 text-center sm:h-9"
                                                 value={companyPct(key) as number}
                                                 onChange={(e) =>
                                                     updateFuelRule(
@@ -279,8 +279,8 @@ export function ScenarioEditor({
                                                     )
                                                 }
                                             />
-                                            <span className="text-xs text-slate-500">% company</span>
-                                            <span className="text-xs text-rose-600 ml-auto">
+                                            <span className="shrink-0 text-xs text-slate-500">% company</span>
+                                            <span className="ml-auto text-xs text-rose-600">
                                                 Driver {100 - (companyPct(key) as number)}%
                                             </span>
                                         </div>

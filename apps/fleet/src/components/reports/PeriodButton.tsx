@@ -25,17 +25,17 @@ export function PeriodButton({
   const [open, setOpen] = useState(false);
   const nextDisabled = period.kind === 'custom' || period.fullTo >= today;
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
       <button
         type="button"
         onClick={() => setOpen(true)}
         data-testid={testId}
-        className="min-h-[48px] px-4 rounded-xl bg-[#ffffff] border border-[#c7c4d8] flex items-center gap-3 hover:bg-[#f2f3ff] transition-colors text-left dark:bg-[#16161f] dark:border-[#2a2a35] dark:text-[#f8fafc]"
+        className="min-w-0 flex-1 sm:flex-none min-h-[48px] px-4 rounded-xl bg-[#ffffff] border border-[#c7c4d8] flex items-center gap-3 hover:bg-[#f2f3ff] transition-colors text-left dark:bg-[#16161f] dark:border-[#2a2a35] dark:text-[#f8fafc]"
       >
         <CalendarDays className={cx('w-5 h-5 shrink-0', r.muted)} />
-        <span className="min-w-0">
-          <span className={cx(r.label, 'block leading-tight whitespace-nowrap')}>{periodTitle(period)}</span>
-          <span className={cx(r.xs, r.muted, 'block leading-tight font-normal whitespace-nowrap')}>{rangeLabel(period.from, period.to)}</span>
+        <span className="min-w-0 flex-1">
+          <span className={cx(r.label, 'block leading-tight truncate')}>{periodTitle(period)}</span>
+          <span className={cx(r.xs, r.muted, 'block leading-tight font-normal truncate')}>{rangeLabel(period.from, period.to)}</span>
         </span>
         <ChevronDown className={cx('w-4 h-4 ml-1 shrink-0', r.muted)} />
       </button>
