@@ -1,6 +1,8 @@
 import { PumpChip } from '../pump-check/PumpChip';
 import type { PumpCheck } from '../pump-check/pumpCheck';
 import React from 'react';
+import { PhoneActionSheet, type PhoneSheetAction } from '../../drivers/look/PhoneActionSheet';
+import '../../drivers/look/driversLook.css';
 import {
   Table,
   TableBody,
@@ -231,6 +233,7 @@ export function FuelTransactionsTable({
   onUnlinkedChargeAction,
   isLoading = false,
 }: FuelTransactionsTableProps) {
+  const [phoneMenu, setPhoneMenu] = React.useState<{ title: string; actions: PhoneSheetAction[] } | null>(null);
   const sortIndicator = (field: 'date' | 'amount' | 'liters' | 'odometer') => {
     if (sortField !== field) return null;
     return sortDir === 'asc' ? ' ▲' : ' ▼';
@@ -255,7 +258,7 @@ export function FuelTransactionsTable({
   return (
     <>
       <Table>
-        <TableHeader className="sticky top-0 z-10 bg-slate-50 dark:bg-zinc-900 [&_th]:h-14 [&_th]:text-[12px] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-slate-500 [&_th]:dark:text-zinc-400">
+        <TableHeader className="max-md:hidden sticky top-0 z-10 bg-slate-50 dark:bg-zinc-900 [&_th]:h-14 [&_th]:text-[12px] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-slate-500 [&_th]:dark:text-zinc-400">
           <TableRow>
             <TableHead className="hidden w-10 md:table-cell">
               <Checkbox
@@ -395,10 +398,10 @@ export function FuelTransactionsTable({
                       : 'Edit Log';
 
               return (
+                <React.Fragment key={row.id}>
                 <TableRow
-                  key={row.id}
                   className={cn(
-                    'h-14 text-[13px] hover:bg-[#f8f9ff] dark:hover:bg-zinc-900/40',
+                    'max-md:hidden h-14 text-[13px] hover:bg-[#f8f9ff] dark:hover:bg-zinc-900/40',
                     isLocked && 'bg-slate-50/50',
                     focusHit && 'bg-emerald-50 ring-2 ring-inset ring-emerald-300',
                     rowSelected && 'bg-indigo-50/40',
@@ -1013,11 +1016,97 @@ export function FuelTransactionsTable({
                     </div>
                   </TableCell>
                 </TableRow>
+                <TableRow className="md:hidden border-0 hover:bg-transparent">
+                  <TableCell colSpan={12} className="px-0 py-1.5">
+                    {(() => {
+                      const station = resolveFuelEntryStationDisplay(entry, verifiedStations);
+                      const notAtPump = rowIds.some((id) => pumpChecks?.[id]?.result === 'not_at_pump');
+                      const acts: PhoneSheetAction[] = [
+                        { key: 'view', label: 'View details', icon: <Eye className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: () => onView(entry, splitSiblings) },
+                      ];
+                      if (onUnlinkedChargeAction && isUnlinkedCardCharge(entry) && canEdit) {
+                        acts.push(
+                          { key: 'adopt', label: 'Accept as a fill', icon: <CheckCircle2 className="h-5 w-5" />, tint: 'bg-emerald-100 text-emerald-600', groupStart: 'Card charge with no fill', onSelect: () => onUnlinkedChargeAction(entry, 'adopt') },
+                          { key: 'link', label: 'Link to a fill', icon: <Fuel className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-600', onSelect: () => onUnlinkedChargeAction(entry, 'link') },
+                          { key: 'request', label: 'Ask the driver to log it', icon: <HelpCircle className="h-5 w-5" />, tint: 'bg-amber-100 text-amber-600', onSelect: () => onUnlinkedChargeAction(entry, 'request_driver') },
+                          { key: 'dismiss', label: 'Dismiss', icon: <AlertCircle className="h-5 w-5" />, danger: true, onSelect: () => onUnlinkedChargeAction(entry, 'dismiss') },
+                        );
+                      }
+                      if (showResolve) {
+                        acts.push({ key: 'resolve', label: 'Resolve cash', icon: <Pencil className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-600', disabled: isLocked || !canEdit, groupStart: true, onSelect: () => onResolveSplitCash?.(entry, splitSiblings) });
+                      } else if (!editDisabled) {
+                        acts.push({ key: 'edit', label: editLabel, icon: <Pencil className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-600', groupStart: true, onSelect: () => onEdit(entry, splitSiblings) });
+                      }
+                      if (editRight === 'edit_delete' && canDelete) {
+                        acts.push({ key: 'delete', label: 'Delete log', icon: <Trash2 className="h-5 w-5" />, danger: true, onSelect: () => onDelete(entry.id) });
+                      }
+                      return (
+                        <article
+                          className={cn(
+                            'rounded-[20px] border border-[#e9ecf5] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900',
+                            focusHit && 'ring-2 ring-emerald-300',
+                          )}
+                        >
+                          <div className="flex items-start gap-2">
+                            <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onView(entry, splitSiblings)}>
+                              <span className="block text-[12px] tabular-nums text-slate-500">
+                                {formatFuelLogDayLabel(entry.date)}{entryTimeLabel ? ` · ${entryTimeLabel}` : ''}
+                              </span>
+                              <span className="mt-0.5 block truncate text-[15px] font-bold text-slate-900 dark:text-slate-50">{getDriverName(entry.driverId)}</span>
+                              <span className="block truncate text-[13px] text-slate-500">{getVehicleName(entry.vehicleId)}</span>
+                            </button>
+                            <div className="text-right">
+                              <span className="block whitespace-nowrap text-[17px] font-extrabold tabular-nums text-slate-900 dark:text-slate-50">{formatFuelMoney(displayAmount)}</span>
+                              <span className="block whitespace-nowrap text-[12px] tabular-nums text-slate-500">{displayLiters.toFixed(1)}&nbsp;L</span>
+                            </div>
+                            <button
+                              type="button"
+                              aria-label={`More actions for ${getDriverName(entry.driverId)}`}
+                              onClick={() => setPhoneMenu({ title: getDriverName(entry.driverId) || 'Fill', actions: acts })}
+                              className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-50"
+                            >
+                              <MoreHorizontal className="h-5 w-5" />
+                            </button>
+                          </div>
+                          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[12px] font-semibold text-slate-700">
+                              {getTypeIcon(paidByLabel)}
+                              {paidByLabel}
+                            </span>
+                            {isUnlinkedCardCharge(entry) ? <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[12px] font-semibold text-amber-700">No fill logged</span> : null}
+                            {isSplit || pendingHalf ? <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[12px] font-semibold text-emerald-700">{pendingHalf ? 'Split (pending)' : 'Split'}</span> : null}
+                            {hasMismatch ? <span className="rounded-full bg-rose-50 px-2.5 py-1 text-[12px] font-semibold text-rose-700">Mismatch</span> : null}
+                            {notAtPump ? <span className="rounded-full bg-rose-50 px-2.5 py-1 text-[12px] font-semibold text-rose-700">Car not at the pump</span> : null}
+                          </div>
+                          {station?.title ? (
+                            <p className="mt-2 flex items-center gap-1 truncate text-[13px] text-slate-500">
+                              <span className="material-symbols-outlined text-[16px]">location_on</span>
+                              <span className="truncate">{station.title}</span>
+                            </p>
+                          ) : null}
+                          {isSplit ? (
+                            <p className="mt-1 text-[12px] text-slate-500">
+                              {cashLeg?.metadata?.awaitingCashStatement ? 'Cash pending statement' : `Cash ${formatFuelMoney(Number(cashLeg?.amount) || 0)}`}
+                              {' · '}Card {formatFuelMoney(cardDisplayAmount(cardLeg))}
+                            </p>
+                          ) : null}
+                        </article>
+                      );
+                    })()}
+                  </TableCell>
+                </TableRow>
+                </React.Fragment>
               );
             })
           )}
         </TableBody>
       </Table>
+      <PhoneActionSheet
+        open={Boolean(phoneMenu)}
+        onOpenChange={(o) => { if (!o) setPhoneMenu(null); }}
+        title={phoneMenu?.title || ''}
+        actions={(phoneMenu?.actions || []).map((a) => ({ ...a, onSelect: () => { setPhoneMenu(null); a.onSelect(); } }))}
+      />
       {filteredCount > pageSize && (
         <div className="flex items-center justify-between border-t border-slate-100 px-4 py-2.5">
           <span className="text-[11px] text-slate-500">
