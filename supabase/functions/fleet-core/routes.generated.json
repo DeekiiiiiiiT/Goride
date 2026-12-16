@@ -1,7 +1,7 @@
 {
   "slug": "fleet-core",
-  "generatedAt": "2026-12-14T21:19:10.296Z",
-  "routeCount": 845,
+  "generatedAt": "2026-12-16T09:06:25.685Z",
+  "routeCount": 846,
   "routes": [
     "ALL /make-server-37f42386/webhooks/wipay-fleet-modules",
     "DELETE ${ADMIN_CAT}/:id",
@@ -635,6 +635,7 @@
     "POST /make-server-37f42386/admin/fuel-stations",
     "POST /make-server-37f42386/admin/kv/backfill-org-ids",
     "POST /make-server-37f42386/admin/kv/backfill-product-line",
+    "POST /make-server-37f42386/admin/kv/undo-org-stamp",
     "POST /make-server-37f42386/admin/ledger-source-orphan-cleanup",
     "POST /make-server-37f42386/admin/migrate-fleet-all-from-kv",
     "POST /make-server-37f42386/admin/migrate-fleet-domain-from-kv",

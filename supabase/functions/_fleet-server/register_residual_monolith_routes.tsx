@@ -18,6 +18,10 @@ import {
   scopeBulkDeleteRows,
   validateBulkDeleteKeys,
 } from "./tenant_route_scope.ts";
+import {
+  runOrgStampBatch,
+  undoOrgStampRun,
+} from "./fleet_org_stamp.ts";
 import { findRepeatFuelSave, isSameFuelSaveResent } from "./fuel_tx_repeat_save.ts";
 import {
   captureIdOf,
@@ -10147,47 +10151,40 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (!rbacUser || !hasPlatformOwnerAccess(rbacUser)) {
         return c.json({ error: "Forbidden — platform owner required" }, 403);
       }
-      const { organizationId } = await c.req.json();
-      if (!organizationId) {
-        return c.json({ error: "organizationId is required in the request body" }, 400);
+      const body = await c.req.json().catch(() => ({}));
+      if (body.organizationId != null) {
+        return c.json({
+          error: "organizationId is not accepted here. A record's company is proven from its links; use /admin/kv/backfill-org-ids for dry run, batching and undo.",
+        }, 400);
       }
-
-      // Prefixes of all fleet-scoped data (not config, not admin)
-      const DATA_PREFIXES = [
-        "driver:", "vehicle:", "trip:", "transaction:", "ledger:",
-        "fuel_entry:", "fuel-card:", "toll-tag:", "toll-plaza:",
-        "maintenance-log:", "fixed-expense:", "equipment:",
-        "mileage-adjustment:", "budget:", "expense:",
-        "error-log:", "import-history:",
-      ];
-
-      let totalUpdated = 0;
-      let totalSkipped = 0;
-
-      for (const prefix of DATA_PREFIXES) {
-        const records = await kv.getByPrefix(prefix);
-        if (!records || records.length === 0) continue;
-
-        for (const row of records) {
-          const val = row.value;
-          if (!val || typeof val !== 'object') {
-            totalSkipped++;
-            continue;
-          }
-          // Skip records that already have an organizationId
-          if ((val as any).organizationId) {
-            totalSkipped++;
-            continue;
-          }
-          // Stamp and save
-          const updated = { ...(val as any), organizationId };
-          await kv.set(row.key, updated);
-          totalUpdated++;
-        }
-      }
-
-      console.log(`[backfill-org-ids] Done. Updated: ${totalUpdated}, Skipped: ${totalSkipped}`);
-      return c.json({ success: true, updated: totalUpdated, skipped: totalSkipped });
+      const dryRun = body.dryRun === true;
+      const limit = Math.min(body.limit || 1000, 5000);
+      const batchSize = Math.min(body.batchSize || 25, 100);
+      const pauseMs = Math.min(Math.max(body.pauseMs ?? 200, 0), 2000);
+      const cursor = body.cursor && typeof body.cursor === "object" ? body.cursor : null;
+      const runId = typeof body.runId === "string" ? body.runId : null;
+      const prefixes = Array.isArray(body.prefixes)
+        ? body.prefixes.map((p: unknown) => String(p)).filter(Boolean)
+        : null;
+      const result = await runOrgStampBatch(supabase, {
+        dryRun,
+        limit,
+        batchSize,
+        pauseMs,
+        cursor,
+        runId,
+        prefixes,
+        actor: rbacUser.email || rbacUser.userId || "Platform Admin",
+      });
+      await logAdminAction({
+        actorId: rbacUser.userId,
+        actorName: rbacUser.email || "Platform Admin",
+        action: "kv_org_id_backfill",
+        targetId: "all",
+        targetEmail: "",
+        details: `Proof-based stamping ${dryRun ? "(DRY RUN)" : ""}: ${result.summary.updated} updated, ${result.summary.skipped} can't tell, runId=${result.runId || "dry-run"}`,
+      });
+      return c.json(result);
     } catch (err: any) {
       console.log(`[backfill-org-ids] Error: ${err.message}`);
       return c.json({ error: `Backfill failed: ${err.message}` }, 500);
@@ -12361,103 +12358,69 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
       const body = await c.req.json().catch(() => ({}));
       const dryRun = body.dryRun === true;
-      const recordType = body.recordType; // 'driver', 'trip', 'transaction', or 'all'
+      const recordType = typeof body.recordType === "string" ? body.recordType : "all";
       const limit = Math.min(body.limit || 1000, 5000);
+      const batchSize = Math.min(body.batchSize || 25, 100);
+      const pauseMs = Math.min(Math.max(body.pauseMs ?? 200, 0), 2000);
+      const cursor = body.cursor && typeof body.cursor === "object" ? body.cursor : null;
+      const runId = typeof body.runId === "string" ? body.runId : null;
+      const prefixes = Array.isArray(body.prefixes)
+        ? body.prefixes.map((p: unknown) => String(p)).filter(Boolean)
+        : (recordType && recordType !== "all" ? [`${recordType}:`] : null);
 
-      console.log(`[KVBackfill] Starting ${dryRun ? 'DRY RUN' : 'LIVE'} backfill for ${recordType || 'all'} records (limit: ${limit})`);
+      console.log(`[KVBackfill] Starting ${dryRun ? "DRY RUN" : "LIVE"} proof-based stamping (limit: ${limit}, batch: ${batchSize}, pauseMs: ${pauseMs})`);
 
-      const prefixes = recordType === 'all' || !recordType
-        ? ['driver:', 'trip:', 'transaction:']
-        : [`${recordType}:`];
-
-      const results = {
-        processed: 0,
-        updated: 0,
-        skipped: 0,
-        errors: [] as string[],
-      };
-
-      for (const prefix of prefixes) {
-        // Get records without organizationId OR with legacy placeholder
-        const { data: records, error } = await fromKvStore()
-          .select('key, value')
-          .like('key', `${prefix}%`)
-          .or('value->organizationId.is.null,value->>organizationId.eq.roam-default-org')
-          .limit(limit);
-
-        if (error) {
-          results.errors.push(`Failed to fetch ${prefix} records: ${error.message}`);
-          continue;
-        }
-
-        console.log(`[KVBackfill] Found ${records?.length || 0} ${prefix} records without organizationId or with legacy placeholder`);
-
-        for (const record of records || []) {
-          results.processed++;
-          const value = record.value as Record<string, any>;
-          
-          // Try to find organizationId from driver record
-          let orgId: string | null = null;
-          
-          if (prefix === 'driver:') {
-            // For drivers, look up the user's organizationId
-            const driverId = record.key.replace('driver:', '');
-            const { data: user } = await supabase.auth.admin.getUserById(driverId);
-            if (user?.user?.user_metadata?.organizationId) {
-              orgId = user.user.user_metadata.organizationId;
-            }
-          } else if (prefix === 'trip:' || prefix === 'transaction:') {
-            // For trips/transactions, look up the driver's organizationId
-            const driverId = value.driverId;
-            if (driverId) {
-              const driverRecord = await kv.get(`driver:${driverId}`);
-              if (driverRecord?.organizationId) {
-                orgId = driverRecord.organizationId;
-              }
-            }
-          }
-
-          if (!orgId) {
-            results.skipped++;
-            continue;
-          }
-
-          if (dryRun) {
-            results.updated++;
-            continue;
-          }
-
-          // Update the record with organizationId
-          const updatedValue = { ...value, organizationId: orgId };
-          await kv.set(record.key, updatedValue);
-          results.updated++;
-        }
-      }
-
+      const result = await runOrgStampBatch(supabase, {
+        dryRun,
+        limit,
+        batchSize,
+        pauseMs,
+        cursor,
+        runId,
+        prefixes,
+        actor: rbacUser.email || rbacUser.userId || "Platform Admin",
+      });
       await logAdminAction({
         actorId: rbacUser.userId,
         actorName: rbacUser.email || "Platform Admin",
         action: "kv_org_id_backfill",
         targetId: recordType || "all",
         targetEmail: "",
-        details: `Backfill ${dryRun ? '(DRY RUN)' : ''}: ${results.updated} updated, ${results.skipped} skipped`,
+        details: `Proof-based stamping ${dryRun ? "(DRY RUN)" : ""}: ${result.summary.updated} updated, ${result.summary.skipped} can't tell, runId=${result.runId || "dry-run"}`,
       });
-
-      console.log(`[KVBackfill] Complete: ${results.updated} updated, ${results.skipped} skipped, ${results.errors.length} errors`);
-
-      return c.json({
-        success: true,
-        dryRun,
-        summary: {
-          processed: results.processed,
-          updated: results.updated,
-          skipped: results.skipped,
-          errors: results.errors.length,
-        },
-        errors: results.errors,
-      });
+      console.log(`[KVBackfill] Complete: ${result.summary.updated} updated, ${result.summary.skipped} can't tell, ${result.errors.length} errors`);
+      return c.json(result);
     } catch (e: any) {
       console.error("[KVBackfill] Error:", e);
+      return c.json({ error: e.message }, 500);
+    }
+  });
+
+  // POST /admin/kv/undo-org-stamp — Restore records stamped by one runId.
+  app.post("/make-server-37f42386/admin/kv/undo-org-stamp", requireAuth({ strict: false }), async (c) => {
+    try {
+      const rbacUser = c.get("rbacUser") as RbacUser;
+      const mfaBlock = platformMfaRequiredResponse(c, rbacUser);
+      if (mfaBlock) return mfaBlock;
+      if (!hasPlatformOwnerAccess(rbacUser)) {
+        return c.json({ error: "Forbidden — platform owner required" }, 403);
+      }
+      const body = await c.req.json().catch(() => ({}));
+      const runId = String(body.runId || "").trim();
+      if (!runId) return c.json({ error: "runId is required" }, 400);
+      const dryRun = body.dryRun === true;
+      const result = await undoOrgStampRun(supabase, runId, dryRun);
+      await logAdminAction({
+        actorId: rbacUser.userId,
+        actorName: rbacUser.email || "Platform Admin",
+        action: "kv_org_id_backfill_undo",
+        targetId: runId,
+        targetEmail: "",
+        details: `Undo org stamp ${dryRun ? "(DRY RUN)" : ""}: ${result.restored} restored, ${result.skipped} skipped, ${result.errors.length} errors`,
+      });
+      return c.json(result);
+    } catch (e: any) {
+      console.error("[KVBackfillUndo] Error:", e);
       return c.json({ error: e.message }, 500);
     }
   });

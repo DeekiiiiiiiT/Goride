@@ -558,6 +558,7 @@ jobs:
         run: >
           deno test --allow-read --allow-env
           supabase/functions/_fleet-server/tenant_route_scope.test.ts
+          supabase/functions/_fleet-server/fleet_org_stamp.test.ts
 
       - name: Deno test background week projection
         run: >
