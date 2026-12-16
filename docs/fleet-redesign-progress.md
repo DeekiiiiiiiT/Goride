@@ -1,6 +1,6 @@
 # Roam Fleet redesign — progress
 
-Last updated: 16 Dec 2026 (evening: Fuel phone screens started).
+Last updated: 16 Dec 2026 (late: Fuel phone screens all done and checked).
 
 **Why:** the iPhone App Store build of Roam Fleet shows most screens as squeezed desktop pages, and Apple will reject that. Every Fleet screen gets the new Stitch look for desktop (1440) and phone (390); tablets use the desktop layout, adjusted in code. Drivers and sign-in were done earlier (live in PR #118, #122, #130).
 
@@ -12,17 +12,27 @@ Last updated: 16 Dec 2026 (evening: Fuel phone screens started).
 |---|---|---|
 | 1. App frame + Dashboard | Done | **Done** (not live) |
 | 2. Vehicles | Done | **Done** (not live) |
-| 3. Fuel | **Phone: being made by the owner** (4 of 63 done 16 Dec); web not started | Not started |
+| 3. Fuel | Phone **done** (63 of 63, checked 16 Dec); **web: owner making next** | Not started |
 | 4–15 (Settings → Data Center) | **Not made yet** | Not started |
 
-**Next chat starts here:** the owner is making the Fuel phone screens by hand and will say when they're done. Then check every screen against `01-fuel-phone.txt` (count all 63, look for faces/logos/non-Jamaica/garbled words/cut-off text), then the owner makes `02-fuel-web.txt` (55 screens, "Web" project), then build Fuel the same way as Dashboard and Vehicles. Putting Dashboard + Vehicles live is a separate step, only when the owner says so (code review first).
+**Next chat starts here:** the owner is making the 55 Fuel **web** screens by hand (`02-fuel-web.txt`, a new desktop "Web" project) and will say when they're done. Then count all 55 against the prompt and check them the same way (faces/logos/non-Jamaica/garbled words/cut-off text), then build Fuel phone + desktop together, the same way as Dashboard and Vehicles (owner chose web first, 16 Dec). Putting Dashboard + Vehicles live is a separate step, only when the owner says so (code review first).
 
 ### Fuel phone Stitch screens (16 Dec)
 
 - Project **"Roam Fleet Fuel Management"**, ID `13830003995806657369`, in the **stitch-deeki** account (App, Balanced). Design system `assets/b68d4b8acbf140759c5aed38a9d1ea3e`.
-- Done: Screens 1–4 (Review Queue loaded; Transaction Logs loaded; Review Queue loading; Review Queue empty). Owner continues from **Screen 5**, 3 at a time.
+- **All 63 done.** Export: `C:\Users\deeki\Downloads\stitch_roam_fleet_fuel_management\stitch_roam_fleet_fuel_management` (one folder per screen: `screen.png` + `code.html`).
 - The file has **63 screens numbered 1 to 111 with gaps** (trimmed numbers kept). The README's "111" is the highest number, not the count. Screen 2 has no `----- SCREEN 2 -----` divider; it sits under Screen 1 in the first paste.
-- Screen 2 drawing cuts off "J$53,906.56" in the Spend card and the search placeholder. Leave it: build these without clipping in code.
+- **Check (16 Dec): no people, no drawn logos. Nothing needs redrawing; fix these in code when building:**
+  - Plain `$` → J$: "Why are you making this change?" sheet ($250.00), Assign driver sheet ($4,280.50), policy create/edit examples ("on 1,000 … fixed 300").
+  - Review Queue empty: don't use its receipt picture (US-style: $68.75, Visa, "Metro City", 2023); its tab badge says 4 while counts are 0 → badge must match.
+  - Edit driver claim: odometer photo is a phone screenshot → the app shows the real photo anyway.
+  - Cut-off text, build without clipping: Spend J$ figure + search placeholder (Transactions, Full tanks, offline), week labels (Full tanks, card details), Awaiting statement tab, date pill (Stop to stop), Gap Timeline title, JAA provider name (add/edit card), Add fuel choice descriptions, AI Verify button (driver claim single/edit).
+  - Fill Flags Select mode: count says 2, buttons say (3), action bar covers the last card → one count, list padded above the bar.
+  - Offline Transaction Logs: no offline message drawn and "Add fuel" twice → use the app-wide offline banner, one Add fuel.
+  - Pump map: street labels overlap the pin; the app draws the real map.
+  - Check the receipt details: drawn as a sheet, prompt says full-screen step → build as full-screen step.
+  - One set of words: version categories ("Uber trips / Driving to pickups" vs "Ride Share / Company Ops"), one date style, "Clear search" as a button.
+  - Station names (Rubis, TotalEnergies, Texaco, Shell…), Uber and JAA appear as plain text only: fine, real data.
 - DSH test (16 Dec): DSH made Screens 2–4 through its Stitch tools, then the owner stopped it (it used a lot of DeepSeek credit). DSH now has all 3 Stitch accounts (`stitch` = deeki, `stitch-livewareint`, `stitch-promocomcast`). Owner makes screens by hand from now on.
 
 ## What Dashboard + Vehicles got (16 Dec, on the branch)
