@@ -102,7 +102,7 @@ function ReconAlertsMenuInner({ onNavigate }: { onNavigate?: (page: string) => v
           ) : null}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="max-h-[420px] w-96 overflow-y-auto p-2" data-testid="recon-bell-menu">
+      <DropdownMenuContent align="end" className="max-h-[70vh] w-96 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-2" data-testid="recon-bell-menu">
         <DropdownMenuLabel>Week reconciliation</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {approvals.loading || alertsQuery.isLoading ? (

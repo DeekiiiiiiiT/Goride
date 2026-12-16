@@ -266,7 +266,7 @@ export function DashboardAssignVehicleDialog({
               {busy ? 'Saving…' : 'Assign'}
             </button>
             {!selectedId && !busy ? (
-              <span id="assign-car-hint" className="sr-only">
+              <span id="assign-car-hint" className="text-[13px] text-slate-500">
                 Pick a car first
               </span>
             ) : null}

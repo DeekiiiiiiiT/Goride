@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { CourierComplianceBlocker } from '@roam/types/courier';
 import { Banknote, Car, MoreHorizontal, Search, SlidersHorizontal, UserPlus } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -54,7 +54,9 @@ import {
 } from './LogCashQuickAction';
 import { usePermissions } from '../../hooks/usePermissions';
 import {
+  ASSIGNMENT_OPTIONS,
   DOCUMENT_OPTIONS,
+  SEARCH_FIELD_OPTIONS,
   STATUS_OPTIONS,
   courierRowMatchesSearch,
   deriveCourierDocumentStatus,
@@ -112,6 +114,80 @@ function writeLineToUrl(line: DashboardLine) {
     const url = new URL(window.location.href);
     url.searchParams.set('line', line);
     window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+  } catch {
+    /* ignore */
+  }
+}
+
+type RosterUrlState = {
+  assignment: AssignmentFilter;
+  statuses: StatusFilterOption[];
+  documents: DocumentFilterOption[];
+  searchField: SearchFieldOption;
+  q: string;
+  page: number;
+  pageSize: (typeof PAGE_SIZE_OPTIONS)[number];
+};
+
+/** Roster view lives in the web address so refresh and Back keep it. */
+function readRosterFromUrl(): RosterUrlState {
+  let p: URLSearchParams;
+  try {
+    p = new URLSearchParams(window.location.search);
+  } catch {
+    p = new URLSearchParams();
+  }
+  const assignment = (ASSIGNMENT_OPTIONS as readonly string[]).includes(p.get('assignment') ?? '')
+    ? (p.get('assignment') as AssignmentFilter)
+    : null;
+  const st = p.getAll('status').filter((v): v is StatusFilterOption =>
+    (STATUS_OPTIONS as readonly string[]).includes(v),
+  );
+  const docs = p.getAll('documents').filter((v): v is DocumentFilterOption =>
+    (DOCUMENT_OPTIONS as readonly string[]).includes(v),
+  );
+  const by = p.get('searchBy') ?? '';
+  const searchField = (SEARCH_FIELD_OPTIONS as readonly string[]).includes(by)
+    ? (by as SearchFieldOption)
+    : 'Number plate';
+  const size = Number(p.get('pageSize'));
+  const page = Math.max(1, Math.floor(Number(p.get('page')) || 1));
+  return {
+    assignment,
+    statuses: p.get('status') === 'none' ? [] : st.length ? st : [...STATUS_OPTIONS],
+    documents: p.get('documents') === 'none' ? [] : docs.length ? docs : [...DOCUMENT_OPTIONS],
+    searchField,
+    q: p.get('q') ?? '',
+    page,
+    pageSize: (PAGE_SIZE_OPTIONS as readonly number[]).includes(size)
+      ? (size as (typeof PAGE_SIZE_OPTIONS)[number])
+      : 10,
+  };
+}
+
+function writeRosterToUrl(state: RosterUrlState) {
+  try {
+    const url = new URL(window.location.href);
+    for (const k of ['assignment', 'status', 'documents', 'searchBy', 'q', 'page', 'pageSize']) {
+      url.searchParams.delete(k);
+    }
+    if (state.assignment) url.searchParams.set('assignment', state.assignment);
+    if (state.statuses.length !== STATUS_OPTIONS.length) {
+      if (state.statuses.length === 0) url.searchParams.set('status', 'none');
+      for (const v of state.statuses) url.searchParams.append('status', v);
+    }
+    if (state.documents.length !== DOCUMENT_OPTIONS.length) {
+      if (state.documents.length === 0) url.searchParams.set('documents', 'none');
+      for (const v of state.documents) url.searchParams.append('documents', v);
+    }
+    if (state.searchField !== 'Number plate') url.searchParams.set('searchBy', state.searchField);
+    if (state.q.trim()) url.searchParams.set('q', state.q);
+    if (state.page > 1) url.searchParams.set('page', String(state.page));
+    if (state.pageSize !== 10) url.searchParams.set('pageSize', String(state.pageSize));
+    const next = `${url.pathname}${url.search}${url.hash}`;
+    if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+      window.history.replaceState(window.history.state, '', next);
+    }
   } catch {
     /* ignore */
   }
@@ -211,16 +287,15 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [selectedCourier, setSelectedCourier] = useState<CourierProfile | null>(null);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10);
+  const [initialRoster] = useState(readRosterFromUrl);
+  const [page, setPage] = useState(initialRoster.page);
+  const [pageSize, setPageSize] = useState<(typeof PAGE_SIZE_OPTIONS)[number]>(initialRoster.pageSize);
 
-  const [assignmentFilter, setAssignmentFilter] = useState<AssignmentFilter>(null);
-  const [statusFilters, setStatusFilters] = useState<StatusFilterOption[]>([...STATUS_OPTIONS]);
-  const [documentFilters, setDocumentFilters] = useState<DocumentFilterOption[]>([
-    ...DOCUMENT_OPTIONS,
-  ]);
-  const [searchField, setSearchField] = useState<SearchFieldOption>('Number plate');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [assignmentFilter, setAssignmentFilter] = useState<AssignmentFilter>(initialRoster.assignment);
+  const [statusFilters, setStatusFilters] = useState<StatusFilterOption[]>(initialRoster.statuses);
+  const [documentFilters, setDocumentFilters] = useState<DocumentFilterOption[]>(initialRoster.documents);
+  const [searchField, setSearchField] = useState<SearchFieldOption>(initialRoster.searchField);
+  const [searchQuery, setSearchQuery] = useState(initialRoster.q);
 
   const [courierAssignmentFilter, setCourierAssignmentFilter] = useState<AssignmentFilter>(null);
   const [courierStatusFilters, setCourierStatusFilters] = useState<StatusFilterOption[]>([
@@ -440,7 +515,12 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
     courierSearchQuery,
   ]);
 
+  const skipFirstPageReset = useRef(true);
   useEffect(() => {
+    if (skipFirstPageReset.current) {
+      skipFirstPageReset.current = false;
+      return;
+    }
     setPage(1);
   }, [
     assignmentFilter,
@@ -457,9 +537,29 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
     activeLine,
   ]);
 
+  const rideshareLoadingRaw = vehiclesLoading || rosterLoading;
+  const deliveryLoadingRaw = vehiclesLoading || driversLoading;
   const activeListLength = showDelivery ? filteredCouriers.length : filteredRows.length;
   const totalPages = Math.max(1, Math.ceil(activeListLength / pageSize));
   const safePage = Math.min(page, totalPages);
+
+  // Clamp a bad ?page=99 once the list is known, and keep the address in step.
+  const listReady = showDelivery ? !deliveryLoadingRaw : !rideshareLoadingRaw;
+  useEffect(() => {
+    if (listReady && page !== safePage) setPage(safePage);
+  }, [listReady, page, safePage]);
+  useEffect(() => {
+    if (!showRideshare) return;
+    writeRosterToUrl({
+      assignment: assignmentFilter,
+      statuses: statusFilters,
+      documents: documentFilters,
+      searchField,
+      q: searchQuery,
+      page: listReady ? safePage : page,
+      pageSize,
+    });
+  }, [showRideshare, assignmentFilter, statusFilters, documentFilters, searchField, searchQuery, page, safePage, pageSize, listReady]);
 
   const paginatedRows = useMemo(() => {
     const start = (safePage - 1) * pageSize;
@@ -518,11 +618,33 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
     try {
       await clearVehicleDriver(vehicle);
       await refreshAssignmentCaches();
-      toast.success('Vehicle unassigned');
+      toast.success('Vehicle unassigned', {
+        duration: 6000,
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            void (async () => {
+              try {
+                // Undo = put the car back as it was, unless someone else got it meanwhile.
+                const latest = (await api.getVehicles() as any[]).find((v) => v?.id === vehicle.id);
+                if (latest?.currentDriverId) {
+                  toast.error('That car has a new driver now, so it was not given back.');
+                  return;
+                }
+                await api.saveVehicle(vehicle);
+                await refreshAssignmentCaches();
+                toast.success('Car given back');
+              } catch {
+                toast.error("Couldn't undo — assign the car again from the Car menu.");
+              }
+            })();
+          },
+        },
+      });
     } catch (error) {
       const handled = showCatalogGateToastIfApplicable(error);
       if (!handled) {
-        toast.error('Could not unassign vehicle');
+        toast.error("Couldn't unassign this car — Try again.");
       }
     } finally {
       setBusyDriverId(null);
@@ -566,14 +688,12 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
       };
       await api.saveVehicle(updated);
       await refreshAssignmentCaches();
-      toast.success('Vehicle assigned', {
-        description: `${driver.name} → ${vehicleLabel(nextVehicle) || nextVehicle.licensePlate}`,
-      });
+      toast.success(`Vehicle assigned: ${driver.name} → ${vehicleLabel(nextVehicle) || nextVehicle.licensePlate}`);
       setAssignDriverId(null);
     } catch (error) {
       const handled = showCatalogGateToastIfApplicable(error);
       if (!handled) {
-        toast.error('Could not assign vehicle');
+        toast.error("Couldn't assign this car — Try again.");
       }
     } finally {
       setBusyDriverId(null);

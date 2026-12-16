@@ -57,10 +57,10 @@ type Props = RideshareProps | DeliveryProps;
 
 function pillClass(active: boolean) {
   return cn(
-    'rounded-full h-9 px-4 gap-1.5 font-medium shadow-none',
+    'rounded-full h-11 px-5 gap-1.5 text-[15px] font-semibold shadow-none',
     active
-      ? 'bg-slate-900 text-white hover:bg-slate-800'
-      : 'bg-slate-100 text-slate-800 hover:bg-slate-200',
+      ? 'border-0 bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110'
+      : 'border-[1.5px] border-[#d7dbe8] bg-white text-slate-900 hover:bg-slate-50',
   );
 }
 
@@ -97,7 +97,7 @@ export function DashboardFilterBar(props: Props) {
     !searchQuery.trim();
 
   const searchOptions = isDelivery ? COURIER_SEARCH_FIELD_OPTIONS : SEARCH_FIELD_OPTIONS;
-  const searchPlaceholder = isDelivery ? 'Search couriers' : 'Search vehicles';
+  const searchPlaceholder = isDelivery ? 'Search couriers' : `Search ${searchField.toLowerCase()}`;
 
   return (
     <div className="hidden flex-col gap-3 md:flex lg:flex-row lg:items-center lg:justify-between">
@@ -228,7 +228,7 @@ export function DashboardFilterBar(props: Props) {
             <Button
               type="button"
               variant="outline"
-              className="h-9 shrink-0 gap-1.5 rounded-full border-slate-200 bg-white px-3 font-medium text-slate-800 shadow-none"
+              className="h-11 shrink-0 gap-1.5 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-4 text-[15px] font-semibold text-slate-900 shadow-none"
             >
               {searchField}
               <ChevronDown className="h-3.5 w-3.5 opacity-70" />
@@ -256,13 +256,13 @@ export function DashboardFilterBar(props: Props) {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <div className="relative flex-1 lg:w-64">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <div className="relative flex-1 lg:w-80">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <Input
             value={searchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
             placeholder={searchPlaceholder}
-            className="h-9 rounded-full border-transparent bg-slate-100 pl-9 shadow-none focus-visible:border-slate-200 focus-visible:bg-white"
+            className="h-12 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white pl-10 text-[15px] shadow-none"
             aria-label={`Search by ${searchField}`}
           />
         </div>

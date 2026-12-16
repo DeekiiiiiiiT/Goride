@@ -4,11 +4,14 @@ import { DeleteAccountDialog } from '@roam/ui';
 import { supabase } from '../../utils/supabase/client';
 import { SUPPORT_EMAIL } from '../auth/fleet-auth/AuthKit';
 import { Toaster } from 'sonner';
-import { SidebarProvider, SidebarTrigger } from '../ui/sidebar';
+import { SidebarProvider } from '../ui/sidebar';
 import { useIsCompact, useIsMobile } from '../ui/use-mobile';
 import { AnnouncementBanner } from './AnnouncementBanner';
 import { AppSidebar } from './AppSidebar';
-import { AppTopNav } from './AppTopNav';
+import { AccountMenu, AppTopNav } from './AppTopNav';
+import { FleetMaintenanceAlertsMenu } from './FleetMaintenanceAlertsMenu';
+import { OfflineBanner } from './OfflineBanner';
+import { ReconAlertsMenu } from './ReconAlertsMenu';
 import { FleetFooter, FleetPhoneNav, FleetStatusStrip } from './FleetChrome';
 import { resolveNavPageTitle } from './fleetNavModel';
 import { useFleetNavModel } from './useFleetNavModel';
@@ -53,7 +56,7 @@ export function AppLayout({ children, currentPage, onNavigate, onLogout }: AppLa
       // Lock shell to the viewport so chrome stays put and only the content pane scrolls.
       className="h-dvh max-h-dvh min-h-0 overflow-hidden"
     >
-      <div className="flex h-full min-h-0 w-full overflow-hidden bg-slate-50 dark:bg-slate-900">
+      <div className="flex h-full min-h-0 w-full overflow-hidden bg-[#f6f7fc] dark:bg-slate-900">
         {/* Mobile drawer only — desktop peer sidebar stays unmounted via md:hidden */}
         <div className="lg:hidden">
           <AppSidebar
@@ -77,13 +80,22 @@ export function AppLayout({ children, currentPage, onNavigate, onLogout }: AppLa
             />
           </div>
 
-          {/* Mobile header: hamburger + page title (desktop uses AppTopNav) */}
-          <header className="z-40 flex min-h-14 shrink-0 items-center gap-2 border-b border-slate-200 bg-white safe-t safe-x lg:hidden dark:border-slate-800 dark:bg-slate-950">
-            <SidebarTrigger className="min-h-11 min-w-11 shrink-0" />
-            <h1 className="min-w-0 flex-1 truncate pr-11 text-center text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          {/* Phone + tablet title bar: page title, two bells, account. The menu opens from More in the bottom bar. */}
+          <header className="z-40 flex min-h-16 shrink-0 items-center gap-1 border-b border-[#e9ecf5] bg-white pl-4 pr-2 safe-t safe-x lg:hidden">
+            <h1 className="min-w-0 flex-1 truncate text-[20px] font-extrabold tracking-tight text-slate-900 md:text-[22px]">
               {pageTitle}
             </h1>
+            <ReconAlertsMenu onNavigate={onNavigate} />
+            <FleetMaintenanceAlertsMenu onOpenVehicle={() => onNavigate?.('maintenance')} />
+            <AccountMenu
+              compact
+              currentPage={currentPage}
+              onNavigate={onNavigate}
+              onLogout={onLogout}
+              onDeleteAccount={openDelete}
+            />
           </header>
+          <OfflineBanner />
 
           <FleetStatusStrip onNavigate={onNavigate} />
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-4 pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] md:p-8">

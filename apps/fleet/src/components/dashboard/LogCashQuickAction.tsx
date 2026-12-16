@@ -337,21 +337,26 @@ export function LogCashQuickActionHost({
         }}
       >
         <ResponsiveDialogContent className="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-md">
-          <ResponsiveDialogHeader className="border-b border-slate-100 px-4 py-3 dark:border-slate-800">
-            <ResponsiveDialogTitle>Log cash</ResponsiveDialogTitle>
+          <ResponsiveDialogHeader className="flex-row items-center gap-3 space-y-0 px-5 pb-3 pt-5 text-left">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700" aria-hidden>
+              <Banknote className="h-5 w-5" />
+            </span>
+            <span className="min-w-0">
+            <ResponsiveDialogTitle className="text-[20px] font-bold">Log cash</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
               {adding ? 'Add a driver to this cash collection.' : 'Pick a driver. Add anyone who is not listed.'}
             </ResponsiveDialogDescription>
+            </span>
           </ResponsiveDialogHeader>
 
-          <div className="border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+          <div className="px-5 pb-3">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search drivers"
-                className="h-10 rounded-lg pl-9"
+                className="h-12 rounded-[14px] border-[1.5px] border-[#d7dbe8] pl-9 text-[15px]"
                 aria-label="Search drivers with cash outstanding"
               />
             </div>
@@ -360,13 +365,24 @@ export function LogCashQuickActionHost({
           <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
             {listedPeople.length === 0 ? (
               <div className="px-3 py-10 text-center">
-                <p className="text-sm text-slate-600 dark:text-slate-300">
+                <p className="text-[15px] text-slate-600" aria-live="polite">
                   {roster.length === 0 && cash.isLoading
-                    ? 'Loading…'
-                    : search.trim() || adding
-                      ? 'No driver matches that name.'
-                      : 'No drivers in this fleet yet.'}
+                    ? 'Loading drivers…'
+                    : search.trim()
+                      ? `No driver matches "${search.trim()}".`
+                      : adding
+                        ? 'Everyone is already on the list.'
+                        : 'No drivers in this fleet yet. Add a driver first.'}
                 </p>
+                {search.trim() ? (
+                  <button
+                    type="button"
+                    className="mt-3 inline-flex min-h-[44px] items-center rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-4 text-[15px] font-semibold text-slate-900 hover:bg-slate-50"
+                    onClick={() => setSearch('')}
+                  >
+                    Clear search
+                  </button>
+                ) : null}
                 {roster.length === 0 && cash.isLoading ? (
                   <Loader2 className="mx-auto mt-3 h-4 w-4 animate-spin text-slate-400" />
                 ) : null}
@@ -377,7 +393,7 @@ export function LogCashQuickActionHost({
                   <li key={person.id}>
                     <button
                       type="button"
-                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                      className="flex min-h-[56px] w-full items-center gap-3 rounded-[14px] px-3 text-left hover:bg-slate-50"
                       onClick={() => {
                         if (adding) {
                           setPinnedIds((ids) => ids.includes(person.id) ? ids : [...ids, person.id]);
@@ -388,10 +404,10 @@ export function LogCashQuickActionHost({
                         openModalFor(asCashDriver(person.id, person.name), { stayInSession: true });
                       }}
                     >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-600 to-sky-500 text-xs font-bold text-white">
                         {initials(person.name)}
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-slate-900">
                         {person.name}
                       </span>
                     </button>
@@ -400,23 +416,23 @@ export function LogCashQuickActionHost({
               </ul>
             )}
           </div>
-          <div className="flex gap-2 border-t border-slate-100 px-4 py-3 dark:border-slate-800">
+          <div className="flex gap-3 border-t border-[#e9ecf5] px-5 py-4">
             {adding ? (
-              <Button type="button" variant="outline" className="h-10 flex-1" onClick={() => { setAdding(false); setSearch(''); }}>
+              <Button type="button" variant="outline" className="h-12 flex-1 rounded-[14px] border-[1.5px] text-[15px] font-semibold" onClick={() => { setAdding(false); setSearch(''); }}>
                 Back
               </Button>
             ) : roster.some((d) => d.id && !sessionIds.includes(d.id)) ? (
               <Button
                 type="button"
                 variant="outline"
-                className="h-10 flex-1"
+                className="h-12 flex-1 rounded-[14px] border-[1.5px] text-[15px] font-semibold"
                 onClick={() => { setAdding(true); setSearch(''); }}
               >
                 <Plus className="mr-2 h-4 w-4" />
-                Add driver
+                Add another driver
               </Button>
             ) : null}
-            <Button type="button" variant="outline" className="h-10 flex-1" onClick={closePicker}>
+            <Button type="button" variant="outline" className="h-12 flex-1 rounded-[14px] border-[1.5px] text-[15px] font-semibold" onClick={closePicker}>
               Done
             </Button>
           </div>

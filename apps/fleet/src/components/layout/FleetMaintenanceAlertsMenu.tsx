@@ -112,7 +112,7 @@ export function FleetMaintenanceAlertsMenu({
           ) : null}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80 max-h-[360px] overflow-y-auto" data-testid="mm-alerts-menu">
+      <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-1.5rem)] max-h-[70vh] overflow-y-auto" data-testid="mm-alerts-menu">
         {shown.length ? (
           <>
             {shown.map((n) => (

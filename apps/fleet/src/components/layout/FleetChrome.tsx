@@ -111,7 +111,7 @@ export function FleetPhoneNav({
   const { openMobile, setOpenMobile } = useSidebar();
   const item = (on: boolean) =>
     `flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-[13px] font-semibold transition-colors ${
-      on ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30" : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+      on ? "bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]" : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
     }`;
   return (
     <div className="shrink-0 px-3 pb-[max(10px,env(safe-area-inset-bottom,0px))] pt-2 md:mx-auto md:w-full md:max-w-[560px]">

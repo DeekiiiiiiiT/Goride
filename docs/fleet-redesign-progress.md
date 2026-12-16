@@ -13,7 +13,7 @@ Last updated: 16 Dec 2026.
 | 1. DSH writes the Stitch prompts | **Done for all 15 sections** |
 | 2. Claude checks them | **Done: all pass** |
 | 3. Make the screens in Stitch | Dashboard done. **Vehicles done** (web 1–161, phone 1–105). Everything else not started. **1,076 screens left** after the 16 Dec trim |
-| 4. Build each section | **Dashboard page built 16 Dec (first pass)** on branch fleet-stitch-dashboard, link http://localhost:3002. Not done yet: app frame (phone bottom bar, bell sheets, slide-out menu), pop-up restyles (Assign car, Log cash, Contact), offline banner, filters in the web address, match-Stitch pass, scenario run on the test copy, code review. Then Vehicles |
+| 4. Build each section | **Dashboard section built 16 Dec** (page, phone/tablet frame, offline banner, Log cash + Assign car look, filters in the web address, undo on unassign) on branch fleet-stitch-dashboard, not live. Checked on the test copy (big, new, manager logins). Left: Stitch bell/account bottom sheets (bells are still drop-downs, narrowed for phone), active-filter chips, +% vs yesterday lines. Next: Vehicles |
 
 **Next session starts here:** build ("install") the Stitch screens into Roam Fleet, section by section, starting with the Dashboard, then Vehicles.
 
