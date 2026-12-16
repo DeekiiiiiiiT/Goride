@@ -756,10 +756,9 @@ async function fetchSourcePage(
   const cols = source.payload
     ? ["id", "organization_id", "payload_json", ...source.linkColumns].filter((c, i, a) => a.indexOf(c) === i).join(", ")
     : "id, organization_id, job_name";
-  const tableClient = source.table === "maintenance_job_runs" &&
-      typeof (sb as unknown as { schema?: (name: string) => SupabaseClient }).schema === "function"
-    ? (sb as unknown as { schema: (name: string) => SupabaseClient }).schema("fleet").from("maintenance_job_runs")
-    : sb.from(`fleet_${source.table}`);
+  // Every fleet table, including maintenance_job_runs, is read through its public.fleet_* view:
+  // the fleet schema is not exposed to the API on live ("Invalid schema: fleet").
+  const tableClient = sb.from(`fleet_${source.table}`);
   let q: any = tableClient
     .select(cols)
     .or("organization_id.is.null,organization_id.eq.roam-default-org")
