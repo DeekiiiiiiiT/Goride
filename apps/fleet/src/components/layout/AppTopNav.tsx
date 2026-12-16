@@ -18,6 +18,7 @@ import {
   navItemsHaveActivePage,
 } from './fleetNavModel';
 import { useAccountIdentity } from './useAccountIdentity';
+import { BellContent, BellItem, BellLabel, BellMenu, BellSeparator, BellTrigger } from './BellMenu';
 import { NavCountBadge, NavNewBadge, useFleetNavModel } from './useFleetNavModel';
 import { FleetMaintenanceAlertsMenu } from './FleetMaintenanceAlertsMenu';
 import { ReconAlertsMenu } from './ReconAlertsMenu';
@@ -105,7 +106,9 @@ function LeafItems({
   items,
   currentPage,
   onNavigate,
+  bell = false,
 }: {
+  bell?: boolean;
   items: NavLeaf[];
   currentPage: string;
   onNavigate: (page: string) => void;
@@ -114,8 +117,9 @@ function LeafItems({
     <>
       {items.map((item) => {
         const active = isNavLeafActive(item, currentPage);
+        const Item = bell ? BellItem : DropdownMenuItem;
         return (
-          <DropdownMenuItem
+          <Item
             key={item.id}
             onClick={() => onNavigate(item.id)}
             title={item.title}
@@ -127,7 +131,7 @@ function LeafItems({
             ) : item.showNewBadge ? (
               <NavNewBadge />
             ) : null}
-          </DropdownMenuItem>
+          </Item>
         );
       })}
     </>
@@ -339,8 +343,8 @@ export function AccountMenu({
   const account = useAccountIdentity();
   const go = (page: string) => onNavigate?.(page);
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+    <BellMenu compact={compact}>
+      <BellTrigger>
         <Button
           variant="ghost"
           className={compact ? "h-11 gap-1 rounded-full px-1 hover:bg-slate-100" : "h-9 gap-2 rounded-full px-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"}
@@ -352,46 +356,47 @@ export function AccountMenu({
           </Avatar>
           <ChevronDown className="h-3.5 w-3.5 text-slate-400" aria-hidden />
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64 max-w-[calc(100vw-1.5rem)]">
-        <DropdownMenuLabel className="font-normal">
+      </BellTrigger>
+      <BellContent title="Account" className="w-64 max-w-[calc(100vw-1.5rem)]">
+        <BellLabel className="font-normal">
           <div className="flex flex-col gap-0.5">
             <span className="text-sm font-medium text-slate-900 dark:text-slate-100">
               {account.name}
             </span>
             <span className="text-xs text-slate-500">{account.roleLabel}</span>
           </div>
-        </DropdownMenuLabel>
+        </BellLabel>
         {nav.system.visible ? (
           <>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel>System</DropdownMenuLabel>
+            <BellSeparator />
+            <BellLabel>System</BellLabel>
             <LeafItems
+                bell
               items={nav.system.items}
               currentPage={currentPage}
               onNavigate={go}
             />
           </>
         ) : null}
-        <DropdownMenuSeparator />
+        <BellSeparator />
         {onDeleteAccount ? (
-          <DropdownMenuItem
+          <BellItem
             className="text-slate-700 dark:text-slate-200"
             onClick={() => onDeleteAccount()}
             data-testid="fleet-delete-account"
           >
             <Trash2 className="mr-2 h-4 w-4" />
             Delete my account
-          </DropdownMenuItem>
+          </BellItem>
         ) : null}
-        <DropdownMenuItem
+        <BellItem
           className="text-rose-600 focus:text-rose-700"
           onClick={() => onLogout?.()}
         >
           <LogOut className="mr-2 h-4 w-4" />
           Log out
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        </BellItem>
+      </BellContent>
+    </BellMenu>
   );
 }

@@ -5,14 +5,8 @@ import { api } from "../../services/api";
 import { pathForPageId } from "../../navigation/pageRegistry";
 import type { PartsNotice } from "../../types/maintenance";
 import { Button } from "../ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
+import { BellContent, BellItem, BellLabel, BellMenu, BellSeparator, BellTrigger } from "./BellMenu";
+import { cn } from "../ui/utils";
 import { ListSkeleton } from "../ui/LoadingSkeletons";
 
 /** "Toyota Roomy 2019" → "Toyota Roomy". */
@@ -48,8 +42,10 @@ function timeAgo(iso: string): string {
 
 export function FleetMaintenanceAlertsMenu({
   onOpenVehicle,
+  compact = false,
 }: {
   onOpenVehicle?: (vehicleId: string) => void;
+  compact?: boolean;
 }) {
   const [tab, setTab] = useState<"open" | "closed">("open");
   const queryClient = useQueryClient();
@@ -96,14 +92,15 @@ export function FleetMaintenanceAlertsMenu({
   const badgeCount = openCount + unreadNotices.filter((n) => !shownIds.has(n.id)).length;
 
   return (
-    <DropdownMenu
+    <BellMenu
+      compact={compact}
       onOpenChange={(open) => {
         setMenuOpen(open);
         if (!open) setShownIds(new Set());
       }}
     >
-      <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" className="relative h-9 w-9" aria-label="Maintenance alerts">
+      <BellTrigger>
+        <Button type="button" variant="ghost" size="icon" className={compact ? "relative h-11 w-11 rounded-full" : "relative h-9 w-9"} aria-label="Maintenance alerts">
           <Bell className="h-5 w-5" />
           {badgeCount > 0 ? (
             <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-bold text-on-error">
@@ -111,12 +108,12 @@ export function FleetMaintenanceAlertsMenu({
             </span>
           ) : null}
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-1.5rem)] max-h-[70vh] overflow-y-auto" data-testid="mm-alerts-menu">
+      </BellTrigger>
+      <BellContent title="Maintenance" className="w-80 max-w-[calc(100vw-1.5rem)] max-h-[70vh] overflow-y-auto" data-testid="mm-alerts-menu">
         {shown.length ? (
           <>
             {shown.map((n) => (
-              <DropdownMenuItem
+              <BellItem
                 key={n.id}
                 data-testid="parts-notice-row"
                 onClick={() => openFindParts(n)}
@@ -133,35 +130,35 @@ export function FleetMaintenanceAlertsMenu({
                   <span className="text-[12px] text-[#47464c] dark:text-[#c9c5cd] mt-0.5">Tap to see the parts that fit.</span>
                   <span className="text-[11px] text-[#78767d] dark:text-[#938f99] mt-1.5">{timeAgo(n.createdAt)}</span>
                 </span>
-              </DropdownMenuItem>
+              </BellItem>
             ))}
-            <DropdownMenuSeparator />
+            <BellSeparator />
           </>
         ) : null}
-        <DropdownMenuLabel className="flex items-center justify-between gap-2">
+        <BellLabel className="flex items-center justify-between gap-2">
           <span>Maintenance</span>
           <span className="flex gap-1 text-[11px] font-normal">
             <button
               type="button"
-              className={tab === "open" ? "font-semibold underline" : "text-muted-foreground"}
+              className={cn("min-h-[36px] rounded-full px-3", tab === "open" ? "bg-indigo-50 font-semibold text-indigo-700" : "text-muted-foreground")}
               onClick={() => setTab("open")}
             >
               Open ({openCount})
             </button>
             <button
               type="button"
-              className={tab === "closed" ? "font-semibold underline" : "text-muted-foreground"}
+              className={cn("min-h-[36px] rounded-full px-3", tab === "closed" ? "bg-indigo-50 font-semibold text-indigo-700" : "text-muted-foreground")}
               onClick={() => setTab("closed")}
             >
               Closed
             </button>
           </span>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
+        </BellLabel>
+        <BellSeparator />
         {isLoading ? (
           <ListSkeleton rows={3} itemClassName="h-10" className="space-y-2 p-2" />
         ) : items.length === 0 ? (
-          <DropdownMenuItem disabled>No {tab} alerts</DropdownMenuItem>
+          <BellItem disabled>No {tab} alerts</BellItem>
         ) : (
           items.map((row) => {
             const vehicleId = String(row.vehicle_id ?? "");
@@ -172,7 +169,7 @@ export function FleetMaintenanceAlertsMenu({
                 ? String(row.resolution_reason ?? "Done")
                 : null;
             return (
-              <DropdownMenuItem
+              <BellItem
                 key={String(row.id ?? row.alert_key ?? vehicleId + label)}
                 data-testid="mm-alert-row"
                 onClick={() => {
@@ -187,15 +184,15 @@ export function FleetMaintenanceAlertsMenu({
                     {closedReason ? ` · ${closedReason}` : ""}
                   </span>
                 </div>
-              </DropdownMenuItem>
+              </BellItem>
             );
           })
         )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => window.dispatchEvent(new CustomEvent("fleet-navigate", { detail: "maintenance" }))}>
+        <BellSeparator />
+        <BellItem onClick={() => window.dispatchEvent(new CustomEvent("fleet-navigate", { detail: "maintenance" }))}>
           Open Maintenance
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        </BellItem>
+      </BellContent>
+    </BellMenu>
   );
 }

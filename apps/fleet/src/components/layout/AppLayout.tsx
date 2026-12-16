@@ -85,8 +85,8 @@ export function AppLayout({ children, currentPage, onNavigate, onLogout }: AppLa
             <h1 className="min-w-0 flex-1 truncate text-[20px] font-extrabold tracking-tight text-slate-900 md:text-[22px]">
               {pageTitle}
             </h1>
-            <ReconAlertsMenu onNavigate={onNavigate} />
-            <FleetMaintenanceAlertsMenu onOpenVehicle={() => onNavigate?.('maintenance')} />
+            <ReconAlertsMenu compact onNavigate={onNavigate} />
+            <FleetMaintenanceAlertsMenu compact onOpenVehicle={() => onNavigate?.('maintenance')} />
             <AccountMenu
               compact
               currentPage={currentPage}

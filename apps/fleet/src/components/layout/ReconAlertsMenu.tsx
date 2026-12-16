@@ -19,7 +19,7 @@ import { approvalErrorMessage, useReconApprovals } from '../fleet-financials/rec
 import { formatWeekRange } from '../fleet-financials/recon/weekListFormat';
 import { Button } from '../ui/button';
 import { usePermissions } from '../../hooks/usePermissions';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '../ui/dropdown-menu';
+import { BellContent, BellLabel, BellMenu, BellSeparator, BellTrigger, useBellClose } from './BellMenu';
 
 export const RECON_ALERTS_KEY = ['recon-alerts'] as const;
 
@@ -42,13 +42,13 @@ export function bellGroup(
 }
 
 /** Shown only to people who can see Week Reconciliation. */
-export function ReconAlertsMenu({ onNavigate }: { onNavigate?: (page: string) => void }) {
+export function ReconAlertsMenu({ onNavigate, compact = false }: { onNavigate?: (page: string) => void; compact?: boolean }) {
   const { permissions } = usePermissions();
   const allowed = permissions.some((p) => String(p) === 'recon.view' || String(p) === 'recon.approve' || String(p) === 'recon.prepare');
-  return allowed ? <ReconAlertsMenuInner onNavigate={onNavigate} /> : null;
+  return allowed ? <ReconAlertsMenuInner onNavigate={onNavigate} compact={compact} /> : null;
 }
 
-function ReconAlertsMenuInner({ onNavigate }: { onNavigate?: (page: string) => void }) {
+function ReconAlertsMenuInner({ onNavigate, compact }: { onNavigate?: (page: string) => void; compact: boolean }) {
   const openWeek = (line: string, weekKey: string) => {
     openWeekUrl(line, weekKey);
     onNavigate?.('week-reconciliation');
@@ -91,9 +91,9 @@ function ReconAlertsMenuInner({ onNavigate }: { onNavigate?: (page: string) => v
         : `Your ${i.label.toLowerCase()} request is waiting for approval`;
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" className="relative h-9 w-9" aria-label="Week reconciliation alerts" data-testid="recon-bell">
+    <BellMenu compact={compact}>
+      <BellTrigger>
+        <Button type="button" variant="ghost" size="icon" className={compact ? 'relative h-11 w-11 rounded-full' : 'relative h-9 w-9'} aria-label="Week reconciliation alerts" data-testid="recon-bell">
           <ClipboardCheck className="h-5 w-5" />
           {count > 0 ? (
             <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#ba1a1a] px-1 text-[10px] font-bold text-white">
@@ -101,10 +101,13 @@ function ReconAlertsMenuInner({ onNavigate }: { onNavigate?: (page: string) => v
             </span>
           ) : null}
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="max-h-[70vh] w-96 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-2" data-testid="recon-bell-menu">
-        <DropdownMenuLabel>Week reconciliation</DropdownMenuLabel>
-        <DropdownMenuSeparator />
+      </BellTrigger>
+      <BellContent title="Week reconciliation" className="max-h-[70vh] w-96 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-2" data-testid="recon-bell-menu">
+        <BellLabel>Week reconciliation</BellLabel>
+        <BellSeparator />
+        <ReconBellBody render={(close) => (
+          <>
+
         {approvals.loading || alertsQuery.isLoading ? (
           <ListSkeleton rows={3} itemClassName="h-14 rounded-xl" className="space-y-2 px-2 py-2" />
         ) : grouped.length === 0 && alerts.length === 0 ? (
@@ -123,15 +126,15 @@ function ReconAlertsMenuInner({ onNavigate }: { onNavigate?: (page: string) => v
                     type="button"
                     disabled={busy === String(item.requestId)}
                     onClick={() => void act(String(item.requestId), () => approveRequest(item.requestId), `${item.label} approved`)}
-                    className="h-8 rounded-lg bg-[#030213] px-3 text-[13px] font-semibold text-white disabled:opacity-60"
+                    className="min-h-[44px] rounded-xl bg-gradient-to-r from-indigo-600 to-sky-500 px-4 text-[13px] font-semibold text-white disabled:opacity-60"
                   >
                     Approve
                   </button>
                 ) : null}
                 <button
                   type="button"
-                  onClick={() => openWeek(item.line, item.weekKey)}
-                  className="h-8 rounded-lg bg-[#e5eeff] px-3 text-[13px] font-semibold text-[#0b1c30]"
+                  onClick={() => { close(); openWeek(item.line, item.weekKey); }}
+                  className="min-h-[44px] rounded-xl border-[1.5px] border-[#d7dbe8] bg-white px-4 text-[13px] font-semibold text-[#0b1c30]"
                 >
                   Open week
                 </button>
@@ -147,7 +150,7 @@ function ReconAlertsMenuInner({ onNavigate }: { onNavigate?: (page: string) => v
                   type="button"
                   disabled={busy === a.id}
                   onClick={() => void act(a.id, () => acknowledgeReconAlert(a.id), 'Alert acknowledged')}
-                  className="h-8 rounded-lg bg-[#e5eeff] px-3 text-[13px] font-semibold text-[#0b1c30] disabled:opacity-60"
+                  className="min-h-[44px] rounded-xl border-[1.5px] border-[#d7dbe8] bg-white px-4 text-[13px] font-semibold text-[#0b1c30] disabled:opacity-60"
                 >
                   Acknowledge
                 </button>
@@ -155,7 +158,14 @@ function ReconAlertsMenuInner({ onNavigate }: { onNavigate?: (page: string) => v
             </li>
           ))}
         </ul>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          </>
+        )} />
+      </BellContent>
+    </BellMenu>
   );
+}
+
+function ReconBellBody({ render }: { render: (close: () => void) => React.ReactNode }) {
+  const close = useBellClose();
+  return <>{render(close)}</>;
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Car, Coins, Route, Users } from 'lucide-react';
+import { ArrowDown, ArrowUp, Car, Coins, Route, Users } from 'lucide-react';
 import { cn } from '../ui/utils';
 
 export type DashboardTodayNumbers = {
@@ -19,7 +19,17 @@ type Props = {
   onRetry: () => void;
   /** Vehicles still loading. */
   vehiclesLoading: boolean;
+  /** Yesterday's numbers for the "vs yesterday" lines; null when unknown. */
+  yesterday?: { activeDrivers: number; earnings: number } | null;
 };
+
+/** "+12% vs yesterday" — only when yesterday had something to compare with. */
+function vsYesterday(today: number, before: number | undefined): { text: string; up: boolean } | null {
+  if (before == null || before <= 0) return null;
+  const pct = Math.round(((today - before) / before) * 100);
+  if (pct === 0) return { text: 'Same as yesterday', up: true };
+  return { text: `${pct > 0 ? '+' : '−'}${Math.abs(pct)}% vs yesterday`, up: pct > 0 };
+}
 
 export function formatJmd(amount: number): string {
   return `J$${amount.toLocaleString('en-JM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -38,6 +48,7 @@ function StatCard({
   label,
   value,
   helper,
+  trend,
   loading,
   failed,
   onRetry,
@@ -48,6 +59,7 @@ function StatCard({
   label: string;
   value: string;
   helper: string;
+  trend?: { text: string; up: boolean } | null;
   loading: boolean;
   failed: boolean;
   onRetry: () => void;
@@ -90,6 +102,11 @@ function StatCard({
                 Try again
               </button>
             </p>
+          ) : trend ? (
+            <p className={cn('mt-1 flex items-center gap-1 text-[13px] font-semibold', trend.up ? 'text-emerald-700' : 'text-slate-600')}>
+              {trend.up ? <ArrowUp className="h-3.5 w-3.5" aria-hidden /> : <ArrowDown className="h-3.5 w-3.5" aria-hidden />}
+              {trend.text}
+            </p>
           ) : (
             <p className="mt-1 text-[13px] text-slate-500">{helper}</p>
           )}
@@ -103,7 +120,7 @@ function StatCard({
  * Today numbers for the whole company (not filtered by the Rideshare/Delivery switch).
  * Desktop/tablet: 4 cards. Phone: 3 short cards (vehicles live in the ⋯ sheet).
  */
-export function DashboardTodayCards({ numbers, loading, failed, onRetry, vehiclesLoading }: Props) {
+export function DashboardTodayCards({ numbers, loading, failed, onRetry, vehiclesLoading, yesterday }: Props) {
   const n = numbers;
   const trips = n?.tripsToday ?? 0;
   const drivers = n?.activeDrivers ?? 0;
@@ -115,6 +132,7 @@ export function DashboardTodayCards({ numbers, loading, failed, onRetry, vehicle
         label="Active drivers today"
         value={String(drivers)}
         helper={drivers > 0 ? 'Drove at least one trip today' : 'No trips yet today'}
+        trend={drivers > 0 ? vsYesterday(drivers, yesterday?.activeDrivers) : null}
         loading={loading}
         failed={failed}
         onRetry={onRetry}
@@ -146,6 +164,7 @@ export function DashboardTodayCards({ numbers, loading, failed, onRetry, vehicle
         label="Today's earnings"
         value={formatJmd(n?.earningsToday ?? 0)}
         helper={trips > 0 ? `From ${trips} trip${trips === 1 ? '' : 's'}` : 'No trips yet today'}
+        trend={trips > 0 ? vsYesterday(n?.earningsToday ?? 0, yesterday?.earnings) : null}
         loading={loading}
         failed={failed}
         onRetry={onRetry}

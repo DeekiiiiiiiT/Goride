@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { CourierComplianceBlocker } from '@roam/types/courier';
-import { Banknote, Car, MoreHorizontal, Search, SlidersHorizontal, UserPlus } from 'lucide-react';
+import { Banknote, Car, MoreHorizontal, Search, SlidersHorizontal, UserPlus, X } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '../../services/api';
@@ -353,6 +353,23 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
     refetchOnWindowFocus: false,
   });
 
+  const yesterday = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return localYmd(d);
+  })();
+  const { data: yesterdaySummary } = useQuery({
+    queryKey: ['dashboardToday', yesterday],
+    queryFn: async () => {
+      const res = await api.getLedgerDriversSummary(yesterday);
+      if (!res?.success) throw new Error('Could not load yesterday');
+      return res;
+    },
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+
   const { data: vehicles = [], isLoading: vehiclesLoading } = useQuery({
     queryKey: ['vehicles'],
     queryFn: () => api.getVehicles(),
@@ -365,6 +382,17 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
     () => (Array.isArray(vehicles) ? vehicles : []),
     [vehicles],
   );
+
+  const yesterdayNumbers = useMemo(() => {
+    if (!yesterdaySummary) return null;
+    let activeDrivers = 0;
+    let earnings = 0;
+    for (const d of Object.values(yesterdaySummary.data ?? {})) {
+      if ((Number(d?.todayTripCount) || 0) > 0) activeDrivers += 1;
+      earnings += Number(d?.todayEarnings) || 0;
+    }
+    return { activeDrivers, earnings };
+  }, [yesterdaySummary]);
 
   const todayNumbers: DashboardTodayNumbers = useMemo(() => {
     let activeDrivers = 0;
@@ -787,6 +815,55 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
       />
       </div>
 
+      {rideshareFiltered ? (
+        <div className="flex flex-wrap items-center gap-2" aria-label="Applied filters">
+          {[
+            ...(assignmentFilter
+              ? [{ key: 'a', label: assignmentFilter, clear: () => setAssignmentFilter(null) }]
+              : []),
+            ...(statusFilters.length !== STATUS_OPTIONS.length
+              ? [{
+                  key: 's',
+                  label: statusFilters.length ? `Status: ${statusFilters.join(', ')}` : 'Status: none',
+                  clear: () => setStatusFilters([...STATUS_OPTIONS]),
+                }]
+              : []),
+            ...(documentFilters.length !== DOCUMENT_OPTIONS.length
+              ? [{
+                  key: 'd',
+                  label: documentFilters.length ? `Documents: ${documentFilters.join(', ')}` : 'Documents: none',
+                  clear: () => setDocumentFilters([...DOCUMENT_OPTIONS]),
+                }]
+              : []),
+            ...(searchQuery.trim()
+              ? [{ key: 'q', label: `Search: ${searchQuery.trim()}`, clear: () => setSearchQuery('') }]
+              : []),
+          ].map((chip) => (
+            <span
+              key={chip.key}
+              className="inline-flex max-w-full items-center gap-1 rounded-full bg-indigo-50 pl-3 text-[14px] font-semibold text-indigo-800"
+            >
+              <span className="truncate">{chip.label}</span>
+              <button
+                type="button"
+                onClick={chip.clear}
+                aria-label={`Remove filter ${chip.label}`}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-indigo-700 hover:bg-indigo-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </span>
+          ))}
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="min-h-[44px] rounded-full px-3 text-[14px] font-semibold text-indigo-700 hover:bg-indigo-50"
+          >
+            Clear all filters
+          </button>
+        </div>
+      ) : null}
+
       <DashboardDriverTable
         rows={paginatedRows}
         onOpenDriver={onSelectDriver}
@@ -911,6 +988,7 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
         failed={todayFailed}
         onRetry={() => void refetchToday()}
         vehiclesLoading={vehiclesLoading}
+        yesterday={yesterdayNumbers}
       />
 
       {/* Phone: search + filters + ⋯ (actions live in a sheet) */}
