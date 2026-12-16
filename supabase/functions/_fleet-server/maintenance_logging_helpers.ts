@@ -124,10 +124,19 @@ export async function loadOrgDueSoonSettings(orgId: string): Promise<{ dueSoonKm
 }
 
 export async function loadLatestMaintenanceJobRun(orgId: string) {
-  const { data } = await fleetDb()
+  const { isSharedCatalogueKind, isStrictOrgIsolationEnabled, sharedCatalogueKindForDomain } = await import("./org_scope_policy.ts");
+  const isolationOn = isStrictOrgIsolationEnabled();
+  const shared = isSharedCatalogueKind(sharedCatalogueKindForDomain("maintenance_job_runs"));
+  let q = fleetDb()
     .from("fleet_maintenance_job_runs")
-    .select("*")
-    .eq("organization_id", orgId)
+    .select("*");
+  if (isolationOn && shared) {
+    q = q.or(`organization_id.eq.${orgId},organization_id.is.null,organization_id.eq.roam-default-org`);
+  } else {
+    // OFF keeps main behavior; maintenance job runs are shared catalogue data.
+    q = q.or(`organization_id.eq.${orgId},organization_id.is.null`);
+  }
+  const { data } = await q
     .eq("success", true)
     .order("started_at", { ascending: false })
     .limit(1)

@@ -1,7 +1,7 @@
 {
   "slug": "fleet-core",
-  "generatedAt": "2026-12-16T09:06:25.685Z",
-  "routeCount": 846,
+  "generatedAt": "2026-12-16T09:36:01.974Z",
+  "routeCount": 847,
   "routes": [
     "ALL /make-server-37f42386/webhooks/wipay-fleet-modules",
     "DELETE ${ADMIN_CAT}/:id",
@@ -44,6 +44,7 @@
     "DELETE /make-server-37f42386/mileage-adjustments/:id",
     "DELETE /make-server-37f42386/odometer-history/:id",
     "DELETE /make-server-37f42386/scenarios/:id",
+    "DELETE /make-server-37f42386/settings/integrations/:id",
     "DELETE /make-server-37f42386/sync/lock",
     "DELETE /make-server-37f42386/team/members/:id",
     "DELETE /make-server-37f42386/transactions/:id",

@@ -12,6 +12,11 @@ import type { IndriveCtx, TagStatementCtx, UberCtx } from "../../../packages/tol
 import { getCanonicalDriverName, type DriverIdentityLike } from "./driver_identity.ts";
 import { queryFleet } from "./repos/baseRepo.ts";
 import * as kv from "./kv_store.tsx";
+import {
+  isSharedCatalogueKind,
+  isStrictOrgIsolationEnabled,
+  sharedCatalogueKindForDomain,
+} from "./org_scope_policy.ts";
 
 export type PlazaLookup = Record<string, string>;
 
@@ -99,9 +104,14 @@ export async function buildTagStatementCtx(orgId: string): Promise<TagStatementC
 }
 
 export async function buildPlazaIdByName(orgId: string): Promise<PlazaLookup> {
+  const isolationOn = isStrictOrgIsolationEnabled();
+  const shared = isSharedCatalogueKind(sharedCatalogueKindForDomain("toll_plazas"));
+  const orgFilter = isolationOn && shared
+    ? `organization_id.eq.${orgId},organization_id.is.null,organization_id.eq.roam-default-org`
+    : `organization_id.eq.${orgId},organization_id.is.null`;
   const res = await queryFleet("toll_plazas", {
     filters: [
-      { op: "eq", col: "organization_id", value: orgId },
+      { op: "or", value: orgFilter },
     ],
     limit: 2000,
   });
@@ -109,6 +119,10 @@ export async function buildPlazaIdByName(orgId: string): Promise<PlazaLookup> {
   const map: PlazaLookup = {};
   for (const row of res.data) {
     const plaza = row as Record<string, unknown>;
+    if (isStrictOrgIsolationEnabled()) {
+      const stamped = String(plaza.organizationId || "").trim();
+      if (stamped && stamped !== orgId) continue;
+    }
     const id = String(plaza.id ?? "").trim();
     const name = String(plaza.name ?? plaza.plazaName ?? "").trim();
     if (id && name) map[name] = id;
@@ -128,7 +142,9 @@ async function loadOrgDrivers(orgId: string): Promise<DriverIdentityLike[]> {
   }
   const prefix = await kv.getByPrefix("driver:");
   return (prefix ?? []).filter((d: Record<string, unknown>) =>
-    !d.organizationId || String(d.organizationId) === orgId
+    isStrictOrgIsolationEnabled()
+      ? String(d.organizationId || "") === orgId
+      : !d.organizationId || String(d.organizationId) === orgId
   ) as DriverIdentityLike[];
 }
 

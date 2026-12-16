@@ -16,6 +16,13 @@ import {
   FLEET_DOMAINS,
   type FleetDomainDef,
 } from "./fleet_domains.ts";
+import {
+  isSharedCatalogueKind,
+  sharedCatalogueKindForDomain,
+  sharedCatalogueKindForPrefix,
+  sharedCatalogueKindForTable,
+  type SharedCatalogueKind,
+} from "./org_scope_policy.ts";
 
 export const LEGACY_ORG_PLACEHOLDER = "roam-default-org";
 export const ORG_STAMP_UNDO_PREFIX = "org_stamp_undo:";
@@ -115,6 +122,25 @@ export type StampSource = StampTableSource | StampKvSource;
 
 const GLOBAL_DOMAINS = new Set(["stations", "toll_plazas", "platform_vendors"]);
 const UNMAPPED_TABLES = new Set(["equipment", "inventory"]); // retired views
+
+/**
+ * Explicit owner decisions for otherwise-unlinked company records.
+ * Shared/catalogue records are never stamped (see sharedKindForSource).
+ */
+export const OWNER_UNLINKED_DECISIONS = [
+  {
+    prefix: "budget:",
+    companyName: "deekiiiiiii's Fleet",
+    note: "owner decision: old unlinked budgets belong to the sole Fleet company",
+  },
+] as const;
+
+function sharedKindForSource(source: StampSource): SharedCatalogueKind | null {
+  if (source.kind === "kv") return sharedCatalogueKindForPrefix(source.prefix);
+  if (source.table === "maintenance_job_runs") return "maintenance_job_runs";
+  return sharedCatalogueKindForDomain(source.domain || source.table) ??
+    sharedCatalogueKindForTable(source.table);
+}
 
 const LINK_COLUMNS: Record<string, string[]> = {
   drivers: ["user_id", "uber_driver_id", "indrive_driver_id"],
@@ -230,6 +256,9 @@ export type StampEntry = {
   id?: string;
   companyId: string;
   companyName?: string;
+  /** proof = linked evidence; owner_decision = explicit owner policy (old budgets). */
+  basis?: "proof" | "owner_decision";
+  note?: string;
 };
 
 export type CantTellEntry = {
@@ -238,6 +267,16 @@ export type CantTellEntry = {
   key?: string;
   table?: string;
   id?: string;
+  reason: string;
+};
+
+export type SharedLeftEntry = {
+  kind: StampTargetKind;
+  source: string;
+  key?: string;
+  table?: string;
+  id?: string;
+  catalogueKind: SharedCatalogueKind;
   reason: string;
 };
 
@@ -770,13 +809,16 @@ export type OrgStampResult = {
     wouldStamp: number;
     stamped: number;
     canTell: number;
+    shared: number;
+    ownerDecision: number;
     errors: number;
   };
-  bySource: Record<string, { processed: number; wouldStamp: number; stamped: number; canTell: number }>;
+  bySource: Record<string, { processed: number; wouldStamp: number; stamped: number; canTell: number; shared: number }>;
   byCompany: Record<string, { name: string; wouldStamp: number; stamped: number }>;
   wouldStamp: StampEntry[];
   stamped: StampEntry[];
   cantTell: CantTellEntry[];
+  shared: SharedLeftEntry[];
   errors: string[];
 };
 
@@ -825,18 +867,29 @@ export async function runOrgStampBatch(
     undoPrefix: runId ? `${ORG_STAMP_UNDO_PREFIX}${runId}:` : null,
     done: false,
     nextCursor: null,
-    summary: { processed: 0, updated: 0, skipped: 0, wouldStamp: 0, stamped: 0, canTell: 0, errors: 0 },
+    summary: {
+      processed: 0,
+      updated: 0,
+      skipped: 0,
+      wouldStamp: 0,
+      stamped: 0,
+      canTell: 0,
+      shared: 0,
+      ownerDecision: 0,
+      errors: 0,
+    },
     bySource: {},
     byCompany: {},
     wouldStamp: [],
     stamped: [],
     cantTell: [],
+    shared: [],
     errors: [],
   };
 
   const sourceStats = (label: string) => {
     if (!result.bySource[label]) {
-      result.bySource[label] = { processed: 0, wouldStamp: 0, stamped: 0, canTell: 0 };
+      result.bySource[label] = { processed: 0, wouldStamp: 0, stamped: 0, canTell: 0, shared: 0 };
     }
     return result.bySource[label];
   };
@@ -866,6 +919,7 @@ export async function runOrgStampBatch(
   const fetchSize = Math.min(100, Math.max(batchSize, 25));
   while (cursor.s < sources.length && processed < limit) {
     const source = sources[cursor.s];
+    const sharedCatalogueKind = sharedKindForSource(source);
     const page = await fetchSourcePage(sb, source, cursor.k, fetchSize);
     if (page.error) {
       throw page.error;
@@ -895,20 +949,67 @@ export async function runOrgStampBatch(
       const rowForTokens: Record<string, unknown> = { ...row };
       if (payload && key) rowForTokens.id = rowForTokens.id ?? payload.id ?? key.split(":").pop();
 
+      if (sharedCatalogueKind && isSharedCatalogueKind(sharedCatalogueKind)) {
+        processed++;
+        result.summary.processed = processed;
+        result.summary.skipped++;
+        result.summary.shared++;
+        const stats = sourceStats(source.label);
+        stats.processed++;
+        stats.shared++;
+        const sharedTarget: SharedLeftEntry = {
+          kind: source.kind,
+          source: source.label,
+          catalogueKind: sharedCatalogueKind,
+          reason: "shared catalogue; left unstamped by policy",
+        };
+        if (source.kind === "kv") sharedTarget.key = key;
+        else {
+          sharedTarget.table = source.table;
+          sharedTarget.id = String(row.id ?? "");
+        }
+        result.shared.push(sharedTarget);
+        cursor.k = source.kind === "kv" ? key : String(row.id ?? "");
+        if (processed % batchSize === 0) {
+          await flushUndo();
+          if (processed < limit) await sleep(pauseMs);
+        }
+        continue;
+      }
+
       const { orgs, reason } = await resolveOrgForRecord(sb, source, rowForTokens, key, payload, maps);
+      let resolvedOrgs = orgs;
+      let resolvedReason = reason;
+      let decisionNote: string | undefined;
+      if (orgs.length === 0 && source.kind === "kv" && key) {
+        const decision = OWNER_UNLINKED_DECISIONS.find((d) => key.startsWith(d.prefix));
+        if (decision) {
+          const targetName = decision.companyName.trim().toLowerCase();
+          const matching = [...maps.orgNames.entries()]
+            .filter(([id, name]) => maps.knownOrgs.has(id) && String(name || "").trim().toLowerCase() === targetName)
+            .map(([id]) => id);
+          if (matching.length === 1) {
+            resolvedOrgs = matching;
+            resolvedReason = "";
+            decisionNote = `${decision.note}: ${decision.companyName}`;
+          } else if (matching.length > 1) {
+            resolvedReason = `owner decision company name matches more than one company: ${decision.companyName}`;
+          }
+        }
+      }
       processed++;
       result.summary.processed = processed;
       const stats = sourceStats(source.label);
       stats.processed++;
 
-      if (orgs.length !== 1) {
+      if (resolvedOrgs.length !== 1) {
         result.summary.skipped++;
         result.summary.canTell++;
         stats.canTell++;
         const target: CantTellEntry = {
           kind: source.kind,
           source: source.label,
-          reason,
+          reason: resolvedReason,
         };
         if (source.kind === "kv") target.key = key;
         else {
@@ -917,12 +1018,14 @@ export async function runOrgStampBatch(
         }
         result.cantTell.push(target);
       } else {
-        const org = orgs[0];
+        const org = resolvedOrgs[0];
         const target: StampEntry = {
           kind: source.kind,
           source: source.label,
           companyId: org,
           companyName: maps.orgNames.get(org) || org,
+          basis: decisionNote ? "owner_decision" : "proof",
+          ...(decisionNote ? { note: decisionNote } : {}),
         };
         if (source.kind === "kv") target.key = key;
         else {
@@ -933,6 +1036,7 @@ export async function runOrgStampBatch(
         if (dryRun) {
           result.wouldStamp.push(target);
           result.summary.wouldStamp++;
+          if (decisionNote) result.summary.ownerDecision++;
           stats.wouldStamp++;
           companyStats(org).wouldStamp++;
           addResolvedToMaps(source, rowForTokens, key, org, maps);
@@ -969,6 +1073,7 @@ export async function runOrgStampBatch(
               result.stamped.push(target);
               result.summary.updated++;
               result.summary.stamped++;
+              if (decisionNote) result.summary.ownerDecision++;
               stats.stamped++;
               companyStats(org).stamped++;
               addResolvedToMaps(source, rowForTokens, key, org, maps);
@@ -1000,6 +1105,7 @@ export async function runOrgStampBatch(
               result.stamped.push(target);
               result.summary.updated++;
               result.summary.stamped++;
+              if (decisionNote) result.summary.ownerDecision++;
               stats.stamped++;
               companyStats(org).stamped++;
               addResolvedToMaps(source, rowForTokens, key, org, maps);

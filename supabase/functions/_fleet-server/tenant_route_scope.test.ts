@@ -7,6 +7,7 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { Hono } from "npm:hono@4.3.11";
 import { requirePermission, type RbacUser } from "./rbac_middleware.ts";
+import { setStrictOrgIsolationForTests } from "./org_scope_policy.ts";
 import {
   batchBelongsToCaller,
   otherTenantRecord,
@@ -120,15 +121,20 @@ Deno.test("batch from another company is treated as not found and never visible"
 });
 
 Deno.test("record helpers mirror strict belongsToOrg for stamped, unstamped and platform records", () => {
-  assertEquals(recordInTenantScope({ organizationId: ORG_A }, ORG_A), true);
-  assertEquals(recordInTenantScope({ organizationId: ORG_B }, ORG_A), false);
-  assertEquals(recordInTenantScope({ organizationId: "roam-default-org" }, ORG_A), false);
-  assertEquals(recordInTenantScope({ id: "legacy" }, ORG_A), false);
-  assertEquals(recordInTenantScope({ organizationId: ORG_B }, null), true);
-  assertEquals(recordInTenantScope({ id: "legacy" }, null), true);
-  assertEquals(otherTenantRecord({ organizationId: ORG_B }, ORG_A), true);
-  assertEquals(otherTenantRecord({ id: "legacy" }, ORG_A), true);
-  assertEquals(otherTenantRecord(null, ORG_A), false);
+  setStrictOrgIsolationForTests(true);
+  try {
+    assertEquals(recordInTenantScope({ organizationId: ORG_A }, ORG_A), true);
+    assertEquals(recordInTenantScope({ organizationId: ORG_B }, ORG_A), false);
+    assertEquals(recordInTenantScope({ organizationId: "roam-default-org" }, ORG_A), false);
+    assertEquals(recordInTenantScope({ id: "legacy" }, ORG_A), false);
+    assertEquals(recordInTenantScope({ organizationId: ORG_B }, null), true);
+    assertEquals(recordInTenantScope({ id: "legacy" }, null), true);
+    assertEquals(otherTenantRecord({ organizationId: ORG_B }, ORG_A), true);
+    assertEquals(otherTenantRecord({ id: "legacy" }, ORG_A), true);
+    assertEquals(otherTenantRecord(null, ORG_A), false);
+  } finally {
+    setStrictOrgIsolationForTests(false);
+  }
 });
 
 // ---------------------------------------------------------------------------

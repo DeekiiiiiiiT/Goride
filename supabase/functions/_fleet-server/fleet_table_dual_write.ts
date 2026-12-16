@@ -10,6 +10,10 @@ import {
   isLegacyKvWriteEnabled,
   type FleetDomain,
 } from "./fleet_table_flags.ts";
+import {
+  isSharedCatalogueKind,
+  sharedCatalogueKindForDomain,
+} from "./org_scope_policy.ts";
 
 function fleetClient() {
   return getServiceClient();
@@ -52,7 +56,12 @@ export async function dualWriteFleetKvUpsert(key: string, value: unknown): Promi
     await logMetric(def.domain, "skip", "map_null", key);
     return;
   }
-  if (!GLOBAL_DOMAINS.has(def.domain) && (row.organization_id == null || row.organization_id === "")) {
+  const sharedCatalogue = isSharedCatalogueKind(sharedCatalogueKindForDomain(def.domain));
+  if (
+    !GLOBAL_DOMAINS.has(def.domain) &&
+    !sharedCatalogue &&
+    (row.organization_id == null || row.organization_id === "")
+  ) {
     const reason = "missing_organization_id";
     await logMetric(def.domain, "fail", reason, key);
     throw new Error(`[fleetDualWrite] ${def.domain} ${key} is missing a company`);

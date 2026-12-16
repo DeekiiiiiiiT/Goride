@@ -7,6 +7,11 @@ import { FLEET_DOMAINS, type FleetDomainDef, resolveDomain } from "../fleet_doma
 import type { FleetDomain } from "../fleet_table_flags.ts";
 import { isFleetReadTableEnabled } from "../fleet_table_flags.ts";
 import { resolveFleetColumn } from "./fleet_column_map.ts";
+import {
+  isSharedCatalogueKind,
+  isStrictOrgIsolationEnabled,
+  sharedCatalogueKindForDomain,
+} from "../org_scope_policy.ts";
 
 export { resolveFleetColumn };
 
@@ -238,7 +243,7 @@ export type FleetQueryFilter =
   | { op: "is"; col: string; value: null }
   | { op: "not"; col: string; operator: string; value: unknown }
   | { op: "or"; value: string }
-  | { op: "orOrg"; orgId: string }; // kept for callers; now exact company match only
+  | { op: "orOrg"; orgId: string }; // exact company data; shared kinds keep unclaimed rows
 
 export type FleetOrderSpec = { col: string; ascending?: boolean };
 
@@ -288,14 +293,21 @@ function nextYmd(ymd: string): string {
   ).padStart(2, "0")}`;
 }
 
-function applyFilter(q: any, f: FleetQueryFilter): any {
+function applyFilter(q: any, f: FleetQueryFilter, domain: FleetDomain): any {
   if (f.op === "or") {
     return q.or(f.value);
   }
   if (f.op === "orOrg") {
-    // Company callers no longer see unstamped/placeholder rows. The op name is
-    // kept so existing callers keep compiling; the rule is now exact match.
-    return q.eq("organization_id", f.orgId);
+    const shared = isSharedCatalogueKind(sharedCatalogueKindForDomain(domain));
+    const strict = isStrictOrgIsolationEnabled();
+    if (strict && !shared) {
+      // Strict company data: exact company stamp only.
+      return q.eq("organization_id", f.orgId);
+    }
+    // Switch OFF (legacy main) or shared catalogue read: own + unclaimed rows.
+    return q.or(
+      `organization_id.eq.${f.orgId},organization_id.is.null,organization_id.eq.roam-default-org`,
+    );
   }
   const col = resolveFleetColumn(f.col) ?? f.col;
   switch (f.op) {
@@ -349,7 +361,14 @@ export async function queryFleet(
       q = q.like("legacy_kv_id", `${opts.legacyPrefix}%`);
     }
     if (opts.org) {
-      q = q.eq("organization_id", opts.org);
+      const shared = isSharedCatalogueKind(sharedCatalogueKindForDomain(domain));
+      if (isStrictOrgIsolationEnabled() && shared) {
+        q = q.or(
+          `organization_id.eq.${opts.org},organization_id.is.null,organization_id.eq.roam-default-org`,
+        );
+      } else {
+        q = q.eq("organization_id", opts.org);
+      }
     }
     if (opts.dateFrom) {
       q = q.gte("date", String(opts.dateFrom).slice(0, 10));
@@ -370,7 +389,7 @@ export async function queryFleet(
       }
     }
     if (opts.filters?.length) {
-      for (const f of opts.filters) q = applyFilter(q, f);
+      for (const f of opts.filters) q = applyFilter(q, f, domain);
     }
 
     const orderList: FleetOrderSpec[] =

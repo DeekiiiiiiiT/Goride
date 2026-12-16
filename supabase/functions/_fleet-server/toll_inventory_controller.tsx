@@ -6,7 +6,19 @@
 import { Hono, type Context } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
 import { requireAuth, requirePermission, PLATFORM_RESOLVED_ROLES, type RbacUser } from "./rbac_middleware.ts";
-import { belongsToOrgStrict, getOrgId, stampOrg } from "./org_scope.ts";
+import {
+  belongsToOrg,
+  belongsToOrgStrict,
+  getOrgId,
+  isPlatformCatalogueEditor,
+  stampOrg,
+} from "./org_scope.ts";
+import {
+  isSharedCatalogueKind,
+  isStrictOrgIsolationEnabled,
+  isUnclaimedCompanyValue,
+  sharedCatalogueKindForDomain,
+} from "./org_scope_policy.ts";
 import { queryFleet } from "./repos/baseRepo.ts";
 import { getServiceClient } from "./service_client.ts";
 import { requireCatalogMatched } from "./vehicle_catalog_gate.ts";
@@ -484,18 +496,38 @@ app.get("/toll-plazas", requirePermission("toll.view"), async (c) => {
   try {
     const org = orgOrForbid(c);
     if (org instanceof Response) return org;
-    const filters = org
-      ? [{ op: "eq" as const, col: "organization_id", value: org }]
-      : [];
+    const isolationOn = isStrictOrgIsolationEnabled();
+    const shared = isSharedCatalogueKind(sharedCatalogueKindForDomain("toll_plazas"));
+    let filters: Array<Record<string, unknown>>;
+    if (!isolationOn) {
+      // Switch OFF: exact legacy main behavior (own + unclaimed plazas).
+      filters = org
+        ? [{ op: "or", value: `organization_id.eq.${org},organization_id.is.null` }]
+        : [{ op: "is", col: "organization_id", value: null }];
+    } else if (!org) {
+      // Switch ON, platform with no company selected: sees everything.
+      filters = [];
+    } else {
+      filters = [{
+        op: "or",
+        value: shared
+          ? `organization_id.eq.${org},organization_id.is.null,organization_id.eq.roam-default-org`
+          : `organization_id.eq.${org}`,
+      }];
+    }
     const res = await queryFleet("toll_plazas", {
-      filters,
+      filters: filters as any,
       order: { col: "updated_at", ascending: false },
       limit: 2000,
     });
     if (res.error) throw res.error;
     const scoped = (res.data as Record<string, unknown>[]).filter((plaza) => {
-      if (!org && platformUser(c)) return true;
-      return belongsToOrgStrict(plaza, c);
+      if (!isolationOn) {
+        if (!plaza.organizationId) return true;
+        return belongsToOrgStrict(plaza, c) || platformUser(c);
+      }
+      if (!org && isPlatformCatalogueEditor(c)) return true;
+      return belongsToOrg(plaza, c, { kind: "toll_plazas" });
     });
     const stats = await loadTollPlazaStats(org);
     return c.json(attachPlazaStats(scoped as never, stats));
@@ -510,7 +542,13 @@ app.get("/toll-plazas/:id", requirePermission("toll.view"), async (c) => {
     const id = c.req.param("id");
     const plaza = await kv.get(`toll_plaza:${id}`) as Record<string, unknown> | null;
     if (!plaza) return c.json({ error: "Toll plaza not found" }, 404);
-    if (!belongsToOrgStrict(plaza, c)) return c.json({ error: "Toll plaza not found" }, 404);
+    if (isStrictOrgIsolationEnabled()) {
+      if (!belongsToOrg(plaza, c, { kind: "toll_plazas" })) {
+        return c.json({ error: "Toll plaza not found" }, 404);
+      }
+    } else if (plaza.organizationId && !belongsToOrgStrict(plaza, c)) {
+      return c.json({ error: "Toll plaza not found" }, 404);
+    }
     const stats = await loadTollPlazaStats(getOrgId(c));
     const [withStats] = attachPlazaStats([plaza as never], stats);
     return c.json(withStats);
@@ -530,10 +568,24 @@ app.post("/toll-plazas", requirePermission("toll.manage"), async (c) => {
     const now = new Date().toISOString();
     if (incoming.id) {
       const existing = await kv.get(`toll_plaza:${incoming.id}`) as Record<string, unknown> | null;
-      if (!existing || !belongsToOrgStrict(existing, c)) {
+      const canEdit = Boolean(existing) && (
+        isStrictOrgIsolationEnabled()
+          ? belongsToOrg(existing, c, { kind: "toll_plazas", forWrite: true })
+          : (!existing!.organizationId || belongsToOrgStrict(existing!, c))
+      );
+      if (!existing || !canEdit) {
         return c.json({ error: "Toll plaza not found" }, 404);
       }
-      const next = stampOrg({ ...existing, ...incoming, id: existing.id, createdAt: existing.createdAt || now, updatedAt: now }, c);
+      let next = stampOrg({ ...existing, ...incoming, id: existing.id, createdAt: existing.createdAt || now, updatedAt: now }, c);
+      if (
+        isStrictOrgIsolationEnabled() &&
+        isPlatformCatalogueEditor(c) &&
+        isUnclaimedCompanyValue(existing.organizationId)
+      ) {
+        // Platform staff editing a shared plaza keep it shared.
+        next = { ...next };
+        delete (next as Record<string, unknown>).organizationId;
+      }
       await kv.set(`toll_plaza:${existing.id}`, next);
       const stats = await loadTollPlazaStats(getOrgId(c));
       const [saved] = attachPlazaStats([next as never], stats);
@@ -555,7 +607,12 @@ app.delete("/toll-plazas/:id", requirePermission("toll.manage"), async (c) => {
   try {
     const id = c.req.param("id");
     const plaza = await kv.get(`toll_plaza:${id}`) as Record<string, unknown> | null;
-    if (!plaza || !belongsToOrgStrict(plaza, c)) {
+    const canDelete = Boolean(plaza) && (
+      isStrictOrgIsolationEnabled()
+        ? belongsToOrg(plaza, c, { kind: "toll_plazas", forWrite: true })
+        : (!plaza!.organizationId || belongsToOrgStrict(plaza!, c))
+    );
+    if (!plaza || !canDelete) {
       return c.json({ error: "Toll plaza not found" }, 404);
     }
     const { data, error } = await getServiceClient()

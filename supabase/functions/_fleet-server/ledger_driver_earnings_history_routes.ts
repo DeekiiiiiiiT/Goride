@@ -5,6 +5,7 @@
 import type { Hono } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
 import { requireAuth } from "./rbac_middleware.ts";
+import { filterRecordsByOrganizationId, getOrgId } from "./org_scope.ts";
 import {
   clampHistoryRange,
   emptyEarningsHistoryEnvelope,
@@ -227,8 +228,12 @@ export function registerLedgerDriverEarningsHistoryRoutes(app: Hono) {
       // ── Step 4: Load earnings policies + legacy prefs (dual-read) ──
       const prefsEH: any = (await kv.get("preferences:general")) || {};
       const policyItemsRaw = (await kv.getByPrefix("earnings_policy:")) || [];
-      const earningsPoliciesEH = (Array.isArray(policyItemsRaw) ? policyItemsRaw : [])
-        .filter((p: any) => p && typeof p === "object" && p.id);
+      const earningsPoliciesEH = filterRecordsByOrganizationId(
+        (Array.isArray(policyItemsRaw) ? policyItemsRaw : [])
+          .filter((p: any) => p && typeof p === "object" && p.id),
+        getOrgId(c) ?? null,
+        { kind: "earnings_policies" },
+      );
 
       const defaultTiersEH = [
         { id: "tier_1", name: "Bronze", minEarnings: 0, maxEarnings: 75000, sharePercentage: 25, color: "#CD7F32" },

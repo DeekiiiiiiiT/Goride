@@ -81,7 +81,13 @@ import { projectFromFuelEntry } from "./odometer_ledger.ts";
 import { findSoftDuplicateFuelEntry } from "./fuel_soft_dedup.ts";
 import { requireServiceKey } from "../_shared/serviceKey.ts";
 import { findUnlinkedSplitHalfConflict } from "./fuel_split_halves.ts";
-import { stampOrg, getOrgId, filterByOrg, belongsToOrg } from "./org_scope.ts";
+import {
+  belongsToOrg,
+  filterByOrg,
+  getOrgId,
+  stampOrg,
+} from "./org_scope.ts";
+import { isStrictOrgIsolationEnabled } from "./org_scope_policy.ts";
 import { stampFuelEntryRetailPrice } from "./fuel_retail_stamp.ts";
 import {
   postFuelFinalizedEventsFromReport,
@@ -2489,9 +2495,11 @@ app.get(`${BASE_PATH}/fuel-entries`, async (c) => {
         p_driver: driverId || null,
         p_vehicle: vehicleId || null,
         p_search: search ? search.replace(/,/g, "").replace(/%/g, "") : null,
-        // Company callers see only their own stamped fills; unstamped/legacy
-        // rows are refused like the list below (orOrg is now exact match).
-        p_shared: false,
+        // Strict switch ON: company callers see only their own stamped fills.
+        // Switch OFF: keep main behavior (company caller excludes shared totals).
+        p_shared: isStrictOrgIsolationEnabled()
+          ? false
+          : !isPlatformCaller(c),
       });
       if (totRes.error) return c.json({ error: totRes.error.message }, 500);
       const row = (Array.isArray(totRes.data) ? totRes.data[0] : totRes.data) as Record<string, unknown> | null;
@@ -3122,6 +3130,9 @@ app.post(`${BASE_PATH}/stations/promote-learnt`, requirePermission("fuel.edit_en
             // Link fill into existing GOD station (no GPS alias by default)
             const station = await kv.get(`station:${targetStationId}`);
             if (!station) return c.json({ error: "Target station not found" }, 404);
+            if (isStrictOrgIsolationEnabled() && !belongsToOrg(station, c, { kind: "stations", forWrite: true })) {
+                return c.json({ error: "Only platform staff can change shared fuel stations" }, 403);
+            }
             // GOD list only ? never merge live stops into CSV Unverified shelf
             if (station.status !== 'verified') {
                 return c.json({ error: "Cannot merge into Unverified CSV reference. Delete the CSV row and create a Verified station from your location, or merge into an existing Verified GOD station." }, 400);
@@ -5969,6 +5980,9 @@ app.post(`${BASE_PATH}/stations/demote`, requirePermission("fuel.delete_entry"),
         // 1. Load & validate station
         const station = await kv.get(`station:${stationId}`);
         if (!station) return c.json({ error: `Station not found: ${stationId}` }, 404);
+        if (isStrictOrgIsolationEnabled() && !belongsToOrg(station, c, { kind: "stations", forWrite: true })) {
+            return c.json({ error: "Only platform staff can change shared fuel stations" }, 403);
+        }
         if (station.status !== 'verified') {
             return c.json({ error: `Station "${station.name}" is already ${station.status}, not verified` }, 400);
         }
@@ -6059,6 +6073,12 @@ app.post(`${BASE_PATH}/stations`, requirePermission("fuel.edit_entry"), async (c
             station.id = crypto.randomUUID();
             if (!station.originApp && !station.origin_app) {
                 station.originApp = station.dataSource === "import" ? "manual" : "roam_fleet";
+            }
+        }
+        if (isStrictOrgIsolationEnabled()) {
+            const existingForGuard = await kv.get(`station:${station.id}`);
+            if (existingForGuard && !belongsToOrg(existingForGuard, c, { kind: "stations", forWrite: true })) {
+                return c.json({ error: "Only platform staff can change shared fuel stations" }, 403);
             }
         }
 
@@ -6396,6 +6416,12 @@ app.get(`${BASE_PATH}/stations/duplicate-audit`, async (c) => {
 app.delete(`${BASE_PATH}/stations/:id`, requirePermission("fuel.delete_entry"), async (c) => {
     const id = c.req.param("id");
     try {
+        if (isStrictOrgIsolationEnabled()) {
+            const station = await kv.get(`station:${id}`);
+            if (station && !belongsToOrg(station, c, { kind: "stations", forWrite: true })) {
+                return c.json({ error: "Only platform staff can delete shared fuel stations" }, 403);
+            }
+        }
         await kv.del(`station:${id}`);
         return c.json({ success: true });
     } catch (e: any) {

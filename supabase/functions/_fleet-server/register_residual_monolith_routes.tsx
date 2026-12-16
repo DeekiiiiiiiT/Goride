@@ -116,9 +116,14 @@ import {
   belongsToOrgStrict,
   belongsToOrgSafe,
   getOrgId, 
+  isPlatformCatalogueEditor,
   isLegacyOrgPlaceholder,
   type FilterStats,
 } from "./org_scope.ts";
+import {
+  isStrictOrgIsolationEnabled,
+  isUnclaimedCompanyValue,
+} from "./org_scope_policy.ts";
 import { approveRefusal, rejectRefusal } from "./fuel_review_guards.ts";
 import { claimPendingTransaction, releaseTransactionClaim, stillHoldsClaim } from "./fuel_review_claim.ts";
 import { loadTollPlazaStats, attachPlazaStats } from "./toll_plaza_stats.ts";
@@ -6649,7 +6654,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           const { credentials, ...rest } = row;
           return rest;
         });
-      return c.json(filterByOrg(safe, c));
+      return c.json(filterByOrg(safe, c, { kind: "integrations" }));
     } catch (e: any) {
       return c.json({ error: e.message }, 500);
     }
@@ -6662,21 +6667,70 @@ export function registerResidualMonolithRoutes(app: Hono) {
           return c.json({ error: "Integration ID is required" }, 400);
       }
       const existingIntegration = await kv.get(`integration:${integration.id}`);
-      if (otherTenantRecord(existingIntegration, getOrgId(c))) {
+      const isolationOn = isStrictOrgIsolationEnabled();
+      if (isolationOn) {
+        if (existingIntegration && !belongsToOrg(existingIntegration, c, { kind: "integrations", forWrite: true })) {
+          return c.json({ error: "Only platform staff can change shared integration settings" }, 403);
+        }
+      } else if (otherTenantRecord(existingIntegration, getOrgId(c))) {
         return c.json({ error: "Forbidden" }, 403);
       }
+      const existingSharedForPlatform = Boolean(
+        isolationOn &&
+        existingIntegration &&
+        isPlatformCatalogueEditor(c) &&
+        isUnclaimedCompanyValue((existingIntegration as Record<string, unknown>).organizationId)
+      );
+      const existingPrivateOrg = String(
+        (existingIntegration as Record<string, unknown> | null)?.organizationId || "",
+      ).trim();
+      const preservePrivateIntegrationOrg = Boolean(
+        isolationOn &&
+        existingIntegration &&
+        isPlatformCatalogueEditor(c) &&
+        !getOrgId(c) &&
+        existingPrivateOrg &&
+        !isUnclaimedCompanyValue(existingPrivateOrg)
+      );
+      const saveIntegration = (record: Record<string, unknown>) => {
+        const clean = isolationOn ? { ...record } : record;
+        if (isolationOn) delete clean.organizationId;
+        if (preservePrivateIntegrationOrg) return { ...clean, organizationId: existingPrivateOrg };
+        return existingSharedForPlatform ? clean : stampOrg(clean, c);
+      };
       // Uber Fleet credentials must live in Deno env — reject browser secret posts.
       if (integration.id === "uber") {
         const { credentials: _drop, ...safe } = integration;
-        await kv.set(`integration:uber`, stampOrg({ ...safe, id: "uber", credentials: undefined }, c));
+        await kv.set(`integration:uber`, saveIntegration({ ...safe, id: "uber", credentials: undefined }));
         return c.json({
           success: true,
           data: { ...safe, credentials: undefined },
           warning: "Uber secrets must be set as UBER_CLIENT_ID / UBER_CLIENT_SECRET. Use POST /uber/connect.",
         });
       }
-      await kv.set(`integration:${integration.id}`, stampOrg(integration, c));
+      await kv.set(`integration:${integration.id}`, saveIntegration(integration));
       return c.json({ success: true, data: integration });
+    } catch (e: any) {
+      return c.json({ error: e.message }, 500);
+    }
+  });
+
+  // Shared integration catalogue removal is platform-only under the strict rule.
+  // With the switch OFF this route keeps today's 404 behaviour.
+  app.delete("/make-server-37f42386/settings/integrations/:id", requireAuth(), requirePermission('settings.edit'), async (c) => {
+    try {
+      if (!isStrictOrgIsolationEnabled()) {
+        return c.json({ error: "Not found" }, 404);
+      }
+      const id = String(c.req.param("id") || "").trim();
+      if (!id) return c.json({ error: "Integration ID is required" }, 400);
+      const existing = await kv.get(`integration:${id}`);
+      if (!existing) return c.json({ error: "Integration not found" }, 404);
+      if (!belongsToOrg(existing as Record<string, unknown>, c, { kind: "integrations", forWrite: true })) {
+        return c.json({ error: "Only platform staff can delete shared integration settings" }, 403);
+      }
+      await kv.del(`integration:${id}`);
+      return c.json({ success: true });
     } catch (e: any) {
       return c.json({ error: e.message }, 500);
     }
@@ -9584,7 +9638,13 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
       const orgId = getOrgId(c);
       if (orgId) {
-        q = q.eq("organization_id", orgId);
+        if (isStrictOrgIsolationEnabled()) {
+          q = q.eq("organization_id", orgId);
+        } else {
+          q = q.or(
+            `organization_id.eq.${orgId},organization_id.is.null,organization_id.eq.roam-default-org`,
+          );
+        }
       }
 
       const { data, error } = await q
@@ -12055,6 +12115,14 @@ export function registerResidualMonolithRoutes(app: Hono) {
           return c.json({ error: "Tiered search follows each variant. Per-fleet switches are retired. Use the emergency stop for everyone." }, 400);
         }
       }
+      if (flagName === FEATURE_FLAGS.STRICT_ORG_ISOLATION) {
+        if (
+          (Array.isArray(enabledForOrgs) && enabledForOrgs.length > 0) ||
+          (Array.isArray(disabledForOrgs) && disabledForOrgs.length > 0)
+        ) {
+          return c.json({ error: "Strict org isolation is one global switch. Per-fleet overrides are not accepted." }, 400);
+        }
+      }
 
       await setFeatureFlag(flagName, enabled, {
         enabledForOrgs,
@@ -14211,7 +14279,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
               })
           }));
           
-          const scopedVendors = filterByOrg(enrichedVendors, c);
+          const scopedVendors = filterByOrg(enrichedVendors, c, { kind: "stations" });
           // Calculate summary statistics for the caller's company only
           const summary = {
               total: scopedVendors.length,
@@ -14253,7 +14321,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           if (!vendor) {
               return c.json({ error: 'Vendor not found' }, 404);
           }
-          if (!belongsToOrg(vendor, c)) {
+          if (!belongsToOrg(vendor, c, { kind: "stations" })) {
               return c.json({ error: 'Vendor not found' }, 404);
           }
           
@@ -14443,7 +14511,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           }
 
           const vendor = await kv.get(`unverified_vendor:${vendorId}`);
-          if (!vendor || !belongsToOrg(vendor as Record<string, unknown>, c)) {
+          if (!vendor || !belongsToOrg(vendor as Record<string, unknown>, c, { kind: "stations", forWrite: true })) {
               return c.json({ error: 'Vendor not found' }, 404);
           }
           const linkedDenied = await denyLinkedTransactionsOutsideTenant(c, vendor);
@@ -14495,7 +14563,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           }
 
           const vendor = await kv.get(`unverified_vendor:${vendorId}`);
-          if (!vendor || !belongsToOrg(vendor as Record<string, unknown>, c)) {
+          if (!vendor || !belongsToOrg(vendor as Record<string, unknown>, c, { kind: "stations", forWrite: true })) {
               return c.json({ error: 'Vendor not found' }, 404);
           }
           const linkedDenied = await denyLinkedTransactionsOutsideTenant(c, vendor);
@@ -14547,7 +14615,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           }
 
           const existingVendor = await kv.get(`unverified_vendor:${vendorId}`);
-          if (!existingVendor || !belongsToOrg(existingVendor as Record<string, unknown>, c)) {
+          if (!existingVendor || !belongsToOrg(existingVendor as Record<string, unknown>, c, { kind: "stations", forWrite: true })) {
               return c.json({ error: 'Vendor not found' }, 404);
           }
           const linkedDenied = await denyLinkedTransactionsOutsideTenant(c, existingVendor);
@@ -14594,7 +14662,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           
           // Get vendor
           const vendor = await kv.get(`unverified_vendor:${vendorId}`);
-          if (!vendor || !belongsToOrg(vendor as Record<string, unknown>, c)) {
+          if (!vendor || !belongsToOrg(vendor as Record<string, unknown>, c, { kind: "stations", forWrite: true })) {
               return c.json({ error: 'Vendor not found' }, 404);
           }
           
@@ -14741,7 +14809,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           
           // Get vendor
           const vendor = await kv.get(`unverified_vendor:${vendorId}`);
-          if (!vendor || !belongsToOrg(vendor as Record<string, unknown>, c)) {
+          if (!vendor || !belongsToOrg(vendor as Record<string, unknown>, c, { kind: "stations", forWrite: true })) {
               return c.json({ error: 'Vendor not found' }, 404);
           }
           
@@ -14847,7 +14915,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           
           // Get vendor
           const vendor = await kv.get(`unverified_vendor:${vendorId}`);
-          if (!vendor || !belongsToOrg(vendor as Record<string, unknown>, c)) {
+          if (!vendor || !belongsToOrg(vendor as Record<string, unknown>, c, { kind: "stations", forWrite: true })) {
               return c.json({ error: 'Vendor not found' }, 404);
           }
           

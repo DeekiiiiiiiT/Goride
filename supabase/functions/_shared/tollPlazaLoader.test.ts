@@ -246,12 +246,27 @@ Deno.test("loadTollPlazas reads toll plazas from places", async () => {
 });
 
 Deno.test("recordBelongsToOrg refuses unscoped and legacy placeholder for a company", () => {
-  assertEquals(recordBelongsToOrg({ organizationId: "org-a" }, "org-a"), true);
-  assertEquals(recordBelongsToOrg({ organizationId: "org-b" }, "org-a"), false);
-  assertEquals(recordBelongsToOrg({}, "org-a"), false);
-  assertEquals(
-    recordBelongsToOrg({ organizationId: "roam-default-org" }, "org-a"),
-    false,
-  );
-  assertEquals(recordBelongsToOrg({ organizationId: "org-b" }, null), true);
+  return (async () => {
+    const { setStrictOrgIsolationForTests } = await import("../_fleet-server/org_scope_policy.ts");
+    setStrictOrgIsolationForTests(true);
+    try {
+      assertEquals(recordBelongsToOrg({ organizationId: "org-a" }, "org-a"), true);
+      assertEquals(recordBelongsToOrg({ organizationId: "org-b" }, "org-a"), false);
+      assertEquals(recordBelongsToOrg({}, "org-a"), false);
+      assertEquals(
+        recordBelongsToOrg({ organizationId: "roam-default-org" }, "org-a"),
+        false,
+      );
+      assertEquals(recordBelongsToOrg({ organizationId: "org-b" }, null), true);
+      // Shared catalogue is readable by every company when the switch is ON.
+      assertEquals(recordBelongsToOrg({}, "org-a", "toll_plazas"), true);
+      assertEquals(
+        recordBelongsToOrg({ organizationId: "roam-default-org" }, "org-a", "toll_plazas"),
+        true,
+      );
+      assertEquals(recordBelongsToOrg({ organizationId: "org-b" }, "org-a", "toll_plazas"), false);
+    } finally {
+      setStrictOrgIsolationForTests(false);
+    }
+  })();
 });

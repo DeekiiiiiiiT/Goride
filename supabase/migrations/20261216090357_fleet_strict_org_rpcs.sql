@@ -1,9 +1,32 @@
 -- Close the last "no company = visible to all" rule in the driver read RPCs.
 -- A company caller passes its own p_org_id and must not count unstamped or legacy
 -- placeholder rows. A platform caller with no company passes NULL and stays unscoped.
--- Apply only AFTER the proof-based org stamping has completed on the database.
+-- Follows the same KV switch as the edge functions: OFF (default/absent) keeps
+-- today's behavior, ON refuses unstamped/placeholder rows. Safe to apply before
+-- or after stamping; turning the switch off reverts these functions instantly.
 -- Undo: restore the five function bodies from 20260320000000_baseline_prod_schema.sql
 -- (four) and 20261214122659_roster_todays_trips_completed_only.sql (trip buckets).
+
+-- Switch helper: OFF (default/absent) keeps today's no-company fallback; ON refuses
+-- unstamped/placeholder rows for company callers. Reads the platform KV flag fresh
+-- so turning the edge flag off is the instant rollback for these functions too.
+CREATE OR REPLACE FUNCTION fleet.strict_org_isolation_enabled()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = 'public', 'fleet'
+AS $$
+  SELECT COALESCE(
+    (SELECT (value @> '{"enabled":true}'::jsonb)
+       FROM kv_store_37f42386
+      WHERE key = 'feature_flag:strict_org_isolation'
+      LIMIT 1),
+    false
+  );
+$$;
+REVOKE ALL ON FUNCTION fleet.strict_org_isolation_enabled() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION fleet.strict_org_isolation_enabled() TO service_role;
 
 CREATE OR REPLACE FUNCTION "public"."fleet_fare_earnings_by_driver"("p_org_id" "text" DEFAULT NULL::"text", "p_today" "date" DEFAULT CURRENT_DATE, "p_month_start" "date" DEFAULT NULL::"date", "p_month_end" "date" DEFAULT NULL::"date") RETURNS TABLE("driver_id" "text", "lifetime_earnings" numeric, "monthly_earnings" numeric, "today_earnings" numeric, "lifetime_trip_count" bigint, "monthly_trip_count" bigint, "today_trip_count" bigint)
     LANGUAGE "sql" STABLE SECURITY DEFINER
@@ -50,7 +73,17 @@ CREATE OR REPLACE FUNCTION "public"."fleet_fare_earnings_by_driver"("p_org_id" "
   CROSS JOIN bounds b
   WHERE f.driver_id IS NOT NULL
     AND f.driver_id <> 'unknown'
-    AND (p_org_id IS NULL OR f.organization_id = p_org_id)
+    AND (
+      p_org_id IS NULL
+      OR f.organization_id = p_org_id
+      OR (
+        NOT fleet.strict_org_isolation_enabled()
+        AND (
+          f.organization_id IS NULL
+          OR lower(f.organization_id) = 'roam-default-org'
+        )
+      )
+    )
   GROUP BY f.driver_id;
 $$;
 
@@ -86,7 +119,11 @@ CREATE OR REPLACE FUNCTION "public"."fleet_operational_rollup_by_driver"("p_org_
       ELSE NULL
     END AS cancellation_rate
   FROM ledger.driver_operational_periods d
-  WHERE (p_org_id IS NULL OR d.organization_id::text = p_org_id)
+  WHERE (
+    p_org_id IS NULL
+    OR d.organization_id::text = p_org_id
+    OR (NOT fleet.strict_org_isolation_enabled() AND d.organization_id IS NULL)
+  )
     AND (p_from IS NULL OR d.period_end >= p_from)
     AND (p_to IS NULL OR d.period_anchor <= p_to)
   GROUP BY d.driver_id;
@@ -122,7 +159,17 @@ CREATE OR REPLACE FUNCTION "public"."fleet_period_earnings_by_driver"("p_org_id"
   CROSS JOIN bounds b
   WHERE p.driver_id IS NOT NULL
     AND trim(p.driver_id) <> ''
-    AND (p_org_id IS NULL OR p.organization_id::text = p_org_id)
+    AND (
+      p_org_id IS NULL
+      OR p.organization_id::text = p_org_id
+      OR (
+        NOT fleet.strict_org_isolation_enabled()
+        AND (
+          p.organization_id IS NULL
+          OR lower(p.organization_id::text) = 'roam-default-org'
+        )
+      )
+    )
   GROUP BY p.driver_id;
 $$;
 
@@ -173,7 +220,10 @@ BEGIN
     FROM fleet.trips t
     WHERE t.driver_id IS NOT NULL
       AND length(trim(t.driver_id)) > 0
-      AND t.organization_id = trim(p_org_id)
+      AND (
+        t.organization_id = trim(p_org_id)
+        OR (NOT fleet.strict_org_isolation_enabled() AND t.organization_id IS NULL)
+      )
       AND COALESCE(
         t.date,
         CASE
@@ -348,7 +398,17 @@ AS $function$
   WHERE t.driver_id IS NOT NULL
     AND trim(t.driver_id) <> ''
     AND trim(t.driver_id) <> 'unknown'
-    AND (p_org_id IS NULL OR t.organization_id = p_org_id)
+    AND (
+      p_org_id IS NULL
+      OR t.organization_id = p_org_id
+      OR (
+        NOT fleet.strict_org_isolation_enabled()
+        AND (
+          t.organization_id IS NULL
+          OR lower(t.organization_id) = 'roam-default-org'
+        )
+      )
+    )
   GROUP BY NULLIF(trim(t.driver_id), '');
 $function$;
 

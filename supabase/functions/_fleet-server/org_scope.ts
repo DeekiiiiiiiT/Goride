@@ -24,6 +24,14 @@ import type { Context } from "npm:hono@4.3.11";
 import type { RbacUser, Role } from "./rbac_middleware.ts";
 import { PLATFORM_RESOLVED_ROLES } from "./rbac_middleware.ts";
 import * as filterStatsCache from "./memory_cache.ts";
+import {
+  ensureStrictOrgIsolationForContext,
+  isSharedCatalogueKind,
+  isStampedCompanyValue,
+  isStrictOrgIsolationEnabled,
+  strictOrgIsolationForContext,
+  type SharedCatalogueKind,
+} from "./org_scope_policy.ts";
 
 // Platform roles that bypass org scoping (they see all orgs) — SoT: rbac_middleware
 const PLATFORM_ROLES: Set<Role> = new Set(PLATFORM_RESOLVED_ROLES);
@@ -66,18 +74,50 @@ export function isLegacyOrgPlaceholder(organizationId: unknown): boolean {
   return String(organizationId).trim().toLowerCase() === LEGACY_ORG_PLACEHOLDER;
 }
 
+export type OrgRecordScopeOptions = {
+  /** Shared/catalogue kind for read access. Omit for company-only data. */
+  kind?: SharedCatalogueKind | string | null;
+  /** True for edit/delete checks: shared unstamped records need platform staff. */
+  forWrite?: boolean;
+  /** Override the cached switch (unit tests only). */
+  strict?: boolean;
+};
+
 /**
  * filterByOrg's rule for one record, usable without a request (e.g. the parts-sourcing drain):
- * a company caller sees only records stamped with its own company. Missing or legacy
- * placeholder stamps are refused until the record is backfilled with a proven company.
+ * - Switch OFF: legacy main rule (missing / placeholder visible to all).
+ * - Switch ON: company data needs the caller's exact stamp; shared catalogue
+ *   records without a company are readable by every company. A write check
+ *   refuses an unstamped shared record (the route must allow platform staff).
  */
-export function recordVisibleToOrg(r: Record<string, unknown>, orgId: string): boolean {
+export function recordVisibleToOrg(
+  r: Record<string, unknown>,
+  orgId: string,
+  options?: OrgRecordScopeOptions,
+): boolean {
+  const strict = options?.strict ?? isStrictOrgIsolationEnabled();
+  if (!strict) {
+    if (!r.organizationId) return true;
+    if (isLegacyOrgPlaceholder(r.organizationId)) return true;
+    return r.organizationId === orgId;
+  }
   const wanted = String(orgId || "").trim();
   if (!wanted) return false;
   const stamped = r.organizationId;
-  if (stamped == null || stamped === "") return false;
-  if (isLegacyOrgPlaceholder(stamped)) return false;
-  return String(stamped).trim() === wanted;
+  if (isStampedCompanyValue(stamped)) return String(stamped).trim() === wanted;
+  if (options?.forWrite) return false;
+  return isSharedCatalogueKind(options?.kind);
+}
+
+/** True for platform roles (including catalogue editors) that may manage shared catalogue records. */
+export function isPlatformCatalogueEditor(c: Context): boolean {
+  const user = c.get("rbacUser") as RbacUser | undefined;
+  if (!user) return false;
+  return (
+    PLATFORM_ROLES.has(user.resolvedRole) ||
+    user.resolvedRole === "platform_catalog_editor" ||
+    user.rawRole === "superadmin"
+  );
 }
 
 /**
@@ -168,20 +208,22 @@ export function stampOrgRequired<T extends Record<string, unknown>>(
 export function filterRecordsByOrganizationId<T extends Record<string, unknown>>(
   records: T[],
   orgId: string | null | undefined,
+  options?: OrgRecordScopeOptions,
 ): T[] {
   const id = String(orgId || "").trim();
   if (!id) return records;
-  return records.filter((r) => recordVisibleToOrg(r, id));
+  return records.filter((r) => recordVisibleToOrg(r, id, options));
 }
 
 export function filterByOrg<T extends Record<string, unknown>>(
   records: T[],
   c: Context,
-  options?: { endpoint?: string; logStats?: boolean }
+  options?: { endpoint?: string; logStats?: boolean; kind?: SharedCatalogueKind | string | null; forWrite?: boolean }
 ): T[] {
   const startTime = Date.now();
   const rbacUser = c.get('rbacUser') as RbacUser | undefined;
   const orgId = getOrgId(c);
+  const strict = strictOrgIsolationForContext(c);
 
   // Initialize stats tracking
   const stats: FilterStats = {
@@ -210,9 +252,26 @@ export function filterByOrg<T extends Record<string, unknown>>(
     stats.outputCount = records.length;
   } else {
     result = records.filter((r) => {
-      if (recordVisibleToOrg(r, orgId)) return true;
+      if (!strict) {
+        if (!r.organizationId) {
+          stats.removedByReason.noOrgId++;
+          return true;
+        }
+        if (isLegacyOrgPlaceholder(r.organizationId)) {
+          stats.removedByReason.legacyPlaceholder++;
+          return true;
+        }
+        if (r.organizationId === orgId) return true;
+        stats.removedByReason.orgMismatch++;
+        return false;
+      }
+      if (recordVisibleToOrg(r, orgId, { kind: options?.kind, forWrite: options?.forWrite, strict: true })) {
+        return true;
+      }
       // Record belongs to different org - exclude
-      stats.removedByReason.orgMismatch++;
+      if (!r.organizationId) stats.removedByReason.noOrgId++;
+      else if (isLegacyOrgPlaceholder(r.organizationId)) stats.removedByReason.legacyPlaceholder++;
+      else stats.removedByReason.orgMismatch++;
       return false;
     });
     stats.outputCount = result.length;
@@ -261,11 +320,22 @@ function logFilterStats(stats: FilterStats): void {
 export function belongsToOrg(
   record: Record<string, unknown> | null | undefined,
   c: Context,
+  options?: OrgRecordScopeOptions,
 ): boolean {
   if (!record) return false;
+  const strict = strictOrgIsolationForContext(c);
   const orgId = getOrgId(c);
   if (!orgId) return true; // anon passthrough / platform — always allowed
-  return recordVisibleToOrg(record, orgId);
+  if (!strict) return recordVisibleToOrg(record, orgId, { strict: false });
+  const stamped = record.organizationId;
+  if (isStampedCompanyValue(stamped)) {
+    return String(stamped).trim() === String(orgId).trim();
+  }
+  if (options?.kind && isSharedCatalogueKind(options.kind)) {
+    if (options.forWrite) return isPlatformCatalogueEditor(c);
+    return true;
+  }
+  return false;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -282,17 +352,21 @@ export function belongsToOrg(
 export function filterByOrgStrict<T extends Record<string, unknown>>(
   records: T[],
   c: Context,
-  options?: { endpoint?: string; logStats?: boolean }
+  options?: { endpoint?: string; logStats?: boolean; kind?: SharedCatalogueKind | string | null; forWrite?: boolean }
 ): T[] {
   const startTime = Date.now();
   const rbacUser = c.get('rbacUser') as RbacUser | undefined;
 
   const orgId = getOrgId(c);
+  const newStrict = strictOrgIsolationForContext(c);
+  const platform = Boolean(rbacUser && PLATFORM_ROLES.has(rbacUser.resolvedRole));
 
-  // Platform roles without a company selected can see all (for admin dashboards).
-  // A platform login with a fleet selected is still scoped to that fleet.
-  if (rbacUser && PLATFORM_ROLES.has(rbacUser.resolvedRole) && !orgId) {
-    return records;
+  if (!newStrict) {
+    // Switch OFF: exact legacy main behaviour (platform roles bypass org scoping).
+    if (platform) return records;
+  } else {
+    // Switch ON: platform with no company is unscoped; inside a company it is scoped.
+    if (platform && !orgId) return records;
   }
 
   // Initialize stats tracking
@@ -324,15 +398,20 @@ export function filterByOrgStrict<T extends Record<string, unknown>>(
     return [];
   }
 
-  // STRICT: Only exact org match, no fallbacks
+  // STRICT: exact org match, or shared catalogue read when the new switch is ON
   const result = records.filter((r) => {
+    if (newStrict && recordVisibleToOrg(r, orgId, {
+      kind: options?.kind,
+      forWrite: options?.forWrite,
+      strict: true,
+    })) {
+      return true;
+    }
     if (!r.organizationId) {
-      // STRICT: Exclude records without org
       stats.removedByReason.noOrgId++;
       return false;
     }
     if (isLegacyOrgPlaceholder(r.organizationId)) {
-      // STRICT: Exclude legacy placeholder records
       stats.removedByReason.legacyPlaceholder++;
       return false;
     }
@@ -364,11 +443,16 @@ export function filterByOrgStrict<T extends Record<string, unknown>>(
 export async function filterByOrgSafe<T extends Record<string, unknown>>(
   records: T[],
   c: Context,
-  options?: { endpoint?: string }
+  options?: { endpoint?: string; kind?: SharedCatalogueKind | string | null; forWrite?: boolean }
 ): Promise<T[]> {
+  const newStrict = await ensureStrictOrgIsolationForContext(c);
+  if (newStrict) {
+    return filterByOrg(records, c, { ...options, endpoint: options?.endpoint, logStats: true });
+  }
+
   // Import feature flags dynamically to avoid circular dependency
   const { isFeatureEnabled, FEATURE_FLAGS } = await import("./feature_flags.ts");
-  
+
   const orgId = getOrgId(c);
   const useStrict = await isFeatureEnabled(FEATURE_FLAGS.STRICT_ORG_FILTER, orgId);
 
@@ -386,21 +470,34 @@ export async function filterByOrgSafe<T extends Record<string, unknown>>(
 export function belongsToOrgStrict(
   record: Record<string, unknown> | null | undefined,
   c: Context,
+  options?: OrgRecordScopeOptions,
 ): boolean {
   if (!record) return false;
-  
+
   const rbacUser = c.get('rbacUser') as RbacUser | undefined;
   const orgId = getOrgId(c);
+  const newStrict = strictOrgIsolationForContext(c);
+  const platform = Boolean(rbacUser && PLATFORM_ROLES.has(rbacUser.resolvedRole));
 
-  // Platform roles with no company selected keep seeing everything. A platform
-  // login inside a selected fleet follows the company's rule.
-  if (rbacUser && PLATFORM_ROLES.has(rbacUser.resolvedRole) && !orgId) {
-    return true;
+  if (!newStrict) {
+    // Switch OFF: exact legacy main behaviour (platform roles bypass org scoping).
+    if (platform) return true;
+  } else {
+    // Switch ON: platform with no company is unscoped; inside a company it is scoped.
+    if (platform && !orgId) return true;
   }
 
-  // STRICT: No org context = no access
+  // STRICT: no org context = no access
   if (!orgId) return false;
-  return recordVisibleToOrg(record, orgId);
+  const stamped = record.organizationId;
+  if (isStampedCompanyValue(stamped)) {
+    return String(stamped).trim() === String(orgId).trim();
+  }
+  if (newStrict && options?.kind && isSharedCatalogueKind(options.kind)) {
+    if (options.forWrite) return isPlatformCatalogueEditor(c);
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -409,17 +506,21 @@ export function belongsToOrgStrict(
 export async function belongsToOrgSafe(
   record: Record<string, unknown> | null | undefined,
   c: Context,
+  options?: OrgRecordScopeOptions,
 ): Promise<boolean> {
+  const newStrict = await ensureStrictOrgIsolationForContext(c);
+  if (newStrict) return belongsToOrg(record, c, options);
+
   const { isFeatureEnabled, FEATURE_FLAGS } = await import("./feature_flags.ts");
-  
+
   const orgId = getOrgId(c);
   const useStrict = await isFeatureEnabled(FEATURE_FLAGS.STRICT_ORG_FILTER, orgId);
 
   if (useStrict) {
-    return belongsToOrgStrict(record, c);
+    return belongsToOrgStrict(record, c, options);
   }
 
-  return belongsToOrg(record, c);
+  return belongsToOrg(record, c, options);
 }
 
 /**

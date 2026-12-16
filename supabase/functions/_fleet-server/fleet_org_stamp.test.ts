@@ -8,6 +8,7 @@ import {
   buildStampSources,
   isUnstampedOrgValue,
   isUsableOrgStamp,
+  OWNER_UNLINKED_DECISIONS,
   restoreOrgFields,
   stampOrgFields,
 } from "./fleet_org_stamp.ts";
@@ -87,6 +88,8 @@ Deno.test("stamping sources cover key prefixes and fleet tables without retired 
   }
   assertEquals(labels.has("table:equipment"), false);
   assertEquals(labels.has("table:inventory"), false);
+  assertEquals(OWNER_UNLINKED_DECISIONS[0].prefix, "budget:");
+  assertEquals(OWNER_UNLINKED_DECISIONS[0].companyName, "deekiiiiiii's Fleet");
 });
 
 Deno.test("stamping routes require platform owner, dry run, batching, pause, cursor and undo", () => {
@@ -139,6 +142,10 @@ Deno.test("stamping engine stores undo keys and refuses silent overwrites", asyn
     "no proven company link",
     "shared/global catalogue record; no company link",
     "record changed before update",
+    "OWNER_UNLINKED_DECISIONS",
+    "sharedKindForSource",
+    "left unstamped by policy",
+    "owner_decision",
   ]) {
     assert(source.includes(needle), `stamp engine missing ${needle}`);
   }
