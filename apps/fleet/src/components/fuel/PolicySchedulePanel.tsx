@@ -553,7 +553,7 @@ export function PolicySchedulePanel({
                 open={!!versionToDelete}
                 onOpenChange={(open) => !open && !deletingVersion && setVersionToDelete(null)}
               >
-                <AlertDialogContent>
+                <AlertDialogContent className="rfu rounded-[24px] border-[#e9ecf5]">
                   <AlertDialogHeader>
                     <AlertDialogTitle>Delete this version?</AlertDialogTitle>
                     <AlertDialogDescription>
