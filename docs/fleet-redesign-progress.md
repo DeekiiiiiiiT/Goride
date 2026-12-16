@@ -1,6 +1,6 @@
 # Roam Fleet redesign — progress
 
-Last updated: 16 Dec 2026 (end of day).
+Last updated: 16 Dec 2026 (evening: Fuel phone screens started).
 
 **Why:** the iPhone App Store build of Roam Fleet shows most screens as squeezed desktop pages, and Apple will reject that. Every Fleet screen gets the new Stitch look for desktop (1440) and phone (390); tablets use the desktop layout, adjusted in code. Drivers and sign-in were done earlier (live in PR #118, #122, #130).
 
@@ -12,9 +12,18 @@ Last updated: 16 Dec 2026 (end of day).
 |---|---|---|
 | 1. App frame + Dashboard | Done | **Done** (not live) |
 | 2. Vehicles | Done | **Done** (not live) |
-| 3–15 (Fuel → Data Center) | **Not made yet** | Not started |
+| 3. Fuel | **Phone: being made by the owner** (4 of 63 done 16 Dec); web not started | Not started |
+| 4–15 (Settings → Data Center) | **Not made yet** | Not started |
 
-**Next chat starts here:** pick the next section (Fuel is next in order). Its Stitch screens are not made yet, so first make them from `C:/Roam/fleet-screens-to-make` (`01-fuel-phone.txt`, then the web file), then build the section the same way as Dashboard and Vehicles. Putting Dashboard + Vehicles live is a separate step, only when the owner says so (code review first).
+**Next chat starts here:** the owner is making the Fuel phone screens by hand and will say when they're done. Then check every screen against `01-fuel-phone.txt` (count all 63, look for faces/logos/non-Jamaica/garbled words/cut-off text), then the owner makes `02-fuel-web.txt` (55 screens, "Web" project), then build Fuel the same way as Dashboard and Vehicles. Putting Dashboard + Vehicles live is a separate step, only when the owner says so (code review first).
+
+### Fuel phone Stitch screens (16 Dec)
+
+- Project **"Roam Fleet Fuel Management"**, ID `13830003995806657369`, in the **stitch-deeki** account (App, Balanced). Design system `assets/b68d4b8acbf140759c5aed38a9d1ea3e`.
+- Done: Screens 1–4 (Review Queue loaded; Transaction Logs loaded; Review Queue loading; Review Queue empty). Owner continues from **Screen 5**, 3 at a time.
+- The file has **63 screens numbered 1 to 111 with gaps** (trimmed numbers kept). The README's "111" is the highest number, not the count. Screen 2 has no `----- SCREEN 2 -----` divider; it sits under Screen 1 in the first paste.
+- Screen 2 drawing cuts off "J$53,906.56" in the Spend card and the search placeholder. Leave it: build these without clipping in code.
+- DSH test (16 Dec): DSH made Screens 2–4 through its Stitch tools, then the owner stopped it (it used a lot of DeepSeek credit). DSH now has all 3 Stitch accounts (`stitch` = deeki, `stitch-livewareint`, `stitch-promocomcast`). Owner makes screens by hand from now on.
 
 ## What Dashboard + Vehicles got (16 Dec, on the branch)
 
