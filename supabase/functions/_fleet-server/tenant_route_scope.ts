@@ -40,6 +40,21 @@ export function otherTenantRecord(
   return !recordInTenantScope(existing, orgId);
 }
 
+/**
+ * Vehicle Handover check-ins: a signed-in driver may only file one as themselves.
+ * Staff (owner/manager/...) may file for any driver in their company.
+ */
+export function checkInDriverAllowed(
+  callerIsDriver: boolean,
+  callerDriverIds: readonly string[],
+  bodyDriverId: unknown,
+): boolean {
+  if (!callerIsDriver) return true;
+  const wanted = String(bodyDriverId ?? "").trim();
+  if (!wanted) return false;
+  return callerDriverIds.some((id) => String(id).trim() === wanted);
+}
+
 /** True when the batch exists and belongs to the caller (or caller is unscoped). */
 export function batchBelongsToCaller(
   batchRecord: unknown,

@@ -13,6 +13,7 @@ import { orgFromTripRequest, searchTripsFromFacts, tripCrossFleetMfaResponse, tr
 import { fromKvStore } from "./fleet_sql_bridge.ts";
 import {
   batchBelongsToCaller,
+  checkInDriverAllowed,
   otherTenantRecord,
   recordInTenantScope,
   scopeBulkDeleteRows,
@@ -9685,6 +9686,37 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
       const deniedVehicle = await denyOtherTenantVehicle(c, String(checkIn.vehicleId));
       if (deniedVehicle) return deniedVehicle;
+      // A driver may only file a handover as themselves (sign-in id or own fleet driver record).
+      const checkInCaller = c.get("rbacUser") as RbacUser | undefined;
+      const callerIsDriver = checkInCaller?.resolvedRole === "driver" || checkInCaller?.rawRole === "driver";
+      if (callerIsDriver) {
+        const ownIds = new Set<string>([String(checkInCaller!.userId)]);
+        // Same links the driver app uses to find its own record: sign-in id, user_id, or email (same company).
+        const { getServiceClient } = await import("./service_client.ts");
+        const sb = getServiceClient();
+        const { data: byUser } = await sb
+          .from("fleet_drivers")
+          .select("id")
+          .eq("user_id", checkInCaller!.userId)
+          .limit(5);
+        for (const d of (byUser || []) as Array<{ id?: unknown }>) if (d.id) ownIds.add(String(d.id));
+        const callerEmail = String(checkInCaller!.email || "").trim().toLowerCase();
+        const callerOrg = getOrgId(c);
+        if (callerEmail && callerOrg) {
+          const { data: byEmail } = await sb
+            .from("fleet_drivers")
+            .select("id, payload_json")
+            .eq("organization_id", callerOrg)
+            .ilike("payload_json->>email", callerEmail)
+            .limit(5);
+          for (const d of (byEmail || []) as Array<{ id?: unknown; payload_json?: { email?: unknown } }>) {
+            if (d.id && String(d.payload_json?.email || "").trim().toLowerCase() === callerEmail) ownIds.add(String(d.id));
+          }
+        }
+        if (!checkInDriverAllowed(true, [...ownIds], checkIn.driverId)) {
+          return c.json({ error: "You can only send a handover for yourself" }, 403);
+        }
+      }
       const custodyOk = await assertVehicleCustodyForCheckIn(String(checkIn.vehicleId));
       if (!custodyOk.ok) {
         return c.json({ error: custodyOk.error }, custodyOk.status);
