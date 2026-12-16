@@ -48,6 +48,8 @@ export interface VehicleDetailHeaderProps {
   onAssignDriver?: () => void;
   handleUnassignTag: () => void;
   onUpdate?: (vehicle: Vehicle) => void;
+  /** ⋯ actions menu (Stitch: beside Lifetime earnings). */
+  menu?: React.ReactNode;
 }
 
 export function VehicleDetailHeader({
@@ -59,6 +61,7 @@ export function VehicleDetailHeader({
   onAssignDriver,
   handleUnassignTag,
   onUpdate,
+  menu,
 }: VehicleDetailHeaderProps) {
   const [handoverOpen, setHandoverOpen] = useState(false);
   const [handoverBusy, setHandoverBusy] = useState(false);
@@ -103,7 +106,7 @@ export function VehicleDetailHeader({
                  </div>
                  <div className="p-6 flex-1 flex flex-col justify-between">
                      <div>
-                         <div className="flex justify-between items-start gap-4">
+                         <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-start sm:justify-between">
                              <div className="min-w-0">
                                  {/* Stitch F14 hero: maker logo, make + model, generation line, plate block, colour. */}
                                  <div className="flex items-center gap-3">
@@ -169,7 +172,7 @@ export function VehicleDetailHeader({
                                    <p className="mt-2 text-[13px] text-[#47464c] dark:text-slate-400">VIN: {vehicle.vin}</p>
                                  ) : null}
                              </div>
-                             <div className="flex shrink-0 flex-col items-end gap-3 text-right">
+                             <div className="flex shrink-0 flex-row flex-wrap items-center justify-between gap-3 sm:flex-col sm:items-end sm:text-right">
                                  <span
                                    className={
                                      vehicle.status === 'Active'
@@ -186,6 +189,7 @@ export function VehicleDetailHeader({
                                      J${(vehicle.metrics?.totalLifetimeEarnings ?? 0).toLocaleString('en-JM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                    </p>
                                  </div>
+                                 {menu ? <div className="self-end">{menu}</div> : null}
                              </div>
                          </div>
                          

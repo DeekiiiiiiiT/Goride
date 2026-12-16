@@ -668,6 +668,7 @@ export function VehiclesPage({
         // Phase 8: Invalidate cache after vehicle deletion
         queryClient.invalidateQueries({ queryKey: ['vehicles'] });
         
+        if (selectedVehicleId === vehicleToDelete) setSelectedVehicleId(null);
         toast.success("Vehicle deleted successfully");
     } catch (error) {
         console.error("Failed to delete vehicle", error);
@@ -696,7 +697,7 @@ export function VehiclesPage({
     queryClient.invalidateQueries({ queryKey: ['vehicles'] });
   };
 
-  const renderVehicleMenu = (vehicle: Vehicle) => {
+  const renderVehicleMenu = (vehicle: Vehicle, onDetailPage = false) => {
     const parked = isVehicleParked(vehicle);
     const name = `${vehicle.year} ${vehicle.make} ${vehicle.model} ${vehicle.licensePlate}`;
     return (
@@ -711,9 +712,11 @@ export function VehiclesPage({
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-[260px] rounded-3xl p-2">
-          <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => setSelectedVehicleId(vehicle.id)}>
-            <Eye className="mr-2 h-[18px] w-[18px]" /> View details
-          </DropdownMenuItem>
+          {onDetailPage ? null : (
+            <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => setSelectedVehicleId(vehicle.id)}>
+              <Eye className="mr-2 h-[18px] w-[18px]" /> View details
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             className="min-h-[44px] rounded-xl"
             onClick={() => handleOpenAssignModal(vehicle.id)}
@@ -782,6 +785,7 @@ export function VehiclesPage({
             onAssignDriver={() => handleOpenAssignModal(selectedVehicle.id)}
             onUpdate={handleVehicleUpdate}
             onNavigateToExpenseHub={onNavigateToExpenseHub}
+            headerMenu={renderVehicleMenu(selectedVehicle, true)}
         />
       ) : (
         <div className="mx-auto w-full max-w-[1200px] space-y-6 animate-in fade-in duration-500">

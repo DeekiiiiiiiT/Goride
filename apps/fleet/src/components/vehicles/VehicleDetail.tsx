@@ -83,12 +83,26 @@ interface VehicleDetailProps {
   onUpdate?: (vehicle: Vehicle) => void;
   /** Expense Hub deep link — opens BF Expenses register filtered to this vehicle. */
   onNavigateToExpenseHub?: (vehicleId: string) => void;
+  /** The ⋯ actions menu shown in the header (built by the Vehicles page). */
+  headerMenu?: React.ReactNode;
 }
 
-export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate }: VehicleDetailProps) {
+export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate, headerMenu }: VehicleDetailProps) {
 
   const { session } = useAuth();
   const token = session?.access_token;
+
+  // Open each car at the top of its page (the list may have been scrolled down).
+  const pageTopRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let el: HTMLElement | null = pageTopRef.current?.parentElement ?? null;
+    while (el) {
+      const oy = getComputedStyle(el).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight) el.scrollTop = 0;
+      el = el.parentElement;
+    }
+    window.scrollTo(0, 0);
+  }, [vehicle.id]);
   const queryClient = useQueryClient();
   const { serviceLines: orgServiceLines } = useServiceLineScope();
   // Centralised hook handles window-focus refetch + conditional polling.
@@ -1028,7 +1042,7 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
   }
 
   return (
-    <div className="rvp mx-auto w-full max-w-[1200px] space-y-6 animate-in slide-in-from-right duration-300">
+    <div ref={pageTopRef} className="rvp mx-auto w-full max-w-[1200px] space-y-6 animate-in slide-in-from-right duration-300">
 
       {/* --- Top Navigation (Stitch vehicle page) --- */}
       <div className="flex flex-wrap justify-between items-center gap-3">
@@ -1115,6 +1129,7 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
         onAssignDriver={onAssignDriver}
         handleUnassignTag={handleUnassignTag}
         onUpdate={onUpdate}
+        menu={headerMenu}
       />
 
       <Tabs value={detailTab} onValueChange={setDetailTab} className="w-full">
