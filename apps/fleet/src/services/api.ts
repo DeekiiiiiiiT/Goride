@@ -4130,26 +4130,6 @@ export const api = {
       return response.json() as Promise<{ pendingAmount: number; overdueCount: number; pendingCount: number }>;
   },
 
-  async confirmFrameDecode(body: { vehicleId: string; catalogId?: string; chassisCode?: string; engineCode?: string }) {
-      const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/vehicles/decode-frames/confirm`, {
-        method: "POST",
-        headers: await getHeaders(),
-        body: JSON.stringify(body),
-      });
-      if (!response.ok) throw new Error("Could not save the decode onto the vehicle");
-      return response.json();
-  },
-
-  async decodeFrameNumbers(text: string, engineNumber?: string) {
-      const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/vehicles/decode-frames`, {
-        method: "POST",
-        headers: await getHeaders(),
-        body: JSON.stringify({ text, engineNumber }),
-      });
-      if (!response.ok) throw new Error("Failed to decode frame numbers");
-      return response.json() as Promise<{ items: Array<Record<string, unknown>>; enginePrefix: string | null; engineFamily: { id: string; code: string } | null }>;
-  },
-
   async getTollTags() {
     const tags: any[] = [];
     let cursor: string | null = null;

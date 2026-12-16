@@ -5,7 +5,6 @@ import { getOrgId } from "./org_scope.ts";
 import * as kv from "./kv_store.tsx";
 import { resolveCatalogIdForKvVehicle } from "./vehicle_catalog_resolve.ts";
 import { FEATURE_FLAGS, isFeatureEnabled } from "./feature_flags.ts";
-import { decodeFrameBatch, decodeFrameNumber, engineFamilyPrefix } from "../../../packages/types/src/frameNumberDecode.ts";
 import { CacheOnlySupplierAdapter } from "./parts_supplier_adapter.ts";
 import { decideCatalogPart, loadCatalogReview } from "./parts_catalog_review.ts";
 import { upsertOrgPartStockViaEngine } from "./inventory_org_part_stock_bridge.ts";
@@ -482,59 +481,6 @@ export function registerPartsEnterpriseRoutes(route: RouteApp, supabase: Supabas
     }
   });
 
-  route.post("/make-server-37f42386/vehicles/decode-frames", requireAuth(), requirePermission("vehicles.view"), async (c: Context) => {
-    try {
-      const body = await c.req.json() as { text?: string; engineNumber?: string; year?: number };
-      const decoded = body.text ? decodeFrameBatch(String(body.text)) : [];
-      const enginePrefix = engineFamilyPrefix(body.engineNumber ?? null);
-      let engineFamily: { id: string; code: string } | null = null;
-      if (enginePrefix) {
-        const exact = await supabase.from("engine_family").select("id, code").eq("code", enginePrefix.toUpperCase()).maybeSingle();
-        if (exact.data) {
-          engineFamily = exact.data as { id: string; code: string };
-        } else {
-          const fuzzy = await supabase.from("engine_family").select("id, code").ilike("code", `${enginePrefix.replace(/[%_\\]/g, "")}%`).limit(8);
-          const rows = (fuzzy.data || []) as Array<{ id: string; code: string }>;
-          if (rows.length === 1) engineFamily = rows[0];
-        }
-      }
-      const items = [];
-      for (const row of decoded) {
-        let matches: { id: string; make: string; model: string; chassis_code: string | null }[] = [];
-        if (row.chassisPrefix) {
-          const safePrefix = row.chassisPrefix.replace(/[%_\\]/g, "");
-          const { data } = await supabase
-            .from("vehicle_catalog")
-            .select("id, make, model, chassis_code, production_start_year, production_end_year, production_start_month, production_end_month, engine_code")
-            .ilike("chassis_code", `${safePrefix}%`)
-            .limit(24);
-          let rows = (data || []) as Array<{ id: string; make: string; model: string; chassis_code: string | null; production_start_year?: number | null; production_end_year?: number | null }>;
-          const year = body.year != null ? Number(body.year) : null;
-          if (year && Number.isFinite(year)) {
-            const narrowed = rows.filter((r) => {
-              const start = r.production_start_year ?? null;
-              const end = r.production_end_year ?? null;
-              if (start != null && year < start) return false;
-              if (end != null && year > end) return false;
-              return true;
-            });
-            if (narrowed.length) rows = narrowed;
-          }
-          matches = rows.slice(0, 8);
-        }
-        items.push({
-          ...row,
-          matchCount: matches.length,
-          confidence: matches.length === 1 ? "high" : matches.length > 1 ? "ambiguous" : row.confidence,
-          matches,
-        });
-      }
-      return c.json({ items, enginePrefix, engineFamily });
-    } catch (e) {
-      return fail(c, e);
-    }
-  });
-
   route.post("/make-server-37f42386/admin/part-supplier-search", requireAuth(), async (c: Context) => {
     const denied = staff(c);
     if (denied) return denied;
@@ -610,7 +556,6 @@ export function registerPartsEnterpriseRoutes(route: RouteApp, supabase: Supabas
     }
   });
 
-  // Touch decodeFrameNumber so a single frame can be checked without a batch.
   route.get("/make-server-37f42386/part-cores", requireAuth(), requirePermission("vehicles.view"), async (c: Context) => {
     try {
       const orgId = getOrgId(c);
@@ -699,40 +644,6 @@ export function registerPartsEnterpriseRoutes(route: RouteApp, supabase: Supabas
       const { data, error } = await supabase.rpc("parts_term_search", { p_query: q });
       if (error) throw error;
       return c.json({ items: data || [] });
-    } catch (e) {
-      return fail(c, e);
-    }
-  });
-
-  route.post("/make-server-37f42386/vehicles/decode-frames/confirm", requireAuth(), requirePermission("vehicles.edit"), async (c: Context) => {
-    try {
-      const orgId = getOrgId(c);
-      if (!orgId) return c.json({ error: "Organization required" }, 400);
-      const body = await c.req.json() as { vehicleId?: string; catalogId?: string; chassisCode?: string; engineCode?: string };
-      const vehicleId = String(body.vehicleId ?? "").trim();
-      if (!vehicleId) return c.json({ error: "vehicleId required" }, 400);
-      const vehicle = await kv.get(`vehicle:${vehicleId}`);
-      if (!vehicle || typeof vehicle !== "object") return c.json({ error: "Vehicle not found" }, 404);
-      const row = vehicle as Record<string, unknown>;
-      const owner = String(row.organizationId || row.organization_id || "");
-      if (!owner || owner !== orgId) return c.json({ error: "Vehicle not found" }, 404);
-      const next = {
-        ...row,
-        vehicle_catalog_id: body.catalogId && isUuid(body.catalogId) ? body.catalogId : row.vehicle_catalog_id,
-        vehicle_catalog_chassis_hint: body.chassisCode ? String(body.chassisCode) : row.vehicle_catalog_chassis_hint,
-        vehicle_catalog_engine_code_hint: body.engineCode ? String(body.engineCode) : row.vehicle_catalog_engine_code_hint,
-      };
-      await kv.set(`vehicle:${vehicleId}`, next);
-      return c.json({ ok: true, vehicleId });
-    } catch (e) {
-      return fail(c, e);
-    }
-  });
-
-  route.post("/make-server-37f42386/vehicles/decode-frame", requireAuth(), requirePermission("vehicles.view"), async (c: Context) => {
-    try {
-      const body = await c.req.json() as { value?: string };
-      return c.json({ item: decodeFrameNumber(String(body.value ?? "")) });
     } catch (e) {
       return fail(c, e);
     }

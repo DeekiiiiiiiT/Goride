@@ -13,7 +13,6 @@ import { AddVehicleFlow } from './add-vehicle/AddVehicleFlow';
 import { useTrackingNow } from './tracking/trackingNow';
 import { VehicleTrackerListChip } from './tracking/VehicleTrackerListChip';
 import { VehicleThumb } from './add-vehicle/VehiclePicture';
-import { FrameDecodeButton } from './FrameDecodeDialog';
 import type { CatalogMaintenanceTaskOption, VehicleMaintenanceScheduleRowApi } from '../../types/maintenance';
 import { catalogOptionsFromScheduleRows, scheduleRowsWithPackages } from '../../utils/maintenanceCatalogOptions';
 import { Toaster, toast } from 'sonner';
@@ -31,7 +30,6 @@ import {
   UserPlus,
   FileText,
   Trash2,
-  ScanLine,
   X,
   SlidersHorizontal,
   CloudOff,
@@ -800,16 +798,9 @@ export function VehiclesPage({
             </div>
             {can('vehicles.create') && (
               <div className="flex gap-3 max-md:w-full md:justify-end">
-                <FrameDecodeButton className={cn(secondaryBtn, 'max-md:hidden')}>
-                  <ScanLine className="h-5 w-5" aria-hidden /> Decode frame numbers
-                </FrameDecodeButton>
                 <button type="button" className={cn(primaryBtn, 'max-md:flex-1')} onClick={() => setIsAddModalOpen(true)}>
                   <Plus className="h-5 w-5" aria-hidden /> Add vehicle
                 </button>
-                <FrameDecodeButton className={cn(secondaryBtn, 'w-[52px] px-0 md:hidden')}>
-                  <ScanLine className="h-5 w-5" aria-hidden />
-                  <span className="sr-only">Decode frame numbers</span>
-                </FrameDecodeButton>
               </div>
             )}
           </div>
