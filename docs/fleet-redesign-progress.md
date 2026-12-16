@@ -1,21 +1,21 @@
 # Roam Fleet redesign — progress
 
-Last updated: 16 Dec 2026 (late: Fuel phone + web Stitch screens done and checked; build next).
+Last updated: 16 Dec 2026 (night: Dashboard + Vehicles + Fuel LIVE via PR #141).
 
 **Why:** the iPhone App Store build of Roam Fleet shows most screens as squeezed desktop pages, and Apple will reject that. Every Fleet screen gets the new Stitch look for desktop (1440) and phone (390); tablets use the desktop layout, adjusted in code. Drivers and sign-in were done earlier (live in PR #118, #122, #130).
 
-**Where the work is:** copy `C:\Roam\goride-fleet-stitch-dashboard`, branch `fleet-stitch-dashboard`. **Nothing from this branch is live yet.** The owner checks it on `http://localhost:3002` (built with `npx vite build`, served with `npx vite preview --port 3002`). Prompt files, Stitch exports and checklists are in `docs/stitch/`.
+**Where the work is:** copy `C:\Roam\goride-fleet-stitch-dashboard`, branch `fleet-stitch-dashboard` (kept for the next sections). **Dashboard, Vehicles and Fuel are LIVE** (PR #141, merge a25ba1ac5, 16 Dec; Vercel + edge deploys green). Before building the next section, bring the branch up to date with main. Check work on `http://localhost:3002` (`npx vite build` then `npx vite preview --port 3002`); test-copy build: `npx vite build --mode testcopy --outDir build-testcopy` served on 3004. Prompt files, Stitch exports and checklists are in `docs/stitch/`.
 
 ## Where we are
 
 | Section | Stitch screens | Built in code |
 |---|---|---|
-| 1. App frame + Dashboard | Done | **Done** (not live) |
-| 2. Vehicles | Done | **Done** (not live) |
-| 3. Fuel | Phone done (63/63); web 54/55 (Screen 79 missing) | **5 pages done** (not live, 16 Dec): header + phone page strip, Review Queue, Fuel Cards, Transaction Logs (phone cards), Fuel Integrity, Configuration. Pop-ups done too (step 8). Left: screen check |
+| 1. App frame + Dashboard | Done | **LIVE** (PR #141) |
+| 2. Vehicles | Done | **LIVE** (PR #141) |
+| 3. Fuel | Phone done (63/63); web 54/55 (Screen 79 missing) | **LIVE** (PR #141): all 5 pages + pop-ups; screen check 16 of 17 + 11 of 11 with fake data |
 | 4–15 (Settings → Data Center) | **Not made yet** | Not started |
 
-**Next chat starts here:** Fuel pages are built (commits d3666a47b … 25f675d3e, one step at a time, owner low on credit). Not checked in the browser yet. Pop-ups done in step 8 (9d9418a5a); Gap Timeline, km fix and dispute pop-ups stay for Week Reconciliation. Left for Fuel: the screen check on the test copy (phone 393 + desktop 1440, every state, N of M) and the code-fix list below. Then Settings (section 4).
+**Next chat starts here:** Sections 1–3 are live. Next is section 4, Settings: make its Stitch screens (desktop + phone) from `C:/Roam/fleet-screens-to-make`, then build it the same way (one step at a time, test copy check, code review, PR). Fuel leftovers, not blocking: Review Queue with items not seen yet (only Driver-app claims wait there); web Screen 79 missing; Gap Timeline, km fix and dispute pop-ups belong to Week Reconciliation; test-copy fills show "Cash" / "Unknown Station" (seed gap).
 
 ### Fuel phone Stitch screens (16 Dec)
 
