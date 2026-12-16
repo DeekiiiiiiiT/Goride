@@ -2259,12 +2259,14 @@ function FuelManagementInner({
         description={pageDescription}
         hideDescriptionOnMobile={activeTab === 'logs'}
         embedded={embedded}
+        activeTab={activeTab === 'flags' ? 'integrity' : activeTab}
+        onSelectTab={onTabChange}
         // Transaction Logs and Review Queue show one week/queue at a time; an all-time count on the
         // Rideshare / Delivery tabs would not match the rows on screen, so those pages show no count.
         serviceLineCounts={
           !deskWeekStart && (activeTab === 'logs' || activeTab === 'reimbursements') ? undefined : serviceLineCounts
         }
-        titleClassName={activeTab === 'integrity' ? 'text-[28px] leading-9 tracking-[-0.02em]' : undefined}
+        titleClassName={undefined}
         headerActions={
           activeTab === 'integrity' && !embedded ? (
             <FuelIntegrityWeekActions
@@ -2277,7 +2279,7 @@ function FuelManagementInner({
             <Button
               size="sm"
               onClick={() => setIsAddFuelChoiceOpen(true)}
-              className="hidden md:inline-flex bg-slate-900 text-white hover:bg-slate-800"
+              className="hidden md:inline-flex h-12 rounded-[14px] px-5 bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110"
             >
               <Plus className="h-4 w-4 mr-2" />
               Add fuel
@@ -2297,7 +2299,7 @@ function FuelManagementInner({
               <Button
                 size="sm"
                 onClick={() => setIsAddFuelChoiceOpen(true)}
-                className="hidden md:inline-flex bg-slate-900 text-white hover:bg-slate-800"
+                className="hidden md:inline-flex h-12 rounded-[14px] px-5 bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110"
               >
                 <Plus className="h-4 w-4 mr-2" />
                 Add fuel
