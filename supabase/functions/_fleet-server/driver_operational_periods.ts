@@ -105,7 +105,7 @@ export async function rebuildDriverOperationalPeriods(
     .in("driver_id", aliases)
     .order("date", { ascending: true })
     .limit(50_000);
-  if (orgId) q = q.or(`organization_id.eq.${orgId},organization_id.is.null`);
+  if (orgId) q = q.eq("organization_id", orgId);
   if (opts?.from) q = q.gte("date", opts.from);
   if (opts?.to) q = q.lte("date", opts.to);
 

@@ -238,7 +238,7 @@ export type FleetQueryFilter =
   | { op: "is"; col: string; value: null }
   | { op: "not"; col: string; operator: string; value: unknown }
   | { op: "or"; value: string }
-  | { op: "orOrg"; orgId: string }; // organization_id = org OR null OR roam-default-org
+  | { op: "orOrg"; orgId: string }; // kept for callers; now exact company match only
 
 export type FleetOrderSpec = { col: string; ascending?: boolean };
 
@@ -293,9 +293,9 @@ function applyFilter(q: any, f: FleetQueryFilter): any {
     return q.or(f.value);
   }
   if (f.op === "orOrg") {
-    return q.or(
-      `organization_id.eq.${f.orgId},organization_id.is.null,organization_id.eq.roam-default-org`,
-    );
+    // Company callers no longer see unstamped/placeholder rows. The op name is
+    // kept so existing callers keep compiling; the rule is now exact match.
+    return q.eq("organization_id", f.orgId);
   }
   const col = resolveFleetColumn(f.col) ?? f.col;
   switch (f.op) {

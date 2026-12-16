@@ -485,8 +485,8 @@ app.get("/toll-plazas", requirePermission("toll.view"), async (c) => {
     const org = orgOrForbid(c);
     if (org instanceof Response) return org;
     const filters = org
-      ? [{ op: "or" as const, value: `organization_id.eq.${org},organization_id.is.null` }]
-      : [{ op: "is" as const, col: "organization_id", value: null }];
+      ? [{ op: "eq" as const, col: "organization_id", value: org }]
+      : [];
     const res = await queryFleet("toll_plazas", {
       filters,
       order: { col: "updated_at", ascending: false },
@@ -494,8 +494,8 @@ app.get("/toll-plazas", requirePermission("toll.view"), async (c) => {
     });
     if (res.error) throw res.error;
     const scoped = (res.data as Record<string, unknown>[]).filter((plaza) => {
-      if (!plaza.organizationId) return true;
-      return belongsToOrgStrict(plaza, c) || platformUser(c);
+      if (!org && platformUser(c)) return true;
+      return belongsToOrgStrict(plaza, c);
     });
     const stats = await loadTollPlazaStats(org);
     return c.json(attachPlazaStats(scoped as never, stats));
@@ -510,7 +510,7 @@ app.get("/toll-plazas/:id", requirePermission("toll.view"), async (c) => {
     const id = c.req.param("id");
     const plaza = await kv.get(`toll_plaza:${id}`) as Record<string, unknown> | null;
     if (!plaza) return c.json({ error: "Toll plaza not found" }, 404);
-    if (plaza.organizationId && !belongsToOrgStrict(plaza, c)) return c.json({ error: "Toll plaza not found" }, 404);
+    if (!belongsToOrgStrict(plaza, c)) return c.json({ error: "Toll plaza not found" }, 404);
     const stats = await loadTollPlazaStats(getOrgId(c));
     const [withStats] = attachPlazaStats([plaza as never], stats);
     return c.json(withStats);
@@ -530,7 +530,7 @@ app.post("/toll-plazas", requirePermission("toll.manage"), async (c) => {
     const now = new Date().toISOString();
     if (incoming.id) {
       const existing = await kv.get(`toll_plaza:${incoming.id}`) as Record<string, unknown> | null;
-      if (!existing || (existing.organizationId && !belongsToOrgStrict(existing, c))) {
+      if (!existing || !belongsToOrgStrict(existing, c)) {
         return c.json({ error: "Toll plaza not found" }, 404);
       }
       const next = stampOrg({ ...existing, ...incoming, id: existing.id, createdAt: existing.createdAt || now, updatedAt: now }, c);
@@ -555,7 +555,7 @@ app.delete("/toll-plazas/:id", requirePermission("toll.manage"), async (c) => {
   try {
     const id = c.req.param("id");
     const plaza = await kv.get(`toll_plaza:${id}`) as Record<string, unknown> | null;
-    if (!plaza || (plaza.organizationId && !belongsToOrgStrict(plaza, c))) {
+    if (!plaza || !belongsToOrgStrict(plaza, c)) {
       return c.json({ error: "Toll plaza not found" }, 404);
     }
     const { data, error } = await getServiceClient()

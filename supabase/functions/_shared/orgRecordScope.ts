@@ -12,9 +12,9 @@ export function isLegacyOrgPlaceholder(organizationId: unknown): boolean {
 }
 
 /**
- * Legacy visibility: no org context → all records;
- * missing / placeholder org on record → included;
- * otherwise exact organizationId match.
+ * Visibility for a company caller: the record must carry that exact company.
+ * Missing or legacy placeholder stamps are refused. A caller with no company
+ * selected (platform) stays unscoped.
  */
 export function recordBelongsToOrg(
   record: Record<string, unknown> | null | undefined,
@@ -23,12 +23,12 @@ export function recordBelongsToOrg(
   if (!record) return false;
   if (!organizationId) return true;
   const recOrg = record.organizationId;
-  if (recOrg == null || recOrg === "") return true;
-  if (isLegacyOrgPlaceholder(recOrg)) return true;
+  if (recOrg == null || recOrg === "") return false;
+  if (isLegacyOrgPlaceholder(recOrg)) return false;
   return String(recOrg) === organizationId;
 }
 
-/** Filter records with legacy org semantics (same as filterByOrg without Context). */
+/** Filter records with the strict company rule (same as filterByOrg without Context). */
 export function filterRecordsByOrg<T extends Record<string, unknown>>(
   records: T[],
   organizationId: string | null | undefined,

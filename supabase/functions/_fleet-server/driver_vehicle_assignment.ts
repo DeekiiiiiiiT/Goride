@@ -7,6 +7,7 @@
 import * as kv from "./kv_store.tsx";
 import { fromKvStore } from "./fleet_sql_bridge.ts";
 import { applyCustodyResetOnAssignmentChange } from "./vehicle_custody.ts";
+import { recordBelongsToOrg } from "../_shared/orgRecordScope.ts";
 
 export type VehicleAssignmentSource =
   | "payload"
@@ -116,10 +117,7 @@ function orgMatches(
   record: Record<string, unknown>,
   organizationId?: string | null,
 ): boolean {
-  if (!organizationId) return true;
-  const ro = record.organizationId;
-  if (ro == null || ro === "") return true; // legacy un-stamped rows
-  return String(ro) === String(organizationId);
+  return recordBelongsToOrg(record, organizationId);
 }
 
 function pickBestVehicle(

@@ -308,7 +308,7 @@ export const getByPrefixForOrg = async (prefix: string, orgId: string | null): P
       .from("kv_store_37f42386")
       .select("key, value")
       .like("key", prefix + "%")
-      .or(`value->>organizationId.eq.${orgId},value->>organizationId.is.null,value->>organizationId.eq.roam-default-org`)
+      .eq("value->>organizationId", orgId)
       .order("key", { ascending: true })
       .range(from, from + KV_PAGE_SIZE - 1);
     if (error) throw new Error(error.message);

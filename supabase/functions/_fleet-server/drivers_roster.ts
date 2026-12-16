@@ -239,7 +239,7 @@ async function loadTripBuckets(
       .order("legacy_kv_id", { ascending: true })
       .range(offset, offset + PAGE - 1);
     if (orgId) {
-      query = query.or(`organization_id.eq.${orgId},organization_id.is.null`);
+      query = query.eq("organization_id", orgId);
     }
     const { data, error } = await query;
     if (error) throw error;

@@ -68,12 +68,16 @@ export function isLegacyOrgPlaceholder(organizationId: unknown): boolean {
 
 /**
  * filterByOrg's rule for one record, usable without a request (e.g. the parts-sourcing drain):
- * records with no organizationId or the legacy placeholder are visible (pre-backfill), otherwise it must match.
+ * a company caller sees only records stamped with its own company. Missing or legacy
+ * placeholder stamps are refused until the record is backfilled with a proven company.
  */
 export function recordVisibleToOrg(r: Record<string, unknown>, orgId: string): boolean {
-  if (!r.organizationId) return true;
-  if (isLegacyOrgPlaceholder(r.organizationId)) return true;
-  return r.organizationId === orgId;
+  const wanted = String(orgId || "").trim();
+  if (!wanted) return false;
+  const stamped = r.organizationId;
+  if (stamped == null || stamped === "") return false;
+  if (isLegacyOrgPlaceholder(stamped)) return false;
+  return String(stamped).trim() === wanted;
 }
 
 /**
@@ -151,11 +155,10 @@ export function stampOrgRequired<T extends Record<string, unknown>>(
 /**
  * Filter an array of records to only those belonging to the current user's org.
  *
- * LEGACY BEHAVIOR (current default):
- * - Records without an organizationId field are INCLUDED (graceful fallback)
- * - If the user has no orgId (anon passthrough), ALL records are returned
- *
- * Use `filterByOrgStrict()` for new strict behavior with feature flags.
+ * Company rule:
+ * - A caller with a company sees only records stamped with that same company.
+ * - Records with no organizationId or the legacy placeholder are refused.
+ * - A caller with no company (platform session with no fleet selected) is unscoped.
  *
  * Usage: `const scoped = filterByOrg(allRecords, c);`
  *
@@ -168,12 +171,7 @@ export function filterRecordsByOrganizationId<T extends Record<string, unknown>>
 ): T[] {
   const id = String(orgId || "").trim();
   if (!id) return records;
-  return records.filter((r) => {
-    const rid = r.organizationId ?? r.orgId ?? r.org_id;
-    if (rid == null || rid === "") return true; // pre-backfill
-    if (isLegacyOrgPlaceholder(rid)) return true;
-    return String(rid) === id;
-  });
+  return records.filter((r) => recordVisibleToOrg(r, id));
 }
 
 export function filterByOrg<T extends Record<string, unknown>>(
@@ -256,8 +254,9 @@ function logFilterStats(stats: FilterStats): void {
 }
 
 /**
- * Check if a single record belongs to the current user's org (or has no org set).
- * Useful for single-record reads and delete operations.
+ * Check if a single record belongs to the current user's org.
+ * A caller with a company needs an exact company stamp; a caller with no company
+ * (platform session with no fleet selected) stays unscoped.
  */
 export function belongsToOrg(
   record: Record<string, unknown> | null | undefined,
@@ -266,9 +265,7 @@ export function belongsToOrg(
   if (!record) return false;
   const orgId = getOrgId(c);
   if (!orgId) return true; // anon passthrough / platform — always allowed
-  if (!record.organizationId) return true; // pre-backfill graceful fallback
-  if (isLegacyOrgPlaceholder(record.organizationId)) return true;
-  return record.organizationId === orgId;
+  return recordVisibleToOrg(record, orgId);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -279,11 +276,8 @@ export function belongsToOrg(
 /**
  * STRICT filter: Only return records that explicitly match the user's org.
  * 
- * Differences from legacy filterByOrg():
- * - Records WITHOUT organizationId are EXCLUDED (not included)
- * - Users WITHOUT orgId get EMPTY results (not all records)
- * - Legacy placeholder records are EXCLUDED (not included)
- * - Platform roles still bypass filtering (for admin dashboards)
+ * A company caller sees only exact own-company records; a platform caller with
+ * no company selected stays unscoped and sees everything.
  */
 export function filterByOrgStrict<T extends Record<string, unknown>>(
   records: T[],
@@ -293,12 +287,13 @@ export function filterByOrgStrict<T extends Record<string, unknown>>(
   const startTime = Date.now();
   const rbacUser = c.get('rbacUser') as RbacUser | undefined;
 
-  // Platform roles can see all (for admin dashboards)
-  if (rbacUser && PLATFORM_ROLES.has(rbacUser.resolvedRole)) {
+  const orgId = getOrgId(c);
+
+  // Platform roles without a company selected can see all (for admin dashboards).
+  // A platform login with a fleet selected is still scoped to that fleet.
+  if (rbacUser && PLATFORM_ROLES.has(rbacUser.resolvedRole) && !orgId) {
     return records;
   }
-
-  const orgId = getOrgId(c);
 
   // Initialize stats tracking
   const stats: FilterStats = {
@@ -395,22 +390,17 @@ export function belongsToOrgStrict(
   if (!record) return false;
   
   const rbacUser = c.get('rbacUser') as RbacUser | undefined;
-  
-  // Platform roles can access all
-  if (rbacUser && PLATFORM_ROLES.has(rbacUser.resolvedRole)) {
+  const orgId = getOrgId(c);
+
+  // Platform roles with no company selected keep seeing everything. A platform
+  // login inside a selected fleet follows the company's rule.
+  if (rbacUser && PLATFORM_ROLES.has(rbacUser.resolvedRole) && !orgId) {
     return true;
   }
 
-  const orgId = getOrgId(c);
-  
   // STRICT: No org context = no access
   if (!orgId) return false;
-  
-  // STRICT: Record must have org and it must match
-  if (!record.organizationId) return false;
-  if (isLegacyOrgPlaceholder(record.organizationId)) return false;
-  
-  return record.organizationId === orgId;
+  return recordVisibleToOrg(record, orgId);
 }
 
 /**

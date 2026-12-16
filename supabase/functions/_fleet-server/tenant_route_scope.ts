@@ -4,8 +4,8 @@
  *
  * The rules mirror org_scope.belongsToOrg / filterByOrg:
  * - A caller with no company (platform session with no fleet selected) is unscoped.
- * - A company caller may reach records with no/legacy organizationId (pre-backfill),
- *   or records stamped with their own company. Another company's stamped record is refused.
+ * - A company caller may reach only records stamped with its own company.
+ *   Missing or legacy placeholder stamps are refused until backfilled with proof.
  */
 import { recordVisibleToOrg } from "./org_scope.ts";
 

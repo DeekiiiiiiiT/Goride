@@ -119,13 +119,15 @@ Deno.test("batch from another company is treated as not found and never visible"
   assertEquals(batchBelongsToCaller(null, ORG_A), false);
 });
 
-Deno.test("record helpers mirror belongsToOrg for stamped, legacy and platform records", () => {
+Deno.test("record helpers mirror strict belongsToOrg for stamped, unstamped and platform records", () => {
   assertEquals(recordInTenantScope({ organizationId: ORG_A }, ORG_A), true);
   assertEquals(recordInTenantScope({ organizationId: ORG_B }, ORG_A), false);
-  assertEquals(recordInTenantScope({ organizationId: "roam-default-org" }, ORG_A), true);
-  assertEquals(recordInTenantScope({ id: "legacy" }, ORG_A), true);
+  assertEquals(recordInTenantScope({ organizationId: "roam-default-org" }, ORG_A), false);
+  assertEquals(recordInTenantScope({ id: "legacy" }, ORG_A), false);
   assertEquals(recordInTenantScope({ organizationId: ORG_B }, null), true);
+  assertEquals(recordInTenantScope({ id: "legacy" }, null), true);
   assertEquals(otherTenantRecord({ organizationId: ORG_B }, ORG_A), true);
+  assertEquals(otherTenantRecord({ id: "legacy" }, ORG_A), true);
   assertEquals(otherTenantRecord(null, ORG_A), false);
 });
 

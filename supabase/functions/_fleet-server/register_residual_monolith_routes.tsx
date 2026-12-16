@@ -9584,9 +9584,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
       const orgId = getOrgId(c);
       if (orgId) {
-        q = q.or(
-          `organization_id.eq.${orgId},organization_id.is.null,organization_id.eq.roam-default-org`,
-        );
+        q = q.eq("organization_id", orgId);
       }
 
       const { data, error } = await q

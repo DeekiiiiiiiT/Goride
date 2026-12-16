@@ -101,7 +101,7 @@ export async function buildTagStatementCtx(orgId: string): Promise<TagStatementC
 export async function buildPlazaIdByName(orgId: string): Promise<PlazaLookup> {
   const res = await queryFleet("toll_plazas", {
     filters: [
-      { op: "or", value: `organization_id.eq.${orgId},organization_id.is.null` },
+      { op: "eq", col: "organization_id", value: orgId },
     ],
     limit: 2000,
   });

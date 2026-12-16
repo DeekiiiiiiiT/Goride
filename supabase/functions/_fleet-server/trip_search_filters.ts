@@ -46,13 +46,9 @@ export function applyTripFilters(
   const { effectiveOrgId, useStrict } = ctx;
 
   if (effectiveOrgId) {
-    if (useStrict) {
-      query = query.eq("value->>organizationId", effectiveOrgId);
-    } else {
-      query = query.or(
-        `value->>organizationId.eq.${effectiveOrgId},value->>organizationId.is.null`,
-      );
-    }
+    // A company caller sees only its own stamped trips; unstamped records are
+    // refused under both legacy and strict callers.
+    query = query.eq("value->>organizationId", effectiveOrgId);
   } else if (useStrict) {
     return { query, startDate, endDate, empty: true };
   }

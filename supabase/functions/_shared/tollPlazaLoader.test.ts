@@ -245,13 +245,13 @@ Deno.test("loadTollPlazas reads toll plazas from places", async () => {
   assertEquals(plazas[0].name, "Angels");
 });
 
-Deno.test("recordBelongsToOrg includes unscoped and legacy placeholder", () => {
+Deno.test("recordBelongsToOrg refuses unscoped and legacy placeholder for a company", () => {
   assertEquals(recordBelongsToOrg({ organizationId: "org-a" }, "org-a"), true);
   assertEquals(recordBelongsToOrg({ organizationId: "org-b" }, "org-a"), false);
-  assertEquals(recordBelongsToOrg({}, "org-a"), true);
+  assertEquals(recordBelongsToOrg({}, "org-a"), false);
   assertEquals(
     recordBelongsToOrg({ organizationId: "roam-default-org" }, "org-a"),
-    true,
+    false,
   );
   assertEquals(recordBelongsToOrg({ organizationId: "org-b" }, null), true);
 });

@@ -127,7 +127,7 @@ export async function loadLatestMaintenanceJobRun(orgId: string) {
   const { data } = await fleetDb()
     .from("fleet_maintenance_job_runs")
     .select("*")
-    .or(`organization_id.eq.${orgId},organization_id.is.null`)
+    .eq("organization_id", orgId)
     .eq("success", true)
     .order("started_at", { ascending: false })
     .limit(1)

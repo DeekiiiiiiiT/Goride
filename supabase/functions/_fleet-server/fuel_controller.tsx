@@ -2489,8 +2489,9 @@ app.get(`${BASE_PATH}/fuel-entries`, async (c) => {
         p_driver: driverId || null,
         p_vehicle: vehicleId || null,
         p_search: search ? search.replace(/,/g, "").replace(/%/g, "") : null,
-        // Same company rule as the list below (orOrg): company callers also see shared / no-company fills.
-        p_shared: !isPlatformCaller(c),
+        // Company callers see only their own stamped fills; unstamped/legacy
+        // rows are refused like the list below (orOrg is now exact match).
+        p_shared: false,
       });
       if (totRes.error) return c.json({ error: totRes.error.message }, 500);
       const row = (Array.isArray(totRes.data) ? totRes.data[0] : totRes.data) as Record<string, unknown> | null;
