@@ -872,7 +872,7 @@ export function AddVehicleFlow({
           <label htmlFor="fld-plate" className="text-[13px] font-semibold uppercase tracking-wide text-[#47464c] dark:text-[#a1a1aa]">
             Plate (required)
           </label>
-          <div className="flex h-14 w-full max-w-xs items-center gap-3 rounded-xl border border-black/[0.08] bg-white px-3 shadow-sm focus-within:ring-2 focus-within:ring-[#030213] dark:border-[#3a3a3d] dark:bg-[#2a2a2d]">
+          <div className="flex h-14 w-full max-w-xs items-center gap-3 rounded-xl border border-black/[0.08] bg-white px-3 shadow-sm focus-within:ring-2 focus-within:ring-indigo-500 dark:border-[#3a3a3d] dark:bg-[#2a2a2d]">
             <span className="flex h-8 w-6 shrink-0 flex-col items-center justify-center rounded bg-[#dbe1ff] text-[9px] font-bold leading-[1.1] text-[#003ea8] dark:bg-[#172554] dark:text-[#60a5fa]" aria-hidden>
               J<br />M
             </span>
@@ -982,7 +982,7 @@ export function AddVehicleFlow({
                     }
                     className={
                       on
-                        ? "inline-flex min-h-11 items-center gap-2 rounded-full border border-[#030213] bg-[#030213] px-4 text-[15px] font-medium text-white dark:border-[#fafafa] dark:bg-[#fafafa] dark:text-[#030213]"
+                        ? "inline-flex min-h-11 items-center gap-2 rounded-full border border-transparent bg-gradient-to-r from-indigo-600 to-sky-500 px-4 text-[15px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] dark:border-transparent dark:text-[#030213]"
                         : "inline-flex min-h-11 items-center gap-2 rounded-full border border-[#cbd5e1] bg-white px-4 text-[15px] font-medium text-[#0a0a0a] dark:border-[#3a3a3d] dark:bg-[#2a2a2d] dark:text-[#fafafa]"
                     }
                   >

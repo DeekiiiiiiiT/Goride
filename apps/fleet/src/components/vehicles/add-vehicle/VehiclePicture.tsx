@@ -186,7 +186,7 @@ export function VehicleColorRow({
                   className={cn(
                     "flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-[15px]",
                     c === pick
-                      ? "border-[#030213] bg-[#f8fafc] font-medium dark:border-[#fafafa] dark:bg-[#3a3a3d]"
+                      ? "border-indigo-500 bg-[#eef0ff] font-medium dark:border-[#fafafa] dark:bg-[#3a3a3d]"
                       : "border-black/[0.08] dark:border-[#3a3a3d]",
                   )}
                 >
