@@ -12,10 +12,10 @@ Last updated: 16 Dec 2026 (late: Fuel phone + web Stitch screens done and checke
 |---|---|---|
 | 1. App frame + Dashboard | Done | **Done** (not live) |
 | 2. Vehicles | Done | **Done** (not live) |
-| 3. Fuel | Phone done (63/63); web 54/55 (Screen 79 missing) | **5 pages done** (not live, 16 Dec): header + phone page strip, Review Queue, Fuel Cards, Transaction Logs (phone cards), Fuel Integrity, Configuration. Left: most Fuel pop-ups (see below) |
+| 3. Fuel | Phone done (63/63); web 54/55 (Screen 79 missing) | **5 pages done** (not live, 16 Dec): header + phone page strip, Review Queue, Fuel Cards, Transaction Logs (phone cards), Fuel Integrity, Configuration. Pop-ups done too (step 8). Left: screen check |
 | 4–15 (Settings → Data Center) | **Not made yet** | Not started |
 
-**Next chat starts here:** Fuel pages are built (commits d3666a47b … 25f675d3e, one step at a time, owner low on credit). Not checked in the browser yet. Left for Fuel: restyle the remaining pop-ups (Add/Edit fuel card, Assign driver, card transactions sheet, Add fuel choice, known fill / driver claim / split fill / receipt check dialogs, decide what to pay, pump map, Gap Timeline, flag legend) — Review Queue "Check a fill" and Configuration pop-ups are done. Then the screen check on the test copy (phone 393 + desktop 1440), code-fix list below, then Settings (section 4).
+**Next chat starts here:** Fuel pages are built (commits d3666a47b … 25f675d3e, one step at a time, owner low on credit). Not checked in the browser yet. Pop-ups done in step 8 (9d9418a5a); Gap Timeline, km fix and dispute pop-ups stay for Week Reconciliation. Left for Fuel: the screen check on the test copy (phone 393 + desktop 1440, every state, N of M) and the code-fix list below. Then Settings (section 4).
 
 ### Fuel phone Stitch screens (16 Dec)
 
