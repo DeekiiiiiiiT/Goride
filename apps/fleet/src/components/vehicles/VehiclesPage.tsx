@@ -13,7 +13,6 @@ import { AddVehicleFlow } from './add-vehicle/AddVehicleFlow';
 import { useTrackingNow } from './tracking/trackingNow';
 import { VehicleTrackerListChip } from './tracking/VehicleTrackerListChip';
 import { VehicleThumb } from './add-vehicle/VehiclePicture';
-import { FrameDecodeButton } from './FrameDecodeDialog';
 import type { CatalogMaintenanceTaskOption, VehicleMaintenanceScheduleRowApi } from '../../types/maintenance';
 import { catalogOptionsFromScheduleRows, scheduleRowsWithPackages } from '../../utils/maintenanceCatalogOptions';
 import { Toaster, toast } from 'sonner';
@@ -30,8 +29,25 @@ import {
   AlertTriangle,
   UserPlus,
   FileText,
-  Trash2
+  Trash2,
+  X,
+  SlidersHorizontal,
+  CloudOff,
+  RefreshCw,
+  Eye,
+  Car,
 } from 'lucide-react';
+import { cn } from '../ui/utils';
+import { primaryBtn, secondaryBtn } from '../dashboard/DashboardDriverTable';
+import { useIsMobile } from '../ui/use-mobile';
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from '../ui/responsive-dialog';
+import { Avatar, AvatarFallback } from '../ui/avatar';
 import { 
   DropdownMenu,
   DropdownMenuContent,
@@ -81,8 +97,8 @@ import { isVehicleParked } from '../../utils/vehicleCatalogGate';
 import { showCatalogGateToastIfApplicable } from '../../utils/catalogGateErrors';
 import { useMyPendingCatalogRequests } from '../../hooks/useMyPendingCatalogRequests';
 import { PendingCatalogRequestsDrawer } from './PendingCatalogRequestsDrawer';
+import './look/vehiclePage.css';
 import { ListChecks } from 'lucide-react';
-import { Tabs, TabsList, TabsTrigger } from '../ui/tabs';
 
 export function VehiclesPage({
   onNavigateToExpenseHub,
@@ -322,7 +338,8 @@ export function VehiclesPage({
           }
 
           const matchesSearch = 
-            vehicle.model.toLowerCase().includes(searchQuery.toLowerCase()) || 
+            vehicle.model.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            (vehicle.make || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
             vehicle.licensePlate.toLowerCase().includes(searchQuery.toLowerCase()) ||
             (vehicle.vin || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
             (vehicle.currentDriverName || '').toLowerCase().includes(searchQuery.toLowerCase());
@@ -350,10 +367,35 @@ export function VehiclesPage({
     rideshareVisible,
   ]);
 
-  const parkedVehicleCount = useMemo(
-    () => vehicles.filter(isVehicleParked).length,
-    [vehicles],
+  const parkedVehicles = useMemo(() => vehicles.filter(isVehicleParked), [vehicles]);
+  const parkedVehicleCount = parkedVehicles.length;
+
+  // Stitch Vehicles list: pager, phone filter sheet, filter chips.
+  const isPhone = useIsMobile();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [filtersSheetOpen, setFiltersSheetOpen] = useState(false);
+  const vehiclesInLine = useMemo(
+    () =>
+      vehicles.filter(
+        (veh) => !(showLineTabs || rushVisible || rideshareVisible) || vehicleMatchesLine(veh, activeServiceLine),
+      ).length,
+    [vehicles, showLineTabs, rushVisible, rideshareVisible, activeServiceLine],
   );
+  const pageCount = Math.max(1, Math.ceil(filteredVehicles.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const pageStart = (currentPage - 1) * pageSize;
+  const pagedVehicles = filteredVehicles.slice(pageStart, pageStart + pageSize);
+  useEffect(() => {
+    setPage(1);
+  }, [searchQuery, statusFilter, serviceFilter, activeLineTab]);
+  const activeFilterCount =
+    (statusFilter !== 'all' ? 1 : 0) + (serviceFilter !== 'all' ? 1 : 0) + (searchQuery.trim() ? 1 : 0);
+  const clearAllFilters = () => {
+    setSearchQuery('');
+    setStatusFilter('all');
+    setServiceFilter('all');
+  };
 
   // Find Selected Vehicle
   const selectedVehicle = useMemo(() => 
@@ -624,6 +666,7 @@ export function VehiclesPage({
         // Phase 8: Invalidate cache after vehicle deletion
         queryClient.invalidateQueries({ queryKey: ['vehicles'] });
         
+        if (selectedVehicleId === vehicleToDelete) setSelectedVehicleId(null);
         toast.success("Vehicle deleted successfully");
     } catch (error) {
         console.error("Failed to delete vehicle", error);
@@ -650,6 +693,65 @@ export function VehiclesPage({
       };
     });
     queryClient.invalidateQueries({ queryKey: ['vehicles'] });
+  };
+
+  const renderVehicleMenu = (vehicle: Vehicle, onDetailPage = false) => {
+    const parked = isVehicleParked(vehicle);
+    const name = `${vehicle.year} ${vehicle.make} ${vehicle.model} ${vehicle.licensePlate}`;
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label={`More actions for ${name}`}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-[#d7dbe8] bg-white text-slate-600 transition hover:bg-slate-50"
+          >
+            <MoreVertical className="h-4 w-4" aria-hidden />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-[260px] rounded-3xl p-2">
+          {onDetailPage ? null : (
+            <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => setSelectedVehicleId(vehicle.id)}>
+              <Eye className="mr-2 h-[18px] w-[18px]" /> View details
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem
+            className="min-h-[44px] rounded-xl"
+            onClick={() => handleOpenAssignModal(vehicle.id)}
+            disabled={parked}
+          >
+            <UserPlus className="mr-2 h-[18px] w-[18px]" /> {activeLineTab === 'delivery' ? 'Assign courier' : 'Assign driver'}
+          </DropdownMenuItem>
+          {canMarkHandedOver(vehicle) ? (
+            <DropdownMenuItem
+              className="min-h-[44px] rounded-xl"
+              onClick={() => setHandoverVehicleId(vehicle.id)}
+              disabled={parked || handoverBusy}
+            >
+              <ListChecks className="mr-2 h-[18px] w-[18px]" /> Mark handed over
+            </DropdownMenuItem>
+          ) : null}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => handleLogService(vehicle.id)} disabled={parked}>
+            <Wrench className="mr-2 h-[18px] w-[18px]" /> Log service
+          </DropdownMenuItem>
+          <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => handleAddFuel(vehicle.id)} disabled={parked}>
+            <Fuel className="mr-2 h-[18px] w-[18px]" /> Log fuel
+          </DropdownMenuItem>
+          <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => handleSendAlert(vehicle.id)} disabled={parked}>
+            <AlertTriangle className="mr-2 h-[18px] w-[18px]" /> Send alert to driver
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            onClick={() => setVehicleToDelete(vehicle.id)}
+            className="min-h-[44px] rounded-xl text-[#be123c] focus:bg-rose-50 focus:text-[#be123c]"
+            disabled={!can('vehicles.delete')}
+          >
+            <Trash2 className="mr-2 h-[18px] w-[18px]" /> Delete vehicle
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
   };
 
   // Add a vehicle opens as a focused page in place of the list (Stitch F1–F11).
@@ -681,544 +783,446 @@ export function VehiclesPage({
             onAssignDriver={() => handleOpenAssignModal(selectedVehicle.id)}
             onUpdate={handleVehicleUpdate}
             onNavigateToExpenseHub={onNavigateToExpenseHub}
+            headerMenu={renderVehicleMenu(selectedVehicle, true)}
         />
       ) : (
-        <div className="space-y-6 animate-in fade-in duration-500">
-          
-          {/* --- HEADER --- */}
-          <div className="flex flex-col gap-4">
-              <div className="flex justify-between items-center">
-                  <div className="hidden md:block">
-                      <h1 className="text-2xl font-bold text-slate-900">{v('vehiclesPageTitle')}</h1>
-                      <p className="text-slate-500">{v('vehiclesPageSubtitle')}</p>
-                  </div>
-                  {can('vehicles.create') && (
-                  <div className="flex gap-2">
-                  <FrameDecodeButton />
-                  <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={() => setIsAddModalOpen(true)}>
-                      <Plus className="h-4 w-4 mr-2" />
-                      Add Vehicle
-                  </Button>
-                  </div>
-                  )}
+        <div className="mx-auto w-full max-w-[1200px] space-y-6 animate-in fade-in duration-500">
+
+          {/* --- HEADER (Stitch Vehicles 1) --- */}
+          <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+            <div className="min-w-0">
+              <h1 className="max-md:sr-only text-[28px] font-extrabold tracking-tight text-slate-900 md:text-[36px] dark:text-slate-50">
+                {v('vehiclesPageTitle')}
+              </h1>
+              <p className="mt-1 text-[15px] text-slate-500">Your cars, who drives them and what needs a look.</p>
+            </div>
+            {can('vehicles.create') && (
+              <div className="flex gap-3 max-md:w-full md:justify-end">
+                <button type="button" className={cn(primaryBtn, 'max-md:flex-1')} onClick={() => setIsAddModalOpen(true)}>
+                  <Plus className="h-5 w-5" aria-hidden /> Add vehicle
+                </button>
               </div>
-
-              {showLineTabs ? (
-                <Tabs
-                  value={activeLineTab}
-                  onValueChange={(val) => {
-                    if (val === 'rideshare' || val === 'delivery') setLineTab(val);
-                  }}
-                  className="w-full"
-                >
-                  <TabsList className="h-10 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
-                    {availableLines.includes('rideshare') ? (
-                      <TabsTrigger value="rideshare" className="rounded-md px-4">
-                        Rideshare
-                      </TabsTrigger>
-                    ) : null}
-                    {availableLines.includes('delivery') ? (
-                      <TabsTrigger value="delivery" className="rounded-md px-4">
-                        Delivery (Roam Rush)
-                      </TabsTrigger>
-                    ) : null}
-                  </TabsList>
-                </Tabs>
-              ) : null}
-
-              {vehiclesLoadError && (
-                <div className="rounded-lg border border-red-200 bg-red-50 dark:bg-red-950/30 dark:border-red-800 px-4 py-3 text-sm text-red-900 dark:text-red-100 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <span>Could not load vehicles — this is not the same as an empty fleet. Retry or check your connection.</span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="min-h-9 shrink-0 border-red-300 bg-white hover:bg-red-100 text-red-900"
-                    onClick={() => void refetchVehiclesMeta()}
-                  >
-                    Retry
-                  </Button>
-                </div>
-              )}
-
-              {vehiclesTruncated && (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 px-4 py-3 text-sm text-amber-900 dark:text-amber-100">
-                  Showing the first 20,000 vehicles — contact support if your fleet exceeds this limit.
-                </div>
-              )}
-
-              {parkedVehicleCount > 0 && (
-                <div className="rounded-xl border border-amber-300 bg-amber-50 p-5 shadow-sm">
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                    <div className="flex-1 flex items-start gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100">
-                        <AlertTriangle className="h-5 w-5 text-amber-700" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-lg font-semibold text-amber-900">
-                          {parkedVehicleCount} {parkedVehicleCount === 1 ? 'vehicle is' : 'vehicles are'} pending catalog approval
-                        </div>
-                        <p className="mt-1 text-sm text-amber-900/90">
-                          These vehicles are parked until a platform admin approves the motor type.
-                          They can't be assigned, fueled, or driven in the meantime.
-                        </p>
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          <span className="inline-flex items-center rounded-full border border-amber-300 bg-white/70 px-2 py-0.5 text-[11px] font-medium text-amber-900">
-                            Can't assign driver
-                          </span>
-                          <span className="inline-flex items-center rounded-full border border-amber-300 bg-white/70 px-2 py-0.5 text-[11px] font-medium text-amber-900">
-                            Can't log fuel
-                          </span>
-                          <span className="inline-flex items-center rounded-full border border-amber-300 bg-white/70 px-2 py-0.5 text-[11px] font-medium text-amber-900">
-                            Can't record trips
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:gap-2 sm:shrink-0">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="border-amber-300 bg-white hover:bg-amber-100 text-amber-900"
-                        onClick={() => setPendingDrawerOpen(true)}
-                      >
-                        <ListChecks className="h-4 w-4 mr-2" />
-                        View pending requests
-                      </Button>
-                      <Button
-                        size="sm"
-                        className="bg-amber-700 text-white hover:bg-amber-800"
-                        onClick={() => setStatusFilter('pending_catalog')}
-                      >
-                        Review parked
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-4 rounded-lg border shadow-sm">
-                  
-                  {/* Filters (Left) */}
-                  <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-                      <div className="relative w-full md:w-[300px]">
-                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                          <Input 
-                            placeholder={
-                              activeLineTab === 'delivery'
-                                ? 'Search Plate, VIN, or Courier...'
-                                : 'Search Plate, VIN, or Driver...'
-                            } 
-                            className="pl-9"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                          />
-                      </div>
-                      
-                      <Select value={statusFilter} onValueChange={setStatusFilter}>
-                        <SelectTrigger className="w-[180px]" aria-label="Filter by status">
-                          <SelectValue placeholder="Status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">All Status</SelectItem>
-                          <SelectItem value="active">Active</SelectItem>
-                          <SelectItem value="maintenance">Maintenance</SelectItem>
-                          <SelectItem value="inactive">Inactive</SelectItem>
-                          <SelectItem value="pending_catalog">Pending catalog ({parkedVehicleCount})</SelectItem>
-                        </SelectContent>
-                      </Select>
-
-                      <Select value={serviceFilter} onValueChange={setServiceFilter}>
-                        <SelectTrigger className="w-[140px]" aria-label="Filter by health">
-                          <SelectValue placeholder="Service" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">All Health</SelectItem>
-                          <SelectItem value="ok">Healthy</SelectItem>
-                          <SelectItem value="attention">Needs Attention</SelectItem>
-                        </SelectContent>
-                      </Select>
-                  </div>
-
-                  {/* View Toggle (Right) */}
-                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-md">
-                      <Button 
-                        variant={viewMode === 'grid' ? 'white' : 'ghost'} 
-                        size="sm" 
-                        className="h-8 w-8 p-0"
-                        onClick={() => setViewMode('grid')}
-                        aria-label="Picture cards"
-                        aria-pressed={viewMode === 'grid'}
-                      >
-                          <LayoutGrid className="h-4 w-4" aria-hidden />
-                      </Button>
-                      <Button 
-                        variant={viewMode === 'list' ? 'white' : 'ghost'} 
-                        size="sm" 
-                        className="h-8 w-8 p-0"
-                        onClick={() => setViewMode('list')}
-                        aria-label="Table"
-                        aria-pressed={viewMode === 'list'}
-                      >
-                          <List className="h-4 w-4" aria-hidden />
-                      </Button>
-                  </div>
-              </div>
+            )}
           </div>
 
-          {/* When the operator drilled into the pending-catalog view, give them
-              a one-click way to open the read-only requests drawer right above
-              the table. We only render when there is something to show so the
-              layout never jumps. */}
-          {statusFilter === 'pending_catalog' && parkedVehicleCount > 0 && (
-            <div className="flex items-center justify-between rounded-md border border-amber-200 bg-amber-50/70 px-3 py-2 text-sm text-amber-900">
-              <span>
-                Showing {parkedVehicleCount} vehicle{parkedVehicleCount === 1 ? '' : 's'} pending catalog approval.
-              </span>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="text-amber-900 hover:bg-amber-100"
-                onClick={() => setPendingDrawerOpen(true)}
-              >
-                <ListChecks className="h-4 w-4 mr-1.5" />
-                View requests
-              </Button>
+          {showLineTabs ? (
+            <div
+              role="tablist"
+              aria-label="Service line"
+              className="grid grid-cols-2 rounded-full bg-white p-1 ring-1 ring-[#e9ecf5] md:inline-grid md:w-[300px]"
+            >
+              {availableLines.map((line) => {
+                const selected = activeLineTab === line;
+                return (
+                  <button
+                    key={line}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setLineTab(line)}
+                    className={cn(
+                      'min-h-[44px] rounded-full px-6 text-[15px] font-semibold transition',
+                      selected
+                        ? 'bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]'
+                        : 'text-slate-700 hover:bg-slate-50',
+                    )}
+                  >
+                    {line === 'rideshare' ? 'Rideshare' : 'Delivery'}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+
+          {vehiclesTruncated && (
+            <div className="rounded-3xl bg-amber-50 px-5 py-4 text-sm text-amber-900 ring-1 ring-amber-200">
+              Showing the first 20,000 vehicles — contact support if your fleet is bigger than this.
             </div>
           )}
 
+          {parkedVehicleCount > 0 && (
+            <div className="rounded-3xl bg-[#fef3c7] p-5 ring-1 ring-amber-200">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+                <div className="flex flex-1 items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100">
+                    <AlertTriangle className="h-5 w-5 text-amber-700" aria-hidden />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[17px] font-bold text-slate-900">
+                      {parkedVehicleCount} {parkedVehicleCount === 1 ? 'vehicle is' : 'vehicles are'} waiting for Roam to check
+                    </p>
+                    <p className="mt-1 text-sm text-amber-950/80">
+                      {parkedVehicleCount === 1 && parkedVehicles[0]
+                        ? `${parkedVehicles[0].make} ${parkedVehicles[0].model} ${parkedVehicles[0].licensePlate} is parked until Roam approves its motor type. It can't be assigned, fuelled or driven in the meantime.`
+                        : "These cars are parked until Roam approves their motor type. They can't be assigned, fuelled or driven in the meantime."}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {["Can't assign driver", "Can't log fuel", "Can't record trips"].map((c) => (
+                        <span key={c} className="inline-flex items-center rounded-full bg-white px-2.5 py-1 text-[12px] font-medium text-amber-800">
+                          {c}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-col gap-2 sm:flex-row lg:shrink-0">
+                  <button type="button" className={cn(secondaryBtn, 'min-h-[44px] max-md:min-h-[48px]')} onClick={() => setPendingDrawerOpen(true)}>
+                    <ListChecks className="h-4 w-4" aria-hidden /> View waiting requests
+                  </button>
+                  <button type="button" className={cn(secondaryBtn, 'min-h-[44px] max-md:min-h-[48px]')} onClick={() => setStatusFilter('pending_catalog')}>
+                    Review parked
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* --- TOOLBAR --- */}
+          <div className="rounded-3xl bg-white p-4 ring-1 ring-[#e9ecf5] md:p-5 dark:bg-slate-900">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+              <div className="relative w-full lg:w-[300px]">
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden />
+                <Input
+                  aria-label="Search vehicles"
+                  placeholder={activeLineTab === 'delivery' ? 'Search plate, VIN or courier' : 'Search plate, VIN or driver'}
+                  className="h-12 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white pl-11 pr-12 text-[15px]"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                {searchQuery ? (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                    onClick={() => setSearchQuery('')}
+                  >
+                    <X className="h-4 w-4" aria-hidden />
+                  </button>
+                ) : null}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 max-md:hidden">
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger
+                    className={cn(filterPill, statusFilter !== 'all' && filterPillOn, 'w-auto min-w-[140px]')}
+                    aria-label="Filter by status"
+                  >
+                    <SelectValue placeholder="All status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STATUS_OPTIONS.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>
+                        {o.value === 'pending_catalog' ? `${o.label} (${parkedVehicleCount})` : o.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={serviceFilter} onValueChange={setServiceFilter}>
+                  <SelectTrigger
+                    className={cn(filterPill, serviceFilter !== 'all' && filterPillOn, 'w-auto min-w-[140px]')}
+                    aria-label="Filter by health"
+                  >
+                    <SelectValue placeholder="All health" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {HEALTH_OPTIONS.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <button
+                type="button"
+                className={cn(secondaryBtn, 'md:hidden')}
+                onClick={() => setFiltersSheetOpen(true)}
+              >
+                <SlidersHorizontal className="h-5 w-5" aria-hidden />
+                Filters{activeFilterCount ? ` (${activeFilterCount})` : ''}
+              </button>
+              <div className="flex items-center gap-1 self-start rounded-full bg-slate-100 p-1 max-md:hidden lg:ml-auto lg:self-auto" role="group" aria-label="View">
+                {([['grid', 'Cards', LayoutGrid], ['list', 'Table', List]] as const).map(([mode, label, Icon]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={viewMode === mode}
+                    onClick={() => setViewMode(mode)}
+                    className={cn(
+                      'inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-sm font-semibold transition',
+                      viewMode === mode ? 'bg-[#e0e7ff] text-indigo-700' : 'text-slate-600 hover:bg-white',
+                    )}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden /> {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {activeFilterCount > 0 ? (
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#eef0f6] pt-3">
+                {statusFilter !== 'all' ? (
+                  <FilterChip label={`Status: ${optionLabel(STATUS_OPTIONS, statusFilter)}`} onClear={() => setStatusFilter('all')} />
+                ) : null}
+                {serviceFilter !== 'all' ? (
+                  <FilterChip label={`Health: ${optionLabel(HEALTH_OPTIONS, serviceFilter)}`} onClear={() => setServiceFilter('all')} />
+                ) : null}
+                {searchQuery.trim() ? (
+                  <FilterChip label={`Search: ${searchQuery.trim()}`} onClear={() => setSearchQuery('')} />
+                ) : null}
+                <button
+                  type="button"
+                  className="min-h-[44px] rounded-full px-3 text-sm font-semibold text-indigo-700 hover:bg-indigo-50"
+                  onClick={clearAllFilters}
+                >
+                  Clear all filters
+                </button>
+              </div>
+            ) : null}
+          </div>
+
           {/* --- CONTENT --- */}
-          {tripsLoading || (vehiclesLoading && filteredVehicles.length === 0) ? (
-              viewMode === 'grid' ? (
-                <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+          {vehiclesLoadError ? (
+            <StateCard
+              tone="rose"
+              icon={<CloudOff className="h-7 w-7" aria-hidden />}
+              title="Couldn't load vehicles — Try again"
+              body="Nothing in your fleet has changed."
+            >
+              <button type="button" className={secondaryBtn} onClick={() => void refetchVehiclesMeta()}>
+                <RefreshCw className="h-4 w-4" aria-hidden /> Try again
+              </button>
+            </StateCard>
+          ) : tripsLoading || (vehiclesLoading && filteredVehicles.length === 0) ? (
+            <div aria-busy="true">
+              <p className="mb-3 flex items-center gap-2 text-sm text-slate-500" role="status" aria-live="polite">
+                Loading vehicles…
+              </p>
+              {viewMode === 'grid' ? (
+                <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                   {Array.from({ length: 6 }).map((_, i) => (
-                    <Skeleton key={i} className="h-64 w-full rounded-xl" />
+                    <Skeleton key={i} className="h-[380px] w-full rounded-3xl" />
                   ))}
                 </div>
               ) : (
-                <ListSkeleton rows={6} itemClassName="h-16" />
-              )
+                <ListSkeleton rows={6} itemClassName="h-[76px]" />
+              )}
+            </div>
           ) : filteredVehicles.length > 0 ? (
-              viewMode === 'grid' ? (
-                <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" data-testid="vehicle-grid">
-                    {filteredVehicles.map(vehicle => (
-                        <VehicleListCard
-                            key={vehicle.id}
-                            vehicle={vehicle}
-                            onOpen={(id) => setSelectedVehicleId(id)}
-                            onDelete={(id) => setVehicleToDelete(id)}
-                            trackerChip={<VehicleTrackerListChip now={trackerNowById.get(vehicle.id)} />}
-                            badge={
-                              isVehicleParked(vehicle) ? (
-                                <span className="inline-flex items-center rounded-full bg-[#fffbeb] px-2.5 py-1 text-[12px] font-medium text-[#b45309] dark:bg-[#451a03] dark:text-[#fbbf24]">
-                                  Waiting for Roam to check
-                                </span>
-                              ) : null
-                            }
-                        />
-                    ))}
+            <>
+              {statusFilter === 'pending_catalog' && parkedVehicleCount > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-3xl bg-amber-50 px-5 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+                  <span>
+                    Showing {parkedVehicleCount} vehicle{parkedVehicleCount === 1 ? '' : 's'} waiting for Roam to check.
+                  </span>
+                  <button type="button" className={cn(secondaryBtn, 'min-h-[44px]')} onClick={() => setPendingDrawerOpen(true)}>
+                    <ListChecks className="h-4 w-4" aria-hidden /> View requests
+                  </button>
                 </div>
-              ) : (
-                <>
-                {/* Mobile list cards */}
-                <div className="space-y-3 md:hidden">
-                  {filteredVehicles.map((vehicle) => {
+              )}
+              {viewMode === 'grid' || isPhone ? (
+                <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" data-testid="vehicle-grid">
+                  {pagedVehicles.map((vehicle) => {
                     const parked = isVehicleParked(vehicle);
-                    const cp = catalogPendingByFleetId.get(vehicle.id);
                     return (
-                      <div
+                      <VehicleListCard
                         key={vehicle.id}
-                        className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900"
-                      >
-                        <button
-                          type="button"
-                          className="w-full text-left"
-                          onClick={() => setSelectedVehicleId(vehicle.id)}
-                          aria-label={`Open ${vehicle.year} ${vehicle.make} ${vehicle.model}`}
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex min-w-0 items-center gap-3">
-                              <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
-                                <VehicleThumb picture={vehicle.picture} />
-                              </div>
-                              <div className="min-w-0">
-                                <p className="truncate font-medium text-slate-900 dark:text-slate-100">
-                                  {vehicle.year} {vehicle.make} {vehicle.model}
-                                </p>
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <p className="font-mono text-xs text-slate-500">{vehicle.licensePlate}</p>
-                                  <VehicleTrackerListChip now={trackerNowById.get(vehicle.id)} />
-                                </div>
-                              </div>
-                            </div>
-                            <div className="flex shrink-0 items-center gap-1.5">
-                              <div className={`h-2.5 w-2.5 rounded-full ${vehicle.status === 'Active' ? 'bg-emerald-500' : 'bg-slate-300'}`} />
-                              <span className="text-sm text-slate-700 dark:text-slate-300">{vehicle.status}</span>
-                            </div>
-                          </div>
-                          {parked && (
-                            <Badge
-                              variant="secondary"
-                              className={`mt-2 ${
-                                cp?.status === 'needs_info'
-                                  ? 'border-amber-200 bg-amber-50 text-amber-900'
-                                  : 'border-slate-300 bg-slate-100 text-slate-700'
-                              }`}
-                            >
-                              {cp?.status === 'needs_info' ? 'Pending catalog (action needed)' : 'Pending catalog'}
-                            </Badge>
-                          )}
-                        </button>
-                        <div className="mt-3 text-sm">
-                          <p className="mb-1 text-xs text-slate-500">Assignment</p>
-                          <VehicleAssignmentSelect
-                            valueDriverId={vehicle.currentDriverId}
-                            valueDriverName={vehicle.currentDriverName}
-                            drivers={assignableDrivers}
-                            disabled={parked}
-                            busy={assigningVehicleId === vehicle.id}
-                            personLabel={personLabel}
-                            className="max-w-none"
-                            onChange={(nextId) => void handleInlineAssignmentChange(vehicle.id, nextId)}
-                          />
-                        </div>
-                        {canMarkHandedOver(vehicle) ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            className="mt-3 w-full bg-indigo-600 hover:bg-indigo-700"
-                            disabled={parked || handoverBusy}
-                            onClick={() => setHandoverVehicleId(vehicle.id)}
-                          >
-                            Mark handed over
-                          </Button>
-                        ) : vehicle.currentDriverId && vehicle.custodyStatus === 'handed_over' ? (
-                          <p className="mt-2 text-xs text-amber-700">Waiting for driver confirm</p>
-                        ) : vehicle.currentDriverId && vehicle.custodyStatus === 'in_custody' ? (
-                          <p className="mt-2 text-xs text-emerald-700">In custody</p>
-                        ) : null}
-                        <div className="mt-3 flex justify-end border-t border-slate-100 pt-2 dark:border-slate-800">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="min-h-11 min-w-11">
-                                <MoreVertical className="h-4 w-4 text-slate-400" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                              <DropdownMenuItem onClick={() => setSelectedVehicleId(vehicle.id)}>
-                                <FileText className="mr-2 h-4 w-4" /> View Details
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => handleOpenAssignModal(vehicle.id)}
-                                disabled={parked}
-                              >
-                                <UserPlus className="mr-2 h-4 w-4" /> {activeLineTab === 'delivery' ? 'Assign Courier' : 'Assign Driver'}
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem onClick={() => handleLogService(vehicle.id)} disabled={parked}>
-                                <Wrench className="mr-2 h-4 w-4" /> Log Service
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleAddFuel(vehicle.id)} disabled={parked}>
-                                <Fuel className="mr-2 h-4 w-4" /> Log Fuel
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                onClick={() => setVehicleToDelete(vehicle.id)}
-                                className="text-red-600 focus:bg-red-50 focus:text-red-600"
-                                disabled={!can('vehicles.delete')}
-                              >
-                                <Trash2 className="mr-2 h-4 w-4" /> Delete Vehicle
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </div>
+                        vehicle={vehicle}
+                        onOpen={(id) => setSelectedVehicleId(id)}
+                        onDelete={(id) => setVehicleToDelete(id)}
+                        trackerChip={<VehicleTrackerListChip now={trackerNowById.get(vehicle.id)} />}
+                        badge={
+                          parked ? (
+                            <span className="inline-flex items-center rounded-full bg-[#fffbeb] px-2.5 py-1 text-[12px] font-medium text-[#b45309] dark:bg-[#451a03] dark:text-[#fbbf24]">
+                              Waiting for Roam to check
+                            </span>
+                          ) : null
+                        }
+                        driverRow={<VehicleDriverLine vehicle={vehicle} personLabel={personLabel} />}
+                        menu={renderVehicleMenu(vehicle)}
+                      />
                     );
                   })}
                 </div>
-
-                <div className="hidden overflow-hidden rounded-md border bg-white shadow-sm md:block">
-                    <Table>
-                        <TableHeader className="bg-slate-50">
-                            <TableRow>
-                                <TableHead className="w-[300px] pl-6">Vehicle / ID</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead>License plate</TableHead>
-                                <TableHead>Assignment</TableHead>
-                                <TableHead className="min-w-[140px]">Hand-over</TableHead>
-                                <TableHead className="w-[50px]">
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-slate-200">
-                                                <SettingsIcon className="h-4 w-4 text-slate-500" />
-                                            </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end">
-                                            <DropdownMenuLabel>Table Settings</DropdownMenuLabel>
-                                            <DropdownMenuItem onClick={() => toast.info("Column management coming soon")}>
-                                                Configure Columns
-                                            </DropdownMenuItem>
-                                            <DropdownMenuSeparator />
-                                            <DropdownMenuItem onClick={() => window.location.reload()}>
-                                                Refresh Data
-                                            </DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                </TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {filteredVehicles.map(vehicle => {
-                                const parked = isVehicleParked(vehicle);
-                                const cp = catalogPendingByFleetId.get(vehicle.id);
-                                return (
-                                <TableRow key={vehicle.id} className="hover:bg-slate-50/50">
-                                    <TableCell className="pl-6">
-                                        <div className="flex items-center gap-4">
-                                            <div className="h-12 w-20 relative rounded-md overflow-hidden bg-slate-100 flex-shrink-0 border border-slate-200">
-                                                <VehicleThumb picture={vehicle.picture} />
-                                            </div>
-                                            <div>
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                  <span className="font-medium text-slate-900">{vehicle.year} {vehicle.make} {vehicle.model}</span>
-                                                  {parked && (
-                                                    <Badge
-                                                      variant="secondary"
-                                                      className={
-                                                        cp?.status === 'needs_info'
-                                                          ? 'border-amber-200 bg-amber-50 text-amber-900'
-                                                          : 'border-slate-300 bg-slate-100 text-slate-700'
-                                                      }
-                                                      title={
-                                                        cp?.status === 'needs_info'
-                                                          ? 'Platform admin asked for more info before approving the motor type.'
-                                                          : 'This vehicle is parked. A platform admin must approve the motor type before the vehicle can be operated.'
-                                                      }
-                                                    >
-                                                      {cp?.status === 'needs_info' ? 'Pending catalog (action needed)' : 'Pending catalog'}
-                                                    </Badge>
-                                                  )}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </TableCell>
-                                    <TableCell>
-                                        <div className="flex items-center gap-2">
-                                            <div className={`h-2.5 w-2.5 rounded-full ${vehicle.status === 'Active' ? 'bg-emerald-500' : 'bg-slate-300'}`} />
-                                            <span className="text-slate-700">{vehicle.status}</span>
-                                        </div>
-                                    </TableCell>
-                                    <TableCell>
-                                        <div className="flex flex-wrap items-center gap-2">
-                                          <span className="text-slate-500">{vehicle.licensePlate}</span>
-                                          <VehicleTrackerListChip now={trackerNowById.get(vehicle.id)} />
-                                        </div>
-                                    </TableCell>
-                                    <TableCell>
-                                        <VehicleAssignmentSelect
-                                          valueDriverId={vehicle.currentDriverId}
-                                          valueDriverName={vehicle.currentDriverName}
-                                          drivers={assignableDrivers}
-                                          disabled={parked}
-                                          busy={assigningVehicleId === vehicle.id}
-                                          personLabel={personLabel}
-                                          onChange={(nextId) => void handleInlineAssignmentChange(vehicle.id, nextId)}
-                                        />
-                                    </TableCell>
-                                    <TableCell>
-                                      {canMarkHandedOver(vehicle) ? (
-                                        <Button
-                                          type="button"
-                                          size="sm"
-                                          className="h-8 whitespace-nowrap bg-indigo-600 hover:bg-indigo-700"
-                                          disabled={parked || handoverBusy}
-                                          onClick={() => setHandoverVehicleId(vehicle.id)}
-                                        >
-                                          Mark handed over
-                                        </Button>
-                                      ) : vehicle.currentDriverId && vehicle.custodyStatus === 'handed_over' ? (
-                                        <span className="text-xs font-medium text-amber-700">
-                                          Waiting for driver
-                                        </span>
-                                      ) : vehicle.currentDriverId && vehicle.custodyStatus === 'in_custody' ? (
-                                        <span className="text-xs font-medium text-emerald-700">
-                                          In custody
-                                        </span>
-                                      ) : (
-                                        <span className="text-xs text-slate-400">—</span>
-                                      )}
-                                    </TableCell>
-                                    <TableCell>
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" size="icon" className="h-8 w-8">
-                                                    <MoreVertical className="h-4 w-4 text-slate-400" />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                                <DropdownMenuItem onClick={() => setSelectedVehicleId(vehicle.id)}>
-                                                    <FileText className="mr-2 h-4 w-4" /> View Details
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem
-                                                  onClick={() => handleOpenAssignModal(vehicle.id)}
-                                                  disabled={parked}
-                                                  title={parked ? 'Pending catalog approval' : undefined}
-                                                >
-                                                    <UserPlus className="mr-2 h-4 w-4" /> {activeLineTab === 'delivery' ? 'Assign Courier' : 'Assign Driver'}
-                                                </DropdownMenuItem>
-                                                <DropdownMenuSeparator />
-                                                <DropdownMenuItem
-                                                  onClick={() => handleLogService(vehicle.id)}
-                                                  disabled={parked}
-                                                  title={parked ? 'Pending catalog approval' : undefined}
-                                                >
-                                                    <Wrench className="mr-2 h-4 w-4" /> Log Service
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem
-                                                  onClick={() => handleAddFuel(vehicle.id)}
-                                                  disabled={parked}
-                                                  title={parked ? 'Pending catalog approval' : undefined}
-                                                >
-                                                    <Fuel className="mr-2 h-4 w-4" /> Log Fuel
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem
-                                                  onClick={() => handleSendAlert(vehicle.id)}
-                                                  disabled={parked}
-                                                  title={parked ? 'Pending catalog approval' : undefined}
-                                                >
-                                                    <AlertTriangle className="mr-2 h-4 w-4" /> Send Alert
-                                                </DropdownMenuItem>
-                                                <DropdownMenuSeparator />
-                                                <DropdownMenuItem 
-                                                    onClick={() => setVehicleToDelete(vehicle.id)}
-                                                    className="text-red-600 focus:text-red-600 focus:bg-red-50"
-                                                    disabled={!can('vehicles.delete')}
-                                                >
-                                                    <Trash2 className="mr-2 h-4 w-4" /> Delete Vehicle
-                                                </DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </TableCell>
-                                </TableRow>
-                                );
-                            })}
-                        </TableBody>
-                    </Table>
+              ) : (
+                <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-[#e9ecf5] dark:bg-slate-900">
+                  <Table>
+                    <TableHeader className="bg-[#f5f6fe]">
+                      <TableRow className="border-[#f0f2f8]">
+                        <TableHead className="w-[300px] pl-6 text-[12px] font-semibold text-slate-500">Vehicle</TableHead>
+                        <TableHead className="text-[12px] font-semibold text-slate-500">Status</TableHead>
+                        <TableHead className="text-[12px] font-semibold text-slate-500">Plate</TableHead>
+                        <TableHead className="text-[12px] font-semibold text-slate-500">Assignment</TableHead>
+                        <TableHead className="min-w-[140px] text-[12px] font-semibold text-slate-500">Hand-over</TableHead>
+                        <TableHead className="pr-6 text-right text-[12px] font-semibold text-slate-500">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {pagedVehicles.map((vehicle) => {
+                        const parked = isVehicleParked(vehicle);
+                        const cp = catalogPendingByFleetId.get(vehicle.id);
+                        const active = vehicle.status === 'Active';
+                        return (
+                          <TableRow key={vehicle.id} className="h-[76px] border-[#f0f2f8] hover:bg-slate-50/60">
+                            <TableCell className="pl-6">
+                              <div className="flex items-center gap-4">
+                                <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-xl bg-[#eff4ff]">
+                                  <VehicleThumb picture={vehicle.picture} />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="truncate text-[15px] font-bold text-slate-900 dark:text-slate-100">
+                                    {vehicle.year} {vehicle.make} {vehicle.model}
+                                  </p>
+                                  <p className="truncate text-[13px] text-slate-500">
+                                    {[vehicle.year, vehicle.bodyType].filter(Boolean).join(' · ')}
+                                  </p>
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className={cn(
+                                    'inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold',
+                                    active ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700',
+                                  )}
+                                >
+                                  {vehicle.status || 'Inactive'}
+                                </span>
+                                {parked ? (
+                                  <span
+                                    className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-[12px] font-medium text-amber-800"
+                                    title={
+                                      cp?.status === 'needs_info'
+                                        ? 'Roam asked for more information before approving the motor type.'
+                                        : 'This car is parked until Roam approves its motor type.'
+                                    }
+                                  >
+                                    {cp?.status === 'needs_info' ? 'Roam needs more info' : 'Waiting for Roam to check'}
+                                  </span>
+                                ) : null}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="rounded-md bg-[#e5eeff] px-1.5 py-0.5 font-mono text-[13px] font-bold tracking-wider text-slate-900">
+                                  {vehicle.licensePlate}
+                                </span>
+                                <VehicleTrackerListChip now={trackerNowById.get(vehicle.id)} />
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <VehicleAssignmentSelect
+                                valueDriverId={vehicle.currentDriverId}
+                                valueDriverName={vehicle.currentDriverName}
+                                drivers={assignableDrivers}
+                                disabled={parked}
+                                busy={assigningVehicleId === vehicle.id}
+                                personLabel={personLabel}
+                                onChange={(nextId) => void handleInlineAssignmentChange(vehicle.id, nextId)}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              {canMarkHandedOver(vehicle) ? (
+                                <button
+                                  type="button"
+                                  className={cn(secondaryBtn, 'min-h-[44px] whitespace-nowrap px-4 text-sm')}
+                                  disabled={parked || handoverBusy}
+                                  onClick={() => setHandoverVehicleId(vehicle.id)}
+                                >
+                                  Mark handed over
+                                </button>
+                              ) : vehicle.currentDriverId && vehicle.custodyStatus === 'handed_over' ? (
+                                <span className="text-[13px] font-medium text-amber-700">Waiting for driver confirm</span>
+                              ) : vehicle.currentDriverId && vehicle.custodyStatus === 'in_custody' ? (
+                                <span className="text-[13px] font-medium text-emerald-700">In custody</span>
+                              ) : (
+                                <span className="text-[13px] text-slate-400">—</span>
+                              )}
+                            </TableCell>
+                            <TableCell className="pr-6">
+                              <div className="flex items-center justify-end gap-2">
+                                <button
+                                  type="button"
+                                  className={cn(secondaryBtn, 'min-h-[44px] px-4 text-sm')}
+                                  onClick={() => setSelectedVehicleId(vehicle.id)}
+                                >
+                                  <Eye className="h-4 w-4" aria-hidden /> Open
+                                </button>
+                                {renderVehicleMenu(vehicle)}
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
                 </div>
-                </>
-              )
+              )}
+            </>
+          ) : vehiclesInLine === 0 ? (
+            <StateCard
+              tone="indigo"
+              icon={<Car className="h-7 w-7" aria-hidden />}
+              title="No vehicles yet"
+              body="Add your first car with Add vehicle above. You can also decode a frame number to match a car to Roam's list."
+            >
+              {can('vehicles.create') ? (
+                <button type="button" className={primaryBtn} onClick={() => setIsAddModalOpen(true)}>
+                  <Plus className="h-5 w-5" aria-hidden /> Add vehicle
+                </button>
+              ) : null}
+            </StateCard>
           ) : (
-              <div className="flex flex-col items-center justify-center h-64 text-slate-500 bg-slate-50 rounded-xl border border-dashed">
-                 <div className="h-12 w-12 rounded-full bg-slate-100 flex items-center justify-center mb-4">
-                     <Search className="h-6 w-6 text-slate-400" />
-                 </div>
-                 <p className="text-lg font-medium">No vehicles found</p>
-                 <p className="text-sm">Try adjusting your filters or search terms.</p>
-              </div>
+            <StateCard
+              tone="indigo"
+              icon={<Search className="h-7 w-7" aria-hidden />}
+              title={searchQuery.trim() ? `No vehicles match "${searchQuery.trim()}"` : 'No vehicles match these filters'}
+              body="Check the spelling, or clear the search and filters."
+            >
+              {searchQuery.trim() ? (
+                <button type="button" className={secondaryBtn} onClick={() => setSearchQuery('')}>
+                  Clear search
+                </button>
+              ) : null}
+              <button type="button" className={secondaryBtn} onClick={clearAllFilters}>
+                Clear all filters
+              </button>
+            </StateCard>
           )}
+
+          {/* --- PAGER --- */}
+          {!vehiclesLoadError ? (
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <p className="text-[13px] text-slate-500">
+                {tripsLoading || vehiclesLoading
+                  ? 'Showing — of —'
+                  : filteredVehicles.length === 0
+                    ? 'Showing 0 of 0'
+                    : `Showing ${pageStart + 1}–${pageStart + pagedVehicles.length} of ${filteredVehicles.length} ${filteredVehicles.length === 1 ? 'vehicle' : 'vehicles'}`}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[13px] text-slate-500 max-md:hidden">Rows per page</span>
+                <Select value={String(pageSize)} onValueChange={(val) => { setPageSize(Number(val)); setPage(1); }}>
+                  <SelectTrigger className="h-11 w-[76px] rounded-[14px] border-[1.5px] border-[#d7dbe8] max-md:hidden" aria-label="Rows per page">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[10, 20, 50].map((n) => (
+                      <SelectItem key={n} value={String(n)}>{n}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <span className="px-1 text-[13px] text-slate-500">Page {currentPage} of {pageCount}</span>
+                <button type="button" className={cn(secondaryBtn, 'max-md:hidden')} disabled={currentPage <= 1} onClick={() => setPage(1)}>
+                  First
+                </button>
+                <button type="button" className={secondaryBtn} disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>
+                  Previous
+                </button>
+                <button type="button" className={secondaryBtn} disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>
+                  Next
+                </button>
+              </div>
+            </div>
+          ) : null}
         </div>
       )}
 
@@ -1266,13 +1270,57 @@ export function VehiclesPage({
         }}
       />
 
+      <ResponsiveDialog open={filtersSheetOpen} onOpenChange={setFiltersSheetOpen}>
+        <ResponsiveDialogContent className="rvd sm:max-w-md">
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>Filters</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>Show only the vehicles you need.</ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <div className="space-y-5 pt-2">
+            {([
+              ['Status', STATUS_OPTIONS, statusFilter, setStatusFilter],
+              ['Health', HEALTH_OPTIONS, serviceFilter, setServiceFilter],
+            ] as const).map(([title, options, value, set]) => (
+              <fieldset key={title}>
+                <legend className="mb-2 text-sm font-semibold text-slate-900">{title}</legend>
+                <div className="space-y-1">
+                  {options.map((o) => (
+                    <label
+                      key={o.value}
+                      className="flex min-h-[48px] cursor-pointer items-center justify-between rounded-2xl px-3 text-[15px] text-slate-800 hover:bg-slate-50"
+                    >
+                      {o.value === 'pending_catalog' ? `${o.label} (${parkedVehicleCount})` : o.label}
+                      <input
+                        type="radio"
+                        name={`veh-filter-${title}`}
+                        className="h-5 w-5 accent-indigo-600"
+                        checked={value === o.value}
+                        onChange={() => set(o.value)}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
+            <div className="flex gap-3 pb-2">
+              <button type="button" className={cn(secondaryBtn, 'flex-1')} onClick={clearAllFilters}>
+                Clear all
+              </button>
+              <button type="button" className={cn(primaryBtn, 'flex-1')} onClick={() => setFiltersSheetOpen(false)}>
+                Show {filteredVehicles.length} {filteredVehicles.length === 1 ? 'vehicle' : 'vehicles'}
+              </button>
+            </div>
+          </div>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+
       <AlertDialog
         open={Boolean(handoverVehicleId)}
         onOpenChange={(open) => {
           if (!open && !handoverBusy) setHandoverVehicleId(null);
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="rvd">
           <AlertDialogHeader>
             <AlertDialogTitle>Mark vehicle handed over?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -1297,18 +1345,24 @@ export function VehiclesPage({
       </AlertDialog>
 
       <AlertDialog open={!!vehicleToDelete} onOpenChange={(open) => !open && setVehicleToDelete(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rvd">
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogTitle>Delete this vehicle?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the vehicle
-              and remove its data from our servers.
+              {vehicleToDelete
+                ? (() => {
+                    const target = vehicles.find((veh) => veh.id === vehicleToDelete);
+                    return target
+                      ? `${target.year} ${target.make} ${target.model} ${target.licensePlate} and its records will be removed. This can't be undone.`
+                      : "This vehicle and its records will be removed. This can't be undone.";
+                  })()
+                : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700">
-              Delete Vehicle
+              Delete vehicle
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1316,5 +1370,125 @@ export function VehiclesPage({
       
       <Toaster />
     </>
+  );
+}
+
+const filterPill =
+  'h-11 rounded-full border-[1.5px] border-[#d7dbe8] bg-white px-4 text-sm font-semibold text-slate-800';
+const filterPillOn =
+  'border-transparent bg-gradient-to-r from-indigo-600 to-sky-500 text-white [&_svg]:text-white';
+
+const STATUS_OPTIONS = [
+  { value: 'all', label: 'All status' },
+  { value: 'active', label: 'Active' },
+  { value: 'maintenance', label: 'Maintenance' },
+  { value: 'inactive', label: 'Inactive' },
+  { value: 'pending_catalog', label: 'Waiting for Roam to check' },
+] as const;
+
+const HEALTH_OPTIONS = [
+  { value: 'all', label: 'All health' },
+  { value: 'ok', label: 'Healthy' },
+  { value: 'attention', label: 'Needs a look' },
+] as const;
+
+function optionLabel(options: ReadonlyArray<{ value: string; label: string }>, value: string): string {
+  return options.find((o) => o.value === value)?.label ?? value;
+}
+
+function FilterChip({ label, onClear }: { label: string; onClear: () => void }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-[#e0e7ff] pl-3.5 text-sm font-semibold text-indigo-800">
+      {label}
+      <button
+        type="button"
+        aria-label={`Remove ${label}`}
+        className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-indigo-100"
+        onClick={onClear}
+      >
+        <X className="h-4 w-4" aria-hidden />
+      </button>
+    </span>
+  );
+}
+
+function StateCard({
+  tone,
+  icon,
+  title,
+  body,
+  children,
+}: {
+  tone: 'indigo' | 'rose';
+  icon: React.ReactNode;
+  title: string;
+  body: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center rounded-3xl bg-white px-6 py-12 text-center ring-1 ring-[#e9ecf5] dark:bg-slate-900">
+      <div
+        className={cn(
+          'mb-4 flex h-16 w-16 items-center justify-center rounded-full',
+          tone === 'rose' ? 'bg-rose-50 text-rose-600' : 'bg-[#eef0ff] text-indigo-600',
+        )}
+      >
+        {icon}
+      </div>
+      <p className="text-[22px] font-bold text-slate-900 dark:text-slate-50">{title}</p>
+      <p className="mt-1 max-w-md text-[15px] text-slate-500">{body}</p>
+      {children ? <div className="mt-5 flex flex-wrap justify-center gap-3">{children}</div> : null}
+    </div>
+  );
+}
+
+const DRIVER_GRADIENTS = [
+  'from-indigo-600 to-sky-500',
+  'from-violet-600 to-indigo-500',
+  'from-teal-500 to-emerald-500',
+  'from-orange-500 to-amber-400',
+  'from-rose-500 to-pink-400',
+  'from-sky-600 to-cyan-400',
+];
+
+function driverGradient(key: string): string {
+  let h = 0;
+  for (let i = 0; i < key.length; i += 1) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return DRIVER_GRADIENTS[h % DRIVER_GRADIENTS.length];
+}
+
+/** Card driver row: who has the car and where the hand-over stands. */
+function VehicleDriverLine({ vehicle, personLabel }: { vehicle: Vehicle; personLabel: string }) {
+  const name = (vehicle.currentDriverName || '').trim();
+  if (!vehicle.currentDriverId || !name) {
+    return (
+      <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[12px] font-medium text-slate-600">
+        Unassigned
+      </span>
+    );
+  }
+  const initials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('');
+  const line =
+    vehicle.custodyStatus === 'in_custody'
+      ? 'In custody'
+      : vehicle.custodyStatus === 'handed_over'
+        ? `Waiting for ${personLabel.toLowerCase()} to confirm`
+        : 'Assigned — awaiting hand-over';
+  return (
+    <div className="flex items-center gap-3">
+      <Avatar className="h-9 w-9">
+        <AvatarFallback className={cn('bg-gradient-to-br text-[12px] font-bold text-white', driverGradient(vehicle.currentDriverId))}>
+          {initials}
+        </AvatarFallback>
+      </Avatar>
+      <div className="min-w-0">
+        <p className="truncate text-[14px] font-semibold text-slate-900 dark:text-slate-100">{name}</p>
+        <p className="text-[12px] text-slate-500">{line}</p>
+      </div>
+    </div>
   );
 }

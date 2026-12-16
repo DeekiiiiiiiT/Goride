@@ -633,7 +633,7 @@ export function ScenarioList({
             />
 
             <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && closeDeleteDialog()}>
-                <AlertDialogContent>
+                <AlertDialogContent className="rfu rounded-[24px] border-[#e9ecf5]">
                     <AlertDialogHeader>
                         <AlertDialogTitle>
                             {isBlocked

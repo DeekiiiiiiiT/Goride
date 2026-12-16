@@ -9,7 +9,7 @@ import {
   ResponsiveDialogFooter as DialogFooter,
 } from "../ui/responsive-dialog";
 import { toast } from "sonner";
-import { Loader2, Calendar, CalendarCheck, ChevronDown } from "lucide-react";
+import { Loader2, Calendar, CalendarCheck, ChevronDown, Banknote } from "lucide-react";
 import { FinancialTransaction } from '../../types/data';
 import { format, parseISO } from "date-fns";
 import { DEFAULT_FLEET_TZ, periodEndForAnchor, periodKeyFor } from "@roam/finance-core";
@@ -364,15 +364,20 @@ export function LogCashPaymentModal({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="rfd rfd-dialog max-h-[92dvh] overflow-y-auto sm:max-w-[680px] md:p-8">
-        <DialogHeader className="space-y-1 text-left">
+        <DialogHeader className="flex-row items-start gap-4 space-y-0 text-left">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700" aria-hidden>
+            <Banknote className="h-6 w-6" />
+          </span>
+          <div className="min-w-0 space-y-1 pr-8">
           <DialogTitle className="!text-[24px] md:!text-[26px] !font-bold tracking-tight">
             {initialTransaction ? 'Edit cash entry' : 'Log cash'}
           </DialogTitle>
-          <DialogDescription className="text-[15px] text-[color:var(--rfd-body)]">
+          <DialogDescription className="sr-only">
             {initialTransaction
               ? 'Update the details of this cash entry.'
               : `Record cash ${driverName} handed in. Pick the settlement week it counts against.`}
           </DialogDescription>
+          </div>
         </DialogHeader>
 
         <div

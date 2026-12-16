@@ -85,7 +85,7 @@ export const TripManifestSheet: React.FC<TripManifestSheetProps> = ({
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="sm:max-w-xl w-[90vw] overflow-y-auto">
+      <SheetContent className="rvd sm:max-w-xl w-[90vw] overflow-y-auto">
         <SheetHeader className="mb-6 space-y-4">
           <div className="flex justify-between items-start">
               <div>

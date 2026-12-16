@@ -1,0 +1,64 @@
+/* Stitch Fuel look. Scoped to .rfu (FuelLayout) so nothing outside Fuel changes. Look only. */
+.rfu [data-slot="card"] {
+  border-radius: 24px;
+  border-color: #e9ecf5;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04);
+}
+.rfu [data-slot="card-title"] { font-weight: 700; letter-spacing: -0.01em; }
+.rfu [data-slot="tabs-list"] {
+  justify-content: flex-start;
+  height: auto;
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 9999px;
+  background: #fff;
+  padding: 6px;
+  box-shadow: inset 0 0 0 1px #e9ecf5;
+  scrollbar-width: none;
+}
+.rfu [data-slot="tabs-list"] > [data-slot="tabs-trigger"] {
+  flex: 0 0 auto;
+  min-height: 36px;
+  border-radius: 9999px;
+  border: 0;
+  padding: 0 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+}
+.rfu [data-slot="tabs-list"] > [data-slot="tabs-trigger"][data-state="active"] {
+  background-image: linear-gradient(to right, #4f46e5, #0ea5e9);
+  color: #fff;
+  box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+}
+.rfu button.bg-primary {
+  background-image: linear-gradient(to right, #4f46e5, #0ea5e9);
+  color: #fff;
+  border-radius: 14px;
+  box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+}
+.rfu button.bg-primary:hover { filter: brightness(1.1); }
+.rfu table thead tr { background: #f5f6fe; }
+.rfu table tbody tr { border-color: #f0f2f8; }
+.dark .rfu [data-slot="tabs-list"] { background: #0f172a; box-shadow: inset 0 0 0 1px #1e293b; }
+.dark .rfu [data-slot="card"] { border-color: #1e293b; }
+.dark .rfu table thead tr { background: #111827; }
+@media (max-width: 767px) {
+  .rfu [data-slot="tabs-list"] > [data-slot="tabs-trigger"] { min-height: 44px; }
+}
+
+/* Pop-up close button: 44px touch target on phone (Fuel pop-ups only). */
+@media (max-width: 767px) {
+  .rfu > button.absolute.top-4.right-4:has(> .sr-only) {
+    top: 8px;
+    right: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 9999px;
+    opacity: 1;
+    background: #f1f5f9;
+  }
+}

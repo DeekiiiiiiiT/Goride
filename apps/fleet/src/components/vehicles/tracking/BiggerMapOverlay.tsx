@@ -38,7 +38,7 @@ export function BiggerMapOverlay({
   ];
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? null : onClose())}>
-      <DialogContent className="flex h-[min(760px,90vh)] w-[min(1100px,95vw)] max-w-none flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-none [&>button.absolute]:hidden">
+      <DialogContent className="rvd flex h-[min(760px,90vh)] w-[min(1100px,95vw)] max-w-none flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-none [&>button.absolute]:hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant px-6 py-4">
           <div className="flex flex-wrap items-center gap-3">
             <span className="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1 text-sm font-medium tabular-nums">

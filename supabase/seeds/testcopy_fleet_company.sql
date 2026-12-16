@@ -420,6 +420,38 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
 
   ---------------------------------------------------------------------------
+  -- Fuel cards: two JAA gas cards on cars, one lost card (Fuel Cards page)
+  ---------------------------------------------------------------------------
+  INSERT INTO fleet.fuel_cards (id, organization_id, legacy_kv_id, payload_json, created_at, updated_at)
+  SELECT k.id, v_org_t, 'fuel_card:' || k.id,
+    jsonb_build_object(
+      'id', k.id, 'organizationId', v_org_t, 'cardNumber', k.num, 'provider', 'Jamaica Automobile Association (JAA)',
+      'status', k.status, 'jaaCardType', k.kind, 'assignedVehicleId', k.car, 'assignedDriverId', k.driver,
+      'expiryDate', to_char(v_today + 400, 'YYYY-MM-DD'), 'source', 'testcopy_seed'
+    ),
+    now(), now()
+  FROM (VALUES
+    ('tc-card-1', '00002901RN4101', 'Active', 'rental', 'tc_car_01', 'a7e50001-0000-4000-8000-000000000003'),
+    ('tc-card-2', '00002902RN4102', 'Active', 'driver_tied', 'tc_car_02', 'a7e50001-0000-4000-8000-000000000102'),
+    ('tc-card-3', '00002903RN4103', 'Lost', 'rental', NULL, NULL)
+  ) AS k(id, num, status, kind, car, driver)
+  ON CONFLICT (id) DO NOTHING;
+
+  ---------------------------------------------------------------------------
+  -- One flagged fill (Fuel Integrity page): car 3's latest fill is over its tank size
+  ---------------------------------------------------------------------------
+  UPDATE fleet.fuel_entries e
+  SET payload_json = e.payload_json || jsonb_build_object(
+    'isFlagged', true,
+    'metadata', coalesce(e.payload_json->'metadata', '{}'::jsonb) || jsonb_build_object(
+      'integrityStatus', 'warning', 'anomalyReason', 'More litres than the tank holds', 'signalTier', 'review'))
+  WHERE e.id = (
+    SELECT f.id FROM fleet.fuel_entries f
+    WHERE f.organization_id = v_org_t AND f.id LIKE 'tc-fuel-3-%'
+    ORDER BY f.date DESC LIMIT 1
+  );
+
+  ---------------------------------------------------------------------------
   -- Tolls: tag charges on the highway, plus a few cash tolls drivers paid themselves
   ---------------------------------------------------------------------------
   INSERT INTO fleet.toll_plazas (id, organization_id, name, highway, legacy_kv_id, status, parish, direction, payload_json)

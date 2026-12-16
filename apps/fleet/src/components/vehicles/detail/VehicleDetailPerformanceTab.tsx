@@ -25,6 +25,11 @@ export type VehicleDetailPerformanceAnalytics = {
   };
 };
 
+function jmd(n: number): string {
+  const value = Number.isFinite(n) ? n : 0;
+  return `J$${value.toLocaleString('en-JM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 export interface VehicleDetailPerformanceTabProps {
   analytics: VehicleDetailPerformanceAnalytics;
 }
@@ -36,36 +41,36 @@ export function VehicleDetailPerformanceTab({ analytics }: VehicleDetailPerforma
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <Card>
                       <CardContent className="p-6">
-                          <div className="flex justify-between items-start mb-2">
-                              <p className="text-sm font-medium text-slate-500">Earnings per Hour</p>
-                              <Clock className="h-4 w-4 text-emerald-500" />
-                          </div>
-                          <h3 className="text-2xl font-bold text-slate-900">${analytics.metrics.earningsPerHour.toFixed(2)}</h3>
-                          <p className="text-xs text-slate-400 mt-1">
+                          <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                              <Clock className="h-5 w-5" aria-hidden />
+                          </span>
+                          <p className="text-sm font-medium text-slate-500">Earnings per hour</p>
+                          <h3 className="mt-1 text-[28px] font-extrabold tabular-nums text-slate-900 md:text-[32px] dark:text-slate-50">{jmd(analytics.metrics.earningsPerHour)}</h3>
+                          <p className="text-xs text-slate-500 mt-1">
                               From trip duration in selected period
                           </p>
                       </CardContent>
                   </Card>
                   <Card>
                       <CardContent className="p-6">
-                          <div className="flex justify-between items-start mb-2">
-                              <p className="text-sm font-medium text-slate-500">Earnings per Trip</p>
-                              <MapPin className="h-4 w-4 text-indigo-500" />
-                          </div>
-                          <h3 className="text-2xl font-bold text-slate-900">${analytics.metrics.earningsPerTrip.toFixed(2)}</h3>
-                          <p className="text-xs text-slate-400 mt-1">
+                          <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
+                              <MapPin className="h-5 w-5" aria-hidden />
+                          </span>
+                          <p className="text-sm font-medium text-slate-500">Earnings per trip</p>
+                          <h3 className="mt-1 text-[28px] font-extrabold tabular-nums text-slate-900 md:text-[32px] dark:text-slate-50">{jmd(analytics.metrics.earningsPerTrip)}</h3>
+                          <p className="text-xs text-slate-500 mt-1">
                               Based on {analytics.metrics.periodTripCount} trips
                           </p>
                       </CardContent>
                   </Card>
                   <Card>
                       <CardContent className="p-6">
-                          <div className="flex justify-between items-start mb-2">
-                              <p className="text-sm font-medium text-slate-500">Earnings per Km</p>
-                              <Activity className="h-4 w-4 text-amber-500" />
-                          </div>
-                          <h3 className="text-2xl font-bold text-slate-900">${analytics.metrics.earningsPerKm.toFixed(2)}</h3>
-                          <p className="text-xs text-slate-400 mt-1">
+                          <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+                              <Activity className="h-5 w-5" aria-hidden />
+                          </span>
+                          <p className="text-sm font-medium text-slate-500">Earnings per km</p>
+                          <h3 className="mt-1 text-[28px] font-extrabold tabular-nums text-slate-900 md:text-[32px] dark:text-slate-50">{jmd(analytics.metrics.earningsPerKm)}</h3>
+                          <p className="text-xs text-slate-500 mt-1">
                               {Math.round(analytics.metrics.totalDistance).toLocaleString()} km in period
                           </p>
                       </CardContent>
@@ -75,16 +80,16 @@ export function VehicleDetailPerformanceTab({ analytics }: VehicleDetailPerforma
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <Card>
                       <CardHeader>
-                          <CardTitle>Earnings Trend</CardTitle>
-                          <CardDescription>Daily revenue for the selected period</CardDescription>
+                          <CardTitle>Earnings trend</CardTitle>
+                          <CardDescription>Daily earnings for the selected period</CardDescription>
                       </CardHeader>
                       <CardContent className="h-[300px]">
                           <ResponsiveContainer width="100%" height="100%" minHeight={200}>
                               <BarChart data={analytics.trendData}>
                                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
                                   <XAxis dataKey="date" fontSize={12} tickLine={false} axisLine={false} />
-                                  <YAxis fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `$${value}`} />
-                                  <RechartsTooltip formatter={(value) => [`$${Number(value)}`, 'Earnings']} />
+                                  <YAxis fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `J$${Number(value).toLocaleString('en-JM')}`} />
+                                  <RechartsTooltip formatter={(value) => [jmd(Number(value)), 'Earnings']} />
                                   <Bar dataKey="earnings" fill="#6366f1" radius={[4, 4, 0, 0]} />
                               </BarChart>
                           </ResponsiveContainer>
@@ -92,7 +97,7 @@ export function VehicleDetailPerformanceTab({ analytics }: VehicleDetailPerforma
                   </Card>
                   <Card>
                       <CardHeader>
-                          <CardTitle>Hourly Activity</CardTitle>
+                          <CardTitle>Hourly activity</CardTitle>
                           <CardDescription>Peak earning hours</CardDescription>
                       </CardHeader>
                       <CardContent className="h-[300px]">

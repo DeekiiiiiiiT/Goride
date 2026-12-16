@@ -23,6 +23,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { cn } from "../ui/utils";
+import { PhoneActionSheet, type PhoneSheetAction } from '../drivers/look/PhoneActionSheet';
+import '../drivers/look/driversLook.css';
 import { FuelEntry } from '../../types/fuel';
 
 import { usePermissions } from '../../hooks/usePermissions';
@@ -231,6 +233,7 @@ export function FuelReimbursementTable({
 }: FuelReimbursementTableProps) {
     const { can } = usePermissions();
     const [fixingId, setFixingId] = useState<string | null>(null);
+    const [phoneMenu, setPhoneMenu] = useState<{ title: string; actions: PhoneSheetAction[] } | null>(null);
     const [selectedTx, setSelectedTx] = useState<FinancialTransaction | null>(null);
     const [isDetailsOpen, setIsDetailsOpen] = useState(false);
     const [notes, setNotes] = useState('');
@@ -539,9 +542,9 @@ export function FuelReimbursementTable({
 
     // Stitch: docs/stitch/fuel-review-and-logs-fleet/review_queue_* — one card per fill, same family as Needs a look.
     const renderReadyCards = (data: FinancialTransaction[]) => {
-        const chip = 'rounded-full px-3 py-1 bg-[#e6eeff] text-[#47464c] text-[12px] font-semibold dark:bg-zinc-800 dark:text-zinc-300';
-        const label = 'text-[12px] font-semibold uppercase tracking-wider text-[#47464c] dark:text-zinc-400 mb-0.5';
-        const btn = 'min-h-[44px] px-5 rounded-xl bg-white text-[13px] font-medium shadow-sm ring-1 ring-[#c9c5cd] transition-colors dark:bg-zinc-900';
+        const chip = 'rounded-full px-3 py-1 bg-slate-100 text-slate-600 text-[12px] font-semibold dark:bg-zinc-800 dark:text-zinc-300';
+        const label = 'text-[12px] font-semibold text-slate-500 dark:text-zinc-400 mb-0.5';
+        const btn = 'hidden md:inline-flex items-center justify-center min-h-[44px] px-5 rounded-[14px] bg-white text-[13px] font-semibold shadow-sm ring-1 ring-slate-200 transition-colors dark:bg-zinc-900';
         const readChip = (
             <span className="self-start rounded-full bg-[#82f5c1] px-2.5 py-0.5 text-[12px] font-semibold text-[#00714e] flex items-center gap-1">
                 <span className="material-symbols-outlined text-[14px]">check</span> Read clearly
@@ -596,7 +599,7 @@ export function FuelReimbursementTable({
                         <div
                             key={tx.id}
                             className={cn(
-                                'flex flex-col gap-4 rounded-2xl bg-white p-4 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-[#2a2a2d]',
+                                'flex flex-col gap-4 rounded-[24px] border border-[#e9ecf5] bg-white p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900',
                                 held && 'opacity-90',
                             )}
                         >
@@ -612,43 +615,60 @@ export function FuelReimbursementTable({
                                         onClick={() => toggleSelectTx(tx.id, !selected)}
                                         className={cn(
                                             'flex h-7 w-7 shrink-0 items-center justify-center rounded-full disabled:opacity-30',
-                                            selected ? 'bg-black text-white' : 'bg-[#e6eeff] text-transparent',
+                                            selected ? 'bg-gradient-to-r from-indigo-600 to-sky-500 text-white' : 'bg-indigo-50 text-transparent',
                                         )}
                                     >
                                         <span className="material-symbols-outlined text-[18px]">check</span>
                                     </button>
                                 ) : null}
-                                <span className="text-[15px] tabular-nums text-[#47464c] dark:text-zinc-400">{fillWhen(tx)}</span>
-                                <span className="text-[#c9c5cd]">·</span>
-                                <span className="text-[17px] font-semibold text-[#0d1c2e] dark:text-zinc-50">{tx.driverName || 'Unknown driver'}</span>
+                                <span className="text-[15px] tabular-nums text-slate-500 dark:text-zinc-400">{fillWhen(tx)}</span>
+                                <span className="text-slate-300">·</span>
+                                <span className="text-[17px] font-semibold text-slate-900 dark:text-zinc-50">{tx.driverName || 'Unknown driver'}</span>
                                 {plate ? (
                                     <>
-                                        <span className="text-[#c9c5cd]">·</span>
-                                        <span className="rounded-md bg-[#e6eeff] px-2 py-0.5 text-[12px] font-bold uppercase tracking-wider text-[#0d1c2e] dark:bg-zinc-800 dark:text-zinc-100">{plate}</span>
+                                        <span className="text-slate-300">·</span>
+                                        <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[12px] font-bold uppercase tracking-wider text-slate-900 dark:bg-zinc-800 dark:text-zinc-100">{plate}</span>
                                     </>
                                 ) : null}
-                                {vehicle?.car ? <span className="text-[15px] text-[#47464c] dark:text-zinc-400">{vehicle.car}</span> : null}
+                                {vehicle?.car ? <span className="text-[15px] text-slate-500 dark:text-zinc-400">{vehicle.car}</span> : null}
+                                <button
+                                    type="button"
+                                    aria-label={`More actions for ${tx.driverName || 'this fill'}`}
+                                    className="md:hidden ml-auto -mr-2 flex h-11 w-11 items-center justify-center rounded-full text-slate-500 hover:bg-slate-50"
+                                    onClick={() => {
+                                        const acts: PhoneSheetAction[] = [
+                                            { key: 'view', label: 'View details', icon: <Eye className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: () => open(null) },
+                                        ];
+                                        if (canFixNumbers) acts.push({ key: 'fix', label: 'Fix numbers', icon: <Pencil className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-600', onSelect: () => setFixingId(tx.id) });
+                                        if (canEditRow && onEdit) acts.push({ key: 'edit', label: 'Edit', icon: <Pencil className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-600', onSelect: () => onEdit(tx) });
+                                        if (rowActions && can('fuel.reject')) acts.push({ key: 'reject', label: 'Reject', icon: <X className="h-5 w-5" />, danger: true, groupStart: true, onSelect: () => open('reject') });
+                                        if (canDeleteRow && onDelete) acts.push({ key: 'delete', label: 'Delete', icon: <Trash2 className="h-5 w-5" />, danger: true, onSelect: () => onDelete(tx.id) });
+                                        setPhoneMenu({ title: tx.driverName || 'Fill', actions: acts });
+                                    }}
+                                >
+                                    <span className="material-symbols-outlined text-[22px]">more_horiz</span>
+                                </button>
                             </div>
 
                             {/* Line 2 — soft blue strip with numbers + chips */}
-                            <div className="flex flex-col gap-4 rounded-xl bg-[#eff4ff] p-4 lg:flex-row lg:items-center lg:justify-between dark:bg-zinc-900/50">
+                            <div className="flex flex-col gap-4 rounded-2xl bg-slate-50 p-4 lg:flex-row lg:items-center lg:justify-between dark:bg-zinc-900/50">
                                 <div className="flex flex-wrap items-baseline gap-x-10 gap-y-3">
                                     <div>
                                         <div className={label}>Total amount</div>
-                                        <div className="text-[24px] font-bold tabular-nums text-[#0d1c2e] dark:text-zinc-50">{amount ? formatFuelMoney(amount) : '—'}</div>
+                                        <div className="text-[24px] font-bold tabular-nums text-slate-900 dark:text-zinc-50">{amount ? formatFuelMoney(amount) : '—'}</div>
                                     </div>
                                     <div>
                                         <div className={label}>Volume (litres)</div>
-                                        <div className="text-[17px] font-semibold tabular-nums text-[#0d1c2e] dark:text-zinc-50">{vol != null ? `${vol} L` : '—'}</div>
+                                        <div className="text-[17px] font-semibold tabular-nums text-slate-900 dark:text-zinc-50">{vol != null ? `${vol} L` : '—'}</div>
                                     </div>
                                     <div>
                                         <div className={label}>Odometer</div>
-                                        <div className="text-[17px] font-semibold tabular-nums text-[#0d1c2e] dark:text-zinc-50">{odo ? `${odo.toLocaleString('en-US')} km` : '—'}</div>
+                                        <div className="text-[17px] font-semibold tabular-nums text-slate-900 dark:text-zinc-50">{odo ? `${odo.toLocaleString('en-US')} km` : '—'}</div>
                                     </div>
                                     {ppl ? (
                                         <div>
                                             <div className={label}>Rate</div>
-                                            <div className="text-[15px] tabular-nums text-[#47464c] dark:text-zinc-400">{formatFuelMoney(ppl)} a litre</div>
+                                            <div className="text-[15px] tabular-nums text-slate-500 dark:text-zinc-400">{formatFuelMoney(ppl)} a litre</div>
                                             {tx.status === 'Pending' ? <PriceWarning rate={ppl} /> : null}
                                         </div>
                                     ) : null}
@@ -656,8 +676,8 @@ export function FuelReimbursementTable({
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span className={chip}>{isCard ? 'Gas Card' : 'Cash'}</span>
                                     {station && !/station not known/i.test(station) ? (
-                                        <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-[#0d1c2e] shadow-sm dark:bg-zinc-800 dark:text-zinc-100">
-                                            <span className="material-symbols-outlined text-[14px] text-[#47464c]">location_on</span>
+                                        <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-slate-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100">
+                                            <span className="material-symbols-outlined text-[14px] text-slate-500">location_on</span>
                                             {station.replace(/^Fuel( Reimbursement)? Expense - /, '')}
                                         </span>
                                     ) : null}
@@ -693,7 +713,7 @@ export function FuelReimbursementTable({
                             {/* Line 3 — photos + buttons */}
                             <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                                 {held ? (
-                                    <div className="flex items-center gap-2 text-[15px] text-[#47464c] dark:text-zinc-400">
+                                    <div className="flex items-center gap-2 text-[15px] text-slate-500 dark:text-zinc-400">
                                         <span className="material-symbols-outlined text-[18px]">info</span>
                                         Roam is checking this station. You can approve it once the check is done.
                                     </div>
@@ -715,22 +735,22 @@ export function FuelReimbursementTable({
                                                 {pumpRead ? readChip : null}
                                             </div>
                                         </div>
-                                        {rehome ? <p className="text-[13px] text-[#47464c] dark:text-zinc-400">{rehome}</p> : null}
+                                        {rehome ? <p className="text-[13px] text-slate-500 dark:text-zinc-400">{rehome}</p> : null}
                                     </div>
                                 )}
-                                <div className="flex flex-wrap items-center justify-end gap-2">
+                                <div className="flex w-full md:w-auto flex-wrap items-center justify-end gap-2">
                                     {rowActions && can('fuel.reject') ? (
                                         <button type="button" className={`${btn} text-[#ba1a1a] ring-[#ffdad6] hover:bg-[#ffdad6]`} onClick={() => open('reject')}>
                                             Reject
                                         </button>
                                     ) : null}
                                     {canEditRow && onEdit ? (
-                                        <button type="button" className={`${btn} flex items-center gap-1.5 text-[#0d1c2e] hover:bg-[#e6eeff] dark:text-zinc-100`} onClick={() => onEdit(tx)}>
+                                        <button type="button" className={`${btn} flex items-center gap-1.5 text-slate-900 hover:bg-slate-50 dark:text-zinc-100`} onClick={() => onEdit(tx)}>
                                             <span className="material-symbols-outlined text-[16px]">edit</span> Edit
                                         </button>
                                     ) : null}
                                     {canFixNumbers && fixingId !== tx.id ? (
-                                        <button type="button" className={`${btn} flex items-center gap-1.5 text-[#0d1c2e] hover:bg-[#e6eeff] dark:text-zinc-100`} onClick={() => setFixingId(tx.id)}>
+                                        <button type="button" className={`${btn} flex items-center gap-1.5 text-slate-900 hover:bg-slate-50 dark:text-zinc-100`} onClick={() => setFixingId(tx.id)}>
                                             <span className="material-symbols-outlined text-[16px]">edit</span> Fix numbers
                                         </button>
                                     ) : null}
@@ -739,13 +759,13 @@ export function FuelReimbursementTable({
                                             <span className="material-symbols-outlined text-[16px]">delete</span> Delete
                                         </button>
                                     ) : null}
-                                    <button type="button" className={`${btn} text-[#0d1c2e] hover:bg-[#e6eeff] dark:text-zinc-100`} onClick={() => open(null)}>
+                                    <button type="button" className={cn(btn, 'text-slate-900 hover:bg-slate-50 dark:text-zinc-100', !(rowActions && can('fuel.approve')) && 'max-md:inline-flex max-md:w-full max-md:min-h-[52px] max-md:rounded-2xl')} onClick={() => open(null)}>
                                         View
                                     </button>
                                     {rowActions && can('fuel.approve') ? (
                                         <button
                                             type="button"
-                                            className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-black px-6 text-[13px] font-medium text-white shadow-md hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900"
+                                            className="flex min-h-[52px] md:min-h-[44px] w-full md:w-auto items-center justify-center gap-1.5 rounded-2xl md:rounded-[14px] bg-gradient-to-r from-indigo-600 to-sky-500 px-6 text-[15px] md:text-[13px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110"
                                             onClick={() => open('approve')}
                                         >
                                             <span className="material-symbols-outlined text-[18px]">done</span> Approve
@@ -773,8 +793,14 @@ export function FuelReimbursementTable({
 
     return (
         <div className="space-y-6">
+            <PhoneActionSheet
+                open={Boolean(phoneMenu)}
+                onOpenChange={(o) => { if (!o) setPhoneMenu(null); }}
+                title={phoneMenu?.title || ''}
+                actions={(phoneMenu?.actions || []).map((a) => ({ ...a, onSelect: () => { setPhoneMenu(null); a.onSelect(); } }))}
+            />
             {bulkSelectEnabled && selectedTxIds.size > 0 ? (
-              <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#1b192e] px-5 py-4 text-white shadow-lg">
+              <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-slate-900 px-5 py-4 text-white shadow-lg">
                 <span className="flex items-center gap-2 text-[17px] font-semibold">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#82f5c1] text-[12px] font-bold text-[#00714e]">{selectedTxIds.size}</span>
                   selected
@@ -803,7 +829,7 @@ export function FuelReimbursementTable({
                   type="button"
                   disabled={bulkSetBusy}
                   onClick={() => setSelectedTxIds(new Set())}
-                  className="ml-auto min-h-[44px] rounded-xl bg-white px-5 text-[13px] font-medium text-[#0d1c2e] shadow-sm"
+                  className="ml-auto min-h-[44px] rounded-xl bg-white px-5 text-[13px] font-medium text-slate-900 shadow-sm"
                 >
                   Clear selection
                 </button>
@@ -828,7 +854,7 @@ export function FuelReimbursementTable({
                         <button
                             type="button"
                             onClick={onOpenAwaitingStatement}
-                            className="h-11 rounded-xl bg-white px-4 text-[13px] font-medium text-[#0d1c2e] shadow-sm ring-1 ring-[#c9c5cd] hover:bg-[#e6eeff]"
+                            className="h-11 rounded-xl bg-white px-4 text-[13px] font-medium text-slate-900 shadow-sm ring-1 ring-[#c9c5cd] hover:bg-slate-50"
                         >
                             Open Awaiting statement
                         </button>
@@ -840,10 +866,10 @@ export function FuelReimbursementTable({
             <section className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                        <h2 className="text-[17px] font-semibold leading-6 tracking-tight text-[#0d1c2e] dark:text-zinc-50">
+                        <h2 className="text-[17px] font-semibold leading-6 tracking-tight text-slate-900 dark:text-zinc-50">
                             Ready to approve ({pendingReadyForReview.length})
                         </h2>
-                        <p className="text-[15px] text-[#47464c] dark:text-zinc-400">Check each fill, then approve or reject it.</p>
+                        <p className="text-[15px] text-slate-500 dark:text-zinc-400">Check each fill, then approve or reject it.</p>
                     </div>
                     {pendingStationHoldCount > 0 && (
                         <div className="flex items-center gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs text-sky-900">
@@ -874,12 +900,12 @@ export function FuelReimbursementTable({
                             .filter((g) => g.rows.length > 0)
                             .map((g) => (
                                 <div key={g.key} className="flex flex-col gap-3">
-                                    <h3 className="flex items-center gap-2 text-[17px] font-semibold text-[#0d1c2e] dark:text-zinc-50">
+                                    <h3 className="flex items-center gap-2 text-[17px] font-semibold text-slate-900 dark:text-zinc-50">
                                         {g.title}
-                                        <span className="rounded-full bg-[#e6eeff] px-2.5 py-0.5 text-[12px] font-bold text-[#47464c] dark:bg-zinc-800 dark:text-zinc-300">{g.rows.length}</span>
+                                        <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[12px] font-bold text-slate-500 dark:bg-zinc-800 dark:text-zinc-300">{g.rows.length}</span>
                                     </h3>
                                     {g.key === 'pick' ? (
-                                        <p className="text-[13px] text-[#47464c] dark:text-zinc-400">Roam can&apos;t tell the line from the car or driver. Pick it when you approve.</p>
+                                        <p className="text-[13px] text-slate-500 dark:text-zinc-400">Roam can&apos;t tell the line from the car or driver. Pick it when you approve.</p>
                                     ) : null}
                                     {renderReadyCards(g.rows)}
                                 </div>
@@ -893,7 +919,7 @@ export function FuelReimbursementTable({
 
             {/* Fill window — Stitch docs/stitch/fuel-review-and-logs-fleet/check_a_fill_* (approve, reject, station check). */}
             <Dialog open={isDetailsOpen} onOpenChange={(open) => { if(!open) { setIsDetailsOpen(false); setAction(null); } }}>
-                <DialogContent hideCloseButton className="sm:max-w-[960px] max-h-[92vh] overflow-y-auto rounded-2xl border-0 p-0 gap-0 bg-white dark:bg-[#2a2a2d]">
+                <DialogContent hideCloseButton className="sm:max-w-[960px] max-h-[92vh] overflow-y-auto rounded-[24px] border border-[#e9ecf5] p-0 gap-0 bg-white dark:border-slate-800 dark:bg-slate-900 max-md:top-auto max-md:bottom-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[92dvh] max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[env(safe-area-inset-bottom,0px)]">
                     {selectedTx && (() => {
                         const tx = selectedTx;
                         const m = (tx.metadata || {}) as Record<string, unknown>;
@@ -925,13 +951,13 @@ export function FuelReimbursementTable({
                             Boolean(onEdit) && pending && !held && !isDriverPhoneFill(tx) && (source === 'Manual' || source === 'Bulk Manual' || source === 'Manual Request' || !source);
                         const coords = pickTransactionCoords(tx);
                         const row = 'flex items-center justify-between gap-4 py-2';
-                        const rowLabel = 'text-[15px] text-[#47464c] dark:text-zinc-400';
-                        const rowValue = 'text-right text-[15px] font-medium tabular-nums text-[#0d1c2e] dark:text-zinc-50';
-                        const secondaryBtn = 'min-h-[44px] rounded-xl bg-white px-5 text-[13px] font-medium text-[#0d1c2e] shadow-sm ring-1 ring-[#c9c5cd] hover:bg-[#e6eeff] dark:bg-zinc-900 dark:text-zinc-100';
+                        const rowLabel = 'text-[15px] text-slate-500 dark:text-zinc-400';
+                        const rowValue = 'text-right text-[15px] font-medium tabular-nums text-slate-900 dark:text-zinc-50';
+                        const secondaryBtn = 'min-h-[44px] rounded-xl bg-white px-5 text-[13px] font-medium text-slate-900 shadow-sm ring-1 ring-[#c9c5cd] hover:bg-slate-50 dark:bg-zinc-900 dark:text-zinc-100';
                         const photo = (url: string | undefined, labelText: string, icon: string, read: boolean, fallback: React.ReactNode) => (
                             <div className="relative">
                                 {url ? <ViewablePhoto url={url} label={`${labelText} photo`} className="h-[260px] w-full" /> : fallback}
-                                <span className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[13px] font-semibold text-[#0d1c2e] shadow-sm">
+                                <span className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[13px] font-semibold text-slate-900 shadow-sm">
                                     <span className="material-symbols-outlined text-[16px]">{icon}</span> {labelText}
                                 </span>
                                 {read ? (
@@ -946,11 +972,11 @@ export function FuelReimbursementTable({
                                 {/* Header */}
                                 <div className="flex items-start justify-between gap-4 px-6 pt-6 sm:px-8 sm:pt-8">
                                     <div>
-                                        <DialogTitle className="flex items-center gap-2.5 text-[24px] font-semibold tracking-tight text-[#0d1c2e] dark:text-zinc-50">
+                                        <DialogTitle className="flex items-center gap-2.5 text-[24px] font-semibold tracking-tight text-slate-900 dark:text-zinc-50">
                                             <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', held ? 'bg-sky-500' : action === 'reject' ? 'bg-[#ba1a1a]' : 'bg-[#069669]')} />
                                             {fillWhen(tx)} · {tx.driverName || 'Unknown driver'}
                                         </DialogTitle>
-                                        <DialogDescription className="mt-1 text-[15px] text-[#47464c] dark:text-zinc-400">
+                                        <DialogDescription className="mt-1 text-[15px] text-slate-500 dark:text-zinc-400">
                                             {held
                                                 ? "This fill can't be approved yet."
                                                 : !pending
@@ -1010,7 +1036,7 @@ export function FuelReimbursementTable({
 
                                         {/* Values + choices */}
                                         <div className="flex flex-col gap-4">
-                                            <div className="rounded-xl bg-[#eff4ff] px-5 py-3 dark:bg-zinc-900/50">
+                                            <div className="rounded-xl bg-slate-50 px-5 py-3 dark:bg-zinc-900/50">
                                                 <div className={row}>
                                                     <span className={rowLabel}>Driver</span>
                                                     <span className={rowValue}>{tx.driverName || 'Unknown driver'}</span>
@@ -1019,7 +1045,7 @@ export function FuelReimbursementTable({
                                                     <div className={row}>
                                                         <span className={rowLabel}>Car</span>
                                                         <span className={`${rowValue} flex items-center gap-2`}>
-                                                            {plate ? <span className="rounded-md bg-[#e6eeff] px-2 py-0.5 text-[12px] font-bold uppercase tracking-wider dark:bg-zinc-800">{plate}</span> : null}
+                                                            {plate ? <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[12px] font-bold uppercase tracking-wider dark:bg-zinc-800">{plate}</span> : null}
                                                             {vehicle?.car}
                                                         </span>
                                                     </div>
@@ -1030,13 +1056,13 @@ export function FuelReimbursementTable({
                                                 </div>
                                                 <div className={row}>
                                                     <span className={rowLabel}>Total</span>
-                                                    <span className="text-right text-[20px] font-bold tabular-nums text-[#0d1c2e] dark:text-zinc-50">{amount ? formatFuelMoney(amount) : '—'}</span>
+                                                    <span className="text-right text-[20px] font-bold tabular-nums text-slate-900 dark:text-zinc-50">{amount ? formatFuelMoney(amount) : '—'}</span>
                                                 </div>
                                                 <div className={row}>
                                                     <span className={rowLabel}>Litres</span>
                                                     <span className={rowValue}>
                                                         {resolvedLiters != null ? `${resolvedLiters} L` : '—'}
-                                                        {litersDerived ? <span className="block text-[12px] font-normal text-[#47464c]">Worked out from total ÷ price</span> : null}
+                                                        {litersDerived ? <span className="block text-[12px] font-normal text-slate-500">Worked out from total ÷ price</span> : null}
                                                     </span>
                                                 </div>
                                                 <div className={row}>
@@ -1049,7 +1075,7 @@ export function FuelReimbursementTable({
                                                 </div>
                                                 <div className={row}>
                                                     <span className={rowLabel}>Paid with</span>
-                                                    <span className="flex items-center gap-1 rounded-full bg-[#e6eeff] px-3 py-1 text-[13px] font-semibold text-[#0d1c2e] dark:bg-zinc-800 dark:text-zinc-100">
+                                                    <span className="flex items-center gap-1 rounded-full bg-indigo-50 px-3 py-1 text-[13px] font-semibold text-slate-900 dark:bg-zinc-800 dark:text-zinc-100">
                                                         <span className="material-symbols-outlined text-[16px]">{isCard ? 'credit_card' : 'payments'}</span>
                                                         {isCard ? 'Gas Card' : 'Cash'}
                                                     </span>
@@ -1069,16 +1095,16 @@ export function FuelReimbursementTable({
                                             </div>
 
                                             {driverNote ? (
-                                                <div className="rounded-xl bg-[#f8f9ff] p-4 text-[15px] text-[#0d1c2e] ring-1 ring-[#e6eeff] dark:bg-zinc-900 dark:text-zinc-100">
-                                                    <span className="mb-1 block text-[12px] font-semibold uppercase tracking-wider text-[#47464c]">Driver&apos;s note</span>
+                                                <div className="rounded-xl bg-[#f8f9ff] p-4 text-[15px] text-slate-900 ring-1 ring-[#e6eeff] dark:bg-zinc-900 dark:text-zinc-100">
+                                                    <span className="mb-1 block text-[12px] font-semibold uppercase tracking-wider text-slate-500">Driver&apos;s note</span>
                                                     {driverNote}
                                                 </div>
                                             ) : null}
 
                                             {showFuelStationPicker ? (
-                                                <div className="flex flex-col gap-3 rounded-xl bg-[#eff4ff] p-5 dark:bg-zinc-900/50">
+                                                <div className="flex flex-col gap-3 rounded-xl bg-slate-50 p-5 dark:bg-zinc-900/50">
                                                     <div className="flex items-center justify-between">
-                                                        <span className="text-[17px] font-semibold text-[#0d1c2e] dark:text-zinc-50">Fuel station</span>
+                                                        <span className="text-[17px] font-semibold text-slate-900 dark:text-zinc-50">Fuel station</span>
                                                         {approvalMatchedStationId ? (
                                                             <span className="flex items-center gap-1 rounded-full bg-[#82f5c1] px-2.5 py-0.5 text-[12px] font-semibold text-[#00714e]">
                                                                 <span className="material-symbols-outlined text-[14px]">verified</span> Verified station
@@ -1087,12 +1113,12 @@ export function FuelReimbursementTable({
                                                             <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
                                                         ) : null}
                                                     </div>
-                                                    <p className="-mt-2 text-[13px] text-[#47464c] dark:text-zinc-400">
+                                                    <p className="-mt-2 text-[13px] text-slate-500 dark:text-zinc-400">
                                                         Optional — pick the station if the phone&apos;s location didn&apos;t match one.
                                                     </p>
                                                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                                         <div className="flex flex-col gap-1.5">
-                                                            <span className="text-[12px] font-semibold uppercase tracking-wider text-[#47464c]">Brand</span>
+                                                            <span className="text-[12px] font-semibold uppercase tracking-wider text-slate-500">Brand</span>
                                                             <Select value={approvalBrand} onValueChange={handleApprovalBrandChange}>
                                                                 <SelectTrigger className="h-11 rounded-xl border-0 bg-white shadow-sm dark:bg-zinc-900">
                                                                     <SelectValue placeholder="Choose a brand" />
@@ -1117,7 +1143,7 @@ export function FuelReimbursementTable({
                                                             </Select>
                                                         </div>
                                                         <div className="flex flex-col gap-1.5">
-                                                            <span className="text-[12px] font-semibold uppercase tracking-wider text-[#47464c]">Station</span>
+                                                            <span className="text-[12px] font-semibold uppercase tracking-wider text-slate-500">Station</span>
                                                             {hasVerifiedStations ? (
                                                                 <Select
                                                                     value={approvalMatchedStationId || ''}
@@ -1158,7 +1184,7 @@ export function FuelReimbursementTable({
                                                         </div>
                                                     </div>
                                                     {hasVerifiedStations && approvalMatchedStationId && approvalStationLocation ? (
-                                                        <div className="flex items-center gap-1.5 text-[13px] text-[#47464c]">
+                                                        <div className="flex items-center gap-1.5 text-[13px] text-slate-500">
                                                             <MapPin className="h-3.5 w-3.5 shrink-0 text-[#069669]" />
                                                             <span className="truncate">{approvalStationLocation}</span>
                                                         </div>
@@ -1175,14 +1201,14 @@ export function FuelReimbursementTable({
                                             ) : null}
 
                                             {action === 'approve' && showServiceLineControls && claimLineOf(tx).line ? (
-                                                <div className="flex items-center justify-between gap-3 rounded-xl bg-[#eff4ff] px-4 py-3 dark:bg-zinc-900">
-                                                    <span className="text-[15px] font-medium text-[#47464c] dark:text-zinc-400">Service line</span>
-                                                    <span className="text-[15px] font-semibold text-[#0d1c2e] dark:text-zinc-50">{fuelServiceLineUiLabel(claimLineOf(tx).line as ClaimServiceLine)}</span>
+                                                <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3 dark:bg-zinc-900">
+                                                    <span className="text-[15px] font-medium text-slate-500 dark:text-zinc-400">Service line</span>
+                                                    <span className="text-[15px] font-semibold text-slate-900 dark:text-zinc-50">{fuelServiceLineUiLabel(claimLineOf(tx).line as ClaimServiceLine)}</span>
                                                 </div>
                                             ) : null}
                                             {action === 'approve' && showServiceLineControls && !claimLineOf(tx).line ? (
                                                 <div className="flex flex-col gap-2">
-                                                    <span className="text-[17px] font-semibold text-[#0d1c2e] dark:text-zinc-50">Which line is this fill for?</span>
+                                                    <span className="text-[17px] font-semibold text-slate-900 dark:text-zinc-50">Which line is this fill for?</span>
                                                     <div className="grid grid-cols-2 gap-3">
                                                         {(['rideshare', 'rush_delivery'] as const).map((l) => (
                                                             <button
@@ -1192,8 +1218,8 @@ export function FuelReimbursementTable({
                                                                 className={cn(
                                                                     'min-h-[48px] rounded-xl text-[15px] font-semibold shadow-sm',
                                                                     approveServiceLine === l
-                                                                        ? 'bg-black text-white dark:bg-zinc-50 dark:text-zinc-900'
-                                                                        : 'bg-white text-[#0d1c2e] ring-1 ring-[#c9c5cd] dark:bg-zinc-900 dark:text-zinc-100',
+                                                                        ? 'bg-gradient-to-r from-indigo-600 to-sky-500 text-white'
+                                                                        : 'bg-white text-slate-900 ring-1 ring-[#c9c5cd] dark:bg-zinc-900 dark:text-zinc-100',
                                                                 )}
                                                             >
                                                                 {fuelServiceLineUiLabel(l)}
@@ -1205,12 +1231,12 @@ export function FuelReimbursementTable({
 
                                             {action === 'approve' ? (
                                                 <label className="flex flex-col gap-1.5">
-                                                    <span className="text-[15px] font-medium text-[#0d1c2e] dark:text-zinc-100">Note (optional)</span>
+                                                    <span className="text-[15px] font-medium text-slate-900 dark:text-zinc-100">Note (optional)</span>
                                                     <Textarea
                                                         value={notes}
                                                         onChange={(e) => setNotes(e.target.value)}
                                                         placeholder="e.g. Checked the odometer photo."
-                                                        className="min-h-[72px] rounded-xl border-0 bg-[#eff4ff] dark:bg-zinc-900"
+                                                        className="min-h-[72px] rounded-xl border-0 bg-slate-50 dark:bg-zinc-900"
                                                     />
                                                 </label>
                                             ) : null}
@@ -1221,7 +1247,7 @@ export function FuelReimbursementTable({
                                         <div className="flex flex-col gap-3 rounded-xl bg-[#fff1f0] p-5 dark:bg-[#450a0a]">
                                             <span className="text-[17px] font-semibold text-[#ba1a1a] dark:text-[#f87171]">Reject this fill?</span>
                                             <label className="flex flex-col gap-1.5">
-                                                <span className="text-[15px] font-medium text-[#0d1c2e] dark:text-zinc-100">
+                                                <span className="text-[15px] font-medium text-slate-900 dark:text-zinc-100">
                                                     Why? {tx.driverName ? tx.driverName.split(' ')[0] : 'The driver'} sees this. <span className="text-[#ba1a1a]">*</span>
                                                 </span>
                                                 <Textarea
@@ -1231,7 +1257,7 @@ export function FuelReimbursementTable({
                                                     className="min-h-[88px] rounded-xl border-0 bg-white shadow-sm dark:bg-zinc-900"
                                                 />
                                             </label>
-                                            <p className="text-[13px] text-[#47464c] dark:text-zinc-400">The fill will not be paid.</p>
+                                            <p className="text-[13px] text-slate-500 dark:text-zinc-400">The fill will not be paid.</p>
                                         </div>
                                     ) : null}
                                 </div>
@@ -1240,7 +1266,7 @@ export function FuelReimbursementTable({
                                 <div className="flex flex-col gap-3 border-t border-[#e6eeff] bg-[#f8f9ff] px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8 dark:border-zinc-800 dark:bg-zinc-900/60">
                                     {held ? (
                                         <>
-                                            <span className="flex items-center gap-2 text-[15px] text-[#47464c] dark:text-zinc-400">
+                                            <span className="flex items-center gap-2 text-[15px] text-slate-500 dark:text-zinc-400">
                                                 <span className="material-symbols-outlined text-[18px]">lock</span>
                                                 Approve and reject are off until the station is confirmed.
                                             </span>
@@ -1293,9 +1319,9 @@ export function FuelReimbursementTable({
                                                         type="button"
                                                         onClick={() => (action === 'approve' ? confirmAction() : setAction('approve'))}
                                                         disabled={action === 'approve' && showServiceLineControls && !claimLineOf(tx).line && !approveServiceLine}
-                                                        className="flex min-h-[44px] items-center gap-2 rounded-xl bg-black px-6 disabled:opacity-40 text-[13px] font-medium text-white shadow-md hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900"
+                                                        className="flex min-h-[52px] md:min-h-[44px] items-center justify-center gap-2 rounded-2xl md:rounded-[14px] bg-gradient-to-r from-indigo-600 to-sky-500 shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110 px-6 disabled:opacity-40 text-[13px] font-medium text-white"
                                                     >
-                                                        <span className="material-symbols-outlined text-[18px] text-[#85f8c4]">check_circle</span>
+                                                        <span className="material-symbols-outlined text-[18px]">check_circle</span>
                                                         {action === 'approve' ? 'Approve fill' : 'Approve'}
                                                     </button>
                                                 ) : null}

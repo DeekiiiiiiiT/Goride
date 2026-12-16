@@ -177,7 +177,7 @@ export function ScenarioEditor({
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-hidden flex flex-col gap-0 p-0">
+            <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-hidden flex flex-col gap-0 p-0 rfu rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:rounded-none max-md:border-0">
                 <div className="shrink-0 space-y-3 px-6 pt-6 pb-3 border-b border-slate-100">
                     <DialogHeader>
                         <DialogTitle>
@@ -264,13 +264,13 @@ export function ScenarioEditor({
                                 <div className="space-y-3">
                                     <Label className="text-slate-700">Company covers by category</Label>
                                     {GRANULAR_FIELDS.map(({ key, label }) => (
-                                        <div key={key} className="flex items-center gap-3">
-                                            <span className="w-28 text-sm text-slate-600 shrink-0">{label}</span>
+                                        <div key={key} className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:flex-nowrap">
+                                            <span className="basis-full text-sm font-medium text-slate-700 sm:w-28 sm:shrink-0 sm:basis-auto sm:font-normal sm:text-slate-600">{label}</span>
                                             <Input
                                                 type="number"
                                                 min={0}
                                                 max={100}
-                                                className="h-9 w-20"
+                                                className="h-11 w-20 shrink-0 text-center sm:h-9"
                                                 value={companyPct(key) as number}
                                                 onChange={(e) =>
                                                     updateFuelRule(
@@ -279,8 +279,8 @@ export function ScenarioEditor({
                                                     )
                                                 }
                                             />
-                                            <span className="text-xs text-slate-500">% company</span>
-                                            <span className="text-xs text-rose-600 ml-auto">
+                                            <span className="shrink-0 text-xs text-slate-500">% company</span>
+                                            <span className="ml-auto text-xs text-rose-600">
                                                 Driver {100 - (companyPct(key) as number)}%
                                             </span>
                                         </div>

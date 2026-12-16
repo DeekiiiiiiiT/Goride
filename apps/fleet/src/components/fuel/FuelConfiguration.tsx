@@ -24,7 +24,7 @@ export function FuelConfiguration({
     const tollsOn = tollSettings.data?.seeded === true || tollSettings.data?.switches?.tollDisputes === true;
 
     return (
-        <Card className="border-0 shadow-none">
+        <div>
             <CardContent className="px-0 space-y-6">
                 <FuelDualApprovalSettingsPanel />
 
@@ -62,6 +62,6 @@ export function FuelConfiguration({
                     ) : null}
                 </Tabs>
             </CardContent>
-        </Card>
+        </div>
     );
 }

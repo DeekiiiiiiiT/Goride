@@ -92,13 +92,13 @@ export function FuelIntegrityWeekActions({
         <Button
           type="button"
           variant="outline"
-          className="min-h-11 rounded-xl border-[#cbd5e1] px-4 text-sm font-semibold"
+          className="min-h-11 rounded-[14px] border-slate-200 px-4 text-sm font-semibold max-md:w-full"
           onClick={() => onReconcileWeek(selectedWeekStart)}
         >
           Reconcile this week →
         </Button>
       ) : null}
-      <label className="relative inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#cbd5e1] bg-white px-4 text-sm font-semibold text-[#0a0a0a] hover:bg-[#f8fafc] dark:border-zinc-700 dark:bg-[#2a2a2d] dark:text-zinc-50">
+      <label className="relative inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-900 hover:bg-slate-50 max-md:w-full max-md:justify-between dark:border-zinc-700 dark:bg-slate-900 dark:text-zinc-50">
         <CalendarDays aria-hidden className="h-4 w-4" />
         <span>{selected ? fuelWeekLabel(selected.weekStart, selected.weekEnd) : 'No periods'}</span>
         {selected?.locked ? (
@@ -176,7 +176,7 @@ export function FuelIntegrityDesk({
       </div>
 
       {/* Stitch fuel_integrity_fills_this_week_gps_km: underlined tab row. */}
-      <div role="tablist" className="flex items-end gap-6 border-b border-[#c9c5cd]/40">
+      <div role="tablist" className="flex max-w-full items-center gap-1 self-start overflow-x-auto rounded-full bg-white p-1.5 shadow-[inset_0_0_0_1px_#e9ecf5] [scrollbar-width:none] w-fit dark:bg-slate-900">
         {visibleTabs.map(([id, label]) => {
           const active = activeSubtab === id;
           return (
@@ -185,11 +185,7 @@ export function FuelIntegrityDesk({
               type="button"
               role="tab"
               aria-selected={active}
-              className={`-mb-px min-h-11 border-b-2 pb-3 pt-2 text-[15px] font-medium transition-colors ${
-                active
-                  ? 'border-[#030213] text-[#030213] dark:border-zinc-50 dark:text-zinc-50'
-                  : 'border-transparent text-[#47464c] hover:text-[#1a1a28] dark:text-zinc-400'
-              }`}
+              className={`min-h-11 shrink-0 rounded-full px-5 text-[13px] font-semibold transition-all ${active ? 'bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]' : 'text-slate-600 hover:bg-slate-50 dark:text-slate-300'}`}
               onClick={() => onSubtabChange(id)}
             >
               {label}

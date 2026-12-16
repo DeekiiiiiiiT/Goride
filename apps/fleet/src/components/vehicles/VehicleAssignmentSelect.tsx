@@ -73,8 +73,8 @@ export function VehicleAssignmentSelect({
       >
         <SelectTrigger
           className={cn(
-            'h-9 w-full border-slate-200 bg-white text-left text-sm font-medium',
-            selectedId === UNASSIGNED ? 'text-slate-400' : 'uppercase text-slate-700',
+            'h-11 w-full rounded-full border-[1.5px] border-[#d7dbe8] bg-white pl-1.5 text-left text-[15px] font-medium',
+            selectedId === UNASSIGNED ? 'pl-3 text-slate-500' : 'text-slate-900',
           )}
           aria-label={`Assign ${personLabel.toLowerCase()}`}
         >
@@ -84,7 +84,23 @@ export function VehicleAssignmentSelect({
               Saving…
             </span>
           ) : (
-            <SelectValue placeholder={`Select ${personLabel.toLowerCase()}`} />
+            <span className="flex min-w-0 items-center gap-2">
+              {selectedId !== UNASSIGNED ? (
+                <span
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-600 to-sky-500 text-[11px] font-bold text-white"
+                  aria-hidden
+                >
+                  {(options.find((o) => o.id === selectedId)?.name || '?')
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((w) => w[0]?.toUpperCase() ?? '')
+                    .join('')}
+                </span>
+              ) : null}
+              <span className="truncate">
+                <SelectValue placeholder={`Select ${personLabel.toLowerCase()}`} />
+              </span>
+            </span>
           )}
         </SelectTrigger>
         <SelectContent className="max-h-72">

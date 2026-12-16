@@ -1,0 +1,130 @@
+# Roam Fleet redesign — progress
+
+Last updated: 16 Dec 2026 (late: Fuel phone + web Stitch screens done and checked; build next).
+
+**Why:** the iPhone App Store build of Roam Fleet shows most screens as squeezed desktop pages, and Apple will reject that. Every Fleet screen gets the new Stitch look for desktop (1440) and phone (390); tablets use the desktop layout, adjusted in code. Drivers and sign-in were done earlier (live in PR #118, #122, #130).
+
+**Where the work is:** copy `C:\Roam\goride-fleet-stitch-dashboard`, branch `fleet-stitch-dashboard`. **Nothing from this branch is live yet.** The owner checks it on `http://localhost:3002` (built with `npx vite build`, served with `npx vite preview --port 3002`). Prompt files, Stitch exports and checklists are in `docs/stitch/`.
+
+## Where we are
+
+| Section | Stitch screens | Built in code |
+|---|---|---|
+| 1. App frame + Dashboard | Done | **Done** (not live) |
+| 2. Vehicles | Done | **Done** (not live) |
+| 3. Fuel | Phone done (63/63); web 54/55 (Screen 79 missing) | **5 pages done** (not live, 16 Dec): header + phone page strip, Review Queue, Fuel Cards, Transaction Logs (phone cards), Fuel Integrity, Configuration. Pop-ups done too (step 8). Left: screen check |
+| 4–15 (Settings → Data Center) | **Not made yet** | Not started |
+
+**Next chat starts here:** Fuel pages are built (commits d3666a47b … 25f675d3e, one step at a time, owner low on credit). Not checked in the browser yet. Pop-ups done in step 8 (9d9418a5a); Gap Timeline, km fix and dispute pop-ups stay for Week Reconciliation. Left for Fuel: the screen check on the test copy (phone 393 + desktop 1440, every state, N of M) and the code-fix list below. Then Settings (section 4).
+
+### Fuel phone Stitch screens (16 Dec)
+
+- Project **"Roam Fleet Fuel Management"**, ID `13830003995806657369`, in the **stitch-deeki** account (App, Balanced). Design system `assets/b68d4b8acbf140759c5aed38a9d1ea3e`.
+- **All 63 done.** Export: `C:\Users\deeki\Downloads\stitch_roam_fleet_fuel_management\stitch_roam_fleet_fuel_management` (one folder per screen: `screen.png` + `code.html`).
+- The file has **63 screens numbered 1 to 111 with gaps** (trimmed numbers kept). The README's "111" is the highest number, not the count. Screen 2 has no `----- SCREEN 2 -----` divider; it sits under Screen 1 in the first paste.
+- **Check (16 Dec): no people, no drawn logos. Nothing needs redrawing; fix these in code when building:**
+  - Plain `$` → J$: "Why are you making this change?" sheet ($250.00), Assign driver sheet ($4,280.50), policy create/edit examples ("on 1,000 … fixed 300").
+  - Review Queue empty: don't use its receipt picture (US-style: $68.75, Visa, "Metro City", 2023); its tab badge says 4 while counts are 0 → badge must match.
+  - Edit driver claim: odometer photo is a phone screenshot → the app shows the real photo anyway.
+  - Cut-off text, build without clipping: Spend J$ figure + search placeholder (Transactions, Full tanks, offline), week labels (Full tanks, card details), Awaiting statement tab, date pill (Stop to stop), Gap Timeline title, JAA provider name (add/edit card), Add fuel choice descriptions, AI Verify button (driver claim single/edit).
+  - Fill Flags Select mode: count says 2, buttons say (3), action bar covers the last card → one count, list padded above the bar.
+  - Offline Transaction Logs: no offline message drawn and "Add fuel" twice → use the app-wide offline banner, one Add fuel.
+  - Pump map: street labels overlap the pin; the app draws the real map.
+  - Check the receipt details: drawn as a sheet, prompt says full-screen step → build as full-screen step.
+  - One set of words: version categories ("Uber trips / Driving to pickups" vs "Ride Share / Company Ops"), one date style, "Clear search" as a button.
+  - Station names (Rubis, TotalEnergies, Texaco, Shell…), Uber and JAA appear as plain text only: fine, real data.
+### Fuel web Stitch screens (16 Dec)
+
+- Export: `C:\Users\deeki\Downloads\stitch_roam_fleet_fuel_managementsfsfsd64545645\stitch_roam_fleet_fuel_management`. 54 of 55: **Screen 79 missing** (see above).
+- **Check (16 Dec): no people, logos, side menu or bottom bar; all match their names. Nothing needs redrawing; fix in code:**
+  - Plain `$` → J$ in pages behind pop-ups: Assign driver ($14,820, $3.48), Delete standard split blocked ($320.00, $45.00/wk). "Why are you making this change?" shows US toll tags ("E-ZPass & SunPass"): ignore, the real page is behind it.
+  - Cut-off/squeezed: Odometer column + litres "L" wrapping (Transactions, offline), km and km/L stacked (Full tanks), "92.4 L" wrap (Fuel Cards), Station column (card details Transactions), last column (Stop to stop), "no drivers match" message under the footer (version schedule).
+  - Long dialogs (Known fill single, Edit known fill, Driver claim single, Edit driver claim): body scrolls, Save/Cancel footer stays visible.
+  - Review Queue page + its 4 dialogs leave an empty strip on the right → full width. Its top bar has 3 extra items: keep the app's real top bar (desktop navbar untouched).
+  - Flag legend Price outliers: add a close X.
+  - Pump map: road labels covered; the app draws the real map.
+  - Drawing data mistakes (not rules): Stop to stop mixes two cars' rows; Fuel Cards Sept End J$22,000.00 vs J$21,999.80. The app shows real numbers.
+  - Words: one set of driving kinds (Rules says "Uber trips / Driving to pickups"; Schedule + version pop-ups say "Ride Share / Company Ops / Repositioning") → use what the code saves. Configuration tabs: Rules, Schedule, Tolls (not "Audit Log").
+
+- DSH test (16 Dec): DSH made Screens 2–4 through its Stitch tools, then the owner stopped it (it used a lot of DeepSeek credit). DSH now has all 3 Stitch accounts (`stitch` = deeki, `stitch-livewareint`, `stitch-promocomcast`). Owner makes screens by hand from now on.
+
+## What Dashboard + Vehicles got (16 Dec, on the branch)
+
+- **Frame:** phone/tablet top bar and bottom bar, bells and account as phone sheets, app-wide offline banner.
+- **Dashboard:** new look on all sizes; filter chips, vs-yesterday lines, filters kept in the web address, undo on unassign.
+  - Phone (owner's trims): only a thin "Today's earnings" bar (no other cards, no date line); switch + earnings + search stay at the top while drivers scroll under; driver cards = driver picture with the car's picture below, plate only, no Open button (tap the name or ⋯ → View driver); no list heading/count; pager only when there is more than one page; no phone number in the ⋯ sheet.
+  - **Driver order** (`dashboard/driverOrder.ts`): needs you now (cash still owed, or car waiting for hand-over) → driving today (most trips) → active with a car → active without a car → inactive; ties A–Z. "Active" = account switched on, not "worked recently". Owner kept these rules.
+- **Log cash pop-up** (shared by Dashboard, driver page, Driver Settlements, Week Reconciliation settle step): banknote header; explainer line removed (kept for screen readers).
+- **Vehicles list:** header, pill line switch, waiting banner, search + pill filters (phone: filter sheet), Cards/Table, filter chips, all states, pager, row ⋯ menu. Phone always shows cards. **Decode frame numbers removed completely** (button, pop-up, app calls and the 3 fleet-core routes; the shared decode helper stays, car matching uses it).
+- **Vehicle page:** new look for header, driver/toll/fitness panels, 5 tabs (Performance in J$, white odometer card, Km tracking, Profile); ⋯ actions menu beside Lifetime earnings; opens at the top; title stacks on phone.
+- **Add a vehicle:** gradient step bar (phone: numbers + "Step 1 of 6 · Fitness" line), gradient main buttons, plain Cancel; on phone the upload step has no privacy line or photo tips.
+- **All 32 Vehicles pop-ups:** shared look (`vehicles/look/vehiclePage.css`, class `rvd`). Assign driver window no longer cuts off its button; Log fuel in brand colours and J$.
+
+**Left on these two sections (small, not asked for yet):**
+- Vehicle page on phone: top bar says "Fleet Vehicles" (Stitch: the car's name); Stitch's 3 small number boxes (earnings, odometer, 30-day trips) are not added.
+- Odometer and Profile tabs: inner tables not fully redrawn to Stitch.
+- Log service pop-up: its own step bar is still the old dark colour.
+- Usage category / Plate class boxes show empty on test cars (saved value not in the list) — a data question.
+- Needs checking on real data: the car picture in the Dashboard phone cards (test cars have no pictures).
+
+## How to build a section
+
+1. Read the section's Stitch screens (Stitch tools: `list_screens`, `get_screen`, `download_file`) and its prompt's FOR CLAUDE part (fixes to make in code).
+2. Change the look only; keep every behaviour, hook, route and server call.
+3. Phone = phone parts (sheets, cards, ⋯, Select mode, full-screen steps), never a squeezed desktop.
+4. Check on the test copy (`vite build --mode testcopy --outDir build-testcopy`, serve on 3004, sign in from `%USERPROFILE%\.roam-testcopy\logins.json`): desktop 1440 and phone 393, every state. Then rebuild 3002 and commit.
+5. Delivery (Rush) screens are parked: leave delivery views as they are.
+
+## Screens still to make in Stitch
+
+- Files: `C:/Roam/fleet-screens-to-make` — one paste-only file per section and device, in order (`01-fuel-phone.txt` … `26-data-center-web.txt`), plus `PROMPTS-ONLY.txt`. Full prompts stay in `docs/stitch/fleet-*-prompt.txt`.
+- 1,076 screens after the 16 Dec trim: one shared set of loading/empty/error/offline screens (in the Fuel files); no tablet screens; look-alike pop-ups drawn once; no car pictures (the app makes its own).
+- Per file: Fuel 63 phone / 55 web · Settings 16 / 13 · Maintenance 71 / 66 · Inventory 44 / 38 · Tolls 11 / 9 · Money 30 / 30 · Business Finance 69 / 67 · Week Reconciliation 77 / 77 · Driver Settlements 71 / 76 · Analytics 14 / 13 · Reports 21 / 20 · User Management 13 / 12 · Data Center 50 / 50.
+- **Stitch accounts:** `stitch-deeki`, `stitch-livewareint`, `stitch-promocomcast`; about 30–50 screens a day each. A project belongs to one account. Make 2 screens first, then 3 at a time, and count every screen against the prompt.
+- Add an account: `& "$env:USERPROFILE\.local\bin\claude.exe" mcp add stitch-<name> --scope user -e STITCH_API_KEY=<key> -- cmd /c npx -y @_davideast/stitch-mcp proxy` (shows up in new sessions only).
+
+## Notes per section (read before building it)
+
+- **3 Fuel:** 5 pages (Review Queue, Fuel Cards, Transaction Logs, Fuel Integrity, Configuration); pill strip on phone. Dispute/km-fix pop-ups belong to Week Reconciliation. Open: the Fuel Cards page crashed on the test copy on a fake card with a missing field — check data vs page first.
+- **4 Settings:** keep only General, Integrations, Help & Training. System Hardening (incl. "Remove all test data") is deleted; the locked-records list moves to Fleet Admin → Health (Roam staff only).
+- **5 Maintenance:** reuses the Vehicles Log service screens. Service ledger = History only. Keep the old "Earlier work orders" board as it is.
+- **6 Inventory:** needs the `fleet_inventory_phase2_stock` switch (lower priority). Bugs: Retire with no confirm, Snooze gets no alert, Receive preview always "Phone Holder Mount", phone Lifecycle opens the wrong page, "Load starter list" opens empty, typewriter font.
+- **7 Tolls:** tags show last 4 digits. Bugs: no web address, a tag can be retired while in a car, bulk import closes after 1.5 s with no result, no message when cars fail to load.
+- **8 Money:** Tolls page only with Week Reconciliation on. Bugs: Owed to drivers has no web address and mixed permissions, errors show J$0.00/empty, browser pop-up on remove card/bank, mixed JMD/$/J$, wizard errors only as toasts.
+- **9 Business Finance:** 4 pages without web addresses, inline errors, unsaved-changes guards, permission check on Mark repaid, keyboard rows, plain errors.
+- **10 Week Reconciliation:** toll statements say Skip, never "No activity". Old Fuel/Tolls tabs and the classic toll desk are not drawn (toll desk stays in code). 32 fixes in the web file's FOR CLAUDE. Skip delivery screens (web 5–6, 17–18, 23–24, 63–64, 137–138; phone 3, 10, 13, 33, 70).
+- **11 Driver Settlements, InDrive Wallet, Ledgers:** old Close Week/Restatements tabs are never shown (skip). Disputes tab needs `toll_disputes`. Bugs: no web addresses, raw server errors, browser pop-ups, Pay can run twice.
+- **12 Analytics:** 4 rideshare pages; phone charts one per card. Fixes: Driver Analytics hides errors as empty, filters in the web address, Trip toolbar under header, chart text alternatives.
+- **13 Reports:** 7 tabs; Business ties to Business Finance Overview; Year = sum of months.
+- **14 User Management:** Staff, Join Requests, Activity, Fleet Tag card. Removing/lowering a role asks first; owner can't be removed; managers don't see alert phone numbers.
+- **15 Data Center:** move staff tools out (File columns, Sync Uber Fleet, Toll Plaza data, Full System Restore, Erase All Data, Advanced calibration). Uber file checks need an AI key on the test copy.
+
+## Delivery (Rush) — parked
+
+Rideshare only. Delivery views stay as they are and show only to companies with delivery on. Known bug for later: delivery weeks never get a Week Reconciliation run (live calls the module `rush_deliveries`; `recon.ensure_ended_week_runs` looks for `rush_delivery`/`rush`).
+
+## Test copy
+
+- Bigger, live-shaped fake data is on branch `claude/sweet-hamilton-7db855` (not on main): 4 companies, odd live cases, logins `testbig-owner`, `testrush-owner`, `testnew-owner` (passwords only in the private logins file).
+- Its last commit (`fffac7315`, Week Reconciliation on + closed weeks) **still needs the owner's OK to reload** — it wipes other sessions' test clicks.
+- The 5181 test page shows an "@sentry/react" error (main folder missing the package); agents use their own build on 3004.
+- DSH signs in to the test copy by itself: `C:\Users\deeki\.roam-testcopy\signin-browsers.mjs [account]`.
+
+## Open items
+
+- `trip_facts_sync` redoes its work about 50 times per saved trip (slow trip uploads on live) — worth its own fix.
+- Unused old components to delete in a clean-up pass: `ExecutiveDashboard`, `FleetMetricCards`, `FinancialsView`, `DriverPerformanceView`, `VehiclePerformanceView`, `RealTimeView`, `PredictiveAnalyticsPanel`, `FleetMap`, `CheckInReviewModal`, `FixedExpensesManager`, old Business Finance tabs (`OverviewTab`, `PnLTab`, root `ExpensesTab`, `OwedToOwnerCard`), `SettlementPeriodNotes`, `EditAnomalyDialog`.
+- Pages with no web address (refresh goes to the Dashboard): Tag Inventory, Owed to drivers, Business Finance pages, InDrive Wallet, Ledgers — fix in their sections.
+- The "best on desktop" banner must stay hidden under 1024px.
+
+## Fuel screen check (16 Dec, test copy, testfleet-owner)
+
+16 of 17 checks pass after fixes (880a49f60): 5 pages desktop 1440, 5 pages phone 393, nothing past the phone edge, Add fuel choice (phone sheet + desktop), Known fill full-screen, Add Card full-screen, New Policy full-screen with stacked percent rows. New Policy at desktop size not confirmed (screenshot caught mid-open).
+Fixed in the check: phone Add fuel button was off-screen; week picker arrows cut off; tab strips cut on the left; 16px pop-up close → 44px; policy percent boxes too narrow; "$" → J$; titles "Fuel Cards" / "Configuration" as in Stitch.
+Could not run: anything that needs fuel rows. The test company has no fills, cards or flags this week, so the waiting card, phone row cards, ⋯ menus, Fix numbers, Fill details, pump map and Integrity flag sheets were not seen. Next: add a few fills + 1 card + 1 flag to the test-copy seed, then check those.
+
+### Fuel check with fake data (16 Dec, later)
+Seed now adds 3 fuel cards (2 on cars, 1 lost) and flags car 3's latest fill ("More litres than the tank holds"); both loaded into the running test copy without a reset.
+Checked and passing: Fuel Cards phone cards + ⋯ sheet + card details sheet, Fuel Cards desktop table, Transaction Logs phone fill cards + ⋯ sheet + Fill details, Transaction Logs desktop rows, Fuel Integrity phone flag list + flag sheet, Driver claim form on phone.
+Fixed: Driver claim form was 3 squeezed columns on phone → one column, title above tabs; "$" → J$ in claim labels, card details sheet and flag help.
+Not runnable here: Review Queue items (only Driver-app claims wait there; an owner claim is Save & Approve). Seed gap: seeded fills show "Cash" and "Unknown Station" though the seed means gas card + a station name.

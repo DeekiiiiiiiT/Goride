@@ -243,14 +243,14 @@ export function UnlinkedCardChargeActionDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className={(action === 'adopt' || action === 'link' ? 'sm:max-w-xl' : 'sm:max-w-md') + ' rounded-2xl border-0 p-6 sm:p-8'}>
+      <DialogContent className={(action === 'adopt' || action === 'link' ? 'sm:max-w-xl' : 'sm:max-w-md') + ' rounded-[24px] border-0 p-6 sm:p-8 ' + (action === 'adopt' || action === 'link' ? 'rfu rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0' : 'rfu rounded-[24px] border-[#e9ecf5] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]')}>
         <DialogHeader>
-          <DialogTitle className="text-[22px] font-semibold tracking-tight text-[#0d1c2e] dark:text-zinc-50">{title}</DialogTitle>
-          <DialogDescription className="text-[15px] text-[#47464c] dark:text-zinc-400">
+          <DialogTitle className="text-[22px] font-semibold tracking-tight text-slate-900 dark:text-zinc-50">{title}</DialogTitle>
+          <DialogDescription className="text-[15px] text-slate-500 dark:text-zinc-400">
             {statement ? (
               <>
                 {String(statement.date || '').slice(0, 10)}
-                {statement.time ? `, ${String(statement.time).slice(0, 5)}` : ''} · <span className="font-semibold text-[#0d1c2e] dark:text-zinc-100">{formatFuelMoney(amount)}</span>
+                {statement.time ? `, ${String(statement.time).slice(0, 5)}` : ''} · <span className="font-semibold text-slate-900 dark:text-zinc-100">{formatFuelMoney(amount)}</span>
                 {receipt ? ` · ${receipt}` : ''}
                 {action === 'adopt' ? ` · ${merchant}` : null}
                 {statement && isJaaStatementLedgerRow(statement) && action !== 'adopt'
@@ -394,8 +394,8 @@ export function UnlinkedCardChargeActionDialog({
 
           {action === 'link' ? (
             <div className="flex flex-col gap-3">
-              <p className="flex items-center gap-2 rounded-xl bg-[#eff4ff] px-4 py-3 text-[13px] text-[#0d1c2e] dark:bg-zinc-900 dark:text-zinc-200">
-                <span className="material-symbols-outlined text-[18px] text-[#47464c]">info</span>
+              <p className="flex items-center gap-2 rounded-xl bg-slate-50 px-4 py-3 text-[13px] text-slate-900 dark:bg-zinc-900 dark:text-zinc-200">
+                <span className="material-symbols-outlined text-[18px] text-slate-500">info</span>
                 Choose the gas card fill this charge belongs to.
               </p>
               <div role="radiogroup" aria-label="Fills" className="flex flex-col gap-2">
@@ -414,16 +414,16 @@ export function UnlinkedCardChargeActionDialog({
                         (on ? 'bg-[#dce9ff]/70 ring-2 ring-black dark:bg-zinc-800' : 'bg-white ring-1 ring-[#e6eeff] hover:bg-[#f8f9ff] dark:bg-zinc-900 dark:ring-zinc-800')
                       }
                     >
-                      <span className={'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ' + (on ? 'bg-black' : 'bg-[#e6eeff]')}>
+                      <span className={'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ' + (on ? 'bg-gradient-to-r from-indigo-600 to-sky-500' : 'bg-indigo-50')}>
                         {on ? <span className="h-2 w-2 rounded-full bg-white" /> : null}
                       </span>
                       <span className="flex flex-col gap-0.5">
-                        <span className="text-[15px] font-semibold text-[#0d1c2e] dark:text-zinc-50">
+                        <span className="text-[15px] font-semibold text-slate-900 dark:text-zinc-50">
                           {String(e.date || '').slice(0, 10)}
                           {e.time ? `, ${String(e.time).slice(0, 5)}` : ''}
                         </span>
-                        {e.vendor || e.location ? <span className="text-[13px] text-[#47464c] dark:text-zinc-400">{e.vendor || e.location}</span> : null}
-                        <span className="text-[13px] tabular-nums text-[#47464c] dark:text-zinc-400">
+                        {e.vendor || e.location ? <span className="text-[13px] text-slate-500 dark:text-zinc-400">{e.vendor || e.location}</span> : null}
+                        <span className="text-[13px] tabular-nums text-slate-500 dark:text-zinc-400">
                           Odometer {e.odometer != null ? `${Number(e.odometer).toLocaleString('en-US')} km` : '—'} · Litres {litres ? `${litres} L` : '—'}
                         </span>
                       </span>
@@ -461,7 +461,7 @@ export function UnlinkedCardChargeActionDialog({
         <DialogFooter>
           <Button
             variant="outline"
-            className="min-h-[44px] rounded-xl border-0 bg-white px-5 text-[13px] font-medium shadow-sm ring-1 ring-[#c9c5cd] dark:bg-zinc-900"
+            className="min-h-[44px] rounded-xl border-0 bg-white px-5 text-[13px] font-medium shadow-sm ring-1 ring-slate-200 dark:bg-zinc-900"
             onClick={() => handleOpenChange(false)}
             disabled={busy}
           >
@@ -470,7 +470,7 @@ export function UnlinkedCardChargeActionDialog({
           <Button
             className={
               'min-h-[44px] rounded-xl px-6 text-[13px] font-medium shadow-md ' +
-              (action === 'dismiss' ? 'bg-[#ba1a1a] text-white hover:bg-[#93000a]' : 'bg-black text-white hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900')
+              (action === 'dismiss' ? 'bg-[#ba1a1a] text-white hover:bg-[#93000a]' : 'bg-gradient-to-r from-indigo-600 to-sky-500 text-white hover:brightness-110')
             }
             onClick={() => void submit()}
             disabled={busy}

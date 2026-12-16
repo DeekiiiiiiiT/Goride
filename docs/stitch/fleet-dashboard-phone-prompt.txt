@@ -1,0 +1,490 @@
+ROAM FLEET — APP FRAME AND DASHBOARD — PHONE (APP) — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+0) In Stitch, start a brand NEW project, choose "App" and "Balanced". Do not reuse any older Roam Fleet Stitch project: they carry the old look.
+1) First paste everything from the line "FIRST PASTE" down to the line "END OF FIRST PASTE" (the brand, the rules and SCREEN 1 and SCREEN 2).
+2) Then paste one SCREEN block at a time, in order, from SCREEN 3 to SCREEN 49. Each block stands alone.
+3) Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+
+==================================== FIRST PASTE ====================================
+
+Roam Fleet is the web app a Jamaican car-fleet owner and their managers use every day to run their cars, their drivers, their delivery couriers and their money. This set designs the phone app frame and the phone Dashboard: the first screen the owner opens on their phone, with the Rideshare / Delivery switch, 3 key numbers, search and filters, the roster as cards, the slide-out menu opened from More, alerts bells, account menu, banners, all pop-ups, and every loading, empty, no-match, error and offline state those screens need.
+
+This is a COMPLETELY NEW LOOK for Roam Fleet. Do not copy any older Roam Fleet screen, colour, font or style. Design it as a bright, colourful, premium consumer-grade app in the spirit of the newest Linear, Stripe, Revolut and Airbnb designs: an airy canvas with soft colour washes, crisp white cards with soft colourful depth, friendly illustrations, big confident type, big obvious buttons, generous white space. It must feel effortless, warm and alive, never like an old admin table or a spreadsheet.
+
+The fleet in every screen is Roam Jamaica Ltd: 42 drivers and 8 delivery couriers, cars with Jamaican plates (5179KZ, 1505LM, 2841GH), money in Jamaican dollars always written like J$93,462.40, and weeks always written like Nov 2 – Nov 8, 2026. Today is Monday 9 November 2026. The signed-in person is Marcia Bennett, the owner (gradient avatar "MB", role "Owner"). This project is the phone design: Roam Fleet is a web app, and these screens show how it looks and works in a phone browser at 390 wide. The desktop and tablet screens are a separate project. Make each screen tall enough to show everything, with no inner scrolling and nothing cut off. Light mode only. Draw only the screens asked for in this message.
+
+BRAND IDENTITY
+
+Canvas and depth
+- Page canvas: soft white #f7f8fc, with a gentle colour wash across the top 360px of every page, from periwinkle #e0e7ff on the left through sky #e0f2fe to blush #fce7f3 on the right, fading into the canvas. Two large soft blurred glows sit behind the content: violet #8b5cf6 at 10% top right, cyan #22d3ee at 8% lower left.
+- Cards: pure white, 24px rounded corners, a 1px #eef0f6 border and a soft colourful shadow (0 20px 40px -20px rgba(79,70,229,0.25)). 28px padding on desktop and tablet, 20px on phones. 24px between cards.
+- Inner panels inside a card: a very light lavender #f5f6fe with 16px rounded corners.
+
+Colour
+- Primary: the "Roam dusk" gradient from electric indigo #4f46e5 to bright sky #0ea5e9. Used for main buttons, the selected menu item, selected tabs, selected filters, progress bars and key numbers. It glows softly (0 10px 24px -8px rgba(79,70,229,0.45)).
+- Headings: deep ink #0b1026. Body text: slate #475569. Small print: #64748b. Lines: #e9ecf5.
+- Money and status colours: emerald #059669 for good and money coming in, amber #d97706 for waiting or needs a look, rose #e11d48 for problems and money owed by the driver, the primary blue for money the fleet owes.
+- Platforms: Uber #111827 dot, InDrive #22c55e dot, Roam #6366f1 dot.
+
+Driver colours (every driver has their own colour, used for their avatar and the soft glow on their header card)
+- Andre Campbell: indigo #6366f1 → sky #38bdf8
+- Samuel Reid: violet #8b5cf6 → pink #ec4899
+- Nadia Whyte: teal #14b8a6 → cyan #22d3ee
+- Everton Grant: orange #f97316 → yellow #facc15
+- Devon Williams: emerald #10b981 → lime #84cc16
+- Keisha Brown: pink #ec4899 → orange #fb923c
+- Ricardo Palmer: blue #3b82f6 → violet #8b5cf6
+- Taneisha Scott: slate #64748b → grey #94a3b8 (she is inactive)
+- Oshane Thomas: amber #f59e0b → rose #f43f5e
+- Marsha Henry: cyan #06b6d4 → emerald #10b981
+- Any other driver or courier uses the same palette; the avatar is a circle with the person's gradient and their white initials in bold.
+
+Type
+- Headings in "Plus Jakarta Sans": page title 36px extra bold, section titles 22px bold, card titles 17px bold. Body in "Inter" 15px. Small print 13px, never smaller than 12px.
+- Every number and amount uses the heading font with tabular (lined-up) figures. Never a monospace or typewriter font anywhere.
+- Big numbers on stat tiles and money cards: 32px extra bold.
+
+App frame
+- Phone (390 wide): a white top bar 64px tall with a hairline #e9ecf5 bottom border: at the left the page title in 20px extra bold ink ("Dashboard"); at the right two 44px round icon buttons — a week-checks bell (clipboard with a check) with a small red count badge and a maintenance bell with a small red count badge — then a 40px round Roam dusk gradient avatar "MB" with a tiny caret. There is NO menu button in the top bar, no search strip and no dark bar.
+- Under the top bar, the content sits on the colour-washed canvas, 20px side padding, one column. A floating bottom bar sits 12px above the bottom edge inside the screen, 20px rounded, white with a soft shadow, four items (Dashboard, Drivers, Vehicles, More), each 56px tall with a rounded icon over a 13px label; the selected item is a Roam dusk gradient pill with white text and a soft glow. The bottom bar respects the phone safe-area bottom padding and never covers the pager or a sticky pop-up button. "More" is the only way to open the slide-out menu.
+- Slide-out menu, opened by tapping "More" in the bottom bar: slides in from the left over a soft blurred ink scrim, 88% of the phone width (about 344px), full height, white, 24px rounded right corners. At the top a 40px rounded square Roam dusk gradient logo tile with a white car icon, "Roam Fleet" 17px extra bold ink and "Roam Jamaica Ltd" small slate under it. Below it the signed-in account row (40px gradient avatar "MB", "Marcia Bennett" 15px bold, "Owner" 13px slate). Then one grouped list with section headings in 13px semibold slate, sentence case, and every section and item in this order: Dashboard; Fleet Operations (Fuel Management: Review Queue with a dark ink count pill "4", Fuel Cards, Transaction Logs, Fuel Integrity, Configuration; Toll Management: Tag Inventory); Driver Operations (Drivers); Money (Earnings, Earnings Policy, Wallet, Owed to drivers, Tolls); Vehicle Operations (Fleet Vehicles, Maintenance, Inventory & Asset Management with a small indigo "New" pill); Delivery Operations (Deliveries, Supply Health); Analytics (Fuel Analytics "New", Driver Analytics "New", Vehicle Analytics, Courier Analytics "New", Delivery Analytics, Trip Analytics); Reports; Business Finance (Overview, Statements, Expense Hub, Bank & Cards, Week Reconciliation, Driver Settlements, Courier Settlements, InDrive Wallet, Ledgers); System (User Management, Settings, Data Center). Every item is 48px tall, a 14px rounded row with a 20px two-tone icon, a 15px label and a chevron on sections; the selected item is a Roam dusk gradient pill with white text and a soft glow; sections have a small count or "New" pill where listed. At the bottom, above a faint line: a 48px secondary "Log out" row with a log-out icon and a quiet rose text button "Delete my account" with a trash icon. The menu is tall enough to show every section and item.
+- Banners: an announcement banner is a full-width strip at the very top of the screen above the top bar, one of three soft tones — info (soft indigo #e0e7ff with indigo info icon and ink text), warning (soft amber #fef3c7 with amber warning icon and brown ink text) or critical (soft rose #ffe4e6 with rose alert icon and rose ink text) — the message in 14px Inter and, when dismissible, a 44px × button at the right. An offline banner is a full-width strip under the top bar: soft amber #fef3c7, a wifi-off icon, the words "You're offline. Showing what was last loaded."; when the connection returns it becomes a soft emerald strip with a wifi icon, "Back online. Try again" and a secondary "Try again" button.
+- Alerts bells: each bell opens a bottom sheet with 28px top corners, a grab handle, a title, an × close button and the same content as the tablet panels (Week reconciliation; Maintenance with parts notices and open/closed alerts). Account avatar opens an account bottom sheet with identity, System items, Delete my account and Log out. The drawer's More bottom bar item is selected behind the dimmed page when the menu is open.
+- Every screen is 390 wide, one column, 20px side padding, 52px buttons, pop-ups as bottom drawers and menus as bottom sheets, the floating bottom bar always inside the screen. Nothing scrolls sideways.
+
+Pieces (draw them the same way every time)
+- Buttons always look like buttons, 48px tall on desktop and tablet and 52px on phones, 14px rounded, never underlined text: Primary = Roam dusk gradient, white text, soft glow. Secondary = white with a 1.5px #d7dbe8 border and ink text. Danger (Remove from fleet, Write off cash, Undo payout, Delete entry) = white with a 1.5px rose #f43f5e border and rose text; the final confirm inside a danger pop-up is solid rose #e11d48 with white text. Never two primary buttons in one view.
+- Chips: fully rounded pills, 13px semibold, a small dot before the word, never wrapping onto two lines:
+  - Active, Settled, Checked, Can drive: emerald #047857 on #d1fae5
+  - Needs attention, Waiting to check, Follow-ups due, Pending, With driver: amber #b45309 on #fef3c7
+  - Inactive, Can't take trips, Driver owes, Failed, Cancelled: rose #be123c on #ffe4e6
+  - Fleet owes: indigo #4338ca on #e0e7ff
+  - With bank: sky #0369a1 on #e0f2fe
+  - Neutral (No activity, Unassigned, service lines): slate #334155 on #f1f5f9
+- Tier chips (one per tier, each with a tiny medal icon): Platinum = deep slate gradient #334155 → #64748b with white text; Diamond = cyan #22d3ee → blue #3b82f6 with white text; Gold = amber #fbbf24 → orange #f59e0b with ink text; Silver = #e2e8f0 → #cbd5e1 with ink text; Bronze = orange #fdba74 → brown #c2410c with white text; Tier not set = slate on #f1f5f9.
+- Stat tile: a white card with a 44px soft-tinted icon circle, a big number, a label under it, and a 4px coloured top edge matching its meaning.
+- Money card: label on top, the amount big (32px extra bold) in its money colour, one plain sentence under it.
+- Lists and tables: one white card. Rows are 76px tall with faint #f0f2f8 lines and a soft #f8f9fe hover. Every cell holds at most two short lines; a chip never wraps; names never wrap. Column labels are 12px semibold slate, sentence case.
+- Tabs: tab strips are a pill strip inside a soft white track (the selected tab is a gradient pill with white text). Sub-tabs are text tabs with a 3px gradient underline under the selected one.
+- Inputs: 48px tall (52px on phones), 14px rounded, a 1.5px #d7dbe8 border, the label always above in 14px semibold ink, a 3px soft indigo focus ring.
+- Pop-ups: a white card, 28px rounded, over a soft blurred ink scrim; a 48px tinted icon circle top left, title 22px bold, a "×" close button top right, buttons at the bottom right. On phones they become bottom drawers with 28px top corners and a grab handle; long pop-ups become full-screen steps with a sticky bottom button and safe-area padding. Menus become bottom sheets.
+- Car plates always sit in a small rounded plate box (white, 1px #d7dbe8 border, ink 13px bold text), followed by the car in plain words: "Toyota Roomy 2019".
+- Illustrations: soft, friendly, slightly 3D flat illustrations in the brand colours (a car on a road, a car key, coins, a calendar, a shield), used only in hero cards and empty states. No people, faces or hands in any photo or illustration; avatars are initials in a gradient circle.
+- Icons: rounded two-tone icons (Material Symbols Rounded), often inside 40px soft-tinted circles.
+- No neon, no heavy glass walls, no AI sparkles, no uppercase labels, no codes or ids on screen, no other brands' logos, no monospace or typewriter font.
+
+DESIGN PRINCIPLES
+- Phone screens use phone parts, never a squeezed desktop. One big switch for the main choice (Rideshare / Delivery); everything else goes behind a ⋯ bottom sheet. Search plus a filter button that opens a bottom sheet. Only the 3 numbers that matter, as short cards. Cards instead of tables, with one main button per card. Pop-ups become bottom sheets or full-screen steps with a sticky bottom button. Nothing is dropped, only moved behind a tap.
+- The 3 short cards on the main phone screen are Active drivers today, Trips in progress (with completed today) and Today's earnings. The fourth Today number, "Vehicles online 34 of 38", is a row inside the ⋯ sheet under a "Today" heading.
+- One job per screen, one main thing in the top-left of each block, one primary button where the eye ends.
+- Plain words a manager would say out loud. Money is a big number with a plain label, never a code. Every unit is written (km, hours, trips, deliveries).
+- Every chip carries a word. Every field has a visible label above it.
+- Names, dates and amounts match across screens: the same driver, the same week, the same money on every screen that shows it.
+- Status is never colour alone; tap targets are at least 44px; nothing is cut off at 200% text or 320px width.
+- Phone width is 390; one column; 20px side padding; 52px buttons; 44px minimum for every icon button; safe-area padding at the bottom.
+- "Back" and "Cancel" are secondary, never red. Red is only for removing a driver or courier, writing off cash or undoing money.
+- The Dashboard main screen shows the big Rideshare / Delivery switch, 3 short number cards, the search + filter + ⋯ row and the driver cards. The bottom bar's More is the only way to open the full slide-out menu.
+- Today is Monday 9 November 2026; the settlement week is Mon 2 – Sun 8 November 2026, written "Nov 2 – Nov 8, 2026".
+- Every page keeps its own Loaded, Loading, Empty (new company), No match and Couldn't load screens. Offline is one screen (offline banner over the loaded Dashboard) and Back online is one screen; there are no offline copies of pop-ups or menus. Pop-ups have Loaded, Empty/No match (where they have a list) and Couldn't load screens; small states such as Saving…, a red line under one field or a Couldn't save note are words in FOR CLAUDE.
+
+---
+
+SCREEN 1: DASHBOARD — PHONE, LOADED, RIDESHARE (390 wide, tall enough for every card)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame: 64px top bar with "Dashboard" 20px extra bold at the left (no menu button), week-checks bell red count "2", maintenance bell red count "4", 40px avatar "MB" with caret at the right; floating bottom bar with Dashboard selected inside the screen at the very bottom (More opens the slide-out menu); content 20px side padding.
+At the top of the content, one big 52px Rideshare / Delivery switch, full width, in a soft white track: "Rideshare" selected in the Roam dusk gradient with white text; "Delivery" quiet ink on white with a 1.5px border. A quiet caption above the numbers reads "Fleet today — Monday 9 November 2026" in 13px slate.
+Three short number cards, white 24px rounded, 16px padding, 4px coloured top edge, 44px soft-tinted icon circle, number in 24px extra bold ink, label in 13px slate, one short helper in 12px+:
+- Row 1, two cards side by side, 12px apart: "28" Active drivers today (emerald top edge, helper "+12% vs yesterday" in emerald with a tiny up arrow); "9" Trips in progress (amber top edge, helper "64 done today").
+- Row 2, one full-width short card: "J$184,320.00" Today's earnings (indigo top edge, helper "+8.5% vs daily target" in emerald).
+Search row: a 52px search box (flex 1) with a magnifier and placeholder "Search number plate", then a 52px square filter button with a sliders icon and a small indigo dot only when a filter is on, then a 52px square secondary "⋯" button (aria-label "More dashboard actions").
+Then one card per driver, 20px padding, 24px rounded, 16px apart. Each card, in this order:
+- Top row: 44px gradient avatar with initials, name in 16px bold ink, status chip on the right (with dot and word); quiet second line under the name with the phone (13px slate).
+- Car row, 44px tall: the plate box then the car in plain words in 15px ink (or the neutral "Unassigned" chip), small chevron at the right; tapping opens the Change car sheet.
+- Bottom row: "Open" as a 52px secondary button with an eye icon (the card's one main button) taking most of the width, and a 52px square secondary "⋯" button with three dots at the right.
+Ten cards in this order:
+1. Andre Campbell (AC), +1 876 555 0148 — 5179KZ, Toyota Roomy 2019 — emerald Active.
+2. Samuel Reid (SR), +1 876 555 0117 — 1505LM, Toyota Probox 2020 — emerald Active.
+3. Nadia Whyte (NW), +1 876 555 0189 — 2841GH, Nissan Note 2018 — emerald Active.
+4. Everton Grant (EG), +1 876 555 0132 — neutral Unassigned — amber Needs attention.
+5. Devon Williams (DW), +1 876 555 0164 — 4023CD, Toyota Axio 2019 — emerald Active.
+6. Keisha Brown (KB), +1 876 555 0121 — 7710QT, Honda Fit 2021 — emerald Active.
+7. Ricardo Palmer (RP), +1 876 555 0176 — 6218FY, Toyota Voxy 2017 — emerald Active.
+8. Taneisha Scott (TS, grey avatar), +1 876 555 0193 — neutral Unassigned — rose Inactive.
+9. Oshane Thomas (OT), +1 876 555 0158 — 8852BN, Nissan Latio 2016 — amber Needs attention.
+10. Marsha Henry (MH), +1 876 555 0106 — 1908RS, Toyota Wish 2018 — emerald Active.
+At the bottom, above the bottom bar: "Showing 1–10 of 42 drivers" in 13px slate, then a row with "Previous" (secondary, disabled) and "Next" (secondary), with "Page 1 of 5" quiet under it. The floating bottom bar sits inside the screen at the bottom with safe-area padding and never covers the pager.
+
+SCREEN 2: DASHBOARD — PHONE, LOADED, DELIVERY (390 wide, tall enough for every card)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame: 64px top bar with "Dashboard" 20px extra bold at the left (no menu button), week bell "2", maintenance bell "4", MB avatar; floating bottom bar with Dashboard selected; More opens the slide-out menu; 20px side padding.
+At the top the big 52px switch with "Delivery" selected in the Roam dusk gradient and "Rideshare" quiet ink. Caption "Fleet today — Monday 9 November 2026". Three short number cards: "28" Active drivers today (+12% vs yesterday, emerald top edge), "9" Trips in progress (64 done today, amber top edge), "J$184,320.00" Today's earnings (+8.5% vs daily target, indigo top edge) — these numbers are for the whole company.
+Search row: 52px search box with placeholder "Search couriers", 52px filter button, 52px "⋯" button.
+Eight courier cards, 20px padding, 24px rounded, 16px apart, each with 44px gradient avatar with initials, name 16px bold ink, phone 13px slate, status chip at the right; a 44px car row with plate box + car in plain words (or neutral "Unassigned" chip) and chevron; bottom row 52px secondary "Open" button with eye icon and 52px square "⋯" button:
+1. Dwayne Edwards (DE), +1 876 555 0201 — 7342CD, Toyota Probox 2020 — emerald Active.
+2. Kimone Grant (KG), +1 876 555 0202 — 6120GH, Honda Fit 2021 — emerald Active.
+3. Jevaughn Reid (JR), +1 876 555 0203 — 9385LM, Toyota Axio 2019 — emerald Active.
+4. Tashana Hall (TH), +1 876 555 0204 — 4521QT, Nissan Note 2018 — emerald Active.
+5. Omar Thompson (OT), +1 876 555 0205 — 8703BN, Toyota Sienna 2019 — emerald Active.
+6. Shanice Grant (SG), +1 876 555 0206 — 2764RS, Suzuki Swift 2018 — emerald Active.
+7. Marlon Clarke (MC), +1 876 555 0207 — 3097KZ, Nissan NV200 2020 — emerald Active.
+8. Rohan Bailey (RB), +1 876 555 0208 — neutral Unassigned — rose Inactive.
+Pager: "Showing 1–8 of 8 couriers", "Page 1 of 1", Previous/Next disabled quiet. Bottom bar with Dashboard selected. The Delivery card ⋯ sheet has only "View courier" and "Contact".
+
+END OF FIRST PASTE
+
+SCREEN 3: DASHBOARD — PHONE, RIDESHARE LOADING (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame: 64px top bar with "Dashboard" 20px extra bold at the left (no menu button), week bell "2", maintenance bell "4", MB avatar; floating bottom bar with Dashboard selected; 20px side padding.
+Big 52px switch with Rideshare selected; caption "Fleet today — Monday 9 November 2026". Three short cards as white cards with a 44px grey circle, a 60%-wide grey bar for the number and a shorter bar for the helper; labels read "Active drivers today", "Trips in progress" and "Today's earnings"; no numbers yet.
+Real search row: search box with "Search number plate", filter button and ⋯ button. Four grey placeholder driver cards, each 148px tall with a 44px grey avatar circle, two bars for name and phone, a 64px pill for the status, a 120px bar for the car and two 160px × 52px rounded button bars. Quiet line "Loading dashboard…" with three indigo dots; pager "Showing — of —" with Previous/Next disabled; bottom bar with Dashboard selected.
+
+SCREEN 4: DASHBOARD — PHONE, RIDESHARE EMPTY (NEW COMPANY) (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame: 64px top bar with "Dashboard" at the left (no menu button), week bell "2", maintenance bell "4", MB avatar; floating bottom bar with Dashboard selected; 20px side padding.
+Big 52px switch with Rideshare selected; caption "Fleet today — Monday 9 November 2026". Three short cards: "0" Active drivers today (helper "No trips yet"), "0" Trips in progress (helper "No trips yet"), "J$0.00" Today's earnings (helper "No trips yet"). Search row with search box "Search number plate", filter button and ⋯ button.
+One white 24px rounded card, 20px padding, centred: 64px light lavender user-plus circle, title "No drivers yet" 22px bold ink, sentence "Add your first driver or invite them to join your fleet." in slate 15px, a full-width 52px primary gradient "Add driver" button and under it a full-width 52px secondary "Invite driver" button.
+Pager "Showing 0 of 0", "Page 1 of 1", Previous/Next disabled; bottom bar with Dashboard selected.
+
+SCREEN 5: DASHBOARD — PHONE, RIDESHARE NO MATCH (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame: 64px top bar with "Dashboard" at the left (no menu button), week bell "2", maintenance bell "4", MB avatar; floating bottom bar with Dashboard selected; 20px side padding.
+Big 52px switch with Rideshare selected; caption "Fleet today — Monday 9 November 2026"; three short cards 28 Active drivers today (+12% vs yesterday), 9 Trips in progress (64 done today), J$184,320.00 Today's earnings (+8.5% vs daily target).
+Search row: search box holds "zzz" with a 44px × at the right; filter button quiet; ⋯ button. One white 24px rounded card, 20px padding, centred: 64px light lavender magnifier circle, title "No drivers match "zzz"" 22px bold ink, sentence "Check the spelling, or clear the search and filters.", full-width 52px secondary "Clear search" button and under it full-width 52px secondary "Clear all filters" button.
+Pager "Showing 0 of 0", "Page 1 of 1", Previous/Next disabled; bottom bar with Dashboard selected.
+
+SCREEN 6: DASHBOARD — PHONE, RIDESHARE COULDN'T LOAD (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame: 64px top bar with "Dashboard" at the left (no menu button), week bell "2", maintenance bell "4", MB avatar; floating bottom bar with Dashboard selected; 20px side padding.
+Big 52px switch with Rideshare selected; caption "Fleet today — Monday 9 November 2026". Three short cards each showing "—" where the number goes and the line "Couldn't load — Try again" with a quiet indigo "Try again" text button; labels "Active drivers today", "Trips in progress", "Today's earnings". Search row still usable with search box "Search number plate", filter button and ⋯ button.
+One white 24px rounded card, 20px padding, centred: 56px soft rose cloud-off circle, title "Couldn't load drivers — Try again" 20px bold ink, sentence "Nothing on your roster has changed.", full-width 52px primary gradient "Try again" button.
+Pager "Showing — of —", "Page 1 of 1", Previous/Next disabled; bottom bar with Dashboard selected. No zeros and no "No drivers yet".
+
+SCREEN 7: DASHBOARD — PHONE, RIDESHARE OFFLINE (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame: 64px top bar with "Dashboard" at the left (no menu button), week bell "2", maintenance bell "4", MB avatar; a soft amber offline banner under the top bar, 44px tall, wifi-off icon, the words "You're offline. Showing what was last loaded." in 14px ink; floating bottom bar with Dashboard selected; 20px side padding.
+Below the banner the loaded Rideshare Dashboard stays visible: big 52px switch with Rideshare selected; caption "Fleet today — Monday 9 November 2026"; three short cards "28" Active drivers today (+12% vs yesterday), "9" Trips in progress (64 done today), "J$184,320.00" Today's earnings (+8.5% vs daily target); search row with "Search number plate", filter button and ⋯ button. Quiet line above the cards: "Showing the last loaded data."
+Ten driver cards stay visible: 1. Andre Campbell (AC), +1 876 555 0148, 5179KZ Toyota Roomy 2019, emerald Active; 2. Samuel Reid (SR), +1 876 555 0117, 1505LM Toyota Probox 2020, emerald Active; 3. Nadia Whyte (NW), +1 876 555 0189, 2841GH Nissan Note 2018, emerald Active; 4. Everton Grant (EG), +1 876 555 0132, neutral Unassigned, amber Needs attention; 5. Devon Williams (DW), +1 876 555 0164, 4023CD Toyota Axio 2019, emerald Active; 6. Keisha Brown (KB), +1 876 555 0121, 7710QT Honda Fit 2021, emerald Active; 7. Ricardo Palmer (RP), +1 876 555 0176, 6218FY Toyota Voxy 2017, emerald Active; 8. Taneisha Scott (TS), +1 876 555 0193, neutral Unassigned, rose Inactive; 9. Oshane Thomas (OT), +1 876 555 0158, 8852BN Nissan Latio 2016, amber Needs attention; 10. Marsha Henry (MH), +1 876 555 0106, 1908RS Toyota Wish 2018, emerald Active. Each card has a 52px secondary "Open" button with eye icon and a 52px ⋯ button.
+Pager "Showing 1–10 of 42 drivers", "Page 1 of 5", Previous/Next; bottom bar with Dashboard selected.
+
+SCREEN 8: DASHBOARD — PHONE, RIDESHARE BACK ONLINE (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame: 64px top bar with "Dashboard" at the left (no menu button), week bell "2", maintenance bell "4", MB avatar; a soft emerald strip under the top bar, 44px tall, wifi icon, "Back online. Try again" in 14px ink and a 44px secondary "Try again" button at the right; floating bottom bar with Dashboard selected; 20px side padding.
+Below the strip the cached Rideshare Dashboard stays visible: big 52px switch with Rideshare selected; caption "Fleet today — Monday 9 November 2026"; three short cards "28" Active drivers today (+12% vs yesterday), "9" Trips in progress (64 done today), "J$184,320.00" Today's earnings (+8.5% vs daily target); search row with "Search number plate", filter button and ⋯ button.
+Ten driver cards stay visible: 1. Andre Campbell (AC), +1 876 555 0148, 5179KZ Toyota Roomy 2019, emerald Active; 2. Samuel Reid (SR), +1 876 555 0117, 1505LM Toyota Probox 2020, emerald Active; 3. Nadia Whyte (NW), +1 876 555 0189, 2841GH Nissan Note 2018, emerald Active; 4. Everton Grant (EG), +1 876 555 0132, neutral Unassigned, amber Needs attention; 5. Devon Williams (DW), +1 876 555 0164, 4023CD Toyota Axio 2019, emerald Active; 6. Keisha Brown (KB), +1 876 555 0121, 7710QT Honda Fit 2021, emerald Active; 7. Ricardo Palmer (RP), +1 876 555 0176, 6218FY Toyota Voxy 2017, emerald Active; 8. Taneisha Scott (TS), +1 876 555 0193, neutral Unassigned, rose Inactive; 9. Oshane Thomas (OT), +1 876 555 0158, 8852BN Nissan Latio 2016, amber Needs attention; 10. Marsha Henry (MH), +1 876 555 0106, 1908RS Toyota Wish 2018, emerald Active. Each card has 52px Open and ⋯ buttons.
+Pager "Showing 1–10 of 42 drivers", "Page 1 of 5", Previous/Next; bottom bar with Dashboard selected.
+
+SCREEN 9: DASHBOARD — PHONE, DELIVERY LOADING (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame: 64px top bar with "Dashboard" at the left (no menu button), week bell "2", maintenance bell "4", MB avatar; floating bottom bar with Dashboard selected; 20px side padding.
+Big 52px switch with Delivery selected; caption "Fleet today — Monday 9 November 2026". Three short cards as white cards with grey circles and bars for "Active drivers today", "Trips in progress", "Today's earnings" (no numbers yet). Search row with search box "Search couriers", filter button and ⋯ button. Four grey placeholder courier cards (44px grey avatar circle, two bars, 64px status pill, car bar, two 160px × 52px button bars). Quiet line "Loading dashboard…" with three indigo dots; pager "Showing — of —", Previous/Next disabled; bottom bar with Dashboard selected.
+
+SCREEN 10: DASHBOARD — PHONE, DELIVERY EMPTY (NEW COMPANY) (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame: 64px top bar with "Dashboard" (no menu button), week bell "2", maintenance bell "4", MB avatar; floating bottom bar with Dashboard selected; 20px side padding.
+Big 52px switch with Delivery selected; caption "Fleet today — Monday 9 November 2026". Three short cards: "0" Active drivers today (No trips yet), "0" Trips in progress (No trips yet), "J$0.00" Today's earnings (No trips yet). Search row with "Search couriers", filter button and ⋯ button.
+One white 24px rounded card, 20px padding, centred: 64px light lavender delivery-van circle, title "No couriers yet" 22px bold ink, sentence "Invite your first courier and their deliveries will show here.", full-width 52px primary gradient "Invite courier" button. Pager "Showing 0 of 0", "Page 1 of 1", Previous/Next disabled; bottom bar with Dashboard selected.
+
+SCREEN 11: DASHBOARD — PHONE, DELIVERY NO MATCH (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame: 64px top bar with "Dashboard" (no menu button), week bell "2", maintenance bell "4", MB avatar; floating bottom bar with Dashboard selected; 20px side padding.
+Big 52px switch with Delivery selected; caption "Fleet today — Monday 9 November 2026"; three short cards 28 Active drivers today (+12% vs yesterday), 9 Trips in progress (64 done today), J$184,320.00 Today's earnings (+8.5% vs daily target). Search row: search box holds "zzz" with ×, filter button, ⋯ button.
+One white 24px rounded card, 20px padding, centred: 64px light lavender magnifier circle, title "No couriers match "zzz"" 22px bold ink, sentence "Check the spelling, or clear the search and filters.", full-width 52px secondary "Clear search" and full-width 52px secondary "Clear all filters" buttons. Pager "Showing 0 of 0", "Page 1 of 1", Previous/Next disabled; bottom bar with Dashboard selected.
+
+SCREEN 12: DASHBOARD — PHONE, DELIVERY COULDN'T LOAD (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame: 64px top bar with "Dashboard" (no menu button), week bell "2", maintenance bell "4", MB avatar; floating bottom bar with Dashboard selected; 20px side padding.
+Big 52px switch with Delivery selected; caption "Fleet today — Monday 9 November 2026". Three short cards each showing "—" with label ("Active drivers today", "Trips in progress", "Today's earnings") and line "Couldn't load — Try again" with a quiet indigo "Try again" text button. Search row usable with search box "Search couriers", filter button, ⋯ button.
+One white 24px rounded card, 20px padding, centred: 56px soft rose cloud-off circle, title "Couldn't load couriers — Try again" 20px bold ink, sentence "Nothing on your delivery list has changed.", full-width 52px primary gradient "Try again" button. Pager "Showing — of —", "Page 1 of 1", Previous/Next disabled; bottom bar with Dashboard selected. No Log cash/Add driver/Add vehicle anywhere.
+
+SCREEN 13: DASHBOARD — PHONE, FILTER BOTTOM SHEET OPEN (390 wide, tall enough for the whole sheet)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Rideshare Dashboard behind is dimmed with a soft blurred ink scrim; a white bottom sheet rises from the bottom with 28px top corners, a grab handle, 20px side padding and safe-area padding at the bottom. Header row: title "Filters" 22px bold ink and a 44px × close button at the right.
+Inside the sheet, groups with 13px semibold slate headings and 44px rows:
+- "Search by": three option rows, 48px tall, 14px rounded, each label on the left and a radio on the right — "Number plate" (selected, soft indigo #e0e7ff row with indigo radio dot and the word "Selected" at the right), "VIN", "Vehicle record".
+- "Assignment": two option rows in the same style — "Assigned" and "Unassigned"; neither selected.
+- "Status": four checkbox rows — "Active" (ticked, indigo check), "Onboarding", "Waitlisted", "Rejected"; helper under the group "Ticks show which statuses are included."
+- "Documents": five checkbox rows — "Passed" (ticked), "Pending", "Missing", "Rejected", "Expiring"; helper under the group "Ticks show which documents are included."
+Sticky footer at the bottom of the sheet, separated by a faint line, two full-width 52px buttons stacked: "Reset filters" (secondary, ink text) and "Done" (primary gradient, white text). The footer sits above the phone safe area.
+
+SCREEN 14: DASHBOARD — PHONE, FILTERED, WITH ACTIVE FILTER CHIPS (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame: 64px top bar with "Dashboard" at the left (no menu button), week bell "2", maintenance bell "4", MB avatar; floating bottom bar with Dashboard selected; 20px side padding.
+Big 52px switch with Rideshare selected; caption "Fleet today — Monday 9 November 2026"; three short cards 28 Active drivers today (+12% vs yesterday), 9 Trips in progress (64 done today), J$184,320.00 Today's earnings (+8.5% vs daily target). Search row: search box holds "5179" with a magnifier and a 44px × to clear; filter button has an indigo dot (filters active); ⋯ button quiet.
+Under the search row a row of soft indigo #e0e7ff active chips, each 44px tall with an indigo ×: "Assigned", "Active", "Passed", "Search: 5179"; beside them a quiet indigo text button "Clear all".
+One matching driver card for Andre Campbell: 44px avatar "AC", name 16px bold ink, phone "+1 876 555 0148", emerald Active chip; car row plate box 5179KZ + "Toyota Roomy 2019" + chevron; bottom row 52px secondary "Open" button with eye icon and 52px square "⋯" button.
+Pager: "Showing 1–1 of 1 driver", "Page 1 of 1", Previous/Next quiet and disabled. Bottom bar with Dashboard selected.
+
+SCREEN 15: DASHBOARD — PHONE, ⋯ SHEET, RIDESHARE (390 × 844)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Rideshare Dashboard is dimmed behind a white bottom sheet with 28px top corners, a grab handle, 20px side padding and a sticky footer. Heading "Dashboard" 20px bold ink with a 44px × at the right.
+Full-width rows 52px tall, 15px ink, 20px two-tone icons:
+- "Log cash" (banknote icon, emerald label; only shown when the role can collect cash).
+- "Add driver" (user-plus icon).
+- "Add vehicle" (car icon).
+Then a faint divider and a quiet 13px heading "Today", followed by one 56px row: a 20px car icon, the label "Vehicles online" in 15px ink, the value "34 of 38" in 15px bold ink right-aligned, a quiet second line "Currently assigned" in 13px slate and a chevron at the far right (opens Vehicles). No other number sits on this row.
+Then a faint divider and a quiet 13px heading "List" with a 44px segmented control of three parts "10", "20", "50 per page" — "10" selected in soft indigo #e0e7ff with indigo text.
+Sticky footer: a full-width 52px secondary "Close" button.
+
+SCREEN 16: DASHBOARD — PHONE, ⋯ SHEET, DELIVERY (390 × 844)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Delivery Dashboard is dimmed behind a white bottom sheet with 28px top corners, a grab handle, 20px side padding and a sticky footer. Heading "Dashboard" 20px bold ink with a 44px × at the right.
+The only action row is "Invite courier" (user-plus icon, indigo accent row with a chevron). There is no Log cash, no Add driver and no Add vehicle.
+Then a faint divider and a quiet 13px heading "Today", followed by one 56px row: 20px car icon, "Vehicles online" in 15px ink, "34 of 38" in 15px bold ink right-aligned, quiet second line "Currently assigned" in 13px slate and a chevron at the far right (opens Vehicles).
+Then a faint divider and a quiet 13px heading "List" with the 44px segmented control "10", "20", "50 per page" — "10" selected in soft indigo #e0e7ff with indigo text. Sticky footer: full-width 52px secondary "Close" button.
+
+SCREEN 17: DASHBOARD — PHONE, DRIVER CARD ⋯ SHEET (390 × 844)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Andre Campbell's Rideshare driver card is dimmed behind a white bottom sheet with 28px top corners, a grab handle, 20px side padding and a sticky footer. Quiet heading "Andre Campbell" 15px semibold slate at the top of the sheet; four 52px rows with 20px icons: "View driver" (eye icon), "Contact" (phone icon), "Log cash" (banknote icon, emerald label), then a faint divider. Sticky footer: full-width 52px secondary "Close" button. Log cash is hidden for roles without settlements.collect; when blocked for a driver it is disabled at 50% strength with the visible quiet reason "Week closed — reopen it in Close Week" or "Close seal broken — resolve in Close Week".
+
+SCREEN 18: DASHBOARD — PHONE, CHANGE CAR SHEET (390 × 844)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Andre Campbell's Rideshare driver card is dimmed behind a white bottom sheet with 28px top corners, a grab handle, 20px side padding and a sticky footer. Quiet heading "Andre Campbell's car" 15px semibold slate; two 52px rows — "Assign another vehicle" (car icon, ink text) and "Unassign vehicle" (unlink icon, ink text — not red; unassigning is reversible). Sticky footer: full-width 52px secondary "Cancel" button.
+
+SCREEN 19: DASHBOARD — PHONE, CONTACT BOTTOM SHEET, LOADED (390 × 844)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Rideshare Dashboard is dimmed behind a white bottom sheet with 28px top corners, a grab handle, 20px side padding. Header row: 48px soft indigo circle with a phone icon, title "Contact" 22px bold ink, 44px × close button; subtitle "Andre Campbell" 15px slate.
+Two light lavender #f5f6fe 16px rounded rows, each 76px tall, with a 40px tinted icon circle and the detail: "Phone" small label, "+1 876 555 0148" in 15px semibold ink; "Email" small label, "andre.campbell@gmail.com" in 15px semibold ink, wrapped if needed, never cut. Sticky footer: full-width 52px secondary "Close" button.
+
+SCREEN 20: DASHBOARD — PHONE, CONTACT BOTTOM SHEET, EMPTY (390 × 844)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Rideshare Dashboard is dimmed behind a white bottom sheet with 28px top corners, a grab handle, 20px side padding. Header row: 48px soft indigo phone circle, title "Contact" 22px bold ink, 44px ×; subtitle "Taneisha Scott". Two light lavender rows: "Phone" with "No phone on file" in quiet slate; "Email" with "No email on file" in quiet slate. Sticky footer: full-width 52px secondary "Close" button.
+
+SCREEN 21: DASHBOARD — PHONE, CONTACT BOTTOM SHEET, COULDN'T LOAD (390 × 844)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Rideshare Dashboard is dimmed behind a white bottom sheet with 28px top corners, a grab handle, 20px side padding. Header row: 48px soft indigo phone circle, title "Contact" 22px bold ink, 44px ×. Body centred: 56px soft rose cloud-off circle, title "Couldn't load contact details — Try again" 20px bold ink, sentence "The rest of the Dashboard still works.", full-width 52px primary gradient "Try again" button. Sticky footer: full-width 52px secondary "Close" button.
+
+SCREEN 22: ASSIGN CAR — PHONE, LOADED (390 wide, bottom sheet tall enough for all rows)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Rideshare Dashboard behind is dimmed; a white bottom sheet with 28px top corners, grab handle and 20px side padding rises from the bottom. Title row: 48px soft indigo circle with a car icon, title "Assign car" 22px bold ink, 44px × close button; sentence "Choose a car for Andre Campbell."
+A 52px search field with a magnifier and placeholder "Search plate, make or model…".
+Eight rows, 64px tall, 16px rounded, 12px apart, each with a 48 × 36 soft car illustration at the left, the car name 15px semibold ink and the plate box + status text under it, and a 24px radio at the right:
+- "Toyota Roomy 2019" · 5179KZ · neutral "Currently assigned" — greyed at 60%, radio empty, not selectable.
+- "Toyota Corolla 2019" · 2610AB · emerald "Available" — selected: soft indigo #e0e7ff row, indigo 1.5px border, filled indigo radio, small indigo word "Selected".
+- "Nissan Tiida 2017" · 8354CD · "Available".
+- "Toyota Vitz 2018" · 9127EF · "Available".
+- "Honda City 2016" · 5502GH · "Available".
+- "Toyota Probox 2020" · 1505LM · neutral "Currently: Samuel Reid" — greyed, not selectable.
+- "Suzuki Swift 2019" · 7480LM · neutral "Approval pending" with clock icon — greyed, not selectable.
+- "Nissan Note 2018" · 2841GH · neutral "Currently: Nadia Whyte" — greyed, not selectable.
+Sticky bottom bar above safe area, separated by a faint line: two 52px buttons side by side — "Cancel" (secondary, left) and "Assign" (primary gradient, right, enabled because the Corolla is selected).
+
+SCREEN 23: ASSIGN CAR — PHONE, EMPTY (390 wide, bottom sheet)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Rideshare Dashboard behind is dimmed; a white bottom sheet with 28px top corners, grab handle, 20px side padding. Title row: 48px soft indigo car circle, title "Assign car" 22px bold ink, 44px ×. Body centred: 64px light lavender circle with a car icon, message "There are no cars in the fleet yet. Add one in Vehicles first." in 15px slate, quiet indigo text button "Open Vehicles". Sticky bottom bar: "Cancel" (secondary, left) and "Assign" (primary, disabled, right) with the visible quiet line "Pick a car first" under it.
+
+SCREEN 24: ASSIGN CAR — PHONE, NO MATCH (390 wide, bottom sheet)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Rideshare Dashboard behind is dimmed; a white bottom sheet with 28px top corners, grab handle, 20px side padding. Title row: 48px soft indigo car circle, title "Assign car" 22px bold ink, 44px ×; sentence "Choose a car for Andre Campbell." A 52px search field holds "zzz" with a 44px × at the right; body message "No car matches "zzz"." in 15px slate. Sticky bottom bar: "Cancel" (secondary, left) and "Assign" (primary, disabled, right) with visible quiet reason "Pick a car first".
+
+SCREEN 25: ASSIGN CAR — PHONE, COULDN'T LOAD (390 wide, bottom sheet)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Rideshare Dashboard behind is dimmed; a white bottom sheet with 28px top corners, grab handle, 20px side padding. Title row: 48px soft indigo car circle, title "Assign car" 22px bold ink, 44px ×. Body centred: 56px soft rose cloud-off circle, title "Couldn't load cars — Try again" 20px bold ink, sentence "Nothing about Andre Campbell's car has changed.", full-width 52px primary gradient "Try again" button. Sticky bottom bar: "Cancel" (secondary, left) and "Assign" (primary, disabled, right) with visible quiet reason "Pick a car first".
+
+SCREEN 26: LOG CASH — PHONE, DRIVER PICKER, LOADED (390 wide, bottom sheet)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Rideshare Dashboard behind is dimmed; a white bottom sheet with 28px top corners, grab handle, 20px side padding. Header row: 48px soft emerald circle with banknote icon, title "Log cash" 22px bold ink, 44px ×; sentence "Pick a driver. Add anyone who is not listed."
+A 52px search field with magnifier and placeholder "Search drivers". A light lavender panel with three driver rows, 60px tall, 12px apart, white rows 14px rounded, 40px soft emerald initials circle and name 15px semibold ink: Andre Campbell (AC), Samuel Reid (SR), Nadia Whyte (NW). Sticky footer above safe area: two side-by-side 52px buttons — "Add another driver" (secondary, plus icon, left) and "Done" (secondary, right).
+
+SCREEN 27: LOG CASH — PHONE, DRIVER PICKER, EMPTY (390 wide, bottom sheet)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Rideshare Dashboard behind is dimmed; a white bottom sheet with 28px top corners, grab handle, 20px side padding. Header row: 48px soft emerald banknote circle, title "Log cash" 22px bold ink, 44px ×; sentence "Pick a driver. Add anyone who is not listed." Body centred: 56px light lavender user-plus circle, title "No drivers in this fleet yet." 18px bold ink, sentence "Add a driver first, then come back to log their cash." in 15px slate. Sticky footer: one full-width 52px secondary "Done" button.
+
+SCREEN 28: LOG CASH — PHONE, DRIVER PICKER, NO MATCH (390 wide, bottom sheet)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Rideshare Dashboard behind is dimmed; a white bottom sheet with 28px top corners, grab handle, 20px side padding. Header row: 48px soft emerald banknote circle, title "Log cash" 22px bold ink, 44px ×; sentence "Pick a driver. Add anyone who is not listed." A 52px search field holds "zzz" with a 44px ×; body centred: 56px light lavender magnifier circle, "No driver matches "zzz"." in 15px slate, full-width 52px secondary "Clear search" button under it. Sticky footer: one full-width 52px secondary "Done" button.
+
+SCREEN 29: LOG CASH — PHONE, DRIVER PICKER, COULDN'T LOAD (390 wide, bottom sheet)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Rideshare Dashboard behind is dimmed; a white bottom sheet with 28px top corners, grab handle, 20px side padding. Header row: 48px soft emerald banknote circle, title "Log cash" 22px bold ink, 44px ×; sentence "Pick a driver. Add anyone who is not listed." Body centred: 56px soft rose cloud-off circle, title "Couldn't load drivers — Try again" 18px bold ink, sentence "Nothing about your drivers has changed.", full-width 52px primary gradient "Try again" button. Sticky footer: one full-width 52px secondary "Done" button.
+
+SCREEN 30: LOG CASH — PHONE, PAYMENT, LOADED (390 wide, full-screen bottom sheet tall enough for everything)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Rideshare Dashboard behind is dimmed; a white full-height sheet with 28px top corners, grab handle, 20px side padding, and a sticky bottom bar above the safe area with two 52px buttons side by side: "Cancel" (secondary, left) and "Confirm receipt" (primary gradient, right).
+Header row: 48px soft emerald banknote circle, title "Log cash" 22px bold ink, × close 44px; sentence "Record cash Andre Campbell handed in. Pick the settlement week it counts against."
+Soft rose #ffe4e6 16px rounded context card: "Cash still held" 14px semibold rose, quiet "on Nov 2 – Nov 8, 2026", amount "J$3,780.00" 24px extra bold rose at the right.
+Fields stacked, labels above, 52px inputs, 14px rounded:
+- "Amount" — "J$" prefix on the left, value "3,780.00" right-aligned 18px semibold, focused with a 3px indigo ring; helper "What the driver handed over."
+- "Date received" — date box with calendar icon "9 Nov 2026".
+- "Settlement week" — a 60px two-line box "Nov 2 – Nov 8, 2026" with second line "J$3,780.00 still held" and caret. No Type, Method or Reference fields.
+- Selected-week panel on light lavender, 16px rounded, 16px padding: three columns "Cash from trips J$21,480.00", "Returned J$12,400.00", "Still held J$3,780.00" (rose), then a thin 8px progress bar filled to 58% with the visible label "58% of the week's cash returned", and one quiet 13px line "Toll charges of J$1,240.00 were added; fuel and toll credits and J$2,000.00 written off were taken out."
+- "Notes" — 80px textarea with "Handed over at the office" typed.
+Everything is visible with the sticky footer; nothing is covered.
+
+SCREEN 31: LOG CASH — PHONE, PAYMENT, EMPTY (390 wide, bottom sheet)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Rideshare Dashboard behind is dimmed; a white sheet with 28px top corners, grab handle, 20px side padding. Header row: 48px soft emerald banknote circle, title "Log cash" 22px bold ink, 44px ×; sentence "Record cash Andre Campbell handed in. Pick the settlement week it counts against."
+Fields: "Amount" (52px input with "J$" prefix, empty, placeholder "0.00", helper "What the driver handed over."), "Date received" (date box "9 Nov 2026"), "Settlement week" (quiet grey 60px box reading "No settlement weeks yet"), no selected-week panel, "Notes" (80px textarea empty, placeholder "e.g. Handed over at the office"). Sticky footer: "Cancel" (secondary, left) and "Confirm receipt" (primary, disabled, right) with the quiet visible reason "No settlement week to pick yet" under it.
+
+SCREEN 32: LOG CASH — PHONE, PAYMENT, COULDN'T LOAD (390 wide, bottom sheet)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Rideshare Dashboard behind is dimmed; a white bottom sheet with 28px top corners, grab handle, 20px side padding. Header row: 48px soft emerald banknote circle, title "Log cash" 22px bold ink, 44px ×; sentence "Record cash Andre Campbell handed in. Pick the settlement week it counts against." Body centred: 56px soft rose cloud-off circle, title "Couldn't load settlement weeks — Try again" 18px bold ink, sentence "Nothing about Andre Campbell's weeks has changed.", full-width 52px primary gradient "Try again" button. Sticky footer: "Cancel" (secondary, left) and "Confirm receipt" (primary, disabled, right) with visible quiet reason "Pick a settlement week first".
+
+SCREEN 33: COURIER DETAIL — PHONE, LOADED, CAN WORK (390 wide, full-height bottom sheet)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Delivery Dashboard behind is dimmed; a full-height white bottom sheet with 28px top corners, grab handle, 20px side padding. Header row: 48px soft indigo circle with delivery-package icon, title "Dwayne Edwards" 22px bold ink, 44px ×; quiet line "Courier profile · Roam approves couriers before they go online."
+Light lavender panel with two-column rows: "Status" emerald Active chip; "Deliveries" "148"; "Phone" "+1 876 555 0201"; "Email" "dwayne.edwards@gmail.com". Inner panel: emerald check circle, "Can work" chip, sentence "No compliance blockers on record. Roam still needs to approve this courier before they can go online." Bottom: full-width 52px danger-outline "Remove from fleet" button with user-minus icon.
+
+SCREEN 34: COURIER DETAIL — PHONE, LOADED, CANNOT WORK YET (390 wide, full-height bottom sheet)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Delivery Dashboard behind is dimmed; a full-height white bottom sheet with 28px top corners, grab handle, 20px side padding. Header row: 48px soft indigo delivery-package circle, title "Kemar Francis" 22px bold ink, 44px ×; quiet line "Courier profile · Roam approves couriers before they go online."
+Details panel: "Status" emerald Active chip; "Deliveries" "96"; "Phone" "+1 876 555 0207"; "Email" "kemar.francis@gmail.com". Compliance panel: rose "Cannot work yet" chip with warning triangle; two soft amber rows: "Vehicle not assigned — Assign a delivery vehicle to this courier under Vehicles → Delivery." and "Insurance missing — Proof of insurance is required." Under them the quiet line "Fleet owners cannot approve couriers here — Roam reviews documents and compliance centrally." Bottom: full-width 52px danger-outline "Remove from fleet" button with user-minus icon.
+
+SCREEN 35: COURIER DETAIL — PHONE, REMOVE CONFIRMATION (390 wide, full-height bottom sheet)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. A dimmed courier sheet sits behind a full-height white bottom sheet with 28px top corners, grab handle, 20px side padding. Title "Remove Kemar Francis from your fleet?" 22px bold ink; sentence "Their Roam login stays. Past deliveries stay in your history."; soft amber blocker row "Vehicle not assigned"; label "Type Kemar Francis to confirm" above a 52px input with "Kemar Fran" typed and a rose border; a soft rose strip "We couldn't check what's still open — Try again." with a secondary "Try again" button. Sticky bottom bar above safe area: "Cancel" (secondary, focused, left) and "Remove from fleet" (solid rose #e11d48 with white text, disabled, right).
+
+SCREEN 36: COURIER DETAIL — PHONE, EMPTY (390 wide, bottom sheet)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Delivery Dashboard behind is dimmed; a white bottom sheet with 28px top corners, grab handle, 20px side padding. Header row: 48px soft indigo delivery-package circle, title "Courier" 22px bold ink, 44px ×. Body centred: 64px light lavender delivery-package circle, title "No courier selected" 20px bold ink, sentence "Pick a courier from the Delivery list to see their profile.", full-width 52px secondary "Close" button at the bottom.
+
+SCREEN 37: COURIER DETAIL — PHONE, COULDN'T LOAD (390 wide, bottom sheet)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Delivery Dashboard behind is dimmed; a white bottom sheet with 28px top corners, grab handle, 20px side padding. Header row: 48px soft indigo delivery-package circle, title "Courier" 22px bold ink, 44px ×. Body centred: 56px soft rose cloud-off circle, title "Couldn't load this courier — Try again" 20px bold ink, sentence "The rest of the Delivery list still works.", full-width 52px primary gradient "Try again" button, and full-width 52px secondary "Close" button under it.
+
+SCREEN 38: INVITE A COURIER — PHONE, LOADED (390 wide, bottom sheet)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Delivery Dashboard behind is dimmed; a white bottom sheet with 28px top corners, grab handle, 20px side padding. Header row: 48px soft indigo user-plus circle, title "Invite a courier" 22px bold ink, 44px ×.
+Sentence "Invite by the courier's Roam Tag (in-app Accept/Decline), or generate a shareable code. Roam reviews and approves all couriers before they can go online." A 48px pill switch with "By Roam Tag" selected in Roam dusk and "Invite code" quiet. Label "Courier's Roam Tag" above a 52px input with "@" prefix and placeholder "courier_handle"; helper "They'll get an invite in the app to accept or decline." Sticky footer stacked full width: "Cancel" secondary 52px and "Send invite" primary 52px, disabled with the visible quiet line "Enter the courier's Roam Tag first".
+
+SCREEN 39: INVITE A COURIER — PHONE, CODE MADE (390 wide, bottom sheet)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Delivery Dashboard behind is dimmed; a white bottom sheet with 28px top corners, grab handle, 20px side padding. Header row: 48px soft indigo user-plus circle, title "Share this code" 22px bold ink, 44px ×. Sentence "Give this code to your courier."
+A centered light lavender code box holding "ROAM-7K3P-9XQD" in 24px bold ink, tabular, slightly letter-spaced; secondary 52px "Copy code" button with copy icon under it; line "The code works once. It stops working on 16 Nov 2026." in 14px slate. Sticky footer: one full-width 52px primary gradient "Done" button.
+
+SCREEN 40: APP FRAME — PHONE, SLIDE-OUT MENU OPEN, ALL SECTIONS AND ITEMS (390 wide, tall enough for every row)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Dashboard is dimmed behind a soft blurred ink scrim; the floating bottom bar's "More" item is selected in a Roam dusk gradient pill behind it; a full-height white drawer slides in from the left, 88% of the phone width (about 344px), 24px rounded right corners, 20px padding, soft shadow. There is no menu button in the top bar; "More" is the only way the menu opens.
+At the top of the drawer the 40px Roam dusk gradient logo tile with a white car icon, "Roam Fleet" 17px extra bold ink, "Roam Jamaica Ltd" 13px slate; below it the account row with 40px gradient avatar "MB", "Marcia Bennett" 15px bold, "Owner" 13px slate, and a 44px chevron button at the right. The drawer is drawn tall enough to show every section and item at once.
+Grouped list, 48px rows, 14px rounded, 20px two-tone icons, 15px labels, 13px semibold slate section headings in sentence case:
+- "Dashboard" — selected, a Roam dusk gradient pill with white text and a soft glow, grid icon.
+- Section "Fleet Operations": rows "Fuel Management" (fuel pump, chevron) with indented rows "Review Queue" (dark ink count pill "4"), "Fuel Cards", "Transaction Logs", "Fuel Integrity", "Configuration"; then "Toll Management" (receipt, chevron) with indented "Tag Inventory".
+- Section "Driver Operations": row "Drivers" (people icon).
+- Section "Money": rows "Earnings", "Earnings Policy", "Wallet", "Owed to drivers", "Tolls".
+- Section "Vehicle Operations": rows "Fleet Vehicles", "Maintenance", "Inventory & Asset Management" with a small indigo "New" pill.
+- Section "Delivery Operations": rows "Deliveries", "Supply Health".
+- Section "Analytics": rows "Fuel Analytics" with indigo "New" pill, "Driver Analytics" with indigo "New" pill, "Vehicle Analytics", "Courier Analytics" with indigo "New" pill, "Delivery Analytics", "Trip Analytics".
+- Row "Reports" (document icon).
+- Section "Business Finance": rows "Overview", "Statements", "Expense Hub", "Bank & Cards", "Week Reconciliation", "Driver Settlements", "Courier Settlements", "InDrive Wallet", "Ledgers".
+- Section "System": rows "User Management", "Settings", "Data Center".
+At the bottom, above a faint #e9ecf5 line: a 48px secondary "Log out" row with log-out icon and ink text, and under it a quiet rose text button "Delete my account" with trash icon. Every badge is a fully rounded pill with white text and never wraps; the selected Dashboard row is the only gradient row.
+
+SCREEN 41: APP FRAME — PHONE, MENU VARIANT FOR BUSINESS FINANCE WITHOUT DRIVER SETTLEMENTS (390 wide, tall enough for the Business Finance group)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The phone slide-out drawer and dimmed Dashboard, focused on Business Finance for a company without the Driver Settlements page: under "Business Finance" the rows read "Overview", "Statements", "Expense Hub", "Bank & Cards", "Week Reconciliation", "Close Week", "Restatement Queue", "Courier Settlements", "InDrive Wallet", "Ledgers" — Driver Settlements is not shown here, because Close Week and Restatement Queue take its place. The rest of the drawer keeps every other section and item: Dashboard; Fleet Operations (Fuel Management: Review Queue with count "4", Fuel Cards, Transaction Logs, Fuel Integrity, Configuration; Toll Management: Tag Inventory); Driver Operations (Drivers); Money (Earnings, Earnings Policy, Wallet, Owed to drivers, Tolls); Vehicle Operations (Fleet Vehicles, Maintenance, Inventory & Asset Management with "New"); Delivery Operations (Deliveries, Supply Health); Analytics (Fuel Analytics "New", Driver Analytics "New", Vehicle Analytics, Courier Analytics "New", Delivery Analytics, Trip Analytics); Reports; Business Finance (the changed list above); System (User Management, Settings, Data Center). "Dashboard" stays selected in Roam dusk; the bottom bar's More item is selected behind the dimmed page.
+
+SCREEN 42: APP FRAME — PHONE, WEEK RECONCILIATION BELL BOTTOM SHEET, LOADED (390 × 844)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame: 64px top bar with "Dashboard" at the left (no menu button), week-checks bell selected in a soft indigo circle with red count "2", maintenance bell red count "4", MB avatar; the Dashboard is dimmed behind a bottom sheet with 28px top corners, grab handle, 20px side padding and safe-area padding. Header row: 48px soft indigo clipboard-check circle, title "Week reconciliation" 20px bold ink, 44px ×; three soft rows 16px apart on light lavender #f5f6fe 16px rounded:
+- "Week close — waiting for your approval" 15px semibold ink; quiet line "Week of 2–8 Nov 2026 · “Cash count is J$1,200.00 short”"; actions side by side 44px: primary gradient "Approve" and secondary "Open week".
+- "Your fuel statement request is waiting for approval" 15px semibold ink; quiet "Week of 2–8 Nov 2026"; one 44px secondary "Open week".
+- Soft amber card: "Fuel statement is missing for the week of 2–8 Nov 2026" 15px semibold ink; quiet "Raised 9 Nov, 8:30 AM"; one 44px secondary "Acknowledge".
+
+SCREEN 43: APP FRAME — PHONE, WEEK RECONCILIATION BELL BOTTOM SHEET, EMPTY (390 × 844)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame: 64px top bar with "Dashboard" at the left (no menu button), week-checks bell selected in soft indigo with red count "2", maintenance bell red count "4", MB avatar; the Dashboard is dimmed behind a bottom sheet with 28px top corners, grab handle, 20px side padding, safe-area padding. Header row: 48px soft indigo clipboard-check circle, title "Week reconciliation" 20px bold ink, 44px ×. Body contains one quiet sentence in 15px slate: "Nothing needs you right now." No illustration and no button.
+
+SCREEN 44: APP FRAME — PHONE, MAINTENANCE BELL BOTTOM SHEET, LOADED (390 × 844)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame: 64px top bar with "Dashboard" at the left (no menu button), maintenance bell selected in soft indigo with red count "4", week-checks bell red count "2", MB avatar; the Dashboard is dimmed behind a bottom sheet with 28px top corners, grab handle, 20px side padding, safe-area padding. Header row: 48px soft emerald verified circle, title "Maintenance" 20px bold ink, 44px ×.
+Two parts-notice rows on light lavender 16px rounded: 40px soft emerald verified circle, bold "Roam added the oxygen sensor for your Toyota Roomy", quiet "Tap to see the parts that fit.", "2 h ago", small indigo unread dot; second "Roam added the brake pads for your Nissan Note", "Tap to see the parts that fit.", "Yesterday". Then a heading row with tab buttons "Open (3)" (selected, indigo underline) and "Closed". Three alert rows, 56px tall: plate box "2841GH" + "Brake pads" + amber "Due soon"; "6218FY" + "Oil change" + amber "Due soon"; "8852BN" + "Front tyres" + rose "Overdue". Full-width 52px secondary "Open Maintenance" button with wrench icon at the bottom.
+
+SCREEN 45: APP FRAME — PHONE, MAINTENANCE BELL BOTTOM SHEET, EMPTY (390 × 844)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame: 64px top bar with "Dashboard" at the left (no menu button), maintenance bell selected in soft indigo with red count "0", week-checks bell red count "2", MB avatar; the Dashboard is dimmed behind a bottom sheet with 28px top corners, grab handle, 20px side padding, safe-area padding. Header row: 48px soft emerald verified circle, title "Maintenance" 20px bold ink, 44px ×. Heading row with tab buttons "Open (0)" selected with indigo underline and "Closed" in slate. Body: 48px light lavender wrench circle and sentence "No open alerts" in 15px slate. Full-width 52px secondary "Open Maintenance" button with wrench icon at the bottom.
+
+SCREEN 46: APP FRAME — PHONE, ACCOUNT BOTTOM SHEET, LOADED (390 × 844)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame: 64px top bar with "Dashboard" at the left (no menu button), week bell 2, maintenance bell 4, MB avatar selected with a soft indigo ring; the Dashboard is dimmed behind a bottom sheet with 28px top corners, grab handle, 20px side padding, safe-area padding. Header row: 48px gradient avatar "MB", "Marcia Bennett" 16px bold ink, "Owner" 13px slate, 44px ×; quiet 13px heading "System"; three 48px rows with 20px icons — "User Management", "Settings", "Data Center"; faint divider; 48px "Delete my account" row with trash icon in ink; 48px "Log out" row with log-out icon in ink. Full-width 52px secondary "Close" button at the bottom.
+
+SCREEN 47: APP FRAME — PHONE, ACCOUNT BOTTOM SHEET, EMPTY (390 × 844)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame: 64px top bar with "Dashboard" at the left (no menu button), week bell 2, maintenance bell 4, MB avatar selected with a soft indigo ring; the Dashboard is dimmed behind a bottom sheet with 28px top corners, grab handle, 20px side padding, safe-area padding. Header row: 48px gradient avatar "MB", "Signed in" 16px bold ink with no role line, 44px ×; quiet 13px heading "System"; three 48px rows "User Management", "Settings", "Data Center" with 20px icons; faint divider; 48px "Delete my account" row in ink with trash icon; 48px "Log out" row in ink with log-out icon. Full-width 52px secondary "Close" button at the bottom.
+
+SCREEN 48: APP FRAME — PHONE, ANNOUNCEMENT BANNER, LOADED (390 wide, top of the app)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame 390 wide showing the top of the Dashboard page with an announcement banner: at the very top a full-width soft amber #fef3c7 strip 44px tall, amber warning icon, the message "Roam support will be doing maintenance on Sunday 15 November, 2–4 AM. Cash logging may be slow for a few minutes." in 14px brown ink, and a 44px × dismiss button at the right.
+Directly under it the 64px white top bar with "Dashboard" 20px extra bold at the left (no menu button), week-checks bell red count "2", maintenance bell red count "4", and the 40px gradient avatar "MB" with caret at the right. Below the top bar the big 52px Rideshare / Delivery switch starts, "Rideshare" selected in Roam dusk, with the caption "Fleet today — Monday 9 November 2026" under it; the colour-washed canvas begins beneath the top bar.
+
+SCREEN 49: APP FRAME — PHONE, NO ANNOUNCEMENT BANNER (EMPTY) (390 wide, top of the app)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Phone frame 390 wide showing the top of the Dashboard page with no announcement banner: the 64px white top bar sits at the very top with "Dashboard" 20px extra bold at the left (no menu button), week-checks bell red count "2", maintenance bell red count "4", and the 40px gradient avatar "MB" with caret at the right. There is no coloured strip above it.
+Below the top bar the big 52px Rideshare / Delivery switch starts, "Rideshare" selected in Roam dusk, with the caption "Fleet today — Monday 9 November 2026" under it; the colour-washed canvas begins beneath the top bar.
+
+==================================== FOR CLAUDE — DO NOT PASTE ====================================
+
+This is the phone (Stitch "App") half of the App frame + Dashboard section design. The other half is fleet-dashboard-web-prompt.txt. It is written from the live test copy on 15 Dec 2026 and from the live Dashboard files (Dashboard.tsx, DashboardFilterBar, DashboardDriverTable, DashboardCourierTable, DashboardAssignVehicleDialog, LogCashQuickAction, DashboardMobileFiltersDrawer), the layout frame (AppLayout, AppSidebar, FleetChrome, nav/*, fleetNavModel.ts, FleetMaintenanceAlertsMenu, ReconAlertsMenu, AnnouncementBanner, ThemeToggleButton, useAccountIdentity), OfflineProvider/OfflineStatusIndicator, the contact and courier sheets, and the shared LogCashPaymentModal, WorkforceInvitePanel and AddDriver/AddVehicle entry points. No app code was changed.
+
+SCOPE
+- 49 SCREEN blocks at 390 wide. Only the live Dashboard components and app frame are covered. No unused, unreachable legacy screens are part of this design, and no screen links to any.
+- One menu opener under 1024px: there is NO menu button in the top bar. The bottom bar's "More" item opens the full slide-out menu and returns focus to More when it closes. The top bar carries only the page title, the two bells and the avatar. There is also no top-bar menu button on the tablet screens in the web file.
+- DesktopRecommendedBanner stays hidden under 1024px; it is not drawn on any phone screen. The only banners are the announcement banner above the top bar and the offline/back-online strips under the top bar.
+- The phone main screen shows 3 short numbers only: Active drivers today, Trips in progress (with completed today) and Today's earnings. The fourth Today number, "Vehicles online 34 of 38" with helper "Currently assigned", is a row in the ⋯ sheet under a "Today" heading (both Rideshare and Delivery sheets) and opens Vehicles.
+- Light mode only; no dark-mode screens.
+
+SPEC SCREENS / AREA
+| Spec screens | Size | Area |
+|---|---|---|
+| 1 | Phone 390 | Dashboard — loaded, Rideshare |
+| 2 | Phone 390 | Dashboard — loaded, Delivery |
+| 3 | Phone 390 | Dashboard Rideshare — loading |
+| 4 | Phone 390 | Dashboard Rideshare — empty (new company) |
+| 5 | Phone 390 | Dashboard Rideshare — no match |
+| 6 | Phone 390 | Dashboard Rideshare — couldn't load |
+| 7 | Phone 390 | Dashboard Rideshare — offline banner over loaded page |
+| 8 | Phone 390 | Dashboard Rideshare — back online over cached page |
+| 9 | Phone 390 | Dashboard Delivery — loading |
+| 10 | Phone 390 | Dashboard Delivery — empty (new company) |
+| 11 | Phone 390 | Dashboard Delivery — no match |
+| 12 | Phone 390 | Dashboard Delivery — couldn't load |
+| 13 | Phone 390 | Dashboard — filter bottom sheet open |
+| 14 | Phone 390 | Dashboard — filtered with active filter chips |
+| 15 | Phone 390 | Dashboard — ⋯ sheet, Rideshare (actions, Today Vehicles online row, rows per page) |
+| 16 | Phone 390 | Dashboard — ⋯ sheet, Delivery (Invite courier, Today Vehicles online row, rows per page) |
+| 17 | Phone 390 | Dashboard — driver card ⋯ sheet |
+| 18 | Phone 390 | Dashboard — change car sheet |
+| 19 | Phone 390 | Contact bottom sheet — loaded |
+| 20 | Phone 390 | Contact bottom sheet — empty (no phone or email) |
+| 21 | Phone 390 | Contact bottom sheet — couldn't load |
+| 22 | Phone 390 | Assign car — loaded |
+| 23 | Phone 390 | Assign car — empty |
+| 24 | Phone 390 | Assign car — no match |
+| 25 | Phone 390 | Assign car — couldn't load |
+| 26 | Phone 390 | Log cash — driver picker loaded |
+| 27 | Phone 390 | Log cash — driver picker empty |
+| 28 | Phone 390 | Log cash — driver picker no match |
+| 29 | Phone 390 | Log cash — driver picker couldn't load |
+| 30 | Phone 390 | Log cash — payment loaded |
+| 31 | Phone 390 | Log cash — payment empty (no settlement weeks) |
+| 32 | Phone 390 | Log cash — payment couldn't load |
+| 33 | Phone 390 | Courier detail — loaded, can work |
+| 34 | Phone 390 | Courier detail — loaded, cannot work yet |
+| 35 | Phone 390 | Courier detail — remove confirmation |
+| 36 | Phone 390 | Courier detail — empty (no courier selected) |
+| 37 | Phone 390 | Courier detail — couldn't load |
+| 38 | Phone 390 | Invite a courier — loaded (By Roam Tag) |
+| 39 | Phone 390 | Invite a courier — code made |
+| 40 | Phone 390 | App frame — slide-out menu, every section and item |
+| 41 | Phone 390 | App frame — menu variant with Close Week and Restatement Queue |
+| 42 | Phone 390 | App frame — Week reconciliation bell loaded |
+| 43 | Phone 390 | App frame — Week reconciliation bell empty |
+| 44 | Phone 390 | App frame — Maintenance bell loaded |
+| 45 | Phone 390 | App frame — Maintenance bell empty |
+| 46 | Phone 390 | App frame — Account sheet loaded |
+| 47 | Phone 390 | App frame — Account sheet empty (signed-in fallback) |
+| 48 | Phone 390 | App frame — Announcement banner loaded (warning tone) |
+| 49 | Phone 390 | App frame — no announcement banner (empty) |
+
+COMPONENTS AND BEHAVIOUR
+
+Phone frame
+- Top bar: 64px tall, page title left, week reconciliation bell with count, maintenance bell with count, 40px avatar with caret. No menu button. The avatar opens the account sheet; the bells open their bottom sheets.
+- Bottom bar: floating white bar, 20px rounded, four items Dashboard, Drivers, Vehicles, More; the selected item is a Roam dusk gradient pill. "More" is the single menu opener and opens the slide-out drawer; the drawer traps focus, closes on Escape or scrim tap and returns focus to More. Safe-area bottom padding is respected and the bar never covers the pager or a sticky pop-up button.
+- Slide-out menu: same sections, items, order and visibility rules as the web file's fleetNavModel list. Sections expand one at a time; the selected row is a Roam dusk gradient pill; an item navigates and closes the drawer. Keep the drawer identity row and the bottom "Log out" / "Delete my account" controls. While Review Queue count loads the pill is a placeholder; if counts fail the menu stays usable with no pill and an inline "Some counts didn't load — Try again." line; a new company with no counts shows no pill. The full all-modules-on, rush-and-rideshare state is SCREEN 40 (Review Queue count 4; New pills on Inventory & Asset Management, Fuel Analytics, Driver Analytics, Courier Analytics); SCREEN 41 is the Close Week / Restatement Queue alternative. Menu visibility rules (fleetNavModel.ts, never show these rules on screen): identical to the web file's list — Dashboard canView('dashboard'); Fleet Operations when shared ops and fuel/toll desk visible (Review Queue count = reviewQueueCount with fallback unattributedFuelCount when review count is 0 and title carrying that count; Fuel Cards, Transaction Logs, Fuel Integrity, Configuration, Tag Inventory each on their canView); Driver Operations with Drivers; Money with Earnings/Earnings Policy/Wallet/Owed to drivers and Tolls only when reconV2Enabled and canView toll-tags/fuel-reconciliation; Vehicle Operations with Fleet Vehicles/Maintenance/Inventory & Asset Management + New; Delivery Operations with Deliveries/Supply Health; Analytics with Fuel/Driver/Vehicle/Courier/Delivery/Trip items and New on Fuel/Driver/Courier; Reports; Business Finance with Overview/Statements/Expense Hub/Bank & Cards/Week Reconciliation/Driver Settlements or Close Week + Restatement Queue/Courier Settlements/InDrive Wallet/Ledgers; System with User Management/Settings/Data Center. Count pill only when >0, capped at 99+.
+- Week reconciliation bell bottom sheet: same content, actions, empty copy "Nothing needs you right now.", refresh every 120s, and permissions (recon.view / recon.approve / recon.prepare) as the web file. While loading show three skeleton rows and "Loading week checks…"; failed "Couldn't load week checks — Try again" with Try again; offline keeps the last loaded rows with an amber "You're offline. Showing the last loaded week checks." line — these are words, not extra screens.
+- Maintenance bell bottom sheet: parts notices mark read on open, "Open (n)" / "Closed" tabs, alert rows with plate box + job + severity word; tap opens Maintenance; "Open Maintenance" button; empty "No open alerts" / "No closed alerts"; loading "Loading maintenance…" skeleton, failed "Couldn't load maintenance — Try again", offline amber line — words, not extra screens. Refresh every 120s.
+- Account sheet: identity from useAccountIdentity; name/role fallback "Signed in" with no role line (SCREEN 47); System rows; Delete my account opens the existing shared DeleteAccountDialog (not redrawn); Log out signs out. No loader. No offline copy; the app page shows the offline banner and the sheet still works.
+- Announcement banner: fetched from platform-status; info soft indigo #e0e7ff, warning soft amber #fef3c7 (drawn in SCREEN 48), critical soft rose #ffe4e6; same icon + message + × layout; sits above the top bar; dismissible for the session when dismissible; critical is not dismissible; never shifts scroll. No-banner screen is SCREEN 49. DesktopRecommendedBanner stays hidden under 1024px and is not part of the phone frame.
+- Offline banner: uses OfflineProvider state; exact copy "You're offline. Showing what was last loaded."; back online becomes the emerald "Back online. Try again" strip with a secondary Try again that retries failed reads only. One banner per screen under the top bar. Offline and back online are drawn once (SCREEN 7 and 8); no offline copies of pop-ups or menus.
+
+Dashboard page (phone)
+- Header/content: big 52px Rideshare / Delivery switch at the top (selected gradient, white text); caption "Fleet today — Monday 9 November 2026"; 3 short number cards (Active drivers today 28 with +12% vs yesterday; Trips in progress 9 with 64 done today; Today's earnings J$184,320.00 with +8.5% vs daily target). "Vehicles online 34 of 38 — Currently assigned" is not on the main phone screen; it is a row in the ⋯ sheet under a "Today" heading (SCREEN 15/16) and opens Vehicles.
+- Search row: 52px search box, 52px filter button (indigo dot when any filter is active), 52px ⋯ button. Search waits 250 ms, matches the chosen field (Rideshare: Number plate, VIN, Vehicle record; Delivery: Name, Phone, Email), shows × to clear. Changing any filter/search resets to page 1 and clamps; filter/search/page state stays in the URL (`?line=`, `?assignment=`, `?status=`, `?documents=`, `?searchBy=`, `?q=`, `?page=`, `?pageSize=`).
+- Filter bottom sheet (SCREEN 13): title "Filters"; Search by (Number plate, VIN, Vehicle record; selected row marked with indigo check + "Selected" word), Assignment (Assigned / Unassigned; tapping selected clears it), Status checkboxes (Active, Onboarding, Waitlisted, Rejected), Documents checkboxes (Passed, Pending, Missing, Rejected, Expiring); helpers "Ticks show which statuses are included." / "Ticks show which documents are included."; Reset filters clears and returns to page 1; Done closes. Apply immediately (local filtering) so Done only closes; unchecking the last status/documents option re-checks all (existing toggle behaviour) or shows all. Active filters appear as soft indigo #e0e7ff chips with × and "Clear all" above the list (SCREEN 14).
+- ⋯ sheet (SCREEN 15/16): Rideshare actions Log cash (only settlements.collect), Add driver, Add vehicle; divider; quiet heading "Today" with one row "Vehicles online" value "34 of 38", helper "Currently assigned", car icon, chevron (opens Vehicles); divider; quiet heading "List" with segmented "10 / 20 / 50 per page" (10 selected); sticky "Close". Delivery variant has only Invite courier as the action, then the same Today Vehicles online row, same List control and Close; no Log cash ever on Delivery (CI S-6 guard), and no other rows. Add driver and Add vehicle open the existing flows; they are not redrawn.
+- Driver cards: each card 20px padding, 24px rounded; top row 44px gradient avatar, name 16px bold, phone 13px slate, status chip (emerald Active, amber Needs attention, rose Inactive) at the right; 44px car row (plate box + car plain words, or neutral Unassigned chip) with chevron opens the Change car sheet; bottom row one 52px secondary "Open" button with eye icon (the card's one main button) + 52px ⋯ button. Open/tap opens the driver page; ⋯ opens the action sheet (View driver, Contact, Log cash); Log cash disabled with visible reason when the week is frozen ("Week closed — reopen it in Close Week") or seal broken ("Close seal broken — resolve in Close Week"); car row opens Assign another vehicle / Unassign vehicle (not red; undo toast "Vehicle unassigned · Undo" for 6s, failure keeps assignment). Cards are tall enough for 200% text.
+- Pager: "Showing 1–10 of 42 drivers", Previous/Next 52px secondary (disabled at ends), "Page 1 of 5" quiet; rows per page come from the ⋯ sheet. Delivery: "Showing 1–8 of 8 couriers", "Page 1 of 1".
+- Delivery: 8 courier cards with same layout and sample; card ⋯ sheet has View courier and Contact only; Invite courier sits in the ⋯ sheet; numbers at the top are fleet-wide.
+- States: loading keeps the real top bar, switch, search row and card shapes with grey placeholders (148px card height, 44px circle, bars, 64px pill, two 160×52 bars), quiet "Loading dashboard…" with three indigo dots in an aria-live polite region; pager "Showing — of —" with disabled buttons; bottom bar visible. Empty new company has its own illustration, sentence and next action (Add driver / Invite driver or Invite courier), 0 numbers only for a real empty. No match has "No drivers match "zzz"" or "No couriers match "zzz"" with Clear search / Clear all filters. Couldn't load keeps everything usable and shows "Couldn't load drivers — Try again" / "Couldn't load couriers — Try again" with a full-width Try again; stat cards show "—" with "Couldn't load — Try again", never 0. Offline keeps cached cards and numbers under the amber banner; Back online shows the emerald strip with Try again to retry failed reads only.
+
+Pop-ups (phone; bottom sheets/full-screen steps with sticky footers)
+- Assign car: bottom sheet; title/subtitle/search/rows/selection same as web; eight cars with the sample (current 5179KZ greyed; available 2610AB selected, 8354CD, 9127EF, 5502GH; assigned 1505LM Samuel Reid, 2841GH Nadia Whyte greyed; 7480LM Suzuki Swift approval pending greyed). Sticky footer Cancel / Assign; Assign disabled with visible "Pick a car first" until a pickable car is selected. Loading: grey placeholder rows and "Loading cars…"; "Saving…" disables; failed assign keeps the selection and shows inline "Couldn't assign this car — Try again."; offline disables Assign with "You're offline". On success toast "Vehicle assigned: Andre Campbell → Toyota Corolla 2019" + Undo 6s and refresh roster/vehicle caches. Other empty messages (words, not screens): "No car can be assigned yet. Cars need their catalogue approval first." and "There is no other car to give Andre Campbell right now." with "Open Vehicles". Pass onUnassign so current car can be unassigned from the sheet too if wanted; car cell menu still has Unassign.
+- Log cash picker: bottom sheet; title/subtitle/search; first three roster drivers; "Add another driver" (not the Add driver form) switches to full roster search; Done closes; selecting a driver opens the payment sheet; row-open closes picker; header-open keeps picker for the next driver. Loading: skeleton rows and "Loading drivers…"; no match "No driver matches "zzz"." with Clear search; failed "Couldn't load drivers — Try again"; offline keeps last loaded rows with an amber line — words, not extra screens.
+- Log cash payment: payment-only, no Type/Method/Reference; header "Log cash", description, cash still held card J$3,780.00 on Nov 2 – Nov 8, 2026; Amount J$3,780.00 focused with helper "What the driver handed over."; Date received 9 Nov 2026; Settlement week two-line box Nov 2 – Nov 8, 2026 (J$3,780.00 still held) with list starting "This week · Nov 9 – Nov 15, 2026 — Cash taken during this week"; selected-week panel (21,480 / 12,400 / 3,780; 58% bar; note about toll charges 1,240 added and fuel/toll credits and 2,000 written off taken out); Notes "Handed over at the office"; sticky Cancel / Confirm receipt. Inline validation under fields ("Enter an amount above J$0."; "Pick the settlement week this cash is for."); "Loading earlier weeks…" while weeks load; "Saving…" disabled; failed save keeps everything and says "Couldn't save this cash. Try again. Your details are not lost."; offline disables Confirm with visible "You're offline"; success toast "Logged J$3,780.00 — Andre Campbell still held J$0.00" 7s. Frozen week closes with `Week closed — reopen it in Close Week` toast + Open Close Week action; settlement commands unavailable message kept. Loading/saving/validation/offline states are words, not extra screens.
+- Contact: bottom sheet; details from the card; missing values are the empty state; Close; loading not needed (details arrive with the row); a failed details load shows "Couldn't load contact details — Try again"; offline keeps details readable under the shared page banner.
+- Courier detail: full-height bottom sheet; Can work / Cannot work yet panels; blockers in plain words; Remove from fleet opens typed-name confirm full-screen step with blockers named, solid rose Remove disabled until the name matches; success "Courier removed from your fleet"; failure keeps typed name and says "We couldn't check what's still open — Try again."; owners cannot approve couriers. Loading: skeleton details and "Loading courier…"; empty sheet "No courier selected".
+- Invite a courier: bottom sheet; default By Roam Tag with "@" prefix, placeholder "courier_handle", helper "They'll get an invite in the app to accept or decline."; Invite code mode with Email (optional) and Phone (optional), bad-email error "Enter a valid email address, or leave it blank.", "Send invite" disabled with visible "Enter the courier's Roam Tag first", "Sending…"/"Creating…" while busy, code view "ROAM-7K3P-9XQD" (not monospace) + Copy code (shows "Code copied") + "The code works once. It stops working on 16 Nov 2026." + Done, Invite sent view with "@dwayne_e · Dwayne Edwards"; failure keeps typed values and shows "Couldn't send the invite — Try again."; offline disables send with a visible reason. Bad email, Sending…, Invite sent and failures are words/one action in FOR CLAUDE, not extra screens.
+- All pop-ups/menus: open focused on the first sensible control; Escape/scrim/X close; focus trapped and returned to opener; outside tap only discards when nothing is typed otherwise asks "Keep this draft?" (Keep draft default / Discard / Close); while saving closing is blocked with a visible reason; sticky footers respect safe-area padding; keyboard never covers the focused field; phones use bottom sheets (28px top corners, grab handle) or full-screen steps with sticky bottom buttons; menus become bottom sheets.
+
+STATES, MOTION AND ACCESSIBILITY
+- Loading: placeholder shapes match final size; delay loader ~150ms and keep >=300ms; fade content in ~0.2s; reduce-motion disables fades/pulses; loading region aria-busy with polite live line ("Loading dashboard…", "Loading cars…", "Loading drivers…", "Loading earlier weeks…", "Loading week checks…", "Loading maintenance…", "Loading courier…"); placeholders aria-hidden.
+- Empty: new-company empty only when the company truly has no data; filtered empty says "No drivers match "zzz"" / "No couriers match "zzz"" with Clear search / Clear all filters. No fake zeros; no "Great job".
+- Error: each block/pop-up says "Couldn't load {the thing} — Try again" and has a working Try again; dashes replace numbers; failed saves keep typed input; never a toast alone for a failed load.
+- Offline: one amber banner under the top bar on the Dashboard screens with cached data and typed work kept; Back online emerald strip "Back online. Try again" with Try again retrying only failed reads. No offline copies of pop-ups or menus. No endless spinners; requests time out into a message with Try again.
+- Motion: 0.2s fades only; no infinite pulse; no layout-moving animations; reduce-motion respected. Haptics optional and only with a visible message.
+- Accessibility: 44×44 minimum tap targets (phone buttons 52px; icon buttons 44px); visible 2px/3px indigo focus ring everywhere; icon-only buttons have specific aria-labels ("Open Andre Campbell", "More actions for Andre Campbell", "Log cash from a driver", "Open filters", "More dashboard actions", "Week reconciliation alerts", "Maintenance alerts", "Account menu"); chips have words; no colour-only status or difference; dialogs/menus trap focus, close on Escape and return focus; loading/errors announce via aria-live/role=alert; 200% text and 320px reflow keep everything readable with no sideways scroll; pinch zoom never disabled; no hover-only or drag-only action; safe areas respected. The menu returns focus to More, not a menu button.
+
+SAMPLE DATA — THE ONE SET EVERY SCREEN DRAWS
+- Fleet: Roam Jamaica Ltd; 42 rideshare drivers, 8 delivery couriers, 38 cars; signed-in Marcia Bennett, Owner, avatar MB; today Monday 9 November 2026, 2:35 PM; week Mon 2 – Sun 8 November 2026.
+- Today: Active drivers today 28 (+12% vs yesterday); Vehicles online 34 of 38 (Currently assigned); Trips in progress 9, completed today 64; Today's earnings J$184,320.00 (+8.5% vs daily target).
+- Rideshare roster top 10: Andre Campbell (AC +1 876 555 0148, 5179KZ Toyota Roomy 2019, Gold, Active); Samuel Reid (SR +1 876 555 0117, 1505LM Toyota Probox 2020, Platinum, Active); Nadia Whyte (NW +1 876 555 0189, 2841GH Nissan Note 2018, Silver, Active); Everton Grant (EG +1 876 555 0132, Unassigned, Bronze, Needs attention); Devon Williams (DW +1 876 555 0164, 4023CD Toyota Axio 2019, Gold, Active); Keisha Brown (KB +1 876 555 0121, 7710QT Honda Fit 2021, Diamond, Active); Ricardo Palmer (RP +1 876 555 0176, 6218FY Toyota Voxy 2017, Silver, Active); Taneisha Scott (TS +1 876 555 0193, Unassigned, Silver, Inactive); Oshane Thomas (OT +1 876 555 0158, 8852BN Nissan Latio 2016, Tier not set, Needs attention); Marsha Henry (MH +1 876 555 0106, 1908RS Toyota Wish 2018, Gold, Active). 42 drivers in all, 31 drove this week, Page 1 of 5.
+- Delivery: 8 couriers as in SCREEN 2 (Dwayne Edwards 7342CD Toyota Probox 2020 Active; Kimone Grant 6120GH Honda Fit 2021 Active; Jevaughn Reid 9385LM Toyota Axio 2019 Active; Tashana Hall 4521QT Nissan Note 2018 Active; Omar Thompson 8703BN Toyota Sienna 2019 Active; Shanice Grant 2764RS Suzuki Swift 2018 Active; Marlon Clarke 3097KZ Nissan NV200 2020 Active; Rohan Bailey Unassigned Inactive). 8 couriers, 7 active today.
+- Assign car for Andre Campbell: current 5179KZ Toyota Roomy 2019; available 2610AB Toyota Corolla 2019 (selected), 8354CD Nissan Tiida 2017, 9127EF Toyota Vitz 2018, 5502GH Honda City 2016; other assigned 1505LM Toyota Probox 2020 (Samuel Reid), 2841GH Nissan Note 2018 (Nadia Whyte); approval pending 7480LM Suzuki Swift 2019. No-match sample "zzz".
+- Log cash: Andre Campbell; cash still held J$3,780.00 on Nov 2 – Nov 8, 2026; amount 3,780.00; date 9 Nov 2026; settlement week Nov 2 – Nov 8, 2026 (J$3,780.00 still held); This week option Nov 9 – Nov 15, 2026 — Cash taken during this week; panel 21,480.00 / 12,400.00 / 3,780.00 with toll charges of J$1,240.00 added and fuel and toll credits and J$2,000.00 written off taken out; 58% bar; note "Handed over at the office". Picker default drivers Andre Campbell, Samuel Reid, Nadia Whyte. After save: "Logged J$3,780.00 — Andre Campbell still held J$0.00".
+- Contact: Andre Campbell, +1 876 555 0148, andre.campbell@gmail.com; empty sample Taneisha Scott, no phone or email on file.
+- Courier detail: Dwayne Edwards, Active, 148 deliveries, +1 876 555 0201, dwayne.edwards@gmail.com, Can work. Blocked sample: Kemar Francis, Active, 96 deliveries, +1 876 555 0207, kemar.francis@gmail.com, Cannot work yet, "Vehicle not assigned" and "Insurance missing".
+- Invite a courier: Roam Tag sample "dwayne_e"; code "ROAM-7K3P-9XQD"; expiry "16 Nov 2026"; invite sent "@dwayne_e · Dwayne Edwards".
+- Menu/bells badges: Review Queue count 4; New pills on Inventory & Asset Management, Fuel Analytics, Driver Analytics, Courier Analytics; week bell top-bar count 2 (1 approval waiting + 1 alert); maintenance bell top-bar count 4 (3 open alerts + 1 unread parts notice). Maintenance alerts open: 2841GH Brake pads Due soon; 6218FY Oil change Due soon; 8852BN Front tyres Overdue. Parts notices: "Roam added the oxygen sensor for your Toyota Roomy" 2 h ago; "Roam added the brake pads for your Nissan Note" Yesterday. Week reconciliation panel rows as SCREEN 42; empty copy "Nothing needs you right now."
+- Announcement banner sample (warning): "Roam support will be doing maintenance on Sunday 15 November, 2–4 AM. Cash logging may be slow for a few minutes."; info/critical use the same layout with the tones above. No banner is SCREEN 49.
+- Offline/back online: "You're offline. Showing what was last loaded."; "Back online. Try again".
+- All money J$ with two decimals; weeks with an en dash; no codes or IDs on screen; no people/faces/hands; no monospace.
+
+INTERACTIONS AND BUILDER NOTES
+- Only screens reachable from the live Dashboard are part of this design; do not add any unreachable legacy page, link or entry point.
+- Tests to keep green: logCashDeliveryHidden (no Log cash on Delivery), logCashPermission (no Log cash for fleet_viewer/fleet_accountant), logCashWeeksLive (weeks load live after picking), maintenance alert mark-read, fleetNavModel visibility, any phone nav tests. Keep existing routes/hooks/queries/mutations; this design adds only presentation and URL state.
+- The single menu opener is More in the bottom bar; there is no top-bar menu button on phone or tablet. The drawer keeps identity/System/Delete/Log out; the account sheet also keeps them. Do not drop either path.
+- Announcement/offline behaviour as above. Offline banner is app-wide (mount it; OfflineStatusIndicator currently is not mounted). Removal of the top-bar menu button leaves the top bar with only page title, bells and avatar.
+- All pop-up/drawer behaviour, focus, safe areas, bottom sheets, sticky footers, keep drafts, disabled reasons, toasts, validation and success messages are as listed above and in the web file; share the same components/states on both files so desktop/tablet and phone never drift.
+- Small pop-up states (Saving…, validation line under a field, "Couldn't save — Try again") are words in these notes, not extra screens. There are no offline copies of pop-ups or menus.

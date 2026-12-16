@@ -226,7 +226,7 @@ export function ImportOdometerModal({ vehicleId, onImportComplete, triggerClassN
                     <span className="hidden sm:inline">Import</span>
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px]">
+            <DialogContent className="rvd sm:max-w-[500px]">
                 <DialogHeader>
                     <DialogTitle>Import Odometer History</DialogTitle>
                     <DialogDescription>

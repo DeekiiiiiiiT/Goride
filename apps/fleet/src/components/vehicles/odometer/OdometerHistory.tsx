@@ -620,7 +620,7 @@ const OdometerHistoryInternal: React.FC<OdometerHistoryProps> = ({
       </div>
 
       <AlertDialog open={!!readingToDelete} onOpenChange={(open) => !open && setReadingToDelete(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rvd">
           <AlertDialogHeader>
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription>

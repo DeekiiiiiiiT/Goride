@@ -93,7 +93,7 @@ export function SourceEvidenceModal({ isOpen, onClose, evidence }: SourceEvidenc
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="sm:max-w-[600px] overflow-hidden p-0">
+            <DialogContent className="rvd sm:max-w-[600px] overflow-hidden p-0">
                 <div className="bg-slate-950 p-6 text-white relative">
                     <div className="absolute top-0 right-0 p-16 bg-indigo-500/10 blur-[60px] rounded-full"></div>
                     <DialogHeader className="relative z-10">

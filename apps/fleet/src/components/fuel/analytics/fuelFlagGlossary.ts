@@ -46,12 +46,12 @@ export const FUEL_FLAG_BY_CODE: Record<string, FuelFlagGlossaryEntry> = {
   price_outlier: {
     code: 'price_outlier',
     title: 'Station median outlier',
-    meaning: 'Paid $/L is high versus this station’s recent median for the period.',
+    meaning: 'Paid J$ a litre is high versus this station’s recent median for the period.',
   },
 };
 
 const DEFAULT_CHECKS: string[] = [
-  'Open the fill and confirm date, liters, $ amount, and payment source match the receipt/card',
+  'Open the fill and confirm date, litres, J$ amount, and payment source match the receipt/card',
   'Confirm the correct vehicle and driver are on this fill',
   'If the numbers are wrong → Edit fill; if they are right → Accept with a short note',
 ];
@@ -133,7 +133,7 @@ const FLAG_CHECK_GUIDES: Record<string, FuelFlagCheckGuide> = {
   'high fuel velocity ($/km)': {
     summary: 'Dollars spent per km look unusually high for this stretch.',
     checks: [
-      'Confirm $ amount and liters match the receipt',
+      'Confirm J$ amount and litres match the receipt',
       'Confirm odometer advanced between fills (zero/low km with high $ is the red flag)',
       'Check for personal/off-platform driving not reflected in trips',
       'Edit bad odometer/$ rows; Accept only if spend vs distance is explained',

@@ -25,6 +25,8 @@ import { FuelCardTransactionsSheet } from './FuelCardTransactionsSheet';
 import { getCustomerFacingFuelProvider, ROAM_FUEL_PROVIDER_LABEL } from '../../utils/fuelCardDisplay';
 import { useIsMobile } from '../ui/use-mobile';
 import { cn } from '../ui/utils';
+import { PhoneActionSheet, type PhoneSheetAction } from '../drivers/look/PhoneActionSheet';
+import '../drivers/look/driversLook.css';
 import { cardCodeKey, jmd, shortDate, type CardStatsByCode } from './RoamCardAccount';
 
 interface FuelCardListProps {
@@ -46,6 +48,7 @@ interface FuelCardListProps {
 }
 
 function cardCodeMobile(cardNumber: string): string {
+    cardNumber = cardNumber || '';
     return cardNumber.length > 6 ? cardNumber.slice(-6) : cardNumber;
 }
 
@@ -136,6 +139,26 @@ export function FuelCardList({
     const isMobile = useIsMobile();
     const [searchTerm, setSearchTerm] = useState('');
     const [viewCard, setViewCard] = useState<FuelCard | null>(null);
+    const [phoneMenu, setPhoneMenu] = useState<FuelCard | null>(null);
+    const statusPill = (status: string) =>
+        cn('inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold',
+            status === 'Active' ? 'bg-emerald-50 text-emerald-700' : status === 'Lost' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600');
+    const needsDeactivation = (card: FuelCard) => {
+        const d = drivers.find((x) => x.id === card.assignedDriverId || x.driverId === card.assignedDriverId);
+        return d?.status === 'Inactive' && card.status === 'Active';
+    };
+    const menuActions = (card: FuelCard): PhoneSheetAction[] => {
+        const acts: PhoneSheetAction[] = [
+            { key: 'view', label: 'View transactions', icon: <Eye className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: () => setViewCard(card) },
+        ];
+        if (isRoamManaged(card)) {
+            acts.push({ key: 'assign', label: 'Assign driver', icon: <UserPlus className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-600', onSelect: () => onAssignDriver(card) });
+        } else {
+            acts.push({ key: 'edit', label: 'Edit details', icon: <Pencil className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-600', onSelect: () => onEdit(card) });
+            acts.push({ key: 'delete', label: 'Delete card', icon: <Trash2 className="h-5 w-5" />, danger: true, groupStart: true, onSelect: () => onDelete(card.id) });
+        }
+        return acts;
+    };
 
     const q = searchTerm.toLowerCase();
     const filteredCards = cards.filter((card) => {
@@ -144,7 +167,7 @@ export function FuelCardList({
         const typeLabel =
             card.jaaCardType === 'rental' ? 'rental' : card.jaaCardType === 'driver_tied' ? 'driver' : '';
         return (
-            card.cardNumber.toLowerCase().includes(q) ||
+            (card.cardNumber || '').toLowerCase().includes(q) ||
             displayProvider.includes(q) ||
             (roamManaged && ROAM_FUEL_PROVIDER_LABEL.toLowerCase().includes(q)) ||
             typeLabel.includes(q) ||
@@ -160,11 +183,11 @@ export function FuelCardList({
     return (
         <div className="space-y-4">
             <div className="flex items-center justify-between">
-                <div className="relative w-full md:w-72">
-                    <Search className="absolute left-2 top-2.5 h-4 w-4 text-slate-500" />
+                <div className="relative w-full md:w-80">
+                    <Search className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
                     <Input 
                         placeholder="Search cards..." 
-                        className="pl-8 text-base md:text-sm" 
+                        className="h-12 rounded-[14px] border-slate-200 bg-white pl-11 text-base md:text-sm" 
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
@@ -172,62 +195,59 @@ export function FuelCardList({
             </div>
 
             {isMobile ? (
-                <div className="overflow-hidden rounded-md border bg-white">
-                    <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,0.7fr)_minmax(0,1.1fr)_2.75rem] items-center gap-x-2 border-b border-slate-200 bg-slate-50/80 px-3 py-2 text-xs font-medium text-slate-500">
-                        <span>Provider</span>
-                        <span className="text-center">Card</span>
-                        <span>Assigned</span>
-                        <span className="sr-only">Actions</span>
-                    </div>
-
+                <div className="flex flex-col gap-3">
                     {loading ? (
-                        <ListSkeleton rows={5} itemClassName="h-10" className="px-3 py-3" />
+                        <ListSkeleton rows={4} itemClassName="h-24 rounded-[20px]" />
                     ) : loadError || filteredCards.length === 0 ? (
-                        <div className="px-3 py-10 text-center text-sm">{emptyMessage}</div>
+                        <div className="rounded-[20px] border border-[#e9ecf5] bg-white px-4 py-10 text-center text-sm">{emptyMessage}</div>
                     ) : (
                         filteredCards.map((card) => {
                             const roamManaged = isRoamManaged(card);
+                            const st = statOf(card);
                             return (
-                                <div
-                                    key={card.id}
-                                    className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,0.7fr)_minmax(0,1.1fr)_2.75rem] items-center gap-x-2 border-b border-slate-100 px-3 py-3 last:border-b-0"
-                                >
-                                    <div className="min-w-0 truncate text-sm font-medium text-slate-800">
-                                        {getCustomerFacingFuelProvider(card, roamManaged)}
+                                <article key={card.id} className="rounded-[20px] border border-[#e9ecf5] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.04)]">
+                                    <div className="flex items-start gap-3">
+                                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-100 to-sky-100 text-indigo-600">
+                                            <CreditCard className="h-5 w-5" />
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-[15px] font-bold leading-5 text-slate-900">{getCustomerFacingFuelProvider(card, roamManaged)}</p>
+                                            <p className="mt-0.5 font-mono text-[13px] tracking-wider text-slate-500">•••• {cardCodeMobile(card.cardNumber)}</p>
+                                        </div>
+                                        <button type="button" aria-label={`More actions for card ${cardCodeMobile(card.cardNumber)}`} onClick={() => setPhoneMenu(card)} className="-mr-2 -mt-1 flex h-11 w-11 items-center justify-center rounded-full text-slate-500 hover:bg-slate-50">
+                                            <MoreHorizontal className="h-5 w-5" />
+                                        </button>
                                     </div>
-                                    <div className="min-w-0 text-center font-mono text-sm tabular-nums text-slate-700">
-                                        {cardCodeMobile(card.cardNumber)}
+                                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                                        <span className={statusPill(card.status)}>{card.status}</span>
+                                        {needsDeactivation(card) ? <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[12px] font-semibold text-white">Driver inactive: switch card off</span> : null}
+                                        <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-slate-600">
+                                            <User className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                                            {card.assignedDriverId ? <span className="truncate">{getDriverName(card.assignedDriverId)}</span> : <span className="italic text-slate-400">Unassigned</span>}
+                                        </span>
                                     </div>
-                                    <div className="min-w-0 truncate text-sm text-slate-600">
-                                        {card.assignedDriverId
-                                            ? getDriverName(card.assignedDriverId)
-                                            : (
-                                                <span className="text-xs italic text-slate-400">Unassigned</span>
-                                            )}
-                                        {statOf(card) && (
-                                            <span className="block text-xs text-slate-500">
-                                                {jmd(statOf(card)!.thisMonth.fuel)} this month · {statOf(card)!.thisMonth.fills} fills
+                                    {st ? (
+                                        <div className="mt-3 flex items-baseline justify-between gap-3 rounded-2xl bg-slate-50 px-3 py-2.5">
+                                            <span className="text-[12px] font-semibold text-slate-500">This month</span>
+                                            <span className="text-right">
+                                                <span className="block whitespace-nowrap text-[15px] font-bold tabular-nums text-slate-900">{jmd(st.thisMonth.fuel)}</span>
+                                                <span className="block whitespace-nowrap text-[12px] text-slate-500">{st.thisMonth.fills} fills · {st.thisMonth.litres.toFixed(1)}&nbsp;L</span>
                                             </span>
-                                        )}
-                                    </div>
-                                    <div className="flex justify-center">
-                                        <CardRowActions
-                                            card={card}
-                                            roamManaged={roamManaged}
-                                            showStandaloneView={false}
-                                            onView={() => setViewCard(card)}
-                                            onEdit={onEdit}
-                                            onAssignDriver={onAssignDriver}
-                                            onDelete={onDelete}
-                                        />
-                                    </div>
-                                </div>
+                                        </div>
+                                    ) : null}
+                                </article>
                             );
                         })
                     )}
+                    <PhoneActionSheet
+                        open={!!phoneMenu}
+                        onOpenChange={(o) => { if (!o) setPhoneMenu(null); }}
+                        title={phoneMenu ? `Card •••• ${cardCodeMobile(phoneMenu.cardNumber)}` : ''}
+                        actions={phoneMenu ? menuActions(phoneMenu).map((x) => ({ ...x, onSelect: () => { setPhoneMenu(null); x.onSelect(); } })) : []}
+                    />
                 </div>
             ) : (
-                <div className="rounded-md border bg-white">
+                <div className="overflow-hidden rounded-[24px] border border-[#e9ecf5] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.04)]">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -256,13 +276,13 @@ export function FuelCardList({
                                         <TableRow key={card.id}>
                                             <TableCell className="font-medium">
                                                 <div className="flex items-center gap-2">
-                                                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+                                                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-100 to-sky-100 text-indigo-600">
                                                         <CreditCard className="h-4 w-4" />
                                                     </div>
                                                     {getCustomerFacingFuelProvider(card, roamManaged)}
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="font-mono">{card.cardNumber}</TableCell>
+                                            <TableCell className="font-mono tracking-wider text-slate-700">{card.cardNumber}</TableCell>
                                             <TableCell>
                                                 {card.assignedDriverId ? (
                                                     <div className="flex items-center gap-1.5 text-sm">
@@ -278,8 +298,8 @@ export function FuelCardList({
                                                     {statOf(card) ? (
                                                         <>
                                                             <span className="font-medium tabular-nums">{jmd(statOf(card)!.thisMonth.fuel)}</span>
-                                                            <span className="block text-xs text-slate-500">
-                                                                {statOf(card)!.thisMonth.fills} fills · {statOf(card)!.thisMonth.litres.toFixed(1)} L
+                                                            <span className="block whitespace-nowrap text-xs text-slate-500">
+                                                                {statOf(card)!.thisMonth.fills} fills · {statOf(card)!.thisMonth.litres.toFixed(1)}&nbsp;L
                                                             </span>
                                                         </>
                                                     ) : (

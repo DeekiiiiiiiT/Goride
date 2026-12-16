@@ -2522,7 +2522,7 @@ export function LogMaintenanceServiceDialog({
   if (followUp) {
     return (
       <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-        <ResponsiveDialogContent>
+        <ResponsiveDialogContent className="rvd">
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>
               {followUp.kind === "warranty" ? "Claim warranty?" : "Did the part fit?"}
@@ -2569,7 +2569,7 @@ export function LogMaintenanceServiceDialog({
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent
         hideCloseButton
-        className={`${paperMode ? "sm:max-w-[1240px] max-h-[94vh]" : "sm:max-w-[760px] max-h-[90vh]"} flex flex-col p-0 overflow-hidden gap-0 sm:rounded-2xl`}
+        className={`rvd ${paperMode ? "sm:max-w-[1240px] max-h-[94vh]" : "sm:max-w-[760px] max-h-[90vh]"} flex flex-col p-0 overflow-hidden gap-0 sm:rounded-2xl`}
       >
         {paperFrame(<LogServiceWizardChrome
           activeStep={dialogWizardStep(step)}

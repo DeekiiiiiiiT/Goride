@@ -18,6 +18,7 @@ import {
   navItemsHaveActivePage,
 } from './fleetNavModel';
 import { useAccountIdentity } from './useAccountIdentity';
+import { BellContent, BellItem, BellLabel, BellMenu, BellSeparator, BellTrigger } from './BellMenu';
 import { NavCountBadge, NavNewBadge, useFleetNavModel } from './useFleetNavModel';
 import { FleetMaintenanceAlertsMenu } from './FleetMaintenanceAlertsMenu';
 import { ReconAlertsMenu } from './ReconAlertsMenu';
@@ -105,7 +106,9 @@ function LeafItems({
   items,
   currentPage,
   onNavigate,
+  bell = false,
 }: {
+  bell?: boolean;
   items: NavLeaf[];
   currentPage: string;
   onNavigate: (page: string) => void;
@@ -114,8 +117,9 @@ function LeafItems({
     <>
       {items.map((item) => {
         const active = isNavLeafActive(item, currentPage);
+        const Item = bell ? BellItem : DropdownMenuItem;
         return (
-          <DropdownMenuItem
+          <Item
             key={item.id}
             onClick={() => onNavigate(item.id)}
             title={item.title}
@@ -127,7 +131,7 @@ function LeafItems({
             ) : item.showNewBadge ? (
               <NavNewBadge />
             ) : null}
-          </DropdownMenuItem>
+          </Item>
         );
       })}
     </>
@@ -315,62 +319,84 @@ export function AppTopNav({
               go('maintenance');
             }}
           />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                className="h-9 gap-2 rounded-full px-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
-                aria-label="Account menu"
-              >
-                <Avatar className="h-8 w-8 ring-2 ring-slate-100 dark:ring-slate-800">
-                  {account.avatarUrl ? <AvatarImage src={account.avatarUrl} alt="" /> : null}
-                  <AvatarFallback>{account.initials}</AvatarFallback>
-                </Avatar>
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400" aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel className="font-normal">
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                    {account.name}
-                  </span>
-                  <span className="text-xs text-slate-500">{account.roleLabel}</span>
-                </div>
-              </DropdownMenuLabel>
-              {nav.system.visible ? (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuLabel>System</DropdownMenuLabel>
-                  <LeafItems
-                    items={nav.system.items}
-                    currentPage={currentPage}
-                    onNavigate={go}
-                  />
-                </>
-              ) : null}
-              <DropdownMenuSeparator />
-              {onDeleteAccount ? (
-                <DropdownMenuItem
-                  className="text-slate-700 dark:text-slate-200"
-                  onClick={() => onDeleteAccount()}
-                  data-testid="fleet-delete-account"
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Delete my account
-                </DropdownMenuItem>
-              ) : null}
-              <DropdownMenuItem
-                className="text-rose-600 focus:text-rose-700"
-                onClick={() => onLogout?.()}
-              >
-                <LogOut className="mr-2 h-4 w-4" />
-                Log out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <AccountMenu
+            currentPage={currentPage}
+            onNavigate={onNavigate}
+            onLogout={onLogout}
+            onDeleteAccount={onDeleteAccount}
+          />
         </div>
       </div>
     </header>
+  );
+}
+
+/** Account menu (avatar): shared by the desktop top bar and the phone/tablet title bar. */
+export function AccountMenu({
+  currentPage = 'dashboard',
+  onNavigate,
+  onLogout,
+  onDeleteAccount,
+  compact = false,
+}: Props & { compact?: boolean }) {
+  const nav = useFleetNavModel();
+  const account = useAccountIdentity();
+  const go = (page: string) => onNavigate?.(page);
+  return (
+    <BellMenu compact={compact}>
+      <BellTrigger>
+        <Button
+          variant="ghost"
+          className={compact ? "h-11 gap-1 rounded-full px-1 hover:bg-slate-100" : "h-9 gap-2 rounded-full px-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"}
+          aria-label="Account menu"
+        >
+          <Avatar className={compact ? "h-10 w-10" : "h-8 w-8 ring-2 ring-slate-100 dark:ring-slate-800"}>
+            {account.avatarUrl ? <AvatarImage src={account.avatarUrl} alt="" /> : null}
+            <AvatarFallback className={compact ? "bg-gradient-to-br from-indigo-600 to-sky-500 text-sm font-bold text-white" : undefined}>{account.initials}</AvatarFallback>
+          </Avatar>
+          <ChevronDown className="h-3.5 w-3.5 text-slate-400" aria-hidden />
+        </Button>
+      </BellTrigger>
+      <BellContent title="Account" className="w-64 max-w-[calc(100vw-1.5rem)]">
+        <BellLabel className="font-normal">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-sm font-medium text-slate-900 dark:text-slate-100">
+              {account.name}
+            </span>
+            <span className="text-xs text-slate-500">{account.roleLabel}</span>
+          </div>
+        </BellLabel>
+        {nav.system.visible ? (
+          <>
+            <BellSeparator />
+            <BellLabel>System</BellLabel>
+            <LeafItems
+                bell
+              items={nav.system.items}
+              currentPage={currentPage}
+              onNavigate={go}
+            />
+          </>
+        ) : null}
+        <BellSeparator />
+        {onDeleteAccount ? (
+          <BellItem
+            className="text-slate-700 dark:text-slate-200"
+            onClick={() => onDeleteAccount()}
+            data-testid="fleet-delete-account"
+          >
+            <Trash2 className="mr-2 h-4 w-4" />
+            Delete my account
+          </BellItem>
+        ) : null}
+        <BellItem
+          className="text-rose-600 focus:text-rose-700"
+          onClick={() => onLogout?.()}
+        >
+          <LogOut className="mr-2 h-4 w-4" />
+          Log out
+        </BellItem>
+      </BellContent>
+    </BellMenu>
   );
 }

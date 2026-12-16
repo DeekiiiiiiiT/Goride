@@ -123,7 +123,7 @@ export function FuelExceptionQueue({
 
   if (!exceptions.length) {
     return (
-      <div className="flex items-center gap-3 rounded-2xl bg-white p-5 text-[15px] text-[#47464c] shadow-sm dark:bg-[#2a2a2d] dark:text-zinc-400">
+      <div className="flex items-center gap-3 rounded-2xl bg-white p-5 text-[15px] text-slate-500 shadow-sm dark:bg-slate-900 dark:text-zinc-400">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#82f5c1] text-[#00714e]">
           <span className="material-symbols-outlined text-[18px] leading-none">check</span>
         </span>
@@ -133,8 +133,8 @@ export function FuelExceptionQueue({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-[#2a2a2d]">
-      <p className="text-[13px] text-[#47464c] dark:text-zinc-400">
+    <div className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-slate-900">
+      <p className="text-[13px] text-slate-500 dark:text-zinc-400">
         These tanks can&apos;t be measured yet — often a gas card statement or a full-tank fill is missing. They are left out of the totals.
       </p>
       {exceptions.map(({ cycle, reasons }) => {
@@ -142,7 +142,7 @@ export function FuelExceptionQueue({
         return (
           <div key={cycle.id} className="rounded-xl bg-[#fffbeb] p-4 dark:bg-[#451a03]/60">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2 text-[15px] font-medium text-[#0d1c2e] dark:text-zinc-50">
+              <div className="flex flex-wrap items-center gap-2 text-[15px] font-medium text-slate-900 dark:text-zinc-50">
                 <span className="rounded-md bg-[#fde68a]/60 px-2 py-0.5 text-[12px] font-bold uppercase tracking-wider text-[#b45309]">
                   {getVehicleName ? getVehicleName(cycle.vehicleId) : cycle.vehicleId}
                 </span>
@@ -150,10 +150,10 @@ export function FuelExceptionQueue({
                   {day(cycle.startDate)} – {day(cycle.endDate)}
                 </span>
                 {assigned && (
-                  <span className="rounded-full bg-[#e6eeff] px-2.5 py-0.5 text-[12px] font-semibold text-[#0d1c2e]">Assigned</span>
+                  <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[12px] font-semibold text-slate-900">Assigned</span>
                 )}
               </div>
-              <div className="text-[13px] tabular-nums text-[#47464c] dark:text-zinc-400">
+              <div className="text-[13px] tabular-nums text-slate-500 dark:text-zinc-400">
                 {cycle.distance?.toLocaleString()} km · {cycle.totalLiters?.toFixed(1)} L · {formatFuelMoney(cycle.totalCost)}
               </div>
             </div>
@@ -167,9 +167,9 @@ export function FuelExceptionQueue({
             </div>
 
             {assigned?.note && (
-              <p className="mt-2 text-[13px] text-[#0d1c2e] dark:text-zinc-200">
+              <p className="mt-2 text-[13px] text-slate-900 dark:text-zinc-200">
                 Note: {assigned.note}
-                {assigned.at ? <span className="text-[#47464c]"> · {new Date(assigned.at).toLocaleString()}</span> : null}
+                {assigned.at ? <span className="text-slate-500"> · {new Date(assigned.at).toLocaleString()}</span> : null}
               </p>
             )}
 
@@ -183,7 +183,7 @@ export function FuelExceptionQueue({
                 />
                 <Button
                   variant="outline"
-                  className="min-h-[44px] rounded-xl border-0 bg-white px-5 text-[13px] font-medium shadow-sm ring-1 ring-[#c9c5cd] dark:bg-zinc-900"
+                  className="min-h-[44px] rounded-xl border-0 bg-white px-5 text-[13px] font-medium shadow-sm ring-1 ring-slate-200 dark:bg-zinc-900"
                   disabled={!notes[cycle.id]?.trim()}
                   onClick={() => onAssign(cycle.id, (notes[cycle.id] || '').trim())}
                 >

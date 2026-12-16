@@ -178,7 +178,7 @@ export function PendingCatalogRequestsDrawer({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-md flex flex-col gap-0 p-0"
+        className="rvd w-full sm:max-w-md flex flex-col gap-0 p-0"
         aria-describedby="pending-catalog-drawer-desc"
       >
         <SheetHeader className="border-b">

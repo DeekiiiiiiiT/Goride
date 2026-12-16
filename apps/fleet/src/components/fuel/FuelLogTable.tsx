@@ -1021,7 +1021,7 @@ export function FuelLogTable({
         )
       ) : null}
 
-      <div className={activeView === 'awaiting' ? '' : 'overflow-x-auto rounded-2xl bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-[#2a2a2d]'}>
+      <div className={activeView === 'awaiting' ? '' : 'overflow-x-auto rounded-[24px] border border-[#e9ecf5] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900 max-md:overflow-visible max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:shadow-none'}>
         {activeView === 'awaiting' ? (
           <FuelAwaitingStatementPanel
             onResolveSplitCash={onResolveSplitCashTx}

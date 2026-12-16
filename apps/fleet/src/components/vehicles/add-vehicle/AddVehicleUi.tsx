@@ -45,10 +45,10 @@ import {
 
 export function FlowShell({ children, crumb = "Add a vehicle" }: { children: React.ReactNode; crumb?: string }) {
   return (
-    <div className="min-h-full w-full bg-[#f8fafc] dark:bg-[#1c1c1e]">
+    <div className="min-h-full w-full dark:bg-[#1c1c1e]">
       <nav
         aria-label="Breadcrumb"
-        className="flex h-10 items-center gap-1 bg-[#eff4ff] px-4 text-[13px] text-[#47464c] md:px-10 dark:bg-[#2a2a2d] dark:text-[#a1a1aa]"
+        className="mx-auto flex w-full max-w-[760px] items-center gap-1 px-4 pt-6 text-[13px] text-slate-500 md:px-0 dark:text-[#a1a1aa]"
       >
         <span>Vehicle Operations</span>
         <ChevronRight className="h-4 w-4 text-[#c9c5cd]" aria-hidden />
@@ -56,8 +56,8 @@ export function FlowShell({ children, crumb = "Add a vehicle" }: { children: Rea
         <ChevronRight className="h-4 w-4 text-[#c9c5cd]" aria-hidden />
         <span className="font-medium text-[#0b1c30] dark:text-[#fafafa]">{crumb}</span>
       </nav>
-      <div className="flex w-full justify-center px-4 py-8 md:px-10">
-        <div className="relative flex w-full max-w-[760px] flex-col gap-6 rounded-[20px] border border-black/[0.06] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] sm:p-6 dark:border-[#3a3a3d] dark:bg-[#2a2a2d]">
+      <div className="flex w-full justify-center px-4 pb-8 pt-3 md:px-10">
+        <div className="relative flex w-full max-w-[760px] flex-col gap-6 rounded-3xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] ring-1 ring-[#e9ecf5] sm:p-7 dark:bg-[#2a2a2d] dark:ring-[#3a3a3d]">
           {children}
         </div>
       </div>
@@ -71,7 +71,7 @@ export type StepNumber = 1 | 2 | 3 | 4 | 5 | 6;
 /** 1 Fitness · 2 Registration · 3 Vehicle use · 4 Confirm car · 5 Odometer (and use) · 6 Done. Steps before `current` show a green check. */
 export function StepBar({ current }: { current: StepNumber }) {
   return (
-    <div className="w-full py-1" aria-label={`Step ${current} of ${STEPS.length} · ${STEPS[current - 1]}`}>
+    <div className="w-full rounded-[14px] bg-white p-1.5 ring-1 ring-[#e9ecf5] dark:bg-[#1c1c1e] dark:ring-[#3a3a3d]" aria-label={`Step ${current} of ${STEPS.length} · ${STEPS[current - 1]}`}>
       <ol className="relative grid grid-cols-6 items-center">
         <div className="absolute left-[10%] right-[10%] top-1/2 h-[2px] -translate-y-1/2 bg-[#e5eeff] dark:bg-[#3a3a3d]" aria-hidden />
         {STEPS.map((label, i) => {
@@ -82,11 +82,11 @@ export function StepBar({ current }: { current: StepNumber }) {
           return (
             <li key={label} className={cn("relative z-10 flex justify-center", align)} aria-current={active ? "step" : undefined}>
               {active ? (
-                <span className="flex items-center gap-1.5 rounded-full bg-[#030213] py-1 pl-1.5 pr-3 text-white shadow-[0_2px_4px_rgba(0,0,0,0.1)] dark:bg-[#fafafa] dark:text-[#030213]">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-xs font-semibold text-[#030213] dark:bg-[#030213] dark:text-white">
+                <span className="flex min-h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-indigo-600 to-sky-500 px-2 py-1 text-white sm:pl-1.5 sm:pr-3 shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-xs font-semibold text-indigo-700">
                     {n}
                   </span>
-                  <span className="text-xs font-semibold">{label}</span>
+                  <span className="sr-only text-xs font-semibold sm:not-sr-only">{label}</span>
                 </span>
               ) : (
                 <span className="flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 dark:bg-[#2a2a2d]">
@@ -113,6 +113,9 @@ export function StepBar({ current }: { current: StepNumber }) {
           );
         })}
       </ol>
+      <p className="pb-0.5 pt-1.5 text-center text-[13px] font-semibold text-indigo-700 sm:hidden" aria-hidden>
+        Step {current} of {STEPS.length} · {STEPS[current - 1]}
+      </p>
     </div>
   );
 }
@@ -122,8 +125,8 @@ export function FlowTitle({ title, subtitle, icon }: { title: string; subtitle?:
     <div className="flex items-start gap-4">
       {icon}
       <div className="flex flex-col gap-1">
-        <h1 className="text-[26px] font-semibold leading-[34px] tracking-[-0.015em] text-[#0a0a0a] dark:text-[#fafafa]">{title}</h1>
-        {subtitle ? <p className="text-base text-[#64748b] dark:text-[#a1a1aa]">{subtitle}</p> : null}
+        <h1 className="text-[26px] font-bold leading-[34px] tracking-[-0.015em] text-slate-900 dark:text-[#fafafa]">{title}</h1>
+        {subtitle ? <p className="text-[15px] text-slate-500 dark:text-[#a1a1aa]">{subtitle}</p> : null}
       </div>
     </div>
   );
@@ -154,13 +157,13 @@ export function FlowButton({ tone = "secondary", wide, busy, className, children
       {...rest}
       disabled={disabled || busy}
       className={cn(
-        "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex min-h-12 items-center justify-center gap-2 rounded-[14px] px-5 text-[15px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
         tone === "primary" &&
-          "bg-[#030213] text-white hover:bg-[#1e1d2e] dark:bg-[#fafafa] dark:text-[#030213] dark:hover:bg-white",
+          "bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110",
         tone === "secondary" &&
-          "border border-[#cbd5e1] bg-white text-[#0a0a0a] hover:bg-[#f8fafc] dark:border-[#3a3a3d] dark:bg-[#2a2a2d] dark:text-[#fafafa] dark:hover:bg-[#3a3a3d]",
+          "border-[1.5px] border-[#d7dbe8] bg-white text-slate-900 hover:bg-slate-50 dark:border-[#3a3a3d] dark:bg-[#2a2a2d] dark:text-[#fafafa] dark:hover:bg-[#3a3a3d]",
         tone === "danger" &&
-          "border border-[#d4183d] bg-white text-[#d4183d] hover:bg-[#fff1f2] dark:border-[#f87171] dark:bg-transparent dark:text-[#f87171] dark:hover:bg-[#450a0a]",
+          "border-[1.5px] border-rose-200 bg-white text-rose-700 hover:bg-rose-50 dark:border-[#f87171] dark:bg-transparent dark:text-[#f87171] dark:hover:bg-[#450a0a]",
         tone === "dangerSolid" && "bg-[#d4183d] text-white hover:bg-[#b3122f]",
         wide && "w-full",
         className,
@@ -177,8 +180,7 @@ export function FlowFooter({ onCancel, children, hint }: { onCancel?: () => void
   return (
     <div className="flex flex-col-reverse gap-3 border-t border-black/[0.06] pt-5 sm:flex-row sm:items-center sm:justify-between dark:border-[#3a3a3d]">
       {onCancel ? (
-        <FlowButton tone="danger" onClick={onCancel} className="w-full sm:w-auto">
-          <X className="h-4 w-4" aria-hidden />
+        <FlowButton tone="secondary" onClick={onCancel} className="w-full sm:w-auto">
           Cancel
         </FlowButton>
       ) : (
@@ -225,7 +227,7 @@ export function DropZone({
       className={cn(
         "flex min-h-[230px] w-full flex-col items-center justify-center rounded-[20px] border-2 p-6 text-center transition-colors",
         over
-          ? "border-[#030213] bg-[#f1f5f9] dark:border-[#fafafa] dark:bg-[#3a3a3d]"
+          ? "border-indigo-500 bg-[#eef0ff] dark:border-[#fafafa] dark:bg-[#3a3a3d]"
           : "border-[#e2e8f0] bg-[#f8faff] dark:border-[#3a3a3d] dark:bg-[#1c1c1e]",
       )}
     >
@@ -253,7 +255,7 @@ export function DropZone({
         }}
       />
       <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-[0_2px_8px_rgba(0,0,0,0.06)] dark:bg-[#2a2a2d]">
-        <ScanLine className="h-7 w-7 text-[#030213] dark:text-[#fafafa]" aria-hidden />
+        <ScanLine className="h-7 w-7 text-indigo-600 dark:text-[#fafafa]" aria-hidden />
       </div>
       <p className="text-[17px] font-semibold text-[#0a0a0a] dark:text-[#fafafa]">{title}</p>
       <p className="mt-1 text-[13px] text-[#64748b] dark:text-[#a1a1aa]">JPG, PNG, HEIC or PDF · up to 8 MB</p>
@@ -293,7 +295,7 @@ export function TipChips() {
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       {tips.map((t) => (
         <li key={t.label} className="flex items-center gap-3 rounded-2xl bg-[#eff4ff] px-4 py-3 text-[15px] text-[#0a0a0a] dark:bg-[#1c1c1e] dark:text-[#fafafa]">
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#030213] text-[#85f8c4] dark:bg-[#fafafa] dark:text-[#059669]">{t.icon}</span>
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-indigo-600 dark:bg-[#2a2a2d] dark:text-[#a5b4fc]">{t.icon}</span>
           {t.label}
         </li>
       ))}
@@ -308,7 +310,7 @@ export function ReadingCard({ fileName, sizeLabel, rows }: { fileName: string; s
     <div className="flex flex-col gap-5">
       <div className="flex items-center gap-4 rounded-2xl bg-[#eff4ff] p-4 dark:bg-[#1c1c1e]">
         <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-white shadow-sm dark:bg-[#2a2a2d]">
-          <ScanLine className="h-6 w-6 text-[#030213] dark:text-[#fafafa]" aria-hidden />
+          <ScanLine className="h-6 w-6 text-indigo-600 dark:text-[#fafafa]" aria-hidden />
         </div>
         <div className="min-w-0">
           <p className="truncate text-[17px] font-semibold text-[#0a0a0a] dark:text-[#fafafa]">{fileName}</p>
@@ -316,12 +318,12 @@ export function ReadingCard({ fileName, sizeLabel, rows }: { fileName: string; s
         </div>
       </div>
       <div className="h-2 w-full overflow-hidden rounded-full bg-[#e5eeff] dark:bg-[#3a3a3d]" role="progressbar" aria-label="Reading your certificate">
-        <div className="h-full w-1/3 animate-[addVehicleProgress_1.6s_ease-in-out_infinite] rounded-full bg-[#2563eb] motion-reduce:animate-none motion-reduce:w-full" />
+        <div className="h-full w-1/3 animate-[addVehicleProgress_1.6s_ease-in-out_infinite] rounded-full bg-gradient-to-r from-indigo-600 to-sky-500 motion-reduce:animate-none motion-reduce:w-full" />
       </div>
       <ul className="flex flex-col gap-2" aria-live="polite">
         {rows.map((r) => (
           <li key={r} className="flex items-center gap-3 rounded-xl px-4 py-3 text-base text-[#0a0a0a] shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:text-[#fafafa]">
-            <Loader2 className="h-5 w-5 animate-spin text-[#2563eb] motion-reduce:animate-none" aria-hidden />
+            <Loader2 className="h-5 w-5 animate-spin text-indigo-600 motion-reduce:animate-none" aria-hidden />
             {r}
           </li>
         ))}
@@ -371,7 +373,7 @@ export function ChoiceTile({
         <SelectTrigger
           aria-label={label}
           data-testid={testId}
-          className="h-12 w-full rounded-xl border border-black/[0.08] bg-white px-3.5 text-base font-medium text-[#0b1c30] shadow-[0_1px_2px_rgba(0,0,0,0.03)] focus:ring-2 focus:ring-[#030213] dark:border-[#3a3a3d] dark:bg-[#2a2a2d] dark:text-[#fafafa]"
+          className="h-12 w-full rounded-xl border border-black/[0.08] bg-white px-3.5 text-base font-medium text-[#0b1c30] shadow-[0_1px_2px_rgba(0,0,0,0.03)] focus:ring-2 focus:ring-indigo-500 dark:border-[#3a3a3d] dark:bg-[#2a2a2d] dark:text-[#fafafa]"
         >
           <SelectValue placeholder={loading ? "Loading…" : "Not set"} />
         </SelectTrigger>
@@ -434,7 +436,7 @@ export function FieldInput({
         /* Stitch F3: the date reads in words ("12 Mar 2026") with a calendar icon; the real date input sits on top. */
         <div
           className={cn(
-            "relative flex h-12 w-full items-center justify-between rounded-xl border bg-white px-3.5 text-base font-medium text-[#0b1c30] shadow-[0_1px_2px_rgba(0,0,0,0.03)] focus-within:ring-2 focus-within:ring-[#030213] dark:bg-[#1c1c1e] dark:text-[#fafafa] dark:focus-within:ring-[#fafafa]",
+            "relative flex h-12 w-full items-center justify-between rounded-xl border bg-white px-3.5 text-base font-medium text-[#0b1c30] shadow-[0_1px_2px_rgba(0,0,0,0.03)] focus-within:ring-2 focus-within:ring-indigo-500 dark:bg-[#1c1c1e] dark:text-[#fafafa] dark:focus-within:ring-[#fafafa]",
             flagged ? "border-[#b45309] bg-[#fffbeb] dark:bg-[#451a03]" : "border-black/[0.08] dark:border-[#3a3a3d]",
           )}
         >
@@ -467,7 +469,7 @@ export function FieldInput({
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={flagged || undefined}
           className={cn(
-            "h-12 w-full rounded-xl border bg-white px-3.5 text-base font-medium text-[#0b1c30] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all focus:outline-none focus:ring-2 focus:ring-[#030213] dark:bg-[#1c1c1e] dark:text-[#fafafa] dark:focus:ring-[#fafafa]",
+            "h-12 w-full rounded-xl border bg-white px-3.5 text-base font-medium text-[#0b1c30] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-[#1c1c1e] dark:text-[#fafafa] dark:focus:ring-[#fafafa]",
             flagged ? "border-[#b45309] bg-[#fffbeb] dark:bg-[#451a03]" : "border-black/[0.08] dark:border-[#3a3a3d]",
             mono && "font-mono tracking-wide",
           )}

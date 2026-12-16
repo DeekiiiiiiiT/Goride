@@ -2,6 +2,7 @@
  * Fuel Flags desk — triage queue for problem fills (Integrity / Outlier).
  */
 import { useEffect, useMemo, useState } from 'react';
+import { useIsMobile } from '../../ui/use-mobile';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { Checkbox } from '../../ui/checkbox';
@@ -85,6 +86,7 @@ export function FuelFlagsDesk({
   const [legendOpen, setLegendOpen] = useState(true);
   const [overlayLegendId, setOverlayLegendId] = useState<FuelFillFlagCategory | null>(null);
   const [detailRow, setDetailRow] = useState<FuelFlagDeskRow | null>(null);
+  const isMobile = useIsMobile();
   const [acceptNote, setAcceptNote] = useState('');
   const [acceptBusy, setAcceptBusy] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
@@ -249,7 +251,7 @@ export function FuelFlagsDesk({
           flags don’t look open by mistake.
         </div>
       )}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-[24px] border border-[#e9ecf5] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900 p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold text-slate-900">What we monitor</h3>
@@ -299,7 +301,7 @@ export function FuelFlagsDesk({
           if (!open) setOverlayLegendId(null);
         }}
       >
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
+        <SheetContent side={isMobile ? "bottom" : "right"} className={isMobile ? "max-h-[90dvh] overflow-y-auto rounded-t-[28px] pb-[max(24px,env(safe-area-inset-bottom,0px))]" : "w-full overflow-y-auto sm:max-w-lg rounded-l-[24px]"}>
           {overlayLegend && (
             <>
               <SheetHeader>
@@ -345,7 +347,7 @@ export function FuelFlagsDesk({
         </SheetContent>
       </Sheet>
 
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-[24px] border border-[#e9ecf5] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900 p-3 sm:p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         {!embeddedInShell && (
           <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-xs font-medium text-slate-600">
             Period
@@ -389,7 +391,7 @@ export function FuelFlagsDesk({
               size="sm"
               variant={statusFilter === id ? 'default' : 'outline'}
               className={`min-h-9 ${
-                statusFilter === id ? 'bg-[#3525cd] text-white hover:bg-[#2a1ea4]' : ''
+                statusFilter === id ? 'bg-gradient-to-r from-indigo-600 to-sky-500 text-white hover:brightness-110' : ''
               }`}
               onClick={() => setStatusFilter(id)}
             >
@@ -415,7 +417,7 @@ export function FuelFlagsDesk({
       {loading ? (
         <div className="space-y-3" aria-busy="true" aria-live="polite">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div key={i} className="rounded-[24px] border border-[#e9ecf5] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900 p-4 sm:p-5">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <Skeleton className="h-5 w-48" />
                 <Skeleton className="h-5 w-20 rounded-full" />
@@ -438,7 +440,7 @@ export function FuelFlagsDesk({
       ) : (
         <div className="space-y-3">
           {canDisposition && selectableRows.length > 0 && (
-            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+            <div className="flex flex-col gap-3 rounded-[24px] border border-[#e9ecf5] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900 p-3 sm:p-4">
               <div className="flex flex-wrap items-center gap-3">
                 <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-slate-800">
                   <Checkbox
@@ -482,7 +484,7 @@ export function FuelFlagsDesk({
                   <div className="flex flex-wrap gap-2">
                     <Button
                       type="button"
-                      className="min-h-11 bg-[#3525cd] text-white hover:bg-[#2a1ea4]"
+                      className="min-h-11 rounded-[14px] bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110"
                       disabled={
                         bulkBusy ||
                         !onAcceptFlag ||
@@ -523,7 +525,7 @@ export function FuelFlagsDesk({
           {grouped.map((g) => (
             <div
               key={g.vehicleKey}
-              className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+              className="overflow-hidden rounded-[24px] border border-[#e9ecf5] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-4 py-2.5">
                 <p className="text-sm font-semibold text-slate-900">
@@ -618,7 +620,7 @@ export function FuelFlagsDesk({
           }
         }}
       >
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
+        <SheetContent side={isMobile ? "bottom" : "right"} className={isMobile ? "max-h-[90dvh] overflow-y-auto rounded-t-[28px] pb-[max(24px,env(safe-area-inset-bottom,0px))]" : "w-full overflow-y-auto sm:max-w-lg rounded-l-[24px]"}>
           {detailRow && (
             <>
               <SheetHeader>
@@ -666,7 +668,7 @@ export function FuelFlagsDesk({
                           <Button
                             type="button"
                             size="sm"
-                            className="min-h-9 bg-[#3525cd] text-white hover:bg-[#2a1ea4]"
+                            className="min-h-9 rounded-[14px] bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110"
                             disabled={acceptDisabled}
                             onClick={async () => {
                               if (!onAcceptFlag || !detailRow) return;

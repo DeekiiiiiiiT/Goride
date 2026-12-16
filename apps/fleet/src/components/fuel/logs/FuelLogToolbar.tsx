@@ -118,24 +118,24 @@ export function FuelLogToolbar({
           className="w-full sm:w-fit"
         >
           {/* Stitch: segmented view switch — active is solid near-black. */}
-          <TabsList className="w-full sm:w-auto h-auto rounded-2xl bg-[#eff4ff] p-1.5 dark:bg-zinc-900">
+          <TabsList className="w-full sm:w-auto h-auto rounded-2xl bg-slate-50 p-1.5 dark:bg-zinc-900">
             <TabsTrigger
               value="transactions"
-              className="min-h-[44px] gap-2 flex-1 sm:flex-none rounded-xl px-5 text-[13px] font-semibold text-[#47464c] data-[state=active]:bg-black data-[state=active]:text-white data-[state=active]:shadow-md dark:data-[state=active]:bg-zinc-50 dark:data-[state=active]:text-zinc-900"
+              className="min-h-[44px] gap-2 flex-1 sm:flex-none rounded-full px-5 text-[13px] font-semibold text-slate-500 data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-sky-500 data-[state=active]:text-white data-[state=active]:shadow-md dark:data-[state=active]:bg-zinc-50 dark:data-[state=active]:text-zinc-900"
             >
               <History className="h-4 w-4" />
               <span>Transactions</span>
             </TabsTrigger>
             <TabsTrigger
               value="cycles"
-              className="min-h-[44px] gap-2 flex-1 sm:flex-none rounded-xl px-5 text-[13px] font-semibold text-[#47464c] data-[state=active]:bg-black data-[state=active]:text-white data-[state=active]:shadow-md dark:data-[state=active]:bg-zinc-50 dark:data-[state=active]:text-zinc-900"
+              className="min-h-[44px] gap-2 flex-1 sm:flex-none rounded-full px-5 text-[13px] font-semibold text-slate-500 data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-sky-500 data-[state=active]:text-white data-[state=active]:shadow-md dark:data-[state=active]:bg-zinc-50 dark:data-[state=active]:text-zinc-900"
             >
               <RotateCcw className="h-4 w-4" />
               <span>Full Tanks</span>
             </TabsTrigger>
             <TabsTrigger
               value="awaiting"
-              className="min-h-[44px] gap-2 flex-1 sm:flex-none rounded-xl px-5 text-[13px] font-semibold text-[#47464c] data-[state=active]:bg-black data-[state=active]:text-white data-[state=active]:shadow-md dark:data-[state=active]:bg-zinc-50 dark:data-[state=active]:text-zinc-900"
+              className="min-h-[44px] gap-2 flex-1 sm:flex-none rounded-full px-5 text-[13px] font-semibold text-slate-500 data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-sky-500 data-[state=active]:text-white data-[state=active]:shadow-md dark:data-[state=active]:bg-zinc-50 dark:data-[state=active]:text-zinc-900"
             >
               <Hourglass className="h-4 w-4" />
               <span>Awaiting statement</span>
@@ -155,7 +155,7 @@ export function FuelLogToolbar({
               className={
                 unattributedOnly
                   ? 'inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#fffbeb] px-3.5 py-1.5 text-[12px] font-semibold text-[#b45309] ring-1 ring-[#fde68a]'
-                  : 'inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#eff4ff] px-3.5 py-1.5 text-[12px] font-semibold text-[#0d1c2e] hover:bg-[#e6eeff] dark:bg-zinc-900 dark:text-zinc-200'
+                  : 'inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-slate-50 px-3.5 py-1.5 text-[12px] font-semibold text-slate-900 hover:bg-slate-50 dark:bg-zinc-900 dark:text-zinc-200'
               }
               aria-pressed={unattributedOnly}
             >
@@ -169,7 +169,7 @@ export function FuelLogToolbar({
               className={
                 unlinkedCardChargesOnly
                   ? 'inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#fffbeb] px-3.5 py-1.5 text-[12px] font-semibold text-[#b45309] ring-1 ring-[#fde68a]'
-                  : 'inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#eff4ff] px-3.5 py-1.5 text-[12px] font-semibold text-[#0d1c2e] hover:bg-[#e6eeff] dark:bg-zinc-900 dark:text-zinc-200'
+                  : 'inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-slate-50 px-3.5 py-1.5 text-[12px] font-semibold text-slate-900 hover:bg-slate-50 dark:bg-zinc-900 dark:text-zinc-200'
               }
               aria-pressed={unlinkedCardChargesOnly}
             >
@@ -182,13 +182,13 @@ export function FuelLogToolbar({
       {afterTabs && activeView !== 'awaiting' ? <div className="mb-2">{afterTabs}</div> : null}
 
       {/* Awaiting statement loads its own backlog — week, search and filters don't apply. */}
-      <div className={activeView === 'awaiting' ? 'hidden' : 'flex items-center justify-between gap-4 rounded-2xl bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-[#2a2a2d]'}>
-        <div className="flex items-center gap-2 flex-1 flex-wrap">
+      <div className={activeView === 'awaiting' ? 'hidden' : 'flex items-center justify-between gap-4 max-md:flex-col max-md:items-stretch rounded-[24px] border border-[#e9ecf5] bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-slate-900'}>
+        <div className="flex min-w-0 items-center gap-2 flex-1 flex-wrap">
           <div className="relative hidden w-full max-w-[400px] md:block">
-            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#47464c]" />
+            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <Input
               placeholder="Search driver, station, car…"
-              className="h-11 rounded-xl border-0 bg-[#eff4ff] pl-10 text-[15px] dark:bg-zinc-900"
+              className="h-11 rounded-xl border-0 bg-slate-50 pl-10 text-[15px] dark:bg-zinc-900"
               value={searchTerm}
               onChange={(e) => onSearchChange(e.target.value)}
             />
@@ -198,7 +198,7 @@ export function FuelLogToolbar({
               <Button
                 variant="outline"
                 size="sm"
-                className="hidden h-11 gap-2 rounded-xl border-0 bg-white px-4 text-[13px] font-medium shadow-sm ring-1 ring-[#c9c5cd] md:inline-flex dark:bg-zinc-900"
+                className="hidden h-11 gap-2 rounded-xl border-0 bg-white px-4 text-[13px] font-medium shadow-sm ring-1 ring-slate-200 md:inline-flex dark:bg-zinc-900"
                 onClick={onExport}
               >
                 <Download className="h-3.5 w-3.5" />
@@ -209,7 +209,7 @@ export function FuelLogToolbar({
             )}
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="outline" size="sm" className="relative h-11 gap-2 rounded-xl border-0 bg-white px-4 text-[13px] font-medium shadow-sm ring-1 ring-[#c9c5cd] dark:bg-zinc-900">
+                <Button variant="outline" size="sm" className="relative h-11 gap-2 rounded-xl border-0 bg-white px-4 text-[13px] font-medium shadow-sm ring-1 ring-slate-200 dark:bg-zinc-900">
                   <FilterIcon className="h-3.5 w-3.5" />
                   Filters
                   {activeFilterCount > 0 && (
@@ -344,7 +344,7 @@ export function FuelLogToolbar({
             )}
           </div>
           {(onDateRangeChange || onAddFuel) && (
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 max-md:w-full">
               {onDateRangeChange && (
                 <DatesPeriodButton
                   start={periodStart}
@@ -364,7 +364,7 @@ export function FuelLogToolbar({
                 <Button
                   size="sm"
                   onClick={onAddFuel}
-                  className="h-9 shrink-0 bg-slate-900 text-white hover:bg-slate-800 md:hidden"
+                  className="order-first h-[52px] w-full shrink-0 rounded-2xl bg-gradient-to-r from-indigo-600 to-sky-500 text-[15px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110 md:hidden"
                 >
                   <Plus className="h-4 w-4 mr-1.5" />
                   Add fuel

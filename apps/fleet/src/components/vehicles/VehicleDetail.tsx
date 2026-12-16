@@ -43,6 +43,7 @@ import { dateWeekKey } from '../../utils/fleetMondayWeekKey';
 import { format, subDays, isSameDay, getHours, differenceInDays, addDays, startOfDay, endOfDay, isWithinInterval, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from 'date-fns';
 import { DateRange } from "react-day-picker";
 import { DatePickerWithRange } from "../ui/date-range-picker";
+import './look/vehiclePage.css';
 import { useAuth } from '../auth/AuthContext';
 import { useServiceLineScope } from '../../contexts/ServiceLineScopeContext';
 import { type VehicleServiceLine } from '../../utils/vehicleServiceLines';
@@ -82,12 +83,26 @@ interface VehicleDetailProps {
   onUpdate?: (vehicle: Vehicle) => void;
   /** Expense Hub deep link — opens BF Expenses register filtered to this vehicle. */
   onNavigateToExpenseHub?: (vehicleId: string) => void;
+  /** The ⋯ actions menu shown in the header (built by the Vehicles page). */
+  headerMenu?: React.ReactNode;
 }
 
-export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate }: VehicleDetailProps) {
+export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate, headerMenu }: VehicleDetailProps) {
 
   const { session } = useAuth();
   const token = session?.access_token;
+
+  // Open each car at the top of its page (the list may have been scrolled down).
+  const pageTopRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let el: HTMLElement | null = pageTopRef.current?.parentElement ?? null;
+    while (el) {
+      const oy = getComputedStyle(el).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight) el.scrollTop = 0;
+      el = el.parentElement;
+    }
+    window.scrollTo(0, 0);
+  }, [vehicle.id]);
   const queryClient = useQueryClient();
   const { serviceLines: orgServiceLines } = useServiceLineScope();
   // Centralised hook handles window-focus refetch + conditional polling.
@@ -1027,15 +1042,19 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
   }
 
   return (
-    <div className="space-y-6 animate-in slide-in-from-right duration-300">
+    <div ref={pageTopRef} className="rvp mx-auto w-full max-w-[1200px] space-y-6 animate-in slide-in-from-right duration-300">
 
-      {/* --- Top Navigation --- */}
+      {/* --- Top Navigation (Stitch vehicle page) --- */}
       <div className="flex flex-wrap justify-between items-center gap-3">
-        <Button variant="ghost" onClick={onBack} className="pl-0 hover:bg-transparent hover:text-indigo-600">
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Fleet
-        </Button>
-        <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-4 text-[15px] font-semibold text-slate-900 transition hover:bg-slate-50"
+        >
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            Back to Vehicles
+        </button>
+        <div className="-mx-1 flex max-w-full items-center gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible md:pb-0">
           {([
             { id: 'today', label: 'Today' },
             { id: 'this_week', label: 'This week' },
@@ -1043,16 +1062,19 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
             { id: 'this_month', label: 'This month' },
             { id: '30d', label: '30 days' },
           ] as Array<{ id: DetailPeriodPreset; label: string }>).map((p) => (
-            <Button
+            <button
               key={p.id}
               type="button"
-              size="sm"
-              variant={periodPreset === p.id ? 'default' : 'outline'}
-              className={periodPreset === p.id ? 'min-h-11 px-3 bg-indigo-600 hover:bg-indigo-600' : 'min-h-11 px-3'}
+              aria-pressed={periodPreset === p.id}
+              className={
+                periodPreset === p.id
+                  ? 'inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-gradient-to-r from-indigo-600 to-sky-500 px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]'
+                  : 'inline-flex min-h-[44px] shrink-0 items-center rounded-full border-[1.5px] border-[#d7dbe8] bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50'
+              }
               onClick={() => applyPeriodPreset(p.id)}
             >
               {p.label}
-            </Button>
+            </button>
           ))}
           <DatePickerWithRange date={dateRange} setDate={handleManualDateChange} />
         </div>
@@ -1107,14 +1129,15 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
         onAssignDriver={onAssignDriver}
         handleUnassignTag={handleUnassignTag}
         onUpdate={onUpdate}
+        menu={headerMenu}
       />
 
       <Tabs value={detailTab} onValueChange={setDetailTab} className="w-full">
           <TabsList>
               <TabsTrigger value="performance">Performance</TabsTrigger>
-              <TabsTrigger value="where-now">Tracking</TabsTrigger>
+              <TabsTrigger value="where-now">Where is it now</TabsTrigger>
               <TabsTrigger value="odometer">Odometer</TabsTrigger>
-              <TabsTrigger value="km-tracking">Km Tracking</TabsTrigger>
+              <TabsTrigger value="km-tracking">Km tracking</TabsTrigger>
               <TabsTrigger value="profile">Profile</TabsTrigger>
           </TabsList>
 
@@ -1162,7 +1185,7 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
 
       {/* --- Dialogs --- */}
       <Dialog open={isUpdateOdometerOpen} onOpenChange={setIsUpdateOdometerOpen}>
-          <DialogContent>
+          <DialogContent className="rvd">
               <DialogHeader>
                   <DialogTitle2>{odometerEntryKind === 'checkin' ? 'Log Vehicle Handover' : 'Update Odometer'}</DialogTitle2>
                   <DialogDescription>
@@ -1234,7 +1257,7 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
       </Dialog>
 
       <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="rvd max-w-md">
               <DialogHeader>
                   <DialogTitle2>{editingDocId ? 'Edit Document' : 'Upload Document'}</DialogTitle2>
                   <DialogDescription>Add or update vehicle documentation.</DialogDescription>
@@ -1302,7 +1325,7 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
       </Dialog>
 
       <AlertDialog open={unassignOpen} onOpenChange={setUnassignOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rvd">
           <AlertDialogHeader>
             <AlertDialogTitle>Unlink this toll tag?</AlertDialogTitle>
             <AlertDialogDescription>

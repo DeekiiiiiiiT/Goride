@@ -43,7 +43,7 @@ export function FuelEfficiencyTrend({
   }, [cycles, width, height]);
 
   if (!points) {
-    return <span className={`text-[13px] text-[#47464c] ${className || ''}`}>Needs two or more full tanks to draw.</span>;
+    return <span className={`text-[13px] text-slate-500 ${className || ''}`}>Needs two or more full tanks to draw.</span>;
   }
 
   return (

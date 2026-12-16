@@ -241,11 +241,11 @@ export function FuelLogForm({ open, onOpenChange, onSubmit, vehicleId }: FuelLog
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="rvd sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
         <DialogHeader className="space-y-3 pb-4">
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-orange-100 rounded-2xl">
-                <Fuel className="h-6 w-6 text-orange-600" />
+            <div className="rounded-2xl bg-indigo-50 p-3">
+                <Fuel className="h-6 w-6 text-indigo-600" />
             </div>
             <div>
                 <DialogTitle className="text-xl font-bold">Log Fuel Purchase</DialogTitle>
@@ -367,7 +367,7 @@ export function FuelLogForm({ open, onOpenChange, onSubmit, vehicleId }: FuelLog
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="cost" className="text-sm font-semibold">This Sale ($)</Label>
+              <Label htmlFor="cost" className="text-sm font-semibold">This sale (J$)</Label>
               <div className="relative">
                 <DollarSign className="absolute left-3 top-3.5 h-4 w-4 text-slate-400" />
                 <Input 
@@ -418,7 +418,7 @@ export function FuelLogForm({ open, onOpenChange, onSubmit, vehicleId }: FuelLog
             <Label className="text-base font-bold">How did you pay?</Label>
             <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod} className="grid gap-3">
                 
-                <Label className={`flex items-start space-x-3 p-4 rounded-xl border cursor-pointer transition-all min-h-[70px] ${paymentMethod === 'reimbursement' ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/20' : 'border-slate-200 dark:border-slate-700'}`}>
+                <Label className={`flex items-start space-x-3 p-4 rounded-xl border cursor-pointer transition-all min-h-[70px] ${paymentMethod === 'reimbursement' ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/20' : 'border-slate-200 dark:border-slate-700'}`}>
                     <RadioGroupItem value="reimbursement" id="pm-reimbursement" className="mt-1 h-5 w-5" />
                     <div className="grid gap-1">
                         <span className="font-bold text-slate-900 dark:text-slate-100">Cash (Request Reimbursement)</span>
@@ -438,7 +438,7 @@ export function FuelLogForm({ open, onOpenChange, onSubmit, vehicleId }: FuelLog
 
           <DialogFooter className="pt-4 flex-col sm:flex-row gap-3">
             <Button type="button" variant="ghost" className="h-11 text-base w-full sm:w-auto" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" className="h-11 text-base w-full sm:flex-1 bg-orange-600 hover:bg-orange-700 font-bold" disabled={isUploading}>
+            <Button type="submit" className="h-12 w-full rounded-[14px] bg-gradient-to-r from-indigo-600 to-sky-500 text-base font-semibold text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110 sm:flex-1" disabled={isUploading}>
                 {isUploading ? "Processing..." : (paymentMethod === 'reimbursement' ? "Request Reimbursement" : "Save Log")}
             </Button>
           </DialogFooter>

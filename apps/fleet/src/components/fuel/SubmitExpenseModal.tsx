@@ -716,9 +716,9 @@ export function SubmitExpenseModal({ isOpen, onClose, onSave, drivers, vehicles,
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className={aiReviewData ? "sm:max-w-[800px]" : (activeTab === 'bulk' ? "sm:max-w-[1100px]" : "sm:max-w-[650px]")}>
+            <DialogContent className={"max-h-[92vh] overflow-y-auto rfu rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0 " + (aiReviewData ? "sm:max-w-[800px]" : (activeTab === 'bulk' ? "sm:max-w-[1100px]" : "sm:max-w-[650px]"))}>
                 <DialogHeader>
-                    <div className="flex items-center justify-between mr-8">
+                    <div className="mr-10 flex flex-col gap-3 sm:mr-8 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <DialogTitle>
                               {aiReviewData
@@ -737,7 +737,7 @@ export function SubmitExpenseModal({ isOpen, onClose, onSave, drivers, vehicles,
                         </div>
                         {!initialData && !aiReviewData && (
                             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-auto">
-                                <TabsList className="grid w-[200px] grid-cols-2">
+                                <TabsList className="grid w-full grid-cols-2 sm:w-[200px]">
                                     <TabsTrigger value="single" className="flex items-center gap-1.5"><FileText className="h-3.5 w-3.5" />Single</TabsTrigger>
                                     <TabsTrigger value="bulk" className="flex items-center gap-1.5"><ListFilter className="h-3.5 w-3.5" />Bulk</TabsTrigger>
                                 </TabsList>
@@ -762,7 +762,7 @@ export function SubmitExpenseModal({ isOpen, onClose, onSave, drivers, vehicles,
                 ) : (
                     <div className="grid gap-6 py-4" ref={wrapperRef}>
                         <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-4">
-                            <div className="grid grid-cols-3 gap-4">
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                                 <div className="space-y-2">
                                     <Label className="text-xs">Driver *</Label>
                                     <Select value={commonData.driverId} onValueChange={(val) => setCommonData(prev => ({ ...prev, driverId: val }))}>
@@ -945,9 +945,9 @@ function SingleForm({ entry, isGasCard, isRideShareCash, brands, getStationsForB
     return (
         <div className="space-y-4">
             {!isGasCard && (
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="space-y-2">
-                    <Label>{isRideShareCash ? 'Cash Amount ($) *' : 'Amount ($) *'}</Label>
+                    <Label>{isRideShareCash ? 'Cash Amount (J$) *' : 'Amount (J$) *'}</Label>
                     <Input type="number" step="0.01" value={entry.amount} onChange={(e) => onAmountChange(e.target.value)} />
                 </div>
                 {isRideShareCash ? (
@@ -957,14 +957,14 @@ function SingleForm({ entry, isGasCard, isRideShareCash, brands, getStationsForB
                             <Input type="number" step="0.001" value={entry.liters} onChange={(e) => onLitersChange(e.target.value)} />
                         </div>
                         <div className="space-y-2">
-                            <Label>Price ($/L)</Label>
+                            <Label>Price (J$/L)</Label>
                             <Input value={entry.pricePerLiter ? `$${entry.pricePerLiter}` : '—'} readOnly className="bg-slate-50" />
                         </div>
                     </>
                 ) : (
                     <>
                         <div className="space-y-2">
-                            <Label>Price ($/L) *</Label>
+                            <Label>Price (J$/L) *</Label>
                             <Input type="number" step="0.01" value={entry.pricePerLiter} onChange={(e) => onPriceChange(e.target.value)} />
                         </div>
                         <div className="space-y-2">
@@ -975,7 +975,7 @@ function SingleForm({ entry, isGasCard, isRideShareCash, brands, getStationsForB
                 )}
             </div>
             )}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                     <Label>Time</Label>
                     <Input type="time" value={entry.time} onChange={(e) => onUpdate({ time: e.target.value })} />
@@ -990,7 +990,7 @@ function SingleForm({ entry, isGasCard, isRideShareCash, brands, getStationsForB
             </div>
 
             {/* Station Brand + Verified Location Cascade */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                     <Label>Station{isGasCard ? ' *' : ''}</Label>
                     <Select value={entry.stationName} onValueChange={(val) => onBrandChange(val)}>
@@ -1105,7 +1105,7 @@ function SingleForm({ entry, isGasCard, isRideShareCash, brands, getStationsForB
             </div>
 
             {/* Receipt (cash only) & Odometer Photo */}
-            <div className={cn("grid gap-4", isGasCard ? "grid-cols-1" : "grid-cols-2")}>
+            <div className={cn("grid gap-4", isGasCard ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2")}>
                 {!isGasCard && (
                 <div className="space-y-2">
                     <Label className="flex items-center gap-1.5"><Upload className="h-3 w-3 text-slate-400" /> Receipt</Label>
