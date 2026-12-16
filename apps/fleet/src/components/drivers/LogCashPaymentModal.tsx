@@ -372,7 +372,7 @@ export function LogCashPaymentModal({
           <DialogTitle className="!text-[24px] md:!text-[26px] !font-bold tracking-tight">
             {initialTransaction ? 'Edit cash entry' : 'Log cash'}
           </DialogTitle>
-          <DialogDescription className="text-[15px] text-[color:var(--rfd-body)]">
+          <DialogDescription className="sr-only">
             {initialTransaction
               ? 'Update the details of this cash entry.'
               : `Record cash ${driverName} handed in. Pick the settlement week it counts against.`}

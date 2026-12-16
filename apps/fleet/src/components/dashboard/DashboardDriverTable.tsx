@@ -240,13 +240,13 @@ export function DashboardDriverTable({
     return { displayName, plate, assignment, unassigned, busy, phone };
   };
 
-  const carWords = (row: DashboardDriverRow) => {
+  const carWords = (row: DashboardDriverRow, plateOnly = false) => {
     const { plate, assignment, unassigned } = rowMeta(row);
     if (unassigned) return <UnassignedChip />;
     return (
       <span className="flex min-w-0 items-center gap-2.5">
         {plate ? <PlateBox plate={plate} /> : null}
-        <span className="truncate text-[15px] text-slate-700">{assignment}</span>
+        {plateOnly && plate ? null : <span className="truncate text-[15px] text-slate-700">{assignment}</span>}
       </span>
     );
   };
@@ -357,7 +357,7 @@ export function DashboardDriverTable({
                           aria-label={`Change car for ${displayName}`}
                           className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2 rounded-2xl bg-slate-50 px-3 text-left disabled:opacity-60"
                         >
-                          <span className="min-w-0 flex-1">{carWords(row)}</span>
+                          <span className="min-w-0 flex-1">{carWords(row, true)}</span>
                           <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
                         </button>
                         <button
@@ -526,7 +526,7 @@ export function DashboardDriverTable({
             <ResponsiveDialogTitle>
               {sheet?.mode === 'car' ? 'Change car' : sheetMeta?.displayName ?? 'Driver'}
             </ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>
+            <ResponsiveDialogDescription className={sheet?.mode === 'car' ? undefined : 'sr-only'}>
               {sheet?.mode === 'car'
                 ? `For ${sheetMeta?.displayName ?? 'this driver'}`
                 : sheetMeta?.phone ?? ''}

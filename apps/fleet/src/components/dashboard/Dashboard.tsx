@@ -1071,8 +1071,8 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
         <div className="space-y-4">{showDelivery ? deliveryBody : rideshareBody}</div>
 
         {activeListLength > 0 ? (
-          <div className="mt-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <p className="text-center text-[14px] text-slate-500 md:text-left">
+          <div className={cn('mt-5 flex-col gap-3 md:flex md:flex-row md:items-center md:justify-between', totalPages > 1 ? 'flex' : 'hidden')}>
+            <p className="hidden text-[14px] text-slate-500 md:block md:text-left">
               Showing {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, activeListLength)} of{' '}
               {activeListLength} {showDelivery ? 'couriers' : 'drivers'}
             </p>
