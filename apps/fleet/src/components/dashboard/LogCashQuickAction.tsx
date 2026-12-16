@@ -80,7 +80,7 @@ type HostProps = {
   onOpenRequestHandled?: () => void;
   /** Push collectability map for row-menu disable + tooltip (after queue loads). */
   onGateMapChange?: (
-    map: Record<string, { collectable: boolean; reason?: string }>,
+    map: Record<string, { collectable: boolean; reason?: string; owed?: number }>,
   ) => void;
   /** Rideshare drivers on the dashboard. The desk shows the first three, not only people who already owe. */
   roster?: LogCashRosterDriver[];
@@ -139,7 +139,7 @@ export function LogCashQuickActionHost({
     if (!onGateMapChange || !canCollect) return;
     const rows = cash.rawRows;
     if (rows.length === 0 && !cash.pickerOpen) return;
-    const map: Record<string, { collectable: boolean; reason?: string }> = {};
+    const map: Record<string, { collectable: boolean; reason?: string; owed?: number }> = {};
     const seen = new Set<string>();
     for (const person of roster) {
       if (!person.id) continue;
@@ -147,7 +147,7 @@ export function LogCashQuickActionHost({
       seen.add(person.id);
     }
     for (const d of cash.drivers) {
-      map[d.driverId] = { collectable: true };
+      map[d.driverId] = { collectable: true, owed: d.totalOwed };
       seen.add(d.driverId);
     }
     for (const r of rows) {

@@ -37,6 +37,7 @@ import {
   type DashboardDriverRow,
 } from './DashboardDriverTable';
 import { DashboardTodayCards, type DashboardTodayNumbers } from './DashboardTodayCards';
+import { orderDrivers, type DriverOrderFacts } from './driverOrder';
 import {
   DashboardCourierTable,
   type DashboardCourierRow,
@@ -245,7 +246,7 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
   const [logCashPickerOpen, setLogCashPickerOpen] = useState(false);
   const [logCashOpenRequest, setLogCashOpenRequest] = useState<LogCashOpenRequest | null>(null);
   const [logCashGateByDriver, setLogCashGateByDriver] = useState<
-    Record<string, { collectable: boolean; reason?: string }>
+    Record<string, { collectable: boolean; reason?: string; owed?: number }>
   >({});
 
   const requestLogCashForDriver = (driverId: string, driverName: string) => {
@@ -492,11 +493,29 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
       .filter((c): c is DashboardCourierRow => Boolean(c));
   }, [driversList, byDriverId]);
 
+  // Who goes on top: needs you now, then driving today, then with a car, then without, then inactive.
+  const driverOrderFacts: DriverOrderFacts = useMemo(() => {
+    const tripsToday: Record<string, number> = {};
+    for (const [id, d] of Object.entries(todaySummary?.data ?? {})) {
+      tripsToday[id] = Number(d?.todayTripCount) || 0;
+    }
+    const cashOwed: Record<string, number> = {};
+    for (const [id, gate] of Object.entries(logCashGateByDriver)) {
+      if (gate.owed && gate.owed > 0) cashOwed[id] = gate.owed;
+    }
+    const awaitingHandover = new Set<string>();
+    for (const [driverId, vehicle] of byDriverId) {
+      const custody = (vehicle as { custodyStatus?: string | null })?.custodyStatus;
+      if (custody !== 'in_custody' && custody !== 'handed_over') awaitingHandover.add(driverId);
+    }
+    return { tripsToday, cashOwed, awaitingHandover };
+  }, [todaySummary, logCashGateByDriver, byDriverId]);
+
   const filteredRows = useMemo(() => {
     const allStatuses = statusFilters.length === STATUS_OPTIONS.length;
     const allDocuments = documentFilters.length === DOCUMENT_OPTIONS.length;
 
-    return rows.filter((row) => {
+    const matching = rows.filter((row) => {
       if (assignmentFilter === 'Assigned' && !isAssignedRow(row)) return false;
       if (assignmentFilter === 'Unassigned' && isAssignedRow(row)) return false;
 
@@ -512,7 +531,8 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
 
       return true;
     });
-  }, [rows, assignmentFilter, statusFilters, documentFilters, searchField, searchQuery]);
+    return orderDrivers(matching, driverOrderFacts);
+  }, [rows, assignmentFilter, statusFilters, documentFilters, searchField, searchQuery, driverOrderFacts]);
 
   const filteredCouriers = useMemo(() => {
     const allStatuses = courierStatusFilters.length === STATUS_OPTIONS.length;
