@@ -10,6 +10,7 @@ import { requirePermission, type RbacUser } from "./rbac_middleware.ts";
 import { setStrictOrgIsolationForTests } from "./org_scope_policy.ts";
 import {
   batchBelongsToCaller,
+  checkInDriverAllowed,
   otherTenantRecord,
   recordInTenantScope,
   scopeBulkDeleteRows,
@@ -517,4 +518,22 @@ Deno.test("financials are stored and read under the caller's company key", () =>
   const postRoute = routeSource(residual, "post", "/make-server-37f42386/financials");
   assert(postRoute.includes("requireAuth({ allowAnon: true })"));
   assert(postRoute.includes("organization_metrics:${orgId}"), "company owner writes their own key");
+});
+
+Deno.test("handover check-in: a driver files only as themselves; staff may file for any driver", () => {
+  const own = ["user-ann", "drv-ann"];
+  assertEquals(checkInDriverAllowed(true, own, "drv-ann"), true);
+  assertEquals(checkInDriverAllowed(true, own, "user-ann"), true);
+  assertEquals(checkInDriverAllowed(true, own, "drv-bob"), false);
+  assertEquals(checkInDriverAllowed(true, own, ""), false);
+  assertEquals(checkInDriverAllowed(true, own, undefined), false);
+  assertEquals(checkInDriverAllowed(false, [], "drv-bob"), true);
+
+  const route = routeSource(residual, "post", "/make-server-37f42386/check-ins");
+  assert(route.includes("checkInDriverAllowed(true"), "check-in route must check the driver's own ids");
+  assert(route.includes("You can only send a handover for yourself"));
+  assert(
+    route.indexOf("checkInDriverAllowed(true") < route.indexOf("kv.set(key, stamped)"),
+    "driver check must run before the check-in is saved",
+  );
 });
