@@ -374,7 +374,7 @@ export function VehicleDetailHeader({
           </Card>
 
           <Dialog open={handoverOpen} onOpenChange={setHandoverOpen}>
-            <DialogContent>
+            <DialogContent className="rvd">
               <DialogHeader>
                 <DialogTitle>Mark vehicle handed over?</DialogTitle>
                 <DialogDescription>

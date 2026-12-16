@@ -199,7 +199,7 @@ export function DriverAssignmentModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl p-0 overflow-hidden bg-white">
+      <DialogContent className="rvd max-w-2xl p-0 overflow-hidden bg-white sm:max-w-2xl">
         <div className="flex flex-col h-[600px]">
           {/* Header */}
           <DialogHeader className="p-6 border-b bg-slate-50">
@@ -348,10 +348,10 @@ export function DriverAssignmentModal({
           </div>
 
           {/* Footer */}
-          <DialogFooter className="p-4 border-t bg-white gap-2">
+          <DialogFooter className="flex-row flex-wrap justify-end gap-2 border-t bg-white p-4">
             <Button variant="outline" onClick={onClose}>Cancel</Button>
             <Button 
-              className="bg-indigo-600 hover:bg-indigo-700 min-w-[120px]" 
+              className="min-w-[120px] rounded-[14px] bg-gradient-to-r from-indigo-600 to-sky-500 font-semibold text-white hover:brightness-110" 
               disabled={!selectedDriverId}
               onClick={handleAssign}
             >

@@ -170,7 +170,7 @@ export function VehicleColorRow({
         Change colour
       </FlowButton>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="rvd max-w-md">
           <DialogHeader>
             <DialogTitle>Change colour</DialogTitle>
             <DialogDescription>The picture changes to this colour. It may take a few seconds.</DialogDescription>

@@ -51,7 +51,7 @@ export function AuditTrailModal({ isOpen, onClose, entityId }: AuditTrailModalPr
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="sm:max-w-[500px]">
+            <DialogContent className="rvd sm:max-w-[500px]">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <History className="h-5 w-5 text-indigo-500" />

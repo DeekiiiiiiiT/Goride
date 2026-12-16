@@ -52,3 +52,31 @@
   box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
 }
 .rvp button.bg-primary:hover { filter: brightness(1.1); }
+
+/* ---- Vehicles pop-ups (.rvd on the dialog / sheet / drawer content). Look only. ---- */
+.rvd.rvd:not([data-slot="drawer-content"]):not([data-slot="sheet-content"]) { border-radius: 24px; }
+.rvd.rvd[data-slot="drawer-content"] { border-top-left-radius: 24px; border-top-right-radius: 24px; }
+.rvd.rvd { border-color: #e9ecf5; }
+.rvd [data-slot$="-title"] { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; color: #0f172a; }
+.rvd [data-slot$="-description"] { font-size: 14px; color: #64748b; }
+.rvd input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+.rvd textarea,
+.rvd [data-slot="select-trigger"] {
+  border-radius: 14px;
+  border-width: 1.5px;
+  border-color: #d7dbe8;
+  background-color: #fff;
+}
+.rvd input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+.rvd [data-slot="select-trigger"] { min-height: 44px; }
+.rvd button.rounded-md { border-radius: 14px; }
+.rvd button.bg-primary {
+  background-image: linear-gradient(to right, #4f46e5, #0ea5e9);
+  color: #fff;
+  box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+}
+.rvd button.bg-primary:hover { filter: brightness(1.1); }
+.rvd button.border.bg-background { border-width: 1.5px; border-color: #d7dbe8; }
+.rvd [data-slot$="-footer"] button { min-height: 44px; font-weight: 600; }
+.dark .rvd [data-slot$="-title"] { color: #f8fafc; }
+.dark .rvd input:not([type="checkbox"]):not([type="radio"]), .dark .rvd textarea, .dark .rvd [data-slot="select-trigger"] { background-color: transparent; border-color: #334155; }

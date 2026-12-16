@@ -37,7 +37,7 @@ export function VehicleDocumentDetailsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-md sm:max-w-lg"
+        className="rvd max-w-md sm:max-w-lg"
         data-testid="vehicle-document-details-dialog"
       >
         <DialogHeader>

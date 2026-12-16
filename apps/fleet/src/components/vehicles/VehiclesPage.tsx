@@ -99,6 +99,7 @@ import { isVehicleParked } from '../../utils/vehicleCatalogGate';
 import { showCatalogGateToastIfApplicable } from '../../utils/catalogGateErrors';
 import { useMyPendingCatalogRequests } from '../../hooks/useMyPendingCatalogRequests';
 import { PendingCatalogRequestsDrawer } from './PendingCatalogRequestsDrawer';
+import './look/vehiclePage.css';
 import { ListChecks } from 'lucide-react';
 
 export function VehiclesPage({
@@ -1275,7 +1276,7 @@ export function VehiclesPage({
       />
 
       <ResponsiveDialog open={filtersSheetOpen} onOpenChange={setFiltersSheetOpen}>
-        <ResponsiveDialogContent className="sm:max-w-md">
+        <ResponsiveDialogContent className="rvd sm:max-w-md">
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>Filters</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>Show only the vehicles you need.</ResponsiveDialogDescription>
@@ -1324,7 +1325,7 @@ export function VehiclesPage({
           if (!open && !handoverBusy) setHandoverVehicleId(null);
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="rvd">
           <AlertDialogHeader>
             <AlertDialogTitle>Mark vehicle handed over?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -1349,7 +1350,7 @@ export function VehiclesPage({
       </AlertDialog>
 
       <AlertDialog open={!!vehicleToDelete} onOpenChange={(open) => !open && setVehicleToDelete(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rvd">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this vehicle?</AlertDialogTitle>
             <AlertDialogDescription>

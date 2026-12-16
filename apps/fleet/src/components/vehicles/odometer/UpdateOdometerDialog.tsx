@@ -82,7 +82,7 @@ export const UpdateOdometerDialog: React.FC<UpdateOdometerDialogProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="rvd sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Update Odometer</DialogTitle>
           <DialogDescription>

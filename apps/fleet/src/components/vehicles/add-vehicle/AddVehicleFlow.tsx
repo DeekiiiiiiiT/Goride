@@ -1274,7 +1274,7 @@ export function AddVehicleFlow({
       {!isUpdate ? <StepBar current={stepFor[screen]} /> : null}
       {body}
       <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rvd">
           <AlertDialogHeader>
             <AlertDialogTitle>Stop adding this vehicle?</AlertDialogTitle>
             <AlertDialogDescription>Nothing will be saved.</AlertDialogDescription>

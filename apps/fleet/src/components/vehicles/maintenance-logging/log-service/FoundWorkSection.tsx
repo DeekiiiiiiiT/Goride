@@ -235,7 +235,7 @@ export function AddFoundJobDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         hideCloseButton
-        className={`max-w-[580px] sm:max-w-[580px] rounded-xl border-0 p-6 gap-5 ${LS.lowest}`}
+        className={`rvd max-w-[580px] sm:max-w-[580px] rounded-xl border-0 p-6 gap-5 ${LS.lowest}`}
         overlayClassName="bg-[#1b192e]/20 backdrop-blur-[2px]"
         data-testid="found-picker"
         onOpenAutoFocus={(e) => {

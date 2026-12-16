@@ -38,7 +38,7 @@ export function FrameDecodeDialog({ open, onOpenChange }: { open: boolean; onOpe
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="rvd sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Decode frame numbers</DialogTitle>
         </DialogHeader>

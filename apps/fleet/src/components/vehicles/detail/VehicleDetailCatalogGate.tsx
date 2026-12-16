@@ -204,7 +204,7 @@ export function VehicleDetailCatalogGate({
       )}
 
       <Dialog open={alignModalOpen} onOpenChange={setAlignModalOpen}>
-        <DialogContent className="max-h-[min(90vh,720px)] overflow-y-auto sm:max-w-lg">
+        <DialogContent className="rvd max-h-[min(90vh,720px)] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle2>Align with motor catalog</DialogTitle2>
             <DialogDescription>

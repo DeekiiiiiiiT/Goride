@@ -1170,7 +1170,7 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
 
       {/* --- Dialogs --- */}
       <Dialog open={isUpdateOdometerOpen} onOpenChange={setIsUpdateOdometerOpen}>
-          <DialogContent>
+          <DialogContent className="rvd">
               <DialogHeader>
                   <DialogTitle2>{odometerEntryKind === 'checkin' ? 'Log Vehicle Handover' : 'Update Odometer'}</DialogTitle2>
                   <DialogDescription>
@@ -1242,7 +1242,7 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
       </Dialog>
 
       <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="rvd max-w-md">
               <DialogHeader>
                   <DialogTitle2>{editingDocId ? 'Edit Document' : 'Upload Document'}</DialogTitle2>
                   <DialogDescription>Add or update vehicle documentation.</DialogDescription>
@@ -1310,7 +1310,7 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
       </Dialog>
 
       <AlertDialog open={unassignOpen} onOpenChange={setUnassignOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rvd">
           <AlertDialogHeader>
             <AlertDialogTitle>Unlink this toll tag?</AlertDialogTitle>
             <AlertDialogDescription>
