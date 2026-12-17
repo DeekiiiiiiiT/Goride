@@ -3,6 +3,15 @@ import { useAuth } from '../contexts/AuthContext';
 import { useDriver } from '../contexts/DriverContext';
 import { api } from '../services/api';
 import { getCanonicalDriverName } from '@roam/types/driverIdentity';
+import { loadDriverRecord, saveDriverRecord } from '../services/offline/fuelSavedCopies';
+
+/** Nothing about this driver could be read (no signal): the saved copy is used, never a stand-in. */
+class DriverUnreachableError extends Error {
+  constructor() {
+    super('no signal');
+    this.name = 'DriverUnreachableError';
+  }
+}
 
 function applyVehicleToMatch(match: Record<string, any>, assignedVehicle: Record<string, any>) {
   match.assignedVehicleId = assignedVehicle.id;
@@ -42,8 +51,10 @@ async function resolveCurrentDriver(
   fleetId?: string,
 ): Promise<Record<string, any>> {
   // Drivers list must not kill identity resolution — vehicle SSOT can still heal us.
+  let driversRead = true;
   const drivers = await api.getDrivers().catch((err) => {
     console.warn('[DriverSync] getDrivers failed — will resolve via vehicles', err);
+    driversRead = false;
     return [] as any[];
   });
 
@@ -85,6 +96,12 @@ async function resolveCurrentDriver(
     match.name = canonicalName;
     match.driverName = canonicalName;
   } else {
+    if (!driversRead) {
+      // P0.6: no signal is not "not linked": use what this phone saved last time.
+      const saved = await loadDriverRecord().catch(() => undefined);
+      if (saved && saved.id) return { ...saved };
+      throw new DriverUnreachableError();
+    }
     console.warn(
       `[DriverSync] Could not link '${user.email}' to any driver record — stubbing with auth id.`,
     );
@@ -156,6 +173,7 @@ async function resolveCurrentDriver(
   if (fleetId && !(record as any).organizationId) {
     record = { ...record, organizationId: fleetId };
   }
+  if (driversRead && match.id && match.driverName) void saveDriverRecord(record).catch(() => undefined);
   return record;
 }
 
@@ -170,6 +188,9 @@ export function useCurrentDriver() {
     queryFn: () => resolveCurrentDriver(user!, fleetId),
     enabled: Boolean(user?.id),
     staleTime: 60_000,
+    // No signal and nothing saved: try again soon instead of keeping a stand-in.
+    retry: (n, err) => (err instanceof DriverUnreachableError ? n < 30 : n < 3),
+    retryDelay: (n) => Math.min(30_000, 2_000 * 2 ** n),
   });
 
   return {

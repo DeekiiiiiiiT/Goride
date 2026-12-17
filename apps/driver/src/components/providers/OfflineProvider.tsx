@@ -2,9 +2,13 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { offlineStorage } from '../../services/offlineStorage';
 import { offlineBlobStore } from '../../services/offlineBlobStore';
+import { setOfflineOwner } from '../../services/offline/offlineOwner';
+import { migrateLegacyOffline } from '../../services/offline/legacyMigration';
+import { requestPersistentStorage } from '../../services/offline/driverOfflineDb';
 import { OfflineAction } from '../../types/offline';
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../services/api';
+import { supabase } from '../../utils/supabase/client';
 import { driverInventoryApi } from '../../services/driverInventoryApi';
 import { uploadEvidenceFile } from '../../services/uploadEvidence';
 import { servicePapersApi, type PaperPageFile } from '../../services/servicePapersApi';
@@ -19,9 +23,16 @@ import {
   type TollSyncError,
 } from '../../services/syncCashToll';
 import {
-  afterFailedTry,
+  classifySendFailure,
+  isFleetCheckReply,
+  failedTryTiming,
+  itemsToSend,
+  PhotoMissingError,
+  sendKeyFor,
+} from '../../services/offline/outboxRules';
+import { signalMonitor } from '../../services/offline/signal';
+import {
   buildOutboxReport,
-  isOutboxItemDue,
   OUTBOX_MAX_DELAY_MS,
   OUTBOX_RETRY_DELAYS_MS,
   OUTBOX_SEND_TIMEOUT_MS,
@@ -33,12 +44,23 @@ import {
 interface OfflineContextType {
   isOnline: boolean;
   queue: OfflineAction[];
-  addToQueue: (action: Omit<OfflineAction, 'id' | 'timestamp' | 'retryCount'>) => OfflineAction;
+  /** Resolves only after the item is stored on the phone. */
+  addToQueue: (action: Omit<OfflineAction, 'id' | 'timestamp' | 'retryCount'>, opts?: AddToQueueOptions) => Promise<OfflineAction>;
   refreshQueue: () => void;
   /** Send what is due; `true` = the driver tapped "Send now". Nothing here deletes an item (FO-18). */
   processQueue: (forceRetry?: boolean) => Promise<void>;
   syncStatus: 'IDLE' | 'SYNCING' | 'ERROR';
   setSyncStatus: (status: 'IDLE' | 'SYNCING' | 'ERROR') => void;
+  /** Tell Fleet now how many items wait on this phone (counts only, never content). Sign-out uses it. */
+  reportOutboxNow?: () => Promise<void>;
+  /** P0.4: the one list — waiting, Needs a look, and Sent rows from the last 24 hours. */
+  items?: OfflineAction[];
+  /** The item being sent right now ("Sending…"). */
+  sendingId?: string | null;
+  /** Needs a look — photo missing: take it again (same key, same item). */
+  retakePhoto?: (id: string, blobKey: string, file: Blob) => Promise<void>;
+  /** Needs a look — changed after first send: save the same job as a new item with a new key. */
+  saveAsNewItem?: (id: string) => Promise<void>;
 }
 
 /** Exported so tests and screen previews can supply their own waiting list. */
@@ -78,13 +100,30 @@ function markMissingPhotos(record: Record<string, any>, missing: string[]): void
   record.metadata = { ...(record.metadata || {}), photoMissingOnPhone: missing };
 }
 
-async function syncFuelExpense(action: Extract<OfflineAction, { type: 'SUBMIT_FUEL_EXPENSE' }>) {
+type SendOutcome = 'sent' | 'review';
+type AddToQueueOptions = Parameters<typeof offlineStorage.addToQueue>[1];
+
+/**
+ * Cash fuel — the first operation on the full P0.4 path (plan 4.4/4.5): one item key on every
+ * try, the fill id fixed from that key, a lost photo of a new-flow fill is Needs a look (never
+ * sent without it), and the server answer says Sent or "Sent — your fleet will check it".
+ */
+async function syncFuelExpense(
+  action: Extract<OfflineAction, { type: 'SUBMIT_FUEL_EXPENSE' }>,
+  itemKey: string,
+): Promise<SendOutcome> {
   const { payload } = action;
   const tx = { ...payload.transaction };
-  const txId = String(tx.id || crypto.randomUUID());
+  // The fill id never changes between tries (the old code made a new one when it was missing).
+  const txId = String(tx.id || itemKey);
   tx.id = txId;
   const captureId = captureIdOfPayload(tx);
   const missing: string[] = [];
+  if (captureId) {
+    for (const key of [payload.receiptBlobKey, payload.odometerBlobKey]) {
+      if (key && !(await offlineBlobStore.get(key))) throw new PhotoMissingError();
+    }
+  }
 
   let receiptUrl = tx.receiptUrl || '';
   let odometerProofUrl = tx.metadata?.odometerProofUrl || '';
@@ -117,8 +156,16 @@ async function syncFuelExpense(action: Extract<OfflineAction, { type: 'SUBMIT_FU
   }
   markMissingPhotos(tx, missing);
 
-  await api.saveTransaction(tx);
-  await offlineBlobStore.removeMany([payload.odometerBlobKey, payload.receiptBlobKey]);
+  const reply = await api.sendQueuedTransaction(tx, itemKey);
+  return isFleetCheckReply(reply) ? 'review' : 'sent';
+}
+
+/** A new-flow fill (it has a capture id) whose photo is gone can't be sent: Needs a look. */
+async function requirePhotos(captureId: string, keys: Array<string | undefined>): Promise<void> {
+  if (!captureId) return;
+  for (const key of keys) {
+    if (key && !(await offlineBlobStore.get(key))) throw new PhotoMissingError();
+  }
 }
 
 async function syncDriverReportUpdate(
@@ -226,11 +273,25 @@ async function syncCashTollAction(action: Extract<OfflineAction, { type: 'SUBMIT
   }
 }
 
-async function syncGasCardAnchor(action: Extract<OfflineAction, { type: 'SUBMIT_GAS_CARD_ANCHOR' }>) {
+/** A 401 answer: the server refused the sign-in, not the item. */
+function isSignInRefused(e: unknown): boolean {
+  const err = e as { status?: number; message?: string } | null;
+  return err?.status === 401 || /\b401\b|JWT expired|invalid JWT|Unauthorized/i.test(String(err?.message ?? ''));
+}
+
+/**
+ * P0.5: a Gas Card fill on the key path. The entry id never changes between tries; its photos
+ * leave the phone only when the server has confirmed (offlineStorage.finish).
+ */
+async function syncGasCardAnchor(
+  action: Extract<OfflineAction, { type: 'SUBMIT_GAS_CARD_ANCHOR' }>,
+  itemKey: string,
+): Promise<SendOutcome> {
   const { payload } = action;
   const entry = { ...payload.fuelEntry };
-  const entryId = String(entry.id || crypto.randomUUID());
+  const entryId = String(entry.id || itemKey);
   entry.id = entryId;
+  await requirePhotos(captureIdOfPayload(entry), [payload.odometerBlobKey]);
 
   const odo = await uploadQueuedPhoto(
     payload.odometerBlobKey,
@@ -249,19 +310,27 @@ async function syncGasCardAnchor(action: Extract<OfflineAction, { type: 'SUBMIT_
   }
   markMissingPhotos(entry, odo.missing ? ['odometer'] : []);
 
-  const { fuelService } = await import('../../services/fuelService');
-  await fuelService.saveFuelEntry(entry as any);
-  await offlineBlobStore.removeMany([payload.odometerBlobKey]);
+  if (!entry.reconciliationStatus) entry.reconciliationStatus = 'Pending';
+  const reply = await api.sendQueuedFuelEntry(entry as Record<string, unknown>, itemKey);
+  return isFleetCheckReply(reply) ? 'review' : 'sent';
 }
 
-async function syncSplitFuelFill(action: Extract<OfflineAction, { type: 'SUBMIT_SPLIT_FUEL_FILL' }>) {
+/**
+ * P0.5: a Gas Card + Cash fill on the key path. Saved with no pump numbers it goes as a pending
+ * split; the server reads the pump photo and makes both halves later. That is Sent for the phone.
+ */
+async function syncSplitFuelFill(
+  action: Extract<OfflineAction, { type: 'SUBMIT_SPLIT_FUEL_FILL' }>,
+  itemKey: string,
+): Promise<SendOutcome> {
   const { payload } = action;
   const cashTx = { ...payload.cashTransaction };
   const cardEntry = { ...payload.cardFuelEntry };
-  const txId = String(cashTx.id || crypto.randomUUID());
-  const entryId = String(cardEntry.id || crypto.randomUUID());
+  const txId = String(cashTx.id || itemKey);
+  const entryId = String(cardEntry.id || `${txId.slice(0, 24)}card00000000`);
   cashTx.id = txId;
   cardEntry.id = entryId;
+  await requirePhotos(captureIdOfPayload(cashTx), [payload.receiptBlobKey, payload.odometerBlobKey]);
 
   let receiptUrl = cashTx.receiptUrl || '';
   let odometerProofUrl =
@@ -302,13 +371,11 @@ async function syncSplitFuelFill(action: Extract<OfflineAction, { type: 'SUBMIT_
     };
   }
 
-  const { fuelService } = await import('../../services/fuelService');
-  await fuelService.saveSplitFill({
-    fillGroupId: payload.fillGroupId,
-    cashTransaction: cashTx,
-    cardFuelEntry: cardEntry,
-  });
-  await offlineBlobStore.removeMany([payload.odometerBlobKey, payload.receiptBlobKey]);
+  const reply = await api.sendQueuedSplitFill(
+    { fillGroupId: payload.fillGroupId, cashTransaction: cashTx, cardFuelEntry: cardEntry },
+    itemKey,
+  );
+  return isFleetCheckReply(reply) ? 'review' : 'sent';
 }
 
 const DEVICE_ID_KEY = 'roam:driver:device-id';
@@ -330,7 +397,25 @@ function phoneDeviceId(): string {
 
 type SentKind = 'trip' | 'toll' | 'fuel' | 'other';
 
-async function sendOne(action: OfflineAction, user: NonNullable<ReturnType<typeof useAuth>['user']>): Promise<SentKind> {
+async function sendOne(
+  action: OfflineAction,
+  user: NonNullable<ReturnType<typeof useAuth>['user']>,
+  itemKey: string,
+): Promise<{ kind: SentKind; outcome: SendOutcome }> {
+  if (action.type === 'SUBMIT_FUEL_EXPENSE') {
+    return { kind: 'fuel', outcome: await syncFuelExpense(action, itemKey) };
+  }
+  if (action.type === 'SUBMIT_GAS_CARD_ANCHOR') {
+    return { kind: 'fuel', outcome: await syncGasCardAnchor(action, itemKey) };
+  }
+  if (action.type === 'SUBMIT_SPLIT_FUEL_FILL') {
+    return { kind: 'fuel', outcome: await syncSplitFuelFill(action, itemKey) };
+  }
+  return { kind: await sendOther(action, user), outcome: 'sent' };
+}
+
+/** The other types keep their own replay rules until their P1 step moves them onto the key path. */
+async function sendOther(action: OfflineAction, user: NonNullable<ReturnType<typeof useAuth>['user']>): Promise<SentKind> {
   if (action.type === 'SUBMIT_TRIP') {
     const { formData, rawRoute } = action.payload;
     // Snap to road when the route is long enough; a failure keeps the raw route.
@@ -363,18 +448,6 @@ async function sendOne(action: OfflineAction, user: NonNullable<ReturnType<typeo
     await syncCashTollAction(action);
     return 'toll';
   }
-  if (action.type === 'SUBMIT_FUEL_EXPENSE') {
-    await syncFuelExpense(action);
-    return 'fuel';
-  }
-  if (action.type === 'SUBMIT_GAS_CARD_ANCHOR') {
-    await syncGasCardAnchor(action);
-    return 'fuel';
-  }
-  if (action.type === 'SUBMIT_SPLIT_FUEL_FILL') {
-    await syncSplitFuelFill(action);
-    return 'fuel';
-  }
   if (action.type === 'SUBMIT_DRIVER_REPORT_UPDATE') {
     await syncDriverReportUpdate(action);
     return 'other';
@@ -388,8 +461,15 @@ async function sendOne(action: OfflineAction, user: NonNullable<ReturnType<typeo
 
 export function OfflineProvider({ children }: { children: React.ReactNode }) {
   const isOnline = useNetworkStatus();
-  const { user } = useAuth();
+  const { user, session, sendLocked } = useAuth();
+  // P0.3 sending lock: only a session the server accepted, for the driver on screen, sends.
+  // Saving on the phone never depends on this.
+  const canSend = !sendLocked && Boolean(user && session?.user?.id === user.id);
+  const canSendRef = useRef(canSend);
+  canSendRef.current = canSend;
   const [queue, setQueue] = useState<OfflineAction[]>([]);
+  const [items, setItems] = useState<OfflineAction[]>([]);
+  const [sendingId, setSendingId] = useState<string | null>(null);
   const [syncStatus, setSyncStatus] = useState<'IDLE' | 'SYNCING' | 'ERROR'>('IDLE');
 
   // Refs so the timer and listeners always see the latest values (FO-07: never stuck "Syncing").
@@ -402,30 +482,51 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
   const lastReportRef = useRef<{ key: string; at: number }>({ key: '', at: 0 });
 
   const refreshQueue = () => {
-    setQueue(offlineStorage.getQueue());
+    void offlineStorage.getQueue().then(setQueue);
+    void offlineStorage.listAll().then(setItems);
   };
 
+  // P0.1: the phone store belongs to the signed-in driver. The first sign-in after this update
+  // moves the old waiting list and photos in once. Another driver's items are never shown.
+  const [storeReady, setStoreReady] = useState(false);
   useEffect(() => {
-    refreshQueue();
-  }, []);
+    let live = true;
+    setStoreReady(false);
+    setOfflineOwner(user?.id ?? null);
+    if (!user?.id) {
+      setQueue([]);
+      setItems([]);
+      return;
+    }
+    const owner = user.id;
+    void (async () => {
+      try {
+        await migrateLegacyOffline(owner);
+      } catch (e) {
+        console.error('Moving the old waiting list failed; it stays where it was', e);
+      }
+      void requestPersistentStorage();
+      if (!live) return;
+      setStoreReady(true);
+      refreshQueue();
+    })();
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
-  const addToQueue = (action: Omit<OfflineAction, 'id' | 'timestamp' | 'retryCount'>): OfflineAction => {
-    const created = offlineStorage.addToQueue(action);
+  const addToQueue = async (action: Omit<OfflineAction, 'id' | 'timestamp' | 'retryCount'>, opts?: AddToQueueOptions): Promise<OfflineAction> => {
+    const created = await offlineStorage.addToQueue(action, opts);
     refreshQueue();
     return created;
   };
 
-  // Listen to storage changes (if other tabs update it)
-  useEffect(() => {
-    const handleStorageChange = () => refreshQueue();
-    window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
-  }, []);
-
   /** S1: tell Fleet how many items wait here. Changed reports go at once, the same one every 10 min. */
-  const reportToFleet = async () => {
-    if (!userRef.current || !isOnlineRef.current) return;
-    const report = buildOutboxReport(offlineStorage.getQueue());
+  const reportToFleet = async (force = false) => {
+    if (!userRef.current || !isOnlineRef.current || !canSendRef.current) return;
+    if (force) lastReportRef.current = { key: '', at: 0 };
+    const report = buildOutboxReport(await offlineStorage.getQueue());
     const key = JSON.stringify(report);
     const now = Date.now();
     if (key === lastReportRef.current.key && now - lastReportRef.current.at < REPORT_REPEAT_MS) return;
@@ -446,8 +547,9 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
    * An item leaves the phone only when the server confirms it (FO-18).
    */
   const processQueue = async (forceRetry = false): Promise<void> => {
+    if (forceRetry) void signalMonitor.probeNow();
     const currentUser = userRef.current;
-    if (!currentUser) return;
+    if (!currentUser || !canSendRef.current) return;
     if (!isOnlineRef.current && !forceRetry) return;
     if (runningRef.current) {
       rerunRef.current = (rerunRef.current ?? false) || forceRetry;
@@ -458,19 +560,42 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
 
     let errorCount = 0;
     const sent: Record<SentKind, number> = { trip: 0, toll: 0, fuel: 0, other: 0 };
+    let reviewed = 0;
     try {
       const now = Date.now();
-      const due = offlineStorage.getQueue().filter(
-        (item) => !isClosedWeekSaveError(item.lastError) && isOutboxItemDue(item, now, forceRetry),
+      // P0.4: one at a time; a parent before its child, otherwise oldest captured first.
+      // Needs a look and held items are never sent automatically, and Send now does not skip them.
+      const due = itemsToSend(await offlineStorage.getQueue(), now, forceRetry).filter(
+        (item) => !isClosedWeekSaveError(item.lastError),
       );
 
       for (const action of due) {
+        if (!canSendRef.current) break;
+        // The one key: made once before the first try and stored with the item, never made again.
+        const itemKey = sendKeyFor(action);
+        if (action.sendKey !== itemKey) await offlineStorage.updateAction(action.id, { sendKey: itemKey });
+        setSendingId(action.id);
         try {
-          const kind = await withTimeout(sendOne(action, currentUser), OUTBOX_SEND_TIMEOUT_MS, 'Sending');
-          offlineStorage.removeFromQueue(action.id);
-          sent[kind]++;
+          const { kind, outcome } = await withTimeout(sendOne({ ...action, sendKey: itemKey }, currentUser, itemKey), OUTBOX_SEND_TIMEOUT_MS, 'Sending');
+          // Recorded on the phone before anything is shown.
+          await offlineStorage.finish(action.id, outcome);
+          if (outcome === 'review') reviewed++;
+          else sent[kind]++;
         } catch (e: any) {
           console.error('Sync failed for action', action.id, e);
+          const failure = classifySendFailure(e);
+          if (failure === 'sign_in' || isSignInRefused(e)) {
+            // P0.3: the server did not accept the sign-in. Not the item's fault: no try is
+            // counted. Check the sign-in once; a real refusal turns on the sending lock
+            // (AuthContext), a fresh token lets the next run send.
+            await supabase.auth.refreshSession().catch(() => undefined);
+            break;
+          }
+          if (failure === 'photo_missing' || failure === 'key_reused') {
+            // The two phone-fix cases: the item stays (locked to this driver) and is not sent.
+            await offlineStorage.markNeedsLook(action.id, failure);
+            continue;
+          }
           const code = String(e?.code || '');
           const msg = String(e?.message || '');
           const closedWeek = code === 'CLOSED_WEEK' || isClosedWeekSaveError(e);
@@ -484,8 +609,16 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
             ? tollSyncPermanentMessage((e as TollSyncError).code, msg)
             : undefined;
 
-          const failed = afterFailedTry(action, plainSendError(e), Date.now());
-          offlineStorage.updateAction(action.id, {
+          if (!permanent && !closedWeek && plainSendError(e) === 'no signal') {
+            // P0.6: no signal is not the item's fault. No try is counted and no wait is set, so it
+            // goes as soon as the signal is back; the rest wait too (same signal). Re-check the signal.
+            await offlineStorage.updateAction(action.id, { nextAttemptAt: 0, lastTryAt: Date.now(), lastError: 'no signal' });
+            void signalMonitor.probeNow();
+            errorCount++;
+            break;
+          }
+          const failed = failedTryTiming(action, plainSendError(e), Date.now());
+          await offlineStorage.updateAction(action.id, {
             // A refusal the server keeps giving waits an hour between tries; nothing is parked or dropped.
             retryCount: permanent ? Math.max(failed.retryCount, OUTBOX_RETRY_DELAYS_MS.length) : failed.retryCount,
             nextAttemptAt: permanent ? Date.now() + OUTBOX_MAX_DELAY_MS : failed.nextAttemptAt,
@@ -499,6 +632,9 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
             errorCount++;
             if (forceRetry && tollPermanent) toast.error(tollMsg || msg);
           }
+        } finally {
+          setSendingId(null);
+          refreshQueue();
         }
       }
 
@@ -507,10 +643,11 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
       if (sent.toll > 0) parts.push(`${sent.toll} toll${sent.toll === 1 ? '' : 's'}`);
       if (sent.fuel > 0) parts.push(`${sent.fuel} fuel log${sent.fuel === 1 ? '' : 's'}`);
       const total = sent.trip + sent.toll + sent.fuel + sent.other;
-      if (total > 0) toast.success(`Sent ${parts.join(' and ') || `${total} item${total === 1 ? '' : 's'}`}`);
+      if (total > 0) toast.success(`Sent — ${parts.join(' and ') || `${total} item${total === 1 ? '' : 's'}`}`);
+      if (reviewed > 0) toast.success('Sent — your fleet will check it');
       // Quiet on the timer; only a tap on "Send now" gets told that something is still waiting.
       if (errorCount > 0 && forceRetry) {
-        toast.message(`${errorCount} item${errorCount === 1 ? '' : 's'} still on this phone. It sends by itself when you have signal.`);
+        toast.message(`${errorCount} item${errorCount === 1 ? '' : 's'} still on this phone. ${errorCount === 1 ? 'It sends by itself' : 'They send by themselves'} when you have signal.`);
       }
     } finally {
       runningRef.current = false;
@@ -523,9 +660,59 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  /** Needs a look — photo missing: the new photo replaces the lost one; the item waits again. */
+  const retakePhoto = async (id: string, blobKey: string, file: Blob): Promise<void> => {
+    await offlineStorage.retakePhoto(id, blobKey, file);
+    refreshQueue();
+    void processQueue(false);
+  };
+
+  /**
+   * Needs a look — changed after first send: the same job becomes a new item with a new key (and
+   * a new fill id / photo capture id, so the server does not hand back the first version).
+   */
+  const saveAsNewItem = async (id: string): Promise<void> => {
+    const old = (await offlineStorage.getQueue()).find((i) => i.id === id);
+    if (!old || old.needsLook !== 'key_reused') return;
+    const newId = crypto.randomUUID();
+    const {
+      outboxState: _s,
+      needsLook: _n,
+      sentAt: _t,
+      replacedBy: _r,
+      lastError: _e,
+      lastTryAt: _l,
+      nextAttemptAt: _a,
+      ...rest
+    } = old;
+    const next = { ...rest, id: newId, sendKey: newId, retryCount: 0 } as OfflineAction;
+    // A new fill id and photo capture id too, so the server doesn't hand back the first version.
+    const newCapture = (meta: Record<string, any> | undefined, capture: string) =>
+      meta?.captureId ? { ...meta, captureId: capture } : meta;
+    if (next.type === 'SUBMIT_FUEL_EXPENSE') {
+      const tx: Record<string, any> = { ...next.payload.transaction, id: newId };
+      tx.metadata = newCapture(tx.metadata, newId);
+      next.payload = { ...next.payload, transaction: tx };
+    } else if (next.type === 'SUBMIT_GAS_CARD_ANCHOR') {
+      const entry: Record<string, any> = { ...next.payload.fuelEntry, id: newId };
+      entry.metadata = newCapture(entry.metadata, newId);
+      next.payload = { ...next.payload, fuelEntry: entry };
+    } else if (next.type === 'SUBMIT_SPLIT_FUEL_FILL') {
+      // The split's group id is its capture id (the server checks they match).
+      const cash: Record<string, any> = { ...next.payload.cashTransaction, id: newId };
+      cash.metadata = { ...newCapture(cash.metadata, newId), fillGroupId: newId };
+      const card: Record<string, any> = { ...next.payload.cardFuelEntry, id: `${newId.slice(0, 24)}card00000000` };
+      card.metadata = { ...newCapture(card.metadata, newId), fillGroupId: newId };
+      next.payload = { ...next.payload, fillGroupId: newId, cashTransaction: cash, cardFuelEntry: card };
+    }
+    await offlineStorage.saveAsNew(old, next);
+    refreshQueue();
+    void processQueue(false);
+  };
+
   // FO-08: try on start, every minute while open, and when the app comes back to the front.
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id || !storeReady) return;
     void processQueue(false);
     const timer = setInterval(() => void processQueue(false), OUTBOX_TICK_MS);
     const onVisible = () => {
@@ -552,16 +739,31 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
       removeAppListener?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
+  }, [user?.id, storeReady]);
 
-  // Signal came back: try at once.
+  // Signal came back, or the same driver signed in again (lock lifted): try at once.
   useEffect(() => {
-    if (isOnline && user) void processQueue(false);
+    if (isOnline && user && storeReady && canSend) void processQueue(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOnline]);
+  }, [isOnline, canSend]);
 
   return (
-    <OfflineContext.Provider value={{ isOnline, queue, addToQueue, refreshQueue, processQueue, syncStatus, setSyncStatus }}>
+    <OfflineContext.Provider
+      value={{
+        isOnline,
+        queue,
+        addToQueue,
+        refreshQueue,
+        processQueue,
+        syncStatus,
+        setSyncStatus,
+        reportOutboxNow: () => reportToFleet(true),
+        items,
+        sendingId,
+        retakePhoto,
+        saveAsNewItem,
+      }}
+    >
       {children}
     </OfflineContext.Provider>
   );

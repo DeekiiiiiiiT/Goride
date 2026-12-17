@@ -30,6 +30,10 @@ export function approveRefusal(tx: TxLike, odometerReading?: unknown): ReviewRef
   }
   if (!isFuel(tx)) return null;
   const m = tx.metadata || {};
+  // Driver offline P0.5: a Gas Card + Cash fill still waiting for its numbers is never one cash fill.
+  if (on(m.splitWaitingForRead) || m.refusedKind === "split") {
+    return { status: 409, code: "SPLIT_WAITING", error: "Save the total and litres first. That makes the card and cash parts of this Gas Card + Cash fill." };
+  }
   const read = m.photoReadStatus;
   if (read === "waiting" || read === "needs_look") {
     return { status: 409, code: "PHOTO_NOT_READ", error: "Type the total and litres for this fill before approving it." };

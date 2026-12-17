@@ -262,7 +262,7 @@ export function ManualTripForm({
       setLoading(true);
       
       if (!isOnline) {
-        addToQueue({
+        await addToQueue({
           type: 'SUBMIT_TRIP',
           payload: {
             tripData: {}, 

@@ -111,6 +111,49 @@ export async function throwIfCatalogGateBlocked(response: Response, fallbackMess
   throw err;
 }
 
+/** The server's answer to a waiting item sent with its key (P0.4/P0.5). */
+export interface QueuedSendReply {
+  data?: Record<string, unknown>;
+  acceptedForReview?: boolean;
+  reviewReason?: string;
+  repeatSaveOf?: string;
+  needsLook?: boolean;
+  gateHeld?: boolean;
+  held?: boolean;
+  waitingForPhotoRead?: boolean;
+}
+
+/**
+ * One waiting item to the server with its `Idempotency-Key`. An error carries the server's
+ * status and code (401 = sign in again, 409 KEY_REUSED = Needs a look, others = try again).
+ */
+async function sendWithItemKey(url: string, body: unknown, itemKey: string): Promise<QueuedSendReply> {
+  const authHeaders = await getHeaders();
+  const response = await fetchWithRetry(url, {
+    method: 'POST',
+    headers: {
+      ...authHeaders,
+      apikey: publicAnonKey,
+      'Idempotency-Key': itemKey,
+    },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const raw = await response.text();
+    let code: string | undefined;
+    let message = raw;
+    try {
+      const j = JSON.parse(raw);
+      code = typeof j?.code === 'string' ? j.code : undefined;
+      message = typeof j?.error === 'string' ? j.error : typeof j?.message === 'string' ? j.message : raw;
+    } catch {
+      /* keep raw */
+    }
+    throw Object.assign(new Error(message || `Failed to send (${response.status})`), { status: response.status, code });
+  }
+  return ((await response.json()) ?? {}) as QueuedSendReply;
+}
+
 export const api = {
   async getOdometerHistory(vehicleId: string): Promise<OdometerReading[]> {
     const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/odometer-history/${vehicleId}`, {
@@ -926,6 +969,28 @@ export const api = {
     }
     const result = await response.json();
     return result.data || result;
+  },
+
+  /**
+   * Driver offline P0.4: send one waiting fill with its item key. The server books it once; a
+   * re-send gets the first result back. Returns the whole answer (Sent vs held for Fleet review).
+   * A refusal keeps its status and code (401 = sign in again, 409 KEY_REUSED = Needs a look).
+   */
+  async sendQueuedTransaction(transaction: Partial<FinancialTransaction>, itemKey: string): Promise<QueuedSendReply> {
+    return sendWithItemKey(`${API_ENDPOINTS.financial}/transactions`, transaction, itemKey);
+  },
+
+  /** P0.5: a waiting Gas Card fill, with its item key. */
+  async sendQueuedFuelEntry(entry: Record<string, unknown>, itemKey: string): Promise<QueuedSendReply> {
+    return sendWithItemKey(`${API_ENDPOINTS.fuel}/fuel-entries`, entry, itemKey);
+  },
+
+  /** P0.5: a waiting Gas Card + Cash fill, with its item key (may be "waiting for the photo read"). */
+  async sendQueuedSplitFill(
+    body: { fillGroupId: string; cashTransaction: Record<string, unknown>; cardFuelEntry: Record<string, unknown> },
+    itemKey: string,
+  ): Promise<QueuedSendReply> {
+    return sendWithItemKey(`${API_ENDPOINTS.fuel}/fuel/split-fill`, body, itemKey);
   },
 
   async deleteTransaction(id: string) {

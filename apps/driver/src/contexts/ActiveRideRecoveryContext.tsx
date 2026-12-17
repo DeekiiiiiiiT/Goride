@@ -103,24 +103,23 @@ export function ActiveRideRecoveryProvider({ children }: { children: React.React
   useEffect(() => {
     let cancelled = false;
 
+    // P0.3: the saved trip is on screen at once; the server check runs behind it (plan 4.2).
+    try {
+      const snapshot = readPersistedActiveRideSnapshot();
+      if (snapshot && isDriverActiveRideStatus(snapshot.status) && !isActiveTripUiSuppressed()) {
+        setActiveRideState(snapshot);
+      }
+    } catch (e) {
+      console.warn('saved active ride could not be read', e);
+    }
+    setRecoveryLoaded(true);
+
     void (async () => {
       try {
-        const snapshot = readPersistedActiveRideSnapshot();
-        if (
-          snapshot &&
-          isDriverActiveRideStatus(snapshot.status) &&
-          !isActiveTripUiSuppressed() &&
-          !cancelled
-        ) {
-          setActiveRideState(snapshot);
-        }
-
         const ride = await fetchActiveRideFromServer();
         if (!cancelled) setActiveRideState(ride);
       } catch (e) {
         console.warn('active ride recovery failed', e);
-      } finally {
-        if (!cancelled) setRecoveryLoaded(true);
       }
     })();
 

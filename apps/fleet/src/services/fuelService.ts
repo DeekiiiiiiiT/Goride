@@ -82,7 +82,7 @@ export const fuelService = {
   },
 
   /** Fuel log photos-first: Review Queue "Save numbers" on a fill from a driver's phone. */
-  async saveFillNumbers(transactionId: string, body: { total: number; liters: number }): Promise<FinancialTransaction> {
+  async saveFillNumbers(transactionId: string, body: { total: number; liters: number; odometer?: number }): Promise<FinancialTransaction> {
     const response = await fetch(
       `${API_ENDPOINTS.fuel}/fuel/fill/${encodeURIComponent(transactionId)}/numbers`,
       { method: 'POST', headers: await requireAuthHeaders(), body: JSON.stringify(body) },

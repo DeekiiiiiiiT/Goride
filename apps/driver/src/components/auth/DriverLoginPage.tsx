@@ -75,9 +75,19 @@ function initialView(): View {
   return 'welcome';
 }
 
-export function DriverLoginPage() {
-  const [view, setView] = useState<View>(initialView);
-  const [email, setEmail] = useState(() => (initialView() === 'forgot' ? lastResetEmail() : ''));
+export interface DriverLoginPageProps {
+  /**
+   * P0.3 "Sign in again" from the sending lock: open on the sign-in form with the driver's email,
+   * and Back returns to the app (nothing on the phone is wiped).
+   */
+  signInAgain?: { email?: string; onBack: () => void };
+}
+
+export function DriverLoginPage({ signInAgain }: DriverLoginPageProps = {}) {
+  const [view, setView] = useState<View>(() => (signInAgain ? 'login' : initialView()));
+  const [email, setEmail] = useState(() =>
+    signInAgain?.email ?? (initialView() === 'forgot' ? lastResetEmail() : ''),
+  );
   const [password, setPassword] = useState('');
   const [signingIn, setSigningIn] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
@@ -211,7 +221,7 @@ export function DriverLoginPage() {
     return (
       <OpeningPage
         busy={signingIn}
-        nav={<BackButton onClick={() => go('welcome')} />}
+        nav={<BackButton onClick={() => (signInAgain ? signInAgain.onBack() : go('welcome'))} />}
         actions={
           <PrimaryButton type="submit" form="driver-signin" loading={signingIn} loadingText="Signing in…">
             Sign in

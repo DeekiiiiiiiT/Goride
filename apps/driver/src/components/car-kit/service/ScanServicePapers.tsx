@@ -147,7 +147,7 @@ export function ScanServicePapers({
         await offlineBlobStore.put(blobKey, f.file);
         stored.push({ blobKey, fileName: f.file.name, mimeType: f.file.type, kind: f.kind, pageNo: f.pageNo });
       }
-      addToQueue({ type: 'SUBMIT_SERVICE_PAPER', payload: { ...draft, pages: stored, label: 'Service papers' } });
+      await addToQueue({ type: 'SUBMIT_SERVICE_PAPER', payload: { ...draft, pages: stored, label: 'Service papers' } });
       setSentOffline(true);
     };
     try {

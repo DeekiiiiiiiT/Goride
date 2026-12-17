@@ -24,6 +24,7 @@ import {
   undoOrgStampRun,
 } from "./fleet_org_stamp.ts";
 import { findRepeatFuelSave, isSameFuelSaveResent } from "./fuel_tx_repeat_save.ts";
+import { fuelCashHashFields, offlineReceiptMiddleware, supabaseReceiptStore } from "./driver_offline_receipts.ts";
 import {
   captureIdOf,
   fillPhotoKey,
@@ -2977,7 +2978,44 @@ export function registerResidualMonolithRoutes(app: Hono) {
     return true;
   }
 
-  app.post("/make-server-37f42386/transactions", requireAuth({ requireOrg: true }), async (c) => {
+  // Driver offline P0.4: a phone fuel fill sent with its item key is booked once; a re-send gets
+  // the first result back (docs/driver-offline-plan.md 4.5). No key = exactly as before.
+  const fuelCashReceipt = offlineReceiptMiddleware({
+    operation: "fuel_cash",
+    store: supabaseReceiptStore(supabase),
+    userIdOf: (c) => String((c.get("rbacUser") as RbacUser | undefined)?.userId || ""),
+    orgIdOf: (c) => getOrgId(c) || null,
+    applies: (body) => {
+      const cat = String(body.category || "").trim();
+      return cat === "Fuel" || cat === "Fuel Reimbursement";
+    },
+    hashFieldsOf: fuelCashHashFields,
+    resultOf: (reply) => {
+      const data = (reply.data || reply.transaction || {}) as Record<string, unknown>;
+      return {
+        transactionId: String(data.id || reply.repeatSaveOf || ""),
+        ...(reply.held ? { held: true } : {}),
+        ...(reply.waitingForPhotoRead ? { waitingForPhotoRead: true } : {}),
+      };
+    },
+    replay: async (c, row) => {
+      const txId = String(row.result.transactionId || "");
+      const stored = txId ? await kv.get(`transaction:${txId}`) : null;
+      const data = stored && typeof stored === "object" && !otherTenantRecord(stored, getOrgId(c))
+        ? stored
+        : { id: txId };
+      return c.json({
+        success: true,
+        data,
+        repeatSaveOf: txId,
+        ...(row.status === "accepted_review"
+          ? { acceptedForReview: true, reviewReason: row.review_reason, reviewId: row.result.reviewId ?? null }
+          : {}),
+      });
+    },
+  });
+
+  app.post("/make-server-37f42386/transactions", requireAuth({ requireOrg: true }), fuelCashReceipt, async (c) => {
     try {
       const transaction = await c.req.json();
       // Tolls live only in the new toll system (driver cash receipts, tag statements and Uber files in Week

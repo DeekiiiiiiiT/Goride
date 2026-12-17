@@ -64,6 +64,15 @@ Deno.test("normalizeFleetCorePathname does not double-prefix legacy make-server 
   );
 });
 
+Deno.test("fleet-core answers the Driver signal probe with 204 and no body", async () => {
+  assertEquals(normalizeFleetCorePathname("/functions/v1/fleet-core/ping"), "/ping");
+  const app = createFleetFunction({ slug: "fleet-core", pathStyle: "fleet-core", serve: false });
+  const res = await app.request("http://local/functions/v1/fleet-core/ping");
+  assertEquals(res.status, 204);
+  assertEquals(await res.text(), "");
+  assertEquals(res.headers.get("Cache-Control"), "no-store");
+});
+
 Deno.test("createFleetFunction exposes /health and guards /internal without service role", async () => {
   const domain = new Hono();
   domain.get("/ping", (c) => c.json({ ok: true }));

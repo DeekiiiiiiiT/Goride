@@ -140,14 +140,15 @@ export function photoNumbersOnly(d: FuelPhotoDraft): FuelPhotoDraft {
   };
 }
 
-/** "Save": Cash needs the pump photo; Gas Card needs nothing more. */
+/**
+ * "Save": Cash and Gas Card + Cash need the pump photo; Gas Card needs nothing more. The numbers
+ * never block Save (driver offline P0.5): what the phone couldn't read, the server reads from the
+ * photo — for Gas Card + Cash the two halves are made only once it has.
+ */
 export function canSave(draft: FuelPhotoDraft): boolean {
   const d = photoNumbersOnly(draft);
   if (!d.hasOdometerPhoto || !d.payment) return false;
-  if (d.payment === 'rideshare_cash') return d.hasPumpPhoto;
-  // Gas Card + Cash: the cash part is worked out from the card statement, which needs the
-  // pump total and litres read from the photo. The one fill where the phone must read them first.
-  if (d.payment === 'gas_card_and_cash') return d.hasPumpPhoto && !!positive(d.total) && !!positive(d.liters);
+  if (d.payment === 'rideshare_cash' || d.payment === 'gas_card_and_cash') return d.hasPumpPhoto;
   return d.payment === 'gas_card';
 }
 
@@ -226,8 +227,11 @@ export function buildFuelPhotoQueueAction(draft: FuelPhotoDraft, ctx: FuelPhotoC
   };
 
   if (d.payment === 'gas_card_and_cash') {
-    const pumpTotal = positive(d.total) ?? 0;
-    const pumpLiters = positive(d.liters) ?? 0;
+    // Both numbers or neither: a split is never saved with half a reading. 0 = "read it from the
+    // photo" (the server keeps it as a pending split until its photo reader has both).
+    const bothRead = !!positive(d.total) && !!positive(d.liters);
+    const pumpTotal = bothRead ? positive(d.total)! : 0;
+    const pumpLiters = bothRead ? positive(d.liters)! : 0;
     const fillGroupId = d.captureId;
     // Same shape as the current Gas Card + Cash screen (buildCashSplitMetadata / buildCardSplitMetadata).
     const cashMeta = { fillGroupId, splitRole: 'cash', splitPumpTotal: pumpTotal, splitVolumeOwner: true, awaitingCashStatement: true };

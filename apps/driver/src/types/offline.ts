@@ -107,6 +107,21 @@ export interface OfflineSendTiming {
   lastTryAt?: number;
   /** Waits for a change (e.g. a trip in a closed week); never deleted. */
   held?: boolean;
+  /**
+   * P0.4 (plan 4.4): the one key sent as `Idempotency-Key` on every try. Made once, before the
+   * first try, and never made again. Missing on items saved before P0.4 until their first try.
+   */
+  sendKey?: string;
+  /** Where the item is: waiting (default), needs_look, sent, review (= Sent — your fleet will check it). */
+  outboxState?: 'waiting' | 'needs_look' | 'sent' | 'review';
+  /** The two phone-fix cases; nothing else makes an item "Needs a look". */
+  needsLook?: 'photo_missing' | 'key_reused';
+  /** When the server confirmed it (ms). Sent rows stay read-only for 24 hours. */
+  sentAt?: number;
+  /** This item was saved again as a new item (after KEY_REUSED). */
+  replacedBy?: string;
+  /** Another item on this phone that must arrive first (e.g. `local:trip:<id>`); ready for P1. */
+  dependsOn?: string;
 }
 
 export type OfflineAction = OfflineSendTiming & (

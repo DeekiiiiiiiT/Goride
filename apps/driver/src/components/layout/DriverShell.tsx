@@ -24,6 +24,8 @@ import { ThemeToggleButton } from './ThemeToggleButton';
 import { cn } from '@roam/ui';
 import { AnnouncementBanner } from './AnnouncementBanner';
 import { OfflineStatusIndicator } from '../offline/OfflineStatusIndicator';
+import { SignalChipRow } from '../offline/SignalChip';
+import { SignInAgainCard } from '../offline/SignInAgain';
 
 import { DriverMintHome } from '../home/DriverMintHome';
 import { IndependentEarningsPage } from '../independent/IndependentEarningsPage';
@@ -55,14 +57,18 @@ import { DriverDigitalTripCompleteOverlay } from '../rides/DriverDigitalTripComp
 import { DriverArrivedPickupOverlay } from '../rides/DriverArrivedPickupOverlay';
 import { DriverSettingsPage } from '../settings/DriverSettingsPage';
 import { DriverFleetInvitesPage } from '../fleet/DriverFleetInvitesPage';
+import { useSignOutWithSavedWork } from '../offline/SignOutSavedWorkSheet';
 
 export function DriverShell({ forcePassengerRides = false }: { forcePassengerRides?: boolean }) {
   const { mode, isFleetDriver, fleet, loading, profile } = useDriver();
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
+  // 4.10: one sign-out path; with saved work on the phone it opens the "Sign out?" sheet first.
+  const { requestSignOut, sheet: signOutSheet } = useSignOutWithSavedWork();
   const { driverRecord } = useCurrentDriver();
   const {
     needsCheckIn,
     custodyStatus,
+    custodyKnown,
     vehicleId: custodyVehicleId,
     isLoading: checkInHookLoading,
     submitCheckIn,
@@ -79,6 +85,9 @@ export function DriverShell({ forcePassengerRides = false }: { forcePassengerRid
   const [menuOpen, setMenuOpen] = useState(false);
   const [expensesChooserOpen, setExpensesChooserOpen] = useState(false);
   const [expensesMode, setExpensesMode] = useState<'view' | 'log'>('view');
+  // Bumped on every Manage expenses choice, so "Log expenses" opens a fresh log screen even when
+  // the last choice was also Log (e.g. a second fuel fill right after saving the first).
+  const [expensesOpenCount, setExpensesOpenCount] = useState(0);
   const [checkInOpen, setCheckInOpen] = useState(false);
   const [checkInSubmitting, setCheckInSubmitting] = useState(false);
   /** Camera process-death resume — open the right expense step once. */
@@ -182,7 +191,9 @@ export function DriverShell({ forcePassengerRides = false }: { forcePassengerRid
   }
 
   const handleSignOut = async () => {
-    await signOut();
+    // Close the menu so the "Sign out?" sheet sits over the page, as in Stitch.
+    setMenuOpen(false);
+    await requestSignOut();
   };
 
   const handleWeeklyCheckInSubmit = async (
@@ -225,6 +236,7 @@ export function DriverShell({ forcePassengerRides = false }: { forcePassengerRid
             onOpenFleetInvites={() => setCurrentPage('fleet-invites')}
             onOpenTollDisputes={() => setCurrentPage('toll-disputes')}
             custodyStatus={custodyStatus}
+            custodyKnown={custodyKnown}
             assignedVehicleId={custodyVehicleId || assignedVehicleId}
           />
         );
@@ -241,7 +253,7 @@ export function DriverShell({ forcePassengerRides = false }: { forcePassengerRid
       case 'expenses':
         return (
           <DriverExpenses
-            key={`${expensesMode}:${cameraResume ?? 'none'}`}
+            key={`${expensesMode}:${expensesOpenCount}:${cameraResume ?? 'none'}`}
             mode={expensesMode}
             cameraResume={cameraResume}
             onBack={() => {
@@ -443,6 +455,8 @@ export function DriverShell({ forcePassengerRides = false }: { forcePassengerRid
           'flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain pb-[var(--driver-bottom-nav-total)]',
         )}
       >
+        <SignInAgainCard />
+        <SignalChipRow />
         <div
           className={cn(
             'mx-auto w-full min-w-0 max-w-lg safe-x sm:max-w-2xl md:max-w-3xl lg:max-w-4xl',
@@ -621,6 +635,7 @@ export function DriverShell({ forcePassengerRides = false }: { forcePassengerRid
         onOpenChange={setExpensesChooserOpen}
         onChoose={(choice: ManageExpensesChoice) => {
           setExpensesMode(choice);
+          setExpensesOpenCount((n) => n + 1);
           setExpensesChooserOpen(false);
           setCurrentPage('expenses');
         }}
@@ -647,6 +662,7 @@ export function DriverShell({ forcePassengerRides = false }: { forcePassengerRid
     <DispatchConfigProvider config={RIDESHARE_DISPATCH_CONFIG}>
       <RideDispatchProvider>
         {shell}
+        {signOutSheet}
         <DriverTripRequestOverlay />
         <DriverEnRouteOverlay />
         <DriverOnTripOverlay />

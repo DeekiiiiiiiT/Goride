@@ -1,63 +1,30 @@
 /**
- * IndexedDB blob store for offline fuel photos.
- * Queue metadata stays in localStorage; binary files live here so they survive refresh.
+ * Photos on the phone, now in the `blobs` store of `roam_driver_offline_v1` (P0.1), locked to
+ * the signed-in driver. A photo that belongs to a waiting item is never removed here; it goes
+ * only when the server confirms the item (offlineStorage.finish).
  */
+import { getBlob, putBlob, removeDraftBlobs } from './offline/driverOfflineDb';
+import { getOfflineOwner } from './offline/offlineOwner';
 
-const DB_NAME = 'roam_offline_blobs';
-const STORE_NAME = 'blobs';
-const DB_VERSION = 1;
-
-function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') {
-      reject(new Error('IndexedDB unavailable'));
-      return;
-    }
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME);
-      }
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error || new Error('Failed to open offline blob DB'));
-  });
-}
+export { PhotoStorageFullError, PHOTO_STORAGE_FULL_MESSAGE } from './offline/driverOfflineDb';
 
 export const offlineBlobStore = {
+  /** Throws PhotoStorageFullError past 60 photos / 24 MB for this driver. */
   async put(key: string, blob: Blob): Promise<void> {
-    const db = await openDb();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).put(blob, key);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error || new Error('Failed to store offline blob'));
-    });
+    await putBlob(getOfflineOwner(), key, blob, 'draft');
   },
 
   async get(key: string): Promise<Blob | null> {
-    const db = await openDb();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const req = tx.objectStore(STORE_NAME).get(key);
-      req.onsuccess = () => resolve((req.result as Blob) || null);
-      req.onerror = () => reject(req.error || new Error('Failed to read offline blob'));
-    });
+    return getBlob(getOfflineOwner(), key);
   },
 
   async remove(key: string): Promise<void> {
-    const db = await openDb();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).delete(key);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error || new Error('Failed to delete offline blob'));
-    });
+    await removeDraftBlobs(getOfflineOwner(), [key]);
   },
 
   async removeMany(keys: (string | undefined)[]): Promise<void> {
     const valid = keys.filter((k): k is string => Boolean(k));
-    await Promise.all(valid.map((k) => offlineBlobStore.remove(k).catch(() => undefined)));
+    if (!valid.length) return;
+    await removeDraftBlobs(getOfflineOwner(), valid).catch(() => undefined);
   },
 };

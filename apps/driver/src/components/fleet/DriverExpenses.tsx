@@ -149,6 +149,7 @@ const FUEL_GPS_SKIP_ENABLE_MS = 3000;
 const SUBMIT_DEADLINE_MS = 90_000;
 
 import { useGeolocation } from '../../hooks/useGeolocation';
+import { loadLastOdometer, loadStations, saveLastOdometer, saveStations } from '../../services/offline/fuelSavedCopies';
 
 interface FuelEntryState {
   odometerReading?: number;
@@ -267,7 +268,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
   const { driverRecord } = useCurrentDriver();
   const { isOnline, addToQueue, queue, processQueue } = useOffline();
   const { getLocation } = useGeolocation();
-  const { enabled: fuelSplitEnabled, loading: fuelSplitLoading } = useFuelSplitPaymentEnabled();
+  const { enabled: fuelSplitEnabled, loading: fuelSplitLoading, known: fuelSplitKnown } = useFuelSplitPaymentEnabled();
   const isLogMode = mode === 'log' || (mode == null && defaultOpen);
   const photoFirstOn = useFuelPhotoFirstEnabled();
   const cameraBoot = initialViewForCameraResume(cameraResume);
@@ -289,6 +290,8 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
   /** View screen: no list until driver picks Fuel or Tolls. */
   const [listFilter, setListFilter] = useState<'fuel' | 'toll' | null>(null);
   const [listFetched, setListFetched] = useState(false);
+  // Plan 10.3: a read that failed is never shown as "none" or "$0.00".
+  const [listLoadFailed, setListLoadFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -350,17 +353,36 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
     if (!user) return;
     if (isLogMode) {
       // Stations only needed while logging — never prefetch expense rows on view entry.
+      // P0.5: a good read is saved on the phone; with no signal the saved list is used.
       api.getStations().then(data => {
-        setVerifiedStations(data.filter((s: any) => s.status === 'verified'));
-      }).catch((err) => {
+        const verified = data.filter((s: any) => s.status === 'verified');
+        setVerifiedStations(verified as StationProfile[]);
+        void saveStations(verified);
+      }).catch(async (err) => {
         console.error(err);
-        setVerifiedStations([]);
+        setVerifiedStations((await loadStations()) as unknown as StationProfile[]);
       });
       return;
     }
     // View mode: load period totals for Fuel/Tolls cards (list rows still wait for a tap).
     void fetchTransactions();
   }, [user, isLogMode, driverRecord?.id, driverRecord?.driverId]);
+
+  // P0.6: when waiting items finish sending, the open list reloads so they show without reopening.
+  const waitingOnPhone = queue.length;
+  const waitingBeforeRef = React.useRef(waitingOnPhone);
+  useEffect(() => {
+    const before = waitingBeforeRef.current;
+    waitingBeforeRef.current = waitingOnPhone;
+    if (waitingOnPhone < before && user) void fetchTransactions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waitingOnPhone]);
+
+  // A list that couldn't load reloads when the signal is back.
+  useEffect(() => {
+    if (isOnline && listLoadFailed && user && !loading) void fetchTransactions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOnline]);
 
   const selectViewCategory = (next: 'fuel' | 'toll') => {
     setListFilter(next);
@@ -431,8 +453,12 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
 
       // Fuel GETs used to send the anon key → 401 under requireAuth(strict) and
       // Promise.all rejected, so tolls never painted either. Each leg must be resilient.
+      let readFailed = false;
       const [allTx, allFuel, vehicleFuel, stationsRaw] = await Promise.all([
-        api.getTransactions(driverIds, { limit: 5000 }).catch(() => []),
+        api.getTransactions(driverIds, { limit: 5000 }).catch(() => {
+          readFailed = true;
+          return [];
+        }),
         api
           .getAllFuelEntries({
             driverId: fuelDriverId || undefined,
@@ -442,6 +468,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
           })
           .catch((err) => {
             console.error('[DriverExpenses] getAllFuelEntries failed', err);
+            readFailed = true;
             return [] as any[];
           }),
         vehicleId
@@ -589,6 +616,11 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
                 ? 'Gas Card + Cash · split fill'
                 : null;
         const spend = Math.abs(Number(f.amount ?? f.cost ?? 0) || 0);
+        // P0.6: a photo-first Gas Card fill has no numbers until the card statement — not "$0.00 · 0L".
+        const gasCardAwaitingStatement =
+          !splitLabel &&
+          spend === 0 &&
+          /gas_card|company_card/i.test(String(f.paymentSource ?? f.metadata?.paymentSource ?? ''));
         const stationDisplay = resolveFuelEntryStationDisplay(f, verifiedForDisplay);
         const stationTitle = stationDisplay.title;
         const stationSubtitle =
@@ -600,14 +632,17 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
           amount: spend,
           description: splitLabel
             ? `${splitLabel} — ${stationTitle}`
-            : stationTitle,
+            : gasCardAwaitingStatement
+              ? 'Gas Card · amount from statement'
+              : stationTitle,
           status: f.auditStatus || f.status || 'pending',
           station: f.station || f.stationName || stationTitle,
-          stationTitle,
+          stationTitle: gasCardAwaitingStatement ? 'Gas Card · amount from statement' : stationTitle,
           stationSubtitle,
           odometer: f.odometer || f.odometerReading,
-          volume: f.volume || f.liters,
-          receiptUrl: f.receiptUrl
+          volume: Number(f.volume || f.liters) > 0 ? f.volume || f.liters : undefined,
+          receiptUrl: f.receiptUrl,
+          ...(gasCardAwaitingStatement ? { photoReadStatus: 'waiting' as const } : {}),
         });
       });
       
@@ -635,20 +670,31 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
         const isSplitTx =
           typeof splitMeta?.fillGroupId === 'string' && String(splitMeta.fillGroupId).length > 0;
         const baseDesc = t.merchant || t.description || t.category || 'Expense';
+        // P0.5: a Gas Card + Cash fill saved with no signal, still waiting for its pump numbers.
+        // Fleet finishes it if the photo can't be read, so the driver never sees "Needs a look" here.
+        // The older kept row for a refused phone split is Fleet's to finish too; once made it is Void.
+        const refusedSplit = splitMeta?.refusedKind === 'split';
+        if (refusedSplit && String(t.status || '').toLowerCase() === 'void') return;
+        const waitingSplit = splitMeta?.splitWaitingForRead === true || refusedSplit;
+        const waitingSplitLooked = waitingSplit && (refusedSplit || splitMeta?.photoReadStatus === 'needs_look');
         
         combined.push({
           id: t.id,
           type: isFuelExpense ? 'fuel' : (isToll ? 'toll' : (isMaintenance ? 'maintenance' : 'other')),
           date: txDate,
           amount: Math.abs(Number(t.amount) || 0),
-          description: isSplitTx
+          description: waitingSplit
+            ? waitingSplitLooked
+              ? 'Gas Card + Cash · fleet will check'
+              : 'Gas Card + Cash · reading photo'
+            : isSplitTx
             ? `Gas Card + Cash · cash portion — ${baseDesc}`
             : baseDesc,
           status: t.status || 'pending',
           receiptUrl: t.receiptUrl,
           ...(isFuelExpense && splitMeta?.captureId
             ? {
-                photoReadStatus: String(splitMeta.photoReadStatus || ''),
+                photoReadStatus: waitingSplit ? 'waiting' : String(splitMeta.photoReadStatus || ''),
                 needsLookReason: splitMeta.needsLookReason ? String(splitMeta.needsLookReason) : undefined,
                 captureId: String(splitMeta.captureId),
                 odometer: Number((t as unknown as { odometer?: number }).odometer) || undefined,
@@ -663,7 +709,8 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
       combined.sort((a, b) => b.date.getTime() - a.date.getTime());
 
       setCombinedExpenses(combined);
-      setListFetched(true);
+      setListLoadFailed(readFailed);
+      setListFetched(!readFailed);
       
     } catch (e) {
       console.error("Failed to fetch transactions", e);
@@ -1056,7 +1103,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
           receiptFileName: receiptFile.name,
           receiptMimeType: receiptFile.type,
         });
-        addToQueue({
+        await addToQueue({
           type: 'SUBMIT_CASH_TOLL',
           payload: queuePayload,
         });
@@ -1205,7 +1252,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
           await offlineBlobStore.put(receiptBlobKey, receiptFile);
         }
         const { cashTransaction, cardFuelEntry, fillGroupId: gid } = await buildSplitPayloads('', '');
-        addToQueue({
+        await addToQueue({
           type: 'SUBMIT_SPLIT_FUEL_FILL',
           payload: {
             fillGroupId: gid,
@@ -1362,7 +1409,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
             countsInFuelVolume: false,
           },
         };
-        addToQueue({
+        await addToQueue({
           type: 'SUBMIT_GAS_CARD_ANCHOR',
           payload: {
             fuelEntry: fuelEntryPayload,
@@ -1590,7 +1637,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
         await offlineBlobStore.put(receiptBlobKey, receiptFile);
       }
 
-      addToQueue({
+      await addToQueue({
         type: 'SUBMIT_FUEL_EXPENSE',
         payload: {
           transaction: newTx as Record<string, any>,
@@ -1785,9 +1832,19 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
       setFuelProceedingWithoutGps(false);
       setViewState(photoFirstOn ? 'photo_first' : 'odometer_scan');
       if (driverRecord?.assignedVehicleId) {
-        api.getVehicleTankStatus(driverRecord.assignedVehicleId)
-          .then(setTankStatus)
-          .catch(console.error);
+        const vehicleId = String(driverRecord.assignedVehicleId);
+        // P0.5: the last odometer is saved per car, for "Last fill … · +… km" with no signal.
+        api.getVehicleTankStatus(vehicleId)
+          .then((status: any) => {
+            setTankStatus(status);
+            const km = Number(status?.lastOdometer);
+            if (km > 0) void saveLastOdometer(vehicleId, km);
+          })
+          .catch(async (err) => {
+            console.error(err);
+            const km = await loadLastOdometer(vehicleId);
+            if (km) setTankStatus((prev: any) => prev ?? { lastOdometer: km, fromPhone: true });
+          });
       }
     } else if (cat === 'Tolls') {
       setViewState('toll_scan');
@@ -2375,7 +2432,9 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
               </div>
            ) : (
               <p className="px-1 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                No {listFilter === 'fuel' ? 'fuel' : 'toll'} transactions this period.
+                {listLoadFailed
+                  ? `Couldn't load this period's ${listFilter === 'fuel' ? 'fills' : 'tolls'}. They show when you have signal.`
+                  : `No ${listFilter === 'fuel' ? 'fuel' : 'toll'} transactions this period.`}
               </p>
            )}
         </div>
@@ -2416,7 +2475,8 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
           user={user ?? null}
           driverRecord={driverRecord}
           lastOdometer={Number(tankStatus?.lastOdometer) || undefined}
-          splitEnabled={fuelSplitEnabled && !fuelSplitLoading}
+          splitEnabled={fuelSplitEnabled && (fuelSplitKnown || !fuelSplitLoading)}
+          splitKnown={fuelSplitKnown}
           stations={verifiedStations as any}
           onDone={() => {
             resetForm();

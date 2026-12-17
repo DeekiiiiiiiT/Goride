@@ -9,6 +9,7 @@ import { useIndependentEarnings } from '../../hooks/useIndependentEarnings';
 import { useOnlineSessionDuration } from '../../hooks/useOnlineSessionDuration';
 import { OnlineGaugeSlider } from '../rides/OnlineGaugeSlider';
 import { DriverHomePeriodToggle, type HomePeriod } from './DriverHomeEarningsHero';
+import { useSignalStatus } from '../../services/offline/signal';
 
 function formatStatAmount(minor: number, currency: string): string {
   return formatMoneyMinor(minor, currency).replace(/^[A-Z]{3}\s+/i, '').trim();
@@ -49,6 +50,9 @@ export function DriverHomeDashboard({ tripFlowActive, startTripSlot }: Props) {
   const { canGoOnlineForDispatch } = useDriver();
   const { online, goingOnline, toggleOnline, locationGoOnlineBlocked } = useRideDispatchContext();
   const onlineTime = useOnlineSessionDuration(online);
+  // Plan 10.3: no raw errors. With no signal the Offline chip already says it — show nothing here.
+  const signal = useSignalStatus();
+  const showEarningsError = Boolean(error) && signal !== 'offline';
   const goOnlineBlocked = !canGoOnlineForDispatch || locationGoOnlineBlocked;
 
   const rating =
@@ -91,9 +95,9 @@ export function DriverHomeDashboard({ tripFlowActive, startTripSlot }: Props) {
         {startTripSlot ? <div className="mt-3 flex justify-end">{startTripSlot}</div> : null}
       </div>
 
-      {error ? (
+      {showEarningsError ? (
         <div className="mt-3 flex shrink-0 items-center justify-center gap-2 text-center">
-          <p className="text-xs text-red-500">{error}</p>
+          <p className="text-xs text-red-500">Couldn't load your earnings.</p>
           <button
             type="button"
             onClick={() => void refresh()}

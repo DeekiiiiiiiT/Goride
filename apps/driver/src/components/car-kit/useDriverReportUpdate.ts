@@ -76,7 +76,7 @@ export function useDriverReportUpdate(report: DriverReportRow, onSent?: () => vo
           photoBlobKey = `report-update-photo-${crypto.randomUUID()}`;
           await offlineBlobStore.put(photoBlobKey, photoFile);
         }
-        addToQueue({
+        await addToQueue({
           type: 'SUBMIT_DRIVER_REPORT_UPDATE',
           payload: {
             reportId,

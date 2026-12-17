@@ -1,4 +1,6 @@
 import './instrument';
+// P0.2: the real signal watcher, before anything makes network calls.
+import './services/offline/startSignal';
 import { reportPriorWebViewCrashIfAny } from './instrument';
 
 import { createRoot } from 'react-dom/client';

@@ -37,6 +37,8 @@ export function useWeeklyCheckIn(driverId: string | undefined) {
   const [vehicleLabel, setVehicleLabel] = useState<string | null>(null);
   const [lastCheckIn, setLastCheckIn] = useState<WeeklyCheckIn | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  // True only once the server has answered. With no signal the car state is unknown, not "no car".
+  const [custodyKnown, setCustodyKnown] = useState(false);
 
   const getWeekStart = () => {
     const now = new Date();
@@ -81,6 +83,7 @@ export function useWeeklyCheckIn(driverId: string | undefined) {
       setNeedsCheckIn(Boolean(data.needsCheckIn));
       setEligible(Boolean(data.eligible));
       setCustodyStatus((data.custodyStatus as VehicleCustodyStatus) || 'none');
+      setCustodyKnown(true);
       setVehicleId(data.vehicleId ?? null);
       setVehicleLabel(data.vehicleLabel ?? null);
 
@@ -173,6 +176,7 @@ export function useWeeklyCheckIn(driverId: string | undefined) {
     needsCheckIn,
     eligible,
     custodyStatus,
+    custodyKnown,
     vehicleId,
     vehicleLabel,
     lastCheckIn,

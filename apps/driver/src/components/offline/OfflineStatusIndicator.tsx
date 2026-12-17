@@ -1,21 +1,23 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useOffline } from '../providers/OfflineProvider';
 import { RefreshCw, CloudCog, WifiOff } from 'lucide-react';
 import { Button } from '@roam/ui';
-import { Popover, PopoverContent, PopoverTrigger } from '@roam/ui';
-import { OfflineSyncManager } from './OfflineSyncManager';
+import { ItemsOnThisPhone } from './ItemsOnThisPhone';
 
 export function OfflineStatusIndicator() {
   const { isOnline, queue, syncStatus } = useOffline();
-  
+  const [open, setOpen] = useState(false);
+
   const pendingCount = queue.length;
   const isSyncing = syncStatus === 'SYNCING';
 
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button 
-          variant="ghost" 
+    <>
+        <Button
+          onClick={() => setOpen(true)}
+          aria-label={pendingCount > 0 ? `Items on this phone: ${pendingCount}` : 'Items on this phone'}
+          variant="ghost"
           size="icon"
           className={`relative rounded-full transition-all ${
             !isOnline 
@@ -44,11 +46,9 @@ export function OfflineStatusIndicator() {
             </span>
           )}
         </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto overflow-hidden rounded-2xl p-0" align="end">
-        <OfflineSyncManager />
-      </PopoverContent>
-    </Popover>
+      {/* At page level: the header's blur would otherwise trap a full-screen layer inside it. */}
+      {open && createPortal(<ItemsOnThisPhone onClose={() => setOpen(false)} />, document.body)}
+    </>
   );
 }
 

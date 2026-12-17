@@ -26,6 +26,17 @@ export function isPhoneFillNeedingLook(t: FinancialTransaction): boolean {
   return String(t.status) === 'Pending' && typeof m.captureId === 'string' && m.photoReadStatus === 'needs_look';
 }
 
+/**
+ * Driver offline P0.5: a Gas Card + Cash fill saved with no signal, still without its pump numbers.
+ * Saving the total and litres makes its card and cash parts; it is never approved as one cash fill.
+ */
+export function isWaitingSplitFill(t: FinancialTransaction): boolean {
+  const m = (t.metadata || {}) as Meta;
+  const v = m.splitWaitingForRead;
+  // Also the older kept row for a phone split the server refused (same finish: Save numbers).
+  return v === true || v === 'true' || m.refusedKind === 'split';
+}
+
 export function isPhoneFillBeingRead(t: FinancialTransaction): boolean {
   const m = (t.metadata || {}) as Meta;
   return String(t.status) === 'Pending' && typeof m.captureId === 'string' && m.photoReadStatus === 'waiting';
@@ -230,6 +241,7 @@ function FillCard({
   const stationName = chosen?.name || String(m.stationName || (t as { vendor?: string }).vendor || '');
   const refused = typeof m.refusedCode === 'string';
   const isCard = String(t.paymentMethod || '').toLowerCase().includes('card');
+  const waitingSplit = isWaitingSplitFill(t);
   const plate = vehicle?.plate || (t as { vehiclePlate?: string }).vehiclePlate || '';
   const rate = tot && lit ? tot / lit : amount && vol ? amount / vol : 0;
   // Pump photo unread → type total + litres. Odometer not confirmed (old Log Review) → type the reading.
@@ -241,7 +253,8 @@ function FillCard({
     ['waiting', 'needs_look', 'read'].includes(String(m.photoReadStatus || ''));
   const numbersNeeded = isPhoneFillNeedingLook(t) || (editing && canEditNumbers);
   const priceFlagged = m.priceOutOfLine === true || m.priceOutOfLine === 'true';
-  const odoNeeded = isOdometerCheckFill(t) || !odo;
+  // A waiting split takes its odometer from the driver's photo; with none read, Fleet types it here.
+  const odoNeeded = waitingSplit ? !odo : isOdometerCheckFill(t) || !odo;
   const canApprove = (!numbersNeeded || Boolean(tot && lit)) && (!odoNeeded || Boolean(odoTyped));
   const startEditing = () => {
     setTotal(amount ? String(amount) : '');
@@ -270,12 +283,16 @@ function FillCard({
     setBusy(true);
     try {
       if (numbersNeeded && tot && lit) {
-        const updated = await fuelService.saveFillNumbers(t.id, { total: tot, liters: lit });
+        const updated = await fuelService.saveFillNumbers(t.id, {
+          total: tot,
+          liters: lit,
+          ...(waitingSplit && odoNeeded && odoTyped ? { odometer: Math.round(odoTyped) } : {}),
+        });
         onSaved(updated);
         setEditing(false);
       }
       if (!andApprove) {
-        toast.success('Numbers saved — ready to approve');
+        toast.success(waitingSplit ? 'Card and cash parts made. The cash part waits for the card statement.' : 'Numbers saved — ready to approve');
         return;
       }
       const stationOpts = chosen ? { matchedStationId: chosen.id, stationLocation: chosen.address || chosen.name } : undefined;
@@ -362,7 +379,7 @@ function FillCard({
             <span className="h-1.5 w-1.5 rounded-full bg-[#ba1a1a]" /> Needs a look
           </span>
           {reasonChip ? <span className={chip}>{reasonChip}</span> : null}
-          <span className={chip}>{isCard ? 'Gas Card' : 'Cash'}</span>
+          <span className={chip}>{waitingSplit ? 'Gas Card + Cash' : isCard ? 'Gas Card' : 'Cash'}</span>
           {noLocation ? (
             <span className={`${chip} flex items-center gap-1`}>
               <span className="material-symbols-outlined text-[14px]">location_off</span> No location from the phone
@@ -399,7 +416,7 @@ function FillCard({
               />
             </div>
             <WhyWaiting t={t} />
-            {refused ? (
+            {refused && !waitingSplit ? (
               <div className="mt-1 flex items-start gap-3 rounded-xl bg-[#eff4ff] p-3.5 dark:bg-zinc-900/50">
                 <span className="material-symbols-outlined mt-0.5 text-[18px] text-[#47464c]">info</span>
                 <p className="text-[13px] font-medium text-[#0d1c2e] dark:text-zinc-200">The fill couldn't be saved the normal way. Check it, then approve or reject.</p>
@@ -411,7 +428,7 @@ function FillCard({
             <div>
               <div className="mb-4 flex items-center justify-between">
                 <span className="text-[17px] font-semibold text-[#0d1c2e] dark:text-zinc-50">Missing numbers</span>
-                <span className="text-[12px] font-semibold uppercase tracking-wider text-[#ba1a1a]">Type to approve</span>
+                <span className="text-[12px] font-semibold uppercase tracking-wider text-[#ba1a1a]">{waitingSplit ? 'Type to make the fill' : 'Type to approve'}</span>
               </div>
               <div className="space-y-4">
                 {odoNeeded ? (
@@ -575,9 +592,14 @@ function FillCard({
                   <div className={box}>
                     <span className={`${label} block`}>5. Payment type</span>
                     <div className="mt-0.5 flex items-center gap-1 text-[15px] font-medium text-[#0d1c2e] dark:text-zinc-100">
-                      <span className="material-symbols-outlined text-[16px] text-[#47464c]">{isCard ? 'credit_card' : 'payments'}</span>
-                      {isCard ? 'Gas Card' : 'Cash'}
+                      <span className="material-symbols-outlined text-[16px] text-[#47464c]">{waitingSplit ? 'call_split' : isCard ? 'credit_card' : 'payments'}</span>
+                      {waitingSplit ? 'Gas Card + Cash' : isCard ? 'Gas Card' : 'Cash'}
                     </div>
+                    {waitingSplit ? (
+                      <p className="mt-1 text-[12px] font-semibold text-[#47464c] dark:text-zinc-400">
+                        The total and litres make the card part and the cash part. The cash part is worked out from the card statement.
+                      </p>
+                    ) : null}
                   </div>
                 </div>
               </div>
@@ -648,7 +670,18 @@ function FillCard({
                 <span className="material-symbols-outlined text-[18px]">close</span> Reject
               </button>
               <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-                {numbersNeeded ? (
+                {waitingSplit ? (
+                  <button
+                    type="button"
+                    disabled={busy || !tot || !lit || (odoNeeded && !odoTyped)}
+                    onClick={() => void save(false)}
+                    className="flex h-11 items-center justify-center gap-2 rounded-xl bg-black px-6 text-[13px] font-medium text-white shadow-md disabled:opacity-40"
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-[#85f8c4]">call_split</span>
+                    Save numbers and make the fill
+                  </button>
+                ) : null}
+                {!waitingSplit && numbersNeeded ? (
                   <button
                     type="button"
                     disabled={busy || !tot || !lit}
@@ -659,7 +692,7 @@ function FillCard({
                   </button>
                 ) : null}
                 {/* DSH CR-06 kept: never approved without an odometer — the reading box above is required. */}
-                <button
+                {waitingSplit ? null : <button
                   type="button"
                   disabled={busy || !canApprove}
                   onClick={() => void save(true)}
@@ -667,7 +700,7 @@ function FillCard({
                 >
                   <span className="material-symbols-outlined text-[18px] text-[#85f8c4]">check_circle</span>
                   {numbersNeeded ? 'Save and approve' : 'Approve'}
-                </button>
+                </button>}
               </div>
             </>
           )}

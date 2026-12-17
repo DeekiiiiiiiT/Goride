@@ -36,16 +36,19 @@ import {
 } from './fuelPhotoFill';
 import {
   cancelFuelPhotoDraft,
+  flushFuelPhotoDraft,
+  FUEL_DRAFT_REF,
   getDraftPhoto,
   loadFuelPhotoDraft,
   putDraftPhoto,
-  releaseFuelPhotoDraft,
   saveFuelPhotoDraft,
 } from './fuelPhotoDraftStore';
+import { loadGasCardId, loadLastOdometer, saveGasCardId } from '../../../services/offline/fuelSavedCopies';
 import { reportFuelStep } from './fuelPhotoReport';
 import { calculateDistance } from '../../../utils/geoUtils';
 import type { FuelProximityStation } from '../../../utils/fuelProximity';
 import { offlineStorage } from '../../../services/offlineStorage';
+import { PHOTO_STORAGE_FULL_MESSAGE, PhotoStorageFullError } from '../../../services/offlineBlobStore';
 
 const PHOTO_MAX_SIZE = 1600;
 const READ_LIMIT_MS = 15_000;
@@ -53,7 +56,6 @@ const READ_LIMIT_MS = 15_000;
 const PUMP_READ_LIMIT_MS = 30_000;
 const GPS_LIMIT_MS = 20_000;
 const CARD_LIMIT_MS = 10_000;
-const CARD_CACHE_KEY = 'roam:driver:gas-card-id';
 
 interface Props {
   user: { id: string; email?: string; user_metadata?: { name?: string } } | null;
@@ -61,6 +63,11 @@ interface Props {
   /** Last known odometer for this car (from tank status), for "Last fill … · +… km". */
   lastOdometer?: number;
   splitEnabled: boolean;
+  /**
+   * P0.5: false = this phone has never had the company's answer on Gas Card + Cash (no signal
+   * since sign-in). The choice is shown as "Needs signal to check split payment".
+   */
+  splitKnown?: boolean;
   /** Verified stations (loaded when logging opens), for "Where did you fuel?". */
   stations?: FuelProximityStation[];
   onDone: () => void;
@@ -103,15 +110,21 @@ function usePreview(blob: Blob | null): string | null {
   return url;
 }
 
-export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, stations, onDone, onCancel }: Props) {
+export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerProp, splitEnabled, splitKnown = true, stations, onDone, onCancel }: Props) {
   const { isOnline, addToQueue, processQueue } = useOffline();
 
-  // A draft left by a closed app or a screen kill is offered first (screen 11).
-  const [resumable] = useState<FuelPhotoDraft | null>(() => loadFuelPhotoDraft());
-  const [showResume, setShowResume] = useState<boolean>(() => !!resumable);
-  const [draft, setDraft] = useState<FuelPhotoDraft>(() => resumable ?? newFuelPhotoDraft(crypto.randomUUID(), Date.now()));
+  // A draft left by a closed app, a screen kill or a flat battery is offered first (screen 11).
+  // It is read from this driver's phone store before anything is shown.
+  const [loaded, setLoaded] = useState(false);
+  const [resumable, setResumable] = useState<FuelPhotoDraft | null>(null);
+  const [showResume, setShowResume] = useState(false);
+  const [draft, setDraft] = useState<FuelPhotoDraft>(() => newFuelPhotoDraft(crypto.randomUUID(), Date.now()));
   const draftRef = useRef(draft);
   draftRef.current = draft;
+  const [savedLastOdometer, setSavedLastOdometer] = useState<number | undefined>(undefined);
+  /** Bumped when a new fill starts in place of a resumed one, so its location is taken again. */
+  const [gpsRun, setGpsRun] = useState(0);
+  const lastOdometer = lastOdometerProp ?? savedLastOdometer;
 
   const [odoPhoto, setOdoPhoto] = useState<Blob | null>(null);
   const [pumpPhoto, setPumpPhoto] = useState<Blob | null>(null);
@@ -125,30 +138,31 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
   const [pumpReadFailed, setPumpReadFailed] = useState(false);
   /** Which pump photo was last sent to the reader, so a photo is read once per signal. */
   const pumpReadFor = useRef<Blob | null>(null);
-  const [cardId, setCardId] = useState<string | undefined>(() => {
-    try {
-      return localStorage.getItem(CARD_CACHE_KEY) || undefined;
-    } catch {
-      return undefined;
-    }
-  });
+  /** Gas Card: the card found for this driver's car (saved on the phone for no-signal fills). */
+  const [cardId, setCardId] = useState<string | undefined>(undefined);
   const [saving, setSaving] = useState(false);
+  /** Two quick taps on Save make one item (the state update is not there yet on the second). */
+  const savingRef = useRef(false);
   /** Screen 12 — asked once after Save; the fill is already on the waiting list. */
   const [stationAsk, setStationAsk] = useState<{ itemId: string; options: StationOption[] } | null>(null);
   const [stationPick, setStationPick] = useState<string | null>(null);
 
   /** Put the tapped station on the waiting fill (if it hasn't left yet), then send. */
-  const finishStationAsk = (choice: StationOption | 'elsewhere' | null) => {
+  const finishStationAsk = async (choice: StationOption | 'elsewhere' | null) => {
     if (stationAsk && choice) {
-      const item = offlineStorage.getQueue().find((q) => q.id === stationAsk.itemId);
-      if (item) {
-        const claim = choice === 'elsewhere'
-          ? { stationId: null, leftStation: true, minutesAgo: 0 }
-          : { stationId: choice.id, stationName: choice.name, leftStation: true, minutesAgo: 0 };
-        const payload: any = { ...(item.payload as object) };
-        if (payload.transaction) payload.transaction = { ...payload.transaction, metadata: { ...(payload.transaction.metadata || {}), driverClaim: claim } };
-        if (payload.fuelEntry) payload.fuelEntry = { ...payload.fuelEntry, metadata: { ...(payload.fuelEntry.metadata || {}), driverClaim: claim } };
-        offlineStorage.updateAction(item.id, { payload } as never);
+      try {
+        const item = (await offlineStorage.getQueue()).find((q) => q.id === stationAsk.itemId);
+        if (item) {
+          const claim = choice === 'elsewhere'
+            ? { stationId: null, leftStation: true, minutesAgo: 0 }
+            : { stationId: choice.id, stationName: choice.name, leftStation: true, minutesAgo: 0 };
+          const payload: any = { ...(item.payload as object) };
+          if (payload.transaction) payload.transaction = { ...payload.transaction, metadata: { ...(payload.transaction.metadata || {}), driverClaim: claim } };
+          if (payload.fuelEntry) payload.fuelEntry = { ...payload.fuelEntry, metadata: { ...(payload.fuelEntry.metadata || {}), driverClaim: claim } };
+          await offlineStorage.updateAction(item.id, { payload } as never);
+        }
+      } catch {
+        /* the fill is saved; the station answer is optional */
       }
     }
     setStationAsk(null);
@@ -156,24 +170,47 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
     onDone();
   };
 
+  /** Set once the fill is saved or cancelled: nothing may write its draft back after that. */
+  const closedRef = useRef(false);
+
   /** Change the draft and keep it on the phone at once. */
   const update = (patch: Partial<FuelPhotoDraft>) => {
-    setDraft((prev) => saveFuelPhotoDraft({ ...prev, ...patch }));
+    setDraft((prev) => (closedRef.current ? { ...prev, ...patch } : saveFuelPhotoDraft({ ...prev, ...patch })));
   };
 
-  // Photos of a resumed draft come back from the file database.
+  // Opening: the saved draft (and its photos) from this driver's phone store, the saved Gas Card,
+  // and the car's last odometer when the screen had none. All on the phone, no network.
   useEffect(() => {
     let live = true;
     (async () => {
-      if (draft.hasOdometerPhoto) {
-        const b = await getDraftPhoto(draft.captureId, 'odometer');
-        if (live) setOdoPhoto(b);
+      const saved = await loadFuelPhotoDraft();
+      if (!live) return;
+      if (saved) {
+        setResumable(saved);
+        setShowResume(true);
+        setDraft(saved);
+        draftRef.current = saved;
+        setKmText(formatKm(saved.odometerKm));
+        setTotalText(saved.total ? formatMoney(saved.total) : '');
+        setLitersText(saved.liters ? String(saved.liters) : '');
+        if (saved.hasOdometerPhoto) {
+          const b = await getDraftPhoto(saved.captureId, 'odometer');
+          if (live) setOdoPhoto(b);
+        }
+        if (saved.hasPumpPhoto) {
+          const b = await getDraftPhoto(saved.captureId, 'pump');
+          if (live) setPumpPhoto(b);
+        }
+        reportFuelStep('resume', 'draft resumed after the flow closed', { step: saved.step });
       }
-      if (draft.hasPumpPhoto) {
-        const b = await getDraftPhoto(draft.captureId, 'pump');
-        if (live) setPumpPhoto(b);
+      if (live) setLoaded(true);
+      const card = await loadGasCardId();
+      if (live && card) setCardId((now) => now ?? card);
+      if (lastOdometerProp == null) {
+        const vehicleId = resolveVehicleIdForDriver(driverRecord, [], user?.id) || driverRecord?.assignedVehicleId;
+        const km = vehicleId ? await loadLastOdometer(String(vehicleId)) : undefined;
+        if (live && km) setSavedLastOdometer(km);
       }
-      if (resumable) reportFuelStep('resume', 'draft resumed after the flow closed', { step: resumable.step });
     })();
     return () => {
       live = false;
@@ -191,23 +228,26 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOnline, pumpPhoto]);
 
-  // A photo taken just before Android closed the app (camera process death).
+  // A photo taken just before Android closed the app (camera process death). Waits for the saved
+  // draft, so the photo joins the fill it was taken for.
   useEffect(() => {
+    if (!loaded) return;
     void consumeRestoredPhoto('fuel').then((file) => {
       if (!file) return;
       const d = draftRef.current;
       void attachPhoto(d.hasOdometerPhoto ? 'pump' : 'odometer', file);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [loaded]);
 
-  // FO-03: location starts now, has a limit, never blocks.
+  // FO-03: location starts once the saved draft is read, has a limit, never blocks. A fill that
+  // already has its captured point keeps it (never a newer point, plan J1 step 9).
   useEffect(() => {
-    if (draft.location) return;
+    if (!loaded || draftRef.current.location) return;
     let live = true;
     withTimeout(readDriverGeolocationFix(), GPS_LIMIT_MS, 'Location')
       .then((fix) => {
-        if (!live) return;
+        if (!live || draftRef.current.location) return;
         if (fix.lat != null && fix.lng != null) {
           const fixAt = new Date(fix.timestamp ?? Date.now()).toISOString();
           update({
@@ -226,7 +266,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
         }
       })
       .catch((e) => {
-        if (!live) return;
+        if (!live || draftRef.current.location) return;
         update({ locationMissingReason: 'Location took too long' });
         reportFuelStep('gps', e instanceof Error ? e.message : String(e));
       });
@@ -234,7 +274,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [loaded, gpsRun]);
 
   // FO-12: know the Gas Card when we can, never wait for it.
   useEffect(() => {
@@ -255,11 +295,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
         });
         if (card?.id) {
           setCardId(card.id);
-          try {
-            localStorage.setItem(CARD_CACHE_KEY, card.id);
-          } catch {
-            /* ignore */
-          }
+          void saveGasCardId(card.id);
         }
       })
       .catch((e) => reportFuelStep('gas_card_lookup', e instanceof Error ? e.message : String(e)));
@@ -275,6 +311,10 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
     try {
       await putDraftPhoto(d.captureId, kind, file);
     } catch (e) {
+      if (e instanceof PhotoStorageFullError) {
+        toast.error(PHOTO_STORAGE_FULL_MESSAGE);
+        return;
+      }
       reportFuelStep('camera', 'photo could not be stored', { error: e instanceof Error ? e.message : String(e) });
       toast.error("Couldn't keep that photo. Take it again.");
       return;
@@ -366,14 +406,21 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
   };
 
   const cancelFill = async () => {
+    closedRef.current = true;
     await cancelFuelPhotoDraft(draftRef.current.captureId);
     onCancel();
   };
 
   const startFresh = async () => {
+    closedRef.current = true;
     await cancelFuelPhotoDraft(draftRef.current.captureId);
+    closedRef.current = false;
     const fresh = newFuelPhotoDraft(crypto.randomUUID(), Date.now());
-    setDraft(saveFuelPhotoDraft(fresh));
+    const kept = saveFuelPhotoDraft(fresh);
+    draftRef.current = kept;
+    setDraft(kept);
+    setResumable(null);
+    setGpsRun((n) => n + 1);
     setOdoPhoto(null);
     setPumpPhoto(null);
     setKmText('');
@@ -394,9 +441,13 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
   };
 
   const save = async () => {
-    if (saving || !canSave(draft)) return;
+    if (savingRef.current || !canSave(draftRef.current)) return;
+    savingRef.current = true;
     setSaving(true);
     try {
+      // Every draft change is on the phone before the item is made from it.
+      await flushFuelPhotoDraft();
+      const draft = draftRef.current;
       const { driverId, driverName } = resolveCanonicalDriverIdentity(driverRecord, {
         id: user?.id,
         name: user?.user_metadata?.name,
@@ -415,8 +466,15 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
         vehiclePlate: driverRecord?.assignedVehiclePlate || vehicleId,
         cardId: draft.payment === 'gas_card' ? cardId : undefined,
       });
-      const created = addToQueue(action);
-      releaseFuelPhotoDraft();
+      // P0.5: the item id is the capture id (the key the server sees, so a re-send is booked once),
+      // and the draft goes in the same phone-store step: an app kill leaves the item or the draft.
+      const capturedMs = Date.parse(draft.capturedAt);
+      closedRef.current = true;
+      const created = await addToQueue(action, {
+        id: draft.captureId,
+        capturedAt: Number.isFinite(capturedMs) ? capturedMs : undefined,
+        releaseDraft: { ...FUEL_DRAFT_REF },
+      });
       toast.success('Saved on this phone');
       if (question.options.length) {
         setStationAsk({ itemId: created.id, options: question.options });
@@ -425,9 +483,11 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
       void processQueue(false);
       onDone();
     } catch (e) {
+      closedRef.current = false;
       reportFuelStep('save', e instanceof Error ? e.message : String(e));
       toast.error("Couldn't save. Your photos are still here — tap Save again.");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -616,6 +676,9 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
     </div>
   );
 
+  // Reading the saved draft from the phone (no network): a blank page for a moment, never a spinner.
+  if (!loaded) return <div className={C.page} aria-busy="true" />;
+
   // Screen 12 — where did you fuel? (after Save; optional)
   if (stationAsk) {
     const picked = stationAsk.options.find((o) => o.id === stationPick) || null;
@@ -743,7 +806,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
                   : !draft.hasOdometerPhoto
                     ? 'Take the photo. We read the kilometres from it.'
                     : !isOnline
-                      ? "We'll read it from the photo when you're back online."
+                      ? "We'll read the kilometres from the photo when you're back online."
                       : "We'll read it from the photo.",
                 readFromPhoto && kmText ? 'auto_fix_high' : 'info',
               )}
@@ -782,6 +845,8 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
         ? [{ id: 'gas_card_and_cash' as const, title: 'Gas Card + Cash', helper: 'Part on the card, part in cash', icon: 'call_split' }]
         : []),
     ];
+    // P0.5: never answered on this phone (no signal since sign-in) — shown, not hidden, but not chosen.
+    const splitNeedsSignal = !splitEnabled && !splitKnown;
     return (
       <div className={C.page}>
         {header('How did you pay?', 'Step 2 of 3')}
@@ -810,6 +875,22 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
               </button>
             );
           })}
+          {splitNeedsSignal ? (
+            <div
+              aria-disabled="true"
+              className="flex min-h-[72px] w-full items-center gap-4 rounded-xl bg-white p-4 text-left opacity-60 shadow-sm dark:bg-slate-900"
+            >
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eaedff] text-[#3d4a42] dark:bg-slate-800 dark:text-slate-200">
+                <Icon name="call_split" className="text-[22px]" />
+              </span>
+              <span className="flex-1">
+                <span className={`block text-[16px] font-semibold ${C.ink}`}>Gas Card + Cash</span>
+                <span className={`flex items-center gap-1 text-[14px] ${C.soft}`}>
+                  <Icon name="cloud_off" className="text-[16px]" /> Needs signal to check split payment
+                </span>
+              </span>
+            </div>
+          ) : null}
         </div>
         {primary('Next', goNextFromPay, !!draft.payment)}
         {secondary('Back to the odometer', () => update({ step: 'odometer' }))}
@@ -876,18 +957,16 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer, splitEnabled, 
       </div>
       {helperLine(
         readFromPhoto && (totalText || litersText)
-          ? isSplit && !canSave(draft)
-            ? "We couldn't read both numbers. Retake the photo so the total and litres show clearly."
-            : 'Read from your photo.'
-          : isSplit
-            ? !isOnline
-              ? 'Gas Card + Cash needs signal to read the total and litres. Save when you have signal.'
-              : draft.hasPumpPhoto
-                ? pumpReadFailed
-                  ? "We couldn't read the total and litres. Retake the photo so the pump screen is clear."
-                  : 'Reading the total and litres…'
-                : 'Gas Card + Cash needs the total and litres read from the pump photo.'
-            : "We'll read them from the photo.",
+          ? 'Read from your photo.'
+          : !draft.hasPumpPhoto
+            ? 'Take the photo. We read the total and litres from it.'
+            : !isOnline
+              ? "We'll read the total and litres when you have signal."
+              : pumpReadFailed
+                ? "We'll read them from the photo after you save. Retake it if the pump screen is blurry."
+                : isSplit
+                  ? 'Reading the total and litres… You can save now.'
+                  : "We'll read them from the photo.",
         readFromPhoto && (totalText || litersText) ? 'auto_fix_high' : 'info',
       )}
       {isSplit ? (

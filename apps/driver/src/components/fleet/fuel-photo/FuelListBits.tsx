@@ -3,6 +3,7 @@
  * Chips: On this phone (amber) · Sent (blue) · Read (green) · Needs a look (red).
  * Items waiting on the phone are shown but can never be deleted here (FO-18).
  */
+import { useAuth } from '../../../contexts/AuthContext';
 import React from 'react';
 const Sym = ({ name, className = '' }: { name: string; className?: string }) => (
   <span className={`material-symbols-outlined ${className}`} aria-hidden="true">{name}</span>
@@ -45,6 +46,8 @@ export function FuelFillChip({ chip }: { chip: Chip }) {
 
 /** "1 fill on this phone · It sends by itself when you have signal · Send now". */
 export function FuelPhoneWaitingCard({ count, onSendNow }: { count: number; onSendNow: () => void }) {
+  // P0.6: with the sending lock on (sign-in refused), nothing sends by itself until the driver signs in.
+  const { sendLocked } = useAuth();
   return (
     <div className="flex items-center gap-3 rounded-2xl bg-[#fffbeb] p-4 shadow-sm dark:bg-amber-950/30">
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#fef3c7] text-[#b45309] dark:bg-amber-900/50 dark:text-amber-300">
@@ -54,8 +57,11 @@ export function FuelPhoneWaitingCard({ count, onSendNow }: { count: number; onSe
         <p className="text-[17px] font-semibold text-[#131b2e] dark:text-slate-50">
           {count} fill{count === 1 ? '' : 's'} on this phone
         </p>
-        <p className="text-[14px] leading-5 text-[#3d4a42] dark:text-slate-300">It sends by itself when you have signal.</p>
+        <p className="text-[14px] leading-5 text-[#3d4a42] dark:text-slate-300">
+          {sendLocked ? 'Sign in again to send it. It stays on this phone.' : 'It sends by itself when you have signal.'}
+        </p>
       </div>
+      {sendLocked ? null : (
       <button
         type="button"
         onClick={onSendNow}
@@ -63,6 +69,7 @@ export function FuelPhoneWaitingCard({ count, onSendNow }: { count: number; onSe
       >
         Send now
       </button>
+      )}
     </div>
   );
 }

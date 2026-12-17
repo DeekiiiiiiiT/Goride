@@ -1,6 +1,9 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useAuth } from './AuthContext';
 import { supabase } from '../utils/supabase/client';
+import { loadIdentity, saveIdentity, type SavedAuthUser } from '../services/offline/savedIdentity';
+import { useSignalStatus } from '../services/offline/signal';
+import { ROAM_RECONNECTED_EVENT } from '../utils/networkReconnect';
 
 export type DriverMode = 'fleet' | 'independent';
 
@@ -56,7 +59,17 @@ interface DriverContextType {
   canGoOnlineForDispatch: boolean;
   fleet: FleetInfo | null;
   permissions: DriverPermissions;
+  /** True only while there is no saved profile and the server has not answered yet. */
   loading: boolean;
+  /**
+   * P0.3: no saved profile on this phone and the server could not be reached. Never treated as
+   * "new driver" (plan 4.2 step 5/6).
+   */
+  needsSignal: boolean;
+  /** The phone has no saved profile for this driver (checked), and none has come from the server yet. */
+  noSavedCopy: boolean;
+  /** When the profile was last read from the server (for "Last updated …"), or null. */
+  profileUpdatedAt: number | null;
   refreshProfile: () => Promise<void>;
 }
 
@@ -79,91 +92,158 @@ const DriverContext = createContext<DriverContextType>({
   fleet: null,
   permissions: defaultPermissions,
   loading: true,
+  needsSignal: false,
+  noSavedCopy: false,
+  profileUpdatedAt: null,
   refreshProfile: async () => {},
 });
 
 export const DriverProvider = ({ children }: { children: React.ReactNode }) => {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
+  const signal = useSignalStatus();
   const [profile, setProfile] = useState<DriverProfile | null>(null);
   const [fleet, setFleet] = useState<FleetInfo | null>(null);
   const [loading, setLoading] = useState(true);
+  const [needsSignal, setNeedsSignal] = useState(false);
+  const [profileUpdatedAt, setProfileUpdatedAt] = useState<number | null>(null);
+  const [copyCheckedFor, setCopyCheckedFor] = useState<string | null>(null);
+  /** The saved copy (or a server answer) is on screen for this driver. */
+  const hasCopyFor = useRef<string | null>(null);
+  const userId = user?.id ?? null;
+  /** Only a session the server accepted may read the profile: an anonymous read finds no row. */
+  const verified = Boolean(session?.user && userId && session.user.id === userId);
 
-  const fetchProfile = async () => {
-    if (!user) {
-      setProfile(null);
-      setFleet(null);
+  // 1. The saved copy first (plan 4.2 step 1): no server wait in front of the shell.
+  useEffect(() => {
+    let cancelled = false;
+    hasCopyFor.current = null;
+    setNeedsSignal(false);
+    setProfile(null);
+    setFleet(null);
+    setProfileUpdatedAt(null);
+    if (!userId) {
       setLoading(false);
       return;
     }
+    setLoading(true);
+    void loadIdentity<DriverProfile, FleetInfo>(userId).then((saved) => {
+      if (cancelled) return;
+      setCopyCheckedFor(userId);
+      if (hasCopyFor.current === userId) return;
+      if (saved?.data.profile) {
+        hasCopyFor.current = userId;
+        setProfile(saved.data.profile);
+        setFleet(saved.data.fleet);
+        setProfileUpdatedAt(saved.updatedAt);
+        setNeedsSignal(false);
+        setLoading(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
 
+  // 2. Refresh from the server in the background once the session is accepted.
+  const fetchProfile = useCallback(async () => {
+    if (!user || !verified) return;
+    const owner = user.id;
     try {
       const { data, error } = await supabase
         .from('driver_profiles')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', owner)
         .single();
 
       if (error && error.code !== 'PGRST116') {
+        // Cannot read: keep whatever is on screen (plan 4.2 step 3).
         console.error('Error fetching driver profile:', error);
-        setLoading(false);
+        if (hasCopyFor.current !== owner) setNeedsSignal(true);
         return;
       }
 
-      if (data) {
-        setProfile({
-          id: data.id,
-          userId: data.user_id,
-          mode: data.mode as DriverMode,
-          fleetId: data.fleet_id,
-          fleetJoinedAt: data.fleet_joined_at,
-          vehicleOwnership: data.vehicle_ownership,
-          insuranceProvider: data.insurance_provider,
-          businessLicenseNumber: data.business_license_number,
-          status: data.status,
-          onboardingComplete: data.onboarding_complete,
-          onboardingStep: data.onboarding_step ?? null,
-          displayName: data.display_name,
-          firstName: data.first_name ?? undefined,
-          lastName: data.last_name ?? undefined,
-          dateOfBirth: data.date_of_birth ?? undefined,
-          gender: (data.gender as DriverProfile['gender']) ?? undefined,
-          phone: data.phone,
-          profilePhotoUrl: data.profile_photo_url,
-          manualStartTripEnabled: data.manual_start_trip_enabled !== false,
-          dispatchPilot: data.dispatch_pilot === true,
-        });
-
-        if (data.fleet_id) {
-          const { data: fleetData } = await supabase
-            .from('organizations')
-            .select('id, name')
-            .eq('id', data.fleet_id)
-            .single();
-          
-          if (fleetData) {
-            setFleet({
-              id: fleetData.id,
-              name: fleetData.name,
-            });
-          } else {
-            setFleet(null);
-          }
-        } else {
-          setFleet(null);
-        }
-      } else {
+      if (!data) {
+        // A real, successful "no profile": only now is this a new driver (step 5).
+        hasCopyFor.current = owner;
         setProfile(null);
+        setFleet(null);
+        setNeedsSignal(false);
+        return;
+      }
+
+      const next: DriverProfile = {
+        id: data.id,
+        userId: data.user_id,
+        mode: data.mode as DriverMode,
+        fleetId: data.fleet_id,
+        fleetJoinedAt: data.fleet_joined_at,
+        vehicleOwnership: data.vehicle_ownership,
+        insuranceProvider: data.insurance_provider,
+        businessLicenseNumber: data.business_license_number,
+        status: data.status,
+        onboardingComplete: data.onboarding_complete,
+        onboardingStep: data.onboarding_step ?? null,
+        displayName: data.display_name,
+        firstName: data.first_name ?? undefined,
+        lastName: data.last_name ?? undefined,
+        dateOfBirth: data.date_of_birth ?? undefined,
+        gender: (data.gender as DriverProfile['gender']) ?? undefined,
+        phone: data.phone,
+        profilePhotoUrl: data.profile_photo_url,
+        manualStartTripEnabled: data.manual_start_trip_enabled !== false,
+        dispatchPilot: data.dispatch_pilot === true,
+      };
+
+      let nextFleet: FleetInfo | null = null;
+      let fleetRead = true;
+      if (data.fleet_id) {
+        const { data: fleetData, error: fleetError } = await supabase
+          .from('organizations')
+          .select('id, name')
+          .eq('id', data.fleet_id)
+          .single();
+        if (fleetData) nextFleet = { id: fleetData.id, name: fleetData.name };
+        else if (fleetError && fleetError.code !== 'PGRST116') fleetRead = false;
+      }
+
+      hasCopyFor.current = owner;
+      setProfile(next);
+      // A failed fleet read keeps the fleet name already on screen instead of blanking it.
+      if (fleetRead) setFleet(nextFleet);
+      setNeedsSignal(false);
+      const now = Date.now();
+      setProfileUpdatedAt(now);
+      if (fleetRead) {
+        void saveIdentity(owner, { user: user as unknown as SavedAuthUser, profile: next, fleet: nextFleet }, now).catch(
+          () => undefined,
+        );
       }
     } catch (error) {
       console.error('Error in fetchProfile:', error);
+      if (hasCopyFor.current !== owner) setNeedsSignal(true);
     } finally {
-      setLoading(false);
+      if (hasCopyFor.current === owner) setLoading(false);
     }
-  };
+  }, [user, verified]);
 
   useEffect(() => {
-    fetchProfile();
-  }, [user?.id]);
+    if (verified) void fetchProfile();
+  }, [verified, userId, fetchProfile]);
+
+  // No saved copy and no way to reach the server: say so instead of a spinner or setup (step 6).
+  useEffect(() => {
+    if (!userId || hasCopyFor.current === userId) return;
+    if (signal === 'offline') setNeedsSignal(true);
+  }, [signal, userId, profile]);
+
+  // Back online: refresh in the background (the copy stays until the new answer is in).
+  useEffect(() => {
+    const onReconnected = () => void fetchProfile();
+    window.addEventListener(ROAM_RECONNECTED_EVENT, onReconnected);
+    return () => window.removeEventListener(ROAM_RECONNECTED_EVENT, onReconnected);
+  }, [fetchProfile]);
+
+  const noSavedCopy = Boolean(userId && copyCheckedFor === userId && hasCopyFor.current !== userId);
 
   const mode: DriverMode = profile?.mode || 'independent';
   const isFleetDriver = mode === 'fleet';
@@ -192,6 +272,9 @@ export const DriverProvider = ({ children }: { children: React.ReactNode }) => {
         fleet,
         permissions,
         loading,
+        needsSignal,
+        noSavedCopy,
+        profileUpdatedAt,
         refreshProfile: fetchProfile,
       }}
     >

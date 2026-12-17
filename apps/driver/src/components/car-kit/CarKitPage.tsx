@@ -66,7 +66,7 @@ export function CarKitPage({
     };
   }, [loadWorkOrder]);
   const [latestPaper, setLatestPaper] = useState<MyPaper | null>(null);
-  const { queue } = useOffline();
+  const { queue, isOnline } = useOffline();
   const loadLatestPaper = useCallback(async () => {
     try {
       const rows = await servicePapersApi.mine();
@@ -305,7 +305,7 @@ export function CarKitPage({
         <DkUpdateReportedItemSheet
           report={activeReport}
           fleetSupportPhone={flow.kit?.fleetSupportPhone}
-          offline={!navigator.onLine}
+          offline={!isOnline}
           onClose={() => setActiveReport(null)}
           onSent={() => {
             flow.reload();

@@ -12,6 +12,8 @@ type Props = {
   /** Toll disputes (UI2): opens "Tolls to dispute". */
   onOpenTollDisputes?: () => void;
   custodyStatus?: VehicleCustodyStatus;
+  /** False while the server hasn't answered (e.g. no signal): no car banner either way. */
+  custodyKnown?: boolean;
   assignedVehicleId?: string | null;
 };
 
@@ -19,6 +21,7 @@ export function DriverMintHome({
   onOpenFleetInvites,
   onOpenTollDisputes,
   custodyStatus = 'none',
+  custodyKnown = true,
   assignedVehicleId = null,
 }: Props) {
   const { activeRide } = useRideDispatchContext();
@@ -35,7 +38,7 @@ export function DriverMintHome({
 
   // handed_over is handled by the forced Vehicle Handover modal — no empty tap confirm.
   const custodyBanner =
-    isFleetDriver && !tripFlowActive
+    isFleetDriver && !tripFlowActive && custodyKnown
       ? custodyStatus === 'assigned'
         ? (
             <div className="mx-6 mb-2 mt-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">

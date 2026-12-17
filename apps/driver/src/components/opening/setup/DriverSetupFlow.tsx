@@ -44,6 +44,7 @@ import {
 } from '../OpeningKit';
 import { DobSheet, MIN_DRIVER_AGE } from './DobSheet';
 import { CountrySheet } from './CountrySheet';
+import { useSignOutWithSavedWork } from '../../offline/SignOutSavedWorkSheet';
 
 type Step = 'about' | 'phone' | 'drive' | 'join' | 'own';
 type Gender = 'male' | 'female';
@@ -93,7 +94,8 @@ function nationalFromProfile(phone: string | undefined, country: PhoneCountry): 
  * About you → Your phone number → How do you drive? → (Join a fleet | I run a fleet) → home.
  */
 export function DriverSetupFlow() {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
+  const { requestSignOut, sheet: signOutSheet } = useSignOutWithSavedWork();
   const { profile, refreshProfile } = useDriver();
   const [step, setStep] = useState<Step>(() => initialStep(profile));
   const [error, setError] = useState<string | null>(null);
@@ -245,7 +247,13 @@ export function DriverSetupFlow() {
     }
   };
 
-  const signOutBtn = <SignOutButton onClick={() => void signOut()} />;
+  // 4.10: the sheet is portaled, so it rides along with the one Sign out button on each step.
+  const signOutBtn = (
+    <>
+      <SignOutButton onClick={() => void requestSignOut()} />
+      {signOutSheet}
+    </>
+  );
   const navWithBack = (back: Step, withSignOut = true) => (
     <>
       <BackButton onClick={() => go(back)} />
