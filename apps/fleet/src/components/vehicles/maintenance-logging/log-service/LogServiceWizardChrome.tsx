@@ -36,7 +36,7 @@ function StepBar({
         {STEP_LABELS.map((label, index) => (
           <span
             key={label}
-            className={`h-1 rounded-full ${index + 1 < activeStep ? "bg-[#006c4a]" : index + 1 === activeStep ? "bg-black dark:bg-white" : LS.highest}`}
+            className={`h-1 rounded-full ${index + 1 < activeStep ? "bg-[#10b981]" : index + 1 === activeStep ? "bg-[#4f46e5]" : LS.highest}`}
           />
         ))}
       </div>
@@ -144,7 +144,7 @@ export function LogServiceWizardChrome({
           type="button"
           aria-label="Close"
           onClick={onClose}
-          className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${LS.muted} ${LS.hoverMid}`}
+          className={`w-11 h-11 -mr-1.5 rounded-full flex items-center justify-center transition-colors ${LS.muted} ${LS.hoverMid}`}
         >
           <X className="w-5 h-5" />
         </button>
@@ -220,7 +220,7 @@ export function LogServiceWizardContinueButton({
       type="button"
       disabled={disabled || loading}
       onClick={onClick}
-      className={`h-10 px-6 max-sm:h-12 max-sm:flex-1 justify-center rounded-lg ${LT.titleSm} flex items-center gap-1 shadow-sm transition-all ${LS.btnPrimary} ${
+      className={`h-12 px-6 max-sm:h-[52px] max-sm:flex-1 justify-center rounded-[14px] text-[15px] font-semibold flex items-center gap-1 transition-all ${LS.btnPrimary} ${
         disabled || loading ? "opacity-40 cursor-not-allowed" : "hover:opacity-90 active:scale-[0.98]"
       }`}
     >

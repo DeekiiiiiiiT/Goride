@@ -144,7 +144,7 @@ export function LogServiceReviewStep({
       <div className="flex items-center justify-between gap-3">
         <p className={`${LT.bodyMd} ${LS.muted}`}>{LOG_SERVICE_COPY.reviewSubtitle}</p>
         {doneLines.length ? (
-          <span className={`shrink-0 rounded-full px-2 py-0.5 uppercase tracking-wider ${LT.labelSm} bg-[#82f5c1]/40 text-[#00714e]`}>
+          <span className={`shrink-0 rounded-full px-2 py-0.5 ${LT.labelSm} bg-[#82f5c1]/40 text-[#00714e]`}>
             Ready to log
           </span>
         ) : null}
@@ -160,14 +160,14 @@ export function LogServiceReviewStep({
             <React.Fragment key={k}>
               {i > 0 ? <span className="hidden sm:block w-px h-7 bg-[#c9c5cd]/60" aria-hidden /> : null}
               <div className="flex flex-col min-w-0">
-                <span className={`uppercase tracking-wider ${LT.labelSm} ${LS.muted}`}>{k}</span>
+                <span className={` ${LT.labelSm} ${LS.muted}`}>{k}</span>
                 <span className={`${LT.titleSm} ${LS.text} truncate`}>{v}</span>
               </div>
             </React.Fragment>
           ))}
         </div>
         <div className="flex flex-col sm:text-right">
-          <span className={`uppercase tracking-wider ${LT.labelSm} ${LS.muted}`}>Total payable</span>
+          <span className={` ${LT.labelSm} ${LS.muted}`}>Total payable</span>
           <span className={`${LT.headlineMd} font-bold tracking-tight tabular-nums ${LS.text}`}>
             {moneyLabel(cur, showSubtotalBreakdown ? netTotal : subtotal)}
           </span>
@@ -181,7 +181,7 @@ export function LogServiceReviewStep({
 
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className={`uppercase tracking-wider ${LT.titleSm} ${LS.text}`}>Logged jobs ({doneLines.length})</h3>
+          <h3 className={` ${LT.titleSm} ${LS.text}`}>Logged jobs ({doneLines.length})</h3>
           <span className={`${LT.labelSm} ${LS.muted}`}>Parts &amp; labour included</span>
         </div>
         <div className="flex flex-col gap-2" data-testid="log-service-review-jobs">
@@ -206,7 +206,7 @@ export function LogServiceReviewStep({
                     </span>
                     <p className={`${LT.titleMd} ${LS.text}`}>{formatMaintenanceLineLabel(line)}</p>
                     {declined ? (
-                      <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-surface-container-highest text-on-surface-variant">
+                      <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#eef0f6]-highest text-[#475569]">
                         Declined
                       </span>
                     ) : pill ? (
@@ -236,8 +236,8 @@ export function LogServiceReviewStep({
                   </p>
                 ) : null}
                 {declined ? (
-                  <div className="mt-2 p-3 bg-surface-container rounded-lg flex items-center justify-between flex-wrap gap-2">
-                    <span className="flex items-center gap-1.5 text-sm text-on-surface-variant">
+                  <div className="mt-2 p-3 bg-[#eef0f6] rounded-lg flex items-center justify-between flex-wrap gap-2">
+                    <span className="flex items-center gap-1.5 text-sm text-[#475569]">
                       <span className="material-symbols-outlined text-[18px] text-outline">info</span>
                       No items on a declined job.
                     </span>
@@ -249,7 +249,7 @@ export function LogServiceReviewStep({
                   </div>
                 ) : itemsEnabled && items.length ? (
                   <ul className="mt-2 space-y-1">
-                    <li className="flex justify-between text-sm text-on-surface">
+                    <li className="flex justify-between text-sm text-[#0b1026]">
                       <span className="flex items-center gap-2">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#a73a00]" />
                         Service charge
@@ -260,7 +260,7 @@ export function LogServiceReviewStep({
                       <li
                         key={it.id ?? `${it.jobItemId ?? "o"}-${i}`}
                         className={`flex justify-between gap-2 text-sm ${
-                          costRecorded(it) ? "text-on-surface-variant" : "bg-surface-container-lowest/70 rounded-md px-2 py-0.5 -mx-2"
+                          costRecorded(it) ? "text-[#475569]" : "bg-white/70 rounded-md px-2 py-0.5 -mx-2"
                         }`}
                       >
                         <span className="flex items-center gap-2 min-w-0">
@@ -278,9 +278,9 @@ export function LogServiceReviewStep({
                           </span>
                         </span>
                         {costRecorded(it) ? (
-                          <span className="font-semibold text-on-surface tabular-nums">{moneyLabel(cur, itemAmount(it))}</span>
+                          <span className="font-semibold text-[#0b1026] tabular-nums">{moneyLabel(cur, itemAmount(it))}</span>
                         ) : (
-                          <span className="flex items-center gap-1 italic text-on-surface-variant text-xs">
+                          <span className="flex items-center gap-1 italic text-[#475569] text-xs">
                             <span className="material-symbols-outlined text-[14px]">info</span>
                             Cost not recorded (excluded from total)
                           </span>
@@ -323,14 +323,14 @@ export function LogServiceReviewStep({
           })}
         </div>
         <ReviewFoundGroup lines={foundLines} currency={cur} onRemove={(l) => onRemoveFoundLine?.(l)} />
-        <div className="border border-outline-variant/40 rounded-lg divide-y bg-surface-container-lowest empty:hidden">
+        <div className="border border-outline-variant/40 rounded-lg divide-y bg-white empty:hidden">
           {showDiscountRow ? (
             <div className="flex items-center justify-between px-4 py-3 gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-on-surface">Discount</p>
+                <p className="text-sm font-medium text-[#0b1026]">Discount</p>
                 <div className="mt-1.5 flex flex-col gap-1 max-w-[220px]">
-                  <div className="flex rounded-lg border border-outline-variant/40 bg-surface-container-lowest overflow-hidden">
-                    <span className="px-3 py-2 text-sm font-medium text-stitch-secondary border-r border-outline-variant/40 bg-surface-container-low">
+                  <div className="flex rounded-lg border border-outline-variant/40 bg-white overflow-hidden">
+                    <span className="px-3 py-2 text-sm font-medium text-[#64748b] border-r border-outline-variant/40 bg-[#f5f6fe]">
                       {currency || "JMD"}
                     </span>
                     <Input
@@ -378,30 +378,30 @@ export function LogServiceReviewStep({
           </Button>
         ) : null}
         <div className={`rounded-xl p-4 flex flex-col gap-2 ${LS.high}`} data-testid="log-service-review-totals">
-          <div className={`uppercase tracking-wider ${LT.labelSm} ${LS.muted}`}>Cost breakdown</div>
+          <div className={` ${LT.labelSm} ${LS.muted}`}>Cost breakdown</div>
           {itemsEnabled ? (
             <>
-              <div className="flex justify-between items-center text-[15px] text-on-surface-variant" data-testid="log-service-review-jobs-total">
+              <div className="flex justify-between items-center text-[15px] text-[#475569]" data-testid="log-service-review-jobs-total">
                 <span>Jobs ({doneLines.length})</span>
-                <span className="font-semibold text-on-surface tabular-nums">{moneyLabel(cur, jobsTotal)}</span>
+                <span className="font-semibold text-[#0b1026] tabular-nums">{moneyLabel(cur, jobsTotal)}</span>
               </div>
-              <div className="flex justify-between items-center text-[15px] text-on-surface-variant" data-testid="log-service-review-items-total">
+              <div className="flex justify-between items-center text-[15px] text-[#475569]" data-testid="log-service-review-items-total">
                 <span>Items &amp; parts</span>
-                <span className="font-semibold text-on-surface tabular-nums">{moneyLabel(cur, itemsTotal)}</span>
+                <span className="font-semibold text-[#0b1026] tabular-nums">{moneyLabel(cur, itemsTotal)}</span>
               </div>
             </>
           ) : null}
           {showSubtotalBreakdown ? (
             <>
               <div className="flex justify-between items-center" data-testid="log-service-review-subtotal">
-                <span className="text-sm font-semibold text-on-surface-variant">Subtotal</span>
-                <span className="text-base font-semibold text-on-surface">
+                <span className="text-sm font-semibold text-[#475569]">Subtotal</span>
+                <span className="text-base font-semibold text-[#0b1026]">
                   {currency} {subtotal.toLocaleString()}
                 </span>
               </div>
               <div className="flex justify-between items-center" data-testid="log-service-review-discount">
-                <span className="text-sm font-semibold text-on-surface-variant">Discount</span>
-                <span className="text-base font-semibold text-on-surface">
+                <span className="text-sm font-semibold text-[#475569]">Discount</span>
+                <span className="text-base font-semibold text-[#0b1026]">
                   −{currency} {discountAmount.toLocaleString()}
                 </span>
               </div>
@@ -417,7 +417,7 @@ export function LogServiceReviewStep({
             </span>
           </div>
           {itemsEnabled ? (
-            <p className="flex items-center gap-1.5 text-xs text-on-surface-variant pt-1">
+            <p className="flex items-center gap-1.5 text-xs text-[#475569] pt-1">
               <span className="material-symbols-outlined text-[16px] text-[#a73a00]">verified_user</span>
               Leave a cost blank if you don&apos;t know it. It won&apos;t be added to the total.
             </p>
@@ -427,7 +427,7 @@ export function LogServiceReviewStep({
 
       {/* Add: Stitch 07 has no boxes for these, but the service cannot be saved without them. */}
       <div className={`rounded-xl p-4 flex flex-col gap-4 ${LS.low}`} data-testid="log-service-review-details">
-        <div className={`uppercase tracking-wider ${LT.labelSm} ${LS.muted}`}>Service details</div>
+        <div className={` ${LT.labelSm} ${LS.muted}`}>Service details</div>
         <div className="border-2 border-dashed border-[#c9c5cd] rounded-xl p-5 flex flex-col items-center justify-center bg-white relative group hover:bg-[#eeedf7] transition-colors dark:bg-[#15161d]">
           <Input
             type="file"
@@ -436,15 +436,15 @@ export function LogServiceReviewStep({
             disabled={scanLoading}
             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
           />
-          <div className="bg-surface-container-lowest p-3 rounded-xl shadow-sm mb-3">
+          <div className="bg-white p-3 rounded-xl shadow-sm mb-3">
             {scanLoading ? (
-              <Loader2 className="w-6 h-6 animate-spin text-on-surface" />
+              <Loader2 className="w-6 h-6 animate-spin text-[#0b1026]" />
             ) : (
-              <Scan className="w-6 h-6 text-on-surface" />
+              <Scan className="w-6 h-6 text-[#0b1026]" />
             )}
           </div>
-          <h3 className="font-semibold text-on-surface">{LOG_SERVICE_COPY.scanInvoiceTitle}</h3>
-          <p className="text-sm text-stitch-secondary">{LOG_SERVICE_COPY.scanInvoiceHint}</p>
+          <h3 className="font-semibold text-[#0b1026]">{LOG_SERVICE_COPY.scanInvoiceTitle}</h3>
+          <p className="text-sm text-[#64748b]">{LOG_SERVICE_COPY.scanInvoiceHint}</p>
           {invoiceUrl ? (
             <div className="absolute top-4 right-4 bg-secondary-container text-on-secondary-container text-xs px-2 py-1 rounded flex items-center">
               <CheckCircle2 className="w-3 h-3 mr-1" /> Uploaded
@@ -522,7 +522,7 @@ export function LogServiceReviewStep({
         </div>
 
       {showMarkPackageComplete ? (
-        <div className="flex items-center gap-3 rounded-lg border border-outline-variant/40 bg-surface-container-low px-4 py-3">
+        <div className="flex items-center gap-3 rounded-lg border border-outline-variant/40 bg-[#f5f6fe] px-4 py-3">
           <Checkbox
             id="mark-package-complete"
             checked={markPackageComplete}
@@ -532,7 +532,7 @@ export function LogServiceReviewStep({
           />
           <Label htmlFor="mark-package-complete" className="cursor-pointer">
             Mark package complete
-            <span className="block text-xs font-normal text-stitch-secondary mt-0.5">
+            <span className="block text-xs font-normal text-[#64748b] mt-0.5">
               Advances the vehicle maintenance schedule for this package.
             </span>
           </Label>
@@ -540,8 +540,8 @@ export function LogServiceReviewStep({
       ) : null}
 
       {whatHappensNext ? (
-        <div className="rounded-lg bg-surface-container p-4">
-          <p className="text-sm font-semibold text-on-surface mb-2">{LOG_SERVICE_COPY.whatHappensNext}</p>
+        <div className="rounded-lg bg-[#eef0f6] p-4">
+          <p className="text-sm font-semibold text-[#0b1026] mb-2">{LOG_SERVICE_COPY.whatHappensNext}</p>
           {whatHappensNext}
         </div>
       ) : null}

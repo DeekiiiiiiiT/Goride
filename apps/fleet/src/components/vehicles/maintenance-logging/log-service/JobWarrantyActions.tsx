@@ -12,7 +12,7 @@ import { warrantyExtrasFromValues, warrantyFromValues, type WarrantyClaimInfo } 
 type Values = Record<string, string | number | boolean | null | undefined>;
 
 const BTN =
-  "min-h-[44px] px-3.5 inline-flex items-center gap-1.5 rounded-lg text-sm font-semibold border border-[#e2e8f0] dark:border-[#32333e] bg-surface-container-lowest text-on-surface hover:bg-surface-container shadow-sm transition-colors";
+  "min-h-[44px] px-3.5 inline-flex items-center gap-1.5 rounded-lg text-sm font-semibold border border-[#e2e8f0] dark:border-[#32333e] bg-white text-[#0b1026] hover:bg-[#eef0f6] shadow-sm transition-colors";
 
 export function JobWarrantyActions({
   lineId,

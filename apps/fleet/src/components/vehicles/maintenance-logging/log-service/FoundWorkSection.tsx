@@ -293,7 +293,7 @@ export function AddFoundJobDialog({
             groups.map((g, gi) => (
               <div key={g.groupName} className="flex flex-col gap-1.5">
                 <div className="px-1 py-1 flex items-center justify-between">
-                  <span className={`${LT.labelSm} uppercase tracking-wider ${LS.muted}`}>{g.groupName}</span>
+                  <span className={`${LT.labelSm} ${LS.muted}`}>{g.groupName}</span>
                   {gi === 0 ? <span className={`${LT.labelSm} ${LS.muted}`}>{FOUND_COPY.pickerCount(total)}</span> : null}
                 </div>
                 {g.hits.map(({ job, groupName }) => {

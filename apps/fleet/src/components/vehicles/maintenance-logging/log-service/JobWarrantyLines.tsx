@@ -52,18 +52,18 @@ export function JobWarrantyLines({
         </span>
       ) : null}
       {w && (extras.from || extras.terms) ? (
-        <p className="text-xs text-on-surface-variant" data-testid="warranty-extras">
+        <p className="text-xs text-[#475569]" data-testid="warranty-extras">
           {[extras.from ? `From ${extras.from}` : null, extras.terms].filter(Boolean).join(" · ")}
         </p>
       ) : null}
       {claim ? (
-        <p className="text-xs font-semibold text-on-surface" data-testid="warranty-claimed">
+        <p className="text-xs font-semibold text-[#0b1026]" data-testid="warranty-claimed">
           {claimedText(claim)}
-          {claim.note ? <span className="font-normal text-on-surface-variant"> — {claim.note}</span> : null}
+          {claim.note ? <span className="font-normal text-[#475569]"> — {claim.note}</span> : null}
         </p>
       ) : null}
       {replacementFor ? (
-        <p className="text-xs font-semibold text-on-surface" data-testid="warranty-replacement">
+        <p className="text-xs font-semibold text-[#0b1026]" data-testid="warranty-replacement">
           {replacementText(replacementFor)}
         </p>
       ) : null}

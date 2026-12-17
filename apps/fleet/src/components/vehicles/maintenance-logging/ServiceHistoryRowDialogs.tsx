@@ -174,8 +174,8 @@ export function ServiceHistoryViewDialog({
                     </div>
                   ) : null}
                   {itemsUsedText(shownItems(l.items, partPickFromValues(l.values, l)), wo.currency) ? (
-                    <p className="mt-1 text-xs text-on-surface-variant" data-testid="service-details-items-used">
-                      <span className="font-semibold text-on-surface">Items used:</span>{" "}
+                    <p className="mt-1 text-xs text-[#475569]" data-testid="service-details-items-used">
+                      <span className="font-semibold text-[#0b1026]">Items used:</span>{" "}
                       {itemsUsedText(shownItems(l.items, partPickFromValues(l.values, l)), wo.currency)}
                     </p>
                   ) : null}
@@ -184,7 +184,7 @@ export function ServiceHistoryViewDialog({
                     .filter((it) => it.sourcingState)
                     .map((it, k) => (
                       <div key={it.id ?? k} className="mt-1 flex flex-col gap-0.5" data-testid="service-details-unknown-part">
-                        <span className="text-xs text-on-surface">
+                        <span className="text-xs text-[#0b1026]">
                           {it.partNumber ? `${it.itemName} · ${it.partNumber}` : it.itemName}
                         </span>
                         <SourcingLine item={it} />
@@ -224,10 +224,10 @@ export function ServiceHistoryViewDialog({
             {voided.length ? (
               <div className="space-y-2" data-testid="service-details-voided">
                 {voided.map((l, i) => (
-                  <div key={l.id ?? i} className="rounded-xl bg-surface-container-low/40 p-3 space-y-1.5 opacity-75">
+                  <div key={l.id ?? i} className="rounded-xl bg-[#f5f6fe]/40 p-3 space-y-1.5 opacity-75">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-on-surface-variant">{l.categoryName || "—"}</span>
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container-highest text-on-surface-variant">
+                      <span className="font-medium text-[#475569]">{l.categoryName || "—"}</span>
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#eef0f6]-highest text-[#475569]">
                         Voided
                       </span>
                     </div>
@@ -238,12 +238,12 @@ export function ServiceHistoryViewDialog({
                     {(l.items ?? []).map((it, j) => (
                       <div
                         key={it.id ?? j}
-                        className="p-2 bg-surface-container rounded-lg flex items-center justify-between text-xs text-outline"
+                        className="p-2 bg-[#eef0f6] rounded-lg flex items-center justify-between text-xs text-outline"
                       >
                         <span className="font-medium">
                           {it.itemName} · {it.qty} {it.unitLabel ?? ""}
                         </span>
-                        <span className="font-mono line-through">
+                        <span className="tabular-nums line-through">
                           {it.unitCost == null ? "cost not recorded" : formatServiceMoney(wo.currency, it.amount ?? 0)}
                         </span>
                       </div>

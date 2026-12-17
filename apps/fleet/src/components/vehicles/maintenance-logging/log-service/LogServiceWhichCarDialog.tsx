@@ -32,12 +32,12 @@ function statusChip(status?: string): { label: string; className: string } {
     return { label: "Overdue", className: "bg-error-container text-on-error-container" };
   }
   if (s.includes("odometer")) {
-    return { label: "Odometer needed", className: "bg-surface-container-high text-on-surface-variant" };
+    return { label: "Odometer needed", className: "bg-[#eef0f6]-high text-[#475569]" };
   }
   if (s.includes("due")) {
     return { label: "Due soon", className: "bg-secondary-container text-on-secondary-container" };
   }
-  return { label: "OK", className: "bg-surface-container text-on-surface-variant" };
+  return { label: "OK", className: "bg-[#eef0f6] text-[#475569]" };
 }
 
 export function LogServiceWhichCarDialog({
@@ -81,8 +81,8 @@ export function LogServiceWhichCarDialog({
       <DialogContent hideCloseButton className="rvd sm:max-w-[620px] p-0 gap-0 overflow-hidden">
         <div className="px-6 pt-6 pb-3 flex items-start justify-between">
           <div>
-            <h1 className="text-xl font-bold text-on-surface tracking-tight">{LOG_SERVICE_COPY.whichCarTitle}</h1>
-            <p className="text-sm text-stitch-secondary mt-0.5">{LOG_SERVICE_COPY.whichCarSubtitle}</p>
+            <h1 className="text-xl font-bold text-[#0b1026] tracking-tight">{LOG_SERVICE_COPY.whichCarTitle}</h1>
+            <p className="text-sm text-[#64748b] mt-0.5">{LOG_SERVICE_COPY.whichCarSubtitle}</p>
           </div>
           <Button type="button" variant="ghost" size="icon" onClick={() => onOpenChange(false)} aria-label="Close">
             <X className="h-4 w-4" />
@@ -91,11 +91,11 @@ export function LogServiceWhichCarDialog({
 
         <div className="px-6 pb-4">
           <div className="relative flex items-center rounded-xl shadow-sm focus-within:shadow-md transition-shadow">
-            <span className="material-symbols-outlined absolute left-3 text-stitch-secondary text-[20px] pointer-events-none">
+            <span className="material-symbols-outlined absolute left-3 text-[#64748b] text-[20px] pointer-events-none">
               search
             </span>
             <input
-              className="w-full h-11 pl-11 pr-3 bg-surface-container-low hover:bg-surface-container/60 rounded-xl text-sm text-on-surface placeholder:text-stitch-secondary outline-none"
+              className="w-full h-11 pl-11 pr-3 bg-[#f5f6fe] hover:bg-[#eef0f6]/60 rounded-xl text-sm text-[#0b1026] placeholder:text-[#64748b] outline-none"
               placeholder={LOG_SERVICE_COPY.searchPlaceholder}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -105,7 +105,7 @@ export function LogServiceWhichCarDialog({
 
         <div className="px-6 space-y-3 max-h-[380px] overflow-y-auto pb-4">
           {filtered.length === 0 ? (
-            <p className="text-sm text-stitch-secondary py-6 text-center">No vehicles match your search.</p>
+            <p className="text-sm text-[#64748b] py-6 text-center">No vehicles match your search.</p>
           ) : (
             filtered.map((row) => {
               const selected = selectedId === row.vehicleId;
@@ -116,8 +116,8 @@ export function LogServiceWhichCarDialog({
                   key={row.vehicleId}
                   className={`relative flex items-center justify-between p-4 rounded-xl cursor-pointer transition-all ${
                     selected
-                      ? "bg-surface-container-lowest shadow-md ring-2 ring-primary"
-                      : "bg-surface-container-low hover:shadow-sm"
+                      ? "bg-white shadow-md ring-2 ring-primary"
+                      : "bg-[#f5f6fe] hover:shadow-sm"
                   }`}
                 >
                   <input
@@ -137,14 +137,14 @@ export function LogServiceWhichCarDialog({
                         <span className="material-symbols-outlined text-[14px] font-bold">check</span>
                       ) : null}
                     </div>
-                    <div className="w-10 h-10 rounded-lg bg-surface-container-high flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-lg bg-[#eef0f6]-high flex items-center justify-center shrink-0">
                       <span className="material-symbols-outlined text-[20px]">directions_car</span>
                     </div>
                     <div className="min-w-0">
-                      <div className="font-semibold text-on-surface truncate">{vehicleTitle(row)}</div>
+                      <div className="font-semibold text-[#0b1026] truncate">{vehicleTitle(row)}</div>
                       <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                         {row.licensePlate ? (
-                          <span className="font-mono text-xs font-bold tracking-wider bg-surface-container px-1.5 py-0.5 rounded">
+                          <span className="text-[13px] font-bold bg-[#eef0f6] px-1.5 py-0.5 rounded">
                             {row.licensePlate}
                           </span>
                         ) : null}
@@ -155,11 +155,11 @@ export function LogServiceWhichCarDialog({
                     </div>
                   </div>
                   <div className="text-right shrink-0 pl-2">
-                    <div className="font-mono text-sm font-bold text-on-surface">
+                    <div className="text-sm font-bold text-[#0b1026]">
                       {odo > 0 ? `${odo.toLocaleString()} km` : "—"}
                     </div>
                     {row.odometerMeta?.sourceLabel ? (
-                      <div className="text-[10px] text-stitch-secondary">{row.odometerMeta.sourceLabel}</div>
+                      <div className="text-[10px] text-[#64748b]">{row.odometerMeta.sourceLabel}</div>
                     ) : null}
                   </div>
                 </label>
@@ -168,7 +168,7 @@ export function LogServiceWhichCarDialog({
           )}
         </div>
 
-        <div className="px-6 py-4 border-t border-surface-container flex justify-end gap-2 bg-surface-container-lowest">
+        <div className="px-6 py-4 border-t border-surface-container flex justify-end gap-2 bg-white">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>

@@ -5,12 +5,14 @@
  *   driver to return   Take from settlement (a minus line on his open week) · Got it back in cash · Write off
  */
 import React, { useCallback, useEffect, useState } from "react";
-import { AlertCircle, Clock, RotateCcw, Wallet, Banknote } from "lucide-react";
+import { Clock, RotateCcw, Wallet, Banknote } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../../../services/api";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../../ui/dialog";
 import { jmd, whenText } from "./serviceWorkOrders";
 import { KpiRowSkeleton, ListSkeleton } from "../../../ui/LoadingSkeletons";
+import { PlateBox, StatCard, StateError, headingFont } from "../maintLook";
+import { useIsMobile } from "../../../ui/use-mobile";
 
 type Item = {
   id: string;
@@ -38,17 +40,17 @@ type Data = {
   paidThisMonth: Item[];
 };
 
-const PRIMARY = "min-h-[44px] rounded-xl bg-[#1a1b22] px-4 text-sm font-semibold text-white disabled:opacity-50 dark:bg-white dark:text-[#1a1b22]";
-const SECONDARY = "min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-lowest px-4 text-sm font-semibold text-on-surface disabled:opacity-50";
-const LABEL = "text-xs font-semibold uppercase tracking-wider text-on-surface-variant";
+const PRIMARY = "min-h-[48px] rounded-[14px] px-5 text-[15px] font-semibold disabled:opacity-50 max-md:min-h-[52px] max-md:w-full bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.7)] hover:brightness-105";
+const SECONDARY = "min-h-[48px] rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-5 text-[15px] font-semibold text-[#0b1026] hover:bg-[#f5f6fe] disabled:opacity-50 max-md:min-h-[52px] max-md:w-full dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100";
+const LABEL = "text-[18px] font-bold text-[#0b1026] dark:text-slate-50";
 
 const day = (ymd: string | null) => (ymd ? whenText(`${ymd.slice(0, 10)}T12:00:00Z`, false) : "");
 
 function dueChip(i: Item): { text: string; cls: string } {
-  if (i.late) return { text: `Late — due ${day(i.dueDate)}`, cls: "bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-200" };
-  if (i.direction === "from_driver") return { text: "Not back yet", cls: "bg-indigo-50 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200" };
-  if (i.dueKind === "date" && i.dueDate) return { text: `By ${day(i.dueDate)}`, cls: "bg-indigo-50 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200" };
-  return { text: "On the next settlement", cls: "bg-indigo-50 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200" };
+  if (i.late) return { text: `Late — due ${day(i.dueDate)}`, cls: "bg-[#ffe4e6] text-[#be123c]" };
+  if (i.direction === "from_driver") return { text: "Not back yet", cls: "bg-[#fef3c7] text-[#b45309]" };
+  if (i.dueKind === "date" && i.dueDate) return { text: `By ${day(i.dueDate)}`, cls: "bg-[#e0e7ff] text-[#4338ca]" };
+  return { text: "On the next settlement", cls: "bg-[#e0e7ff] text-[#4338ca]" };
 }
 
 const PAID_WORDS: Record<string, string> = {
@@ -65,6 +67,7 @@ const RETURNED_WORDS: Record<string, string> = {
 };
 
 export function OwedToDriversPage({ onBack }: { onBack?: () => void }) {
+  const phone = useIsMobile();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -111,15 +114,15 @@ export function OwedToDriversPage({ onBack }: { onBack?: () => void }) {
     : "";
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 md:px-8" data-testid="owed-to-drivers">
+    <div className="mx-auto max-w-7xl space-y-6 py-2 md:py-6" data-testid="owed-to-drivers">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#e0e7ff] text-[#4f46e5]">
             <Wallet className="h-6 w-6" />
           </span>
           <div>
-            <h1 className="text-2xl font-semibold text-on-surface">Owed to drivers</h1>
-            <p className="text-sm text-on-surface-variant">Repairs drivers paid for, and money a driver needs to return.</p>
+            <h1 className="text-[28px] font-extrabold text-[#0b1026] dark:text-slate-50" style={headingFont}>Owed to drivers</h1>
+            <p className="text-[15px] text-[#475569] dark:text-slate-400">Repairs drivers paid for, and money a driver needs to return.</p>
           </div>
         </div>
         {onBack ? (
@@ -130,20 +133,14 @@ export function OwedToDriversPage({ onBack }: { onBack?: () => void }) {
       </header>
 
       {error && !data ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center dark:border-red-900 dark:bg-red-950/30">
-          <AlertCircle className="mx-auto h-6 w-6 text-red-700" />
-          <p className="mt-2 font-medium text-red-900 dark:text-red-100">{error}</p>
-          <button type="button" className={`${PRIMARY} mt-4`} onClick={() => void load()}>
-            Try again
-          </button>
-        </div>
+        <StateError title="Couldn't load the list" message={error} onRetry={() => void load()} />
       ) : !data ? (
         <div className="space-y-6" aria-busy="true">
           <KpiRowSkeleton count={3} className="gap-6" />
           {["Owed to drivers", "Drivers to return"].map((title) => (
-            <section key={title} className="overflow-hidden rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-sm">
-              <div className="border-b border-outline-variant/40 bg-surface-container-low/40 px-6 py-4">
-                <h2 className={LABEL}>{title}</h2>
+            <section key={title} className="overflow-hidden rounded-[24px] border border-[#eef0f6] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
+              <div className="border-b border-[#f0f2f8] px-5 py-4 md:px-6 dark:border-slate-800">
+                <h2 className={LABEL} style={headingFont}>{title}</h2>
               </div>
               <ListSkeleton rows={3} itemClassName="h-12" className="px-6 py-4" />
             </section>
@@ -151,57 +148,55 @@ export function OwedToDriversPage({ onBack }: { onBack?: () => void }) {
         </div>
       ) : (
         <>
-          <section className="grid gap-6 md:grid-cols-3">
-            <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-6 shadow-sm">
-              <div className="flex items-center justify-between">
-                <span className={LABEL}>Owed to drivers</span>
-                <Banknote className="h-5 w-5 text-on-surface-variant" />
-              </div>
-              <div className="mt-3 font-mono text-3xl font-semibold text-on-surface">{jmd(data.tiles.owed)}</div>
-              <div className="mt-2 text-sm text-on-surface-variant">
-                {data.tiles.owedDrivers} driver{data.tiles.owedDrivers === 1 ? "" : "s"}
-              </div>
+          <section className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
+            <StatCard
+              tone="indigo"
+              compact={phone}
+              icon={<Banknote className="h-5 w-5" />}
+              value={jmd(data.tiles.owed)}
+              label={phone ? `Owed to drivers · ${data.tiles.owedDrivers}` : "Owed to drivers"}
+              helper={`${data.tiles.owedDrivers} driver${data.tiles.owedDrivers === 1 ? "" : "s"}`}
+            />
+            <div className="col-span-2 row-start-2 md:col-span-1 md:row-start-auto">
+              <StatCard
+                tone={data.tiles.late ? "rose" : "slate"}
+                compact={phone}
+                icon={<Clock className="h-5 w-5" />}
+                value={data.tiles.late}
+                label={phone ? `Late · ${jmd(data.tiles.lateAmount)}` : "Late"}
+                helper={jmd(data.tiles.lateAmount)}
+              />
             </div>
-            <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-6 shadow-sm">
-              <div className="flex items-center justify-between">
-                <span className={LABEL}>Late</span>
-                <Clock className={`h-5 w-5 ${data.tiles.late ? "text-red-700" : "text-on-surface-variant"}`} />
-              </div>
-              <div className="mt-3 font-mono text-3xl font-semibold text-on-surface">{data.tiles.late}</div>
-              <div className={`mt-2 font-mono text-sm ${data.tiles.late ? "text-red-700 dark:text-red-300" : "text-on-surface-variant"}`}>{jmd(data.tiles.lateAmount)}</div>
-            </div>
-            <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-6 shadow-sm">
-              <div className="flex items-center justify-between">
-                <span className={LABEL}>Drivers to return</span>
-                <RotateCcw className="h-5 w-5 text-on-surface-variant" />
-              </div>
-              <div className="mt-3 font-mono text-3xl font-semibold text-on-surface">{jmd(data.tiles.toReturn)}</div>
-              <div className="mt-2 text-sm text-on-surface-variant">
-                {data.tiles.toReturnDrivers} driver{data.tiles.toReturnDrivers === 1 ? "" : "s"}
-              </div>
-            </div>
+            <StatCard
+              tone="amber"
+              compact={phone}
+              icon={<RotateCcw className="h-5 w-5" />}
+              value={jmd(data.tiles.toReturn)}
+              label={phone ? `Drivers to return · ${data.tiles.toReturnDrivers}` : "Drivers to return"}
+              helper={`${data.tiles.toReturnDrivers} driver${data.tiles.toReturnDrivers === 1 ? "" : "s"}`}
+            />
           </section>
 
           {[
             { key: "owed", title: "Owed to drivers", rows: data.owedToDrivers, empty: "Nobody is owed money for a repair." },
             { key: "return", title: "Drivers to return", rows: data.driversToReturn, empty: "No driver has money to return." },
           ].map((s) => (
-            <section key={s.key} className="overflow-hidden rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-sm">
-              <div className="border-b border-outline-variant/40 bg-surface-container-low/40 px-6 py-4">
-                <h2 className={LABEL}>{s.title}</h2>
+            <section key={s.key} className="overflow-hidden rounded-[24px] border border-[#eef0f6] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
+              <div className="border-b border-[#f0f2f8] px-5 py-4 md:px-6 dark:border-slate-800">
+                <h2 className={LABEL} style={headingFont}>{s.title}</h2>
               </div>
               {s.rows.length === 0 ? (
-                <p className="px-6 py-5 text-sm text-on-surface-variant">{s.empty}</p>
+                <p className="px-5 py-6 text-[15px] text-[#64748b] md:px-6">{s.empty}</p>
               ) : (
-                <ul className="divide-y divide-outline-variant/40">
+                <ul className="divide-y divide-[#f0f2f8] dark:divide-slate-800">
                   {s.rows.map((i) => {
                     const chip = dueChip(i);
                     return (
-                      <li key={i.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4" data-testid="owed-row">
+                      <li key={i.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 md:px-6" data-testid="owed-row">
                         <div className="min-w-0">
-                          <div className="font-semibold text-on-surface">{i.driverName ?? "Driver"}</div>
-                          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-on-surface-variant">
-                            <span className="rounded-md border border-outline-variant/50 bg-surface-container-low px-2 py-0.5 font-mono text-on-surface">{i.plate ?? "—"}</span>
+                          <div className="text-[16px] font-bold text-[#0b1026] dark:text-slate-50">{i.driverName ?? "Driver"}</div>
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-[#475569]">
+                            <PlateBox plate={i.plate} />
                             <span>{i.carName}</span>
                             <span>·</span>
                             <span>
@@ -213,9 +208,12 @@ export function OwedToDriversPage({ onBack }: { onBack?: () => void }) {
                             </span>
                           </div>
                         </div>
-                        <div className="flex flex-wrap items-center gap-3">
-                          <span className="font-mono text-on-surface">{jmd(i.amount)}</span>
-                          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${chip.cls}`}>{chip.text}</span>
+                        <div className="flex w-full flex-wrap items-center gap-3 md:w-auto">
+                          <span className="text-[17px] font-bold tabular-nums text-[#0b1026] dark:text-slate-50">{jmd(i.amount)}</span>
+                          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${chip.cls}`}>
+                            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
+                            {chip.text}
+                          </span>
                           {i.direction === "to_driver" ? (
                             <>
                               <button type="button" className={SECONDARY} disabled={busy === i.id} onClick={() => setConfirm({ item: i, how: "bank" })}>
@@ -248,23 +246,24 @@ export function OwedToDriversPage({ onBack }: { onBack?: () => void }) {
           ))}
 
           {data.paidThisMonth.length ? (
-            <section className="overflow-hidden rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-sm">
-              <div className="border-b border-outline-variant/40 bg-surface-container-low/40 px-6 py-4">
-                <h2 className={LABEL}>Paid this month</h2>
+            <section className="overflow-hidden rounded-[24px] border border-[#eef0f6] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
+              <div className="border-b border-[#f0f2f8] px-5 py-4 md:px-6 dark:border-slate-800">
+                <h2 className={LABEL} style={headingFont}>Paid this month</h2>
               </div>
-              <ul className="divide-y divide-outline-variant/40">
+              <ul className="divide-y divide-[#f0f2f8] dark:divide-slate-800">
                 {data.paidThisMonth.map((i) => (
-                  <li key={i.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4">
+                  <li key={i.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 md:px-6">
                     <div>
-                      <div className="font-medium text-on-surface-variant">{i.driverName ?? "Driver"}</div>
-                      <div className="mt-1 flex items-center gap-2 text-sm text-on-surface-variant">
-                        <span className="rounded-md border border-outline-variant/50 px-2 py-0.5 font-mono">{i.plate ?? "—"}</span>
+                      <div className="font-medium text-[#475569]">{i.driverName ?? "Driver"}</div>
+                      <div className="mt-1 flex items-center gap-2 text-sm text-[#475569]">
+                        <PlateBox plate={i.plate} />
                         <span>{i.carName}</span>
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="font-mono text-on-surface">{jmd(i.amount)}</span>
-                      <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+                      <span className="font-bold tabular-nums text-[#0b1026] dark:text-slate-50">{jmd(i.amount)}</span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#d1fae5] px-2.5 py-0.5 text-[13px] font-semibold text-[#047857]">
+                        <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
                         {(i.direction === "from_driver" ? RETURNED_WORDS : PAID_WORDS)[i.state] ?? "Settled"}
                         {i.paidAt ? ` · ${whenText(i.paidAt, false)}` : ""}
                       </span>
@@ -282,8 +281,8 @@ export function OwedToDriversPage({ onBack }: { onBack?: () => void }) {
           <DialogHeader>
             <DialogTitle>Are you sure?</DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-on-surface">{confirmText}</p>
-          <DialogFooter className="gap-2">
+          <p className="text-[15px] text-[#0b1026] dark:text-slate-200">{confirmText}</p>
+          <DialogFooter className="gap-3">
             <button type="button" className={SECONDARY} onClick={() => setConfirm(null)}>
               Back
             </button>

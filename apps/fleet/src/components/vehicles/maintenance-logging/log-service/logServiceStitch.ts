@@ -6,42 +6,42 @@
 export const LS = {
   /* Surfaces (Stitch: lavender, not the app's grey). */
   lowest: "bg-white dark:bg-[#15161d]",
-  low: "bg-[#f4f2fd] dark:bg-[#1c1d26]",
-  mid: "bg-[#eeedf7] dark:bg-[#23242e]",
-  high: "bg-[#e8e7f1] dark:bg-[#2a2b36]",
-  highest: "bg-[#e3e1ec] dark:bg-[#32333e]",
-  hoverLow: "hover:bg-[#f4f2fd] dark:hover:bg-[#1c1d26]",
-  hoverMid: "hover:bg-[#eeedf7] dark:hover:bg-[#23242e]",
-  hoverHigh: "hover:bg-[#e8e7f1] dark:hover:bg-[#2a2b36]",
+  low: "bg-[#f5f6fe] dark:bg-[#1c1d26]",
+  mid: "bg-[#eef2ff] dark:bg-[#23242e]",
+  high: "bg-[#eef0f6] dark:bg-[#2a2b36]",
+  highest: "bg-[#e2e8f0] dark:bg-[#32333e]",
+  hoverLow: "hover:bg-[#f5f6fe] dark:hover:bg-[#1c1d26]",
+  hoverMid: "hover:bg-[#eef2ff] dark:hover:bg-[#23242e]",
+  hoverHigh: "hover:bg-[#eef0f6] dark:hover:bg-[#2a2b36]",
   /* Text. */
-  text: "text-[#1a1b22] dark:text-[#e4e1ec]",
-  muted: "text-[#47464c] dark:text-[#c9c5cd]",
-  outline: "text-[#78767d] dark:text-[#938f99]",
+  text: "text-[#0b1026] dark:text-[#e4e1ec]",
+  muted: "text-[#475569] dark:text-[#c9c5cd]",
+  outline: "text-[#64748b] dark:text-[#938f99]",
   /* Car card (primary-container) and the mint pill (secondary). */
-  navy: "bg-[#1b192e] text-white",
-  navyTile: "bg-[#2f3038]",
-  onNavySoft: "text-[#f1effa]/80",
-  mintPill: "bg-[#006c4a] text-[#85f8c4]",
-  mintDone: "bg-[#82f5c1] text-[#00714e]",
-  mintLine: "bg-[#82f5c1]",
+  navy: "bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.7)]",
+  navyTile: "bg-white/15",
+  onNavySoft: "text-white/85",
+  mintPill: "bg-[#d1fae5] text-[#047857]",
+  mintDone: "bg-[#d1fae5] text-[#047857]",
+  mintLine: "bg-[#10b981]",
   /* Header tile (tertiary-fixed). */
-  peachTile: "bg-[#ffdcc3] text-[#c76c00]",
+  peachTile: "bg-[#e0e7ff] text-[#4f46e5]",
   /* Buttons. */
-  btnCancel: "bg-[#ffdad6]/40 text-[#ba1a1a] hover:bg-[#ffdad6] hover:text-[#93000a] dark:bg-[#93000a]/30 dark:text-[#ffb4ab]",
-  btnBack: "bg-[#eeedf7] text-[#1a1b22] hover:bg-[#e8e7f1] dark:bg-[#23242e] dark:text-[#e4e1ec] dark:hover:bg-[#2a2b36]",
-  btnPrimary: "bg-black text-white dark:bg-white dark:text-black",
-  green: "text-[#006c4a] dark:text-[#68dba9]",
+  btnCancel: "border-[1.5px] border-[#fda4af] bg-white text-[#be123c] hover:bg-[#fff1f2] dark:bg-transparent dark:border-rose-900 dark:text-[#ffb4ab]",
+  btnBack: "border-[1.5px] border-[#d7dbe8] bg-white text-[#0b1026] hover:bg-[#f5f6fe] dark:bg-[#15161d] dark:border-[#32333e] dark:text-[#e4e1ec]",
+  btnPrimary: "bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.7)] hover:brightness-105",
+  green: "text-[#047857] dark:text-[#68dba9]",
 } as const;
 
 /** Stitch type scale. */
 export const LT = {
-  headlineMd: "text-[20px] leading-7 tracking-[-0.02em] font-semibold",
+  headlineMd: "text-[22px] leading-7 tracking-[-0.01em] font-bold",
   titleMd: "text-[16px] leading-6 tracking-[-0.015em] font-semibold",
   titleSm: "text-[14px] leading-5 tracking-[-0.01em] font-semibold",
   bodyMd: "text-[14px] leading-5 tracking-[-0.005em]",
   bodySm: "text-[13px] leading-[18px]",
-  labelMd: "text-[12px] leading-4 tracking-[0.01em] font-medium",
-  labelSm: "text-[11px] leading-[14px] tracking-[0.03em] font-semibold",
+  labelMd: "text-[13px] leading-[18px] font-semibold",
+  labelSm: "text-[12px] leading-4 font-semibold",
 } as const;
 
 /** "Toyota Roomy (2019) 5179KZ" → name + plate, so the plate gets its own chip as in Stitch. */

@@ -102,11 +102,11 @@ const titleSm = "text-sm leading-5 font-semibold";
 
 function Stepper({ item, onQty }: { item: LineItemDraft; onQty: (q: string) => void }) {
   return (
-    <div className="flex items-center bg-surface-container-lowest rounded-lg p-0.5 shadow-xs">
+    <div className="flex items-center bg-white rounded-lg p-0.5 shadow-xs">
       <button
         type="button"
         aria-label="Less"
-        className="w-7 h-7 rounded flex items-center justify-center text-on-surface hover:bg-surface-container-high transition-colors font-bold text-sm"
+        className="w-7 h-7 rounded flex items-center justify-center text-[#0b1026] hover:bg-[#eef0f6]-high transition-colors font-bold text-sm"
         onClick={() => onQty(stepQty(item.qty, -1))}
       >
         −
@@ -114,15 +114,15 @@ function Stepper({ item, onQty }: { item: LineItemDraft; onQty: (q: string) => v
       <input
         aria-label="Quantity"
         inputMode="decimal"
-        className={`w-16 text-center bg-transparent ${labelMd} font-semibold text-on-surface tabular-nums focus:outline-none`}
+        className={`w-16 text-center bg-transparent ${labelMd} font-semibold text-[#0b1026] tabular-nums focus:outline-none`}
         value={String(item.qty)}
         onChange={(e) => onQty(e.target.value)}
       />
-      <span className={`pr-1 ${labelMd} font-semibold text-on-surface`}>{qtyWithUnit(item).replace(/^\S+\s?/, "")}</span>
+      <span className={`pr-1 ${labelMd} font-semibold text-[#0b1026]`}>{qtyWithUnit(item).replace(/^\S+\s?/, "")}</span>
       <button
         type="button"
         aria-label="More"
-        className="w-7 h-7 rounded flex items-center justify-center text-on-surface hover:bg-surface-container-high transition-colors font-bold text-sm"
+        className="w-7 h-7 rounded flex items-center justify-center text-[#0b1026] hover:bg-[#eef0f6]-high transition-colors font-bold text-sm"
         onClick={() => onQty(stepQty(item.qty, 1))}
       >
         +
@@ -133,13 +133,13 @@ function Stepper({ item, onQty }: { item: LineItemDraft; onQty: (q: string) => v
 
 function CostBox({ item, currency, onCost }: { item: LineItemDraft; currency: string; onCost: (c: string) => void }) {
   return (
-    <label className="bg-surface-container-lowest rounded-lg px-2.5 py-1.5 shadow-xs flex items-center gap-1">
+    <label className="bg-white rounded-lg px-2.5 py-1.5 shadow-xs flex items-center gap-1">
       <span className={`${labelSm} text-outline font-medium max-lg:hidden`}>{ITEMS_COPY.costEach}</span>
-      <span className={`${labelMd} text-on-surface-variant`}>{currency === "JMD" ? "J$" : currency}</span>
+      <span className={`${labelMd} text-[#475569]`}>{currency === "JMD" ? "J$" : currency}</span>
       <input
         inputMode="decimal"
         aria-label={`${ITEMS_COPY.costEach} — ${item.itemName || "item"}`}
-        className={`w-20 bg-transparent ${labelMd} font-semibold text-on-surface tabular-nums focus:outline-none`}
+        className={`w-20 bg-transparent ${labelMd} font-semibold text-[#0b1026] tabular-nums focus:outline-none`}
         value={item.unitCost == null ? "" : String(item.unitCost)}
         onChange={(e) => onCost(e.target.value)}
       />
@@ -152,13 +152,13 @@ function Amount({ item, currency }: { item: LineItemDraft; currency: string }) {
     return <span className={`${labelMd} italic text-outline`}>{ITEMS_COPY.costNotRecorded}</span>;
   }
   return (
-    <span className="text-[15px] leading-5 font-bold text-on-surface tabular-nums">{money(currency, itemAmount(item))}</span>
+    <span className="text-[15px] leading-5 font-bold text-[#0b1026] tabular-nums">{money(currency, itemAmount(item))}</span>
   );
 }
 
 function KindPill({ kind }: { kind: JobItem["kind"] }) {
   return (
-    <span className={`bg-surface-container-high text-on-surface-variant ${labelSm} font-medium px-2 py-0.5 rounded-full`}>
+    <span className={`bg-[#eef0f6]-high text-[#475569] ${labelSm} font-medium px-2 py-0.5 rounded-full`}>
       {kind === "supply" ? ITEMS_COPY.kindSupply : ITEMS_COPY.kindPart}
     </span>
   );
@@ -188,7 +188,7 @@ function SuggestedRow({
     <div
       data-testid={`may-need-row-${job.linkId}`}
       className={`rounded-xl p-3.5 flex flex-col gap-2 shadow-xs transition-colors ${
-        ticked ? "bg-surface-container-low hover:bg-surface-container" : "bg-surface-container-low/60 hover:bg-surface-container-low"
+        ticked ? "bg-[#f5f6fe] hover:bg-[#eef0f6]" : "bg-[#f5f6fe]/60 hover:bg-[#f5f6fe]"
       }`}
     >
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -202,7 +202,7 @@ function SuggestedRow({
             className="w-4 h-4 rounded accent-black cursor-pointer shrink-0"
           />
           <span
-            className="w-9 h-9 rounded-lg bg-surface-container-lowest flex items-center justify-center shadow-xs shrink-0"
+            className="w-9 h-9 rounded-lg bg-white flex items-center justify-center shadow-xs shrink-0"
             style={{ color: job.kind === "supply" ? ACCENT.orange : ACCENT.deepOrange }}
           >
             <span className="material-symbols-outlined text-[20px]">
@@ -210,7 +210,7 @@ function SuggestedRow({
             </span>
           </span>
           <span className="flex items-center gap-1.5 flex-wrap min-w-0">
-            <span className={`${titleSm} text-on-surface`}>{job.name}</span>
+            <span className={`${titleSm} text-[#0b1026]`}>{job.name}</span>
             <KindPill kind={job.kind} />
           </span>
         </label>
@@ -223,21 +223,21 @@ function SuggestedRow({
         {item ? (
           <div className="grid grid-cols-2 gap-2 pl-7 lg:pl-0 lg:flex lg:flex-wrap lg:items-center lg:justify-end">
             <div className="flex flex-col gap-1">
-              <span className={`lg:hidden ${labelMd} text-on-surface-variant`}>{ITEMS_COPY.quantity}</span>
+              <span className={`lg:hidden ${labelMd} text-[#475569]`}>{ITEMS_COPY.quantity}</span>
               <Stepper item={item} onQty={(qty) => onUpdate({ qty })} />
             </div>
             <div className="flex flex-col gap-1">
-              <span className={`lg:hidden ${labelMd} text-on-surface-variant`}>{ITEMS_COPY.costEach}</span>
+              <span className={`lg:hidden ${labelMd} text-[#475569]`}>{ITEMS_COPY.costEach}</span>
               <CostBox item={item} currency={currency} onCost={(unitCost) => onUpdate({ unitCost })} />
             </div>
             {job.kind === "supply" ? (
               <div className="col-span-2 lg:col-span-1 flex flex-col gap-1">
-                <span className={`lg:hidden ${labelMd} text-on-surface-variant`}>{ITEMS_COPY.brandOptional}</span>
-                <label className="bg-surface-container-lowest rounded-lg px-2 py-1 max-lg:py-2 shadow-xs flex items-center gap-1">
+                <span className={`lg:hidden ${labelMd} text-[#475569]`}>{ITEMS_COPY.brandOptional}</span>
+                <label className="bg-white rounded-lg px-2 py-1 max-lg:py-2 shadow-xs flex items-center gap-1">
                   <span className={`${labelSm} text-outline font-medium max-lg:hidden`}>{ITEMS_COPY.brand}:</span>
                   <input
                     aria-label={`${ITEMS_COPY.brand} — ${job.name}`}
-                    className={`w-20 max-lg:w-full bg-transparent ${labelMd} text-on-surface focus:outline-none`}
+                    className={`w-20 max-lg:w-full bg-transparent ${labelMd} text-[#0b1026] focus:outline-none`}
                     value={item.brand ?? ""}
                     onChange={(e) => onUpdate({ brand: e.target.value })}
                   />
@@ -251,7 +251,7 @@ function SuggestedRow({
         ) : null}
       </div>
       {item && job.kind === "part_type" ? (
-        <div className="ml-7 bg-surface-container-lowest rounded-lg p-2.5 px-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="ml-7 bg-white rounded-lg p-2.5 px-3 flex flex-wrap items-center justify-between gap-2">
           {item.partLabel ? (
             <span className="flex items-center gap-1.5 flex-wrap">
               {/* Green tick only for a part from this car's own list (pickedPartBadge); size / typed never. */}
@@ -264,9 +264,9 @@ function SuggestedRow({
                   {badge === "size" ? "straighten" : "edit_note"}
                 </span>
               )}
-              <span className={`${bodySm} text-on-surface font-medium`}>{item.partLabel}</span>
+              <span className={`${bodySm} text-[#0b1026] font-medium`}>{item.partLabel}</span>
               <span
-                className={`${labelSm} px-2 py-0.5 rounded-full ${badge === "typed" ? "bg-surface-container text-on-surface-variant" : ""}`}
+                className={`${labelSm} px-2 py-0.5 rounded-full ${badge === "typed" ? "bg-[#eef0f6] text-[#475569]" : ""}`}
                 style={
                   badge === "car"
                     ? { backgroundColor: `${ACCENT.greenFixed}80`, color: ACCENT.onGreenFixed }
@@ -279,12 +279,12 @@ function SuggestedRow({
               </span>
             </span>
           ) : (
-            <span className={`${bodySm} text-on-surface-variant`}>{job.name}</span>
+            <span className={`${bodySm} text-[#475569]`}>{job.name}</span>
           )}
           <button
             type="button"
             onClick={onPickPart}
-            className={`bg-surface-container hover:bg-surface-container-high text-on-surface ${labelSm} font-medium px-2.5 py-1 rounded-md transition-colors`}
+            className={`bg-[#eef0f6] hover:bg-[#eef0f6]-high text-[#0b1026] ${labelSm} font-medium px-2.5 py-1 rounded-md transition-colors`}
           >
             {item.partLabel ? ITEMS_COPY.change : ITEMS_COPY.pickAPart}
           </button>
@@ -317,11 +317,11 @@ function OtherItemBlock({
   const err = itemErrorText(item);
   const isCatalog = item.source === "catalog";
   const matches = isCatalog ? [] : matchSupplies(item.itemName, supplies);
-  const field = "w-full h-10 px-3 bg-surface-container-lowest rounded-lg text-sm text-on-surface focus:outline-none";
+  const field = "w-full h-10 px-3 bg-white rounded-lg text-sm text-[#0b1026] focus:outline-none";
   return (
-    <div className="bg-surface-container-low rounded-xl p-3 flex flex-col gap-2 shadow-xs" data-testid="other-item-block">
+    <div className="bg-[#f5f6fe] rounded-xl p-3 flex flex-col gap-2 shadow-xs" data-testid="other-item-block">
       <div className="flex items-center justify-between">
-        <span className={`flex items-center gap-1 ${labelSm} uppercase tracking-wider`} style={{ color: ACCENT.deepOrange }}>
+        <span className={`flex items-center gap-1 ${labelSm}`} style={{ color: ACCENT.deepOrange }}>
           <span className="material-symbols-outlined text-[16px]">add_circle</span>
           {ITEMS_COPY.customItem}
         </span>
@@ -337,16 +337,16 @@ function OtherItemBlock({
       <div className="grid grid-cols-2 md:grid-cols-[1.6fr_1fr_1.2fr_1.2fr] gap-2">
         {isCatalog ? (
           <div className="col-span-2 md:col-span-1 flex flex-col gap-1" data-testid="other-item-catalog">
-            <span className={`${labelMd} text-on-surface-variant`}>{ITEMS_COPY.fromRoamList}</span>
-            <span className="h-10 px-2 bg-surface-container-lowest rounded-lg flex items-center gap-2 min-w-0">
+            <span className={`${labelMd} text-[#475569]`}>{ITEMS_COPY.fromRoamList}</span>
+            <span className="h-10 px-2 bg-white rounded-lg flex items-center gap-2 min-w-0">
               <span className="material-symbols-outlined text-[18px] shrink-0" style={{ color: ACCENT.orange }}>
                 {supplyIconSymbol(item.supplyIconKey ?? supplies.find((s) => s.id === item.supplyId)?.iconKey)}
               </span>
-              <span className="text-sm font-semibold text-on-surface truncate flex-1">{item.itemName}</span>
+              <span className="text-sm font-semibold text-[#0b1026] truncate flex-1">{item.itemName}</span>
               <button
                 type="button"
                 onClick={() => onReplace(unpickCatalogSupply(item))}
-                className={`shrink-0 bg-surface-container hover:bg-surface-container-high text-on-surface ${labelSm} px-2 py-1 rounded-md`}
+                className={`shrink-0 bg-[#eef0f6] hover:bg-[#eef0f6]-high text-[#0b1026] ${labelSm} px-2 py-1 rounded-md`}
               >
                 {ITEMS_COPY.notThisOne}
               </button>
@@ -354,7 +354,7 @@ function OtherItemBlock({
           </div>
         ) : (
           <label className="col-span-2 md:col-span-1 flex flex-col gap-1">
-            <span className={`${labelMd} text-on-surface-variant`}>{ITEMS_COPY.whatWasIt}</span>
+            <span className={`${labelMd} text-[#475569]`}>{ITEMS_COPY.whatWasIt}</span>
             <input
               className={field}
               value={item.itemName}
@@ -364,24 +364,24 @@ function OtherItemBlock({
           </label>
         )}
         <div className="flex flex-col gap-1">
-          <span className={`${labelMd} text-on-surface-variant`}>{ITEMS_COPY.qty}</span>
+          <span className={`${labelMd} text-[#475569]`}>{ITEMS_COPY.qty}</span>
           <Stepper item={item} onQty={(qty) => onUpdate({ qty })} />
         </div>
         <label className="flex flex-col gap-1">
-          <span className={`${labelMd} text-on-surface-variant`}>{ITEMS_COPY.costEach}</span>
-          <span className="flex items-center h-10 px-3 bg-surface-container-lowest rounded-lg gap-1">
-            <span className="text-sm text-on-surface-variant">{currency === "JMD" ? "J$" : currency}</span>
+          <span className={`${labelMd} text-[#475569]`}>{ITEMS_COPY.costEach}</span>
+          <span className="flex items-center h-10 px-3 bg-white rounded-lg gap-1">
+            <span className="text-sm text-[#475569]">{currency === "JMD" ? "J$" : currency}</span>
             <input
               inputMode="decimal"
               aria-label={`${ITEMS_COPY.costEach} — other item`}
-              className="w-full bg-transparent text-sm text-on-surface focus:outline-none"
+              className="w-full bg-transparent text-sm text-[#0b1026] focus:outline-none"
               value={item.unitCost == null ? "" : String(item.unitCost)}
               onChange={(e) => onUpdate({ unitCost: e.target.value })}
             />
           </span>
         </label>
         <label className="col-span-2 md:col-span-1 flex flex-col gap-1">
-          <span className={`${labelMd} text-on-surface-variant`}>
+          <span className={`${labelMd} text-[#475569]`}>
             {ITEMS_COPY.brandOpt} <span className="text-outline">(opt)</span>
           </span>
           <input
@@ -394,13 +394,13 @@ function OtherItemBlock({
       </div>
       {matches.length ? (
         <div className="flex flex-wrap items-center gap-1.5" data-testid="other-item-suggestions">
-          <span className={`${labelMd} text-on-surface-variant`}>{ITEMS_COPY.isItOneOfThese}</span>
+          <span className={`${labelMd} text-[#475569]`}>{ITEMS_COPY.isItOneOfThese}</span>
           {matches.map((s) => (
             <button
               key={s.id}
               type="button"
               onClick={() => onReplace(pickCatalogSupply(item, s))}
-              className={`bg-surface-container-lowest hover:bg-surface-container-high text-on-surface ${labelMd} font-semibold pl-2 pr-3 min-h-9 rounded-full flex items-center gap-1.5 shadow-xs transition-colors`}
+              className={`bg-white hover:bg-[#eef0f6]-high text-[#0b1026] ${labelMd} font-semibold pl-2 pr-3 min-h-9 rounded-full flex items-center gap-1.5 shadow-xs transition-colors`}
             >
               <span className="material-symbols-outlined text-[16px]" style={{ color: ACCENT.orange }}>
                 {supplyIconSymbol(s.iconKey)}
@@ -415,7 +415,7 @@ function OtherItemBlock({
       <div className="flex items-center justify-between gap-2">
         {err ? <p className={`${labelMd} text-error`}>{err}</p> : <span />}
         <span className="flex items-center gap-2">
-          <span className={`${labelMd} text-on-surface-variant`}>{ITEMS_COPY.lineTotal}</span>
+          <span className={`${labelMd} text-[#475569]`}>{ITEMS_COPY.lineTotal}</span>
           <Amount item={item} currency={currency} />
         </span>
       </div>
@@ -427,18 +427,18 @@ function Skeleton() {
   return (
     <div className="flex flex-col gap-2" data-testid="items-used-loading">
       {[0, 1].map((i) => (
-        <div key={i} className="bg-surface-container-low rounded-xl p-4 flex items-center gap-3 animate-pulse">
-          <span className="w-4 h-4 rounded bg-surface-container-high" />
-          <span className="w-8 h-8 rounded-lg bg-surface-container-high" />
+        <div key={i} className="bg-[#f5f6fe] rounded-xl p-4 flex items-center gap-3 animate-pulse">
+          <span className="w-4 h-4 rounded bg-[#eef0f6]-high" />
+          <span className="w-8 h-8 rounded-lg bg-[#eef0f6]-high" />
           <span className="flex-1 flex flex-col gap-1.5">
-            <span className="h-3 w-2/5 rounded bg-surface-container-high" />
-            <span className="h-2.5 w-1/4 rounded bg-surface-container-high" />
+            <span className="h-3 w-2/5 rounded bg-[#eef0f6]-high" />
+            <span className="h-2.5 w-1/4 rounded bg-[#eef0f6]-high" />
           </span>
-          <span className="h-7 w-20 rounded-lg bg-surface-container-high" />
-          <span className="h-3 w-16 rounded bg-surface-container-high" />
+          <span className="h-7 w-20 rounded-lg bg-[#eef0f6]-high" />
+          <span className="h-3 w-16 rounded bg-[#eef0f6]-high" />
         </div>
       ))}
-      <span className="h-9 w-36 rounded-lg bg-surface-container-low animate-pulse" />
+      <span className="h-9 w-36 rounded-lg bg-[#f5f6fe] animate-pulse" />
     </div>
   );
 }
@@ -458,7 +458,7 @@ export function ItemsUsedSection({ jobItems, status, onRetry, items, onChange, c
       type="button"
       data-testid="items-used-add-other"
       onClick={addOther}
-      className={`self-start bg-surface-container-low hover:bg-surface-container-high text-on-surface px-3.5 py-2 rounded-xl ${titleSm} flex items-center gap-1.5 transition-colors`}
+      className={`self-start bg-[#f5f6fe] hover:bg-[#eef0f6]-high text-[#0b1026] px-3.5 py-2 rounded-xl ${titleSm} flex items-center gap-1.5 transition-colors`}
     >
       <span className="material-symbols-outlined text-[18px]">add</span>
       {ITEMS_COPY.otherItem}
@@ -468,7 +468,7 @@ export function ItemsUsedSection({ jobItems, status, onRetry, items, onChange, c
   const group = (label: string, list: JobItem[]) =>
     list.length ? (
       <div className="flex flex-col gap-1.5 mt-1">
-        <span className={`${labelSm} text-outline uppercase tracking-wider font-bold`}>{label}</span>
+        <span className={`${labelSm} text-outline font-bold`}>{label}</span>
         {list.map((job) => (
           <SuggestedRow
             key={job.linkId}
@@ -491,7 +491,7 @@ export function ItemsUsedSection({ jobItems, status, onRetry, items, onChange, c
     <section className="flex flex-col gap-2 pt-1" data-testid="items-used">
       <div className="flex items-baseline justify-between flex-wrap gap-1">
         <div className="flex items-center gap-1.5">
-          <h4 className="text-base leading-6 font-bold text-on-surface">{ITEMS_COPY.title}</h4>
+          <h4 className="text-base leading-6 font-bold text-[#0b1026]">{ITEMS_COPY.title}</h4>
           {items.length > 0 ? (
             <span
               className={`${labelSm} px-2 py-0.5 rounded-full`}
@@ -501,7 +501,7 @@ export function ItemsUsedSection({ jobItems, status, onRetry, items, onChange, c
             </span>
           ) : null}
         </div>
-        <span className={`${bodySm} text-on-surface-variant`}>{ITEMS_COPY.helper}</span>
+        <span className={`${bodySm} text-[#475569]`}>{ITEMS_COPY.helper}</span>
       </div>
 
       {status === "loading" ? (
@@ -511,32 +511,32 @@ export function ItemsUsedSection({ jobItems, status, onRetry, items, onChange, c
           <span className="flex items-start gap-2">
             <span className="material-symbols-outlined text-[20px] text-error">error</span>
             <span className="flex flex-col">
-              <span className={`${titleSm} text-on-surface`}>{ITEMS_COPY.loadFailTitle}</span>
-              <span className={`${bodySm} text-on-surface-variant`}>{ITEMS_COPY.loadFailBody}</span>
+              <span className={`${titleSm} text-[#0b1026]`}>{ITEMS_COPY.loadFailTitle}</span>
+              <span className={`${bodySm} text-[#475569]`}>{ITEMS_COPY.loadFailBody}</span>
             </span>
           </span>
           <button
             type="button"
             onClick={onRetry}
-            className={`bg-surface-container-lowest hover:bg-surface-container text-on-surface px-3 py-1.5 rounded-lg ${titleSm} flex items-center gap-1 shadow-xs`}
+            className={`bg-white hover:bg-[#eef0f6] text-[#0b1026] px-3 py-1.5 rounded-lg ${titleSm} flex items-center gap-1 shadow-xs`}
           >
             <span className="material-symbols-outlined text-[18px]">refresh</span>
             {ITEMS_COPY.tryAgain}
           </button>
         </div>
       ) : jobItems.length === 0 && others.length === 0 ? (
-        <div className="bg-surface-container-low/60 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2" data-testid="items-used-empty">
+        <div className="bg-[#f5f6fe]/60 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2" data-testid="items-used-empty">
           <span className="flex items-center gap-2">
-            <span className="w-7 h-7 rounded-full bg-surface-container-high flex items-center justify-center">
-              <span className="material-symbols-outlined text-[16px] text-on-surface-variant">build_circle</span>
+            <span className="w-7 h-7 rounded-full bg-[#eef0f6]-high flex items-center justify-center">
+              <span className="material-symbols-outlined text-[16px] text-[#475569]">build_circle</span>
             </span>
-            <span className={`${bodySm} text-on-surface-variant`}>{ITEMS_COPY.noneSuggested}</span>
+            <span className={`${bodySm} text-[#475569]`}>{ITEMS_COPY.noneSuggested}</span>
           </span>
           <button
             type="button"
             data-testid="items-used-add-other"
             onClick={addOther}
-            className={`bg-surface-container-lowest hover:bg-surface-container text-on-surface px-3 py-1.5 rounded-lg ${titleSm} flex items-center gap-1 shadow-xs`}
+            className={`bg-white hover:bg-[#eef0f6] text-[#0b1026] px-3 py-1.5 rounded-lg ${titleSm} flex items-center gap-1 shadow-xs`}
           >
             <span className="material-symbols-outlined text-[18px]">add</span>
             {ITEMS_COPY.otherItem}
@@ -574,7 +574,7 @@ export function ItemsUsedSection({ jobItems, status, onRetry, items, onChange, c
       {beforeTotal}
 
       <div
-        className="self-end mt-1 bg-surface-container-low text-on-surface px-4 py-2 rounded-full text-sm font-semibold tabular-nums shadow-xs hidden sm:flex items-center gap-2"
+        className="self-end mt-1 bg-[#f5f6fe] text-[#0b1026] px-4 py-2 rounded-full text-sm font-semibold tabular-nums shadow-xs hidden sm:flex items-center gap-2"
         data-testid="items-used-total"
       >
         <span className="material-symbols-outlined text-[18px]" style={{ color: ACCENT.deepOrange }}>
@@ -582,7 +582,7 @@ export function ItemsUsedSection({ jobItems, status, onRetry, items, onChange, c
         </span>
         <span>
           {quoteTotal ? "Quote total: " : ""}Job {money(currency, jobCharge)} + items {money(currency, itemsTotal)} ={" "}
-          <strong className="text-on-surface font-bold text-xl">{money(currency, jobCharge + itemsTotal)}</strong>
+          <strong className="text-[#0b1026] font-bold text-xl">{money(currency, jobCharge + itemsTotal)}</strong>
         </span>
       </div>
     </section>

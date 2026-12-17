@@ -17,7 +17,7 @@ Last updated: 17 Dec 2026 (Maintenance built on the branch, not live; Settings L
 | 5. Maintenance | Done (phone 71/71, web 66/66, 17 Dec) | **Built, not live** (17 Dec, commits 7dc443611 → 4f6d584e2): all 8 tabs + pop-ups; screen check 51 of 51 runnable; 12 can't run on the test copy (see below) |
 | 6–15 (Inventory → Data Center) | **Not made yet** | Not started |
 
-**Next chat starts here:** Sections 1–4 are live (Settings via PR #143, fleet-core deployed with it). Section 5, Maintenance, is built on the branch and waiting for the owner to check it on 3002, then /code-review and go live. Not yet in the new look: the Log service wizard (old dark `.rvd` buttons, shared with Vehicles), the earlier work-orders board (`WorkOrdersTab`) and Owed to drivers (`OwedToDriversPage`).
+**Next chat starts here:** Sections 1–4 are live (Settings via PR #143, fleet-core deployed with it). Section 5, Maintenance, is built on the branch and waiting for the owner to check it on 3002, then /code-review and go live. Also restyled (17 Dec, later): the Log service wizard (shared colours in `log-service/logServiceStitch.ts`: gradient Continue, rose Cancel, gradient car card, no capitals or monospace), the earlier work-orders board (`WorkOrdersTab`, only shows when old-style work orders exist, none on the test copy) and Owed to drivers. Phone pop-ups: the sheet frame no longer stays scrolled after a box is focused (step 2 of Log service showed cut off at the top).
 
 ### Maintenance build (17 Dec)
 

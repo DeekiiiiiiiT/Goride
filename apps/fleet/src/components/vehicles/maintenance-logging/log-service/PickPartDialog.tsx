@@ -204,7 +204,7 @@ export function PickPartDialog({
             <ListSkeleton rows={3} itemClassName="h-16 rounded-xl" />
           ) : failed ? (
             <div className="rounded-[16px] bg-[#fff1f2] p-3 flex items-center justify-between gap-2">
-              <span className="text-sm text-on-surface">{COPY.loadFail}</span>
+              <span className="text-sm text-[#0b1026]">{COPY.loadFail}</span>
               <button
                 type="button"
                 onClick={() => setAttempt((a) => a + 1)}
@@ -227,7 +227,7 @@ export function PickPartDialog({
                   {size.map(row)}
                 </>
               ) : null}
-              {!all.length ? <p className="text-sm text-on-surface-variant py-2">{COPY.none}</p> : null}
+              {!all.length ? <p className="text-sm text-[#475569] py-2">{COPY.none}</p> : null}
             </>
           )}
 
