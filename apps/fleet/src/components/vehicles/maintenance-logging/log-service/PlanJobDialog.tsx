@@ -61,32 +61,32 @@ export function PlanJobDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !busy && onCancel()}>
-      <DialogContent hideCloseButton className="sm:max-w-[480px] rounded-xl p-6 gap-4 rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]" data-testid="plan-job-dialog">
+      <DialogContent hideCloseButton className="sm:max-w-[480px] p-7 gap-5 max-md:p-5 rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]" data-testid="plan-job-dialog">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-[#e2dfff] dark:bg-[#3323cc]/40 flex items-center justify-center text-[#4b41e1] dark:text-[#c3c0ff]">
-              <Sym name="bookmark_add" size={18} />
+            <div className="w-12 h-12 shrink-0 rounded-full bg-[#e0e7ff] dark:bg-[#3323cc]/40 flex items-center justify-center text-[#4f46e5] dark:text-[#c3c0ff]">
+              <Sym name="bookmark_add" size={24} />
             </div>
-            <DialogTitle className={`${LT.headlineMd} ${LS.text}`}>{PLAN_COPY.title}</DialogTitle>
+            <DialogTitle className={`!text-[22px] !font-bold ${LS.text}`}>{PLAN_COPY.title}</DialogTitle>
           </div>
           <button
             type="button"
             aria-label="Close"
             disabled={busy}
             onClick={onCancel}
-            className={`w-8 h-8 -mr-1 -mt-1 rounded-full flex items-center justify-center ${LS.muted} ${LS.hoverMid}`}
+            className={`w-11 h-11 -mr-2 -mt-1 rounded-full flex items-center justify-center ${LS.muted} ${LS.hoverMid}`}
           >
             <Sym name="close" size={20} />
           </button>
         </div>
         <DialogDescription className={`${LT.bodyMd} ${LS.muted} leading-relaxed`}>{PLAN_COPY.body(carName)}</DialogDescription>
 
-        <div className={`rounded-xl p-4 flex flex-col gap-2 ${LS.low}`}>
+        <div className="rounded-[20px] p-4 flex flex-col gap-2 bg-[#eef2ff] dark:bg-indigo-950/30">
           <div className={`text-[15px] leading-5 font-semibold ${LS.text} flex items-center gap-1.5`} data-testid="plan-job-line">
             <Sym name="build" size={18} className="text-[#4b41e1] dark:text-[#c3c0ff]" />
             <span>{jobLine}</span>
           </div>
-          <div className={`rounded-lg p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-[0_1px_3px_rgba(0,0,0,0.03)] ${LS.lowest}`}>
+          <div className={`rounded-[14px] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${LS.lowest}`}>
             {part ? (
               <>
                 <div className="flex items-center gap-2 min-w-0">
@@ -104,8 +104,8 @@ export function PlanJobDialog({
             )}
           </div>
           <div className="flex justify-end pt-1">
-            <span className={`inline-flex items-center gap-1.5 font-mono text-[13px] font-medium px-2 py-0.5 rounded ${LS.text} ${LS.high}`}>
-              <span className="w-1.5 h-1.5 rounded-full bg-[#78767d]" />
+            <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold px-2.5 py-0.5 rounded-full bg-[#f1f5f9] text-[#334155] dark:bg-slate-800 dark:text-slate-200">
+              <span className="w-1.5 h-1.5 rounded-full bg-current" />
               {PLAN_COPY.notCharged}
             </span>
           </div>
@@ -120,16 +120,16 @@ export function PlanJobDialog({
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder={PLAN_COPY.notePlaceholder}
-            className={`w-full h-11 px-3.5 rounded-lg shadow-sm border border-[#e2e8f0] dark:border-[#32333e] ${LS.lowest} ${LS.text} ${LT.bodyMd} focus:outline-none focus:ring-2 focus:ring-[#4b41e1]`}
+            className={`w-full h-12 px-3.5 rounded-[14px] border-[1.5px] border-[#d7dbe8] dark:border-[#32333e] ${LS.lowest} ${LS.text} ${LT.bodyMd} focus:outline-none focus:ring-2 focus:ring-[#c7d2fe]`}
           />
         </label>
 
-        <div className="flex items-center justify-end gap-2 pt-1">
+        <div className="flex items-center justify-end gap-3 pt-1">
           <button
             type="button"
             disabled={busy}
             onClick={onCancel}
-            className={`h-10 px-4 rounded-lg ${LT.labelMd} border border-[#e2e8f0] dark:border-[#32333e] ${LS.lowest} ${LS.text} ${LS.hoverLow} shadow-sm`}
+            className={`h-12 px-5 rounded-[14px] text-[15px] font-semibold max-md:h-[52px] max-md:flex-1 border-[1.5px] border-[#d7dbe8] bg-white text-[#0b1026] hover:bg-[#f5f6fe] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100`}
           >
             {PLAN_COPY.cancel}
           </button>
@@ -138,7 +138,7 @@ export function PlanJobDialog({
             disabled={busy}
             data-testid="plan-job-confirm"
             onClick={() => onConfirm(note.trim() || null)}
-            className={`h-10 px-4 rounded-lg ${LT.labelMd} font-semibold flex items-center gap-2 shadow-sm disabled:opacity-60 ${LS.btnPrimary}`}
+            className={`h-12 px-5 rounded-[14px] text-[15px] font-semibold flex items-center justify-center gap-2 disabled:opacity-60 max-md:h-[52px] max-md:flex-1 bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.7)]`}
           >
             <Sym name="event_available" size={18} />
             {busy ? PLAN_COPY.saving : PLAN_COPY.confirm}
