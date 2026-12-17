@@ -14,10 +14,10 @@ Last updated: 17 Dec 2026 (Settings LIVE via PR #143; before that Dashboard + Ve
 | 2. Vehicles | Done | **LIVE** (PR #141) |
 | 3. Fuel | Phone done (63/63); web 54/55 (Screen 79 missing) | **LIVE** (PR #141): all 5 pages + pop-ups; screen check 16 of 17 + 11 of 11 with fake data |
 | 4. Settings | Done (phone 16, web 13) | **LIVE** (PR #143, 17 Dec): 3 tabs, phone list + full-screen steps; screen check 29 of 29 |
-| 5. Maintenance | Phone done (71/71, 17 Dec); web not made yet | Not started |
+| 5. Maintenance | Done (phone 71/71, web 66/66, 17 Dec) | Not started |
 | 6–15 (Inventory → Data Center) | **Not made yet** | Not started |
 
-**Next chat starts here:** Sections 1–4 are live (Settings via PR #143, fleet-core deployed with it). Section 5, Maintenance: phone Stitch screens done and checked (see below); owner is making the web file (`06-maintenance-web.txt`, 66 screens) next, then build it the same way. Fuel leftovers, not blocking: Review Queue with items not seen yet (only Driver-app claims wait there); web Screen 79 missing; Gap Timeline, km fix and dispute pop-ups belong to Week Reconciliation; test-copy fills show "Cash" / "Unknown Station" (seed gap).
+**Next chat starts here:** Sections 1–4 are live (Settings via PR #143, fleet-core deployed with it). Section 5, Maintenance: phone + web Stitch screens done and checked (see below); next = build it the same way (bring the branch up to date with main first). Fuel leftovers, not blocking: Review Queue with items not seen yet (only Driver-app claims wait there); web Screen 79 missing; Gap Timeline, km fix and dispute pop-ups belong to Week Reconciliation; test-copy fills show "Cash" / "Unknown Station" (seed gap).
 
 ### Maintenance phone Stitch screens (17 Dec)
 
@@ -31,6 +31,18 @@ Last updated: 17 Dec 2026 (Settings LIVE via PR #143; before that Dashboard + Ve
   - States must match: Filter sheet ticks "All" while page shows a filter on; car ⋯ sheet offers "Clear do not drive" on 5179KZ (only 6218FY has the hold) → show only on held cars; Why this schedule title vs Source line → one source; Total doesn't add up still shows "Ready to log" → hide when there is an error; Handbrake cables "Unverified" → "Not on file yet — ask Roam".
   - Pages behind sheets drawn wrong (UK plates, Ford Transit, "Fleet health 92%", desktop tab strip, `#WO-409` codes, other shop names, 2025 dates): ignore, the real page is behind.
   - Words: work-order step "Sent to the driver" everywhere (Done/Cancelled say "Sent"); FRONT/REAR labels in normal case; no order codes shown.
+
+### Maintenance web Stitch screens (17 Dec)
+
+- Export in two parts: `C:\Users\deeki\Downloads\stitch_roam_fleet_maintenance_hub PART 1\stitch_roam_fleet_maintenance_hub` (45) and `...\stitch_roam_fleet_maintenance_hub part 2\stitch_roam_fleet_maintenance_hub` (21); `roam_fleet` in each = design system. Prompt `06-maintenance-web.txt`, Screens 1–172 with gaps.
+- **All 66 there. Check (17 Dec, every screen looked at): no people, car photos, logos or images. Nothing needs redrawing; fix in code:**
+  - Top bar: keep the app's real desktop top bar (drawings cut the menu at Analytics, vary bells/logo; 135–172 add a fake page footer → drop it). Tabs keep one fixed order (drawings move the selected tab first/last). Hub number cards keep icon, coloured top edge and helper line everywhere (as Screen 1).
+  - Chip colours as phone: amber = Due soon / Prices in / Found by the mechanic / Final bill in / At the shop / We're looking / High / Check before buying; emerald = OK / Done / Verified / Added / Read / Matched.
+  - Full width: no empty right strip (65, 68, 69, 71, 72, 88). Dimmed layer covers the whole page, dialogs centred (26, 72, 156–158).
+  - Long content scrolls, footer stays visible: By vehicle table Actions column (View due items, Log service, ⋮, Log odometer) + "Next due" no 5-line wrap (1); Due items drawer incl. OK section, source lines on every card (13); Set custom schedule button inside the dialog (25); Service details dialog with margin (31); New work order panel note + Shop field (56/57); Every car this part fits last row (112); Check one paper steps keep Cancel/Back/Continue footer, same-bill question, helper note, disabled Save + its reason (159–162); Reject papers box shows (163, use phone 120 / web 153).
+  - Same fixes as phone: Why this schedule one source (24); Fill in history count (28); Brakes "6 parts" vs 8 (88); Total doesn't add up hides "Ready to log" (161). Real counts and invoice lines from the data (70 drew different lines than 68/69/71).
+  - Words/buttons: "Work orders" back and "Not right? Type it in instead" are buttons, not links (65, 159); normal-case labels ("Part number"); no part codes in subtitles (112); no wrapping on "Since Mon 9 Nov · 8:15 AM" (45) or "km" (24).
+  - Pages behind dialogs are made up (wrong cars/drivers, plain `$`, "JMD"): ignore, the real page is behind.
 
 ### Fuel phone Stitch screens (16 Dec)
 
