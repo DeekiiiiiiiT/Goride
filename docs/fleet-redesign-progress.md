@@ -1,10 +1,10 @@
 # Roam Fleet redesign — progress
 
-Last updated: 16 Dec 2026 (night: Dashboard + Vehicles + Fuel LIVE via PR #141).
+Last updated: 17 Dec 2026 (Settings LIVE via PR #143; before that Dashboard + Vehicles + Fuel via PR #141).
 
 **Why:** the iPhone App Store build of Roam Fleet shows most screens as squeezed desktop pages, and Apple will reject that. Every Fleet screen gets the new Stitch look for desktop (1440) and phone (390); tablets use the desktop layout, adjusted in code. Drivers and sign-in were done earlier (live in PR #118, #122, #130).
 
-**Where the work is:** copy `C:\Roam\goride-fleet-stitch-dashboard`, branch `fleet-stitch-dashboard` (kept for the next sections). **Dashboard, Vehicles and Fuel are LIVE** (PR #141, merge a25ba1ac5, 16 Dec; Vercel + edge deploys green). Before building the next section, bring the branch up to date with main. Check work on `http://localhost:3002` (`npx vite build` then `npx vite preview --port 3002`); test-copy build: `npx vite build --mode testcopy --outDir build-testcopy` served on 3004. Prompt files, Stitch exports and checklists are in `docs/stitch/`.
+**Where the work is:** copy `C:\Roam\goride-fleet-stitch-dashboard`, branch `fleet-stitch-dashboard` (kept for the next sections). **Dashboard, Vehicles and Fuel are LIVE** (PR #141, merge a25ba1ac5, 16 Dec). **Settings is LIVE** (PR #143, merge 6f529b9b3, 17 Dec 01:55 UTC; Vercel + edge deploys green, fleet-core included). Before building the next section, bring the branch up to date with main. Check work on `http://localhost:3002` (`npx vite build` then `npx vite preview --port 3002`); test-copy build: `npx vite build --mode testcopy --outDir build-testcopy` served on 3004. Prompt files, Stitch exports and checklists are in `docs/stitch/`.
 
 ## Where we are
 
@@ -88,11 +88,11 @@ Last updated: 16 Dec 2026 (night: Dashboard + Vehicles + Fuel LIVE via PR #141).
 
 - **3 Fuel:** 5 pages (Review Queue, Fuel Cards, Transaction Logs, Fuel Integrity, Configuration); pill strip on phone. Dispute/km-fix pop-ups belong to Week Reconciliation. Open: the Fuel Cards page crashed on the test copy on a fake card with a missing field — check data vs page first.
 - **4 Settings:** keep only General, Integrations, Help & Training. System Hardening (incl. "Remove all test data") is deleted; the locked-records list moves to Fleet Admin → Health (Roam staff only).
-  - Built 16 Dec. Open tab is in the address (`/settings?tab=general|integrations|help|preferences`); old `?tab=hardening/maintenance` links open General. Phone: list of 3 → full-screen tab with back arrow; Preferences is its own step with a sticky Save bar.
+  - LIVE 17 Dec (PR #143). Open tab is in the address (`/settings?tab=general|integrations|help|preferences`); old `?tab=hardening/maintenance` links open General. Phone: list of 3 → full-screen tab with back arrow; Preferences is its own step with a sticky Save bar.
   - Server: `GET /sync/audit-trail` now needs Roam staff (it listed every company's locks with emails to any signed-in user). Deployed with PR #143.
   - Help: "Getting started guide" and "Knowledge base" were dead links; now they show "Coming soon". Contact support emails support.
   - Shared Delete-account pop-up has a Fleet look (`look="roam-fleet"`); Driver and Plug are unchanged.
-  - Not checked on the test copy: Uber "connected" state (no Uber link there), Health locked records (needs staff login + deploy; no app writes locks today), update banner (needs a new version), the final Delete press.
+  - Not checked on the test copy: Uber "connected" state (no Uber link there), Health locked records (needs a staff login; no app writes locks today). Live check: the route answers 401 without a sign-in, update banner (needs a new version), the final Delete press.
   - Left as is: on phone, turning Dark mode on and going back without Save undoes it (same as before on desktop).
 - **5 Maintenance:** reuses the Vehicles Log service screens. Service ledger = History only. Keep the old "Earlier work orders" board as it is.
 - **6 Inventory:** needs the `fleet_inventory_phase2_stock` switch (lower priority). Bugs: Retire with no confirm, Snooze gets no alert, Receive preview always "Phone Holder Mount", phone Lifecycle opens the wrong page, "Load starter list" opens empty, typewriter font.
@@ -123,6 +123,8 @@ Rideshare only. Delivery views stay as they are and show only to companies with 
 - Unused old components to delete in a clean-up pass: `ExecutiveDashboard`, `FleetMetricCards`, `FinancialsView`, `DriverPerformanceView`, `VehiclePerformanceView`, `RealTimeView`, `PredictiveAnalyticsPanel`, `FleetMap`, `CheckInReviewModal`, `FixedExpensesManager`, old Business Finance tabs (`OverviewTab`, `PnLTab`, root `ExpensesTab`, `OwedToOwnerCard`), `SettlementPeriodNotes`, `EditAnomalyDialog`.
 - Pages with no web address (refresh goes to the Dashboard): Tag Inventory, Owed to drivers, Business Finance pages, InDrive Wallet, Ledgers — fix in their sections.
 - The "best on desktop" banner must stay hidden under 1024px.
+- Phone store builds: Play build 1.0.6 (7) has sections 1–3 only. Settings reaches phones in the next Play / iPhone build.
+- `C:/Roam/goride-ios-store` (branch `ios-store`) has a fleet-core sign-in fix that is **not deployed and not on main**; any later merge to main does not include it until that branch goes live.
 
 ## Fuel screen check (16 Dec, test copy, testfleet-owner)
 
