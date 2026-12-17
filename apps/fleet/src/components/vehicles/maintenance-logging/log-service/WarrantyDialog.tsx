@@ -96,7 +96,7 @@ export function WarrantyDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onCancel()}>
-      <DialogContent hideCloseButton className="sm:max-w-[440px] rounded-xl p-6 gap-4" data-testid="warranty-dialog">
+      <DialogContent hideCloseButton className="sm:max-w-[440px] rounded-xl p-6 gap-4 rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]" data-testid="warranty-dialog">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-full bg-[#e2dfff] dark:bg-[#3323cc]/40 flex items-center justify-center text-[#4b41e1] dark:text-[#c3c0ff]">

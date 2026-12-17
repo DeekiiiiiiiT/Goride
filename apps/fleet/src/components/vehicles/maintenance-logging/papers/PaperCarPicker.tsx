@@ -43,7 +43,7 @@ export function PaperCarPicker({
 
   return (
     <Dialog open onOpenChange={(o) => (!o ? onCancel() : undefined)}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[760px]" data-testid="paper-car-picker">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[760px] rmt rounded-[28px] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0" data-testid="paper-car-picker">
         <DialogTitle className="text-2xl font-semibold">Which car is this for?</DialogTitle>
         <DialogDescription className="text-on-surface-variant">{says ?? "No plate was read on the paper."}</DialogDescription>
 

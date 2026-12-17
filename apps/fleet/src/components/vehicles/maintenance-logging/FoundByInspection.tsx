@@ -18,6 +18,7 @@ import { CopyNumberButton, MakerTile, PartsThatFitPanel } from "./log-service/Pa
 import { partCopyText } from "./log-service/partsThatFit";
 import { ServiceHistoryViewDialog } from "./ServiceHistoryRowDialogs";
 import { DoneJobDialog, EditQuoteDialog } from "./FoundJobDialogs";
+import { StatCard } from "./maintLook";
 
 function Sym({ name, size, className = "" }: { name: string; size: number; className?: string }) {
   return (
@@ -125,7 +126,7 @@ export function NotNeededDialog({
 }) {
   return (
     <Dialog open={Boolean(item)} onOpenChange={(o) => !o && !busy && onCancel()}>
-      <DialogContent hideCloseButton className="sm:max-w-[520px] rounded-xl p-6 gap-5" data-testid="found-not-needed-dialog">
+      <DialogContent hideCloseButton className="sm:max-w-[520px] rounded-xl p-6 gap-5 rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]" data-testid="found-not-needed-dialog">
         {item ? (
           <>
             <div className="flex items-start gap-4">
@@ -823,9 +824,9 @@ export function FoundToDoChip({ count, onClick }: { count: number; onClick: () =
       type="button"
       onClick={onClick}
       data-testid="found-to-do-chip"
-      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[#c8c3df] bg-[#dfdef1] text-[#1b192e] hover:bg-[#d3d1ea] dark:border-[#47464c] dark:bg-[#2a2b36] dark:text-[#e4e1ec] text-[11px] font-medium"
+      className="inline-flex min-h-[28px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#e0e7ff] px-2.5 py-0.5 text-[13px] font-semibold text-[#4338ca] hover:bg-[#c7d2fe]"
     >
-      <Sym name="schedule" size={14} />
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
       {FOUND_UI_COPY.toDo(count)}
     </button>
   );
@@ -837,41 +838,27 @@ export function FoundByInspectionKpiCard({
   cars,
   oldestDays,
   onOpen,
+  compact,
 }: {
   total: number;
   cars: number;
   oldestDays: number | null;
   onOpen?: () => void;
+  compact?: boolean;
 }) {
-  const body = (
-    <>
-      <div className="flex items-center justify-between text-stitch-secondary mb-2">
-        <span className="text-[11px] uppercase tracking-wider font-semibold">{FOUND_UI_COPY.kpiTitle}</span>
-        <Sym name="schedule" size={18} className="text-on-surface-variant" />
-      </div>
-      <div className="flex flex-col gap-0.5">
-        <span className="font-mono text-2xl font-bold text-on-surface">{FOUND_UI_COPY.kpiValue(total)}</span>
-        {total > 0 ? (
-          <span className="text-[11px] text-stitch-secondary flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-on-surface-variant" />
-            {FOUND_UI_COPY.kpiLine(cars, oldestDays)}
-          </span>
-        ) : null}
-      </div>
-      <div className="w-full bg-surface-container h-1.5 rounded-full mt-3 overflow-hidden">
-        <div className="h-full rounded-full bg-on-surface-variant" style={{ width: total > 0 ? "100%" : "8%" }} />
-      </div>
-    </>
-  );
-  const cls = "bg-surface-container-lowest p-4 rounded-xl shadow-sm flex flex-col justify-between text-left";
-  return onOpen && total > 0 ? (
-    <button type="button" onClick={onOpen} className={`${cls} hover:shadow-md transition-shadow border border-transparent hover:border-outline-variant/40`} data-testid="found-kpi-card">
-      {body}
-    </button>
-  ) : (
-    <div className={cls} data-testid="found-kpi-card">
-      {body}
-    </div>
+  return (
+    <StatCard
+      tone="amber"
+      icon={<Sym name="fact_check" size={22} />}
+      value={total}
+      label={FOUND_UI_COPY.kpiTitle}
+      helper={
+        total > 0 ? `${total === 1 ? "Job" : "Jobs"} ${FOUND_UI_COPY.kpiLine(cars, oldestDays)}` : FOUND_UI_COPY.kpiValue(0)
+      }
+      onClick={onOpen && total > 0 ? onOpen : undefined}
+      compact={compact}
+      testId="found-kpi-card"
+    />
   );
 }
 

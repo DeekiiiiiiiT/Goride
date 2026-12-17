@@ -72,7 +72,7 @@ function Pages({ title, pages }: { title: string; pages: Array<{ pageNo: number;
         </div>
       ) : null}
       <Dialog open={zoom} onOpenChange={setZoom}>
-        <DialogContent className="max-h-[92vh] max-w-5xl overflow-auto p-2">
+        <DialogContent className="max-h-[92vh] max-w-5xl overflow-auto p-2 rmt rounded-[28px] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0">
           <DialogTitle className="sr-only">Page {page?.pageNo}</DialogTitle>
           {page ? <img src={page.url} alt="" className="w-full" style={{ transform: `rotate(${turn}deg)` }} /> : null}
         </DialogContent>
@@ -300,7 +300,7 @@ export function ServiceWorkOrderScreen({
       ) : null}
 
       <Dialog open={!!ask} onOpenChange={(o) => !o && setAsk(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]">
           <DialogHeader>
             <DialogTitle>{ask?.title}</DialogTitle>
           </DialogHeader>
@@ -781,7 +781,7 @@ function MoneySentDialog({ d, busy, onClose, onSave }: { d: WoDetail; busy: bool
   const ok = (amountOf(amount) ?? 0) > 0 && from.trim().length > 0;
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]">
         <DialogHeader>
           <DialogTitle>Money sent to {first}</DialogTitle>
         </DialogHeader>

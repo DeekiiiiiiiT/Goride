@@ -219,13 +219,12 @@ describe("Fleet page card and chip (Stitch screen 6)", () => {
     const card = screen.getByTestId("found-kpi-card");
     expect(card.tagName).toBe("BUTTON");
     expect(card).toHaveTextContent("Found by inspection");
-    expect(card).toHaveTextContent("3 jobs waiting");
-    expect(card).toHaveTextContent("on 2 cars · oldest 5 days");
+    expect(card).toHaveTextContent("3");
+    expect(card).toHaveTextContent("Jobs on 2 cars · oldest 5 days");
     fireEvent.click(card);
     expect(onOpen).toHaveBeenCalled();
     rerender(<FoundByInspectionKpiCard total={1} cars={1} oldestDays={1} onOpen={onOpen} />);
-    expect(screen.getByTestId("found-kpi-card")).toHaveTextContent("1 job waiting");
-    expect(screen.getByTestId("found-kpi-card")).toHaveTextContent("on 1 car · oldest 1 day");
+    expect(screen.getByTestId("found-kpi-card")).toHaveTextContent("Job on 1 car · oldest 1 day");
     rerender(<FoundByInspectionKpiCard total={0} cars={0} oldestDays={null} onOpen={onOpen} />);
     expect(screen.getByTestId("found-kpi-card").tagName).toBe("DIV");
     expect(screen.getByTestId("found-kpi-card")).toHaveTextContent("0 jobs waiting");

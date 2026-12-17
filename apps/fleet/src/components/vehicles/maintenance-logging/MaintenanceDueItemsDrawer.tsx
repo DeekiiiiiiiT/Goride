@@ -249,7 +249,7 @@ export function MaintenanceDueItemsDrawer({
             mobileCompact
               ? "left-0 right-0 w-full max-w-[100vw] sm:max-w-[100vw] inset-y-0 h-full border-l-0"
               : "sm:max-w-lg"
-          }`}
+          } rmt`}
           data-testid="mm-due-drawer"
         >
           <div className="px-6 py-4 border-b flex items-start justify-between shrink-0">

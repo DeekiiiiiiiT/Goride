@@ -332,7 +332,7 @@ export function WorkOrdersTab({
       )}
 
       <Sheet open={!!panel} onOpenChange={(o) => !o && setPanelId(null)}>
-        <SheetContent side="right" hideCloseButton className="flex w-full flex-col overflow-hidden p-0 sm:max-w-[600px]" data-testid="wo-panel">
+        <SheetContent side="right" hideCloseButton className="flex w-full flex-col overflow-hidden p-0 sm:max-w-[600px] rmt" data-testid="wo-panel">
           {panel ? (
             <>
               <div className="flex items-start justify-between border-b px-6 py-5">
@@ -404,7 +404,7 @@ export function WorkOrdersTab({
       </Sheet>
 
       <Dialog open={!!ask} onOpenChange={(o) => { if (!o) { setAsk(null); setReason(""); } }}>
-        <DialogContent className="sm:max-w-[520px]">
+        <DialogContent className="sm:max-w-[520px] rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]">
           <DialogHeader>
             <DialogTitle>{ask?.kind === "decline" ? "Decline this request?" : "Cancel this work order?"}</DialogTitle>
           </DialogHeader>

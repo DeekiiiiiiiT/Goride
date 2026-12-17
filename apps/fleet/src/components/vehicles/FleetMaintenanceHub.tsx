@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
-import { Loader2, Wrench, Car, History, Package, ClipboardList, CalendarRange, Clock, FileText } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { api } from "../../services/api";
 import { Button } from "../ui/button";
 import {
@@ -59,6 +59,46 @@ import { FoundByInspectionSection, type AddToInspectionRequest } from "./mainten
 import { MaintenanceScheduleTab } from "./maintenance-logging/MaintenanceScheduleTab";
 import { usePermissions } from "../../hooks/usePermissions";
 import { KpiRowSkeleton } from "../ui/LoadingSkeletons";
+import { useIsMobile } from "../ui/use-mobile";
+import { cn } from "../ui/utils";
+import { btn, PageHeader, PhoneBackHeader, PhoneNavRow, StatCard, TabCount } from "./maintenance-logging/maintLook";
+import { FoundByInspectionKpiCard } from "./maintenance-logging/FoundByInspection";
+
+type HubTab =
+  | "by-vehicle"
+  | "service-ledger"
+  | "work-orders"
+  | "find-parts"
+  | "not-done-yet"
+  | "requests"
+  | "schedule"
+  | "papers";
+
+/** The eight tabs in their one fixed order (Stitch: the selected tab never moves). */
+const HUB_TABS: Array<{ id: HubTab; label: string; icon: string }> = [
+  { id: "by-vehicle", label: "By vehicle", icon: "directions_car" },
+  { id: "service-ledger", label: "Service ledger", icon: "receipt_long" },
+  { id: "work-orders", label: "Work orders", icon: "assignment" },
+  { id: "find-parts", label: "Find parts", icon: "inventory_2" },
+  { id: "not-done-yet", label: "Not done yet", icon: "pending_actions" },
+  { id: "requests", label: "Requests", icon: "fact_check" },
+  { id: "papers", label: "Papers", icon: "description" },
+  { id: "schedule", label: "Schedule", icon: "calendar_month" },
+];
+
+function tabFromUrl(): HubTab {
+  const tab = new URLSearchParams(window.location.search).get("tab");
+  if (tab === "inspections") return "not-done-yet";
+  return HUB_TABS.some((t) => t.id === tab) ? (tab as HubTab) : "by-vehicle";
+}
+
+function Sym({ name, className }: { name: string; className?: string }) {
+  return (
+    <span className={cn("material-symbols-outlined text-[20px]", className)} aria-hidden>
+      {name}
+    </span>
+  );
+}
 
 export interface FleetMaintenanceHubProps {
   onNavigate?: (page: string) => void;
@@ -209,20 +249,55 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
   const [pickerPaper, setPickerPaper] = useState<PaperCheck | null>(null);
   const [pickerBusy, setPickerBusy] = useState(false);
 
-  const [hubTab, setHubTab] = useState<
-    "by-vehicle" | "service-ledger" | "work-orders" | "find-parts" | "not-done-yet" | "requests" | "schedule" | "papers"
-  >(() => {
-    const tab = new URLSearchParams(window.location.search).get("tab");
-    if (tab === "papers") return "papers";
-    if (tab === "find-parts") return "find-parts";
-    if (tab === "service-ledger") return "service-ledger";
-    // Step 11 (MER-15): Work orders is its own tab again. Inspections still land on Not done yet (LC-11).
-    if (tab === "work-orders") return "work-orders";
-    if (tab === "not-done-yet" || tab === "inspections") return "not-done-yet";
-    if (tab === "requests") return "requests";
-    if (tab === "schedule") return "schedule";
-    return "by-vehicle";
-  });
+  // Step 11 (MER-15): Work orders is its own tab. Old "inspections" links land on Not done yet (LC-11).
+  const [hubTab, setHubTab] = useState<HubTab>(tabFromUrl);
+
+  /** Phone: a Maintenance home with 8 rows; each opens its tab full screen with a back arrow. */
+  const isPhone = useIsMobile();
+  const [phoneHome, setPhoneHome] = useState(() => !new URLSearchParams(window.location.search).has("tab"));
+  useEffect(() => {
+    const onPop = () => {
+      const has = new URLSearchParams(window.location.search).has("tab");
+      if (!has) pushedTabRef.current = false;
+      setPhoneHome(!has);
+      setHubTab(tabFromUrl());
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  /** True while the phone's own Back button can take us from a tab back to the Maintenance home. */
+  const pushedTabRef = React.useRef(false);
+  /** Opens a tab: the address keeps it, so a reload lands on the same tab. */
+  const openTab = useCallback(
+    (next: HubTab, how: "push" | "replace" = "replace") => {
+      setHubTab(next);
+      setPhoneHome(false);
+      const url = new URL(window.location.href);
+      if (next === "by-vehicle" && !isPhone) url.searchParams.delete("tab");
+      else url.searchParams.set("tab", next);
+      if (how === "push") {
+        window.history.pushState(null, "", url);
+        pushedTabRef.current = true;
+      } else {
+        window.history.replaceState(null, "", url);
+      }
+      if (isPhone) window.scrollTo({ top: 0 });
+    },
+    [isPhone],
+  );
+  const backToPhoneHome = useCallback(() => {
+    if (pushedTabRef.current) {
+      pushedTabRef.current = false;
+      window.history.back();
+      return;
+    }
+    setPhoneHome(true);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("tab");
+    window.history.replaceState(null, "", url);
+    window.scrollTo({ top: 0 });
+  }, []);
+  const showPhoneHome = isPhone && phoneHome;
 
   /**
    * Read-only tabs stay mounted (hidden) once opened, so switching back does not refetch.
@@ -576,175 +651,206 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
     };
   }, [items, logVehicleId]);
 
+  const tabVisible = (id: HubTab) =>
+    (id !== "find-parts" || canViewParts) && (id !== "not-done-yet" || !!foundCounts);
+  const tabCount = (id: HubTab): React.ReactNode => {
+    if (id === "not-done-yet" && foundCounts && foundCounts.total > 0) return <TabCount n={foundCounts.total} tone="amber" />;
+    if (id === "requests" && driverRequests.length > 0) return <TabCount n={driverRequests.length} tone="amber" />;
+    if (id === "papers" && paperCount > 0)
+      return (
+        <span data-testid="papers-count">
+          <TabCount n={paperCount} tone="rose" />
+        </span>
+      );
+    return null;
+  };
+
+  const headerButtons = (
+    <>
+      <button type="button" onClick={() => void load()} disabled={loading} className={btn.secondary}>
+        {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Sym name="sync" />}
+        Refresh
+      </button>
+      <button
+        type="button"
+        onClick={handleOpenVehiclePicker}
+        disabled={loading || items.length === 0}
+        className={btn.primary}
+      >
+        <Sym name="add" />
+        Log service
+      </button>
+    </>
+  );
+
+  /** Phone rows: a count shows only where the hub really knows it. */
+  const phoneRows: Array<{ id: HubTab; tone: "indigo" | "sky" | "violet" | "rose" | "amber"; helper: string; count: number | null }> = [
+    {
+      id: "by-vehicle",
+      tone: "indigo",
+      helper: `${items.length} car${items.length === 1 ? "" : "s"}${overviewAttentionCount ? ` · ${overviewAttentionCount} need a look` : ""}`,
+      count: items.length,
+    },
+    { id: "service-ledger", tone: "sky", helper: "Every service you've logged", count: null },
+    { id: "work-orders", tone: "violet", helper: "Cars sent to the shop", count: null },
+    { id: "find-parts", tone: "indigo", helper: "Parts that fit each car", count: null },
+    {
+      id: "not-done-yet",
+      tone: "rose",
+      helper: foundCounts ? `${foundCounts.total} job${foundCounts.total === 1 ? "" : "s"} waiting` : "",
+      count: foundCounts?.total ?? null,
+    },
+    {
+      id: "requests",
+      tone: "sky",
+      helper: driverRequests.length ? `${driverRequests.length} waiting for approval` : "Nothing waiting",
+      count: driverRequests.length,
+    },
+    { id: "papers", tone: "violet", helper: paperCount ? `${paperCount} to check` : "Nothing to check", count: paperCount },
+    { id: "schedule", tone: "indigo", helper: `${items.length} car${items.length === 1 ? "" : "s"}`, count: items.length },
+  ];
+
   return (
-    <div className="space-y-4 max-[390px]:px-2 max-[390px]:space-y-3">
-      {nightlyMissed && !findPartsActive ? (
-        <section className="w-full bg-error-container text-on-error-container px-4 py-3 rounded-lg shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="rmt space-y-6 max-md:space-y-5">
+      {nightlyMissed && !findPartsActive && (showPhoneHome || !isPhone || hubTab === "by-vehicle") ? (
+        <section
+          role="status"
+          className="flex w-full flex-col justify-between gap-3 rounded-[20px] border border-[#fde68a] bg-[#fffbeb] px-4 py-3 sm:flex-row sm:items-center dark:border-amber-900 dark:bg-amber-950/40"
+        >
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-error text-on-error flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[18px]">warning</span>
-            </div>
+            <span aria-hidden className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fef3c7] text-[#d97706]">
+              <Sym name="warning" />
+            </span>
             <div>
-              <p className="font-semibold text-sm">Nightly check didn&apos;t run last night.</p>
-              <p className="text-sm opacity-90">Due items may be out of date across fleet asset registries.</p>
+              <p className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">Last night&apos;s check didn&apos;t run</p>
+              <p className="text-[13px] text-[#475569] dark:text-slate-400">What&apos;s due may be out of date. Tap Refresh to check again.</p>
             </div>
           </div>
-          <Button type="button" size="sm" className="gap-1 shrink-0" onClick={() => void load()}>
-            <span className="material-symbols-outlined text-[16px]">sync</span>
-            Refresh
-          </Button>
+
         </section>
       ) : null}
 
-      {!findPartsActive && (
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2 mb-1">
-              <div className="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center text-amber-600">
-                <Wrench className="w-5 h-5" />
-              </div>
-              <h1 className="text-2xl font-bold text-on-surface tracking-tight">Fleet maintenance</h1>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2 justify-end max-[390px]:w-full">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => void load()}
-              disabled={loading}
-              className="shrink-0 gap-2 bg-surface-container-lowest"
-            >
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : (
-                <span className="material-symbols-outlined text-[16px]">sync</span>
+      {showPhoneHome ? (
+        <>
+          <PageHeader
+            title="Maintenance"
+            subtitle="Keep every car safe and on the road: what's due and what's waiting."
+            actions={headerButtons}
+          />
+          {!loading && error ? <MaintenanceHubErrorState message={error} onRetry={() => void load()} /> : null}
+          {loading ? <KpiRowSkeleton count={3} /> : null}
+          {!loading && !error ? (
+            <div className="grid grid-cols-3 gap-3">
+              <StatCard tone="rose" compact icon={<Sym name="warning" />} value={overdueCount} label="Overdue service" />
+              {foundCounts ? (
+                <FoundByInspectionKpiCard
+                  compact
+                  total={foundCounts.total}
+                  cars={foundCounts.cars}
+                  oldestDays={foundCounts.oldestDays}
+                  onOpen={() => openTab("not-done-yet", "push")}
+                />
+              ) : (
+                <StatCard tone="slate" compact icon={<Sym name="speed" />} value={telemetryMissingCount} label="No odometer reading" />
               )}
-              Refresh
-            </Button>
-            <Button
-              type="button"
-              variant="default"
-              onClick={handleOpenVehiclePicker}
-              disabled={loading || items.length === 0}
-              className="shrink-0 gap-2 max-[390px]:w-full"
-            >
-              <span className="material-symbols-outlined text-[16px]">add</span>
-              Log service
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {!findPartsActive && !loading && error ? (
-        <MaintenanceHubErrorState message={error} onRetry={() => void load()} />
-      ) : null}
-
-      {!findPartsActive && loading ? <KpiRowSkeleton count={5} /> : null}
-
-      {!findPartsActive && !loading && !error ? (
-        <MaintenanceHubKpiCards
-          overdueCount={overdueCount}
-          telemetryMissingCount={telemetryMissingCount}
-          fleetTotal={items.length}
-          nextScheduledWindow={nextScheduledWindow}
-          nextScheduledDateLine={nextScheduledDateLine}
-          partsRequisition={partsRequisition}
-          costPerKmApprox={kpiMonth?.costPerKmApprox}
-          pmOnTimePct={kpiMonth?.pmOnTimePct}
-          foundByInspection={foundCounts}
-          onOpenFound={() => setHubTab("not-done-yet")}
-          historyUnknownParts={historyUnknown?.parts}
-          historyUnknownCars={historyUnknown?.cars}
+              <StatCard
+                tone="indigo"
+                compact
+                icon={<Sym name="description" />}
+                value={paperCount}
+                label="Papers to check"
+                onClick={paperCount > 0 ? () => openTab("papers", "push") : undefined}
+              />
+            </div>
+          ) : null}
+          <nav aria-label="Maintenance sections" className="space-y-3">
+            {phoneRows
+              .filter((r) => tabVisible(r.id))
+              .map((r) => {
+                const t = HUB_TABS.find((x) => x.id === r.id)!;
+                return (
+                  <PhoneNavRow
+                    key={r.id}
+                    testId={`maintenance-row-${r.id}`}
+                    icon={<Sym name={t.icon} />}
+                    tone={r.tone}
+                    label={t.label}
+                    helper={loading ? "Loading…" : r.helper || undefined}
+                    count={loading ? null : r.count}
+                    onClick={() => openTab(r.id, "push")}
+                  />
+                );
+              })}
+          </nav>
+        </>
+      ) : isPhone ? (
+        <PhoneBackHeader
+          title={HUB_TABS.find((t) => t.id === hubTab)?.label ?? "Maintenance"}
+          backLabel="Back to Maintenance"
+          onBack={backToPhoneHome}
         />
-      ) : null}
+      ) : findPartsActive ? (
+        <nav className="flex items-center gap-1.5 text-[13px] text-[#64748b]" aria-label="Breadcrumb">
+          <span>Fleet</span>
+          <span aria-hidden>/</span>
+          <button type="button" className="min-h-[44px] font-medium hover:text-[#4f46e5]" onClick={() => openTab("by-vehicle")}>
+            Maintenance
+          </button>
+          <span aria-hidden>/</span>
+          <span className="font-semibold text-[#0b1026] dark:text-slate-100">Find parts</span>
+        </nav>
+      ) : (
+        <>
+          <PageHeader
+            title="Maintenance"
+            subtitle="Keep every car safe and on the road: what's due, what's waiting, and every service."
+            actions={headerButtons}
+          />
+          {!loading && error ? <MaintenanceHubErrorState message={error} onRetry={() => void load()} /> : null}
+          {loading ? <KpiRowSkeleton count={5} /> : null}
+          {!loading && !error ? (
+            <MaintenanceHubKpiCards
+              overdueCount={overdueCount}
+              telemetryMissingCount={telemetryMissingCount}
+              fleetTotal={items.length}
+              nextScheduledWindow={nextScheduledWindow}
+              nextScheduledDateLine={nextScheduledDateLine}
+              partsRequisition={partsRequisition}
+              costPerKmApprox={kpiMonth?.costPerKmApprox}
+              pmOnTimePct={kpiMonth?.pmOnTimePct}
+              foundByInspection={foundCounts}
+              onOpenFound={() => openTab("not-done-yet")}
+              historyUnknownParts={historyUnknown?.parts}
+              historyUnknownCars={historyUnknown?.cars}
+            />
+          ) : null}
+        </>
+      )}
 
       <Tabs
         value={hubTab}
-        onValueChange={(v) => {
-          const next = v as "by-vehicle" | "service-ledger" | "find-parts";
-          setHubTab(next);
-          const url = new URL(window.location.href);
-          if (next === "by-vehicle") url.searchParams.delete("tab");
-          else url.searchParams.set("tab", next);
-          window.history.replaceState(null, "", url);
-        }}
-        className="space-y-4"
+        onValueChange={(v) => openTab(v as HubTab)}
+        className={cn("space-y-6 max-md:space-y-5", showPhoneHome && "hidden")}
       >
-        <div
-          className={
-            findPartsActive
-              ? "fleet-am-s4f-hub-head flex flex-col gap-4 w-full pb-2 border-b border-outline-variant/30"
-              : ""
-          }
-        >
-          {findPartsActive ? (
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-              <nav className="flex items-center gap-1.5 text-caption text-on-surface-variant" aria-label="Breadcrumb">
-                <span>Fleet</span>
-                <span>/</span>
-                <span>Maintenance</span>
-                <span>/</span>
-                <span className="font-medium text-on-surface">Find parts</span>
-              </nav>
-            </div>
-          ) : null}
-          <TabsList className={`h-10 bg-surface-container p-1 ${findPartsActive ? "shrink-0 self-end" : ""}`}>
-            <TabsTrigger value="by-vehicle" className="gap-1.5 px-4" data-maintenance-tab="by-vehicle">
-              <Car className="w-4 h-4" />
-              {findPartsActive ? "By vehicle" : "Overview"}
-              {overviewAttentionCount > 0 ? (
-                <span className="bg-surface-container-high text-on-surface-variant font-mono text-[10px] px-1.5 py-0.5 rounded-full ml-0.5">
-                  {overviewAttentionCount}
-                </span>
-              ) : null}
-            </TabsTrigger>
-            <TabsTrigger value="service-ledger" className="gap-1.5 px-4" data-maintenance-tab="service-ledger">
-              <History className="w-4 h-4" />
-              {findPartsActive ? "Service ledger" : "Service history"}
-            </TabsTrigger>
-            <TabsTrigger value="work-orders" className="gap-1.5 px-4" data-maintenance-tab="work-orders">
-              <Wrench className="w-4 h-4" />
-              Work orders
-            </TabsTrigger>
-            {canViewParts ? (
-              <TabsTrigger value="find-parts" className="gap-1.5 px-4" data-maintenance-tab="find-parts">
-                <Package className="w-4 h-4" />
-                Find parts
+        {!isPhone ? (
+          <TabsList
+            aria-label="Maintenance sections"
+            className="flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-full bg-white p-1.5 shadow-[inset_0_0_0_1px_#e9ecf5] [scrollbar-width:none] dark:bg-slate-900 dark:shadow-[inset_0_0_0_1px_#1e293b]"
+          >
+            {HUB_TABS.filter((t) => tabVisible(t.id)).map((t) => (
+              <TabsTrigger
+                key={t.id}
+                value={t.id}
+                data-maintenance-tab={t.id}
+                className="min-h-[44px] flex-none gap-2 rounded-full border-0 px-4 text-[14px] font-semibold text-[#0b1026] data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#4f46e5] data-[state=active]:to-[#0ea5e9] data-[state=active]:text-white data-[state=active]:shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] dark:text-slate-200"
+              >
+                <Sym name={t.icon} className="text-[18px]" />
+                {t.label}
+                {tabCount(t.id)}
               </TabsTrigger>
-            ) : null}
-            {foundCounts ? (
-              <TabsTrigger value="not-done-yet" className="gap-1.5 px-3" data-maintenance-tab="not-done-yet">
-                <Clock className="w-4 h-4" />
-                Not done yet
-                {foundCounts.total > 0 ? (
-                  <span className="bg-amber-100 text-amber-900 font-mono text-[10px] px-1.5 py-0.5 rounded-full ml-0.5">
-                    {foundCounts.total}
-                  </span>
-                ) : null}
-              </TabsTrigger>
-            ) : null}
-            <TabsTrigger value="requests" className="gap-1.5 px-3" data-maintenance-tab="requests">
-              <ClipboardList className="w-4 h-4" />
-              Requests
-              {driverRequests.length > 0 ? (
-                <span className="bg-amber-100 text-amber-900 font-mono text-[10px] px-1.5 py-0.5 rounded-full ml-0.5">
-                  {driverRequests.length}
-                </span>
-              ) : null}
-            </TabsTrigger>
-            <TabsTrigger value="papers" className="gap-1.5 px-3" data-maintenance-tab="papers">
-              <FileText className="w-4 h-4" />
-              Papers to check
-              {paperCount > 0 ? (
-                <span className="bg-red-600 text-white font-mono text-[10px] px-1.5 py-0.5 rounded-full ml-0.5" data-testid="papers-count">
-                  {paperCount}
-                </span>
-              ) : null}
-            </TabsTrigger>
-            <TabsTrigger value="schedule" className="gap-1.5 px-3" data-maintenance-tab="schedule">
-              <CalendarRange className="w-4 h-4" />
-              Schedule
-            </TabsTrigger>
+            ))}
           </TabsList>
-        </div>
+        ) : null}
 
         <TabsContent value="service-ledger" className="mt-0 space-y-4" {...keepAliveProps("service-ledger")}>
           {loading ? <MaintenanceHubLoadingState /> : <MaintenanceServiceHistoryPanel vehicles={items} onAddToInspection={openAddToInspection} onEditService={(id) => void openEditService(id)} />}
@@ -857,7 +963,9 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
         <TabsContent value="by-vehicle" className="mt-0 space-y-4 max-w-full overflow-x-hidden">
           {loading ? (
             <MaintenanceHubLoadingState />
-          ) : error ? null : items.length === 0 ? (
+          ) : error ? (
+            isPhone ? <MaintenanceHubErrorState message={error} onRetry={() => void load()} /> : null
+          ) : items.length === 0 ? (
             <MaintenanceHubEmptyState onGoToVehicles={onNavigate ? () => onNavigate("vehicles") : undefined} />
           ) : (
             <MaintenanceOverviewPanel

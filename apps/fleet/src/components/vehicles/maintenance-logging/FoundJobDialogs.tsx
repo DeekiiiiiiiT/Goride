@@ -261,7 +261,7 @@ export function EditQuoteDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
-      <DialogContent hideCloseButton className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto rounded-xl p-6 gap-5" data-testid="found-edit-quote-dialog">
+      <DialogContent hideCloseButton className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto rounded-xl p-6 gap-5 rmt rounded-[28px] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0" data-testid="found-edit-quote-dialog">
         <Header
           icon="request_quote"
           title={FOUND_JOB_COPY.editTitle(item.jobName)}
@@ -576,7 +576,7 @@ export function DoneJobDialog({
     };
     return (
       <Dialog open onOpenChange={(o) => !o && finishFollow([])}>
-        <DialogContent hideCloseButton className="sm:max-w-[480px] rounded-xl p-6 gap-4" data-testid="found-done-followup">
+        <DialogContent hideCloseButton className="sm:max-w-[480px] rounded-xl p-6 gap-4 rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]" data-testid="found-done-followup">
           <DialogTitle className="text-[20px] font-semibold text-[#1a1b22] dark:text-[#e4e1ec]">
             {followUp.kind === "warranty" ? FOUND_JOB_COPY.warrantyTitle : FOUND_JOB_COPY.fitTitle}
           </DialogTitle>
@@ -649,7 +649,7 @@ export function DoneJobDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
-      <DialogContent hideCloseButton className="sm:max-w-[640px] max-h-[90vh] overflow-y-auto rounded-xl p-6 gap-5" data-testid="found-done-dialog">
+      <DialogContent hideCloseButton className="sm:max-w-[640px] max-h-[90vh] overflow-y-auto rounded-xl p-6 gap-5 rmt rounded-[28px] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0" data-testid="found-done-dialog">
         <Header
           icon="task_alt"
           title={FOUND_JOB_COPY.doneTitle(item.jobName)}

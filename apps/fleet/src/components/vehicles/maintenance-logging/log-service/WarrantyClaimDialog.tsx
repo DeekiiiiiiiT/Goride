@@ -55,7 +55,7 @@ export function WarrantyClaimDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onCancel()}>
-      <DialogContent className="sm:max-w-[460px] rounded-xl p-6 gap-4" data-testid="warranty-claim-dialog">
+      <DialogContent className="sm:max-w-[460px] rounded-xl p-6 gap-4 rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]" data-testid="warranty-claim-dialog">
         <DialogTitle className={`${LT.headlineMd} ${LS.text}`}>{C.title}</DialogTitle>
         <DialogDescription className={`${LT.bodyMd} ${LS.muted}`}>{C.body(partName)}</DialogDescription>
 

@@ -147,7 +147,7 @@ export function OdometerHistoryDrawer({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-[600px] p-0 flex flex-col overflow-hidden">
+      <SheetContent side="right" className="w-full sm:max-w-[600px] p-0 flex flex-col overflow-hidden rmt">
         <div className="h-1 bg-primary w-full shrink-0" />
         <div className="px-6 py-4 flex items-start justify-between shrink-0">
           <div className="flex flex-col gap-1">

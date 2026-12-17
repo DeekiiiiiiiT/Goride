@@ -194,7 +194,7 @@ export function PickPartDialog({
 
   return (
     <ResponsiveDialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <ResponsiveDialogContent className="sm:max-w-[540px] rounded-2xl gap-3" data-testid="pick-part-dialog">
+      <ResponsiveDialogContent className="sm:max-w-[540px] rounded-2xl gap-3 rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]" data-testid="pick-part-dialog">
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle className="text-xl font-semibold">{COPY.title}</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>{COPY.subtitle(partTypeName, vehicleLabel)}</ResponsiveDialogDescription>

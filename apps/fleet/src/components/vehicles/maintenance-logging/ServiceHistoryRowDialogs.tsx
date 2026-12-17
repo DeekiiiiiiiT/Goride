@@ -97,7 +97,7 @@ export function ServiceHistoryViewDialog({
 
   return (
     <ResponsiveDialog open={Boolean(workOrderId)} onOpenChange={(o) => !o && onClose()}>
-      <ResponsiveDialogContent className="rvd sm:max-w-lg">
+      <ResponsiveDialogContent className="rvd sm:max-w-lg rmt rounded-[28px] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0">
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Service details</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>{vehicleLabel}</ResponsiveDialogDescription>
@@ -333,7 +333,7 @@ export function ServiceHistoryDeleteDialog({
 
   return (
     <ResponsiveDialog open={Boolean(target)} onOpenChange={(o) => !o && !busy && onClose()}>
-      <ResponsiveDialogContent className="rvd sm:max-w-md">
+      <ResponsiveDialogContent className="rvd sm:max-w-md rmt rounded-[28px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]">
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Delete {target?.jobName ?? "this job"}?</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>{target?.summary}</ResponsiveDialogDescription>

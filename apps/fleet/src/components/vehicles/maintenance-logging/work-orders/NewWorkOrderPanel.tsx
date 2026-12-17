@@ -126,7 +126,7 @@ export function NewWorkOrderPanel({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" hideCloseButton className="flex h-full w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[480px]" data-testid="new-wo-panel">
+      <SheetContent side="right" hideCloseButton className="flex h-full w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[480px] rmt" data-testid="new-wo-panel">
         <div className="flex items-center justify-between border-b border-outline-variant/50 px-6 py-4">
           <SheetTitle className="text-lg font-semibold text-on-surface">New work order</SheetTitle>
           <button type="button" aria-label="Close" onClick={() => onOpenChange(false)} className="flex h-11 w-11 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container">

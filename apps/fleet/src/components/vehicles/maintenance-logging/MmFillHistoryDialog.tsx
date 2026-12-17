@@ -115,7 +115,7 @@ export function MmFillHistoryDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className={`rvd ${LAYER} max-w-[calc(100%-2rem)] sm:max-w-[960px] p-0 gap-0 overflow-hidden rounded-2xl`}
+        className={`rvd ${LAYER} max-w-[calc(100%-2rem)] sm:max-w-[960px] p-0 gap-0 overflow-hidden rounded-2xl rmt rounded-[28px] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0`}
         overlayClassName={LAYER}
         hideCloseButton
         data-testid="mm-fill-history-dialog"
